@@ -23,11 +23,10 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -35,8 +34,9 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:S-k",
@@ -44,15 +44,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:F1",
@@ -60,15 +60,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:F2",
@@ -76,15 +76,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:F3",
@@ -92,15 +92,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:F4",
@@ -108,15 +108,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:F5",
@@ -124,15 +124,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:H",
@@ -140,15 +140,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:K",
@@ -156,11 +156,10 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -170,8 +169,9 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:RFP",
@@ -179,11 +179,10 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -191,8 +190,9 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:ppl",
@@ -217,13 +217,15 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_ppl/af28/out/1a_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5 forward-fix re-run of 1a:ppl (single column, --cols ppl, group 1a_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step 1a_ppl ok (rc=0)",
+   "handle": "i-049c093aaca9a22b3",
+   "group": "1a_ppl"
   },
   {
    "id": "1a:O",
@@ -231,11 +233,10 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -243,8 +244,9 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1a:G",
@@ -287,17 +289,20 @@
    "col": "REC-r512",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [
     "C16"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_rec_r512/af59/out/1a_rec_r512",
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [],
    "reproduces": [
     "C16"
-   ]
+   ],
+   "handle": "i-09bf690f33445bacd",
+   "group": "1a_rec_r512",
+   "reason": "pipeline step 1a_rec_r512 failed (rc=1)"
   },
   {
    "id": "1b-pi0:S",
@@ -305,17 +310,20 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:S-k",
@@ -323,12 +331,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:F1",
@@ -336,12 +347,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:F2",
@@ -349,12 +363,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:F3",
@@ -362,12 +379,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:F4",
@@ -375,12 +395,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:F5",
@@ -388,12 +411,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:H",
@@ -401,12 +427,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:K",
@@ -414,11 +443,11 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -426,7 +455,10 @@
    ],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:RFP",
@@ -434,17 +466,20 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:ppl",
@@ -452,12 +487,15 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:O",
@@ -465,17 +503,20 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:G",
@@ -483,12 +524,15 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_graft",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:W",
@@ -496,15 +540,18 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "1b-pi0:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_graft",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi0:REC-r512",
@@ -530,17 +577,20 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:S-k",
@@ -548,12 +598,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:F1",
@@ -561,12 +614,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:F2",
@@ -574,12 +630,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:F3",
@@ -587,12 +646,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:F4",
@@ -600,12 +662,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:F5",
@@ -613,12 +678,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:H",
@@ -626,12 +694,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:K",
@@ -639,11 +710,11 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -651,7 +722,10 @@
    ],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:RFP",
@@ -659,17 +733,20 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:ppl",
@@ -677,12 +754,15 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:O",
@@ -690,17 +770,20 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C3"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C3"
-   ]
+   ],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:G",
@@ -708,12 +791,15 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_graft",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:W",
@@ -721,15 +807,18 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "1b-pi05:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_graft",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "2:S",
@@ -737,11 +826,10 @@
    "col": "S",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -749,8 +837,9 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:S-k",
@@ -758,15 +847,15 @@
    "col": "S-k",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:F1",
@@ -774,15 +863,15 @@
    "col": "F1",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:F2",
@@ -790,15 +879,15 @@
    "col": "F2",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:F3",
@@ -806,15 +895,15 @@
    "col": "F3",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:F4",
@@ -822,15 +911,15 @@
    "col": "F4",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:F5",
@@ -838,15 +927,15 @@
    "col": "F5",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:H",
@@ -854,15 +943,15 @@
    "col": "H",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:K",
@@ -870,11 +959,10 @@
    "col": "K",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -884,8 +972,9 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:RFP",
@@ -893,15 +982,15 @@
    "col": "RFP",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:ppl",
@@ -926,13 +1015,15 @@
    "col": "ppl-rerun",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S1/2_ppl/af28/out/2_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5 forward-fix re-run of 2:ppl (single column, --cols ppl, group 2_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step 2_ppl ok (rc=0)",
+   "handle": "i-06aa6da03a65431fc",
+   "group": "2_ppl"
   },
   {
    "id": "2:A",
@@ -940,15 +1031,15 @@
    "col": "A",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:TQ",
@@ -956,15 +1047,15 @@
    "col": "TQ",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:U",
@@ -972,15 +1063,15 @@
    "col": "U",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:P",
@@ -988,15 +1079,15 @@
    "col": "P",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:O",
@@ -1004,11 +1095,10 @@
    "col": "O",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [
     "C5"
    ],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -1016,8 +1106,9 @@
     "C5"
    ],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2:G",
@@ -1025,7 +1116,7 @@
    "col": "G",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [
     "C4"
    ],
@@ -1038,7 +1129,7 @@
    ],
    "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
+   "reason": "pipeline step 2_graft ok (rc=0)"
   },
   {
    "id": "2:W",
@@ -1046,7 +1137,7 @@
    "col": "W",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [
     "C5"
    ],
@@ -1062,7 +1153,7 @@
    ],
    "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
+   "reason": "pipeline step 2_graft ok (rc=0)"
   },
   {
    "id": "2:REC-full",
@@ -1072,12 +1163,12 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "2_rec_full"
   },
   {
    "id": "2:REC-r512",
@@ -1090,7 +1181,6 @@
     "C14",
     "C15"
    ],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
@@ -1099,7 +1189,8 @@
    "reproduces": [
     "C14",
     "C15"
-   ]
+   ],
+   "group": "2_rec_r512"
   },
   {
    "id": "2:REC-r64",
@@ -1124,12 +1215,12 @@
    "lane": "aws+vast80",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "2:REC-r512"
-   ]
+   ],
+   "group": "2_REH"
   },
   {
    "id": "2:GB",
@@ -1139,12 +1230,12 @@
    "lane": "aws+vast80",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.5,
    "est_usd": 1.2,
    "depends_on": [
     "2:REC-r512"
-   ]
+   ],
+   "group": "2_GB"
   },
   {
    "id": "2:SUB",
@@ -1196,14 +1287,15 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:S-k",
@@ -1211,14 +1303,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:F1",
@@ -1226,14 +1319,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:F2",
@@ -1241,14 +1335,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:F3",
@@ -1256,14 +1351,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:F4",
@@ -1271,14 +1367,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:F5",
@@ -1286,14 +1383,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:H",
@@ -1301,14 +1399,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:K",
@@ -1316,16 +1415,17 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:RFP",
@@ -1333,14 +1433,15 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:ppl",
@@ -1365,13 +1466,15 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_ppl/af30/out/2-10B_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5 forward-fix re-run of 2-10B:ppl (single column, --cols ppl, group 2-10B_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step 2-10B_ppl ok (rc=0)",
+   "handle": "i-0f9fc41e463ef7fe6",
+   "group": "2-10B_ppl"
   },
   {
    "id": "2-10B:O",
@@ -1379,11 +1482,11 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [
     "C17"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -1391,7 +1494,8 @@
     "C17"
    ],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "2-10B:G",
@@ -1623,12 +1727,15 @@
    "col": "S",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:S-k",
@@ -1636,12 +1743,15 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:F1",
@@ -1649,12 +1759,15 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:F2",
@@ -1662,12 +1775,15 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:F3",
@@ -1675,12 +1791,15 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:F4",
@@ -1688,12 +1807,15 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:F5",
@@ -1701,12 +1823,15 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:H",
@@ -1714,12 +1839,15 @@
    "col": "H",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:K",
@@ -1727,14 +1855,17 @@
    "col": "K",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:RFP",
@@ -1742,12 +1873,15 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:ppl",
@@ -1755,12 +1889,15 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:A",
@@ -1768,12 +1905,15 @@
    "col": "A",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:TQ",
@@ -1781,12 +1921,15 @@
    "col": "TQ",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:U",
@@ -1794,12 +1937,15 @@
    "col": "U",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:P",
@@ -1807,12 +1953,15 @@
    "col": "P",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:O",
@@ -1820,12 +1969,15 @@
    "col": "O",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3b:G",
@@ -1833,12 +1985,14 @@
    "col": "G",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3b_graft",
+   "artifact": "results/mdl/S5/3b_graft/a121139/out/3b_graft",
+   "handle": "i-04f0351b0c7dac66d"
   },
   {
    "id": "3b:W",
@@ -1846,15 +2000,17 @@
    "col": "W",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "3b:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "group": "3b_graft",
+   "artifact": "results/mdl/S5/3b_graft/a121139/out/3b_graft",
+   "handle": "i-04f0351b0c7dac66d"
   },
   {
    "id": "3b:REC-full",
@@ -1877,14 +2033,17 @@
    "col": "REC-r512",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3b_rec_r512",
+   "artifact": "results/mdl/S5/3b_rec_r512_3b_rec_r512_scratch/a124433/out/3b_rec_r512",
+   "handle": "i-0a8d8d595be0e466d",
+   "reason": "pipeline step 3b_rec_r512 failed (rc=1)"
   },
   {
    "id": "3b:REC-r64",
@@ -1894,12 +2053,12 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3b_rec_r64"
   },
   {
    "id": "3b:REH",
@@ -1967,12 +2126,15 @@
    "col": "S",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:S-k",
@@ -1980,12 +2142,15 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:F1",
@@ -1993,12 +2158,15 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:F2",
@@ -2006,12 +2174,15 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:F3",
@@ -2019,12 +2190,15 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:F4",
@@ -2032,12 +2206,15 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:F5",
@@ -2045,12 +2222,15 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:H",
@@ -2058,12 +2238,15 @@
    "col": "H",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:K",
@@ -2071,14 +2254,17 @@
    "col": "K",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:RFP",
@@ -2086,12 +2272,15 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:ppl",
@@ -2099,12 +2288,15 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:U",
@@ -2112,12 +2304,15 @@
    "col": "U",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:O",
@@ -2125,12 +2320,15 @@
    "col": "O",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:G",
@@ -2138,13 +2336,16 @@
    "col": "G",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "conditional_on": "S-lost >= 0.3 on 3c-ER"
+   "conditional_on": "S-lost >= 0.3 on 3c-ER",
+   "group": "3c-ER_graft",
+   "artifact": "results/mdl/S5/3c-Act_graft_3c-ER_graft/a122012/out/3c-ER_graft",
+   "handle": "i-084a6a50ddcd64283",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "3c-Act:S",
@@ -2152,12 +2353,16 @@
    "col": "S",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:S-k",
@@ -2165,12 +2370,16 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:F1",
@@ -2178,12 +2387,16 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:F2",
@@ -2191,12 +2404,16 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:F3",
@@ -2204,12 +2421,16 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:F4",
@@ -2217,12 +2438,16 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:F5",
@@ -2230,12 +2455,16 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:H",
@@ -2243,12 +2472,16 @@
    "col": "H",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:K",
@@ -2256,14 +2489,18 @@
    "col": "K",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:RFP",
@@ -2271,12 +2508,16 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:ppl",
@@ -2284,12 +2525,16 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:O",
@@ -2297,12 +2542,16 @@
    "col": "O",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "3c-Act:G",
@@ -2310,12 +2559,15 @@
    "col": "G",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "group": "3c-Act_graft",
+   "artifact": "results/mdl/S5/3c-Act_graft_3c-ER_graft/a122012/out/3c-Act_graft",
+   "handle": "i-084a6a50ddcd64283",
+   "reason": "pipeline step 3c-Act_graft failed (rc=1)"
   },
   {
    "id": "3c-Act:W",
@@ -2323,15 +2575,18 @@
    "col": "W",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "3c-Act:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "group": "3c-Act_graft",
+   "artifact": "results/mdl/S5/3c-Act_graft_3c-ER_graft/a122012/out/3c-Act_graft",
+   "handle": "i-084a6a50ddcd64283",
+   "reason": "pipeline step 3c-Act_graft failed (rc=1)"
   },
   {
    "id": "3c-Act:REC-r512",
@@ -2648,17 +2903,20 @@
    "col": "S",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [
     "C13"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C13"
-   ]
+   ],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:S-k",
@@ -2666,12 +2924,15 @@
    "col": "S-k",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:F1",
@@ -2679,12 +2940,15 @@
    "col": "F1",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:F2",
@@ -2692,12 +2956,15 @@
    "col": "F2",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:F3",
@@ -2705,12 +2972,15 @@
    "col": "F3",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:F4",
@@ -2718,12 +2988,15 @@
    "col": "F4",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:F5",
@@ -2731,12 +3004,15 @@
    "col": "F5",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:H",
@@ -2744,12 +3020,15 @@
    "col": "H",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:K",
@@ -2757,11 +3036,11 @@
    "col": "K",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [
     "C13"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -2769,7 +3048,10 @@
    ],
    "reproduces": [
     "C13"
-   ]
+   ],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:RFP",
@@ -2777,12 +3059,15 @@
    "col": "RFP",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:ppl",
@@ -2790,12 +3075,15 @@
    "col": "ppl",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:U",
@@ -2803,12 +3091,15 @@
    "col": "U",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5:INS",
@@ -3177,13 +3468,15 @@
    "col": "ppl-rerun",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S1b/5c_ppl/af33/out/5c_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5 forward-fix re-run of 5c:ppl (single column, --cols ppl, group 5c_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step 5c_ppl ok (rc=0)",
+   "handle": "i-07174e809ca0fa37a",
+   "group": "5c_ppl"
   },
   {
    "id": "5c:P",
@@ -3403,10 +3696,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:S-k",
@@ -3416,10 +3709,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:F1",
@@ -3429,10 +3722,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:F2",
@@ -3442,10 +3735,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:F3",
@@ -3455,10 +3748,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:F4",
@@ -3468,10 +3761,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:F5",
@@ -3481,10 +3774,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:H",
@@ -3494,10 +3787,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:K",
@@ -3507,12 +3800,12 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "7a_beh"
   },
   {
    "id": "7a:RFP",
@@ -3522,10 +3815,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:ppl",
@@ -3535,10 +3828,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:A",
@@ -3548,10 +3841,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:TQ",
@@ -3561,10 +3854,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:U",
@@ -3574,10 +3867,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:P",
@@ -3587,10 +3880,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:O",
@@ -3600,10 +3893,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:G",
@@ -3611,12 +3904,15 @@
    "col": "G",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S6/7a_beh_7a_graft/af17/out/7a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0d4ada7e55656401f",
+   "group": "7a_graft",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "7a:W",
@@ -3624,15 +3920,18 @@
    "col": "W",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S6/7a_beh_7a_graft/af17/out/7a_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "7a:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "handle": "i-0d4ada7e55656401f",
+   "group": "7a_graft",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "7a:REC-r512",
@@ -4109,13 +4408,15 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/ctrl-g1_ppl_ctrl-g2_ppl/af37/out/ctrl-g2_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5/BOS-protocol re-run of ctrl-g2:ppl on the corrected start-token readout (single column, --cols ppl, group ctrl-g2_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step ctrl-g2_ppl ok (rc=0)",
+   "handle": "i-0a805a806929a54b5",
+   "group": "ctrl-g2_ppl"
   },
   {
    "id": "ctrl-g1:S",
@@ -4302,13 +4603,15 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/ctrl-g1_ppl_ctrl-g2_ppl/af37/out/ctrl-g1_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "\u00a76.5/BOS-protocol re-run of ctrl-g1:ppl on the corrected start-token readout (single column, --cols ppl, group ctrl-g1_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
+   "reason": "pipeline step ctrl-g1_ppl ok (rc=0)",
+   "handle": "i-0a805a806929a54b5",
+   "group": "ctrl-g1_ppl"
   },
   {
    "id": "1a:K-shuffle-null",
@@ -4316,17 +4619,17 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "1a_beh",
-   "reason": "pipeline step 1a_beh failed (rc=1)",
-   "handle": "i-0ca2ffeb71a587e74"
+   "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
+   "handle": "i-09c5e80b5dcdfcfe6",
+   "reason": "pipeline step 1a_beh ok (rc=0)"
   },
   {
    "id": "1b-pi0:K-shuffle-null",
@@ -4334,14 +4637,17 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-074a16ae71251ea2f",
+   "group": "1b-pi0_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "1b-pi05:K-shuffle-null",
@@ -4349,14 +4655,17 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1b-pi05_beh_1b-pi05_graft/af6/out/1b-pi05_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-0dfd3718954df0412",
+   "group": "1b-pi05_beh",
+   "reason": "VOID-low-margin (frozen rule): the healthy arm is AT CHANCE on MMLU in the pi0 shell (S before 0.2596 vs floor 0.25, n=285, results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1) \u2014 no margin to lose, so S/K cannot be scored. The row is NOT eligible for the --after-text arm (matrix_models.text_members has no before-text parity member for a policy row), so no GPU is spent re-running it. Journal 2026-09-04 (23:20 entry)."
   },
   {
    "id": "2:K-shuffle-null",
@@ -4364,17 +4673,17 @@
    "col": "K-shuffle-null",
    "session": "S1",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2_beh",
-   "reason": "pipeline step 2_beh failed (rc=1)",
-   "handle": "i-0967a0070d3094c7e"
+   "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
+   "handle": "i-0f458e9b84ff53d3e",
+   "reason": "pipeline step 2_beh ok (rc=0)"
   },
   {
    "id": "2-10B:K-shuffle-null",
@@ -4382,16 +4691,17 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
+   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "handle": "i-0656283085033f33c"
   },
   {
    "id": "3a:K-shuffle-null",
@@ -4417,14 +4727,17 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3b_beh",
+   "artifact": "results/mdl/S4/3b_beh/a073533/out/3b_beh",
+   "handle": "i-02bb2548c67881035",
+   "reason": "pipeline step 3b_beh ok (rc=0)"
   },
   {
    "id": "3c-ER:K-shuffle-null",
@@ -4432,14 +4745,17 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3c-ER_beh",
+   "artifact": "results/mdl/S4/3c-ER_beh_3c-Act_beh/af55/out/3c-ER_beh",
+   "handle": "i-0baed685a2fedf848",
+   "reason": "pipeline step 3c-ER_beh ok (rc=0)"
   },
   {
    "id": "3c-Act:K-shuffle-null",
@@ -4447,14 +4763,18 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "3c-Act_beh",
+   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
+   "launched_sha": "0acaf7d8",
+   "launched_at": "2026-09-04T13:42:27Z",
+   "handle": "i-08a78ab358c0b4a8e"
   },
   {
    "id": "4:K-shuffle-null",
@@ -4478,14 +4798,17 @@
    "col": "K-shuffle-null",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "DONE",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-01fc739f949e3bffe",
+   "group": "5_beh",
+   "reason": "pipeline step 5_beh ok (rc=0)"
   },
   {
    "id": "5b:K-shuffle-null",
@@ -4544,12 +4867,12 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "group": "7a_beh"
   },
   {
    "id": "7b:K-shuffle-null",
@@ -4675,14 +4998,17 @@
    "col": "REC-r512-scratch",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "3b:REC-r512"
-   ]
+   ],
+   "group": "3b_rec_r512_scratch",
+   "artifact": "results/mdl/S5/3b_rec_r512_3b_rec_r512_scratch/a124433/out/3b_rec_r512_scratch",
+   "handle": "i-0a8d8d595be0e466d",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "3c-Act:REC-r512-scratch",
@@ -4738,13 +5064,13 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "2:REC-full"
    ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
+   "group": "2_rec_full_scratch"
   },
   {
    "id": "2:REC-r64-scratch",
@@ -4770,11 +5096,11 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.7,
    "est_usd": 1.5,
    "depends_on": [],
-   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
+   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)",
+   "group": "2_rec_healthy_trained"
   },
   {
    "id": "3b:REC-full-scratch",
@@ -4800,13 +5126,13 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "3b:REC-r64"
    ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
+   "group": "3b_rec_r64_scratch"
   },
   {
    "id": "3b:REC-healthy-trained",
@@ -4891,14 +5217,17 @@
    "col": "NOETHER-W1",
    "session": "S7",
    "lane": "aws",
-   "status": "NEW",
-   "artifact": null,
+   "status": "FAILED",
+   "artifact": "results/mdl/S7/noether_W1/af27/out/noether_W1",
    "claim_ids": [
     "C12"
    ],
    "est_gpu_h": 3.0,
    "est_usd": 7.0,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-040877ffebd945a29",
+   "group": "noether_W1",
+   "reason": "pipeline step noether_W1 failed (rc=1)"
   },
   {
    "id": "noether:W2W3",
@@ -4924,10 +5253,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7a:K_W",
@@ -4937,10 +5266,10 @@
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "group": "7a_beh"
   },
   {
    "id": "7b:S_W",
