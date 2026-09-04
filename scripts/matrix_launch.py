@@ -350,6 +350,20 @@ def _with_vision(run: str, args_list) -> str:
     return ("PG_DATASETS_VISION=1 " + run) if needs_vision_train(args_list) else run
 
 
+def types_for(args_or_steps) -> str:
+    """Instance types this work may land on.
+
+    `--adam-offload` moves the fp32 Adam state to HOST RAM, so a full-FT job that OOMed on the GPU can
+    then be killed by the host OOM-killer instead — which is exactly what happened: row 2's full-FT died
+    on the GPU at 44.39 GiB, took the spec's offload fallback, and came back `rc=-9` (SIGKILL, no
+    traceback) on a g6e.2xlarge. That box has 32 GiB of host RAM and the offloaded state for a ~2.0 B
+    trained scope is ~24 GB before anything else is resident. g6e.4xlarge is the same L40S with 64 GiB,
+    so offloaded work is pinned there rather than being allowed to race for whichever type has capacity.
+    Everything else keeps the full fallback list, because narrowing it would make every other cell wait
+    on one pool."""
+    return "g6e.4xlarge" if "--adam-offload" in (args_or_steps or "") else TYPES
+
+
 def cmd_for(gid, e, session, attempt, smoke, r=None):
     prefix = f"results/mdl/{session}/{gid}/{attempt}"
     if r is not None:                      # the single-group launch path gets the same dependency gate
@@ -359,7 +373,7 @@ def cmd_for(gid, e, session, attempt, smoke, r=None):
         return prefix, f"# VAST lane: manifest infra/vast/manifests/mdl_{gid}.json → python3 infra/vast/controller.py plan/rent ; cell args: {e['module']} {args}"
     w = S3_CACHED.get(e["row"])
     weights = f" --weights {w}" if w else " --no-weights"
-    return prefix, _with_vision(f"{PG} run {e['module']} --args \" {args}\" --type {TYPES}{weights} --s3-prefix {prefix} "
+    return prefix, _with_vision(f"{PG} run {e['module']} --args \" {args}\" --type {types_for(args)}{weights} --s3-prefix {prefix} "
                                 f"--budget-min {BUDGET_MIN.get(e['kind'], 300)} --json --detach", [args])
 
 
@@ -422,7 +436,7 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
     steps_path.parent.mkdir(parents=True, exist_ok=True); steps_path.write_text(json.dumps(steps, indent=1))
     w = f" --weights {','.join(sorted(weights))}" if weights else " --no-weights"
     up = f"aws s3 cp {steps_path} s3://{BUCKET}/{prefix}/steps.json --profile fuelos --region us-east-1"
-    run = _with_vision(f"{PG} run infra.aws_pg.jobs.pipeline --args \" --steps-s3 s3://{BUCKET}/{prefix}/steps.json\" --type {TYPES}{w} "
+    run = _with_vision(f"{PG} run infra.aws_pg.jobs.pipeline --args \" --steps-s3 s3://{BUCKET}/{prefix}/steps.json\" --type {types_for(json.dumps(steps))}{w} "
                        f"--s3-prefix {prefix} --budget-min {min(budget, 1380)} --json --detach",
                        [st["args"] for st in steps])
     return prefix, gids, up, run
