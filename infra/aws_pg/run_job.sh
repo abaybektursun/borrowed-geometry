@@ -238,8 +238,12 @@ cd /opt/pg/repo
 # protobuf equivalent and took 13. Installed here rather than baked because a rebake costs an AMI cycle
 # mid-run; add them to `bake_env.sh` at the next bake and this becomes a no-op.
 # Idempotent and offline-safe: the import check skips the install entirely once the AMI carries them.
-/opt/pg/venv/bin/python - <<'PYDEPS' || true
-import importlib.util, subprocess, sys
+# NO `|| true` here. It was written that way and it was wrong: a swallowed pip failure is
+# indistinguishable from "the deps were already present", and the whole point of this block is to make a
+# missing dependency loud BEFORE the job spends an hour loading weights. Fail-loud is the house rule
+# (CLAUDE.md: "Fail and trace beats fail and hide"), and a box that cannot install them should not run.
+/opt/pg/venv/bin/python - <<'PYDEPS' 
+import importlib, importlib.util, subprocess, sys
 missing = [m for m in ("tiktoken", "google.protobuf", "sentencepiece")
            if importlib.util.find_spec(m) is None]
 if missing:
@@ -247,6 +251,10 @@ if missing:
             for m in missing]
     print(f"[deps] AMI is missing {missing}; installing {pkgs}", flush=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs], check=True)
+    importlib.invalidate_caches()
+    still = [m for m in missing if importlib.util.find_spec(m) is None]
+    assert not still, f"[deps] pip reported success but {still} are STILL not importable"
+    print(f"[deps] installed and importable: {pkgs}", flush=True)
 else:
     print("[deps] tokenizer deps present in the AMI", flush=True)
 PYDEPS
