@@ -1419,3 +1419,92 @@ published, then died in its own probe on a missing Pillow — the seeder venv in
 script is idempotent so the probe can be re-run) and `i-0af813aa8086812db` (probe only). Both
 m7g.medium on the 1-vCPU Standard quota, both self-terminated, both EventBridge reapers deleted; the
 G quota was never touched and no running job was disturbed.
+
+## 2026-09-03 — the O column: two ends of one seam, neither of which named anything real
+
+The recovery column could not run, and the reason was not the recovery job. It was that "O" meant
+four different strings in four files, and no test ever put two of them in the same room.
+
+`matrix_recovery` called `vlm_skill_eval.readout(task, call, processor, rows, batch_size, device,
+generate=)`. That function has never existed in any revision of that module; its dispatcher is
+`evaluate(col, fwd, rows, prompts)`. The job even carried a paragraph in its own docstring saying so,
+written by whoever last read the module — and still made the call, because the dry-run supplied its
+own O readout, a text cloze over fake rows that never imported `vlm_skill_eval` at all. A stub that
+mimics the record instead of running the producer will pass forever. That is now the third time this
+class of stub has cost this program a column (the loader's member dict, the graft attach, this).
+
+`O_VERDICT_TASK = "vqav2"` named nothing either. The behaviour cell banks O per shell, and the two
+shells disagree: PaliGemma banks `refcoco, textvqa, textvqa_em, vqav2_em, vqav2_cand, textvqa_cand`
+and has no `vqav2` key at all; Molmo2's `vqav2` is the generation readout scored by the OFFICIAL VQA
+soft accuracy. The only key common to both is `<task>_cand`, and it is also the only one the spec
+lets a verdict read: §1.2 (v2.3) fixes O := the VQAv2 CANDIDATE-LIKELIHOOD accuracy for every verdict
+that consumes O — H_repair through H_capacity, the graft-back rule and the interference matrix — with
+exact match reported beside it and never scored, because exact match collapses under answer-format
+drift (D4; CARREL watched a vision score go 0.31 → 0.00 that way). So `O_VERDICT_TASK` is
+`vqav2_cand`, `ctx.o_tasks` holds O COLUMN names rather than task names, and both ends of the seam
+now read one table, `matrix_behaviour.O_KEYS` / `O_VERDICT_KEY`, which `_o_column` asserts its own
+return against. A key a consumer names can no longer be a key no producer writes.
+
+VERIFICATION OF THE KEY, stated exactly: **no banked behaviour artifact carries an O record at all.**
+The two wave-1 PaliGemma behaviour metrics on S3 —
+`results/mdl/S3/1a_beh_1a_graft/w1t4/out/1a_beh/metrics.json` (3.75 MB, row 1a) and
+`results/mdl/S1/2_beh/w1/out/metrics.json` (3.12 MB, row 2) — were pulled and read: neither
+`cols_requested` list contains `O`, and `cols.O` is absent from both. The two RUNNING cells that DO
+request O (`1a:O`, `2:O`) have banked 385 and 422 bytes, a manifest header and nothing else. So the
+key was verified at the PRODUCER instead: `matrix_behaviour._o_column`'s PaliGemma branch writes
+`out["vqav2_cand"]` literally and writes no `vqav2`, and the dry-run now asserts that
+(`"vqav2" not in O_KEYS["paligemma"]`, `O_VERDICT_TASK in` both shells' key sets). That is weaker
+than an artifact and is labelled as such; the first behaviour cell to finish its O column settles it.
+
+Two more defects of the same class fell out of the audit, both worse than the one that was reported.
+`matrix_behaviour._o_column`'s Molmo branch was `getattr(VS, name)(member, vision[task])` over five
+names `vlm_skill_eval` does not define — row 3's entire O column was dead code, an AttributeError
+after two models were already resident. And `identity_gate` read `ctx.behaviour["cols"]["O"][which]`
+and asked whether `"vqav2"` was a key of it; O is half-independent, so the behaviour job banks it
+under `cols.O.<member>.**all**`, and the only key at that level is `"all"`. Every O identity check
+would have stamped "ABSENT in behaviour cell — not checked (stated)" and passed. D18 is the gate that
+proves the recovery job loaded the same pair the behaviour cell measured; on the O column it could
+not fire. The dry-run's `_stub_behaviour` had the same wrong shape, so the two agreed and the error
+was invisible from inside. Both are fixed, and the stub now banks the real layout.
+
+Beside them: `Molmo2SkillForward._encode(self, texts)` could not be called by its own base class,
+which passes two positional arguments (`self._encode(fulls, imgs if any(...) else None)`); every real
+Molmo readout would have died on arity. And the launcher now sets `PG_DATASETS_VISION=1` for REH and
+`--im` packs only — the 3.71 GB of VQAv2 train shards — on exactly the condition
+`matrix_recovery._real_context` itself uses (`arm == "reh" or a.im`), so no other pack pays for a
+split it does not read and no REH cell re-pulls it from the hub at GPU prices.
+
+One decision to record rather than bury. The recovery ladder re-measures the CANDIDATE columns only;
+the generation readouts (RefCOCO, VQAv2/TextVQA exact match or soft accuracy) stay behaviour-cell
+columns measured once per row. 200 greedy generations per task per model per dose per arm is not
+affordable in a ladder, no verdict reads them, and §1.2's "reported beside" obligation is discharged
+where they are measured. The dead `_hf_generate_fn` that existed only to feed the recovery EM column
+is gone rather than left to rot.
+
+What the verification proves and does not. Five dry-runs PASS under the named interpreter:
+`/opt/homebrew/bin/python3 -m infra.pg.vlm_skill_eval`, `… -m infra.pg.matrix_models --dryrun`,
+`… -m infra.aws_pg.jobs.matrix_behaviour --dryrun` (now printing a second line, `PASS O seams`),
+`… -m infra.aws_pg.jobs.matrix_graft --dryrun`, `… -m infra.aws_pg.jobs.matrix_recovery --dryrun`.
+The behaviour dry-run runs `vlm_skill_eval.evaluate` and `cand_column` for real with only the FORWARD
+stubbed; the recovery dry-run's O readout goes through the real `o_record` into the real
+`vqa_cand`, and its dose-0 identity gate now reports `O:vqav2_cand` and `O:textvqa_cand` at agree
+1.0 instead of "ABSENT". A static pass over every attribute the three jobs read off `vlm_skill_eval`,
+`matrix_items`, `probe_readout`, `format_readouts` and `matrix_models` — 160 distinct references plus
+54 from-imported names, with call arity and keywords checked against each target's AST signature —
+now reports zero problems, where it reported `V.readout` before. **None of this touches a GPU.** It
+proves the names exist, the signatures match, the records are bankable and the keys line up. It
+proves nothing about any vision number, about whether `Molmo2SkillForward` encodes correctly against
+a real processor, or about whether the D18 gate will actually pass on real weights — the first Molmo
+O cell and the first row-2 recovery cell are the tests for those.
+
+Open, for the lead, three items. (a) `vlm_skill_eval.ACCEPT_POINTS = 3.0` contradicts spec §10 N14,
+which says the N14 acceptance band is **6** points ("±3 was inside sampling noise: SE ≈ 2.5 at
+p ≈ 0.86"). The module and the frozen spec disagree by a factor of two; I did not change either.
+Acceptance is now BANKED into each Molmo generation record's `extra`, never asserted — a band that
+fails a perfect harness ~22 % of the time is not a gate. (b) `matrix_core`'s interference-matrix sign
+table keys its vision column `"vqav2"`, while a recovery artifact's O is now keyed `vqav2_cand`;
+whoever wires the IM verdict must map them, and `scripts/matrix_verdicts.py` reads no O at all yet.
+(c) The blank-image (`image_free=True`) candidate column — the answer-prior floor of this readout, a
+control the spec's floor discipline would normally want — is NOT banked, because the PaliGemma branch
+has no equivalent and cross-shell parity of the O key set seemed the more important property. It is
+cheap (4 extra forwards per item) and it is the lead's call whether both shells should carry it.
