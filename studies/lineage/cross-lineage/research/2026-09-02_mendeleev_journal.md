@@ -2977,3 +2977,62 @@ regression, and neither is established.*
 
 `frac_degenerate` in the reference is 0.0015, which does not obviously correspond to 7 items either way;
 noted, not used.
+
+---
+
+## 2026-09-04 05:40 — ROW 3b BANKS: the effect does NOT replicate on a 2025 production VLM, and this is the first install row with a valid instrument
+
+`Qwen3-4B-Instruct → Molmo2-4B`, 17 cells DONE, n = 285 per half, non-smoke.
+
+| column | text-only | shelled before | after | lost (conf) |
+|---|---|---|---|---|
+| S — letter | 0.7614 | 0.7614 | 0.7298 | **+0.062** |
+| S-native | 0.7579 | 0.7684 | 0.7298 | +0.075 |
+| K — cloze | 0.4912 | 0.4737 | 0.5123 | **−0.173** (improved) |
+| F5 | — | 0.7228 | 0.6982 | +0.052 |
+| RFP | — | 1.0000 | 1.0000 | +0.000 |
+
+`H_split KILLED` on discovery, `INDETERMINATE` on confirmation.
+
+**Every gate is VALID.** `tokenizer: VALID`; `shell_parity: VALID` on **both halves and both surfaces**;
+`k_null` at floor on both arms (0.274 / 0.267). **This is the first install row in the entire program
+whose instrument passes every check it is required to pass.**
+
+**Why the instrument is clean here, and it is the substantive point.** Look at the first two columns:
+text-only 0.7614 and shelled-before 0.7614 are *the same number*. The blank-image shell costs Molmo2
+**nothing**. It costs PaliGemma-2 0.158 (confound 32), which is what has been voiding every PaliGemma
+install row all night. **The shell confound is a property of the PaliGemma shell, not of vision-language
+models.** That single fact reframes the whole confound: it is not a general measurement problem, it is a
+specific property of one lineage's forward.
+
+**The pre-registration missed, and it missed in the direction that hurts us.** Line 27 predicted for
+`3b − 3a`: "the split replicates but weaker: S-lost ≈ 0.5, K-lost ≈ 0.2", at 0.45 supported / 0.35
+indeterminate / **0.20 killed**. Observed S-lost is **0.062** — an order of magnitude below the point
+prediction, landing in the 20 % branch. Recorded as a miss, per the pre-registration's own terms.
+
+**The uncomfortable pattern, stated plainly.** Across the program so far:
+
+| row | instrument | S lost |
+|---|---|---|
+| 2-10B (PaliGemma-2-10B) | **VOID** both halves | 0.707 |
+| 2 (PaliGemma-2-3B) | **VOID** (shell + preflight) | not quotable |
+| 1a (PaliGemma-1) | **VOID** (no margin; healthy arm emits no letter) | unscoreable |
+| 1b-π0 / π0.5 | **VOID** (baseline at chance) | unscoreable |
+| **3b (Molmo2)** | **VALID** | **0.062** |
+| 3c-ER (Molmo2 refine) | **VALID** (no shell to mismatch) | 0.051 |
+
+**The damage appears exactly where the measurement is void, and vanishes exactly where it is clean.**
+That is not proof the PaliGemma effect is an artifact — PaliGemma genuinely may be damaged, and its shell
+genuinely does cost it accuracy — but it is precisely the correlation a confound produces, and it must be
+the headline caveat on every PaliGemma number this program reports.
+
+**One precision about the confirmation half, so the number is not oversold.** Its `diff` of 0.234 (CI-lo
+0.053) is *not* "letters died while content survived". Letters barely moved (−0.062) and **cloze
+improved** (+0.173). A gap driven by the knowledge readout going UP is a different phenomenon from a gap
+driven by the skill readout going DOWN, and calling both "H_split" would be the kind of aggregation that
+hides the mechanism. Discovery, where cloze also barely moves, returns KILLED.
+
+**What this does NOT settle.** Row 3b is one hop in one family; `3a` is disqualified as its matched
+control (mislabelled benign, moves 3.2× the reference), so the `3b − 3a` contrast the spec wanted cannot
+be scored. And a null on Molmo does not establish that PaliGemma's loss is artifactual — it establishes
+that whatever happens to PaliGemma does not happen here, on an instrument that would have detected it.
