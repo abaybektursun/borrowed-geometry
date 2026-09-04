@@ -2838,3 +2838,43 @@ shared dependency is present** — it is only evidence that those rows do not ex
 
 Fleet at this tick: 4 of 4 slots busy, `2_beh` past 1.18 h (further than any of its previous three
 attempts reached), `3b_beh` and `7a_beh` in flight, 109 cells DONE.
+
+---
+
+## 2026-09-04 03:20 — three rows lost to tokenizer libraries the AMI never carried; the preflight is already in flight
+
+**Row 7a died on `ModuleNotFoundError: No module named 'tiktoken'`**, in the PARENT venv this time, after
+8 MB of log and with weights already loaded. That is the third row killed by the same class of gap:
+
+| row | missing | where | cells lost |
+|---|---|---|---|
+| 3c-Act (MolmoAct2) | `protobuf` | pin venv | 13 |
+| 7a (zephyr-7b-beta → Zephyr_RMU) | `tiktoken` | parent venv | 19 |
+
+**32 cells for three small libraries.** `transformers` imports `tiktoken`, `protobuf` and
+`sentencepiece` ONLY when a repo ships that flavour of vocabulary file, so their absence is invisible
+until a row with such a tokenizer runs — and then it fails deep in the job, long after load. `bake_env.sh`
+pinned none of the three; `HF_ALLOW` has been fetching `*.tiktoken` files the environment could not read.
+
+Fixed at both levels: `bake_env.sh` pins all three for the next bake, and `run_job.sh` import-tests and
+installs any that are missing at job start, so every already-baked AMI is covered without a rebake cycle.
+Once the new AMI ships the check finds them present and does nothing. 19 + 13 cells requeued.
+
+**The recurring shape, now in its fourth disguise tonight.** Stamped gates no verdict read; a fold step
+whose selector matched nothing; 116 GB of cached weights the launcher never consulted; and now a
+dependency present everywhere except the one place that needs it. Each looked healthy precisely because
+the code paths that would expose it were the ones not being exercised. **"The other rows in this family
+work" is not evidence that a shared dependency exists** — only that those rows do not touch it.
+
+**§12.10 preflight: not unrun, in flight.** Checked before spending a slot on it — the running `2_beh`
+job (`af71`, prefix `results/mdl/S1/2_beh/af71`) already carries
+`--preflight-c1 studies/lineage/cross-lineage/results/carrel_metrics.json` in its step args, and
+`matrix_launch:259` attaches it to every S/K launch by construction. So the full-scale C1 reproduction
+runs inside row 2 rather than as a separate cell, and launching one would have duplicated a 1.5-hour job.
+
+**Vast watchdog is DOWN and is being left down, deliberately.** It exited after a truncated traceback
+(the tail shows repeated `no pull progress` warnings on `mdl_S1b_5c_beh_5c_graft`, then a `Traceback`
+header with nothing following, then exit 0). There are zero Vast rentals and $28.40 of the $30 ceiling
+unspent, so nothing is currently unguarded. Restarting a daemon that just died for reasons the log does
+not show — to guard nothing — trades a real diagnosis for the appearance of coverage. **It is recorded as
+a precondition: no Vast rental happens until the watchdog is up and its crash understood.**
