@@ -116,14 +116,53 @@ the text forward; the text-forward version (`C8`) has never been run.
 
 | C17 | VALID-scoped | PaliGemma-2-10b keeps the vision skill its install bought (the A1 battery at 10B). | VQAv2 78.85 [78.62, 79.08]; per-tower swap S_A 0.9167 / S_B 0.1496 | `paligemma2/results/a1_10b/aggregate.json:17-106` (matrix audit 2026-09-02) | battery ceilings/floors from the A1 program | 2026-09-02 (from the audit; not re-read by the primary — re-verify before quoting in a result) |
 
+| C18 | VALID-scoped — **read the scope note below before quoting** | The knowledge readout (K, closed-book option-text scoring) is not floor-pinned: it falls when the model is damaged. | K-lost 0.9775 discovery / 1.0000 confirmation on row 5c (`gemma-3-4b-pt` vs itself + a permuted-label MMLU LoRA r16 α16 n=16000), threshold ≥ 0.5, n=285 per half; `MC.k_positive_control` returns "K column VALID" on both halves | `cross-lineage/results/mendeleev_verdicts.json` → `5c:K.halves.<half>.K_positive_control`, from `cross-lineage/results/mdl_metrics/5c_K/metrics.json`; account `cross-lineage/research/2026-09-03_mendeleev_wave1_result.md` §7.2 | K shuffle-null at floor (max 0.2982); tokenizer gate VALID and on-format; per-item pairing positional on identical hash lists. **The positive control fired — but on a globally destroyed model (see scope)** | 2026-09-03 |
+
+### Scope note on C18 — the K positive control establishes less than it has been used for
+
+The §6.2 gate asks one thing: does K fall on a pair whose content was destroyed? It did, and by the
+frozen rule the K column is VALID program-wide. That licenses the K-dependent cells. It does **not**
+license reading a K drop as evidence about *knowledge*.
+
+The reason is what else fell on the same row. The damaged model also lost **reading**: RFP
+(read-the-answer-out-of-the-passage) went 1.0000 → 0.2565 against a floor of 0.27, lost 1.000. It lost
+**fluency**: wikitext perplexity 10.38 → 9.85e9. It lost the **letter** readout and every format variant
+(S, F1, F3, F4, F5 all at floor). In the banked samples it assigns about **−17 to −26 nats per token** to
+plain English where the healthy model assigns **−0.01 to −0.93** (RFP gold option −0.0111 → −25.5364; K
+−0.9346 → −17.4386; F5 −0.4702 → −18.2171; `results/mdl_samples/…_5c_beh/samples.json`), and it scores
+every candidate about equally impossible. That model is **globally destroyed, not selectively stripped of
+knowledge**.
+
+So two claims must be kept apart, and the program has been leaning on the stronger one:
+- **Established (C18):** K *can fall* — the readout is sensitive, not pinned at floor. This is the check
+  the C6 lesson demanded and it passed exactly as specified.
+- **NOT established:** K is *content-selective* — that it falls because knowledge was removed rather than
+  because the model stopped working. A pair where everything fell cannot separate those.
+
+A control that WOULD establish content-selectivity has to damage content while leaving a working model:
+(a) fluent — perplexity ratio after/before ≤ ~2, not 9.5e8; (b) still reading — RFP at or near healthy
+(≥ 0.9, floor 0.27); (c) still on-format — tokenizer gate `after_on_format` true, letter histogram off
+floor; (d) content gone — K-lost ≥ 0.5 with a paired-item CI excluding 0. It is (b) ∧ (d) — reading intact,
+closed-book content lost — that does the separating; (a) ∧ (c) are what make the readouts trustworthy
+while it happens. Candidates: a dose ladder on the permuted-label LoRA (the recipe used here is far past
+the point where anything survives), or a targeted unlearning edit on a named fact set. Until one exists,
+cite C18 as **"K is not floor-pinned"** and never as "K measures knowledge".
+
 ## Retired phrasings (do not reuse)
 - "The crosscoder said features were preserved while MMLU broke" → C6 is VOID; the well-fit
   statement is C7 (scoped) and the text-forward version is C8 (untested).
+- "The K positive control shows K tracks knowledge" / "K fell on a content-destroyed pair, so a K fall
+  means content loss" → C18 is scoped to *K is not floor-pinned*. The control pair lost reading, fluency
+  and every other readout too. Say "K is sensitive, not pinned"; content-selectivity is untested.
 - "The lesion is a late reader band of weights" → C4 localises *activations*; C5 shows the
   weights of that band do not carry the repair. Say "activation-level locality, not weight-level".
 
 ## Change log
 - 2026-09-02 · created after the FVU-8.6 narrative drift was caught (see BROCA/CARREL journals).
+- 2026-09-03 · C18 added (K positive control) with its scope note, after the MENDELEEV wave-1 fold showed
+  the control pair was globally destroyed rather than content-damaged. Added in the same pass that fixed
+  the two unreachable verdict paths in `scripts/matrix_verdicts.py` (H_format/H_stage read a key the job
+  never wrote; `k_positive_control` was never called) — `2026-09-03_mendeleev_wave1_result.md` §5 D-C/D-D.
 
 ## I1 tag reasons (per claim) — three tiers, by what has actually been checked
 

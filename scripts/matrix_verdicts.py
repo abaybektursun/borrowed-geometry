@@ -19,6 +19,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from infra.aws_pg.jobs.matrix_behaviour import O_VERDICT_KEY  # noqa: E402  (a torch-free constant)
 from infra.pg import matrix_core as MC  # noqa: E402
 from scripts import matrix_s3 as MS  # noqa: E402
 
@@ -29,6 +30,11 @@ FLOORS = {"S": 0.25, "S-k": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5, "F4": 0.25,
           "RFP": 0.27, "U": 0.25, "TQ": 0.25, "A": 0.0, "K-null": 0.25}
 FORMATS = ["F1", "F2", "F3", "F4"]
 HALVES = ["discovery", "confirmation"]
+# §6.2 K positive control: the destroyed-content pair that licenses the K column program-wide.
+POSCTRL_ROW = "5c"
+# §1.2 H: "entropy in bits of the argmax-letter histogram ... free from S's logits". The H_stage
+# entropy-collapse conjunct is therefore read off the S readout's letter histogram.
+H_COL_FOR_ENTROPY = "S"
 
 
 def pull(prefix: str, cell_id: str):
@@ -120,6 +126,144 @@ def _scored(h, *cols):
     return all(c in h and "lost" in h[c] and np.isfinite(h[c]["lost"]) for c in cols)
 
 
+def _absent(h, *cols) -> str:
+    """Which of `cols` carry no finite `lost`, and why — the text that goes after 'INPUTS-MISSING:'."""
+    out = []
+    for c in cols:
+        if c not in h:
+            out.append(f"{c} (column not banked)")
+        elif "lost" not in h[c] or not np.isfinite(h[c]["lost"]):
+            out.append(f"{c} ({h[c].get('status', 'no finite lost')})")
+    return ", ".join(out)
+
+
+def _no_inputs(h, half, *cols):
+    """A rule NONE of whose inputs is banked on this half does not live here — the F family on the
+    single-set 'all' half, say. That is 'N/A', and it is different from a rule with SOME inputs banked
+    and some not, which is a real hole and gets 'INPUTS-MISSING'. Membership (`c in h`) is the test, not
+    scoredness: a VOID column still means the rule lives here and lost an input."""
+    if any(c in h for c in cols):
+        return None
+    return f"N/A: none of {', '.join(cols)} is banked on half '{half}' — this rule does not run here"
+
+
+def _H_bits(cols, half, arm):
+    """The letter-histogram entropy the frozen rule wants, read from where the job actually writes it:
+    `cols['H'][arm][half]['per_format'][H_COL_FOR_ENTROPY]['H_pred_bits']` (`format_readouts.H_record`).
+
+    DEFECT A (2026-09-03). This reader asked for a key named `entropy_bits`, which the job has never
+    written, under a guard that FAILED CLOSED — so `format_verdict` and `sk_repairable` were never once
+    called on a banked row, no error was raised, and the H_format/H_stage verdict simply did not exist in
+    the verdicts file. Returns None when the entropy is genuinely absent; the caller then RECORDS
+    'INPUTS-MISSING', it never skips."""
+    rec = cols.get("H", {}).get(arm, {}).get(half)
+    if not isinstance(rec, dict):
+        return None
+    e = ((rec.get("per_format") or {}).get(H_COL_FOR_ENTROPY) or {}).get("H_pred_bits")
+    return None if e is None else float(e)
+
+
+def _split(h, cols, half, floors) -> dict:
+    """§6.2 H_split. Both of the two ways this used to vanish silently — an unscored column, and a
+    non-positive healthy margin (the normalised S−K difference is then undefined) — now RECORD."""
+    na = _no_inputs(h, half, "S", "K")
+    if na:
+        return {"status": na}
+    if not _scored(h, "S", "K"):
+        return {"status": "INPUTS-MISSING: " + _absent(h, "S", "K")}
+    bS, aS, _ = align(cols["S"]["before"][half], cols["S"]["after"][half])
+    bK, aK, _ = align(cols["K"]["before"][half], cols["K"]["after"][half])
+    mS, mK = bS.mean() - floors["S"], bK.mean() - floors["K"]
+    if not (mS > 0 and mK > 0):
+        return {"status": f"INPUTS-MISSING: healthy above-floor margin not positive (S {mS:.4f}, "
+                          f"K {mK:.4f}) — the normalised S−K difference is undefined"}
+    rng = np.random.default_rng(1337); n = bS.size; idx = rng.integers(0, n, size=(2000, n))
+    dS = (bS[idx].mean(1) - aS[idx].mean(1)) / mS
+    dK = (bK[idx].mean(1) - aK[idx].mean(1)) / mK
+    v = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], float(np.percentile(dS - dK, 2.5)))
+    v["p_wrong_side"] = float(((dS - dK) <= 0).mean())
+    return v
+
+
+def _format_stage(h, cols, half) -> dict:
+    """§6.2b H_format / H_stage (`matrix_core.format_verdict`) — the central hypothesis's verdict."""
+    fl = {f: h[f]["lost"] for f in FORMATS if _scored(h, f)}
+    eb, ea = _H_bits(cols, half, "before"), _H_bits(cols, half, "after")
+    tg = h.get("tokenizer_gate")
+    if not any(f in h for f in FORMATS) and eb is None and ea is None:
+        return {"status": f"N/A: neither the F family nor the H entropy is banked on half '{half}' — "
+                          "H_format/H_stage lives on the MMLU halves"}
+    miss = []
+    if not fl:
+        miss.append(f"every format of {'/'.join(FORMATS)} — " + _absent(h, *FORMATS))
+    for arm, e in (("before", eb), ("after", ea)):
+        if e is None:
+            miss.append(f"cols['H']['{arm}']['{half}']['per_format']['{H_COL_FOR_ENTROPY}']['H_pred_bits']")
+    if not isinstance(tg, dict) or "after_on_format" not in tg:
+        miss.append("the tokenizer gate's `after_on_format` (the D14 on-format conjunct)")
+    if miss:
+        return {"status": "INPUTS-MISSING: " + "; ".join(miss)}
+    sk = h.get("sk_repairable", {})
+    v = MC.format_verdict(fl, ea, eb, after_on_format=bool(tg["after_on_format"]),
+                          repairable=bool(sk.get("repairable")))
+    v["H_pred_bits"] = {"column": H_COL_FOR_ENTROPY, "before": eb, "after": ea}
+    v["formats_scored"] = sorted(fl)
+    gone = _absent(h, *FORMATS)
+    if gone:
+        v["formats_not_scored"] = gone
+    if "repairable" not in sk:
+        v["sk_conjunct"] = ("NOT CHECKED — " + sk.get("status", "sk_repairable absent") +
+                            "; `repairable` was taken as False, which can only make H_stage EASIER to claim")
+    return v
+
+
+def o_verdicts(m: dict) -> dict:
+    """The O (vision own-skill) column, which is banked ONE LEVEL DEEPER than every other column.
+
+    DEFECT C (2026-09-03 audit, the same shape mismatch as the recovery job's O identity gate and as
+    defect A above). `matrix_behaviour` banks O as `cols.O.<member>.all = {O column name: record}` — O is
+    half-independent and carries SEVERAL readouts per member — while every other column is
+    `cols.<col>.<member>.<half> = record`. `_halved_cols` reads that third level AS a record, finds no
+    `per_item` in it, and drops the column without a word. Consequence: the vision column has never
+    reached this file, so no O verdict has ever been computed offline, on any row, and its absence looked
+    exactly like "row has no vision column".
+
+    Returns {"O:<column>": lost_record | {"status": …}} for the 'all' half. `O_VERDICT_KEY`
+    (`vqav2_cand`) is the ONE key any verdict consumes (spec §1.2 v2.3, D4 — exact match collapses under
+    answer-format drift); the others are reported beside it and never scored, so every entry says whether
+    it is the verdict key. A record carrying a VOID `status` (`VOID-acceptance` from the N14 published-
+    anchor gate, `VOID-parse`, …) is reported UNUSABLE and not scored: scoring a readout that failed its
+    own acceptance test is precisely the defect this pair of fixes exists to remove. The floor comes from
+    the record (0.25 for the candidate columns, 0.0 for the generation ones), never from `FLOORS`."""
+    per = m.get("cols", {}).get("O")
+    if not per:
+        return {}
+    arms = {a: v.get("all") for a, v in per.items() if isinstance(v, dict)}
+    ob, oa = arms.get("before"), arms.get("after")
+    if ob is None or oa is None:
+        have = sorted(a for a, v in arms.items() if v is not None)
+        return {"O": {"status": f"INPUTS-MISSING: only {', '.join(have) or 'no'} arm banked under "
+                                f"cols.O.<arm>.all (arms present: {sorted(per)})"}}
+    if "status" in ob or "status" in oa:                    # e.g. the policy rows' "not measured here"
+        return {"O": {"status": ob.get("status") or oa.get("status")}}
+    out = {}
+    for k in sorted(set(ob) & set(oa)):
+        rb, ra = ob[k], oa[k]
+        void = rb.get("status") or ra.get("status")
+        if void:
+            out[f"O:{k}"] = {"status": f"{void} — reported, NOT scored", "scored": False,
+                             "verdict_key": k == O_VERDICT_KEY}
+            continue
+        out[f"O:{k}"] = {**lost_record(rb, ra, float(rb["floor"])), "verdict_key": k == O_VERDICT_KEY}
+    odd = sorted(set(ob) ^ set(oa))
+    if odd:
+        out["O:arm_key_mismatch"] = {"status": f"O columns banked on one arm only: {odd}"}
+    if O_VERDICT_KEY not in ob or O_VERDICT_KEY not in oa:
+        out["O:verdict_key_absent"] = {"status": f"INPUTS-MISSING: {O_VERDICT_KEY!r}, the one key every O "
+                                                 f"verdict reads (before {sorted(ob)}, after {sorted(oa)})"}
+    return out
+
+
 def _halved_cols(m):
     """Columns whose records carry per_item, grouped by the half keys the job actually used ('discovery'/
     'confirmation' for MMLU-derived readouts, 'all' for the single-set readouts: RFP, U, A, TQ, O)."""
@@ -164,31 +308,32 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
             h["K_null"] = g["k_null"].get(half, g["k_null"])
         if "u_valid" in g:
             h["u_valid"] = g["u_valid"]
-        # H_split needs both arms finite on this half
-        if _scored(h, "S", "K"):
-            bS, aS, _ = align(cols["S"]["before"][half], cols["S"]["after"][half])
-            bK, aK, _ = align(cols["K"]["before"][half], cols["K"]["after"][half])
-            rng = np.random.default_rng(1337); n = bS.size; idx = rng.integers(0, n, size=(2000, n))
-            mS, mK = bS.mean() - floors["S"], bK.mean() - floors["K"]
-            if mS > 0 and mK > 0:
-                dS = (bS[idx].mean(1) - aS[idx].mean(1)) / mS
-                dK = (bK[idx].mean(1) - aK[idx].mean(1)) / mK
-                h["H_split"] = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], float(np.percentile(dS - dK, 2.5)))
-                h["H_split"]["p_wrong_side"] = float(((dS - dK) <= 0).mean())
-        # H_format / H_stage over F1-F4 with the S-k and on-format conjuncts
-        fl = {f: h[f]["lost"] for f in FORMATS if _scored(h, f)}
-        if fl and "H" in cols and half in cols["H"].get("before", {}) and half in cols["H"].get("after", {}):
-            eb, ea = cols["H"]["before"][half], cols["H"]["after"][half]
-            key = "entropy_bits"
-            if key in eb and key in ea:
-                rep = None
-                if _scored(h, "S", "S-0"):
-                    rep = MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"])
-                on = h.get("tokenizer_gate", {}).get("after_on_format", True)
-                h["H_format_stage"] = MC.format_verdict(fl, ea[key], eb[key], after_on_format=on,
-                                                        repairable=bool(rep))
-        if _scored(h, "A", "S", "TQ", "K"):
-            h["task_pattern"] = MC.task_pattern(h["A"]["lost"], h["S"]["lost"], h["TQ"]["lost"], h["K"]["lost"])
+        # Every rule below writes an entry ALWAYS: the frozen verdict when its inputs are there, an
+        # explicit "INPUTS-MISSING: <what>" when they are not. A rule that cannot run must be visible in
+        # the artifact — silence is what let H_format/H_stage go uncomputed on every banked row (defect A).
+        h["H_split"] = _split(h, cols, half, floors)
+        # The S-k conjunct (§1.2) gets its OWN entry, so a missing S-0 cannot quietly default
+        # `repairable` to False and thereby loosen H_stage.
+        h["sk_repairable"] = ({"repairable": MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"]),
+                               "S_lost_5shot": h["S"]["lost"], "S_lost_0shot": h["S-0"]["lost"]}
+                              if _scored(h, "S", "S-0") else
+                              {"status": _no_inputs(h, half, "S", "S-0") or
+                                         "INPUTS-MISSING: " + _absent(h, "S", "S-0") + " (the S-k pair)"})
+        h["H_format_stage"] = _format_stage(h, cols, half)
+        h["task_pattern"] = (MC.task_pattern(h["A"]["lost"], h["S"]["lost"], h["TQ"]["lost"], h["K"]["lost"])
+                             if _scored(h, "A", "S", "TQ", "K") else
+                             {"status": _no_inputs(h, half, "A", "S", "TQ", "K") or
+                                        "INPUTS-MISSING: " + _absent(h, "A", "S", "TQ", "K")})
+        # §6.2 K positive control. Defect B: the script never called it, so the gate that licenses every
+        # K cell (and every recovery cell that depends on one) was applied by hand, by whoever remembered.
+        # It is defined on the destroyed-content pair only, so other rows get no entry — absent by design
+        # is not the same as inputs missing.
+        if row == POSCTRL_ROW:
+            h["K_positive_control"] = ({**MC.k_positive_control(h["K"]["lost"]), "K_lost": h["K"]["lost"]}
+                                       if _scored(h, "K") else
+                                       {"status": _no_inputs(h, half, "K") or
+                                                  "INPUTS-MISSING: " + _absent(h, "K") +
+                                                  " on the content-destroyed pair"})
         # the I1 check: does the scored surface agree with the native one?
         for base in ("S", "S-0", "S-1", "F1", "U"):
             nat = base + "-native"
@@ -197,6 +342,11 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
                     "lost_scored": h[base]["lost"], "lost_native": h[nat]["lost"],
                     "delta": float(h[base]["lost"] - h[nat]["lost"])}
         out["halves"][half] = h
+    # O is half-independent: it lands on the 'all' half, which may not exist on a row whose only
+    # single-set column is O (RFP/U/A/TQ are the usual inhabitants), so it is created rather than assumed.
+    ov = o_verdicts(m)
+    if ov:
+        out["halves"].setdefault("all", {}).update(ov)
     if "preflight_c1" in m.get("controls", {}):
         out["preflight_c1"] = m["controls"]["preflight_c1"]
     if "ppl" in m.get("gates", {}):
@@ -247,6 +397,11 @@ def main():
         verdicts[cid] = behaviour_verdicts(m, c["row"]) if kind == "behaviour" else (
             graft_verdicts(m, c["row"]) if kind == "graft" else {"row": c["row"], "kind": kind, "raw": True})
         print(cid, json.dumps({k: v for k, v in verdicts[cid].items() if k != "halves"})[:200])
+        for half, hh in verdicts[cid].get("halves", {}).items():
+            for rule in ("H_format_stage", "H_split", "K_positive_control"):
+                r = hh.get(rule)
+                if isinstance(r, dict):
+                    print(f"    {half:13s} {rule:20s} {r.get('verdict') or r.get('K_column') or r['status']}")
     OUT.write_text(json.dumps(verdicts, indent=1, default=float))
     print("wrote", OUT)
 

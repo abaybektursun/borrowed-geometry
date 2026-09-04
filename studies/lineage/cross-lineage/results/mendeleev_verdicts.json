@@ -277,6 +277,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -499,6 +523,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -544,6 +593,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -780,6 +841,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -1002,6 +1087,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -1047,6 +1157,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -1283,6 +1405,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -1505,6 +1651,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -1550,6 +1721,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -1786,6 +1969,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -2008,6 +2215,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -2053,6 +2285,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -2289,6 +2533,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -2511,6 +2779,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -2556,6 +2849,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -2792,6 +3097,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -3014,6 +3343,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -3059,6 +3413,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -3295,6 +3661,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -3517,6 +3907,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -3562,6 +3977,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -3798,6 +4225,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -4020,6 +4471,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -4065,6 +4541,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -4301,6 +4789,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -4523,6 +5035,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -4568,6 +5105,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -4804,6 +5353,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -5026,6 +5599,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -5071,6 +5669,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -5307,6 +5917,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -5529,6 +6163,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -5574,6 +6233,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -5810,6 +6481,30 @@
      "diff_ci_lo": -0.5448870274440649,
      "p_wrong_side": 0.635
     },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F4)",
+     "vanishes": [
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9482116778687948,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9851908898519826,
+      "after": 1.8823811845563942
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.07441860465116273,
@@ -6032,6 +6727,31 @@
       "acc_shuffled": 0.25263157894736843
      }
     },
+    "H_split": {
+     "status": "INPUTS-MISSING: K (VOID-low-margin)"
+    },
+    "sk_repairable": {
+     "status": "INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair)"
+    },
+    "H_format_stage": {
+     "verdict": "H_format/H_stage INDETERMINATE (counts for neither)",
+     "vanishes": [],
+     "persists": [],
+     "entropy_ratio": 0.9419652541685966,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9926933297028908,
+      "after": 1.8770478787936504
+     },
+     "formats_scored": [
+      "F4"
+     ],
+     "formats_not_scored": "F1 (VOID-low-margin), F2 (column not banked), F3 (VOID-low-margin)",
+     "sk_conjunct": "NOT CHECKED \u2014 INPUTS-MISSING: S-0 (VOID-low-margin) (the S-k pair); `repairable` was taken as False, which can only make H_stage EASIER to claim"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked), K (VOID-low-margin)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.4843049327354261,
@@ -6077,6 +6797,18 @@
        "acc_shuffled": 0.25263157894736843
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -6318,6 +7050,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -6569,6 +7328,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -6629,6 +7415,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -6870,6 +7668,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -7121,6 +7946,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -7181,6 +8033,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -7422,6 +8286,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -7673,6 +8564,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -7733,6 +8651,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -7974,6 +8904,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -8225,6 +9182,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -8285,6 +9269,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -8526,6 +9522,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -8777,6 +9800,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -8837,6 +9887,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -9078,6 +10140,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -9329,6 +10418,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -9389,6 +10505,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -9630,6 +10758,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -9881,6 +11036,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -9941,6 +11123,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -10182,6 +11376,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -10433,6 +11654,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -10493,6 +11741,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -10734,6 +11994,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -10985,6 +12272,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -11045,6 +12359,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -11286,6 +12612,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -11537,6 +12890,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -11597,6 +12977,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -11838,6 +13230,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -12089,6 +13508,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -12149,6 +13595,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -12390,6 +13848,33 @@
      "diff_ci_lo": -0.28778059965575786,
      "p_wrong_side": 0.5285
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.2779456193353475,
+     "S_lost_0shot": -0.4731182795698926
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0036590683434339,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9830560664519314,
+      "after": 1.9903122041279404
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.2779456193353475,
@@ -12641,6 +14126,33 @@
      "diff_ci_lo": -0.39859234040602043,
      "p_wrong_side": 0.911
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": -0.14484679665738173,
+     "S_lost_0shot": -0.0806916426512971
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F4)",
+     "vanishes": [
+      "F1",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 1.0030160908606112,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.981062099671628,
+      "after": 1.9870371629647505
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": -0.14484679665738173,
@@ -12701,6 +14213,18 @@
        "acc_shuffled": 0.2771929824561403
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -12947,6 +14471,35 @@
      "diff": 0.11124373142118038,
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
+    },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
     },
     "surface_invariance": {
      "S": {
@@ -13205,6 +14758,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -13326,6 +14908,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -13576,6 +15170,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -13833,6 +15456,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -13954,6 +15606,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -14204,6 +15868,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -14461,6 +16154,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -14582,6 +16304,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -14832,6 +16566,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -15089,6 +16852,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -15210,6 +17002,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -15460,6 +17264,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -15717,6 +17550,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -15838,6 +17700,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -16088,6 +17962,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -16345,6 +18248,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -16466,6 +18398,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -16716,6 +18660,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -16973,6 +18946,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -17094,6 +19096,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -17344,6 +19358,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -17601,6 +19644,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -17722,6 +19794,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -17972,6 +20056,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -18229,6 +20342,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -18350,6 +20492,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -18600,6 +20754,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -18857,6 +21040,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -18978,6 +21190,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -19228,6 +21452,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -19485,6 +21738,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -19606,6 +21888,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -19856,6 +22150,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -20113,6 +22436,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -20234,6 +22586,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -20484,6 +22848,35 @@
      "diff_ci_lo": -0.04185527241371518,
      "p_wrong_side": 0.0785
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.08818897637795264,
+     "S_lost_0shot": -0.02635914332784193
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9934999038926495,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9969372285181475,
+      "after": 1.9839569446124334
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.08818897637795264,
@@ -20741,6 +23134,35 @@
      "diff_ci_lo": -0.15227365325680683,
      "p_wrong_side": 0.382
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.03953871499176268,
+     "S_lost_0shot": 0.06217616580310878
+    },
+    "H_format_stage": {
+     "verdict": "H_format (loss vanishes under: F1,F3,F4)",
+     "vanishes": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "persists": [],
+     "entropy_ratio": 0.9949995018911503,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9979994177688816,
+      "after": 1.9880084254588455
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.03953871499176268,
@@ -20862,6 +23284,18 @@
      "U": "VOID-U",
      "healthy_U": 0.19,
      "healthy_shortcut": 0.17
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -21107,6 +23541,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -21358,6 +23825,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -21418,6 +23916,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -21660,6 +24173,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -21911,6 +24457,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -21971,6 +24548,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -22213,6 +24805,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -22464,6 +25089,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -22524,6 +25180,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -22766,6 +25437,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -23017,6 +25721,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -23077,6 +25812,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -23319,6 +26069,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -23570,6 +26353,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -23630,6 +26444,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -23872,6 +26701,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -24123,6 +26985,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -24183,6 +27076,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -24425,6 +27333,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -24676,6 +27617,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -24736,6 +27708,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -24978,6 +27965,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -25229,6 +28249,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -25289,6 +28340,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -25531,6 +28597,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -25782,6 +28881,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -25842,6 +28972,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -26084,6 +29229,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -26335,6 +29513,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -26395,6 +29604,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -26637,6 +29861,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -26888,6 +30145,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -26948,6 +30236,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -27190,6 +30493,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -27441,6 +30777,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -27501,6 +30868,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -27785,6 +31167,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -28036,6 +31451,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -28096,6 +31542,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },
@@ -28338,6 +31799,39 @@
      "diff_ci_lo": -0.29299471137022387,
      "p_wrong_side": 0.5345
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 0.9609856262833676,
+     "S_lost_0shot": 0.8859060402684564
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "entropy_ratio": 0.9420988435727764,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.9957064061287209,
+      "after": 1.8801526973246496
+     },
+     "formats_scored": [
+      "F1",
+      "F3",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 0.9774919614147909
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 0.9609856262833676,
@@ -28589,6 +32083,37 @@
      "diff_ci_lo": -0.3219600202063943,
      "p_wrong_side": 0.548
     },
+    "sk_repairable": {
+     "repairable": false,
+     "S_lost_5shot": 1.0,
+     "S_lost_0shot": 0.9217002237136466
+    },
+    "H_format_stage": {
+     "verdict": "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)",
+     "vanishes": [],
+     "persists": [
+      "F1",
+      "F4"
+     ],
+     "entropy_ratio": 0.9399024003284383,
+     "H_pred_bits": {
+      "column": "S",
+      "before": 1.982926873525012,
+      "after": 1.8637577281019244
+     },
+     "formats_scored": [
+      "F1",
+      "F4"
+     ],
+     "formats_not_scored": "F2 (column not banked), F3 (VOID-low-margin)"
+    },
+    "task_pattern": {
+     "status": "INPUTS-MISSING: A (column not banked), TQ (column not banked)"
+    },
+    "K_positive_control": {
+     "K_column": "VALID",
+     "K_lost": 1.0
+    },
     "surface_invariance": {
      "S": {
       "lost_scored": 1.0,
@@ -28649,6 +32174,21 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "H_split": {
+     "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "sk_repairable": {
+     "status": "N/A: none of S, S-0 is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "H_format_stage": {
+     "status": "N/A: neither the F family nor the H entropy is banked on half 'all' \u2014 H_format/H_stage lives on the MMLU halves"
+    },
+    "task_pattern": {
+     "status": "N/A: none of A, S, TQ, K is banked on half 'all' \u2014 this rule does not run here"
+    },
+    "K_positive_control": {
+     "status": "N/A: none of K is banked on half 'all' \u2014 this rule does not run here"
     }
    }
   },

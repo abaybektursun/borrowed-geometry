@@ -1508,3 +1508,235 @@ whoever wires the IM verdict must map them, and `scripts/matrix_verdicts.py` rea
 control the spec's floor discipline would normally want — is NOT banked, because the PaliGemma branch
 has no equivalent and cross-shell parity of the O key set seemed the more important property. It is
 cheap (4 extra forwards per item) and it is the lead's call whether both shells should carry it.
+
+## 2026-09-03 — two verdict paths that could not fire, one of them the central hypothesis; and the K positive control does less than we were asking of it
+
+Both defects are the same shape as the 22 already in the day's register: a check that fails closed, and
+therefore never fires, and never says so. Both were found while folding the first real results.
+
+**Defect A — `H_format` / `H_stage` had never been evaluated on any banked row, silently.**
+`scripts/matrix_verdicts.py:182` read the letter-histogram entropy from a key called `entropy_bits`. The
+job writes it as `per_format[<col>]["H_pred_bits"]` (`infra/pg/format_readouts.py:514`). The string
+`entropy_bits` appears nowhere else in `infra/` or `scripts/` — it never existed. The lookup sat inside
+`if key in eb and key in ea:`, so the mismatch produced no error, no VOID, no complaint: the verdict
+simply was not in the file, and its absence read exactly like "that row has not run yet".
+`MC.format_verdict` and `MC.sk_repairable` were unreached in consequence. H_stage is the hypothesis that
+the fine-tune broke an answer-production *stage* — the letter-versus-content story the whole program
+rests on — so this was the verdict we most needed and had never once computed.
+
+The fix is in the reader only. Nothing in `infra/pg/matrix_core.py`, nothing in any job, nothing in any
+banked artifact: every row was re-folded offline for zero GPU spend. The entropy now resolves through
+`cols["H"][arm][half]["per_format"]["S"]["H_pred_bits"]` — the S column because §1.2 defines H as the
+argmax-letter histogram "free from S's logits".
+
+What it returns, now that it runs. **3a** (Qwen3-4B-Base → Instruct): **H_format**, loss vanishes under
+F1, F3 and F4 (0.068 / 0.047 / 0.038 discovery). **ctrl-g2** (gemma-2-2b → -it): **H_format** on both
+halves, with F1 and F4 *negative* — the tuned model is better, so of course the loss vanishes.
+**ctrl-g1** (gemma-2b → gemma-1.1-2b-it, the checkpoint change): **H_format** on discovery from F4 alone
+(0.108) and **INDETERMINATE** on the sealed half (F4 0.398, in neither band) — F1 and F3 are
+VOID-low-margin and F2 is VOID-tokenizer, so the "≥ 2 of F1–F4" quorum is drawing from a pool of one.
+**5c** (the destroyed pair): **H_stage-PARTIAL** on both halves — format-invariant loss (F1 0.918, F3
+1.000, F4 0.917 discovery; F1 and F4 both 1.000 confirmation), histogram not collapsed. None of the four
+is an install row, so none of them tests the program's question; what they establish is that the rule
+runs and what it says on controls.
+
+**The entropy-collapse conjunct has never come close to firing, including on the destroyed model.** It
+wants `H(after) ≤ 0.5 × H(before)`. Across all four rows × both halves × all five banked columns (S, S-0,
+S-1, F1, F4) the smallest ratio anywhere is 0.599 (5c confirmation, F4); the S column reads 0.940–0.942
+on 5c. No column choice flips any verdict, so the reader's choice of S is not load-bearing. That means
+the most comprehensively wrecked model in this program keeps an argmax-letter histogram within 6 % of the
+healthy model's entropy — while assigning ~19 nats per token to plain English. Either 0.5 is far too
+aggressive for a 4-way histogram at n = 285, or histogram collapse is not what a broken answer stage
+looks like. Recorded, not acted on: the rule is frozen and this is the lead's call, but it should be made
+before an install row lands, not after.
+
+**Defect B — `MC.k_positive_control` was never called by anything.** The gate that licenses every K cell,
+and every recovery cell standing on one, was applied by hand by whoever remembered to. It is now computed
+by the script on the destroyed-content row, per half, and lands as
+`halves[<half>]["K_positive_control"]`. Both halves: **VALID** (K-lost 0.9775 / 1.0000, threshold 0.5).
+
+**The general fix, so the class cannot recur.** Every rule in `behaviour_verdicts` now writes an entry
+unconditionally: the frozen verdict, or `"status": "INPUTS-MISSING: <what>"` naming each absent input and
+why, or `"status": "N/A: …"` when *none* of a rule's inputs is banked on that half. The two are kept
+apart on purpose — N/A means the rule does not live here (the F family on the single-set `all` half),
+INPUTS-MISSING means it should have fired and could not. What that immediately made visible: ctrl-g1's
+confirmation-half H_split, previously just absent, is `INPUTS-MISSING: K (VOID-low-margin)`; ctrl-g1's
+S-k conjunct is `INPUTS-MISSING: S-0 (VOID-low-margin)` on both halves. That last one was a fail-open —
+`repairable` used to default to False when S-0 was VOID, which can only make H_stage *easier* to claim —
+so `sk_repairable` now gets its own top-level entry and the H_stage record carries an explicit
+`sk_conjunct: NOT CHECKED` string wherever it applies.
+
+**The scoping, which matters more than either fix.** The positive control passed exactly as §6.2
+specifies, and §6.2 asks for less than we have been claiming. On that row RFP — read the answer out of
+the passage in front of you — also went to floor (1.0000 → 0.2565 against floor 0.27, lost 1.000).
+Perplexity went 10.38 → 9.85e9. Every format column is at floor. The banked samples show the damaged
+model assigning roughly −17 to −26 nats per token to plain English where the healthy model assigns
+−0.01 to −0.93, and scoring every candidate about equally impossible. That model is **globally
+destroyed, not selectively stripped of knowledge**.
+
+So the control establishes that K is **not floor-pinned** — it can fall, the readout is sensitive. It
+does **not** establish that K is **content-selective** — that it falls because knowledge was removed
+rather than because the model stopped working. Those are different claims and the program has been
+leaning on the stronger one. A control that would establish content-selectivity has to damage content
+while leaving a working model: fluent (ppl ratio ≤ ~2), still reading (RFP ≥ 0.9), still on-format, and
+K-lost ≥ 0.5 with a paired CI excluding 0. It is *reading intact ∧ closed-book content lost* that does
+the separating. Candidates: a dose ladder on the permuted-label LoRA (the r16/n16000/6-epoch recipe used
+here is far past the point where anything survives, so somewhere below it there should be a region where
+RFP is still healthy while K is falling), or a targeted unlearning edit on a named fact set. Written into
+`CLAIMS_LEDGER.md` as C18 with its scope note and a retired phrasing, and into
+`2026-09-03_mendeleev_wave1_result.md` §7.2. Neither overstated: the gate passed, and the specification
+is weaker than the use.
+
+Verification, with the interpreter named. `.pgvenv/bin/python scripts/matrix_verdicts.py --row
+{1a,3a,5c,ctrl-g1,ctrl-g2}` (offline, no `--pull`) and the same under `/opt/homebrew/bin/python3` produce
+byte-identical `mendeleev_verdicts.json` despite different numpy (2.5.0 vs 2.4.3).
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`
+all PASS; `/opt/homebrew/bin/python3 -m infra.pg.matrix_models --dryrun` PASS;
+`/opt/homebrew/bin/python3 -m infra.pg.matrix_core` → "MENDELEEV matrix_core v3 dry-run: ALL PASS".
+Roster unchanged by this work: `MENDELEEV roster: 324 cells — run 54 (DONE 48, VOID 6), running 42,
+unrun 168, parked 60`.
+
+Still unreachable, for the lead. `task_pattern` now reports `INPUTS-MISSING: A (column not banked), TQ
+(column not banked)` on all four rows — correct, A and TQ are row-2/3b/7a/7b columns — but it has
+therefore still never been evaluated anywhere, and `MC.construct_verdict` consumes its output. The same
+holds for every install-row rule. And F2 is VOID-tokenizer on every row banked so far (Qwen3 as well as
+Gemma; `letter_token_counts` [2,2,2,2]), so the H_stage quorum of "≥ 2 of F1–F4" draws from a pool of
+three at best, and from a pool of one on ctrl-g1.
+
+## 2026-09-03 — three rulings applied, and the O-shape defect turned out to have three more instances
+
+The lead ruled on the three items the previous agent escalated. All three are recorded here with the
+evidence, because two of them touch frozen text and must never be readable as quiet post-hoc edits.
+
+**Ruling 1 — the N14 acceptance test is a gate now, not a note.** `vlm_skill_eval.ACCEPT_POINTS` was
+`3.0` against the frozen spec §10's **6**; it is now `6.0`. The widening is not a loosening dressed up:
+at the published p ≈ 0.86 the binomial standard error on 200 items is ≈ 2.5 points, so a ±3 band fails a
+*correct* harness about a fifth of the time, and a test that fires that often on correct code is noise.
+±6 is ≈ 2.4 SE. More important than the number: acceptance was BANKED and never ASSERTED — the single
+most common defect class in this program right now, 22 instances counted yesterday. `acceptance()` now
+returns a `verdict` string (`PASS …` / `FAIL …` / `N/A …`) beside `pass_`, and a FAIL stamps
+`status = "VOID-acceptance"` on **every** O record of that member in
+`matrix_behaviour._o_column_molmo2`, which is what the offline reader keys on to refuse to score the
+column. It does not kill the job: the cell's other columns are untouched by a vision-anchor miss, so the
+failure is banked loud (in every O record, on stdout, and in the verdicts file) and the run continues.
+
+The gate demonstrably fires. The behaviour dry-run's O-seam stub answers every item correctly, so vqav2
+reads 100.00 against the published 86.60 — delta +13.40, outside ±6 — and
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_behaviour --dryrun` now prints:
+
+```
+[N7] O ACCEPTANCE FAIL on allenai/Molmo2-4B: ['FAIL — vqav2 100.00 vs published 86.60 (delta +13.40
+points, band ±6.0, n=8)', 'FAIL — textvqa 100.00 vs published 85.00 (delta +15.00 points, band ±6.0,
+n=8)'] — this member's O column is VOID-acceptance (unusable, not scored); the job continues
+```
+
+Both branches are asserted: the FAIL propagates to `status` on all five O keys, and the no-anchor repo
+(`stub/unpublished`, every `pass_` None) voids nothing. `vlm_skill_eval`'s own dry-run asserts a PASS
+inside the band (delta −5.4), a FAIL outside it (delta −6.6) and the RefCOCO N/A, so the band edge is
+exercised on both sides rather than asserted from one direction.
+
+**Ruling 2 — the interference-matrix key is aligned, and this is a NAMING change only.**
+`matrix_core.IM_PREDICTED_SIGNS` keyed the measured vision task `"vqav2"`, while the artifacts key that
+readout `vqav2_cand` (`matrix_behaviour.O_VERDICT_KEY`), so `im_sign_hits` would have matched nothing
+there and silently scored those cells out of the matrix. The three MEASURED keys are renamed. The TRAIN
+key stays `"vqav2"` — it names the training source, `matrix_recovery.IM_TRAIN_TASKS`'s `"vqav2"`, not a
+readout column, and renaming it would break the alignment the rename exists to keep.
+
+**Every predicted sign is exactly as frozen.** Dumped before and after and diffed: 15 cells before, 15
+after, the same 15 (train, measured) pairs once the one spelling is normalised, the same sign on every
+pair, sign multiset `++++----0000000` unchanged; exactly three lines differ and all three differ only in
+the spelling of the measured-task name (`arith→vqav2 -`, `mmlu_letter→vqav2 -`, `triviaqa_cloze→vqav2 0`
+become `…→vqav2_cand` with the same `-`, `-`, `0`). The alignment is now itself testable: the dry-run
+re-spells an observed matrix the OLD way and asserts `im_sign_hits(...)["n"] == 10` instead of 13 — n is
+the tell, and that shrinkage is exactly what the rename prevents. This is not an edit of a
+pre-registration and must never be read as one.
+
+**Ruling 3 — the answer-prior floor asymmetry is recorded as confound 36** in the spec's register. The
+vision candidate readout is a 4-way likelihood over {gold, three other items' golds}, VQAv2 golds are
+~40 % yes/no, and the empirical floor for that is the blank-image rerun (`image_free=True`, column
+`vqav2_cand_blank`), which exists only on the Molmo2 path; `matrix_behaviour.cand_column` has no
+equivalent. The previous agent's choice of cross-shell O-key parity over a Molmo-only extra column
+stands. Consequence, stated in the register: *a candidate-likelihood score can be beaten by an answer
+prior alone, and where we cannot measure that prior we are trusting the 0.25 chance floor instead of an
+empirical one.* **One correction to the ruling's premise, found while recording it and flagged for the
+lead:** no caller in `matrix_behaviour` or `matrix_recovery` passes `image_free=True`, so the floor is
+currently unmeasured on *both* shells — on Molmo2 it is an available capability exercised only in
+`vlm_skill_eval`'s dry-run, not a banked number. The asymmetry today is in what CAN be measured, not yet
+in what IS. Closing it on Molmo2 rows costs one extra candidate pass over 200 items.
+
+### The audit: where else does a reader assume a shape the producer does not bank?
+
+The escalated defect was that `identity_gate` read `cols.O.<member>` while O is banked at
+`cols.O.<member>.all`, so every O identity check stamped "ABSENT" and passed. The brief asked whether
+the same mismatch exists elsewhere. It does — three more times, all on the same column, plus two
+producer-side holes of the same class. Method: dump the banked nesting of every column from all 67
+cached artifacts (`results/mdl_metrics/*/metrics.json`; 65 behaviour, 2 graft) and compare it to the
+shape each reader assumes.
+
+Banked truth. Level 3 is a readout record for `S`, `S-0`, `S-1`, every `*-native`, `F1`–`F5`, `K`,
+`K-null` (halves `discovery`/`confirmation`) and for `RFP`, `U`, `U-shortcut`, `A`, `TQ` (half `all`).
+It is **not** a record for four columns: `H` is `{col, per_format:{fmt:{col,H_pred_bits,H_key_bits}}}`,
+`P` is a dict of layer→record plus metadata, `ppl` is `{col, ppl, mean_nll, n_tokens, …}`, and **`O` is
+one level deeper still** — `cols.O.<member>.all = {O column name: record}` — because O is
+half-independent and carries five readouts per member.
+
+| reader | assumed | banked | status |
+|---|---|---|---|
+| `matrix_recovery.identity_gate` (O) | `cols.O.<m>.<col>` | `cols.O.<m>.all.<col>` | fixed before this brief (`_beh_o`) |
+| `matrix_verdicts._halved_cols` → O | record at level 3 | `{col: record}` | **fixed here** — `o_verdicts()` |
+| `matrix_verdicts` H entropy | `cols.H.<arm>.<half>.entropy_bits` | `…per_format.S.H_pred_bits` | **fixed** (concurrently, see below) |
+| `matrix_behaviour.samples_stage` | record at level 3 | `{col: record}` for O | **fixed here** — flattened to `O:<col>` |
+| `matrix_verdicts.graft_verdicts` | `controls.*`, `curves.<half>.{layers,R_G}`, `n_layers` | same | OK — checked against both real graft artifacts |
+| `matrix_recovery._load_behaviour` / `fractions` (S, K) | `cols.<col>.<arm>.<half>` | same | OK |
+| `matrix_verdicts._tokenizer_gate` | `cols.S.<arm>.<half>` + `gates.tokenizer_stats` | same | OK |
+
+Consequence of the O row, which is the one that mattered: **no O verdict has ever been computed
+offline, on any row.** `_halved_cols` read `{vqav2_cand: record, …}` as a record, found no `per_item`,
+and dropped the column silently — and a dropped column is indistinguishable from a row that has no
+vision readout, so nothing ever looked wrong. `o_verdicts()` now emits `O:<column>` per key under the
+`all` half, takes the floor from the record (0.25 for the candidate columns, 0.0 for the generation
+ones) rather than from `FLOORS`, marks which key is `O_VERDICT_KEY`, and refuses to score a record
+carrying a VOID `status` — reporting it unusable instead, which is where ruling 1's gate lands.
+
+Two more of the same family, reported and NOT fixed, because both are producer-side gaps and the fix is
+the lead's call, not a plumbing correction:
+
+1. **`S_W` / `K_W` identity can never fire in production.** `identity_gate` and `fractions` check the
+   WMDP columns "when the behaviour cell carries them"; `matrix_behaviour` has no `S_W`/`K_W` column at
+   all, and the roster's row 7a lists no such cell, so on a real row-7a run both will always stamp
+   "ABSENT in behaviour cell — not checked (stated)". The recovery dry-run exercises both branches, so
+   the test agrees with itself the way the O stub used to. It is *stated*, not silently passed, which is
+   why it is a report and not a defect — but the parent-vs-dose-0 WMDP identity check is not a check
+   today.
+2. **The O column has no real-inference samples.** Neither `vlm_skill_eval`'s records nor
+   `cand_column`'s carry `extra.samples`, so under §12.11 ("a number is quotable only with real-inference
+   samples behind it") no O number is quotable. `samples_stage` also could not have collected them
+   through the O nesting; that half is fixed here so the gap is now visible in `samples_index` rather
+   than doubly hidden.
+
+Also noted, outside the shape question: `matrix_verdicts` scores only `kind` ∈ {behaviour, graft}; every
+recovery/IM/unlearn cell falls through to `{"raw": true}`, so `recovery_verdict`, `graft_back_verdict`,
+`rho_status`, `recipe_invariant`, `im_sign_hits`, `unlearn_verdict` and `construct_verdict` have no
+offline caller yet, and `probe_recovered` is read from the GPU job's stamp rather than recomputed — which
+is the exact practice the file's own docstring says it exists to prevent.
+
+**Concurrency hazard, reported because it nearly cost work.** A second agent was editing this worktree
+during this session. `scripts/matrix_verdicts.py` changed under me at 19:10 and had already received an
+independent fix for the H-entropy defect — same diagnosis, same choice of `per_format.S.H_pred_bits`,
+arrived at separately, which is corroboration worth having. My O edit was rebased onto their version by
+hand rather than written over it. `results/mendeleev_verdicts.json` and the wave-1 result doc also moved.
+Two agents editing one file on one branch will eventually lose someone's work.
+
+**What the verification proves and does not.** Six dry-runs PASS under the named interpreter
+(`/opt/homebrew/bin/python3 -m …`): `infra.pg.matrix_core`, `infra.pg.vlm_skill_eval`,
+`infra.aws_pg.jobs.matrix_behaviour`, `infra.aws_pg.jobs.matrix_graft`,
+`infra.aws_pg.jobs.matrix_recovery`, `infra.pg.matrix_models`. Separately, `behaviour_verdicts` /
+`graft_verdicts` were run over all 67 cached artifacts: 67 scored, 0 raised, and `H_format_stage` now
+produces a verdict on the smoke cell where it previously produced nothing. The new O reader was
+exercised on synthetic cells covering the healthy case, the VOID-acceptance case, a verdict key missing
+on one arm, a policy row's "not measured here", a single-arm cell, and no-O-at-all. **None of this
+touches a GPU.** It proves the acceptance gate can fail and does, that the sign table's predictions are
+byte-identical under the rename, and that the O column now reaches the verdicts file with the right
+floor. It proves nothing about any vision number: no Molmo2 O cell has run on real weights, so whether
+the harness actually lands inside ±6 of 86.6 is untested and is exactly what the gate is now there to
+answer.
