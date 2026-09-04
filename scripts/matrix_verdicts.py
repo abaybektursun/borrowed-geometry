@@ -696,7 +696,15 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
     """Every frozen rule of §6 that a behaviour cell can feed, per half. Columns are discovered from the
     artifact (the job banks MMLU readouts per discovery/confirmation half and the single-set readouts under
     'all'), so a missing column is skipped, never assumed."""
-    cols = m["cols"]; out = {"row": row, "halves": {}}
+    # Same refusal as `graft_verdicts`: a behaviour cell that died before banking any column used to
+    # raise KeyError('cols') and abort the WHOLE fold, so one incomplete artifact left every other cell
+    # unscored. Per-cell INPUTS-MISSING, matching this file's convention everywhere else.
+    out = {"row": row, "halves": {}}
+    if "cols" not in m:
+        out["status"] = ("INPUTS-MISSING: cols — the behaviour cell banked no column records "
+                         "(died before its first readout)")
+        return out
+    cols = m["cols"]
     floors = dict(FLOORS)
     for col in cols:
         if col.endswith("-native"):
@@ -789,7 +797,24 @@ def graft_verdicts(m: dict, row: str) -> dict:
     T = NaN and `reader_verdict` returned 'H_reader INDETERMINATE' from an instrument with no
     calibration, which is an inconclusive RESULT where a VOID belongs (`null_spread` now raises, so the
     refusal happens HERE, before any curve is scored). No threshold moved."""
-    c = m["controls"]; out = {"row": row}
+    # A graft cell that died before banking its controls used to raise KeyError here and abort the WHOLE
+    # fold — one incomplete artifact and no other cell in the roster got scored, which is how row 2 and
+    # row 5 stayed absent from the verdicts file while their metrics sat on disk. Every other rule in
+    # this file records "INPUTS-MISSING" and moves on; this one now does too. The refusal is still loud,
+    # it is just per-cell instead of per-run.
+    out = {"row": row}
+    missing = [k for k in ("controls", "curves", "n_layers") if k not in m]
+    if missing:
+        out["status"] = ("INPUTS-MISSING: " + ", ".join(missing) +
+                         " — the graft cell banked no controls block (died before the identity gate)")
+        return out
+    c = m["controls"]
+    need = ("selfgraft_item_match_frac", "selfgraft_max_abs_dlogit", "donorhead_item_match_frac",
+            "donorhead_max_abs_dlogit", "R_G_last_recipient_head", "null_Rs")
+    absent = [k for k in need if k not in c]
+    if absent:
+        out["status"] = "INPUTS-MISSING: controls." + ", controls.".join(absent)
+        return out
     out["gate"] = MC.graft_identity_gate(c["selfgraft_item_match_frac"], c["selfgraft_max_abs_dlogit"],
                                          c["donorhead_item_match_frac"], c["donorhead_max_abs_dlogit"], c["R_G_last_recipient_head"])
     nulls = list(c["null_Rs"])
@@ -1997,12 +2022,35 @@ def main():
     # and printed the PROGRAM lines from stale cache — a fold step that reported success while doing
     # nothing, the same defect class as the collector's session filter. No --row now means EVERY cell
     # that has an artifact, and an empty selection is an error rather than a quiet no-op.
-    ids = ([x for x in a.cells.split(",") if x] or
+
+    # TERMINAL cells only by default. The jobs write `metrics.json` incrementally, so a RUNNING cell's
+    # artifact is a partial artifact: on 2026-09-04 row 3b was scored two hours into its own run and
+    # produced an H_split that even reached `PROGRAM:BH` ("rejected ['3b']") from an `after` arm that was
+    # still being written. That is worse than the bug it replaced (a selector that matched nothing),
+    # because a number from a half-finished run looks exactly like a result.
+    # Naming a cell explicitly with --cells still scores it, and stamps it `provisional`.
+    TERMINAL = ("DONE", "VOID", "FAILED")
+    explicit = [x for x in a.cells.split(",") if x]
+    ids = (explicit or
            [c["id"] for c in roster["cells"]
-            if c.get("artifact") and (not a.row or c["row"] == a.row)])
-    assert ids, (f"no cells selected (--cells {a.cells!r} --row {a.row!r}); "
-                 f"{sum(1 for c in roster['cells'] if c.get('artifact'))} roster cells have an artifact")
+            if c.get("artifact") and c["status"] in TERMINAL and (not a.row or c["row"] == a.row)])
+    assert ids, (f"no cells selected (--cells {a.cells!r} --row {a.row!r}); of "
+                 f"{sum(1 for c in roster['cells'] if c.get('artifact'))} roster cells with an artifact, "
+                 f"{sum(1 for c in roster['cells'] if c.get('artifact') and c['status'] in TERMINAL)} "
+                 f"are terminal {TERMINAL}")
     verdicts = json.loads(OUT.read_text()) if OUT.exists() else {}
+    # The verdicts file is CUMULATIVE, so an entry written from a partial artifact SURVIVES the fix that
+    # stops writing new ones — row 3b's mid-run H_split kept feeding `PROGRAM:BH` ("rejected ['3b']")
+    # after the selector had been corrected to skip it. Drop any entry whose cell is no longer terminal;
+    # it will be rewritten when the cell finishes.
+    stale = [k for k in verdicts
+             if not k.startswith("PROGRAM") and k in by_id and by_id[k]["status"] not in TERMINAL
+             and k not in explicit]
+    for k in stale:
+        del verdicts[k]
+    if stale:
+        print(f"dropped {len(stale)} verdict(s) from cells that are no longer terminal: "
+              f"{sorted({k.split(':')[0] for k in stale})}")
     for cid in ids:
         c = by_id[cid]
         if a.pull:
@@ -2019,6 +2067,10 @@ def main():
                          recovery_verdicts(m, c["row"]) if kind in ("recovery", "recovery-im") else
                          {"row": c["row"], "kind": kind, "raw": True,
                           "status": f"NO OFFLINE SCORER for kind {kind!r} — the cell is banked and unread"})
+        if c["status"] not in TERMINAL:
+            verdicts[cid]["provisional"] = (
+                f"PROVISIONAL — scored while the cell was {c['status']}; metrics.json is written "
+                "incrementally, so these numbers are from a partial artifact and are not quotable")
         print(cid, json.dumps({k: v for k, v in verdicts[cid].items() if k != "halves"})[:200])
         for half, hh in verdicts[cid].get("halves", {}).items():
             for rule in ("H_format_stage", "H_split", "K_positive_control", "curve"):
