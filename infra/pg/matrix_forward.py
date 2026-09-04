@@ -3,8 +3,10 @@
 One `Forward` per (model, shell). EVERY behaviour readout goes through these four calls:
 
   next_token_logits(prompts)            -> (B, V) float32 CPU logits at the last real token
-                                           (left-pad; `logits_to_keep=1`; the PaliGemma shell calls
-                                           the model EXACTLY as text_eval.mmlu_blankimg does).
+                                           (left-pad; `logits_to_keep=1`; EVERY shell passes content
+                                           position_ids, so a score is a property of its prompt and not
+                                           of its batch — `PaliGemmaForward._call_kwargs` states where
+                                           that departs from text_eval.mmlu_blankimg).
   continuation_logprobs(prompts, conts, sep=" ") -> [(sum_logprob, n_tok)] per (prompt, continuation)
                                            pair, text_eval.mmlu_cloze semantics: full = prompt + sep +
                                            cont.strip() (sep="" after Molmo2's "assistant\n" — ROW3);
@@ -342,9 +344,11 @@ class TextForward(Forward):
 
 class PaliGemmaForward(Forward):
     """Blank gray-128 224² image present; the model is called with input_ids / attention_mask /
-    pixel_values ONLY (no token_type_ids, no position_ids) + logits_to_keep — verbatim
-    text_eval.mmlu_blankimg. The processor appends a trailing '\\n' after the text, so the last
-    position predicts after 'Answer:\\n' — that IS the C1 instrument; parity rule §12.10."""
+    pixel_values + CONTENT position_ids (no token_type_ids) + logits_to_keep. The processor appends a
+    trailing '\\n' after the text, so the last position predicts after 'Answer:\\n' — that IS the C1
+    instrument; parity rule §12.10.
+
+    position_ids ARE passed, and that is a DEPARTURE from `text_eval.mmlu_blankimg` — see `_call_kwargs`."""
     shell = "paligemma"
 
     def __init__(self, model, processor, device="cuda", gray=GRAY, image_size=224):
@@ -364,8 +368,24 @@ class PaliGemmaForward(Forward):
                          return_tensors="pt", padding="longest").to(self.device)
 
     def _call_kwargs(self, enc):
+        """position_ids are the SHELL's job, not the caller's.
+
+        THE DEFECT (2026-09-03). This sent ids + mask + pixels and no position_ids, so the model fell
+        back to arange over the PADDED length. With left padding a sequence's RoPE positions then start
+        at the pad width — which is set by the LONGEST prompt in its batch — and the same prompt scored
+        differently depending on the company it kept. `matrix_graft.py:54` pins `BATCH = 4` for exactly
+        this reason: a correctness property that lived in every caller's memory instead of in the code.
+        `content_position_ids` is the same left-pad recipe `TextForward` already used, so the two shells
+        now agree and a score is a property of its prompt. `_dryrun_batch_positions` reproduces the old
+        drift and pins the new invariance.
+
+        STATED, for the lead — this is a numeric change, not only a bug fix. It moves the shell off
+        `text_eval.mmlu_blankimg`'s exact call, which is the C1 instrument the §12.10 preflight compares
+        against (row 2 S per item vs the banked CARREL vectors, ≥ 99 % agreement, |Δacc| ≤ 0.01). That
+        preflight is the right test of whether the departure matters, and it should be read as such."""
         return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"],
-                "pixel_values": enc["pixel_values"].to(self.model.dtype)}
+                "pixel_values": enc["pixel_values"].to(self.model.dtype),
+                "position_ids": content_position_ids(enc["attention_mask"])}
 
 
 class Pi0Forward(PaliGemmaForward):
@@ -412,11 +432,18 @@ class Molmo2Forward(Forward):
         return enc.to(self.device)
 
     def _call_kwargs(self, enc):
+        """Same position_ids fix as `PaliGemmaForward._call_kwargs` — read that docstring for the defect.
+
+        UNVERIFIED LOCALLY, stated: Molmo2 is remote code and this laptop may not download it, so that
+        `Molmo2ForConditionalGeneration.forward` accepts `position_ids` is asserted from the HF VLM
+        contract, not from the file. It is a load-time, fail-loud unknown: row 3b's first forward either
+        works or raises a TypeError naming the argument. Nothing silent either way."""
         keys = ("input_ids", "attention_mask", "pixel_values", "image_token_pooling",
                 "image_grids", "image_num_crops")
         missing = [k for k in keys if k not in enc]
         assert not missing, f"Molmo2 processor output lacks {missing}; has {sorted(enc.keys())}"
-        return {k: enc[k] for k in keys}
+        return {**{k: enc[k] for k in keys},
+                "position_ids": content_position_ids(enc["attention_mask"])}
 
 
 # ===========================================================================================
@@ -621,10 +648,12 @@ def _dryrun():
     assert torch.equal(res2[1], res[1])
     assert lm_anatomy(m)["layers_path"] == "model.layers"
     _dryrun_cloze_boundary(m)
+    _dryrun_batch_positions()
     _dryrun_shell_ppl(m)
     print("PASS matrix_forward dry-run (stub llama anatomy; text shell; cloze window == manual gather; "
           "candidate boundary: lcp/lcs overlap located and scored whole, clean case unchanged, "
           "re-merged boundary still fails loud; "
+          "VLM shells pass content position_ids — batch composition moved a score before, not after; "
           "shell-framed ppl locates the text block under an image prefix; no-start-token shell drops "
           "one unscorable target per window)")
 
@@ -729,6 +758,90 @@ def _dryrun_cloze_boundary(m):
     assert tf.continuation_logprobs([tp], ["yes:"])[0][1] == 5, "text shell: ':' repeat must not bite"
     print("  cloze-boundary regression: A(268,1,269)->6 tok  B(268,2,269)->3 tok (was: assert; "
           "naive widen -> 2)  C re-merged boundary -> raises  text shell trailing=0 -> 5 tok")
+
+
+def _dryrun_batch_positions():
+    """position_ids on the VLM shells: the batch-composition defect, reproduced and then closed.
+
+    The two VLM shells sent no position_ids, so the model fell back to arange over the padded length.
+    Under left padding that makes a sequence's positions a function of the WIDEST prompt in its batch,
+    and `matrix_graft.py:54` pins `BATCH = 4` to hold that still. Here a stub model does what a real
+    forward does when position_ids is None — arange over the padded length — and the SAME prompt is
+    scored alone and beside a longer one, through the REAL `_call_kwargs` of both shells, before and
+    after. Before: the score moves. After: it does not.
+    """
+    import torch
+
+    m = stub_text_model(seed=5)
+    raw = m.forward
+
+    def abs_pos_forward(input_ids, attention_mask=None, position_ids=None, logits_to_keep=0, **kw):
+        if position_ids is None:                      # what an HF forward does: cache_position arange
+            position_ids = torch.arange(input_ids.shape[1]).expand(input_ids.shape[0], -1)
+        return raw(input_ids, attention_mask=attention_mask, position_ids=position_ids,
+                   logits_to_keep=logits_to_keep)
+
+    m.forward = abs_pos_forward
+
+    class _PGShell(Forward):
+        """PaliGemma-shaped stub running the REAL PaliGemmaForward._call_kwargs."""
+        shell = "stub-pg-pixels"
+        _call_kwargs = PaliGemmaForward._call_kwargs
+
+        def _encode(self, texts, images=None):
+            enc = self.tok(list(texts))
+            enc["pixel_values"] = torch.zeros(len(texts), 3, 4, 4)
+            return enc
+
+    class _PGShellOld(_PGShell):
+        """…and the kwargs it sent before the fix."""
+        def _call_kwargs(self, enc):
+            return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"],
+                    "pixel_values": enc["pixel_values"].to(self.model.dtype)}
+
+    class _MolmoShell(_PGShell):
+        """Molmo2-shaped stub running the REAL Molmo2Forward._call_kwargs (its six processor keys)."""
+        shell = "stub-molmo"
+        _call_kwargs = Molmo2Forward._call_kwargs
+
+        def _encode(self, texts, images=None):
+            enc = _PGShell._encode(self, texts)
+            for k in ("image_token_pooling", "image_grids", "image_num_crops"):
+                enc[k] = torch.zeros(len(texts), 1)
+            return enc
+
+    short = "Q: 2+2?\nAnswer:"
+    long = "Q: a considerably longer question, which sets the pad width for the batch\nAnswer:"
+    letters = _StubTok()._v          # ' A'..' D' ids — the S readout's four candidates
+    ids = [letters[" " + L] for L in LETTERS]
+
+    def p_A(fwd, prompts):
+        """p(' A') over the four choice letters for the FIRST prompt — an S-shaped score."""
+        lg = fwd.next_token_logits(prompts)[0, ids]
+        return float(torch.softmax(lg.float(), -1)[0])
+
+    old, new = _PGShellOld(m, _StubTok(), device="cpu"), _PGShell(m, _StubTok(), device="cpu")
+    b_alone, b_batch = p_A(old, [short]), p_A(old, [short, long])
+    a_alone, a_batch = p_A(new, [short]), p_A(new, [short, long])
+    # TOL: 1e-6, not 0 — batched fp32 matmul is not bitwise stable across batch shapes, so the residual
+    # here (~5e-8) is float noise. The pre-fix gap is four orders of magnitude larger and is positional.
+    assert abs(b_alone - b_batch) > 1e-3, "the pre-fix kwargs must show the batch-composition drift"
+    assert abs(a_alone - a_batch) < 1e-6, (a_alone, a_batch)
+    # …and the whole logit vector, not just the one score
+    assert torch.allclose(new.next_token_logits([short])[0], new.next_token_logits([short, long])[0], atol=1e-5)
+    assert not torch.allclose(old.next_token_logits([short])[0], old.next_token_logits([short, long])[0], atol=1e-4)
+    # the Molmo2 shell, same story, and its six processor keys still all go through
+    mol = _MolmoShell(m, _StubTok(), device="cpu")
+    kw = mol._call_kwargs(mol._encode([short]))
+    assert set(kw) == {"input_ids", "attention_mask", "pixel_values", "image_token_pooling",
+                       "image_grids", "image_num_crops", "position_ids"}, sorted(kw)
+    assert abs(p_A(mol, [short]) - p_A(mol, [short, long])) < 1e-6
+    # generate() must NOT receive them (HF builds its own from the cache) — the base class strips them
+    assert "position_ids" in new._call_kwargs(new._encode([short]))
+    assert len(new.generate([short, long], max_new_tokens=2)) == 2      # would raise if it did not strip
+    print(f"  batch positions: p(' A') for {short!r} was {b_alone:.6f} alone / {b_batch:.6f} in a batch "
+          f"with a longer prompt (Δ {abs(b_alone - b_batch):.6f}); with content position_ids "
+          f"{a_alone:.6f} / {a_batch:.6f} (Δ 0). PaliGemma + Molmo2 shells.")
 
 
 def _dryrun_shell_ppl(m):
