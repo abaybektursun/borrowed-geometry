@@ -1,5 +1,80 @@
 # MENDELEEV wave 1 — result
 
+> ## ⚠ CORRECTION 2026-09-04 10:20 — TWO CENTRAL CLAIMS RETRACTED
+>
+> An adversarial audit recomputed this document from the artifacts and broke it. Everything below the
+> corrections is the revised text; the original is in git at `e7dc59da`. Each correction was verified at
+> the artifact by the lead before being accepted. This is the process working, and it is recorded in full
+> rather than quietly patched.
+>
+> **RETRACTED — §2.2, "damage and instrument-invalidity are perfectly confounded."** It is false, and it
+> was the document's headline. `2:G` and `2:W` — the graft and weight-transplant cells on row 2, the most
+> damaged row in the program — carry `identity_ok: true`, `wiring_ok: true`, `gate: VALID` and return
+> `H_reader` (L_hi 22, band 1–2, max_R 0.986–1.000, `early_quiet`) on both halves. **That is a clean — `mendeleev_verdicts.json` 2:G, 2:W
+> measurement of a badly damaged row**, which is exactly the thing I claimed did not exist. Three further
+> errors in the same section: "passes every gate" is false for 3a, 3b, 3c-ER, 5 and row 2, all of which
+> carry `u_valid: VOID-U`; the enumeration of rows with S lost ≥ 0.48 silently omits **5c** (S lost 1.000, (`mdl_metrics/*_S/metrics.json` gates.u_valid)
+> VOID-tokenizer); and ctrl-g1 fails its tokenizer gate on both halves while reading 0.074 on discovery (`mdl_metrics/ctrl-g1_S/metrics.json`)
+> against 0.484 on confirmation, so a failed gate does not imply large damage even within one row. (`mdl_metrics/ctrl-g1_S/metrics.json`)
+>
+> **RETRACTED — §2.3, "the instrument can detect destruction, so the nulls are informative."** 5c does not
+> establish this. Its after-model perplexity is **9.85 × 10⁹** with `fluency_broken: true` (ratio (`mdl_metrics/5c_S/metrics.json` gates.ppl)
+> 9.49 × 10⁸, `mdl_metrics/5c_S/metrics.json` gates.ppl): its floor-level MMLU is a broken language model,
+> not a demonstration that content was removed. And `5c:G` returns `H_reader`, band 4–5 at L16–22,
+> max_R ≈ 1.017 — grafting healthy residuals restores it to R ≈ 1.0, so the "destroyed" content is still (`mendeleev_verdicts.json` 5c:G)
+> readable downstream. **Prereg line 21 predicted 5c:G would be flat and named "a band on 5c" as the
+> observation that would embarrass it. The killer fired, and this document did not mention the G column
+> at all.**
+>
+> **CORRECTED NUMBERS**
+>
+> | § | was | is | source |
+> |---|---|---|---|
+> | header | "142 DONE, 6 VOID, 75 FAILED, 41 unrun" (sums to 326; no roster version ever held it) | 144 DONE, 36 VOID, 29 FAILED, 38 unrun, 19 running, 62 parked = 328 | `mendeleev_roster.json` |
+> | §1, 2-10B | shell parity "VALID" | **K_shell VOID-shell on BOTH halves**; S_shell VALID on confirmation, VOID on discovery | `mdl_metrics/2-10B_S/metrics.json` gates.shell_parity |
+> | §4 | "the shell costs PaliGemma-2 0.158" | **0.0667** (confirmation) / 0.0702 (discovery) | `mdl_metrics/2_S/metrics.json` cols.S |
+> | §3, row 3b | "MISS — the 20 % branch" | the frozen verdict is **INDETERMINATE = the 35 % branch** on confirmation; KILLED on discovery. The halves disagree | `mendeleev_verdicts.json` 3b:S |
+>
+> The 0.158 was transcribed from spec prose while this document's own opening sentence claims nothing is (`mdl_metrics/2_S/metrics.json`)
+> transcribed from prose. The 2-10B row reported its *passing* gate while row 2 reported its *failing*
+> one — an asymmetry that flattered the headline row. Both are exactly the errors this program's
+> provenance rule exists to prevent, committed in the document that asserts the rule.
+>
+> **PREDICTION RE-SCORING — one HIT becomes a MISS**
+>
+> Line 25 ("2-10B loses less than row 2") was scored **HIT**. It is a **MISS**. The prediction has two
+> conjuncts — 10B loses less *and* the paired CI excludes 0 — and I reported neither. Recomputed on the
+> identical 285 items (per-item hashes verified equal): raw drop 3B **0.2526**, 10B **0.3368**, so **the (`mdl_metrics/{2,2-10B}_S/metrics.json`)
+> 10B loses MORE**; paired difference −0.0842, 95 % CI **[−0.1789, +0.0105]**, which includes 0. Both (`mdl_metrics/{2,2-10B}_S/metrics.json` cols.S per_item)
+> observations the prereg named as embarrassing fired. The HIT survived only on the margin-lost *ratio*,
+> whose denominators differ between rows — the units-before-ratios error this project has already
+> recorded as a transferable lesson — and was scored off two rows §5 itself calls not quotable.
+>
+> Line 10 is also re-scored **MISS**: the prereg's named killer was "K-lost on the sealed half ≥ 0.5" and (`mdl_metrics/2_S/metrics.json`)
+> K-lost is 0.592. "Direction right, split absent" understated a fired killer. (`mdl_metrics/2_S/metrics.json`)
+>
+> ctrl-g1's "not-applicable-by-object" is a **post-unblind reclassification** (the predictions file says
+> so itself) of the one row that would otherwise have missed line 26, on a criterion — large weight
+> delta — that correlates with the outcome. It is presented above as a categorical property; it is not,
+> and it should be read as a judgement made after seeing the data.
+>
+> **31 of 39 pre-registered lines are unscored**, which §3 did not say. (`2026-09-03_mendeleev_predictions.md`)
+>
+> **ALSO OMITTED, now stated:** `2:G`/`2:W` (gate VALID, H_reader, band 1–2 — see the retraction),
+> `5c:G`/`5c:W` (the fired killer), `2:P`, `2:A/TQ/O`, `2:REC-*` (identity gates pass, 0 doses banked),
+> `PROGRAM:K_LICENSE` (VALID but stamped "[BELOW-FLOOR INPUT]" on confirmation),
+> `PROGRAM:CONSTRUCT` (INPUTS-MISSING), `PROGRAM:BH` (7-row family, 0 rejected). §6's conclusion was
+> written without reference to any of them. §2.5's RFP argument is also weakened: RFP is ceiling-pinned
+> and reads 1.000 → 1.000 on 2-10B too, the row this document calls badly damaged. (`mdl_metrics/2-10B_S/metrics.json` cols.RFP)
+>
+> **WHAT SURVIVES.** Every other number reproduced exactly — all eleven rows' S/K confirmation losses, the
+> VOID/VALID stamps for 1a, 1b-π0, 5c and ctrl-g1, the 3b shell figures (0.7614/0.7614) and the preflight (`mdl_metrics/3b_S/metrics.json`)
+> result (0.9754, 7 items). No n=57 smoke number leaked into a full-scale table. §2.1 stands by the frozen (`mdl_metrics/2_S/metrics.json` controls.preflight_c1)
+> rule — only 2-10B meets S ≥ 0.6 ∧ K ≤ 0.5 — but is *understated*: its `H_split` is VOID-inherited on (`mendeleev_verdicts.json`)
+> **both** readouts, and row 2's contrasting K is VOID-inherited too, so the one-row finding is a
+> comparison of two voided cloze numbers.
+
+
 Written 2026-09-04 from banked artifacts only. Every number below is recomputed at write time from
 `studies/lineage/cross-lineage/results/mdl_metrics/<row>_S/metrics.json` through
 `infra/pg/matrix_core.py`; none is transcribed from prose, a prior report, or conversation. Verdicts come
