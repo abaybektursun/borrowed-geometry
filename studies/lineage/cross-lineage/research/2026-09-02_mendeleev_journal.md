@@ -3036,3 +3036,45 @@ hides the mechanism. Discovery, where cloze also barely moves, returns KILLED.
 control (mislabelled benign, moves 3.2× the reference), so the `3b − 3a` contrast the spec wanted cannot
 be scored. And a null on Molmo does not establish that PaliGemma's loss is artifactual — it establishes
 that whatever happens to PaliGemma does not happen here, on an instrument that would have detected it.
+
+---
+
+## 2026-09-04 07:40 — the experiment the result document names is not buildable, and why that is the real blocker
+
+The wave-1 result (`2026-09-04_mendeleev_wave1_result.md`) ends by naming one next experiment: measure a
+PaliGemma install row on an instrument that passes its own gates. **That experiment cannot currently be
+run, and nobody had noticed**, because the gap is in the harness rather than in the roster.
+
+`matrix_behaviour` loads members in sequence `before-text → before → after` (`:9`, `:857`,
+`_run_parity_member` at `:884`). `before-text` reads the BASE model through a plain text shell with no
+image. **There is no `after-text`.** The fine-tuned model is only ever read through the blank-image
+shell. So on every install row the two members are read through *different forwards*, which is precisely
+the condition `k_shell_parity` exists to detect — and it has been dutifully stamping `VOID-shell` on 5 of
+6 install-row S cells all night. The gate was never wrong; the harness simply never offered it a
+like-for-like pair.
+
+An `after-text` arm makes `before-text` vs `after-text` a contrast with no shell on either side. Then
+`S_shell` and `K_shell` have nothing to void, and the §2.2 confound in the result document — damage and
+instrument-invalidity perfectly correlated — becomes testable rather than merely stated. Delegated,
+opt-in per launch, purely additive, with the explicit requirement that no banked number may move.
+
+## My own defect rate in guard code tonight, recorded because it is a finding about the process
+
+Three defects **I** introduced, all in infrastructure written to protect long jobs, all fatal on the box
+and invisible locally:
+
+| what I wrote | how it failed | cost |
+|---|---|---|
+| `\|\| true` on the deps shim | swallowed a pip failure; indistinguishable from success | hid the real state for one cycle |
+| `find_spec("google.protobuf")` | RAISES when the parent package is absent — the exact case being probed | 2 recovery packs |
+| pin re-exec passing `argv` | `main(None)` under `python -m` → `TypeError: Value after * must be an iterable` | 1 recovery pack |
+
+The shape is identical each time: **guard code runs before every job and receives none of the scrutiny
+the science receives.** It is also structurally the hardest code to test here, because the control plane
+deliberately has no GPU and no transformers, and `--dryrun` returns before the pin path is ever reached.
+Every one of these passed every local gate.
+
+The rule this earns, alongside the 00:45 stub-fidelity rule: **a guard added to protect the critical path
+IS the critical path.** It should be reviewed as science code, and where it cannot be exercised locally
+that fact should be stated in the commit rather than left for the next launch to discover. I have been
+treating this code as free, and tonight it cost three packs — more than any single science bug.
