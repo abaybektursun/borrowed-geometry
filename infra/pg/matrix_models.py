@@ -159,6 +159,18 @@ MOLMO_PIN = "4.57.1"
 MOLMO_PIN_NOTE = ("model-card pin transformers==4.57.1 (ROW3 verified the remote code does NOT run on 5.9.0: "
                   "create_causal_mask signature, processor kwargs) — §8b response: ensure_transformers_pin builds "
                   "/opt/pg/venv-tf4.57.1 and re-runs the job under it; manifest.harness_shift records it")
+
+# MolmoAct2 is NOT on the Molmo2 pin, and assuming it was cost 13 cells twice. Read from the banked
+# weights rather than guessed: `weights/hf/hub/models--allenai--MolmoAct2/snapshots/e432d85f.../config.json`
+# declares `transformers_version: 5.3.0`, while Molmo2-4B declares 4.57.1 and Molmo2-ER 4.56.2. Running
+# its major-5 tokenizer config under 4.57.1 fails as
+# `AttributeError: 'list' object has no attribute 'keys'` in `SPECIAL_TOKENS_ATTRIBUTES + list(
+# special_tokens.keys())` — an error that names neither the version nor the model. The AMI already runs
+# 5.9.0, same major as declared, so this pin needs no venv build and no re-exec; if 5.9.0 ever proves too
+# far ahead, pin the declared 5.3.0 exactly.
+MOLMOACT_PIN = "5.9.0"
+MOLMOACT_PIN_NOTE = ("MolmoAct2 declares transformers 5.3.0 in its own config.json (its Molmo2 siblings "
+                     "declare 4.56/4.57); it runs on the AMI's 5.9.0, same major, with no re-exec.")
 ROWS = {
     "1a": _row("google/gemma-2b", "google/paligemma-3b-pt-224", "paligemma", "gemma", "install/pt", "e4 battery (RefCOCO, TextVQA) + VQAv2 cand", 3.0, install=True),
     "1b-pi0": _row("google/paligemma-3b-pt-224", "lerobot/pi0_base", "pi0-pg1", "gemma", "policy", "LIBERO (not this job)", 3.0, policy="pi0"),
@@ -175,7 +187,7 @@ ROWS = {
                note="kind measured, not assumed: decoder 0.1586 / embed 0.2041 (3a_S binds) vs ctrl-g2 0.0490 / 0.0326"),
     "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
     "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
-    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, pin=MOLMOACT_PIN, note=MOLMOACT_PIN_NOTE),
     "4": _row("deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "text", "deepseek_v4", "install/post (MoE, hc_mult 4)", "N14 (gated)", 305.0, attn="sdpa", gated_on="S9-pre",
                note="fp8/fp4 released precision: one copy ≥ 180 GB on a Blackwell GPU; --load-test-only only"),
     "5": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-it", "text", "gemma3", "benign/pt", "—", 4.3),
@@ -1176,7 +1188,12 @@ def _dryrun():
                 raised = True
             assert raised, f"an unusable pin venv must fail loud ({why})"
             assert "cmd" not in calls, f"the job must NOT be re-run in an unusable pin venv ({why})"
-    assert {ROWS[r]["transformers_pin"] for r in ("3b", "3c-ER", "3c-Act")} == {"4.57.1"} and ROWS["3a"]["transformers_pin"] == "5.9.0"
+    # 3c-Act is deliberately NOT on the Molmo2 pin — its own config.json declares transformers 5.3.0
+    # while its siblings declare 4.56/4.57 (see MOLMOACT_PIN). This assert used to lump all three
+    # together at 4.57.1, which is precisely the assumption that cost the row 13 cells twice.
+    assert {ROWS[r]["transformers_pin"] for r in ("3b", "3c-ER")} == {"4.57.1"}, "Molmo2 rows pin 4.57.1"
+    assert ROWS["3c-Act"]["transformers_pin"] == "5.9.0", "MolmoAct2 declares 5.3.0; runs on the AMI's 5.9.0"
+    assert ROWS["3a"]["transformers_pin"] == "5.9.0"
     print(f"PASS matrix_models dry-run ({len(ROWS)} rows, {len(KNOWN)} verified repos, 2 blocked by licence; "
           f"binds frozen/perturbed/shared-prefix; kind↔delta band at import and in binds; install-row "
           f"embed/head/tokenizer structural zeros refused, vs_base measured; decoder swap; adapter merge; "
