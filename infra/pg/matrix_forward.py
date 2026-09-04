@@ -8,9 +8,10 @@ One `Forward` per (model, shell). EVERY behaviour readout goes through these fou
   continuation_logprobs(prompts, conts, sep=" ") -> [(sum_logprob, n_tok)] per (prompt, continuation)
                                            pair, text_eval.mmlu_cloze semantics: full = prompt + sep +
                                            cont.strip() (sep="" after Molmo2's "assistant\n" — ROW3);
-                                           continuation located by longest common
-                                           prefix/suffix against the bare prompt's real tokens
-                                           (prompt-prefix stability ASSERTED); `logits_to_keep=K`
+                                           continuation located by `_locate_continuation` (shared
+                                           prefix + MINIMAL framing suffix, decomposition verified
+                                           by exact reconstruction — read its docstring before
+                                           touching it); `logits_to_keep=K`
                                            window; float64 sum. Batched across pairs.
   generate(prompts, max_new_tokens)     -> greedy strings (first line, stripped) — the
                                            text_eval._blank_image_generate convention for every shell.
@@ -101,6 +102,47 @@ def _lcs(a, b):
     while i < len(a) and i < len(b) and a[-1 - i] == b[-1 - i]:
         i += 1
     return i
+
+
+def _locate_continuation(prompt_ids, full_ids, pair=0, text=""):
+    """(cont_ids, trailing) for one (bare prompt, prompt+sep+continuation) encoding pair.
+
+    THE SHAPE. A shell frames text as `prompt -> [shared | sep]` and the joined text as
+    `full -> [shared | cont | sep]`, where `sep` is the shell's own fixed framing suffix (the
+    PaliGemma processor appends one '\\n'; a plain text shell appends nothing, sep = []). So the
+    continuation is the block `full` has that `prompt` does not, and `trailing = |sep|` is what
+    `text_eval._score_cloze_window` needs to step the scoring window back off the separator.
+
+    WHY NOT longest-common-suffix (the defect this replaces, 2026-09-03). The old locator took
+    `s = lcs(prompt, full)` as |sep| and asserted `lcp + s == |prompt|`. `lcs` is GREEDY and
+    DATA-DEPENDENT: when a candidate's last token happens to repeat the prompt's last content
+    token, the suffix match runs straight past the separator into the shared prefix, the two
+    matches OVERLAP, and `lcp + lcs > |prompt|`. Row-2 O hit exactly that on a real VQAv2 item —
+    `lcp=268 lcs=2 |prompt|=269`, overlap 1 — and the assertion killed the column. Widening the
+    assertion alone would have been worse than the crash: `full[lcp:-lcs]` silently DROPS that
+    repeated last token, so one candidate of four would have been scored on n-1 tokens and the
+    per-token-mean argmax would have been comparing unlike things.
+
+    THE RULE. `sep` is a property of the SHELL, not of the candidate, so take the MINIMAL suffix
+    consistent with the observed prefix match, `trailing = |prompt| - lcp`, and then VERIFY the
+    decomposition by exact reconstruction: `prompt[:lcp] + cont + prompt[lcp:] == full`, token for
+    token. lcp is safe where lcs is not, because every continuation is `.strip()`ped before it is
+    joined, so it can never begin with the whitespace token the framing separator is made of.
+    Reconstruction keeps the assertion's protective intent: a continuation that genuinely cannot be
+    located — a boundary token that RE-MERGES with the framing, the M-D45/M-D51 trap — leaves a
+    tail that does not match and still fails loud. The caller additionally asserts `trailing` is
+    constant across the batch, and `cont` is by construction exactly the `|full| - |prompt|` tokens
+    the joined encoding adds, so every candidate of an item and every model scores its own
+    continuation's own tokens and nothing else.
+    """
+    p = _lcp(prompt_ids, full_ids)
+    trailing = len(prompt_ids) - p
+    cont = full_ids[p:len(full_ids) - trailing]
+    assert prompt_ids[:p] + cont + prompt_ids[p:] == full_ids, (
+        f"continuation not locatable as [shared|cont|sep] (pair {pair}, {text!r}): "
+        f"lcp={p} lcs={_lcs(prompt_ids, full_ids)} |prompt|={len(prompt_ids)} |full|={len(full_ids)}")
+    assert len(cont) >= 1, f"empty continuation (pair {pair}): {text!r}"
+    return cont, trailing
 
 
 def blank_image(size: int, gray: int = GRAY):
@@ -223,14 +265,10 @@ class Forward:
             for r, i in enumerate(chunk):
                 pr = bare[(prompts[i], i if images[i] is not None else None)]
                 full_real = ids[r][ids.shape[1] - int(real[r]):].tolist()
-                p, s = _lcp(pr, full_real), _lcs(pr, full_real)
-                assert p + s == len(pr), \
-                    f"cloze prompt not [shared|sep] (pair {i}): lcp={p} lcs={s} |prompt|={len(pr)}"
-                cont = full_real[p:len(full_real) - s]
-                assert len(cont) >= 1, f"empty continuation (pair {i}): {continuations[i]!r}"
+                cont, t = _locate_continuation(pr, full_real, i, continuations[i])
                 if trailing is None:
-                    trailing = s
-                assert s == trailing, f"inconsistent shell framing within a batch: {s} vs {trailing}"
+                    trailing = t
+                assert t == trailing, f"inconsistent shell framing within a batch: {t} vs {trailing}"
                 cont_ids.append(cont)
                 ntok.append(len(cont))
             K = max(ntok) + trailing + 1
@@ -582,10 +620,115 @@ def _dryrun():
     res2 = fwd.final_residuals(ps, [1])
     assert torch.equal(res2[1], res[1])
     assert lm_anatomy(m)["layers_path"] == "model.layers"
+    _dryrun_cloze_boundary(m)
     _dryrun_shell_ppl(m)
     print("PASS matrix_forward dry-run (stub llama anatomy; text shell; cloze window == manual gather; "
+          "candidate boundary: lcp/lcs overlap located and scored whole, clean case unchanged, "
+          "re-merged boundary still fails loud; "
           "shell-framed ppl locates the text block under an image prefix; no-start-token shell drops "
           "one unscorable target per window)")
+
+
+def _dryrun_cloze_boundary(m):
+    """Regression for the candidate-boundary locator (`_locate_continuation`), weight-free.
+
+    A PaliGemma-shaped stub shell (256 'image' ids + BOS + text + the processor's appended '\\n')
+    over the char tokenizer, so the bare prompt is 269 real tokens — the exact field shape. Three
+    cases, all scored through the real `continuation_logprobs`:
+
+      A  clean          lcp=268 lcs=1 |prompt|=269   (what mmlu_cloze/R6 always saw: they SUM)
+      B  overlap        lcp=268 lcs=2 |prompt|=269   (row-2 O, 2026-09-03: 268+2 > 269) — the
+                        candidate's last token repeats the prompt's last content token, so the
+                        greedy suffix match runs one token past the separator. The old locator
+                        asserted here; a merely-widened assertion would have scored 2 of the 3
+                        continuation tokens. This case pins the FULL 3.
+      C  unlocatable    the continuation's last token RE-MERGES with the appended '\\n', so no
+                        [shared|cont|sep] decomposition exists — must still raise.
+    """
+    import torch
+
+    class _PGFramedForward(Forward):
+        """PaliGemma-shaped stub: 256 'image' ids + BOS + text + the processor's appended '\\n'."""
+        shell = "stub-pg"
+
+        def _encode(self, texts, images=None):
+            rows = [[9] * 256 + [1] + self.tok.encode(t + "\n", add_special_tokens=False)
+                    for t in texts]
+            S = max(len(r) for r in rows)
+            ids = torch.zeros((len(rows), S), dtype=torch.long)
+            am = torch.zeros((len(rows), S), dtype=torch.long)
+            for r, row in enumerate(rows):
+                ids[r, S - len(row):] = torch.tensor(row)
+                am[r, S - len(row):] = 1
+            return {"input_ids": ids, "attention_mask": am}
+
+        def _call_kwargs(self, enc):
+            return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"]}
+
+    class _NLMergeTok(_StubTok):
+        """`_StubTok` plus one merge that SPANS the appended newline: 'z\\n' is a single id."""
+        def _ids(self, text, add_special_tokens):
+            parts = text.split("z\n")
+            out = super()._ids(parts[0], add_special_tokens)
+            for q in parts[1:]:
+                out.append(230)
+                out.extend(super()._ids(q, False))
+            return out
+
+    tok = _StubTok()
+    fwd = _PGFramedForward(m, tok, device="cpu")
+    prompt = "answer en X"                                  # 11 chars -> 256 + BOS + 11 + '\n' = 269
+    pr = fwd._encode([prompt])["input_ids"][0].tolist()
+    assert len(pr) == 269, len(pr)
+
+    # --- the three (lcp, lcs, |prompt|) shapes, straight off the tokenizer -----------------
+    shapes = {}
+    for name, cont in (("A_clean", "Paris"), ("B_overlap", "oX")):
+        f = fwd._encode([prompt + " " + cont])["input_ids"][0].tolist()
+        shapes[name] = (_lcp(pr, f), _lcs(pr, f), len(pr), len(f))
+    assert shapes["A_clean"][:3] == (268, 1, 269), shapes["A_clean"]
+    assert shapes["B_overlap"][:3] == (268, 2, 269), shapes["B_overlap"]     # 268 + 2 > 269
+
+    # --- case A + case B in ONE batch: each keeps its own, WHOLE continuation --------------
+    fwd.batch_size = 4
+    got = fwd.continuation_logprobs([prompt, prompt], ["Paris", "oX"])
+    assert [n for _, n in got] == [6, 3], got            # " Paris" = 6, " oX" = 3 (not 2)
+    # the pre-fix slice `full[lcp:-lcs]` on case B drops the repeated last token — pinned here so
+    # nobody "simplifies" the locator back to lcs.
+    lcp_b, lcs_b, _, len_b = shapes["B_overlap"]
+    assert len_b - lcp_b - lcs_b == 2, "the old lcs slice must be the SHORT one this test rejects"
+    # batch composition must not move the numbers
+    fwd.batch_size = 1
+    one = fwd.continuation_logprobs([prompt, prompt], ["Paris", "oX"])
+    assert all(abs(a[0] - b[0]) < 1e-5 and a[1] == b[1] for a, b in zip(got, one)), (got, one)
+    fwd.batch_size = 4
+
+    # --- case B against an independent manual gather over exactly those 3 tokens -----------
+    enc = fwd._encode([prompt + " oX"])
+    with torch.inference_mode():
+        lw = torch.log_softmax(m(**fwd._call_kwargs(enc), logits_to_keep=0).logits.float(), -1)
+    f = enc["input_ids"][0].tolist()
+    want = tok.encode(" oX", add_special_tokens=False)
+    assert f[268:271] == want and f[271:] == tok.encode("\n", add_special_tokens=False), (f[268:], want)
+    manual = float(sum(lw[0, 267 + j, want[j]] for j in range(3)))
+    assert abs(manual - got[1][0]) < 1e-4, (manual, got[1])
+
+    # --- case C: a genuinely unlocatable continuation must still fail loud -----------------
+    mf = _PGFramedForward(m, _NLMergeTok(), device="cpu")
+    assert len(mf._encode([prompt])["input_ids"][0].tolist()) == 269       # bare prompt unaffected
+    raised = ""
+    try:
+        mf.continuation_logprobs([prompt], ["Xz"])
+    except AssertionError as e:
+        raised = str(e)
+    assert raised.startswith("continuation not locatable as [shared|cont|sep]"), raised or "NO RAISE"
+
+    # --- and the text shell, where the framing suffix is empty (trailing = 0) --------------
+    tf = TextForward(m, _StubTok(), device="cpu")
+    tp = "Q: a letter?\nAnswer:"
+    assert tf.continuation_logprobs([tp], ["yes:"])[0][1] == 5, "text shell: ':' repeat must not bite"
+    print("  cloze-boundary regression: A(268,1,269)->6 tok  B(268,2,269)->3 tok (was: assert; "
+          "naive widen -> 2)  C re-merged boundary -> raises  text shell trailing=0 -> 5 tok")
 
 
 def _dryrun_shell_ppl(m):
