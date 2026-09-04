@@ -367,3 +367,37 @@ submission.
 6. **Every pass condition needs both bounds.** Shape 1 above.
 7. **A prose summary of an artifact is not the artifact.** Numbers were wrong in the same direction —
    flattering — in four separate documents this session.
+
+---
+
+## 8. Successor candidates — scoop-checked 2026-09-04 evening, five agents, full text where stated
+
+**Lineage correction (from HF cards + MolmoAct2 §2.2).** Molmo2-4B initializes from **Qwen3-4B-Instruct-2507**,
+not the base model. MolmoAct2 starts from an **unreleased "Molmo2-4B mid-training checkpoint"**; released
+Molmo2-4B is a **sibling** of the VLA, not its parent. Released chain: **Qwen3-4B-Instruct → [unreleased] →
+Molmo2-ER → MolmoAct2-Pretrain (insulated) → MolmoAct2 (post-trained) → per-embodiment fine-tunes (robot-only,
+insulation off).** Cached: Qwen3-4B-Instruct, Molmo2-4B (sibling control), Molmo2-ER, MolmoAct2. MolmoAct2 keeps
+`lm_head` and a Qwen-geometry 36-layer tower (vocab 151936 → 154624, 2688 added tokens; restrict readouts to the
+shared prefix). The action expert is a separate 36-block DiT cross-attending via `context_k_proj/v_proj`.
+
+**Field speed.** 23 VLA-internals papers in the 60 days to 2026-09-04 (~12/month). The open Ai2 chain is being
+mined because it is open: [2608.08904](https://arxiv.org/abs/2608.08904) already probes Molmo2-ER → MolmoAct2-LIBERO
+per layer (late-layer cliff L28–35, VLM +0.040 vs VLA −0.123, localized to late MLP writes) and names the insulation
+stages in its own §3.1.
+
+| tier | study | nearest prior | what survives |
+|---|---|---|---|
+| **S** | **Robot-FT traces in the language tower on plain-text prompts** (ADL + J-lens) across the released chain, as a test of the overfitting mechanism | [2510.13900](https://arxiv.org/abs/2510.13900) Minder…**Nanda** — origin of "narrow FT leaves readable traces"; App. D.5: domain-adapted VLMs "partially detectable"; mechanism "remain[s] unclear" | No paper reads robot-FT traces on plain text (29 citers, GitHub, LW/AF checked). Robot trajectories are the most constant-format FT data — the overfitting hypothesis predicts a maximal trace. Spans LM→VLM→VLA on one lineage (no paper does) and lens-diffs a VLA against its parent (none does). |
+| S (secondary) | Readability boundary by adaptation stage at text/image/action positions | audio band [2608.24958](https://arxiv.org/abs/2608.24958); trajectory-space lens on a driving VLA [2608.07361](https://arxiv.org/abs/2608.07361); image-token J-lens (LW Hawrani, JLensVL); IT-vs-PT depth [2605.07282](https://arxiv.org/abs/2605.07282) | Only the stage-wise contrast. Ride-along measurement, not a claim. |
+| A | Which published language-loss hypothesis the per-layer/per-stage data discriminates (linguistic blindness [2603.06001](https://arxiv.org/abs/2603.06001), output-distribution mismatch/CLAP [2607.08974](https://arxiv.org/abs/2607.08974), modality imbalance, gradient spectrum, sharp minima) | five hypotheses in print, **none measured internally** | A measured mechanism is open. Same data as S; different question. |
+| B | K-FAC curvature basis vs weight-SVD basis on the same hops | [2511.08567](https://arxiv.org/abs/2511.08567) "RLVR learns off the principals" — "SFT sharp / RL flat" with a random null, **in a weight-SVD proxy**, 41 citers; [2601.16979](https://arxiv.org/abs/2601.16979) — the one true curvature measurement of a FT direction reports **sharp**; 3 citers of Goodfire's [2510.24256](https://arxiv.org/abs/2510.24256), none relevant | Headline taken at proxy level. Defensible version is the disagreement test: does the K-FAC basis diverge from the SVD basis per hop and predict retention SVD does not. Remove LayerNorm dead directions ([2606.19491](https://arxiv.org/abs/2606.19491), exact zero-Fisher) from the flat bin. Spectrum/curvature of the VLM→VLA delta itself is open; norm maps are taken ([2606.31382](https://arxiv.org/abs/2606.31382)). |
+| B | Text-capability battery on released MolmoAct2 policies | authors ran "Molmo2's general benchmarks" (§2.2) and published none | Behavioral referent for S; factual, not novel instrument. |
+| B | LACUNA repair arm | none found | Gemma-1-era models; localization claim. |
+| C | Refusal-direction survival across the VLA hop | LLM→VLM on Molmo2-8B: MARS [2606.31876](https://arxiv.org/abs/2606.31876); base→post-trained: [2504.02904](https://arxiv.org/abs/2504.02904); Tulu-3 SFT ≈12% refusal data → ≈1% of MolmoAct2 training, so persistence is the expected null | Only as **action-gating** with a random-direction null (needs rollouts). No Molmo2/MolmoAct2 doc reports any safety eval. |
+| C | Knowledge-insulation natural experiment | [2608.08904](https://arxiv.org/abs/2608.08904) on this pair; released contrast confounds insulation-off with robot-only data (ChatVLA, [2606.19297](https://arxiv.org/abs/2606.19297) show data mix alone moves retention); MolmoAct2 ran the KI-on robot-only control, unreleased | Needs our own KI-on run. π0-KI itself is behavior-only, mechanism "presumably due to gradient interference". |
+| C | Transplant typing · BSF manifold dimensionality | §3; MMDiff | Weeks; activation-space VLM diffing taken. |
+
+**Pre-registration requirements for S, frozen before the first run:** shuffled-Jacobian null; random-direction null;
+sibling control (Molmo2-4B vs Molmo2-ER: same parent, no robot data) as the trace floor; text/image/action position
+control; killing observation = no trace above the sibling floor at any stage. Engineering: `anthropics/jacobian-lens`
+targets HF decoders — Molmo2's custom architecture needs an adapter; budget a day before the first GPU-hour.
