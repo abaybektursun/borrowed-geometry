@@ -32,13 +32,22 @@ def counts(r):
     from collections import Counter
     c = Counter(x["status"] for x in r["cells"])
     return {"total": len(r["cells"]), "DONE": c.get("DONE", 0), "RUNNING": c.get("RUNNING", 0),
-            "NEW": c.get("NEW", 0), "VOID": c.get("VOID", 0), "PARKED": c.get("PARKED", 0)}
+            "NEW": c.get("NEW", 0), "VOID": c.get("VOID", 0), "PARKED": c.get("PARKED", 0),
+            "FAILED": c.get("FAILED", 0)}
 
 
 def headline(r):
+    """FAILED is named, and the buckets are asserted to sum to the roster. Until 2026-09-03 this line
+    listed run/running/unrun/parked and simply DROPPED FAILED, so the six numbers did not add up and a
+    failed cell was invisible in the one line the runbook makes mandatory. That was survivable only
+    because `collect` was silently closing nothing (its `--session` default swept S1 alone): the same
+    cells were being over-reported as RUNNING instead. Fixing collect without this turns one misreport
+    into another — 116 cells closed at once and 101 of them would have vanished from the headline."""
     c = counts(r)
+    named = c["DONE"] + c["VOID"] + c["RUNNING"] + c["NEW"] + c["PARKED"] + c["FAILED"]
+    assert named == c["total"], f"headline buckets sum to {named}, roster holds {c['total']} cells"
     return (f"MENDELEEV roster: {c['total']} cells — run {c['DONE'] + c['VOID']} (DONE {c['DONE']}, VOID {c['VOID']}), "
-            f"running {c['RUNNING']}, unrun {c['NEW']}, parked {c['PARKED']}")
+            f"running {c['RUNNING']}, failed {c['FAILED']}, unrun {c['NEW']}, parked {c['PARKED']}")
 
 
 def handoff_ok(session):

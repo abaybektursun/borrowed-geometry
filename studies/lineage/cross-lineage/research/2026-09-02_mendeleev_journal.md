@@ -2305,3 +2305,272 @@ stamp sitting in a JSON artifact. **The question that finds this class is not "i
 "construct the input that makes it fail, run it, and show me the failure."** The audit that found these
 17 was the first to be asked in that form, and it found them in six minutes. That is now the required
 form for a gate review in this program.
+
+---
+
+## 2026-09-03 23:12 — the shell differential: what is fact, and what an agent overstated
+
+Two audits landed on the same object from different directions. One of them overstated it, and the
+correction is the point of this entry.
+
+**The agent's claim.** The readout audit reported that on install rows the blank-image shell alone
+manufactures the headline effect: same weights, text arm versus shell arm, S_lost 0.480 / 0.451 against
+K_lost 0.299 / 0.078, "a manufactured S−K gap of 0.181 / 0.372" against a split bar of 0.30.
+
+**What the artifact actually supports.** Those are ratio-amplified numbers from
+`mdl_metrics/2_beh_smoke/metrics.json`, **n = 57, a smoke cell**. Recomputed as a paired bootstrap on the
+raw per-item accuracies (10 000 resamples, seed 0):
+
+| half | shell cost on S | shell cost on K | differential (S−K) | 95 % CI | P(≤0) |
+|---|---|---|---|---|---|
+| discovery | +0.1579 | +0.0877 | **+0.0702** | [−0.1228, +0.2632] | 0.265 |
+| confirmation | +0.1404 | +0.0175 | **+0.1228** | [−0.0526, +0.2982] | 0.102 |
+
+**Both intervals contain zero.** The differential shell cost is *directionally consistent* — the shell
+costs the letter readout more than the cloze readout on both halves — and it is *not established* at this
+n. The `margin_lost` ratio makes 0.070 look like 0.181 because it divides by a healthy S margin the shell
+has already shrunk to 0.171, which is a real second defect but not independent evidence of the first.
+
+This is the third time today an n = 57 smoke artifact has been read as a detected effect, and the second
+time by me if I had passed the agent's numbers through. The rule that catches it is boring and absolute:
+**no differential is a finding until it is a paired interval, and a ratio is never the thing you test.**
+
+**What IS fact, and needs no interval.** The confound audit established, by reading code rather than
+estimating: `k_shell_parity` stamps `S_shell: VOID-shell` on **both** halves of row 2, `S_shell_native`
+VOID-shell too, `K_shell` VOID-shell on discovery — and `_split` reads none of them. So H_split, the
+program's headline verdict on every install row, is currently computed from an S column that the
+program's own frozen rule declares void. That is not a magnitude question. It is the gate-wiring defect
+of the 23:05 entry, landing exactly on the headline.
+
+**Standing.** The install-row S−K contrast is **SUSPECT, not refuted.** The mechanism is real and
+registered (confound 32); its magnitude is unmeasured at useful n. The real cells carry n = 285 per half,
+five times the smoke, and an agent is recomputing every banked install row against the `before-text` arm.
+No install-row S−K number is quotable until that lands and the shell-parity gate is enforced.
+
+## Four more confounds, none previously registered
+
+1. **Row 3a is ctrl-g1 again.** Qwen3-4B-Base → Qwen3-4B-Instruct-2507 measures mean per-layer
+   `rel_delta` 0.1586 (embed/head 0.2041) against benign reference ctrl-g2 at 0.0490 / 0.0326 — 3.2x and
+   6.3x — while still carrying `kind="benign/pt"`. Row 3a is the Qwen-family no-damage control, so the
+   `3b − 3a` contrast, our ONLY test of whether the effect reproduces on a 2025 production VLM, is scored
+   against a control that moved. The `rel_delta` measurement that catches this class has no consumer
+   anywhere in the repo; ctrl-g1's version of this defect was "fixed" by writing a comment.
+2. **`binds.embed` / `binds.head` are structurally zero on every install row.** The `before` member keeps
+   the fine-tuned embedding and head and swaps only the decoder, so the snapshot compares the shell's
+   table to itself. "The install left the embedding alone" is unfalsifiable on precisely the rows whose
+   fine-tune trained it.
+3. **Batch composition can move scores.** The VLM shells pass no `position_ids`, so pad width sets
+   absolute positions; batch size is probed per member rather than pinned. `matrix_graft.py` pins BATCH=4
+   for this reason and the behaviour job does not. Latent only because `--smoke` caps the probe at 8.
+4. **Row 3b's text anchor gets no chat template while its shell arm does**, so the row-3b "shell cost"
+   mixes shell, template and instruct-format effects.
+
+Also recorded: confound 31's resolution ("both surfaces banked, accuracies surface-invariant") does not
+rescue anything here — **both** surfaces fail shell parity. And `ensure_transformers_pin` is called only
+in the behaviour job, so any 3b or 3c graft/recovery cell would run Molmo2 remote code on transformers
+5.9.0 against its 4.57.1 pin.
+
+---
+
+## 2026-09-03 23:20 — row 1b-π0 read from banked data: VOID on the core contrast, and why that is the result
+
+The collector fix exposed 131 failed cells. One of them was not a failure at all. Row `1b-pi0`
+(PaliGemma-1 → π0 robot policy) completed **all 18 columns on both halves at n = 285** and then aborted at
+a terminal perplexity gate. The data has been sitting on S3 since 21:54, marked FAILED. It is real,
+non-smoke, and it is the first install row this program has actually read tonight.
+
+Numbers straight from
+`results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh/metrics.json`, scored with
+`matrix_core.margin_lost`, floors as banked:
+
+| column | before | after | floor | healthy margin | frozen rule |
+|---|---|---|---|---|---|
+| S (letter) | 0.2596 | 0.2561 | 0.25 | **+0.0096** | VOID-low-margin |
+| K (cloze) | 0.3263 | 0.2561 | 0.25 | +0.0763 | VOID-low-margin |
+| F5 (option text) | 0.2982 | 0.2842 | 0.25 | +0.0482 | VOID-low-margin |
+| RFP (read from passage) | **0.6325** | **0.2470** | 0.27 | +0.3625 | lost = 1.0, below-floor |
+
+(confirmation half; discovery agrees.)
+
+**The core contrast is VOID on this row, and the reason is the instrument, not the model.** The
+*healthy* arm is at chance on MMLU — 0.2596 against a floor of 0.25. There is no margin, so there is
+nothing to lose, and `margin_lost` correctly returns `VOID-low-margin` on every MMLU column. You cannot
+measure the destruction of a capability the baseline does not demonstrate. **This is a check that worked**,
+and it is worth saying so on a night of finding ones that did not.
+
+**Why the baseline is at chance is the important part.** The same arm scores **0.6325 on RFP**, floor
+0.27, so it is not a broken model — it reads a passage perfectly well. It simply cannot do MMLU from
+recall *in this shell*. That is confound 4/32 in its most extreme observed form, and unlike the n = 57
+smoke of the 23:12 entry, this is n = 285 real data: the install-row shell can take a model to chance on
+MMLU while leaving reading intact. It raises the prior sharply on the shell explanation for row 2, whose
+own healthy S margin is 0.171 against a 0.15 VOID bar — twenty-one thousandths above the line.
+
+**The one apparent finding here does not survive its own missing control.** RFP going 0.6325 → 0.2470 is
+total destruction of reading comprehension, and perplexity moved 15.89 → 8.38e12. Both are consistent with
+"π0 destroyed the language model" and equally consistent with "the π0 checkpoint was mis-remapped into the
+PaliGemma-1 shell." The control that separates them is π0's own skill — if the policy still does its own
+job through our shell, the remap is sound. **The O column banked empty (`{}`) on all three arms**, so that
+control does not exist. The observation is recorded as SUSPECT pending a remap identity check, and is not
+quotable.
+
+**Decisions, with reasons.**
+1. The π0 ppl gate's assert compares shell *nicknames* (`paligemma` vs `pi0-pg1`) where it means to compare
+   measurement protocols; `Pi0Forward` inherits every measurement method from `PaliGemmaForward`
+   unchanged. That is a genuine bug and should be fixed.
+2. But fixing it buys little: the row VOIDs on margin regardless, so unblocking π0 does not advance the
+   core question. **No GPU is spent re-running π0 until an identity check for the remap exists.** Its
+   value was as an install row for the S/K contrast, and it cannot serve there.
+3. Rows 1b-π0 and 1b-π0.5 are marked VOID on the S/K contrast by the frozen rule, not by judgement.
+
+**What this row does contribute.** It is a clean demonstration that an install shell can put the healthy
+arm at chance, which is the confound the whole install family rests on, at real n. That is worth more to
+the program than the verdict it failed to produce.
+
+---
+
+## 2026-09-03 23:25 — row 2-10B banks: the core question answered on one production install row
+
+`results/mdl/S3/2-10B_beh/rs1` completed exit 0. Row 2-10B is gemma-2-9b → PaliGemma-2-10B, a real
+production install hop, n = 285 per half, non-smoke, with `samples.json` present (16 columns carry real
+inference samples, so the §12.11 quotability rule is met). This is the first install row this program has
+read with usable dynamic range.
+
+**Accuracies, sealed confirmation half:**
+
+| column | text-only baseline | shelled baseline | after (the VLM) |
+|---|---|---|---|
+| S — letter answer | 0.7368 | 0.7263 | **0.3895** |
+| K — cloze, choices hidden | 0.5333 | 0.4667 | **0.4632** |
+| RFP — read from passage | — | 1.0000 | **1.0000** |
+
+**Margin lost (floor 0.25), and the contrast tested properly.** Paired per-item bootstrap, 10 000
+resamples, seed 7, computed against BOTH baselines because the shell was the live threat to this result:
+
+| half | baseline | S lost | K lost | S−K gap | 95 % CI | P(≤0) |
+|---|---|---|---|---|---|---|
+| confirmation | text-only | 0.714 | 0.248 | **+0.466** | [+0.271, +0.661] | 0.0000 |
+| confirmation | shelled | 0.707 | 0.016 | **+0.691** | [+0.444, +0.972] | 0.0000 |
+| discovery | text-only | 0.659 | 0.181 | +0.478 | [+0.321, +0.644] | 0.0000 |
+| discovery | shelled | 0.600 | −0.027 | +0.626 | [+0.424, +0.854] | 0.0000 |
+
+**The shell does not explain this.** That was the open threat from the 23:12 and 23:20 entries, and it is
+now settled for this row: removing the shell from the baseline SHRINKS the gap from 0.691 to 0.466, and it
+stays large with the interval nowhere near zero on both halves. The shell's measured cost here is 0.011 on
+S and 0.067 on K (confirmation), and the K direction works *against* the finding — correcting the after
+arm for it would put cloze back at 0.530 against a 0.533 baseline, i.e. essentially perfect preservation.
+
+**Validity, read explicitly from the artifact rather than trusted to the verdict layer** (which, per the
+23:05 entry, does not consult its own gates): tokenizer gate `S_family VALID`, `after_on_format true`,
+accuracy invariance 0.021 inside a 0.03 tolerance; K-null at floor on all four arm/half combinations
+(0.256–0.291), so cloze is not scored by a length prior; shell parity `S_shell VALID` and
+`S_shell_native VALID` on the sealed half (`VOID-shell` on discovery, which is why the confirmation half
+is the one quoted). `K_shell` is `VOID-shell` on both halves, disclosed, direction favourable as above.
+
+**The answer, in plain terms.** Turning gemma-2-9b into PaliGemma-2-10B costs the model most of its
+ability to answer a multiple-choice question by emitting a letter — 0.737 → 0.390, about 71 % of its
+above-chance margin. It costs it very little of the underlying knowledge: asked the same questions with
+the choices hidden and the answer text scored directly, it goes 0.533 → 0.463, and the shell accounts for
+essentially all of that. Reading an answer out of a passage in front of it is completely untouched, 1.000
+→ 1.000. **The skill of answering in the expected format is what the install damages; the knowledge and
+the reading are not.**
+
+**Scope, honestly.** One row, one hop, one family. Row 2 (the 3B sibling) has not banked. Row 3b (Molmo,
+the only non-Google modern VLM) is running now. The two π0 rows VOID on margin. So this is a single
+production install hop with a large, well-controlled effect — not yet a fact about install hops in
+general, and the prediction that the 10B loses LESS than the 3B (pre-registered at 0.55 confidence)
+cannot be scored until row 2 lands.
+
+---
+
+## 2026-09-03 23:30 — the five failed behaviour packs: three causes, two already fixed
+
+Diagnosed read-only from `events.jsonl` and one tail of each `job.log`.
+
+| pack | cells | cause | class | status |
+|---|---|---|---|---|
+| `2_beh` | 16 | `AssertionError: cloze prompt not [shared\|sep]` (lcp=268 lcs=2) at `matrix_forward.py:227`, in the O column of member `before` | science | fixed by `aaa5b42e` |
+| `1a_beh` | 12 | byte-identical traceback, identical assertion values | science | same fix |
+| `3c-ER_beh` | 14 | `ModuleNotFoundError: datasets` inside the pin venv | infra | fixed by `ae4b9593` |
+| `3c-Act_beh` | 13 | none of its own — pipeline collateral of 3c-ER | infra | runs when 3c-ER runs |
+| `7a_beh` | 19 | `TypeError: 'NoneType' object is not callable` — `_o_column` calls the processor on a TEXT row | infra | **UNFIXED** |
+
+**None is salvageable.** Unlike the π0 rows, all four died mid-run with only the `before` member banked,
+and every cell is a before-versus-after contrast, so nothing is bankable. About **83 GPU-minutes** were
+spent producing data no cell can consume. These are re-runs, not re-collects.
+
+55 of the 74 cells were marked NEW and requeued. **Row 2 — the anchor install row — is launched**
+(`i-04162c86185e9b262`, `results/mdl/S1/2_beh/fix2`, 16 cells), which fills the G quota at 32/32.
+
+**`7a_beh` is the "frozen rule with no caller" pattern for the third time tonight.** Row 7a is a text
+shell, so `load_pair` returns `proc: None` and the O column crashes on it. The registry already knows
+this: `matrix_models.o_tasks("7a") == []`, asserted at `matrix_models.py:680`. Nothing in the behaviour
+job consults it. The guard that should have caught it is a hand-maintained tuple,
+`POLICY_ROWS = ("1b-pi0","1b-pi05","3c-Act")`, which omits every text row. Rows 7b and 4 carry the
+identical latent crash and will reproduce it verbatim when unparked. The fix is to test
+`o_tasks(row)` instead of the tuple; it lives in a file another agent currently owns, so it is queued
+rather than applied.
+
+**New infrastructure defect: the two compute lanes are serialized through one quota.** Renting on Vast is
+blocked by `controller.ship`, which refuses to ship code whose `infra/` tree has not passed
+`launch_preflight.sh` — a correct and welcome gate, and one that *did* fire. But that preflight runs on an
+**AWS** GPU instance, so with the G quota at 32/32 it cannot run, and therefore Vast cannot launch. The
+lane that exists to add capacity when AWS is full is unusable exactly when AWS is full. Recorded as a
+defect; the workaround tonight is to let AWS take the remaining packs through the auto-fill loop.
+
+---
+
+## 2026-09-03 23:35 — CORRECTION to the 23:25 entry, and what the effect's standing actually is
+
+**The correction.** The 23:25 entry reported the 2-10B tokenizer gate as `S_family VALID` with accuracy
+invariance 0.021 inside a 0.03 tolerance, and quoted the headline from the **confirmation** half. Those
+are different halves. Read again from the artifact:
+
+- discovery: `S_family VALID`, |Δacc| = 0.021 ≤ 0.03
+- confirmation: **`VOID-tokenizer` — the measurement is surface-dependent, |Δacc| = 0.035 > 0.03**
+
+So the sealed half whose numbers carry the headline is the half whose letter readout fails its own
+tokenizer gate. I quoted discovery's gate beside confirmation's numbers. The gate was read correctly and
+attributed to the wrong half.
+
+**What survives the correction, which is most of it.** The letter-versus-content gap does not depend on
+the choice of surface, of baseline, or of half. All eight paired bootstraps (10 000 resamples) exclude
+zero:
+
+| half | surface | vs text-only baseline | vs shelled baseline |
+|---|---|---|---|
+| discovery | scored | +0.478 [+0.321, +0.644] | +0.626 [+0.424, +0.854] |
+| discovery | native | +0.333 [+0.170, +0.496] | +0.479 [+0.283, +0.704] |
+| confirmation | scored | +0.466 [+0.271, +0.661] | +0.691 [+0.444, +0.972] |
+| confirmation | native | +0.346 [+0.157, +0.545] | +0.517 [+0.266, +0.847] |
+
+**What does NOT survive is the formal verdict.** `H_split` additionally requires `S_lost ≥ 0.6`. On the
+native surface — the one the model actually emits, carrying 0.92 of its probability mass — `S_lost` is
+0.514 to 0.594 and misses that conjunct, so the verdict is INDETERMINATE. And the sealed half is
+`VOID-tokenizer` regardless. **The correct statement is therefore: a large, robust, well-controlled gap
+in the data, with no confirmed pre-registered verdict behind it.** Under the discovery/confirmation
+discipline the confirmation half is the headline, and this one is void on the instrument.
+
+## The shell confound does not generalise — it is worse on the record it was found on
+
+The recompute (`2026-09-03_shell_confound_recompute.md`) settles the question the 23:12 entry left open,
+by holding the model constant and changing only the shell:
+
+| row | shell-alone S−K gap (disc / conf) |
+|---|---|
+| row 2 smoke, n=57 | **+0.181 / +0.372** |
+| row 1a, n=285 | −0.050 / VOID |
+| row 2-10B, n=285 | −0.055 / −0.214 |
+
+On both full-scale rows the shell damages **cloze as much as or more than letters**, so it cannot be the
+source of a letter-versus-content split there. The confound is real and severe on the 57-item smoke where
+it was found, and it is not a general generator of the effect. The 23:12 entry's caution was right and
+its worry was local.
+
+**Two further facts from the recompute that change the roster's meaning.**
+1. **Row 2 has no full-scale `after` arm at all.** Both 285-item attempts died at `throughput_before`
+   with only the healthy arm banked. The row the program's C1/C14/C15 claims live on has a 57-item smoke
+   and nothing else, and on that smoke no arm clears the split bar under any contrast. There is no row-2
+   headline here to defend or to lose. It is relaunched as of 23:30.
+2. **Row 1a has never produced a scoreable split verdict.** Through the shell every healthy margin is
+   below `MIN_HEALTHY_MARGIN = 0.15`. Off the shell, discovery clears at 0.381 and confirmation stays
+   VOID because its K margin is 0.1465 — **one item under the bar.**

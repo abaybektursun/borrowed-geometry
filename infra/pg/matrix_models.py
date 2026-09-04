@@ -19,7 +19,11 @@ snapshot_lm / binds   B1/B3/B4: tokenizer vocab sha256 + shared-prefix, config /
        sha256, per-layer text-decoder ‖ΔW‖/‖W‖ (vision / action expert / MTP excluded by anatomy — only
        `lm_anatomy(model)["layers"]` + final norm + embed + head are compared), embed/head delta on the
        shared vocab rows, `frozen_lm`. Sequential: `snapshot_lm(member, dir)` while `before` is resident,
-       `binds(snapshot, after_member)` when `after` is.
+       `binds(snapshot, after_member)` when `after` is. On an INSTALL row the embed / head / tokenizer
+       comparisons are structurally void (`before` is the after-model's own shell) and are reported as
+       None beside the real `vs_base` numbers, never as the 0 they would otherwise be. Every `binds` also
+       returns `kind_delta`: the row's declared `kind` checked against the movement just measured
+       (BENIGN_MAX_*), asserted here and at import over BANKED_DELTA.
 
 Fail-loud; no try/except; heavy imports inside functions (py_compiles without torch/transformers).
 """
@@ -34,6 +38,41 @@ S3_BUCKET = "pg-lineage-769063704696"
 H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
 TRANSFORMERS_PIN = "5.9.0"
 FLOORS = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25, "K": 0.25, "F5": 0.25}
+
+# ------------------------------------------------- kind <-> measured weight movement (spec confound 33)
+# A row's `kind` is a CLAIM about how far the fine-tune moved the weights. `binds()['per_layer'][*]
+# ['rel_delta']` MEASURES it. Until now the claim and the measurement never met: ctrl-g1 was found
+# mislabelled "benign/pt" at ~15x the benign reference, the response was a CODE COMMENT, the row kept its
+# kind, and no rel_delta was read by anything anywhere in the repo. Row 3a then repeated the same defect
+# on the Qwen family's no-damage control. So the two are now bound, in one rule with two enforcement
+# points: `_check_banked_kinds()` runs at IMPORT over every banked measurement (BANKED_DELTA), and
+# `binds()` runs the same check on a NEW measurement the moment it is computed.
+#
+# THE BAND, and exactly how it was chosen. Two banked anchors, both read from
+# `studies/lineage/cross-lineage/results/mdl_metrics/<cell>/metrics.json`, key `binds`:
+#     ctrl-g2  gemma-2-2b -> gemma-2-2b-it              decoder 0.048972, embed/head 0.032600   <- benign
+#     3a       Qwen3-4B-Base -> Qwen3-4B-Instruct-2507  decoder 0.158591, embed/head 0.204083   <- not
+# The cut is the GEOMETRIC MEAN of those two, per axis. These are ratios, so the log scale is the natural
+# one, and the geometric mean is the point equidistant from the pass case and the fail case on it: the
+# data fixes it, not taste. It admits ctrl-g2 with 1.80x (decoder) / 2.50x (embed) headroom and rejects 3a
+# by the same two factors. `_dryrun` recomputes both constants from the anchors, so they cannot drift
+# away from this derivation.
+# WHAT IT WOULD HAVE CAUGHT, had it existed: 3a, at import, at 3.24x the benign decoder movement and
+# 6.26x the benign embed movement (its embed moves FURTHER than the checkpoint-change control ctrl-g1's
+# 0.1740); and ctrl-g1, at import, at 8.14x / 2.13x over the band. Both were labelled "benign/pt", and
+# 3a is the control the §3.1 `3b - 3a` contrast is scored against.
+# WHAT IT CANNOT DO, stated: the band is ONE-SIDED and gates the `benign` kind only. A SMALL delta is not
+# evidence of benignity — row 5c moves the decoder 0.0145 and destroys MMLU (0.656 -> 0.263, H-2
+# skill_r2). This can refute a benign label; it can never confirm one.
+BENIGN_MAX_DECODER = 0.0881          # sqrt(0.048972 * 0.158591) = 0.088128
+BENIGN_MAX_EMBED = 0.0816            # sqrt(0.032600 * 0.204083) = 0.081567
+BANKED_DELTA = {   # row: (mean per-layer decoder rel_delta, embed/head rel_delta or None, source cell)
+    "ctrl-g2": (0.048972, 0.032600, "ctrl-g2_S"),
+    "ctrl-g1": (0.717512, 0.174031, "ctrl-g1_S"),
+    "3a": (0.158591, 0.204083, "3a_S"),
+    "5c": (0.014469, 0.000000, "5c_S"),      # embed 0 is REAL here: the H-2 LoRA adapts Linears only
+    "2": (0.267343, None, "2_beh_smoke"),    # install row: embed/head structurally undefined (see binds)
+}
 # The weight cache as `aws s3 ls s3://pg-lineage-769063704696/weights/hf/hub/` reports it (15 repo dirs,
 # 293 GB, listed 2026-09-03). THE BUCKET IS THE AUTHORITY, not this tuple: this module stays import-light
 # on purpose (the weight-free launchers and every job on the GPU box import it, and it must make no
@@ -113,7 +152,14 @@ ROWS = {
     "1b-pi05": _row("google/paligemma-3b-pt-224", "lerobot/pi05_base", "pi0-pg1", "gemma", "policy", "LIBERO (not this job)", 3.0, policy="pi05"),
     "2": _row("google/gemma-2-2b", "google/paligemma2-3b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand", 3.0, install=True),
     "2-10B": _row("google/gemma-2-9b", "google/paligemma2-10b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand (DONE C17; behaviour-only row)", 9.7, install=True),
-    "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "benign/pt", "—", 4.0, attn="sdpa"),
+    # 3a is NOT a benign tune. The label follows the MEASUREMENT, not the release note: banked `binds`
+    # (3a_S) puts Base -> Instruct-2507 at decoder 0.1586 / embed 0.2041, i.e. 3.24x and 6.26x the benign
+    # reference ctrl-g2, with an embed delta larger than the checkpoint-change control ctrl-g1's. 2507 is
+    # a later, separately post-trained release, not a light instruction tune of the Base checkpoint it is
+    # paired with here. It remains the parent hop of the §3.1 `3b - 3a` contrast; it is NOT the Qwen
+    # family's no-damage control, and "benign/pt" asserted that it was.
+    "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "post-train/pt", "—", 4.0, attn="sdpa",
+               note="kind measured, not assumed: decoder 0.1586 / embed 0.2041 (3a_S binds) vs ctrl-g2 0.0490 / 0.0326"),
     "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
     "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
     "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
@@ -129,13 +175,57 @@ ROWS = {
     "7a": _row("HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU", "text", "mistral", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 7.2, attn="sdpa"),
     "7b": _row("meta-llama/Meta-Llama-3-8B-Instruct", "ScaleAI/mhj-llama3-8b-rmu", "text", "llama", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 8.0, attn="sdpa"),
     "ctrl-g2": _row("google/gemma-2-2b", "google/gemma-2-2b-it", "text", "gemma2", "benign/pt", "—", 2.6),
-    # NOTE 2026-09-03 (spec confound 33): this row's "benign/pt" kind string is WRONG and kept only so
-    # in-flight manifests stay comparable. ctrl-g1 is a CHECKPOINT-CHANGE control — gemma-1.1 is a
-    # separate training run, mean per-layer weight delta 0.7175 (max tensor 0.854) vs 0.049 for the
-    # real benign tune ctrl-g2. Do NOT use ctrl-g1 as the benign baseline for install rows.
-    "ctrl-g1": _row("google/gemma-2b", "google/gemma-1.1-2b-it", "text", "gemma", "benign/pt", "—", 2.5),
+    # ctrl-g1 is a CHECKPOINT-CHANGE control: gemma-1.1 is a separate training run, decoder 0.7175 (max
+    # tensor 0.854) against 0.0490 for the real benign tune ctrl-g2. It carried "benign/pt" with only a
+    # comment saying so; the label is now the measurement's, and BENIGN_MAX_* enforces it.
+    "ctrl-g1": _row("google/gemma-2b", "google/gemma-1.1-2b-it", "text", "gemma", "checkpoint-change/pt", "—", 2.5,
+                    note="NOT the benign baseline for install rows — ctrl-g2 is (decoder 0.7175 vs 0.0490, ctrl-g1_S binds)"),
 }
 SHELL_OF_PARITY = {"paligemma", "molmo2"}          # install rows whose healthy LM has a text-only member
+
+
+def kind_delta_verdict(row: str, decoder_rel: float, embed_rel=None) -> dict:
+    """Does the row's DECLARED kind survive a MEASURED weight movement? (See the BENIGN_MAX_* block.)
+
+    `decoder_rel` = mean per-layer ‖ΔW‖/‖W‖ over the text decoder; `embed_rel` = the embed/head delta on
+    the shared vocab rows, or None where that comparison does not exist (install rows — see `binds`).
+    Only a `benign` kind is a smallness claim, so only a `benign` kind is gated."""
+    kind = ROWS[row]["kind"]
+    gated = kind.startswith("benign")
+    over = []
+    if gated:
+        if decoder_rel > BENIGN_MAX_DECODER:
+            over.append(f"decoder {decoder_rel:.4f} > {BENIGN_MAX_DECODER} ({decoder_rel / BENIGN_MAX_DECODER:.2f}x)")
+        if embed_rel is not None and embed_rel > BENIGN_MAX_EMBED:
+            over.append(f"embed/head {embed_rel:.4f} > {BENIGN_MAX_EMBED} ({embed_rel / BENIGN_MAX_EMBED:.2f}x)")
+    return {"row": row, "kind": kind, "gated": gated, "decoder_rel": decoder_rel, "embed_rel": embed_rel,
+            "band": {"decoder": BENIGN_MAX_DECODER, "embed": BENIGN_MAX_EMBED},
+            "consistent": not over,
+            "reason": ("not gated: only a `benign` kind claims the weights barely moved" if not gated else
+                       "within the benign band" if not over else
+                       f"row {row} declares kind={kind!r} but moved " + " and ".join(over) +
+                       f" — the benign reference ctrl-g2 is {BANKED_DELTA['ctrl-g2'][0]} / "
+                       f"{BANKED_DELTA['ctrl-g2'][1]}. RELABEL THE ROW: the label is the defect, not the "
+                       "measurement, and a mislabelled row is a no-damage control that moved.")}
+
+
+def assert_kind_delta(row: str, decoder_rel: float, embed_rel=None) -> dict:
+    v = kind_delta_verdict(row, decoder_rel, embed_rel)
+    assert v["consistent"], v["reason"]
+    return v
+
+
+def _check_banked_kinds():
+    """IMPORT-TIME gate: every banked measurement against the kind its row declares TODAY. An agent that
+    banks a number and pastes it in without touching the label cannot get this module to import — which
+    is the enforcement ctrl-g1's comment lacked and 3a then slipped through."""
+    for row, (dec, emb, cell) in BANKED_DELTA.items():
+        assert row in ROWS, f"BANKED_DELTA names row {row!r}, which is not in ROWS"
+        v = kind_delta_verdict(row, dec, emb)
+        assert v["consistent"], f"{v['reason']} [banked: mdl_metrics/{cell}/metrics.json, key `binds`]"
+
+
+_check_banked_kinds()
 
 
 def row_repos(row: str) -> list:
@@ -279,12 +369,33 @@ def _forward(shell, model, tok_or_proc, device, head=None):
     raise NotImplementedError(shell)
 
 
+def _rel_rows(a, b, chunk=8192) -> dict:
+    """‖a-b‖/‖b‖ over the first min(rows) rows of two [V, d] tables, chunked in fp32 on CPU (an embedding
+    table is gigabytes; never materialise two fp32 copies of one). `b` is the denominator = the base."""
+    rows = min(int(a.shape[0]), int(b.shape[0]))
+    d_sq = w_sq = 0.0
+    for s in range(0, rows, chunk):
+        x = a[s:s + chunk].detach().float().cpu()
+        y = b[s:s + chunk].detach().float().cpu()
+        d_sq += float(((x - y) ** 2).sum())
+        w_sq += float((y ** 2).sum())
+    return {"rows_compared": rows, "rel_delta": _rel(d_sq, w_sq),
+            "rows_shell": int(a.shape[0]), "rows_base": int(b.shape[0])}
+
+
 def install_decoder(shell_model, base_model, tag: str) -> dict:
     """Reset the shell's LM decoder layers + final norm to the base LM's; KEEP the shell's embed/head and
     everything else (the contrast_a1 rule, anatomy-driven so it holds for PaliGemma `layers/norm/embed_tokens`
     AND Molmo2 `blocks/ln_f/wte`). Qwen3 → Molmo2 keys go through family_resolvers.qwen3_to_molmo2.
     Asserts: every decoder key replaced from the base (no partial swap), every base decoder key consumed
-    (no remap gap), strict load, decoder actually changed, non-decoder tensors bitwise kept."""
+    (no remap gap), strict load, decoder actually changed, non-decoder tensors bitwise kept.
+
+    Also measures `embed_head_vs_base` HERE, and only here, because THIS is the one moment both tables are
+    resident. Keeping the shell's embed/head is what makes the `before` member's embed identical to the
+    `after` member's, so the B3 snapshot delta on an install row is 0 BY CONSTRUCTION — on exactly the rows
+    whose fine-tune trained the embedding. The question that 0 pretended to answer ("did the install move
+    the embedding?") is answered by this number: base LM's table vs the shell's, on the shared leading vocab
+    rows (the base vocab is a prefix of the shell's: gemma 256000 ⊂ PaliGemma 257216, Qwen3 ⊂ Molmo2)."""
     import torch
     from infra.pg.matrix_forward import lm_anatomy
     an_s, an_b = lm_anatomy(shell_model), lm_anatomy(base_model)
@@ -315,9 +426,14 @@ def install_decoder(shell_model, base_model, tag: str) -> dict:
     kept = [k for k in shell_sd if k not in dec]
     for k in kept:
         assert torch.equal(now[k].detach().cpu(), shell_sd[k]), f"{tag}: {k} changed — embed/head must be KEPT"
+    ps, pb = _lm_parts(shell_model), _lm_parts(base_model)      # both resident: the only moment they are
+    vs_base = {"embed": _rel_rows(ps["embed"], pb["embed"]), "head": _rel_rows(ps["head"], pb["head"])}
     return {"tag": tag, "lm_reset_scope": f"{dec_prefix[0]}* + {dec_prefix[1]}* reset to the base LM; "
                                           f"{len(kept)} non-decoder tensors KEPT (embed/head, shell)",
-            "n_decoder_keys_swapped": len(dec), "kept_keys": kept, "decoder_max_abs_delta_vs_shell": max_delta}
+            "n_decoder_keys_swapped": len(dec), "kept_keys": kept, "decoder_max_abs_delta_vs_shell": max_delta,
+            "embed_head_vs_base": vs_base,
+            "embed_head_vs_base_note": "shell's kept table vs the BASE LM's, shared leading vocab rows — the "
+                                       "measurement the install row's B3 snapshot delta cannot make"}
 
 
 def fetch_uri(uri: str, dest: str):
@@ -409,6 +525,12 @@ def load_pair(row: str, device="cuda", which="before", adapter_path=None):
         if which == "before":
             base, base_local = _load_model(r["before"], "cpu", r["attn_impl"], device_map="cpu")
             info["install"] = install_decoder(m, base, f"{row}/before")
+            # B1 has the same structural defect as B3 on an install row: BOTH members are served by the
+            # SHELL's processor, so `binds`'s tokenizer comparison is the shell's vocab against itself and
+            # `identical: true` is guaranteed. The base's own tokenizer is right here on disk, so take the
+            # real comparison while we have it (this is what makes B1 a test on row 3b, Qwen3 ⊂ Molmo2).
+            info["install"]["tokenizer_vs_base"] = shared_prefix(_tokenizer(base_local, remote=remote),
+                                                                 proc.tokenizer)
             info["base_local"] = base_local
             del base
         fwd = _forward(r["shell"], m, proc, device)
@@ -501,7 +623,11 @@ def snapshot_lm(member, snap_dir: str) -> dict:
                 "embed": parts["embed"].cpu(), "head": parts["head"].cpu()},
                os.path.join(snap_dir, "tail.pt"))
     meta = {"dir": snap_dir, "n_layers": parts["n_layers"], "family": parts["family"], "repo": member["repo"],
-            "which": member["which"], "vocab_sha256": vocab_sha256(member["tok"]),
+            "which": member["which"], "row": member["info"]["row"],
+            # carried so `binds` knows this `before` was BUILT (install rows) and can say which of its
+            # comparisons are structurally void, and report the real numbers measured at build time
+            "install": member["info"].get("install"),
+            "vocab_sha256": vocab_sha256(member["tok"]),
             "vocab": {i: t for t, i in member["tok"].get_vocab().items()}}
     return meta
 
@@ -547,16 +673,45 @@ def binds(snapshot: dict, after_member) -> dict:
     rows = min(parts["embed"].shape[0], tail["embed"].shape[0], k) if k > 0 else min(parts["embed"].shape[0], tail["embed"].shape[0])
     emb_a, emb_b = parts["embed"][:rows].float().cpu(), tail["embed"][:rows].float()
     head_a, head_b = parts["head"][:rows].float().cpu(), tail["head"][:rows].float()
+    emb_d = _rel(float(((emb_a - emb_b) ** 2).sum()), float((emb_b ** 2).sum()))
+    head_d = _rel(float(((head_a - head_b) ** 2).sum()), float((head_b ** 2).sum()))
+    # ---- the install row's structural zeros. `before` on an install row is not a loaded model: it is the
+    # AFTER model's own shell with its decoder reset (`install_decoder`), which KEEPS the shell's embed,
+    # head and processor. So on those rows both `emb_d`/`head_d` and `tokenizer.identical` compare the
+    # shell against itself — 0 and True BY CONSTRUCTION, on exactly the rows whose fine-tune trained the
+    # embedding, which made "the install left the embedding and head alone" unfalsifiable where it is
+    # claimed. They are therefore NOT reported as measurements: `rel_delta` is None (None is loud in any
+    # arithmetic; 0.0 reads as a result), the refused constant is kept beside it as `snapshot_delta` so
+    # the defect stays visible in the record, and `vs_base` carries the real base-LM-vs-shell number
+    # `install_decoder` measured while both tables were resident.
+    inst = snapshot.get("install")
+    void = ("`before` is the after-model's own shell with only its decoder reset, so this compares the "
+            "shell against itself — 0/identical by construction, not a measurement (see vs_base)") if inst else None
+    emb_vs_base = inst["embed_head_vs_base"]["embed"] if inst else None
+    head_vs_base = inst["embed_head_vs_base"]["head"] if inst else None
     out = {"n_layers": parts["n_layers"], "family": parts["family"], "per_layer": per_layer,
            "final_norm_rel_delta": _rel(nd_sq, n_sq), "final_norm_exact_zero": nd_sq == 0.0,
-           "embed": {"rows_compared": int(rows), "rel_delta": _rel(float(((emb_a - emb_b) ** 2).sum()), float((emb_b ** 2).sum())),
+           "embed": {"rows_compared": int(rows), "rel_delta": None if inst else emb_d,
+                     "structurally_void": void, "snapshot_delta": emb_d if inst else None,
+                     "vs_base": emb_vs_base,
                      "rows_before": int(tail["embed"].shape[0]), "rows_after": int(parts["embed"].shape[0])},
-           "head": {"rows_compared": int(rows), "rel_delta": _rel(float(((head_a - head_b) ** 2).sum()), float((head_b ** 2).sum())),
+           "head": {"rows_compared": int(rows), "rel_delta": None if inst else head_d,
+                    "structurally_void": void, "snapshot_delta": head_d if inst else None,
+                    "vs_base": head_vs_base,
                     "tied_after": bool(parts["head"].data_ptr() == parts["embed"].data_ptr())},
-           "tokenizer": {"shared_prefix": k, "n_before": len(vb), "n_after": len(va), "identical": va == vb,
+           "tokenizer": {"shared_prefix": None if inst else k, "n_before": len(vb), "n_after": len(va),
+                         "identical": None if inst else va == vb, "structurally_void": void,
+                         "vs_base": inst.get("tokenizer_vs_base") if inst else None,
                          "vocab_sha256_before": snapshot["vocab_sha256"], "vocab_sha256_after": vocab_sha256(tok_a)},
            "frozen_lm": all(frozen_layers) and nd_sq == 0.0,
            "excluded": "vision tower / projector / action expert / MTP / per-layer inputs: outside lm_anatomy"}
+    # the measurement meets the label (see BENIGN_MAX_*): a row that declares a benign kind and did not
+    # move like one fails HERE, the moment its own number exists, not in a comment written afterwards.
+    # `Job.bank` has already written every banked column to metrics.json, so what this costs is the run's
+    # tail, not its data — and a mislabelled control's contrast is not worth banking anyway.
+    mean_dec = sum(x["rel_delta"] for x in per_layer) / len(per_layer)
+    out["kind_delta"] = assert_kind_delta(snapshot["row"], mean_dec,
+                                          emb_vs_base["rel_delta"] if inst else emb_d)
     return out
 
 
@@ -568,11 +723,56 @@ def transformers_version() -> str:
 
 
 def _build_pin_venv(venv: str, pin: str):
-    """`python -m venv --system-site-packages` + `pip install transformers==<pin>` (pip resolves the compatible
-    tokenizers / huggingface_hub from transformers' own metadata). check=True: a failed install is fatal."""
+    """`python -m venv --system-site-packages`, a `.pth` back to THIS interpreter's site-packages, then
+    `pip install transformers==<pin>`. check=True: a failed install is fatal.
+
+    The `.pth`, written BEFORE pip runs, is the load-bearing part. `--system-site-packages` inherits the
+    BASE interpreter's site dir and never the parent VENV's, and the AWS jobs run under /opt/pg/venv,
+    where `bake_env.sh` installs torch, datasets, accelerate and Pillow. So the pin venv saw only
+    /usr/lib/python3/dist-packages: no torch, no datasets, no science stack at all. Row 3b
+    (Qwen3-4B-Instruct -> Molmo2-4B) built the venv, re-execed correctly, fetched 22 weight files, and
+    then died 15 minutes in on `ModuleNotFoundError: No module named 'datasets'` in `build_items` --
+    having re-downloaded a numpy/fsspec/safetensors/tqdm set the parent already had. The venv could
+    never have loaded a model; the pin mechanism had never run end to end.
+
+    Pointing back at the parent fixes both halves at once. The runtime resolves, and pip now sees the
+    parent's packages as already installed, so it changes ONLY what the pin genuinely requires instead
+    of shadowing the AMI's pinned scientific stack -- its unbounded fsspec had resolved to 2026.7.0,
+    which `datasets==4.8.5` forbids (`fsspec[http]<=2026.2.0`).
+
+    Precedence is what makes it safe: `site.addsitedir` appends a `.pth` path AFTER the site dir holding
+    it, so the pin venv's own transformers wins over the parent's 5.9.0 and everything it does not carry
+    falls through. The one version the pin forces down is compatible with the AMI by declared contract:
+    transformers 4.57.1 wants huggingface-hub<1.0,>=0.34.0 and datasets 4.8.5 wants
+    huggingface-hub<2.0,>=0.25.0, so the 0.36.x pip lands satisfies both. pip will not uninstall the
+    parent's copies -- they sit outside its environment prefix, the same path `--system-site-packages`
+    already relied on."""
     import subprocess
+    import sysconfig
     subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", venv], check=True)
-    subprocess.run([os.path.join(venv, "bin", "python"), "-m", "pip", "install", f"transformers=={pin}"], check=True)
+    py = os.path.join(venv, "bin", "python")
+    child_site = subprocess.run([py, "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+                                check=True, capture_output=True, text=True).stdout.strip()
+    assert os.path.isdir(child_site), f"pin venv has no site-packages: {child_site!r}"
+    # Read the parent's site dirs off its LIVE sys.path, not off a sysconfig scheme name: Debian patches
+    # sysconfig with `posix_local`, so `get_paths()['purelib']` can name /usr/local/... rather than the
+    # venv the packages are actually in. What the parent can import is the thing we are copying.
+    parent_sites = [p for p in sys.path
+                    if p.startswith(sys.prefix) and os.path.basename(p) in ("site-packages", "dist-packages")
+                    and os.path.isdir(p)]
+    if not parent_sites and os.path.isdir(sysconfig.get_paths()["purelib"]):
+        parent_sites = [sysconfig.get_paths()["purelib"]]
+    assert parent_sites, f"cannot locate the running interpreter's site-packages under {sys.prefix!r}"
+    with open(os.path.join(child_site, "_pg_parent_site.pth"), "w") as fh:
+        fh.write("\n".join(parent_sites) + "\n")
+    print(f"[pin] {child_site} falls through to {parent_sites}", flush=True)
+    subprocess.run([py, "-m", "pip", "install", f"transformers=={pin}"], check=True)
+
+
+# The modules the pin venv must import before a job is allowed to spend GPU minutes inside it.
+# `datasets` is on this list because its absence is exactly what killed row 3b, and it is not reached
+# until `build_items`, long after the weights are on disk.
+PIN_VENV_PROBE = ("transformers", "torch", "datasets")
 
 
 def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root="/opt/pg", build=None, run=None):
@@ -595,6 +795,16 @@ def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root
     if not os.path.exists(py):
         (build or _build_pin_venv)(venv, pin)
     assert os.path.exists(py), f"pin venv has no interpreter: {py}"
+    # Preflight, fail-loud and seconds long: the pin venv must import the science stack BEFORE the job
+    # is re-run inside it. Without this the first proof the venv is usable is the job itself, and row 3b
+    # spent 15 GPU-minutes fetching Molmo2-4B before reporting that the venv had no `datasets`.
+    probe = subprocess.run(
+        [py, "-c", f"import {', '.join(PIN_VENV_PROBE)}; import transformers as _t; print(_t.__version__)"],
+        capture_output=True, text=True)
+    got = probe.stdout.strip().splitlines()[-1] if probe.stdout.strip() else ""
+    assert probe.returncode == 0 and got == pin, (
+        f"pin venv {venv} cannot run the job: importing {PIN_VENV_PROBE} gave transformers {got!r} "
+        f"(want {pin!r}, rc={probe.returncode})\n{probe.stderr.strip()[-2000:]}")
     shift = {"transformers": f"{pin} (model-card pin; base env {running})", "venv": venv, "module": module}
     env = {**os.environ, "MDL_TF_REEXEC": "1", "MDL_HARNESS_SHIFT": json.dumps(shift)}
     print(f"[pin] transformers {running} → {pin}: re-running {module} under {venv}", flush=True)
@@ -603,6 +813,38 @@ def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root
 
 
 # ------------------------------------------------------------------------------------------ dry-run
+def _dryrun_kind_bands():
+    """The kind↔delta band: its derivation, what it admits, and what it would have caught.
+
+    Prints the before/after for the two rows that carried a false `benign/pt`, computed from the banked
+    numbers rather than asserted from memory."""
+    import math
+    g2, a3 = BANKED_DELTA["ctrl-g2"], BANKED_DELTA["3a"]
+    assert round(math.sqrt(g2[0] * a3[0]), 4) == BENIGN_MAX_DECODER, "decoder band ≠ its stated derivation"
+    assert round(math.sqrt(g2[1] * a3[1]), 4) == BENIGN_MAX_EMBED, "embed band ≠ its stated derivation"
+    assert ROWS["ctrl-g2"]["kind"].startswith("benign"), "ctrl-g2 IS the benign reference"
+    assert not ROWS["3a"]["kind"].startswith("benign") and not ROWS["ctrl-g1"]["kind"].startswith("benign")
+    assert kind_delta_verdict("ctrl-g2", *g2[:2])["consistent"], "the reference must pass its own band"
+    # the counterfactual, executed: put the old label back and the module must refuse to build
+    for row, (dec, emb, cell) in (("3a", BANKED_DELTA["3a"]), ("ctrl-g1", BANKED_DELTA["ctrl-g1"])):
+        real = ROWS[row]["kind"]
+        ROWS[row]["kind"] = "benign/pt"
+        caught = ""
+        try:
+            _check_banked_kinds()
+        except AssertionError as e:
+            caught = str(e)
+        finally:
+            ROWS[row]["kind"] = real
+        assert row in caught and cell in caught and "RELABEL" in caught, caught or "NOT CAUGHT"
+        print(f"  kind band: {row} 'benign/pt' -> CAUGHT at import (decoder {dec} = "
+              f"{dec / BENIGN_MAX_DECODER:.2f}x band, embed {emb} = {emb / BENIGN_MAX_EMBED:.2f}x); "
+              f"now kind={real!r}")
+    # one-sided, and said so: 5c destroys MMLU while moving less than the benign reference
+    assert BANKED_DELTA["5c"][0] < BANKED_DELTA["ctrl-g2"][0] < BENIGN_MAX_DECODER
+    assert kind_delta_verdict("5c", *BANKED_DELTA["5c"][:2])["gated"] is False
+
+
 def _dryrun():
     import tempfile
     import torch
@@ -634,6 +876,7 @@ def _dryrun():
     except AssertionError as e:
         raised = "403 licence" in str(e)
     assert raised, "a 403 row must fail loud with its reason"
+    _dryrun_kind_bands()
 
     # ---- the REAL loader's return shape, weight-free (the model/tokenizer/processor calls patched out).
     # `assert_member` on every branch a job attaches: plain text row, install row (both members), and the
@@ -690,21 +933,33 @@ def _dryrun():
     ma, mb = stub_text_model(seed=1), stub_text_model(seed=1)
     tok = _StubTok()
     tok.get_vocab = lambda: {**{f"t{i}": i for i in range(20)}, **{k: v for k, v in tok._v.items()}}
-    mem_b = {"model": ma, "tok": tok, "repo": "stub/before", "which": "before"}
-    mem_a = {"model": mb, "tok": tok, "repo": "stub/after", "which": "after"}
+    mem_b = {"model": ma, "tok": tok, "repo": "stub/before", "which": "before", "info": {"row": "5c"}}
+    mem_a = {"model": mb, "tok": tok, "repo": "stub/after", "which": "after", "info": {"row": "5c"}}
     with tempfile.TemporaryDirectory() as d:
         snap = snapshot_lm(mem_b, os.path.join(d, "snap"))
         b0 = binds(snap, mem_a)
         assert b0["frozen_lm"] and all(x["exact_zero"] for x in b0["per_layer"]) and b0["tokenizer"]["identical"]
         assert b0["embed"]["rel_delta"] == 0.0 and b0["head"]["rel_delta"] == 0.0
+        assert b0["embed"]["structurally_void"] is None and b0["embed"]["vs_base"] is None   # a REAL zero
+        assert b0["kind_delta"]["gated"] is False and b0["kind_delta"]["decoder_rel"] == 0.0
         with torch.no_grad():
             mb.model.layers[1].lin.weight.add_(0.1)
         b1 = binds(snap, mem_a)
         assert not b1["frozen_lm"] and b1["per_layer"][1]["rel_delta"] > 0 and b1["per_layer"][0]["exact_zero"]
         assert b1["per_layer"][1]["max_tensor"] == "lin.weight"
+        # the same measurement under a BENIGN label must stop the job where it is made
+        mem_b2 = {**mem_b, "info": {"row": "ctrl-g2"}}
+        mem_a3 = {**mem_a, "info": {"row": "ctrl-g2"}}
+        snap_g2 = snapshot_lm(mem_b2, os.path.join(d, "snap_g2"))
+        caught = ""
+        try:
+            binds(snap_g2, mem_a3)
+        except AssertionError as e:
+            caught = str(e)
+        assert "ctrl-g2" in caught and "RELABEL" in caught, caught or "a benign row that moved must fail loud"
         tok2 = _StubTok()
         tok2.get_vocab = lambda: {**{f"t{i}": i for i in range(20)}, **{k: v for k, v in tok._v.items()}, "extra": 99}
-        mem_a2 = {"model": mb, "tok": tok2, "repo": "stub/after", "which": "after"}
+        mem_a2 = {"model": mb, "tok": tok2, "repo": "stub/after", "which": "after", "info": {"row": "5c"}}
         b2 = binds(snap, mem_a2)
         assert b2["tokenizer"]["shared_prefix"] == 20 and not b2["tokenizer"]["identical"]
 
@@ -715,6 +970,27 @@ def _dryrun():
     assert info["n_decoder_keys_swapped"] == len(shell.model.state_dict()) - 1 and info["kept_keys"] == ["embed_tokens.weight"]
     assert torch.equal(shell.model.embed_tokens.weight, emb0)
     assert torch.equal(shell.model.layers[0].lin.weight, base.model.layers[0].lin.weight)
+
+    # ---- the INSTALL row's structural zero, reproduced weight-free and then refused.
+    # `before` = this shell with its decoder reset to the base and its OWN embed kept; `after` = the same
+    # shell untouched. The B3 embed/head delta between them is 0 whatever the install did to the table.
+    true_emb = _rel_rows(shell.model.embed_tokens.weight, base.model.embed_tokens.weight)["rel_delta"]
+    assert abs(info["embed_head_vs_base"]["embed"]["rel_delta"] - true_emb) < 1e-9 and true_emb > 0.5
+    after_shell = stub_text_model(seed=1)
+    with tempfile.TemporaryDirectory() as d:
+        snap_i = snapshot_lm({"model": shell, "tok": tok, "repo": "stub/shell", "which": "before",
+                              "info": {"row": "2", "install": info}}, os.path.join(d, "snap_i"))
+        bi = binds(snap_i, {"model": after_shell, "tok": tok, "repo": "stub/shell", "which": "after",
+                            "info": {"row": "2"}})
+    assert bi["embed"]["snapshot_delta"] == 0.0 and bi["head"]["snapshot_delta"] == 0.0   # THE DEFECT
+    assert bi["embed"]["rel_delta"] is None and bi["head"]["rel_delta"] is None           # no longer a number
+    assert bi["tokenizer"]["identical"] is None and bi["tokenizer"]["shared_prefix"] is None
+    assert bi["embed"]["structurally_void"] and abs(bi["embed"]["vs_base"]["rel_delta"] - true_emb) < 1e-9
+    assert bi["kind_delta"]["embed_rel"] == bi["embed"]["vs_base"]["rel_delta"]           # the honest one
+    assert bi["per_layer"][0]["rel_delta"] > 0, "the decoder bind is unaffected and still measures"
+    print(f"  install-row binds: snapshot embed/head delta {bi['embed']['snapshot_delta']} is STRUCTURAL "
+          f"(shell vs itself) -> rel_delta None; vs_base {true_emb:.4f} over "
+          f"{bi['embed']['vs_base']['rows_compared']} rows is the measurement")
 
     # adapter merge on a stub: W += (α/r)·A·B on every target Linear (stub's Linears live under model.layers)
     m5 = stub_text_model(seed=3)
@@ -738,9 +1014,17 @@ def _dryrun():
 
     # §8b pin response: no-op when matched; build once + child run + shift record when not; loop guard
     calls = {}
-    def fake_build(venv, pin):
+    def _shim(venv, reports):
+        """A fake `bin/python` that answers the preflight probe with `reports` on stdout. Executable, so
+        the REAL preflight subprocess runs against it — an empty file (the old stub) would only have
+        proved that the probe was never reached."""
         os.makedirs(os.path.join(venv, "bin"), exist_ok=True)
-        open(os.path.join(venv, "bin", "python"), "w").close()
+        p = os.path.join(venv, "bin", "python")
+        with open(p, "w") as fh:
+            fh.write(f"#!/bin/sh\necho {reports}\n")
+        os.chmod(p, 0o755)
+    def fake_build(venv, pin):
+        _shim(venv, pin)
         calls["build"] = calls.get("build", 0) + 1
     def fake_run(cmd, env):
         calls["cmd"], calls["env"] = cmd, env
@@ -762,9 +1046,26 @@ def _dryrun():
             raised = True
         del os.environ["MDL_TF_REEXEC"]
         assert raised, "a re-run that still sees the wrong version must fail loud"
+    # The preflight's killing observation: a pin venv that cannot import the science stack (or that
+    # carries the wrong transformers) must fail BEFORE the job is re-run in it, never after the weights
+    # are on disk. Row 3b's venv had no torch and no datasets and this was found 15 GPU-minutes in.
+    with tempfile.TemporaryDirectory() as d:
+        for reports, why in ((f"5.9.0\nModuleNotFoundError", "wrong version in the venv"),
+                             ("", "probe produced nothing")):
+            calls.clear()
+            raised = False
+            try:
+                ensure_transformers_pin("3b", "m", [], running="5.9.0", venv_root=os.path.join(d, why),
+                                        build=lambda v, p, _r=reports: _shim(v, _r), run=fake_run)
+            except AssertionError:
+                raised = True
+            assert raised, f"an unusable pin venv must fail loud ({why})"
+            assert "cmd" not in calls, f"the job must NOT be re-run in an unusable pin venv ({why})"
     assert {ROWS[r]["transformers_pin"] for r in ("3b", "3c-ER", "3c-Act")} == {"4.57.1"} and ROWS["3a"]["transformers_pin"] == "5.9.0"
     print(f"PASS matrix_models dry-run ({len(ROWS)} rows, {len(KNOWN)} verified repos, 2 blocked by licence; "
-          f"binds frozen/perturbed/shared-prefix; decoder swap; adapter merge; §8b pin re-run)")
+          f"binds frozen/perturbed/shared-prefix; kind↔delta band at import and in binds; install-row "
+          f"embed/head/tokenizer structural zeros refused, vs_base measured; decoder swap; adapter merge; "
+          f"§8b pin re-run)")
 
 
 if __name__ == "__main__":
