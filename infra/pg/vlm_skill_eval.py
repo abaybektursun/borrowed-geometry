@@ -143,12 +143,22 @@ def generic_prompts(processor) -> dict:
 class Molmo2SkillForward(Molmo2Forward):
     """Molmo2Forward whose encode uses the bound real image (`.image`, a PIL image) — the blank image
     when `.image is None`. Prompts arrive with their own single `<|image|>` placeholder (the chat
-    template puts it first), so nothing is prepended."""
+    template puts it first), so nothing is prepended.
+
+    SIGNATURE (fixed 2026-09-03, SEAMS audit): the override MUST take `(texts, images=None)` like
+    `matrix_forward.Forward._encode`, because the base class calls it with TWO positional arguments —
+    `self._encode(fulls, imgs if any(...) else None)` in `continuation_logprobs` and
+    `self._encode(chunk, imgs)` in `generate`. With the old one-argument override every real call
+    through this shell would have died with "takes 2 positional arguments but 3 were given"; only the
+    module's own duck-typed `_StubForward` (which never constructs this class) hid it. This shell's
+    image is the BOUND one, so a caller that passes real images is a contract error, not a fallback."""
     shell = "molmo2"
     image = None
 
-    def _encode(self, texts):
+    def _encode(self, texts, images=None):
         texts = list(texts)
+        assert images is None or all(im is None for im in images), \
+            "Molmo2SkillForward takes its image from `.image`; passing `images=` would be silently ignored"
         bad = [t[:40] for t in texts if t.count(self.placeholder) != 1]
         assert not bad, f"each prompt must carry exactly one {self.placeholder}: {bad}"
         img = self.blank if self.image is None else self.image.convert("RGB")
@@ -400,6 +410,10 @@ def acceptance(model_id: str, task: str, record: dict) -> dict:
 
 # ----------------------------------------------------------------------------------------- dry-run
 def _stub_rows(task: str, n: int = 8) -> list:
+    """Synthetic rows for the weight-free dry-runs. `n` may exceed the 8 distinct golds (the recovery
+    job's O seam test needs ≥ 20 — `matrix_core.preflight_match` asserts n ≥ 20): the gold list CYCLES
+    while `question_id` keeps every row hash distinct, which is what `candidate_sets` needs (3 distinct
+    normalised distractors) and what `item_hashes` promises."""
     from PIL import Image
     rng = random.Random(f"vlm-{task}")
     rows = []
@@ -410,7 +424,7 @@ def _stub_rows(task: str, n: int = 8) -> list:
             x, y, w, h = 5 + i, 4, 12, 10
             rows.append({"image": img, "bbox": [x, y, w, h], "answer": [f"object {i}"], "_index": i})
         elif task == "vqav2":
-            gold = ["yes", "no", "2", "white", "dog", "red", "3", "cat"][i]
+            gold = ["yes", "no", "2", "white", "dog", "red", "3", "cat"][i % 8]
             others = [gold] * 7 + ["maybe", "blue", "1"]
             rng.shuffle(others)
             rows.append({"image": img, "question": f"vqa question {i}?", "question_id": 1000 + i,
@@ -418,7 +432,7 @@ def _stub_rows(task: str, n: int = 8) -> list:
                          "answers": [{"answer": a, "answer_confidence": "yes", "answer_id": k + 1}
                                      for k, a in enumerate(others)], "_index": i})
         else:
-            gold = ["stop", "2019", "coca cola", "exit", "5", "open", "10", "sale"][i]
+            gold = ["stop", "2019", "coca cola", "exit", "5", "open", "10", "sale"][i % 8]
             others = [gold] * 6 + ["unanswerable", "none", gold.upper(), "a"]
             rng.shuffle(others)
             rows.append({"image": img, "question": f"text question {i}?", "question_id": 2000 + i,
@@ -459,8 +473,18 @@ class _StubForward:
 
 
 def _dryrun():
+    import inspect
     import math
+    from infra.pg.matrix_forward import Forward
     from infra.pg.matrix_items import fake_load_dataset, fake_split_rows, vision_index_lists
+    # SHELL CONTRACT (2026-09-03): `_StubForward` is duck-typed, so nothing else in this dry-run ever
+    # constructs `Molmo2SkillForward` — the class that every REAL Molmo O readout runs through. Its
+    # override must accept exactly what `Forward` calls it with, or the first weighted run dies on an
+    # arity error. Checked here because it is the one property of that class a weight-free test can see.
+    assert (list(inspect.signature(Molmo2SkillForward._encode).parameters)
+            == list(inspect.signature(Forward._encode).parameters)), \
+        (f"Molmo2SkillForward._encode{inspect.signature(Molmo2SkillForward._encode)} does not match "
+         f"Forward._encode{inspect.signature(Forward._encode)} — the base class calls it positionally")
     P = molmo2_prompts()
     # prompt construction == the chat template's rendering
     assert P["vqav2"]({"question": "How many dogs?"}) == \

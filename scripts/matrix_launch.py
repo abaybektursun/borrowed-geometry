@@ -270,6 +270,26 @@ def groups_for(r, session):
     return g
 
 
+def needs_vision_train(args_list) -> bool:
+    """Does any step in this launch need the VQAv2 TRAIN split on the instance?
+
+    `run_job.sh` restores it only under `PG_DATASETS_VISION=1` (3.71 GB — the six
+    `train-*-of-00136` shards plus their arrow build). Absent that flag the job re-pulls them from the
+    hub mid-run, at GPU prices; present it for every pack, every job pays 3.71 GB it does not read.
+    The condition mirrors `matrix_recovery._real_context` EXACTLY — `if ctx.arm == "reh" or a.im` —
+    because that is the one place the split is loaded; a launcher rule that is merely similar to the
+    job's would restore for the wrong packs in one direction or the other. The 200 SCORED rows are a
+    different artifact (`eval_subsets`, always restored, no flag) — this is the training pool.
+    """
+    return any(" --arm reh" in x or " --im " in x or x.rstrip().endswith(" --im") for x in args_list)
+
+
+def _with_vision(run: str, args_list) -> str:
+    """`pg run` reads PG_DATASETS_VISION off the LAUNCHING shell (infra/aws_pg/pg.render_user_data) and
+    passes it into the instance's user-data, so setting it on the command is what reaches the box."""
+    return ("PG_DATASETS_VISION=1 " + run) if needs_vision_train(args_list) else run
+
+
 def cmd_for(gid, e, session, attempt, smoke):
     prefix = f"results/mdl/{session}/{gid}/{attempt}"
     args = e["args"] + (" --smoke" if smoke else "")
@@ -277,8 +297,8 @@ def cmd_for(gid, e, session, attempt, smoke):
         return prefix, f"# VAST lane: manifest infra/vast/manifests/mdl_{gid}.json → python3 infra/vast/controller.py plan/rent ; cell args: {e['module']} {args}"
     w = S3_CACHED.get(e["row"])
     weights = f" --weights {w}" if w else " --no-weights"
-    return prefix, (f"{PG} run {e['module']} --args \" {args}\" --type {TYPES}{weights} --s3-prefix {prefix} "
-                    f"--budget-min {BUDGET_MIN.get(e['kind'], 300)} --json --detach")
+    return prefix, _with_vision(f"{PG} run {e['module']} --args \" {args}\" --type {TYPES}{weights} --s3-prefix {prefix} "
+                                f"--budget-min {BUDGET_MIN.get(e['kind'], 300)} --json --detach", [args])
 
 
 def pack_cmd(pack, g, r, session, attempt, smoke):
@@ -337,8 +357,9 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
     steps_path.parent.mkdir(parents=True, exist_ok=True); steps_path.write_text(json.dumps(steps, indent=1))
     w = f" --weights {','.join(sorted(weights))}" if weights else " --no-weights"
     up = f"aws s3 cp {steps_path} s3://{BUCKET}/{prefix}/steps.json --profile fuelos --region us-east-1"
-    run = (f"{PG} run infra.aws_pg.jobs.pipeline --args \" --steps-s3 s3://{BUCKET}/{prefix}/steps.json\" --type {TYPES}{w} "
-           f"--s3-prefix {prefix} --budget-min {min(budget, 1380)} --json --detach")
+    run = _with_vision(f"{PG} run infra.aws_pg.jobs.pipeline --args \" --steps-s3 s3://{BUCKET}/{prefix}/steps.json\" --type {TYPES}{w} "
+                       f"--s3-prefix {prefix} --budget-min {min(budget, 1380)} --json --detach",
+                       [st["args"] for st in steps])
     return prefix, gids, up, run
 
 

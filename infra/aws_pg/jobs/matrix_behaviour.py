@@ -256,25 +256,88 @@ def _cand_record(fwd, col, prompts, images, golds, hashes, batch_note):
                       "cloze_ntoks": ntok.tolist(), "prompt_example": prompts[0], "note": batch_note}}
 
 
+def cand_column(fwd, task, rows, hashes):
+    """The 4-way candidate-likelihood O record for `task` on a PALIGEMMA-shell model — the ONE
+    implementation of this readout, called by the behaviour cell here and re-called by the recovery
+    ladder at every dose (`matrix_recovery.o_record`). It has to be one implementation: the D18
+    identity gate pairs the two per item and demands ≥ 99 % agreement, which is only meaningful if the
+    prompts, the images, the golds and the distractor draw are literally the same code."""
+    from infra.pg import battery_tasks as B
+    note = "continuation scored as prompt + ' ' + text before the processor's trailing newline (the C1 K convention)"
+    if task == "vqav2":
+        prompts = [VQA_PREFIX + r["question"] for r in rows]
+        images = [r["image"] for r in rows]
+        golds = [r["multiple_choice_answer"] for r in rows]
+    else:
+        assert task == "textvqa", task
+        prompts = [B.TEXTVQA_TASK.prompt_fn(r) for r in rows]
+        images = [B.TEXTVQA_TASK.image_fn(r) for r in rows]
+        golds = [B._textvqa_majority(r) for r in rows]
+    return _cand_record(fwd, f"O-{task}-cand", prompts, images, golds, list(hashes), note)
+
+
+# The O record keys each shell banks under `cols.O.<member>.all`. They are NOT the same set — PaliGemma
+# scores VQAv2/TextVQA by exact match through the e4 battery, Molmo2 by the OFFICIAL VQA soft accuracy
+# through N14 — and that is exactly why the verdicts consume neither. `O_VERDICT_KEY` is the ONE key
+# common to both and the ONE key any verdict reads (spec §1.2 v2.3, D4: exact match collapses under
+# answer-format drift, so it is reported beside and never scored). `_o_column` asserts its output
+# against this table, so a key a consumer names can never again be a key no producer writes.
+O_KEYS = {"paligemma": ("refcoco", "textvqa", "textvqa_em", "vqav2_em", "vqav2_cand", "textvqa_cand"),
+          "molmo2": ("refcoco", "vqav2", "textvqa", "vqav2_cand", "textvqa_cand")}
+O_VERDICT_KEY = "vqav2_cand"
+
+
+def _o_column_molmo2(fwd, repo, rows):
+    """O for a Molmo2-shell row through N14 `infra/pg/vlm_skill_eval`: its OWN prompt conventions and
+    its OWN shell (`Molmo2SkillForward`, whose `_encode` binds the item's real image). `fwd` is built
+    and template-gated by the caller, which is where the processor lives.
+
+    FIXED 2026-09-03 (SEAMS audit). This branch read `getattr(VS, name)(member, vision[...])` for the
+    five column names, and `vlm_skill_eval` defines none of them as callables of that shape: `refcoco`
+    exists with a different signature, and `vqav2` / `textvqa` / `vqav2_cand` / `textvqa_cand` are
+    COLUMN names produced by the dispatcher `evaluate(col, fwd, rows, prompts)`. Row 3's entire O
+    column was dead code — an AttributeError after the models were already resident. Only the dry-run's
+    wholesale `_o_column` stub kept it looking green."""
+    from infra.pg import vlm_skill_eval as VS
+    prompts = VS.molmo2_prompts()
+    out = {}
+    for col in O_KEYS["molmo2"]:
+        task = col[:-len("_cand")] if col.endswith("_cand") else col
+        out[col] = VS.evaluate(col, fwd, rows[task], prompts)
+    # N14 acceptance (spec §10): BANKED beside the record, never asserted. The module's own caveat is
+    # that at p ≈ 0.86 the 200-item binomial SE is ≈ 2.5 points, so a hard band would fail a perfect
+    # harness about a fifth of the time — a gate that cannot pass is not a gate. The reader scores it.
+    for task in ("refcoco", "vqav2", "textvqa"):
+        out[task]["extra"]["acceptance"] = (VS.acceptance(repo, task, out[task]) if repo in VS.PUBLISHED
+                                            else {"note": f"no published-anchor table for {repo}", "pass_": None})
+    return out
+
+
 def _o_column(member, vision, batch):
-    """O for a PaliGemma-shell row: e4_capability battery path (RefCOCO acc@0.5, TextVQA ANLS + EM, VQAv2 EM,
-    greedy generate with the model's processor on REAL images) + the VQAv2/TextVQA 4-way candidate
-    likelihood (the O every verdict consumes, §1.2). Molmo rows: infra.pg.vlm_skill_eval (ROW3, lazy)."""
+    """O for one VLM row, dispatched on the shell. PaliGemma: the e4_capability battery (RefCOCO
+    acc@0.5, TextVQA ANLS + EM, VQAv2 EM, greedy generate with the model's processor on REAL images)
+    plus the VQAv2/TextVQA 4-way candidate likelihood. Molmo2: N14 `infra/pg/vlm_skill_eval`. Both end
+    at `vqav2_cand` — the O every verdict consumes (§1.2) — and the return is asserted against
+    `O_KEYS`."""
     import numpy as np
     fwd, model, proc, device = member["fwd"], member["model"], member["proc"], member["fwd"].device
-    if member["shell"] == "molmo2":
-        from infra.pg import vlm_skill_eval as VS
-        return {name: getattr(VS, name)(member, vision[name.split("_")[0]])
-                for name in ("refcoco", "vqav2", "textvqa", "vqav2_cand", "textvqa_cand")}
-    from infra.aws_pg.jobs import e4_capability as E4
-    from infra.pg import battery_tasks as B
-    out = {}
     rows = {}
     for task, spec in vision.items():                  # cached 200-row subset if present, else the full split
         rows[task] = MI.vision_rows(task)[:len(spec["indices"])]
         assert len(spec["hashes"]) == len(rows[task]), (task, len(spec["hashes"]), len(rows[task]))
         assert [r["_index"] for r in rows[task]] == list(spec["indices"]), \
             f"O-{task}: the loaded rows are not the index list this run banked"
+    if member["shell"] == "molmo2":
+        from infra.pg import vlm_skill_eval as VS
+        skill = VS.Molmo2SkillForward(model, proc, device)
+        skill.batch_size = batch
+        VS.molmo2_template_parity(proc)                # the card's static rendering IS the processor's, or raise
+        out = _o_column_molmo2(skill, member["repo"], rows)
+        assert set(out) == set(O_KEYS["molmo2"]), (sorted(out), sorted(O_KEYS["molmo2"]))
+        return out
+    from infra.aws_pg.jobs import e4_capability as E4
+    from infra.pg import battery_tasks as B
+    out = {}
     # RefCOCO acc@0.5 and TextVQA ANLS: the battery's own TaskSpecs, verbatim
     for task, tspec in (("refcoco", B.REFCOCO_TASK), ("textvqa", B.TEXTVQA_TASK)):
         preds = E4._generate(model, proc, tspec, rows[task], device, batch)
@@ -300,14 +363,11 @@ def _o_column(member, vision, batch):
     out["vqav2_em"] = {"col": "O-vqav2-em", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
                        "per_item_hash": list(vision["vqav2"]["hashes"]), "per_item_scores": None, "pred": preds,
                        "extra": {"metric": vq.metric_name}}
-    # candidate likelihood (gold + 3 other items' golds) on the same rows through the Forward
-    note = "continuation scored as prompt + ' ' + text before the processor's trailing newline (the C1 K convention)"
-    out["vqav2_cand"] = _cand_record(fwd, "O-vqav2-cand", [VQA_PREFIX + r["question"] for r in rows["vqav2"]],
-                                     [r["image"] for r in rows["vqav2"]], [r["multiple_choice_answer"] for r in rows["vqav2"]],
-                                     list(vision["vqav2"]["hashes"]), note)
-    out["textvqa_cand"] = _cand_record(fwd, "O-textvqa-cand", [B.TEXTVQA_TASK.prompt_fn(r) for r in rows["textvqa"]],
-                                       [B.TEXTVQA_TASK.image_fn(r) for r in rows["textvqa"]],
-                                       [B._textvqa_majority(r) for r in rows["textvqa"]], out["textvqa"]["per_item_hash"], note)
+    # candidate likelihood (gold + 3 other items' golds) on the same rows through the Forward — the
+    # SHARED `cand_column`, which the recovery ladder re-runs verbatim at every dose (D18 pairs them).
+    for task in ("vqav2", "textvqa"):
+        out[f"{task}_cand"] = cand_column(fwd, task, rows[task], vision[task]["hashes"])
+    assert set(out) == set(O_KEYS["paligemma"]), (sorted(out), sorted(O_KEYS["paligemma"]))
     return out
 
 
@@ -811,6 +871,72 @@ def _stub_member(which, row, salt=None) -> dict:
                              "info": {"stub": True}, "local": None}, which)
 
 
+class _CandStubForward:
+    """Duck-typed Forward for the PaliGemma cand seam: `_cand_record` needs `batch_size` and
+    `continuation_logprobs(prompts, continuations, images=...)` and nothing else. `gold_of` maps the
+    prompt string to that item's gold answer; the stub prefers the gold."""
+    batch_size = 4
+
+    def __init__(self, gold_of: dict):
+        self.gold_of = gold_of
+        self.seen_images = 0
+
+    def continuation_logprobs(self, prompts, continuations, images=None):
+        assert images is not None and len(images) == len(prompts), "the cand readout must pass REAL images"
+        self.seen_images += len(images)
+        out = []
+        for p, c in zip(prompts, continuations):
+            n = max(1, len(c.strip().split()))
+            out.append(((-1.0 if _vqa_norm(c) == _vqa_norm(self.gold_of[p]) else -6.0) * n, n))
+        return out
+
+
+def _o_seams():
+    """Run the two REAL O producers weight-free, so neither can rot into a name nothing defines again.
+
+    This is the check that was missing when `_o_column`'s Molmo branch called four functions
+    `vlm_skill_eval` does not define and one with the wrong signature: the dry-run replaced the whole
+    of `_o_column`, so no test ever touched the seam. Here the only thing stubbed is the FORWARD (the
+    one part that genuinely needs weights); the prompts, the candidate draw, the record shape, the
+    dispatcher and the key sets are the real ones."""
+    from infra.pg import vlm_skill_eval as VS
+    # --- Molmo2: the real `VS.evaluate` dispatcher over the real prompt set --------------------------
+    P = VS.molmo2_prompts()
+    rows = {t: VS._stub_rows(t, 8) for t in ("refcoco", "vqav2", "textvqa")}
+    gens, golds = {}, {}
+    for r in rows["refcoco"]:
+        W, H = r["image"].size
+        x, y, w, h = r["bbox"]
+        gens[P["refcoco"](r)] = f'<points alt="o" coords="1 1 {int(1000 * (x + w / 2) / W):03d} {int(1000 * (y + h / 2) / H):03d}"/>'
+    for t in ("vqav2", "textvqa"):
+        for r in rows[t]:
+            g = VS.gold_answer(t, r)
+            gens[P[t](r)] = g
+            golds[P[t](r)] = g
+    fwd = VS._StubForward(gens, golds)
+    out = _o_column_molmo2(fwd, "allenai/Molmo2-4B", rows)
+    assert set(out) == set(O_KEYS["molmo2"]), (sorted(out), sorted(O_KEYS["molmo2"]))
+    assert O_VERDICT_KEY in out and out[O_VERDICT_KEY]["floor"] == 0.25 and out[O_VERDICT_KEY]["acc"] == 1.0
+    assert out["vqav2"]["acc"] == 1.0 and out["refcoco"]["extra"]["metric"] == "point_in_gt_box"
+    assert out["vqav2"]["extra"]["acceptance"]["published"] == 86.6
+    assert out["refcoco"]["extra"]["acceptance"]["pass_"] is None          # no published RefCOCO anchor
+    assert _o_column_molmo2(fwd, "stub/unpublished", rows)["vqav2"]["extra"]["acceptance"]["pass_"] is None
+    # --- PaliGemma: the real `cand_column` (prompts, images, distractor draw, record shape) ----------
+    from infra.pg import battery_tasks as _B
+    vrows = rows["vqav2"]
+    cf = _CandStubForward({VQA_PREFIX + r["question"]: VS.gold_answer("vqav2", r) for r in vrows})
+    rec = cand_column(cf, "vqav2", vrows, [f"h{i}" for i in range(len(vrows))])
+    assert rec["col"] == "O-vqav2-cand" and rec["floor"] == 0.25 and rec["acc"] == 1.0
+    assert cf.seen_images == 4 * len(vrows), cf.seen_images        # 4 candidates per item, REAL images
+    assert set(rec) == {"col", "acc", "n", "floor", "per_item", "per_item_hash", "per_item_scores", "pred", "extra"}
+    assert len(rec["extra"]["options"][0]) == 4 and rec["extra"]["prompt_example"].startswith(VQA_PREFIX)
+    trows = rows["textvqa"]
+    tf = _CandStubForward({_B.TEXTVQA_TASK.prompt_fn(r): VS.gold_answer("textvqa", r) for r in trows})
+    assert cand_column(tf, "textvqa", trows, [f"t{i}" for i in range(len(trows))])["acc"] == 1.0
+    print("PASS O seams: vlm_skill_eval.evaluate over molmo2_prompts + cand_column, both real, "
+          f"keys {sorted(O_KEYS['molmo2'])} / {sorted(O_KEYS['paligemma'])}, verdict key {O_VERDICT_KEY!r}")
+
+
 def _dryrun(a):
     import tempfile
     from infra.pg import matrix_items as MI
@@ -834,11 +960,16 @@ def _dryrun(a):
                                        "ppl": {"before": 20.0, "before-text": 16.0}.get(fwd.which, 25.0),
                                        "forward": "text shell",
                                        "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
+    # The O readouts themselves need a processor, real images and a vision tower, so the pipeline test
+    # below runs a placeholder — but its KEY SET is `O_KEYS["paligemma"]`, not a hand-typed list, and
+    # `_o_column` asserts the real return against the same table. The two REAL producers are exercised
+    # for real, weight-free, in `_o_seams()` immediately after.
+    _o_seams()
     me._o_column = lambda member, vision, batch: {k: {"col": f"O-{k}", "acc": 0.5, "n": len(vision["vqav2"]["indices"]), "floor": 0.25,
                                                       "per_item": [i % 2 for i in range(len(vision["vqav2"]["indices"]))],
                                                       "per_item_hash": [f"h{i}" for i in range(len(vision["vqav2"]["indices"]))], "per_item_scores": None,
                                                       "pred": [0] * len(vision["vqav2"]["indices"]), "extra": {}}
-                                                  for k in ("refcoco", "vqav2_em", "textvqa", "textvqa_em", "vqav2_cand", "textvqa_cand")}
+                                                  for k in O_KEYS["paligemma"]}
     me._has_nvidia_smi = lambda: False
     UP.choose_batch = lambda fwd, prompts, start=4, max_bs=64: {"batch": 4, "prompts_per_s": 1.0, "trace": [], "stop": "stub"}
     with tempfile.TemporaryDirectory() as d:

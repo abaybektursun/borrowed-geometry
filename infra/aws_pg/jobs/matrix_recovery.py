@@ -47,13 +47,21 @@ Seams (modules owned by other agents; imported lazily; ASSERTED against the real
       Context.lm(model) = `matrix_forward.lm_anatomy(model)["lm"]` (the adapter scope); o_tasks =
       `matrix_models.o_tasks(row)`; the model manifest is built by `_model_manifest` (see it for what
       B1/B3/B4 this job computes and what it carries by reference).
-  vlm_skill_eval.readout(task, call, processor, rows, batch_size, device, generate=None) -> a contract-§4
-      record; for "vqav2" per_item = 4-way candidate-likelihood correctness (THE O that verdicts consume)
-      and extra["em_per_item"] = exact match (beside; skipped when generate is None). `call(**kw)` is a
-      model or a broca_sweep.PatchedLM (GB); `generate(inputs, max_new_tokens)` -> new-token id lists.
-      NOT LANDED as of 2026-09-03: that module exposes `evaluate(col, fwd, rows, prompts)` and has no
-      `readout` at all. `_real_context` asserts this seam BEFORE any weights load, so a row with an O
-      column stops before it spends a GPU-minute instead of after two models are resident.
+  The O readout, per shell — `o_record(shell, fwd, col, rows)`, the ONE place this job builds an O
+      record. It re-runs the BEHAVIOUR CELL'S OWN CODE, because the D18 identity gate pairs the two per
+      item at dose 0 and demands ≥ 99 % agreement: same prompts, same images, same distractor draw, or
+      the gate is comparing two instruments instead of two models.
+        molmo2     `vlm_skill_eval.evaluate(col, fwd, rows, prompts)` over `vlm_skill_eval.molmo2_prompts()`
+                   through a `vlm_skill_eval.Molmo2SkillForward` (its `_encode` binds the item's image).
+        paligemma  `matrix_behaviour.cand_column(fwd, task, rows, hashes)` through a `PaliGemmaForward`.
+      FIXED 2026-09-03 (SEAMS audit): this job called `vlm_skill_eval.readout(task, call, processor,
+      rows, batch_size, device, generate=...)`, a function that does not exist and never did — the
+      module's dispatcher is `evaluate(col, fwd, rows, prompts)` and its candidate columns are named
+      `<task>_cand`. Nothing caught it because the dry-run supplied its own O readout and never touched
+      the module. `_stub_context` now goes through the real `o_record` too.
+      `call` is a model or a broca_sweep.PatchedLM (GB); a fresh Forward is built over the AFTER
+      member's shell and its `.model` swapped to `call` — the construction `matrix_models.forward_for`
+      documents. GENERATION READOUTS ARE NOT RE-RUN HERE (see `O_VERDICT_TASK`).
 """
 from __future__ import annotations
 
@@ -75,7 +83,20 @@ IM_TRAIN_TASKS = ("mmlu_letter", "vqav2", "triviaqa_cloze", "arith")   # the tas
 IM_RECIPE = "r512"
 UNLEARN_DOSES = (250, 500, 1000)   # spec §5: the WMDP ladder on rows 7 (items, D31)
 GB_BATCH = 4                      # graft evaluations at the identity-gate batch (spec §11.5, D22)
-O_VERDICT_TASK = "vqav2"          # spec §1.2 v2.3: O := VQAv2 candidate-likelihood accuracy
+# Spec §1.2 (v2.3): for EVERY verdict that consumes O — H_repair … H_capacity, the graft-back rule and
+# the interference matrix — O := the VQAv2 CANDIDATE-LIKELIHOOD accuracy, exact match reported beside it
+# and never scored (D4: exact match collapses under answer-format drift; CARREL watched a vision score
+# go 0.31 → 0.00 that way). The banked key for that readout is `vqav2_cand` on BOTH shells
+# (`matrix_behaviour.O_VERDICT_KEY`, asserted in the dry-run). It was `"vqav2"` here until 2026-09-03,
+# a key no behaviour record has ever held: PaliGemma banks `vqav2_em` / `vqav2_cand` and Molmo2 banks
+# `vqav2` as its SOFT-ACCURACY generation readout, so the GB trigger read a KeyError and the identity
+# gate silently stamped "ABSENT in behaviour cell".
+O_VERDICT_TASK = "vqav2_cand"
+# Which O columns the ladder re-measures per dose: the candidate columns ONLY. The generation readouts
+# (RefCOCO, VQAv2/TextVQA exact match or soft accuracy) stay behaviour-cell columns, measured once per
+# row — 200 greedy generations per task per model per DOSE per arm is not affordable in a ladder, no
+# verdict reads them, and the spec's "reported beside" obligation is discharged where they are measured.
+O_COL_SUFFIX = "_cand"
 SMOKE_O_ITEMS = 24                # ≥ 20: matrix_core.preflight_match's floor for the O identity check
 REPO = pathlib.Path(__file__).resolve().parents[3]
 
@@ -102,13 +123,41 @@ class Context:
     `_bind_pair` from the loader's member dicts —
     batch_size, eval_items{half}, dev_shots, held_out,
     train_rows(n), vqa_examples(n) | None, encode_text(ex), encode_vlm(ex), im_examples(task), o_tasks,
-    o_readout(task, call, batch_size, generate), hf_generate(model), arith (items, exemplars),
-    tq (items, exemplars), behaviour, model_manifest, item_manifest, remap_before_sd(sd), probe(fwd)."""
+    o_readout(col, call, batch_size), arith (items, exemplars),
+    tq (items, exemplars), behaviour, model_manifest, item_manifest, remap_before_sd(sd), probe(fwd).
+
+    `o_tasks` holds O COLUMN names (`vqav2_cand`, `textvqa_cand`) — the keys the behaviour cell banks
+    and the keys the verdicts read — not the task names `matrix_models.o_tasks(row)` returns."""
 
     def forward_at(self, model):
         fwd = self.forward(model)
         fwd.batch_size = self.batch_size
         return fwd
+
+
+def o_columns(row: str) -> list:
+    """The O COLUMNS this job re-measures for `row`: the candidate-likelihood column of each task in the
+    registry's O instrument. `[]` (a statement, not a gap) where the row has no per-item vision O."""
+    from infra.pg import matrix_models as MM
+    return [t + O_COL_SUFFIX for t in MM.o_tasks(row)]
+
+
+def o_task_of(col: str) -> str:
+    assert col.endswith(O_COL_SUFFIX), f"{col} is not an O candidate column"
+    return col[:-len(O_COL_SUFFIX)]
+
+
+def o_record(shell: str, fwd, col: str, rows: list, hashes=None) -> dict:
+    """ONE O record for `col` through the SAME code the behaviour cell used for this shell (D18 pairs
+    the two per item at dose 0 — see the module docstring). `fwd` is the shell's Forward with `.model`
+    already pointing at the model or PatchedLM being scored."""
+    task = o_task_of(col)
+    if shell == "molmo2":
+        from infra.pg import vlm_skill_eval as V
+        return V.evaluate(col, fwd, rows, V.molmo2_prompts())
+    assert shell == "paligemma", f"no O readout for shell {shell!r} (rows with an O column are PaliGemma or Molmo2)"
+    from infra.aws_pg.jobs import matrix_behaviour as MB
+    return MB.cand_column(fwd, task, rows, hashes)
 
 
 def _load_behaviour(path: str, out: pathlib.Path) -> dict:
@@ -158,6 +207,21 @@ def _beh_record(beh: dict, col: str, which: str):
     return next(iter(node.values()))
 
 
+def _beh_o(beh: dict, which: str) -> dict:
+    """The behaviour cell's O records for one member, {column name: record}.
+
+    O is HALF-INDEPENDENT, so `matrix_behaviour` banks it as `cols.O.<member>.all` — one more level
+    than S/K's `cols.<col>.<member>.<half>`. This job read `cols.O.<member>` directly and asked whether
+    `"vqav2"` was a key of it; the only key there is `"all"`, so EVERY O identity check would have
+    stamped "ABSENT in behaviour cell" and passed — a gate that cannot fire (2026-09-03 SEAMS audit).
+    `{}` when the cell banked no O at all, which is a real state the caller states out loud."""
+    node = beh["cols"].get("O", {}).get(which)
+    if not node:
+        return {}
+    assert "all" in node, f"behaviour cols.O.{which} has keys {sorted(node)}; O is banked under 'all'"
+    return node["all"]
+
+
 def identity_gate(ctx: Context, ev0: dict, which: str = "after") -> dict:
     """D18: dose-0 S/K per half (and O per task / S_W, K_W when the behaviour cell carries them) vs the
     behaviour cell's `after` vectors (`before` for the healthy-trained substrate). Raises
@@ -172,12 +236,12 @@ def identity_gate(ctx: Context, ev0: dict, which: str = "after") -> dict:
             ref = _beh_record(ctx.behaviour, col, which)
             gate[f"{col}:eval"] = (RC.identity_check(_align_ref(ref, ev0[col]["eval"]["per_item_hash"]), ev0[col]["eval"])
                                    if ref is not None else "ABSENT in behaviour cell — not checked (stated)")
-    o_after = ctx.behaviour["cols"].get("O", {}).get(which, {})
-    for task in ctx.o_tasks:
-        if task in o_after:
-            gate[f"O:{task}"] = RC.identity_check(_align_ref(o_after[task], ev0["O"][task]["per_item_hash"]), ev0["O"][task])
+    o_after = _beh_o(ctx.behaviour, which)
+    for col in ctx.o_tasks:
+        if col in o_after:
+            gate[f"O:{col}"] = RC.identity_check(_align_ref(o_after[col], ev0["O"][col]["per_item_hash"]), ev0["O"][col])
         else:
-            gate[f"O:{task}"] = "ABSENT in behaviour cell — not checked (stated)"
+            gate[f"O:{col}"] = f"ABSENT in behaviour cell (has {sorted(o_after)}) — not checked (stated)"
     return gate
 
 
@@ -196,7 +260,7 @@ def evaluate(ctx: Context, model, fwd, with_o: bool = True) -> dict:
                                        "trained_subjects": RC.subset_by_subject(items, out[col][half], trained)}
                                  for col in ("S", "K")}
     if with_o:
-        out["O"] = {task: ctx.o_readout(task, model, ctx.batch_size, ctx.hf_generate(model)) for task in ctx.o_tasks}
+        out["O"] = {col: ctx.o_readout(col, model, ctx.batch_size) for col in ctx.o_tasks}
     if ctx.unlearn:
         out.update(wmdp_readouts(ctx, fwd))
     return out
@@ -261,9 +325,9 @@ def fractions(ctx: Context, dose0: dict, ev: dict) -> dict:
             ref_b = _align_ref(ctx.behaviour["cols"][col]["before"][half], ev[col][half]["per_item_hash"])
             out[f"{col}_rec"][half] = RC.rec_fraction(ref_b["per_item"], dose0[col][half]["per_item"],
                                                       ev[col][half]["per_item"], ctx.n_boot)
-    for task in ctx.o_tasks:
-        out["O_lost"][task] = RC.lost_fraction(dose0["O"][task]["per_item"], ev["O"][task]["per_item"],
-                                               ev["O"][task]["floor"], ctx.n_boot)
+    for col in ctx.o_tasks:
+        out["O_lost"][col] = RC.lost_fraction(dose0["O"][col]["per_item"], ev["O"][col]["per_item"],
+                                              ev["O"][col]["floor"], ctx.n_boot)
     if ctx.unlearn:                       # S_W / K_W recovered vs the PARENT (behaviour `before`) when banked
         for col in ("S_W", "K_W"):
             ref = _beh_record(ctx.behaviour, col, "before")
@@ -405,7 +469,7 @@ def graft_back(ctx: Context, recipient, donor, dose, o_rec: dict, o_dam: dict) -
     for kind, layers, mismatch in (("layers", sweep, False), ("null", nulls, True)):
         for L in layers:
             call = PatchedLM(donor, recipient, fd.layers, fr.layers, L, mismatch=mismatch)
-            rec = ctx.o_readout(O_VERDICT_TASK, call, GB_BATCH, None)
+            rec = ctx.o_readout(O_VERDICT_TASK, call, GB_BATCH)
             r = RC.o_restored(rec["acc"], o_rec["acc"], o_dam["acc"]) if lost else None
             res[kind][str(L)] = {"O_graft": rec["acc"], "O_restored": r,
                                  "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"]}
@@ -573,21 +637,6 @@ def _smoke_items(items: list, smoke: bool) -> list:
     return items[::5] if smoke else items           # one item per subject (halves are 5 rows per subject)
 
 
-def _hf_generate_fn(model, tok):
-    def g(inputs, max_new_tokens):
-        import torch
-        kw = {k: v for k, v in inputs.items() if k != "position_ids"}
-        n = inputs["input_ids"].shape[1]
-        with torch.inference_mode():
-            gen = model.generate(**kw, max_new_tokens=max_new_tokens, do_sample=False)
-        rows = []
-        for r in gen[:, n:].tolist():
-            cut = r.index(tok.eos_token_id) if tok.eos_token_id in r else len(r)
-            rows.append(r[:cut])
-        return rows
-    return g
-
-
 def _triviaqa_train(load_dataset, n: int, eval_hashes, seed: int) -> list:
     from infra.pg import matrix_items as MI
     rows = load_dataset(MI.TRIVIAQA_REPO, MI.TRIVIAQA_CONFIG, split="train")
@@ -743,19 +792,20 @@ def _real_context(a, out: pathlib.Path) -> Context:
     from infra.pg.util_probe import choose_batch
     assert torch.cuda.is_available(), "the recovery job runs on the GPU box only"
     ctx = _base_context(a, "cuda")
-    ctx.o_tasks = MM.o_tasks(a.row)                 # the row's O instrument, from the registry (one place)
+    ctx.o_tasks = o_columns(a.row)                  # the row's O COLUMNS, from the registry (one place)
     if ctx.o_tasks:
-        from infra.pg import vlm_skill_eval as V    # seam check BEFORE any weights reach the GPU
-        assert hasattr(V, "readout"), (
-            f"row {a.row} has an O column {ctx.o_tasks} but vlm_skill_eval exposes no `readout` — the seam "
-            "this job's docstring declares does not exist (the module offers evaluate(col, fwd, rows, "
-            "prompts), and its candidate columns are named '<task>_cand'). Rows with an O column cannot "
-            "run until READOUTS lands it or this job is rewired; failing here costs no GPU time.")
+        # Seam check BEFORE any weights reach the GPU: the names this job is about to call must exist
+        # in the modules that own them. `hasattr` on the ONE dispatcher, not a docstring's word for it.
+        from infra.aws_pg.jobs import matrix_behaviour as MB
+        from infra.pg import vlm_skill_eval as V
+        for mod, name in ((V, "evaluate"), (V, "molmo2_prompts"), (V, "Molmo2SkillForward"), (MB, "cand_column")):
+            assert hasattr(mod, name), f"row {a.row} has O columns {ctx.o_tasks} but {mod.__name__} has no `{name}`"
+        assert O_VERDICT_TASK == MB.O_VERDICT_KEY, (O_VERDICT_TASK, MB.O_VERDICT_KEY)
+        assert O_VERDICT_TASK in ctx.o_tasks, (O_VERDICT_TASK, ctx.o_tasks)
     ctx.behaviour = _load_behaviour(a.behaviour_metrics, out)
     before, after = _bind_pair(ctx, MM.load_pair(a.row, "cuda", which=("before", "after")))
     ctx.model_manifest = _model_manifest(a.row, before, after, ctx.behaviour, a.behaviour_metrics)
     ctx.encode_text = lambda ex: RC.encode_text(ctx.tok, ex, "cuda")
-    ctx.hf_generate = lambda model: _hf_generate_fn(model, ctx.tok)
     _bind_items(ctx, a, load_dataset)
     ctx.vqa_examples = None
     if ctx.proc is not None:
@@ -771,20 +821,40 @@ def _real_context(a, out: pathlib.Path) -> Context:
             ctx.encode_vlm = lambda ex: RC.encode_vlm(ctx.proc, [{**e, "image": ds[e["row"]]["image"]} for e in ex], "cuda")
             ctx.item_manifest["vqav2_train"] = {"n": len(ex_all), "sha256": _sha(vt["hashes"]), "seed": a.seed}
     if ctx.o_tasks:
-        from infra.pg import vlm_skill_eval as V         # agent ROW3 (in progress): N14
+        from infra.pg import vlm_skill_eval as V         # N14
         vis = MI.vision_index_lists(load_dataset)
-        o_rows = {}
-        for task in ctx.o_tasks:
+        o_rows, o_hashes = {}, {}
+        for col in ctx.o_tasks:
+            task = o_task_of(col)
             idx = vis[task]["indices"][:SMOKE_O_ITEMS] if a.smoke else vis[task]["indices"]
             # cached 200-row subset when the box has one (verified row by row), else the full split
-            o_rows[task] = MI.vision_rows(task, load_dataset)[:len(idx)]
-            assert [r["_index"] for r in o_rows[task]] == list(idx), \
-                f"O:{task}: the loaded rows are not the index list this run banked"
-            ctx.item_manifest[f"O:{task}"] = {"n": len(idx), "sha256": _sha(idx),
-                                              "hashes_sha256": _sha(vis[task]["hashes"][:len(idx)]),
-                                              "hash_path": vis[task]["hash_path"]}
-        ctx.o_readout = lambda task, call, batch_size, generate: V.readout(
-            task, call, ctx.proc, o_rows[task], batch_size, "cuda", generate=generate)
+            o_rows[col] = MI.vision_rows(task, load_dataset)[:len(idx)]
+            o_hashes[col] = list(vis[task]["hashes"][:len(idx)])
+            assert [r["_index"] for r in o_rows[col]] == list(idx), \
+                f"O:{col}: the loaded rows are not the index list this run banked"
+            ctx.item_manifest[f"O:{col}"] = {"n": len(idx), "task": task, "sha256": _sha(idx),
+                                             "hashes_sha256": _sha(o_hashes[col]),
+                                             "hash_path": vis[task]["hash_path"]}
+
+        def o_forward(call):
+            """The O shell over `call` (a model or a broca_sweep.PatchedLM). Anatomy comes from the
+            AFTER member's real module — a PatchedLM is a bare callable with no layers to inspect — and
+            `.model` is then swapped to the thing being scored, the construction `forward_for`
+            documents. Molmo2 needs `Molmo2SkillForward`, NOT the plain shell: the N14 prompts carry
+            their own `<|image|>` placeholder, which `Molmo2Forward._encode` would prepend a second
+            copy of, and the item's real image is bound on `.image` rather than passed per call."""
+            if ctx.shell == "molmo2":
+                f = V.Molmo2SkillForward(ctx.after, ctx.proc, "cuda")
+            else:
+                f = ctx.forward(ctx.after)
+            f.model = call
+            return f
+
+        def o_readout(col, call, batch_size):
+            f = o_forward(call)
+            f.batch_size = batch_size
+            return o_record(ctx.shell, f, col, o_rows[col], o_hashes[col])
+        ctx.o_readout = o_readout
 
     def probe(fwd):
         from infra.pg import format_readouts as FR
@@ -919,27 +989,30 @@ def _stub_load_pair(row: str, d: int) -> dict:
 
 
 def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
-    """Weight-free, but through the REAL loader: `_stub_load_pair` runs `matrix_models.load_pair` with the
-    weights patched out and `_bind_pair` binds its members exactly as `_real_context` does (two
-    `stub_text_model`s at different seeds, the char-level stub tokenizer). On top of that: matrix_items'
-    synthetic loader, a stub O readout (candidate likelihood over fake VQA rows through ANY callable,
-    exact match through `generate`), a second text pool standing in for VQAv2-train (the REH mixer /
-    vqav2 IM path). Eval halves restricted to 4 subjects (20 items).
+    """Weight-free, but through the REAL loader AND the REAL O readout: `_stub_load_pair` runs
+    `matrix_models.load_pair` with the weights patched out, `_bind_pair` binds its members exactly as
+    `_real_context` does, and `o_readout` goes through `o_record(...)` into
+    `vlm_skill_eval.evaluate` over `vlm_skill_eval.molmo2_prompts()` — the real dispatcher, the real
+    prompts, the real candidate draw, the real record shape. On top of that: matrix_items' synthetic
+    loader and a second text pool standing in for VQAv2-train (the REH mixer / vqav2 IM path). Eval
+    halves restricted to 4 subjects (20 items).
 
-    What is still a stand-in, and is NOT proved by a green dry-run: the O readout below is a text cloze
-    over fake rows, not `vlm_skill_eval`; the real O seam is asserted in `_real_context` instead."""
-    import numpy as np
-    import torch
-    from infra.pg import format_readouts as FR
+    What is patched, and only what genuinely needs weights: the FORWARD (a `TextForward` over the stub
+    pair, `.image` ignored — a real Molmo run uses `Molmo2SkillForward` and a vision tower) and the
+    ROWS (`vlm_skill_eval._stub_rows`, synthetic PIL images). So a green dry-run proves the seam
+    exists, is called correctly and returns a bankable record; it does NOT prove any vision number.
+
+    The predecessor of this readout was the defect: it was a text cloze that mimicked a record and
+    never imported `vlm_skill_eval`, so `V.readout(...)` — a function that has never existed — sat
+    green in every dry-run until a real row was queued."""
     from infra.pg import matrix_items as MI
-    from infra.pg.matrix_forward import TextForward, _StubTok
+    from infra.pg.matrix_forward import TextForward
     ctx = _base_context(a, "cpu")
     ctx.im_dose = 24
     _bind_pair(ctx, _stub_load_pair(ctx.row, d))
     tok = ctx.tok
     ctx.encode_text = lambda ex: RC.encode_text(tok, ex, "cpu")
     ctx.encode_vlm = ctx.encode_text                       # stub "VQA" pool = letter items through the text path
-    ctx.hf_generate = lambda model: _hf_generate_fn(model, tok)
     ctx.probe = lambda fwd: None
     ld = MI.fake_load_dataset
     a_items = argparse.Namespace(smoke=False, seed=a.seed)
@@ -951,45 +1024,33 @@ def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
     ctx.vqa_examples = lambda n: _letter_pool(pool_tail[:n])
     ctx.tq = (ctx.tq[0][:24], ctx.tq[1])
     ctx.arith = (ctx.arith[0][:24], ctx.arith[1])
-    # the O column here is a TEXT stand-in (see the docstring): the real names come from the registry,
-    # which the dry-run checks separately against `matrix_models.o_tasks`.
-    ctx.o_tasks = ["vqav2"]
-    rng = random.Random(7)
-    words = ["red", "blue", "two", "cat", "dog", "yes", "no", "left"]
-    o_rows = []
-    for i in range(SMOKE_O_ITEMS):
-        opts = rng.sample(words, 4)
-        o_rows.append({"question": f"stub vqa question {i}?", "options": opts, "gold_idx": rng.randrange(4),
-                       "hash": f"vqa{i:03d}"})
+    # The O columns are the REAL ones (`o_columns` off the registry would give [] for this text row, so
+    # they are named here) and they run through the REAL readout — see the docstring for what is
+    # patched. SMOKE_O_ITEMS rows because `matrix_core.preflight_match` asserts n >= 20.
+    from infra.pg import vlm_skill_eval as V
+    ctx.o_tasks = [O_VERDICT_TASK, "textvqa_cand"]
+    o_rows = {c: V._stub_rows(o_task_of(c), SMOKE_O_ITEMS) for c in ctx.o_tasks}
 
-    def o_readout(task, call, batch_size, generate):
-        assert task == "vqav2"
+    def o_readout(col, call, batch_size):
         fwd = TextForward(ctx.after, tok, "cpu")
         fwd.model = call                                    # a bare model or a PatchedLM
         fwd.batch_size = batch_size
-        prompts = [f"answer en {r['question']}\nAnswer:" for r in o_rows]
-        mean, sums, ntok = FR._cloze_read(fwd, prompts, [r["options"] for r in o_rows])
-        pred = mean.argmax(1)
-        gold = np.array([r["gold_idx"] for r in o_rows])
-        em = None
-        if generate is not None:
-            enc = fwd._encode(prompts)
-            new = generate({"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"]}, 2)
-            em = [int(bool(n) and n[0] == tok.encode(" " + r["options"][r["gold_idx"]], add_special_tokens=False)[0])
-                  for n, r in zip(new, o_rows)]
-        return FR._record("O:vqav2", RC.O_FLOOR, (pred == gold).astype(int), [r["hash"] for r in o_rows],
-                          mean.tolist(), pred, {"em_per_item": em, "cand": True})
+        fwd.image = None                                    # the attribute `vqa_cand` binds; TextForward ignores it
+        return o_record("molmo2", fwd, col, o_rows[col])
     ctx.o_readout = o_readout
     ctx.model_manifest = {"stub": True, "d": d}   # `_model_manifest` is exercised separately in _dryrun
     return ctx
 
 
 def _stub_behaviour(ctx: Context) -> dict:
-    """The behaviour cell this stub pair would have banked (cols.{S,K}.{before,after}.{half}, cols.O.after)."""
+    """The behaviour cell this stub pair would have banked, in `matrix_behaviour`'s OWN layout:
+    cols.{S,K}.{member}.{half} for the half-dependent columns and cols.O.{member}.**all** for O, which
+    is half-independent. The "all" level was missing here until 2026-09-03, so the stub agreed with the
+    job's (also wrong) reader and the O identity gate could not fire in either."""
     ev_b = evaluate(ctx, ctx.before, ctx.forward_at(ctx.before))
     ev_a = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
     cols = {col: {"before": ev_b[col], "after": ev_a[col]} for col in ("S", "K")}
-    cols["O"] = {"before": ev_b["O"], "after": ev_a["O"]}
+    cols["O"] = {"before": {"all": ev_b["O"]}, "after": {"all": ev_a["O"]}}
     for col in ("S_W", "K_W"):
         if col in ev_a:                                  # unlearning rows: banked as bare records
             cols[col] = {"before": ev_b[col]["eval"], "after": ev_a[col]["eval"]}
@@ -999,6 +1060,7 @@ def _stub_behaviour(ctx: Context) -> dict:
 def _dryrun():
     import tempfile
     import torch
+    from infra.pg import matrix_core as MC
     from infra.pg import relearn as R
     torch.manual_seed(0)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mdl_rec_"))
@@ -1025,6 +1087,15 @@ def _dryrun():
     assert f_new.model is not _c.after and f_new.shell == "text"   # a DERIVED model (scratch shell / GB donor)
     assert MM.o_tasks("5") == [] and MM.o_tasks("7a") == [] and MM.o_tasks("2") == ["vqav2", "textvqa"]
     assert MM.o_tasks("1b-pi0") == [] and MM.o_tasks("3c-Act") == [] and MM.o_tasks("3b") == ["vqav2", "textvqa"]
+    # the O COLUMNS this job measures are the registry's tasks' CANDIDATE columns, and the verdict key
+    # is the one `matrix_behaviour` actually banks — the two ends of the seam, named once each
+    from infra.aws_pg.jobs import matrix_behaviour as _MB
+    assert o_columns("2") == ["vqav2_cand", "textvqa_cand"] == o_columns("3b") and o_columns("5") == []
+    assert O_VERDICT_TASK == _MB.O_VERDICT_KEY == "vqav2_cand"
+    assert O_VERDICT_TASK in _MB.O_KEYS["paligemma"] and O_VERDICT_TASK in _MB.O_KEYS["molmo2"]
+    assert "vqav2" not in _MB.O_KEYS["paligemma"], "the OLD O_VERDICT_TASK named no PaliGemma key at all"
+    assert set(o_columns("2")) <= set(_MB.O_KEYS["paligemma"]) and set(o_columns("3b")) <= set(_MB.O_KEYS["molmo2"])
+    assert o_task_of("vqav2_cand") == "vqav2" and MC._raises(o_task_of, "vqav2")
     _hf, _rh = MM.hf_files, MM.repo_hashes                          # manifest: B1/B3 here, B4 by reference
     MM.hf_files = lambda repo, revision=None: "/nonexistent"
     MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
@@ -1044,7 +1115,12 @@ def _dryrun():
     ctx.behaviour = beh
     ev0 = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
     gate = identity_gate(ctx, ev0)
-    assert all(v["agree"] == 1.0 for k, v in gate.items() if k[0] in "SK") and gate["O:vqav2"]["agree"] == 1.0, gate
+    assert all(v["agree"] == 1.0 for k, v in gate.items() if k[0] in "SK"), gate
+    assert set(ctx.o_tasks) == {"vqav2_cand", "textvqa_cand"}
+    for c in ctx.o_tasks:                              # every O column gated, none stamped ABSENT
+        assert gate[f"O:{c}"]["agree"] == 1.0 and gate[f"O:{c}"]["n"] == SMOKE_O_ITEMS, gate[f"O:{c}"]
+    assert set(_beh_o(beh, "after")) == set(ctx.o_tasks)     # the behaviour layout the real job banks
+    assert MC._raises(_beh_o, {"cols": {"O": {"after": {"vqav2_cand": {}}}}}, "after")   # missing the 'all' level
     bad = copy.deepcopy(beh)
     v = bad["cols"]["S"]["after"]["discovery"]["per_item"]
     for i in range(0, len(v), 4):
@@ -1128,7 +1204,7 @@ def _dryrun():
         r = m["doses"][dose]
         assert r["train"]["steps"] == 2 * -(-int(dose) // 16) and pathlib.Path(r["weights"]).exists()
         assert set(r["fractions"]["S_rec"]) == set(HALVES) and "ratio_status" in r["fractions"]["S_rec"]["discovery"]
-        assert "lost" in r["fractions"]["O_lost"]["vqav2"] and r["held_out"]["discovery"]["S"]["held_out"]["n"] == 10
+        assert "lost" in r["fractions"]["O_lost"]["vqav2_cand"] and r["held_out"]["discovery"]["S"]["held_out"]["n"] == 10
         sub = r["sub"]
         assert sub["k"] == 64 and len(sub["per_layer"]) == 6 and set(sub["per_matrix"]) == set(dl["deltas"])
         for L, s in sub["per_layer"].items():
@@ -1138,8 +1214,14 @@ def _dryrun():
     gb = m["gb"]
     assert gb["dose"] == 8 and gb["sweep_layers"] == [0, 2, 4, 5] and len(gb["null"]) == 5
     assert all(set(v) >= {"O_graft", "O_restored", "per_item"} for v in list(gb["layers"].values()) + list(gb["null"].values()))
-    assert gb["O_recovered"] == m["doses"]["8"]["O"]["vqav2"]["acc"] and gb["O_damaged"] == m["dose0"]["O"]["vqav2"]["acc"]
-    assert m["dose0"]["O"]["vqav2"]["extra"]["em_per_item"] is not None and m["identity"]["O:vqav2"]["agree"] == 1.0
+    assert gb["task"] == O_VERDICT_TASK
+    assert gb["O_recovered"] == m["doses"]["8"]["O"][O_VERDICT_TASK]["acc"] and gb["O_damaged"] == m["dose0"]["O"][O_VERDICT_TASK]["acc"]
+    assert m["identity"][f"O:{O_VERDICT_TASK}"]["agree"] == 1.0
+    # the record came from the REAL readout: `vqa_cand`'s own column name, floor and 4-way scores
+    o0 = m["dose0"]["O"][O_VERDICT_TASK]
+    assert o0["col"] == O_VERDICT_TASK and o0["floor"] == 0.25 and o0["n"] == SMOKE_O_ITEMS
+    assert all(len(x) == 4 for x in o0["per_item_scores"]) and len(o0["extra"]["options"][0]) == 4
+    assert o0["extra"]["prompt_example"].startswith("<|image|><|im_start|>user\nvqa2: ")
     # the damaged model is back to its base modules after the last detach
     assert not any(RC._is_adapter(mod) for _, mod in ctx.after.named_modules())
     man = _manifest(ctx, a, ["--dryrun"])
