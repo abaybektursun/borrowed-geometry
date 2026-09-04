@@ -2760,3 +2760,49 @@ at HEAD with 3b.
 
 Also outstanding: `results/mdl/S4/3b_beh/af57` is a phantom prefix holding only a `steps.json` with no
 instance and no output — consistent with defect 20.
+
+---
+
+## 2026-09-04 02:10 — row 3c-ER banks a clean null on a VALID instrument
+
+`Molmo2-4B → Molmo2-ER` (`kind: install-refine/post`), n = 285 per half, 14 cells DONE.
+
+| column | before | after | margin lost (confirmation) |
+|---|---|---|---|
+| S — letter | 0.7298 | 0.7053 | **+0.051** |
+| S-native | 0.7298 | 0.6947 | +0.073 |
+| K — cloze | 0.5123 | 0.5053 | +0.027 |
+| F5 — option text | 0.6982 | 0.6526 | +0.102 |
+| RFP — read from passage | 1.0000 | 1.0000 | +0.000 |
+
+Discovery agrees and is if anything *negative* on S (−0.051: the refined model scores slightly higher).
+`H_split KILLED` on both halves — correctly, because there is no loss to split.
+
+**Why this one matters more than another null.** Its instrument is clean in a way no install row's has
+been. `shell_parity` is `null` — there is no shell mismatch to gate, because both members ARE Molmo2 and
+share one forward, one processor, one image path. No chimera, no blank-image asymmetry, no swapped
+decoder. The tokenizer gate reads `VALID` on the sealed half. So this is a like-for-like comparison of two
+real checkpoints, and it returns essentially zero.
+
+**The contrast this sets up.** Put beside 2-10B (`gemma-2-9b → PaliGemma-2-10B`, S lost 0.71):
+
+| hop | what changes | S lost | instrument |
+|---|---|---|---|
+| 2-10B | text LM → VLM (the install) | **0.707** | gates VOID both halves |
+| 3c-ER | VLM → refined VLM (post-install) | **0.051** | gates VALID, no shell to mismatch |
+
+That is the shape the program was built to test: the damage, if it is real, belongs to the **install**
+step — turning a language model into a vision-language model — and not to fine-tuning a vision-language
+model afterwards. A refinement hop inside the Molmo family costs nothing measurable on letters, on cloze,
+or on reading.
+
+**Held narrowly, for two reasons.** First, the two rows are not matched: different families, different
+scales, and only one of them has a valid instrument, so this is a suggestive juxtaposition and not a
+controlled contrast. Second, `3c-ER`'s own `kind` is `install-refine/post`, which the registry
+distinguishes from a benign instruction tune; it is evidence about post-install refinement, not about
+benign tuning in general. What it does establish on its own is narrower and solid: **a 2025
+vision-language model can be fine-tuned further without losing its ability to answer multiple-choice
+questions**, measured at n = 285 on a sealed half with the format gate passing.
+
+Fleet at this tick: 4 of 4 slots busy (32/32 vCPU), rows `2_beh`, `3c-Act_beh` and `7a_beh` in flight,
+109 cells DONE.
