@@ -23,7 +23,7 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C2"
    ],
@@ -35,7 +35,7 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -44,14 +44,14 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -60,14 +60,14 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -76,14 +76,14 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -92,14 +92,14 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -108,14 +108,14 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -124,14 +124,14 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -140,14 +140,14 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -156,7 +156,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C2"
    ],
@@ -170,7 +170,7 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -179,7 +179,7 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C2"
    ],
@@ -191,7 +191,7 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -231,7 +231,7 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C2"
    ],
@@ -243,7 +243,7 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -252,14 +252,14 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "group": "1a_graft",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "STATUS exit=1",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -268,7 +268,7 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 0.8,
@@ -278,7 +278,7 @@
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "group": "1a_graft",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "STATUS exit=1",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -737,7 +737,7 @@
    "col": "S",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C1"
    ],
@@ -749,7 +749,7 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -758,14 +758,14 @@
    "col": "S-k",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -774,14 +774,14 @@
    "col": "F1",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -790,14 +790,14 @@
    "col": "F2",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -806,14 +806,14 @@
    "col": "F3",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -822,14 +822,14 @@
    "col": "F4",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -838,14 +838,14 @@
    "col": "F5",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -854,14 +854,14 @@
    "col": "H",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -870,7 +870,7 @@
    "col": "K",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C1"
    ],
@@ -884,7 +884,7 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -893,14 +893,14 @@
    "col": "RFP",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -940,14 +940,14 @@
    "col": "A",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -956,14 +956,14 @@
    "col": "TQ",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -972,14 +972,14 @@
    "col": "U",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -988,14 +988,14 @@
    "col": "P",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -1004,7 +1004,7 @@
    "col": "O",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [
     "C5"
    ],
@@ -1016,7 +1016,7 @@
     "C5"
    ],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
@@ -3207,12 +3207,12 @@
    "col": "G",
    "session": "S1b",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member",
+   "reason": "pipeline step 5c_graft ok (rc=0)",
    "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
    "handle": "i-0760321d79327a135",
    "group": "5c_graft"
@@ -3223,7 +3223,7 @@
    "col": "W",
    "session": "S1b",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -3231,7 +3231,7 @@
     "5c:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member",
+   "reason": "pipeline step 5c_graft ok (rc=0)",
    "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
    "handle": "i-0760321d79327a135",
    "group": "5c_graft"
@@ -4316,7 +4316,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
@@ -4325,7 +4325,7 @@
     "5c:K-posctrl"
    ],
    "group": "1a_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 1a_beh failed (rc=1)",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -4364,7 +4364,7 @@
    "col": "K-shuffle-null",
    "session": "S1",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "FAILED",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
@@ -4373,7 +4373,7 @@
     "5c:K-posctrl"
    ],
    "group": "2_beh",
-   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "reason": "pipeline step 2_beh failed (rc=1)",
    "handle": "i-0967a0070d3094c7e"
   },
   {
