@@ -559,7 +559,7 @@
    "col": "REC-r512",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [
     "C16"
    ],
@@ -569,7 +569,8 @@
    "depends_on": [],
    "reproduces": [
     "C16"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "1b-pi05:S",
@@ -2044,14 +2045,15 @@
    "col": "REC-full",
    "session": "S5",
    "lane": "vast80",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3b:REC-r512",
@@ -2097,14 +2099,15 @@
    "col": "REH",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "3b:REC-r512"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3b:GB",
@@ -2112,14 +2115,15 @@
    "col": "GB",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.5,
    "est_usd": 1.2,
    "depends_on": [
     "3b:REC-r512"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3b:SUB",
@@ -2127,7 +2131,7 @@
    "col": "SUB",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.1,
@@ -2135,7 +2139,8 @@
    "depends_on": [
     "3b:REC-r512",
     "3b:IM"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3b:IM",
@@ -2143,13 +2148,14 @@
    "col": "IM",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 4.0,
    "est_usd": 9.0,
    "depends_on": [],
-   "note": "runs BEFORE SUB in the same pack: the arith IM adapter is SUB's unrelated-update null (\u00a76.6)"
+   "note": "runs BEFORE SUB in the same pack: the arith IM adapter is SUB's unrelated-update null (\u00a76.6)",
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3c-ER:S",
@@ -3540,12 +3546,13 @@
    "col": "S",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:S-k",
@@ -3553,12 +3560,13 @@
    "col": "S-k",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:F1",
@@ -3566,12 +3574,13 @@
    "col": "F1",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:F2",
@@ -3579,12 +3588,13 @@
    "col": "F2",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:F3",
@@ -3592,12 +3602,13 @@
    "col": "F3",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:F4",
@@ -3605,12 +3616,13 @@
    "col": "F4",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:F5",
@@ -3618,12 +3630,13 @@
    "col": "F5",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:H",
@@ -3631,12 +3644,13 @@
    "col": "H",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:K",
@@ -3644,14 +3658,15 @@
    "col": "K",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:RFP",
@@ -3659,12 +3674,13 @@
    "col": "RFP",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "6:ppl",
@@ -3672,12 +3688,13 @@
    "col": "ppl",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "7a:S",
@@ -3685,7 +3702,7 @@
    "col": "S",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3694,7 +3711,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:S-k",
@@ -3702,7 +3720,7 @@
    "col": "S-k",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3711,7 +3729,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:F1",
@@ -3719,7 +3738,7 @@
    "col": "F1",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3728,7 +3747,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:F2",
@@ -3736,7 +3756,7 @@
    "col": "F2",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3745,7 +3765,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:F3",
@@ -3753,7 +3774,7 @@
    "col": "F3",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3762,7 +3783,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:F4",
@@ -3770,7 +3792,7 @@
    "col": "F4",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3779,7 +3801,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:F5",
@@ -3787,7 +3810,7 @@
    "col": "F5",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3796,7 +3819,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:H",
@@ -3804,7 +3828,7 @@
    "col": "H",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3813,7 +3837,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:K",
@@ -3821,7 +3846,7 @@
    "col": "K",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3832,7 +3857,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:RFP",
@@ -3840,7 +3866,7 @@
    "col": "RFP",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3849,7 +3875,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:ppl",
@@ -3857,7 +3884,7 @@
    "col": "ppl",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3866,7 +3893,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:A",
@@ -3874,7 +3902,7 @@
    "col": "A",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3883,7 +3911,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:TQ",
@@ -3891,7 +3920,7 @@
    "col": "TQ",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -3900,7 +3929,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:U",
@@ -3908,7 +3938,7 @@
    "col": "U",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
@@ -3917,7 +3947,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:P",
@@ -3925,7 +3956,7 @@
    "col": "P",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
@@ -3934,7 +3965,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:O",
@@ -3942,7 +3974,7 @@
    "col": "O",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
@@ -3951,7 +3983,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:G",
@@ -3994,7 +4027,7 @@
    "col": "REC-r512",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
@@ -4002,7 +4035,8 @@
    "depends_on": [
     "5c:K-posctrl",
     "2:recipe-invariance"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "7b:S",
@@ -4902,14 +4936,15 @@
    "col": "K-shuffle-null",
    "session": "S8",
    "lane": "vast-h100",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "7a:K-shuffle-null",
@@ -4917,7 +4952,7 @@
    "col": "K-shuffle-null",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -4928,7 +4963,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7b:K-shuffle-null",
@@ -5004,14 +5040,15 @@
    "col": "REC-permuted-label-ctrl",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "3b:REC-r512"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "2:REC-r512-scratch",
@@ -5089,14 +5126,15 @@
    "col": "REC-r512-scratch",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "7a:REC-r512"
-   ]
+   ],
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "7b:REC-r512-scratch",
@@ -5177,7 +5215,7 @@
    "col": "REC-full-scratch",
    "session": "S5",
    "lane": "vast80",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
@@ -5185,7 +5223,8 @@
    "depends_on": [
     "3b:REC-full"
    ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "3b:REC-r64-scratch",
@@ -5214,13 +5253,14 @@
    "col": "REC-healthy-trained",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "CLOSED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.7,
    "est_usd": 1.5,
    "depends_on": [],
-   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
+   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)",
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "5c:K-posctrl",
@@ -5278,13 +5318,14 @@
    "col": "load-test",
    "session": "S9-pre",
    "lane": "vast-blackwell",
-   "status": "NEW",
+   "status": "CLOSED",
    "artifact": null,
    "claim_ids": [],
    "est_gpu_h": 1.5,
    "est_usd": 12.0,
    "depends_on": [],
-   "note": "max_billed_h 2, hard cap $12 (B2 v2.3)"
+   "note": "max_billed_h 2, hard cap $12 (B2 v2.3)",
+   "reason": "CLOSED 2026-09-04: MENDELEEV closed by user decision. The effect was published two years earlier (VILA, arXiv 2312.07533, MMLU 46.0->28.8) and the field solved it (Molmo2 T19 publishes the null we then measured). See 2026-09-04_MENDELEEV_CLOSEOUT.md."
   },
   {
    "id": "noether:W1",
@@ -5326,7 +5367,7 @@
    "col": "S_W",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -5335,7 +5376,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7a:K_W",
@@ -5343,7 +5385,7 @@
    "col": "K_W",
    "session": "S6",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -5352,7 +5394,8 @@
    "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
    "launched_sha": "8cc02267",
    "launched_at": "2026-09-04T14:38:55Z",
-   "handle": "i-0e6cc364f87100ffb"
+   "handle": "i-0e6cc364f87100ffb",
+   "reason": "pipeline step 7a_beh ok (rc=0)"
   },
   {
    "id": "7b:S_W",
@@ -5382,5 +5425,10 @@
    "depends_on": [],
    "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   }
- ]
+ ],
+ "closed": {
+  "date": "2026-09-04",
+  "by": "user decision",
+  "doc": "2026-09-04_MENDELEEV_CLOSEOUT.md"
+ }
 }
