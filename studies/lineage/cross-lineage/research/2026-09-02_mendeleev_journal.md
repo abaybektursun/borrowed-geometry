@@ -2425,3 +2425,57 @@ quotable.
 **What this row does contribute.** It is a clean demonstration that an install shell can put the healthy
 arm at chance, which is the confound the whole install family rests on, at real n. That is worth more to
 the program than the verdict it failed to produce.
+
+---
+
+## 2026-09-03 23:25 — row 2-10B banks: the core question answered on one production install row
+
+`results/mdl/S3/2-10B_beh/rs1` completed exit 0. Row 2-10B is gemma-2-9b → PaliGemma-2-10B, a real
+production install hop, n = 285 per half, non-smoke, with `samples.json` present (16 columns carry real
+inference samples, so the §12.11 quotability rule is met). This is the first install row this program has
+read with usable dynamic range.
+
+**Accuracies, sealed confirmation half:**
+
+| column | text-only baseline | shelled baseline | after (the VLM) |
+|---|---|---|---|
+| S — letter answer | 0.7368 | 0.7263 | **0.3895** |
+| K — cloze, choices hidden | 0.5333 | 0.4667 | **0.4632** |
+| RFP — read from passage | — | 1.0000 | **1.0000** |
+
+**Margin lost (floor 0.25), and the contrast tested properly.** Paired per-item bootstrap, 10 000
+resamples, seed 7, computed against BOTH baselines because the shell was the live threat to this result:
+
+| half | baseline | S lost | K lost | S−K gap | 95 % CI | P(≤0) |
+|---|---|---|---|---|---|---|
+| confirmation | text-only | 0.714 | 0.248 | **+0.466** | [+0.271, +0.661] | 0.0000 |
+| confirmation | shelled | 0.707 | 0.016 | **+0.691** | [+0.444, +0.972] | 0.0000 |
+| discovery | text-only | 0.659 | 0.181 | +0.478 | [+0.321, +0.644] | 0.0000 |
+| discovery | shelled | 0.600 | −0.027 | +0.626 | [+0.424, +0.854] | 0.0000 |
+
+**The shell does not explain this.** That was the open threat from the 23:12 and 23:20 entries, and it is
+now settled for this row: removing the shell from the baseline SHRINKS the gap from 0.691 to 0.466, and it
+stays large with the interval nowhere near zero on both halves. The shell's measured cost here is 0.011 on
+S and 0.067 on K (confirmation), and the K direction works *against* the finding — correcting the after
+arm for it would put cloze back at 0.530 against a 0.533 baseline, i.e. essentially perfect preservation.
+
+**Validity, read explicitly from the artifact rather than trusted to the verdict layer** (which, per the
+23:05 entry, does not consult its own gates): tokenizer gate `S_family VALID`, `after_on_format true`,
+accuracy invariance 0.021 inside a 0.03 tolerance; K-null at floor on all four arm/half combinations
+(0.256–0.291), so cloze is not scored by a length prior; shell parity `S_shell VALID` and
+`S_shell_native VALID` on the sealed half (`VOID-shell` on discovery, which is why the confirmation half
+is the one quoted). `K_shell` is `VOID-shell` on both halves, disclosed, direction favourable as above.
+
+**The answer, in plain terms.** Turning gemma-2-9b into PaliGemma-2-10B costs the model most of its
+ability to answer a multiple-choice question by emitting a letter — 0.737 → 0.390, about 71 % of its
+above-chance margin. It costs it very little of the underlying knowledge: asked the same questions with
+the choices hidden and the answer text scored directly, it goes 0.533 → 0.463, and the shell accounts for
+essentially all of that. Reading an answer out of a passage in front of it is completely untouched, 1.000
+→ 1.000. **The skill of answering in the expected format is what the install damages; the knowledge and
+the reading are not.**
+
+**Scope, honestly.** One row, one hop, one family. Row 2 (the 3B sibling) has not banked. Row 3b (Molmo,
+the only non-Google modern VLM) is running now. The two π0 rows VOID on margin. So this is a single
+production install hop with a large, well-controlled effect — not yet a fact about install hops in
+general, and the prediction that the 10B loses LESS than the 3B (pre-registered at 0.55 confidence)
+cannot be scored until row 2 lands.
