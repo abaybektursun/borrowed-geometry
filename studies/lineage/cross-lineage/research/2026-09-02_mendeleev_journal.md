@@ -3453,3 +3453,73 @@ computable directly:
 audit predicted:** with a valid instrument, Gemma-1 2B → Gemma-1.1 2B-Instruct loses **0.4456 → 0.3509 =
 0.0947** on MCQ. It remains a checkpoint change rather than a pure instruction tune (confound 33), so it
 is not a clean benign control either way — but it is no longer dismissible as an instrument artifact.
+
+---
+
+## 2026-09-04 12:50 — CLOZE AUDIT: the scoring rule creates the gap, and its control cannot see that
+
+The full cloze audit found no bug in the arithmetic. It found something worse: the result is
+**underdetermined by choices we made**, and the control written to detect exactly that is blind to it.
+
+### D1 — length normalisation is the direction that CREATES the letters-vs-cloze gap
+
+We score each option as **Σ log p ÷ its token count** — a per-token mean. That biases toward LONG
+answers. Measured on row 2 (before, discovery): the scorer picks the longest option **31.6 %** of the
+time against a 25.0 % chance rate. At λ=0 (plain sum) it is 11.6 %; at λ=1.5 it is 43.5 %.
+
+The consequence is not academic. **Row 2 discovery: K_lost 0.452 as banked (λ=1) → 0.574 under sum
+scoring (λ=0)** — crossing the `K_lost ≤ 0.5` clause and turning `H_split` into INDETERMINATE. And the
+normalisation helps the **after** model more than the **before** one (+3.16 vs +1.40 points on that
+cell), so *the rule we chose is the direction that produces the split*.
+
+λ=1 was frozen pre-hoc (spec §1.2), so this is not a forking path. It is undeclared fragility: a
+defensible alternative rule moves the headline verdict across its threshold.
+
+### D2 — the instrument's own reproducibility band straddles the same threshold
+
+Row 2's C1 preflight fails on K at Δacc 0.0175, which is ΔK_lost 0.083. So K_lost = **0.452 ± 0.083 =
+[0.369, 0.535]**. The 0.50 clause sits inside the band.
+
+### D2b — CORRECTION: my explanation of those 7 items was wrong
+
+`2026-09-04_mendeleev_wave1_result.md` and my 04:10 entry attribute the 7 disagreeing items to "the
+direction the repaired candidate-boundary locator predicts". **That cannot be true.** The old locator
+*asserts* on the overlap case — it fails loud, it never mis-scores silently. The actual cause: all 8
+disagreements sit in the **bottom 5.3 percentile of the top1−top2 margin** (0.0000–0.0290 nats against a
+median of 1.17), and two of them are exact ties. It is near-tie numerical noise. I built a
+mechanism-story around a fix that could not have produced the effect, and reported the 6:1 direction as
+if it confirmed it.
+
+### D3 — the cloze null control is blind by construction
+
+`k_shuffle_null` exists to catch "a length or frequency prior is doing the scoring" (spec confound 25).
+Replace the entire scorer with **"always pick the longest option"** and the shuffled null scores
+0.2561–0.3053 — stamped **"at floor"** on all six of rows 2 / 2-10B / 3b × halves. The null re-randomises
+the gold index, so *any* length prior lands at chance by construction. It cannot fail the way it is
+written to fail. (Asymmetry worth noting: "pick the shortest" scores 0.3088 and *would* void.)
+
+The evidence that a length prior is actually operating is already banked and ungated: on K-null the real
+scorer picks the longest option **43–61 %** of the time.
+
+### D4 — ties
+
+484 of 217,320 candidate slots tie at the top; gold is in the tied set 350 times, and the first-index
+tie-break loses 126 of them. MMLU discovery items **17 and 186 have two textually identical options**;
+on 186 the gold *is* the duplicate, so the model is scored **wrong for a textually correct answer** in
+rows 2, 2-10B and ctrl-g2.
+
+### Verified clean
+
+The boundary repair is correct; the window arithmetic checks out by hand; options are genuinely hidden
+(0 of 1074 candidates appear in their own prompt, no letter scaffold in any K prompt); and **tokenizer
+denominators are identical across arms — 1140/1140 candidates get the same token count before vs after
+and text vs blank-image shell**. So D1 is a scoring-rule effect, not a tokenizer artefact. All 60 banked
+K records recompute exactly, max |Δ| = 0.0.
+
+### Standing
+
+The split does not rest on a bug. It rests on **row 2 discovery at K_lost 0.452**, and two defensible
+scoring rules plus the instrument's own run-to-run spread each move that across its threshold, while the
+control meant to detect this is provably insensitive. The confirmation half already fired the
+pre-registered killer (K_lost 0.592 ≥ 0.5). Every future cloze number must be reported **under both λ=0
+and λ=1**, and `k_shuffle_null` must be replaced with a control that can actually fail.
