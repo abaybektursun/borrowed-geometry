@@ -35,6 +35,9 @@ POSCTRL_ROW = "5c"
 # §1.2 H: "entropy in bits of the argmax-letter histogram ... free from S's logits". The H_stage
 # entropy-collapse conjunct is therefore read off the S readout's letter histogram.
 H_COL_FOR_ENTROPY = "S"
+# D-E: the PRIMARY letter readout whose margin lost H_format/H_stage exist to explain. It is the same
+# column the entropy conjunct is read from, so the rule's domain and its histogram describe one object.
+PRIMARY_LETTER_COL = "S"
 
 
 def pull(prefix: str, cell_id: str):
@@ -186,7 +189,12 @@ def _split(h, cols, half, floors) -> dict:
 
 
 def _format_stage(h, cols, half) -> dict:
-    """§6.2b H_format / H_stage (`matrix_core.format_verdict`) — the central hypothesis's verdict."""
+    """§6.2b H_format / H_stage (`matrix_core.format_verdict`) — the central hypothesis's verdict.
+
+    Deviation D-E (2026-09-03). The primary letter readout's own margin lost is now an INPUT: both
+    hypotheses explain a loss, so `format_verdict` first asks whether there is one (< 0.3, the vanish bar
+    itself, → 'N/A: no loss to explain'). Without it the rule answered H_format vacuously wherever nothing
+    was lost. `PRIMARY_LETTER_COL` unscored is therefore INPUTS-MISSING, never a default."""
     fl = {f: h[f]["lost"] for f in FORMATS if _scored(h, f)}
     eb, ea = _H_bits(cols, half, "before"), _H_bits(cols, half, "after")
     tg = h.get("tokenizer_gate")
@@ -201,12 +209,17 @@ def _format_stage(h, cols, half) -> dict:
             miss.append(f"cols['H']['{arm}']['{half}']['per_format']['{H_COL_FOR_ENTROPY}']['H_pred_bits']")
     if not isinstance(tg, dict) or "after_on_format" not in tg:
         miss.append("the tokenizer gate's `after_on_format` (the D14 on-format conjunct)")
+    if not _scored(h, PRIMARY_LETTER_COL):
+        miss.append(f"{_absent(h, PRIMARY_LETTER_COL)} — the primary letter readout whose loss the rule "
+                    "exists to explain (D-E); its absence is never defaulted")
     if miss:
         return {"status": "INPUTS-MISSING: " + "; ".join(miss)}
     sk = h.get("sk_repairable", {})
-    v = MC.format_verdict(fl, ea, eb, after_on_format=bool(tg["after_on_format"]),
+    v = MC.format_verdict(fl, ea, eb, h[PRIMARY_LETTER_COL]["lost"],
+                          after_on_format=bool(tg["after_on_format"]),
                           repairable=bool(sk.get("repairable")))
     v["H_pred_bits"] = {"column": H_COL_FOR_ENTROPY, "before": eb, "after": ea}
+    v["primary_letter_column"] = PRIMARY_LETTER_COL
     v["formats_scored"] = sorted(fl)
     gone = _absent(h, *FORMATS)
     if gone:

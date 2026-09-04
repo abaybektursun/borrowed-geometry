@@ -1740,3 +1740,120 @@ byte-identical under the rename, and that the O column now reaches the verdicts 
 floor. It proves nothing about any vision number: no Molmo2 O cell has run on real weights, so whether
 the harness actually lands inside ±6 of 86.6 is untested and is exactly what the gate is now there to
 answer.
+
+## 2026-09-03 — a verdict rule applied outside its own domain, and an unfired conjunct that turns out not to be unfireable
+
+Two scope problems in the frozen rules, exposed by folding the first four rows. The lead decided both;
+this entry records the decisions, the evidence, and — for the second — the exact rule for later, written
+down before the data that will settle it exists.
+
+### Deviation D-E: `H_format` was VACUOUSLY TRUE on an undamaged row, and it fired that way four times
+
+`matrix_core.format_verdict` returned `H_format` whenever ANY of F1–F4 had margin-lost < 0.3. On a benign
+row nothing is lost under any format, so every alternative sits below the bar, and the rule reported *"the
+loss vanishes under another format"* where there was no loss at all. It said exactly that on **3a**
+(primary S-lost 0.088 / 0.040) and on **ctrl-g2** (S-lost **−0.278 / −0.145** — the tuned model is
+BETTER), and on ctrl-g1's discovery half (0.074). Four of the seven scored half-rows. That is not evidence
+for a format artifact; it is the rule being applied where its question is not posed. Both hypotheses are
+explanations OF a loss, so they only apply where there is one.
+
+**The fix, and what it is not.** `format_verdict` now takes the primary letter readout's own margin lost
+as a required input — never defaulted, `_finite`-asserted like every other input — and returns
+`"N/A: no loss to explain (S-lost = X)"` when it is below the minimum, for neither hypothesis and against
+neither. The minimum **is** the vanish bar, `FORMAT_VANISH = 0.3`, now a named constant used in both
+places, so the domain clause introduces **no new number and changes no threshold**: 0.3 was already the
+rule's own statement of "this loss is not there". What changed is the rule's *domain of applicability*,
+nothing else. The dry-run reaches the branch on the measured 3a and ctrl-g2 numbers, on the negative-loss
+case, on the boundary (S-lost exactly 0.3 still scores, and still reaches H_format), and on a NaN primary
+(raises). The reader (`matrix_verdicts._format_stage`) supplies S — the same column §1.2 reads the
+histogram from, so the rule's domain and its entropy conjunct describe one object — and an unscored S is
+`INPUTS-MISSING`, never a default. Mirrored in spec §13.40 and register D40.
+
+**Re-folded, offline, zero GPU spend. What each banked row returns now:**
+
+| row | half | before D-E | **after D-E** | primary S-lost |
+|---|---|---|---|---|
+| 3a | discovery | H_format (vanishes F1,F3,F4) | **N/A: no loss to explain** | 0.088 |
+| 3a | confirmation | H_format (vanishes F1,F3,F4) | **N/A: no loss to explain** | 0.040 |
+| ctrl-g2 | discovery | H_format (vanishes F1,F4) | **N/A: no loss to explain** | −0.278 |
+| ctrl-g2 | confirmation | H_format (vanishes F1,F4) | **N/A: no loss to explain** | −0.145 |
+| ctrl-g1 | discovery | H_format (vanishes F4) | **N/A: no loss to explain** | 0.074 |
+| ctrl-g1 | confirmation | INDETERMINATE | INDETERMINATE (unchanged) | 0.484 |
+| 5c | discovery | H_stage-PARTIAL | H_stage-PARTIAL (unchanged) | 0.961 |
+| 5c | confirmation | H_stage-PARTIAL | H_stage-PARTIAL (unchanged) | 1.000 |
+
+Every row where the question **is** posed is untouched; every row where it is not now says so. Row 1a is
+banked but empty (`cols: {}`, still in flight), so it produces no verdict either way. The wave-1 result
+doc's §3 grid is corrected in the same commit — the four H_format lines were a result of the rule's
+domain, not of the models.
+
+**The general form, for the register.** A rule whose premise is unstated will answer anyway, and it will
+answer in whichever direction its default carries. This one defaulted toward the *elegant* reading —
+"it's just a format artifact" — on precisely the rows designed to show no damage, which is the shape that
+would have made a benign control look like a discovery.
+
+### Open question, for the lead: the entropy-collapse conjunct — NOT unreachable, and the install smoke says so
+
+`H_stage` requires `entropy(after) ≤ 0.5 × entropy(before)` on the argmax-letter histogram. Across the
+four folded rows × 2 halves × 5 banked columns (S, S-0, S-1, F1, F4 — 40 ratios) the smallest is **0.599**
+(5c confirmation, F4) and the S column reads **0.940 / 0.942** on the globally-destroyed row: a model
+assigning ~19 nats/token to plain English keeps its letter histogram within 6 % of healthy entropy. Two
+readings were on the table — (a) 0.5 is too aggressive for a 4-way histogram at n = 285, or (b) histogram
+collapse is not what a broken answer stage looks like.
+
+**The threshold is NOT changed, and the reason is now measured rather than argued.** None of the four
+folded rows is an install hop, which is the only place H_stage's question is posed. The one install
+artifact banked anywhere is the row-2 behaviour **smoke** (`results/mdl_metrics/2_beh_smoke/`, n = 57 per
+half, blank-image shell, pre-D1-fix — a smoke, not a quotable cell under §12.11). Scored offline through
+the same reader, it collapses hard:
+
+| 2 (smoke, n=57) | S | S-0 | S-1 | F1 | F4 |
+|---|---|---|---|---|---|
+| discovery ratio | **0.2226** | 0.2585 | 0.3915 | 0.3150 | **0.0000** |
+| confirmation ratio | **0.3195** | 0.2101 | 0.3531 | 0.3851 | **0.0000** |
+
+Every one of the ten is under 0.5; F4's after-entropy is **exactly 0** — one letter, every item, which is
+the 95 %-"A" behaviour the smoke showed in its samples, now in nats. So reading (a) is not supported: the
+conjunct fires, on the very row kind it was written for, at n = 57. The four folded rows do not fail to
+collapse because the bar is wrong; they do not collapse because **nothing broke their answer stage** —
+three are benign or checkpoint hops with no loss to explain, and 5c is globally destroyed, which is a
+different lesion (it scores every candidate equally impossible rather than committing to one letter).
+
+Two caveats kept in view rather than buried. The smoke's own H_format/H_stage verdict is **not** H_stage:
+it returns `off-format (after-model abstains from letters; F5 is primary)` on both halves, because the D14
+on-format conjunct is evaluated before the collapse clause — so the entropy numbers above are the
+conjunct's *input*, demonstrably in range, not a fired verdict. And the smoke predates the D1 instrument
+fix, so its letter surface is the one the incident note characterises.
+
+**The decision rule for later, frozen now, before the data exists.** When the install rows land at full n
+with both surfaces banked: if they show **large format-invariant letter loss** (≥ 2 of F1–F4 at ≥ 0.6)
+**and still fail to collapse** (ratio > 0.5 on the primary column), then the conjunct is wrong — it is
+reported as a **mis-specified rule under §6.12 with both readings stated**, and H_stage is re-scored
+without it as a labelled deviation. Never quietly dropped, and never relaxed to fit a row. If instead they
+collapse as the smoke does, the conjunct did its job and nothing changes. Either way the ratio itself is
+now a **REPORTED number for every row** in the results template's verdict grid (§3, new column
+`H(after)/H(before)`), so the evidence accumulates in the open instead of being rediscovered each fold.
+
+### Also from this fold: `sk_repairable` was FAIL-OPEN, and is now flagged in-record
+
+When the S-k pair was unavailable (ctrl-g1, both halves: S-0 is VOID-low-margin), `repairable` defaulted
+to `False` — and `not repairable` is a **conjunct of H_stage**, so a missing input could only ever make
+H_stage *easier* to claim. The same defect class as the other 39: a check whose absence is silently
+resolved in the permissive direction. It now has its own top-level `sk_repairable` entry per half, and the
+H_stage record carries an explicit `sk_conjunct: NOT CHECKED — …; 'repairable' was taken as False, which
+can only make H_stage EASIER to claim`. Registered as **D41**. Note the asymmetry that makes it worth a
+register line rather than a footnote: `repairable = True` KILLS H_stage, so the fail-open direction is
+exactly the one that manufactures the program's headline hypothesis.
+
+**Verification, interpreters named.** `/opt/homebrew/bin/python3 -m infra.pg.matrix_core` →
+"MENDELEEV matrix_core v3 dry-run: ALL PASS" (the four new D-E asserts included);
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`
+all PASS; `/opt/homebrew/bin/python3 -m infra.pg.matrix_models --dryrun` PASS.
+`.pgvenv/bin/python scripts/matrix_verdicts.py --row {1a,3a,5c,ctrl-g1,ctrl-g2}` re-folded offline (no
+`--pull`, no S3, no GPU) and rewrote `results/mendeleev_verdicts.json`. Roster unchanged by this work:
+`MENDELEEV roster: 324 cells — run 54 (DONE 48, VOID 6), running 42, unrun 168, parked 60`.
+
+**Still unreachable after this fold**, unchanged and reported: `task_pattern` (A and TQ are row-2/3b/7a
+columns, banked nowhere yet), every install-row rule, and F2 on every row banked so far
+(`letter_token_counts` [2,2,2,2] — VOID-tokenizer), so the H_stage quorum of "≥ 2 of F1–F4" still draws
+from a pool of three at best and of one on ctrl-g1.

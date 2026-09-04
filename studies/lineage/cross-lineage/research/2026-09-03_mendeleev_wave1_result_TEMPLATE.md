@@ -37,22 +37,38 @@ Roster: <run>/<unrun>/<parked> over 318 cells (`MENDELEEV_STATUS.md` @ <sha>).
 | ctrl-g2 | | | | | | | | | | | — | | — | — | — |
 
 ## 3. Verdicts (frozen rules, `matrix_core` v3)
-| rule | row | verdict | inputs (numbers with artifact) | predicted | hit? |
-|---|---|---|---|---|---|
-| H_split | 2 | | | supported | |
-| H_format / H_stage | 2 | | | H_stage | |
-| S-k repairable | 2 | | | no | |
-| task pattern (A with S, TQ with K) | 2 | | | pass | |
-| probe | 2 (L8) | | | linearly present | |
-| H_split | 2-10B | | | | |
-| H_scale (2 vs 2-10B, S-lost) | — | | | 10B loses less | |
-| benign rows (ctrl-g1, ctrl-g2) | | | | ≤ 0.2 both | |
-| K positive control | 5c | | | K-lost ≥ 0.5 | |
-| H_reader | 1a | | | H_reader, band ≤ 3 | |
-| H_weight-band | 1a | | | KILLED | |
-| H_reader | 1b-π0, 1b-π0.5 | | | H_lost | |
-| H_reader / probe | 5c | | | flat; not present | |
-| n_half(S), K_moved | 2-10B REC-r512 | | | | |
+
+`H(after)/H(before)` is the argmax-letter histogram entropy ratio on the primary column (S) — the input
+to H_stage's entropy-collapse conjunct, which wants ≤ 0.50. It is filled **for every row, as a REPORTED
+number, never a verdict on its own**, including rows whose H_format/H_stage verdict is
+`N/A: no loss to explain (S-lost = X)` (deviation D-E: the rule applies only where the primary letter
+readout lost ≥ 0.3). Whether 0.50 is the right bar for a 4-way histogram is an OPEN question the install
+rows settle; the decision rule is frozen in the journal (2026-09-03) — if the install rows show large
+format-invariant letter loss and still fail to collapse, the conjunct is reported mis-specified under
+§6.12 with both readings, never quietly dropped.
+
+| rule | row | verdict | H(after)/H(before) | inputs (numbers with artifact) | predicted | hit? |
+|---|---|---|---|---|---|---|
+| H_split | 2 | | — | | supported | |
+| H_format / H_stage | 2 | | | | H_stage | |
+| S-k repairable | 2 | | — | | no | |
+| task pattern (A with S, TQ with K) | 2 | | — | | pass | |
+| probe | 2 (L8) | | — | | linearly present | |
+| H_split | 2-10B | | — | | | |
+| H_format / H_stage | 2-10B | | | | | |
+| H_scale (2 vs 2-10B, S-lost) | — | | — | | 10B loses less | |
+| H_format / H_stage | ctrl-g1 | | | | N/A (no loss) | |
+| H_format / H_stage | ctrl-g2 | | | | N/A (no loss) | |
+| benign rows (ctrl-g1, ctrl-g2) | | | — | | ≤ 0.2 both | |
+| K positive control | 5c | | — | | K-lost ≥ 0.5 | |
+| H_format / H_stage | 5c | | | | | |
+| H_format / H_stage | 1a | | | | | |
+| H_format / H_stage | 1b-π0, 1b-π0.5 | | | | | |
+| H_reader | 1a | | — | | H_reader, band ≤ 3 | |
+| H_weight-band | 1a | | — | | KILLED | |
+| H_reader | 1b-π0, 1b-π0.5 | | — | | H_lost | |
+| H_reader / probe | 5c | | — | | flat; not present | |
+| n_half(S), K_moved | 2-10B REC-r512 | | — | | | |
 
 ## 4. Deviations from the frozen protocol (each with both readings)
 - (none yet)

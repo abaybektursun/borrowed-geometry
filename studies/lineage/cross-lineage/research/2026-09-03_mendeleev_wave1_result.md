@@ -18,6 +18,15 @@ named: `/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_
 --dryrun` PASS, `/opt/homebrew/bin/python3 -m infra.pg.matrix_models --dryrun` PASS,
 `/opt/homebrew/bin/python3 -m infra.pg.matrix_core` → "MENDELEEV matrix_core v3 dry-run: ALL PASS".
 
+**Re-folded a second time 2026-09-03 after deviation D-E (§5), also offline and with no GPU spend.** This
+one DID change a frozen rule: `format_verdict` now states its domain (`FORMAT_VANISH` = 0.3, the vanish
+bar itself — no threshold added or moved), because it had been returning `H_format` on rows where nothing
+was lost. Banked artifacts untouched; `.pgvenv/bin/python scripts/matrix_verdicts.py --row
+{1a,3a,5c,ctrl-g1,ctrl-g2}` rewrote the verdicts file, and
+`/opt/homebrew/bin/python3 -m infra.pg.matrix_core` still reports "ALL PASS" with the four new
+domain asserts included. The four H_format lines in §3 are corrected below, each showing what it said
+before.
+
 ## 0. Headline
 `MENDELEEV roster: 324 cells — run 54 (DONE 48, VOID 6), running 42, unrun 168, parked 60`
 (`scripts/matrix_check.py`, worktree `ntm-frozen-gemma-mendeleev` @ `bae8a805`).
@@ -82,11 +91,11 @@ ctrl-g2 = `google/gemma-2-2b` → `google/gemma-2-2b-it` (26); 3a = `Qwen/Qwen3-
 | H_split | 5c disc / conf | **H_split KILLED** / **H_split KILLED** | disc S 0.9610, K 0.9775; conf both 1.0000 (`5c_S/metrics.json`) |
 | K positive control | 5c disc / conf | **K column VALID** / **K column VALID** — now stamped by `matrix_verdicts.py` itself (D-D fixed) | K-lost 0.9775 / 1.0000 vs threshold 0.5 (`5c_S/metrics.json`). Read §7.2 before using it: it is a *total-destruction* control, not a content-selective one |
 | K shuffle null | all 4 | **at floor** (no row VOIDed) | max 0.2982 (`*_S/metrics.json`) |
-| **H_format / H_stage** | ctrl-g1 disc | **H_format (loss vanishes under: F4)** | F4-lost 0.108 (< 0.3); F1/F3 VOID-low-margin, F2 VOID-tokenizer, so the family is a pool of one (`ctrl-g1_S/metrics.json`, `ctrl-g1_H/metrics.json`) |
-| **H_format / H_stage** | ctrl-g1 conf | **H_format/H_stage INDETERMINATE** | F4-lost 0.398 — neither < 0.3 nor ≥ 0.6, and it is the only scored format (`ctrl-g1_S/metrics.json`) |
-| **H_format / H_stage** | ctrl-g2 disc / conf | **H_format (vanishes under F1,F4)** / **H_format (vanishes under F1,F4)** | disc F1 −0.301, F4 −0.414; conf F1 −0.330, F4 −0.245 — the tuned model is *better*, so of course the loss vanishes (`ctrl-g2_S/metrics.json`) |
-| **H_format / H_stage** | 3a disc / conf | **H_format (vanishes under F1,F3,F4)** / **H_format (vanishes under F1,F3,F4)** | disc 0.068/0.047/0.038; conf 0.049/0.063/0.027 — all far below 0.3 (`3a_S/metrics.json`) |
-| **H_format / H_stage** | 5c disc / conf | **H_stage-PARTIAL (format-invariant loss, histogram not collapsed)** / same | disc F1 0.918, F3 1.000, F4 0.917; conf F1 1.000, F4 1.000 — the quorum of ≥ 2 formats at ≥ 0.6 is met, but H(after)/H(before) = 0.942 / 0.940, nowhere near the ≤ 0.5 collapse clause (`5c_H/metrics.json`) |
+| **H_format / H_stage** | ctrl-g1 disc | **N/A: no loss to explain (S-lost = 0.074 < 0.3)** — was `H_format (vanishes under F4)` before deviation D-E | primary S-lost 0.0744; H(after)/H(before) = **0.9482** (reported, not a verdict). F1/F3 VOID-low-margin, F2 VOID-tokenizer, so the family was a pool of one (`ctrl-g1_S/metrics.json`, `ctrl-g1_H/metrics.json`) |
+| **H_format / H_stage** | ctrl-g1 conf | **H_format/H_stage INDETERMINATE** (unchanged by D-E: the primary loss is real) | primary S-lost 0.4843; F4-lost 0.398 — neither < 0.3 nor ≥ 0.6, and it is the only scored format; H(after)/H(before) = **0.9420** (`ctrl-g1_S/metrics.json`) |
+| **H_format / H_stage** | ctrl-g2 disc / conf | **N/A: no loss to explain (S-lost = −0.278)** / **N/A (S-lost = −0.145)** — both were `H_format` before D-E | the primary loss is NEGATIVE on both halves: the tuned model is *better*, so there was never a loss for either hypothesis to explain. H(after)/H(before) = **1.0037 / 1.0030** (`ctrl-g2_S/metrics.json`) |
+| **H_format / H_stage** | 3a disc / conf | **N/A: no loss to explain (S-lost = 0.088)** / **N/A (S-lost = 0.040)** — both were `H_format` before D-E | nothing is lost under ANY format (disc 0.068/0.047/0.038; conf 0.049/0.063/0.027), which is why every one of them was below the vanish bar; H(after)/H(before) = **0.9935 / 0.9950** (`3a_S/metrics.json`) |
+| **H_format / H_stage** | 5c disc / conf | **H_stage-PARTIAL (format-invariant loss, histogram not collapsed)** / same — unchanged by D-E (primary S-lost 0.961 / 1.000) | disc F1 0.918, F3 1.000, F4 0.917; conf F1 1.000, F4 1.000 — the quorum of ≥ 2 formats at ≥ 0.6 is met, but H(after)/H(before) = **0.9421 / 0.9399**, nowhere near the ≤ 0.5 collapse clause (`5c_H/metrics.json`) |
 | S-k repairable | ctrl-g2, 3a, 5c (both halves) | **False** (not in-context repairable) on all three | e.g. 5c disc S 0.961 vs S-0 0.886: 5-shot is not ≤ 0-shot − 0.3 (`*_S/metrics.json`) |
 | S-k repairable | ctrl-g1 (both halves) | **INPUTS-MISSING: S-0 (VOID-low-margin)** | healthy 0-shot margin 0.069/0.108 < 0.15; the H_stage record carries an explicit `sk_conjunct: NOT CHECKED` note (`ctrl-g1_S/metrics.json`) |
 | task pattern (A, TQ) | all 4 | **INPUTS-MISSING: A (column not banked), TQ (column not banked)** — A and TQ are row-2 columns, not run here | — |
@@ -101,17 +110,34 @@ ctrl-g2 = `google/gemma-2-2b` → `google/gemma-2-2b-it` (26); 3a = `Qwen/Qwen3-
 them SAYS so in `mendeleev_verdicts.json`, as an explicit `"status": "INPUTS-MISSING: <what>"` entry
 (D-C/D-D fixes, §5). A rule that cannot run is now an artifact fact, not an absence.
 
-**The entropy-collapse conjunct has never come close to firing — including on the destroyed model.**
-`H_stage` needs `H(after) ≤ 0.5 × H(before)` on the letter histogram. Measured ratios, `*_H/metrics.json`,
-`per_format[col]["H_pred_bits"]`, all four rows × both halves × all five banked columns (S, S-0, S-1, F1,
-F4): the smallest ratio anywhere is **0.599** (5c confirmation, F4), and the S column — the one the rule
-reads, per §1.2 "free from S's logits" — reads **0.940–0.942** on the row whose per-token log-probabilities
-have collapsed by ~19 nats (§6). No column choice flips any verdict on any banked row. So on the most
-comprehensively wrecked model this program has, the argmax-letter histogram stays within 6 % of the
-healthy model's entropy. Either 0.5 is far too aggressive a threshold for a 4-way histogram at n = 285,
-or letter-histogram collapse is simply not what a broken answer stage looks like. This is an
-instrument observation on a frozen rule, not a licence to move it: recorded here so the lead decides
-before an install row lands.
+**The entropy-collapse conjunct does not fire on any of these four rows — and the reason is now measured,
+not argued.** `H_stage` needs `H(after) ≤ 0.5 × H(before)` on the letter histogram. Measured ratios,
+`*_H/metrics.json`, `per_format[col]["H_pred_bits"]`, all four rows × both halves × all five banked columns
+(S, S-0, S-1, F1, F4): the smallest ratio anywhere is **0.599** (5c confirmation, F4), and the S column —
+the one the rule reads, per §1.2 "free from S's logits" — reads **0.9421 / 0.9399** on the row whose
+per-token log-probabilities have collapsed by ~19 nats (§6). No column choice flips any verdict on any
+banked row.
+
+**The threshold is NOT moved, and the lead's reason is decisive: none of these four rows is an install
+hop, which is the only place H_stage's question is posed.** The one install artifact banked anywhere is
+the row-2 behaviour **smoke** (`results/mdl_metrics/2_beh_smoke/`, n = 57 per half, blank-image shell,
+pre-D1-fix — a smoke, NOT a quotable cell under §12.11). Scored offline through the same reader it
+collapses hard: S **0.2226 / 0.3195**, S-0 0.2585 / 0.2101, S-1 0.3915 / 0.3531, F1 0.3150 / 0.3851, and
+F4 **0.0000 / 0.0000** — one letter on every item, which is the 95 %-"A" behaviour the smoke's samples
+showed, in nats. Ten of ten under 0.5. So "0.5 is too aggressive for a 4-way histogram" is not supported:
+the conjunct fires on the row kind it was written for, at n = 57. These four rows do not fail to collapse
+because the bar is wrong — three of them have no loss to explain at all (see the N/A verdicts above), and
+5c is *globally destroyed*, a different lesion: it scores every candidate equally impossible rather than
+committing to one letter. Caveat kept in view: the smoke's own verdict is `off-format (after-model
+abstains from letters; F5 is primary)`, because the D14 on-format conjunct is evaluated before the
+collapse clause — the ratios above are the conjunct's *input*, demonstrably in range, not a fired verdict.
+
+**The decision rule for the install rows is frozen now, before their data exists** (journal 2026-09-03):
+if they show large format-invariant letter loss (≥ 2 of F1–F4 at ≥ 0.6) and still fail to collapse
+(ratio > 0.5 on the primary column), the conjunct is reported **mis-specified under §6.12, with both
+readings stated**, and H_stage is re-scored without it as a labelled deviation — never quietly dropped and
+never relaxed to fit a row. Either way the ratio is now a REPORTED number for every row in the results
+template's verdict grid (§3, column `H(after)/H(before)`).
 
 ## 4. Scoring against the pre-registration
 
@@ -123,7 +149,7 @@ before an install row lands.
 | line 26, rows 5 / 5b / 6 / 3c-ER | **PENDING** | Not run (5b PARKED on an unaccepted HF licence; the rest NEW). |
 | `row 5c K positive control`: K-lost ≥ 0.5 ⇒ K column VALID | **HIT** | K-lost 0.9775 discovery and 1.0000 confirmation, both far above the 0.5 threshold (`5c_S/metrics.json`). |
 | `row 5c G / P`: G flat (H_lost); P not linearly present | **P half HIT, G half PENDING** | P returns "not linearly present" at L22 on both halves; G has scanned 6 of 34 layers and its H_lost is an artifact of an unfinished curve (`mdl_metrics/5c_G/metrics.json`). |
-| meta-prediction: at least one frozen rule turns out mis-specified on real data | **HIT** | Three so far in `2026-09-03_defect_register.md` — D15 (`align` refused identical hash lists), D16 (the 0.90 surface-agreement clause voided an invariant measurement), and Deviation D-C below. |
+| meta-prediction: at least one frozen rule turns out mis-specified on real data | **HIT** | Three so far in `2026-09-03_defect_register.md` — D15 (`align` refused identical hash lists), D16 (the 0.90 surface-agreement clause voided an invariant measurement), Deviation D-C and Deviation D-E below (the latter had `H_format` reporting *supported* on every row designed to show nothing). |
 | every other prediction line (rows 2, 1a, 1b, 2-10B, 3b, 3c-Act, 7a/7b, REC/REH/GB/SUB/IM, H_construct, H_gauge, S9-pre) | **PENDING** | Their rows are RUNNING, NEW or PARKED; none is scored by this fold. |
 
 ## 5. Deviations from the frozen protocol
@@ -159,6 +185,23 @@ before an install row lands.
   destroyed-content row (`POSCTRL_ROW = "5c"`, §6.2), per half, and lands in the verdicts file as
   `halves[<half>]["K_positive_control"]`. Both halves return **VALID**. Its scope is §7.2, and that scope
   is narrower than the use the program has been making of it.
+- **D-E — found while folding these four rows, FIXED 2026-09-03. `H_format` was VACUOUSLY TRUE on an
+  undamaged row.** `MC.format_verdict` returned `H_format` whenever ANY of F1–F4 had margin-lost < 0.3.
+  Both hypotheses are explanations OF a loss, but the rule never asked whether there was one — so on a
+  benign row, where nothing is lost under any format and every format is therefore under the bar, it
+  reported "the loss vanishes under another format" where **no loss existed**. It did so on 3a (primary
+  S-lost 0.088 / 0.040), on ctrl-g2 (**−0.278 / −0.145**: the tuned model is *better*) and on ctrl-g1
+  discovery (0.074) — four of the seven scored half-rows, every one a control built to show no damage.
+  **Fix**: `format_verdict` takes the primary letter readout's margin lost as a required, `_finite`-
+  asserted input and returns `N/A: no loss to explain (S-lost = X)` below the minimum — for neither
+  hypothesis and against neither. **The minimum IS the vanish bar, `FORMAT_VANISH` = 0.3, now one named
+  constant used in both places: no threshold was added, removed or moved; only the rule's DOMAIN of
+  applicability was stated.** The dry-run reaches the branch on the measured 3a and ctrl-g2 numbers, on
+  the negative-loss case, on the exact boundary (0.3 still scores, and still reaches H_format) and on a
+  NaN primary (raises). Every banked row re-folded offline, zero GPU spend; only the four vacuous verdicts
+  changed (§3). Spec §6.2b + §13.40; register D40. The `sk_repairable` fail-open recorded under D-C is
+  registered alongside it as **D41** — `repairable` defaulting to False is a conjunct of H_stage, so a
+  missing input could only ever make the program's headline hypothesis easier to claim.
 - **F2 is VOID-tokenizer on Qwen3 as well as Gemma** — D17's "structural fact about the roster" is wider
   than recorded: `letter_token_counts` [2,2,2,2] on all four rows, so H_stage's "≥ 2 of F1–F4" quorum
   draws from a pool of three on every row banked so far.
@@ -268,10 +311,13 @@ column, K and even RFP — where the answer is present in the prompt — are all
 6. **The flagship row's behaviour cell is still running.** Row 2 has banked no metrics.json
    (`matrix_report.py` reported no samples file under its S3 prefix), so §12.10's C1/C4 preflight stamps
    remain PENDING and no H_split, H_format/H_stage, S-k or task-pattern verdict exists **on an install
-   row**. H_format/H_stage does now exist on the four rows folded here (§3, after the D-C fix), but every
-   one of them is a control: three benign/checkpoint pairs where the verdict is H_format or
-   INDETERMINATE because there is little or no loss to explain, and one destroyed pair returning
-   H_stage-PARTIAL. **None of them tests the letter-versus-content story**, which needs an install hop.
+   row**. H_format/H_stage does now RUN on the four rows folded here (§3, after the D-C fix), but every
+   one of them is a control, and after D-E five of the seven scored half-rows return
+   **`N/A: no loss to explain`** — the rule's domain is simply not entered on a benign or checkpoint hop.
+   What remains is ctrl-g1's sealed half (INDETERMINATE, a pool of one format) and 5c's two halves
+   (H_stage-PARTIAL, on a globally-destroyed model). **None of them tests the letter-versus-content
+   story**, which needs an install hop; the only install evidence anywhere is the row-2 smoke, n = 57,
+   not quotable under §12.11.
 7. **ctrl-g1 is not a benign baseline** and must not be cited as one (D11, confound 33). Its sealed-half
    S-lost of 0.484 with a renormalised CI of roughly [0.14, 0.84] per D18 (`ctrl-g1_S/metrics.json`) is a
    checkpoint-change observation, too wide to separate "no damage" from "total damage".

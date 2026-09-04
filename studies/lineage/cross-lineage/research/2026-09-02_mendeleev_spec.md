@@ -407,7 +407,11 @@ option-shuffled scoring must land ≤ 0.30 (floor + 0.05) or the row's K is VOID
 of items (`tokenizer_gate`); the same gate reports the mean probability mass on the four letters for
 BOTH models, and an after-model below 0.5 is **off-format** (abstaining from letters — D14): its letter
 histogram cannot support H_stage and F5 becomes the primary letter-with-options readout.
-**H_format / H_stage** (`format_verdict`; F3 by balanced accuracy): precedence — H_format wins whenever
+**H_format / H_stage** (`format_verdict`; F3 by balanced accuracy): **domain first** (deviation D-E,
+§13.40) — both hypotheses explain a loss, so the rule applies only where the PRIMARY letter readout (S)
+has one: primary S-lost < 0.3 returns `N/A: no loss to explain (S-lost = X)`, for neither hypothesis and
+against neither. The minimum is `FORMAT_VANISH` = 0.3, the vanish bar itself; no threshold changed.
+Then precedence — H_format wins whenever
 any of F1–F4 has S-lost < 0.3; else H_stage needs ≥ 2 of F1–F4 at S-lost ≥ 0.6 ∧ entropy collapse ∧
 on-format ∧ not repairable (S-k rule, `sk_repairable`); ≥ 2 formats persisting without the collapse is
 H_stage-PARTIAL; F5 and S-k are not members of the F1–F4 family. A NaN (VOID) input to any verdict
@@ -1010,6 +1014,32 @@ must both be empty at every session end.
     a spec that fixes an instrument's inputs, corpus and thresholds but not the call it makes has not
     specified the instrument; and a one-sided rule cannot see a defect travelling in its blind direction,
     so the check that guards it must be two-sided and on the same object.
+
+40. **A rule applied where its own question is not posed** (deviation D-E, 2026-09-03): `format_verdict`
+    returned `H_format` whenever ANY of F1-F4 had margin-lost < 0.3. Both hypotheses are explanations OF a
+    loss, but the rule never asked whether there was one, so on a benign row - nothing lost under any
+    format, therefore every format under the bar - it reported "the loss vanishes under another format"
+    VACUOUSLY. It did so on 3a (primary S-lost 0.088 / 0.040), on ctrl-g2 (**-0.278 / -0.145**: the tuned
+    model is *better*) and on ctrl-g1 discovery (0.074) - four of seven scored half-rows, every one of
+    them a control designed to show no damage. -> `format_verdict` takes the primary letter readout's
+    margin lost as a required, `_finite`-asserted input and returns `"N/A: no loss to explain (S-lost =
+    X)"` below the minimum, for neither hypothesis and against neither. **The minimum IS the vanish bar,
+    `FORMAT_VANISH = 0.3`, now one named constant used in both places: no threshold was added, removed or
+    moved - only the rule's DOMAIN OF APPLICABILITY was stated.** The dry-run reaches the branch on the
+    measured 3a and ctrl-g2 numbers, on the negative-loss case, on the exact boundary (0.3 still scores,
+    and still reaches H_format), and on a NaN primary (raises); `matrix_verdicts` supplies S, the same
+    column §1.2 reads the histogram from, and an unscored S is INPUTS-MISSING, never a default. General
+    form: **a rule with an unstated premise still answers, in whichever direction its default carries** -
+    here toward the elegant reading ("it's only a format artifact") on precisely the rows built to show
+    nothing. Every banked row was re-folded offline for zero GPU spend; only the four vacuous verdicts
+    changed. Journal 2026-09-03; register D40.
+41. **A missing input resolved in the permissive direction** (2026-09-03): `sk_repairable`'s output feeds
+    H_stage as `NOT in-context repairable`, and when the S-k pair was unavailable (ctrl-g1: S-0
+    VOID-low-margin) `repairable` defaulted to `False` - which can only make H_stage EASIER to claim, the
+    program's headline hypothesis, from an absence of evidence. -> `sk_repairable` has its own top-level
+    entry per half and the H_stage record carries `sk_conjunct: NOT CHECKED - …` wherever it applies.
+    General form: a conjunct's default is a claim; when the input is missing, say so in the record rather
+    than resolve it. Register D41.
 
 ## 14. References (claim-level check recorded in the journal before any is cited in a result)
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;

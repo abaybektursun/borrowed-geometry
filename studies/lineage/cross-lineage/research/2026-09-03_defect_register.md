@@ -1,7 +1,7 @@
 # MENDELEEV defect register — 2026-09-03
 
-The program froze (`mendeleev-freeze-20260903`) and began executing today. Roster: **324 cells — run 41
-(DONE 35, VOID 6), running 55, unrun 168, parked 60** (`scripts/matrix_check.py`). The great majority of
+The program froze (`mendeleev-freeze-20260903`) and began executing today. Roster at the time of writing: **324 cells — run 41
+(DONE 35, VOID 6), running 55, unrun 168, parked 60** (`scripts/matrix_check.py`); **54 / 42 / 168 / 60** when D40–D41 were added later the same day. The great majority of
 what the day produced was not results but defects, scattered across the dated entries of
 `2026-09-02_mendeleev_journal.md`; the pattern across them is the most interesting thing this program has
 produced so far. Every row traces to that journal, to `studies/lineage/CLAIMS_LEDGER.md`, to
@@ -54,10 +54,14 @@ number** (the process working) or **after** one (a retraction).
 | D37 | `clean_text_perplexity` asserted "text block starts at position 0" on a shell with no start token (Qwen3); row 3b's before-member shares that tokenizer | `3a_beh` died there | the ppl column unrunnable on two rows | BUG | FIXED — the one unscorable target per window is dropped and banked as `n_dropped_leading_targets`; the dry-run now carries a no-start-token stub |
 | D38 | the duplicate-reaper helper's `except Exception: terminate_instances` cleanup branch killed the Vast image builder ~4 min into its build, on a `ConflictException` that was not an orphan risk | arming a second schedule on an instance not launched by me | a try/except that hid, then destroyed | BUG | FIXED (cost: cents, one relaunch) |
 | D39 | the launchd reconciler had been running a script in a **deleted** worktree and exiting 127 every 10 min | checking the monitor | the fleet's durability backstop dead for an unknown period | CNF (a monitor that could not report) | FIXED — plist repointed, tick rc=0 verified |
+| D40 | `format_verdict` had no DOMAIN: it returned **H_format** whenever any of F1-F4 lost < 0.3, so on a benign row — nothing lost, therefore every format under the bar — it reported "the loss vanishes under another format" where **no loss existed**. Fired vacuously on 3a (primary S-lost 0.088 / 0.040), ctrl-g2 (**-0.278 / -0.145**, the tuned model is better) and ctrl-g1 discovery (0.074): four of seven scored half-rows, all controls built to show no damage | folding the first four rows; the verdict was 'supported' on rows predicted to show nothing | every benign control reading as evidence for the format hypothesis — the elegant answer, arrived at by a rule that could not say 'not applicable' | CNF (a rule with an unstated premise answers anyway, in its default's direction) | FIXED — primary S-lost is a required, finite-asserted input; below `FORMAT_VANISH` = 0.3 (the vanish bar itself, one constant used twice, **no threshold changed**) the verdict is `N/A: no loss to explain (S-lost = X)`. Deviation D-E, spec §13.40; all rows re-folded offline, zero GPU. Before a claim |
+| D41 | `sk_repairable` was **fail-open**: `repairable` defaulted to `False` when the S-k pair was missing (ctrl-g1, both halves, S-0 VOID-low-margin), and `NOT repairable` is a **conjunct of H_stage** — so an absent input could only make the program's headline hypothesis *easier* to claim | same fold | H_stage claimable from an absence of evidence, in the one direction that flatters the program | CNF (a conjunct's default is a claim) | FLAGGED in-record — own top-level `sk_repairable` entry per half; the H_stage record carries `sk_conjunct: NOT CHECKED — …`. Spec §13.41. Before a claim |
 
 ## 2. The pattern
 
-**22 of 39 were checks that could not fail. 14 were ordinary bugs. 3 were properties of the data.**
+**24 of 41 were checks that could not fail. 14 were ordinary bugs. 3 were properties of the data.**
+
+A fifth shape joined the four below on 2026-09-03, and it is the one that reaches furthest into the science: **a rule that answers outside its own domain.** `format_verdict` had no way to say "not applicable", so it returned H_format — *supported* — on every row where nothing was lost, which is every benign control (D40). Its sibling `sk_repairable` resolved a missing input toward the permissive side of an H_stage conjunct (D41). Neither is a broken computation; both compute exactly what they were told to, on inputs whose premise nobody stated. The tell is the same as the other four: the check reported the interesting outcome and that outcome carried no information.
 
 The distinction is structural, not about severity. An ordinary bug fails loud when exercised (D31 exits
 argparse rc=2; D25 crashes the fill loop). A check that could not fail is silent by construction: it runs,
@@ -136,7 +140,7 @@ headroom, so every install claim must carry the text-only number beside it.
 
 ## 5. The accounting
 
-**35 of 39 defects were caught before they produced a number.** That is the process working: a defect
+**37 of 41 defects were caught before they produced a number.** That is the process working: a defect
 found before it is read into a result costs GPU-hours and a journal entry, and nothing else.
 
 **Four produced a number.** Three are retractions of banked results — D2 (the crosscoder claim, VOID),

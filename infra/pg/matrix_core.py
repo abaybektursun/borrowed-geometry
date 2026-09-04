@@ -13,6 +13,10 @@ import numpy as np
 LN4 = float(np.log(4.0))
 MIN_HEALTHY_MARGIN = 0.15      # §6.1: a cell is VOID-low-margin below this
 INDET = "INDETERMINATE (counts for neither)"
+FORMAT_VANISH = 0.3            # §6.2b: the bar below which a format's loss "vanishes" — and, by the same
+                               # number, the minimum PRIMARY loss that poses the H_format/H_stage question
+                               # at all (deviation D-E, 2026-09-03; see `format_verdict`). One threshold,
+                               # used twice; no new number was introduced by the domain clause.
 PRIMARY_RECIPE = "r512"        # §6.3/§6.6: the REPRICE recipe; the only one licensed on every recovery row
 
 
@@ -219,9 +223,23 @@ def sk_repairable(S_lost_5shot: float, S_lost_0shot: float) -> bool:
 
 
 def format_verdict(S_lost_formats: dict, entropy_after_bits: float, entropy_before_bits: float,
-                   after_on_format: bool = True, repairable: bool = False) -> dict:
+                   S_lost_primary: float, after_on_format: bool = True, repairable: bool = False) -> dict:
     """S_lost_formats: {F1, F2, F3, F4: margin lost} (F3 by balanced accuracy, floor 0.5). F5 and S-k are
     NOT members of this family (F5 is the bridge to K; S-k enters as `repairable`).
+    `S_lost_primary` is the PRIMARY letter readout's own margin lost — the loss both hypotheses exist to
+    explain — and is required, never defaulted.
+
+    DOMAIN (deviation D-E, 2026-09-03). Both hypotheses are explanations OF a loss, so the rule only
+    applies where there is one. If `S_lost_primary < FORMAT_VANISH` the verdict is
+    'N/A: no loss to explain (S-lost = X)' — for neither hypothesis and against neither. Without this
+    clause H_format is VACUOUSLY TRUE on any benign row: nothing is lost under any format, every
+    alternative is therefore below the vanish bar, and the rule reports 'the loss vanishes under another
+    format' where no loss existed (it did exactly that on rows 3a and ctrl-g2, whose primary losses are
+    0.04–0.09 and in places NEGATIVE — the tuned model is better). The minimum IS `FORMAT_VANISH` = 0.3,
+    the same number the rule already uses as its 'vanishes' bar: no threshold was added or changed by
+    this clause, only the rule's domain of applicability was stated. `entropy_ratio` is reported on this
+    branch too — the ratio accumulates on every row, whether or not a verdict is reachable.
+
     Precedence (D29): H_format ⟺ ANY of F1–F4 has S_lost < 0.3 — it wins whenever it holds.
     Else H_stage ⟺ S_lost ≥ 0.6 under ≥ 2 formats ∧ entropy(after) ≤ 0.5 × entropy(before) ∧ the after
     model is on-format (D14) ∧ NOT in-context repairable (S-k rule). ≥ 2 formats at ≥ 0.6 without the
@@ -230,10 +248,14 @@ def format_verdict(S_lost_formats: dict, entropy_after_bits: float, entropy_befo
     assert S_lost_formats, "need ≥1 alternative format"
     for v in S_lost_formats.values():
         _finite(v)
-    _finite(entropy_after_bits, entropy_before_bits)
-    vanishes = [k for k, v in S_lost_formats.items() if v < 0.3]
+    _finite(entropy_after_bits, entropy_before_bits, S_lost_primary)
+    vanishes = [k for k, v in S_lost_formats.items() if v < FORMAT_VANISH]
     persists = [k for k, v in S_lost_formats.items() if v >= 0.6]
     ratio = entropy_after_bits / entropy_before_bits if entropy_before_bits > 0 else np.inf
+    if S_lost_primary < FORMAT_VANISH:
+        return {"verdict": f"N/A: no loss to explain (S-lost = {S_lost_primary:.3f} < {FORMAT_VANISH})",
+                "S_lost_primary": float(S_lost_primary), "vanishes": vanishes, "persists": persists,
+                "entropy_ratio": float(ratio)}
     if vanishes:
         v = "H_format (loss vanishes under: " + ",".join(vanishes) + ")"
     elif not after_on_format:
@@ -246,7 +268,8 @@ def format_verdict(S_lost_formats: dict, entropy_after_bits: float, entropy_befo
         v = "H_stage-PARTIAL (format-invariant loss, histogram not collapsed)"
     else:
         v = "H_format/H_stage " + INDET
-    return {"verdict": v, "vanishes": vanishes, "persists": persists, "entropy_ratio": float(ratio)}
+    return {"verdict": v, "vanishes": vanishes, "persists": persists, "entropy_ratio": float(ratio),
+            "S_lost_primary": float(S_lost_primary)}
 
 
 def letter_entropy(pred_letters, n_choices: int = 4) -> float:
@@ -742,7 +765,7 @@ def _dryrun():
     assert margin_lost(0.30, 0.28, 0.25)["status"] == "VOID-low-margin"
     m2 = margin_lost(0.47, 0.20, 0.25); assert m2["status"] == "below-floor" and m2["lost"] == 1.0
     # D8: NaN never scores
-    assert _raises(split_verdict, np.nan, 0.3, 0.1) and _raises(format_verdict, {"F1": np.nan}, 1.0, 1.9)
+    assert _raises(split_verdict, np.nan, 0.3, 0.1) and _raises(format_verdict, {"F1": np.nan}, 1.0, 1.9, 0.8)
     assert _raises(weight_band_verdict, np.nan, 0.2) and _raises(graft_back_verdict, [1, 2], [np.nan, 0.1], 0.2)
     rng = np.random.default_rng(0)
     b = np.ones(300); a = (rng.random(300) < 0.3).astype(float); x = np.where(rng.random(300) < 0.5, 1.0, a)
@@ -798,13 +821,24 @@ def _dryrun():
     na = tokenizer_gate([1, 1, 1, 1], 1.0, 0.9, 0.9, surface_agreement=0.55)
     assert na["S_family"] == "VALID" and na["acc_delta"] is None
     assert sk_repairable(0.3, 0.8) and not sk_repairable(0.8, 0.9)
-    assert format_verdict({"F1": 0.1, "F2": 0.8}, 0.4, 1.9)["verdict"].startswith("H_format")
-    assert format_verdict({"F1": 0.8, "F2": 0.9, "F3": 0.7}, 0.5, 1.9)["verdict"] == "H_stage"
-    assert format_verdict({"F1": 0.8, "F2": 0.9}, 1.8, 1.9)["verdict"].startswith("H_stage-PARTIAL")
-    assert format_verdict({"F1": 0.8, "F2": 0.9}, 0.5, 1.9, after_on_format=False)["verdict"].startswith("off-format")
-    assert format_verdict({"F1": 0.8, "F2": 0.9}, 0.5, 1.9, repairable=True)["verdict"].startswith("H_stage KILLED")
-    assert format_verdict({"F1": 0.1, "F2": 0.9}, 0.5, 1.9, after_on_format=False)["verdict"].startswith("H_format")  # precedence
-    assert INDET in format_verdict({"F1": 0.5, "F2": 0.4}, 1.8, 1.9)["verdict"]
+    assert format_verdict({"F1": 0.1, "F2": 0.8}, 0.4, 1.9, 0.8)["verdict"].startswith("H_format")
+    assert format_verdict({"F1": 0.8, "F2": 0.9, "F3": 0.7}, 0.5, 1.9, 0.9)["verdict"] == "H_stage"
+    assert format_verdict({"F1": 0.8, "F2": 0.9}, 1.8, 1.9, 0.9)["verdict"].startswith("H_stage-PARTIAL")
+    assert format_verdict({"F1": 0.8, "F2": 0.9}, 0.5, 1.9, 0.9, after_on_format=False)["verdict"].startswith("off-format")
+    assert format_verdict({"F1": 0.8, "F2": 0.9}, 0.5, 1.9, 0.9, repairable=True)["verdict"].startswith("H_stage KILLED")
+    assert format_verdict({"F1": 0.1, "F2": 0.9}, 0.5, 1.9, 0.9, after_on_format=False)["verdict"].startswith("H_format")  # precedence
+    assert INDET in format_verdict({"F1": 0.5, "F2": 0.4}, 1.8, 1.9, 0.5)["verdict"]
+    # D-E (2026-09-03): the rule has a DOMAIN. With no primary loss to explain, neither hypothesis is
+    # posed and the verdict is N/A — the branch H_format used to answer VACUOUSLY on every benign row.
+    na = format_verdict({"F1": 0.05, "F2": 0.09}, 1.984, 1.997, 0.088)      # 3a discovery, as measured
+    assert na["verdict"] == "N/A: no loss to explain (S-lost = 0.088 < 0.3)" and na["vanishes"] == ["F1", "F2"]
+    assert abs(na["entropy_ratio"] - 1.984 / 1.997) < 1e-12                 # REPORTED even with no verdict
+    # a NEGATIVE primary loss (the tuned model is BETTER) is the same case, not evidence for H_format
+    assert format_verdict({"F1": -0.30, "F2": -0.41}, 1.990, 1.983, -0.278)["verdict"].startswith("N/A: no loss")
+    # exactly AT the bar the rule applies (0.3 is not < 0.3), so the H_format branch is still reachable
+    assert format_verdict({"F1": 0.1, "F2": 0.8}, 0.4, 1.9, FORMAT_VANISH)["verdict"].startswith("H_format")
+    # the domain bar IS the vanish bar — one number, used twice, never two
+    assert FORMAT_VANISH == 0.3 and _raises(format_verdict, {"F1": 0.5}, 1.0, 1.9, np.nan)
     assert abs(letter_entropy([0, 0, 0, 0])) < 1e-12 and abs(letter_entropy([0, 1, 2, 3]) - 2.0) < 1e-12
     assert abs(balanced_accuracy(10, 0, 0, 30) - 0.5) < 1e-12 and abs(balanced_accuracy(10, 0, 30, 0) - 1.0) < 1e-12
     assert u_valid(0.55, 0.30)["U"] == "VALID" and u_valid(0.55, 0.45)["U"] == "VOID-U" and u_valid(0.35, 0.30)["U"] == "VOID-U"
