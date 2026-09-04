@@ -11,7 +11,6 @@ Metrics layout (contract §5): metrics["cols"][col][model][half] = readout recor
 Cell artifacts are looked up by the roster's `artifact` field (an s3 prefix); the file's real key under
 that prefix differs by lane and is RESOLVED by listing, never assumed — see `scripts/matrix_s3`."""
 import argparse
-import inspect
 import json
 import pathlib
 import sys
@@ -55,8 +54,8 @@ IM_DELTA = ("Δ = −margin_lost(damaged → after-IM-training) = (acc_after −
             "floor); POSITIVE = the measured task IMPROVED. Fixed by D13 (a task at floor cannot show "
             "'−'), not chosen here. The unnegated `matrix_recovery_core.lost_fraction` record is banked "
             "beside every cell so the convention is auditable without a re-run.")
-# §6.6 SUB: the contention margin, READ from the frozen rule's own signature — never retyped here.
-SUB_MARGIN = inspect.signature(MC.subspace_overlap).parameters["margin"].default
+# §6.6 SUB: the contention margin, READ from the frozen rules module — never retyped here.
+SUB_MARGIN = MC.CONTENTION_MARGIN
 
 
 def pull(prefix: str, cell_id: str):
@@ -608,21 +607,18 @@ def _k_moved(m: dict, half: str, curve: dict) -> dict:
 def _sub(m: dict) -> dict:
     """§6.6 `matrix_core.sub_contention_frac`, per dose.
 
-    The rule wants one boolean per layer. `matrix_core.subspace_overlap` is what decides that boolean, and
-    it decides it from the RAW ΔW — which the job does not bank; `matrix_recovery_core.sub_statistics`
-    banks the three per-layer statistics the decision reads (overlap, overlap_unrelated, haar_p95) and no
-    boolean. So the decision line is restated here over the banked statistics, with the margin READ from
-    the frozen rule's own signature rather than retyped. That is the one place in this file where a frozen
-    decision is re-expressed instead of called, it is stamped as such on every record, and the fix belongs
-    upstream: bank `contention` per layer, or give `subspace_overlap` a statistics-only entry point."""
+    The rule wants one boolean per layer, and that boolean is `matrix_core.contention` — CALLED here
+    over the three statistics the job banks, never re-expressed. Until 2026-09-03 it had to be
+    re-expressed: the only entry point was `subspace_overlap`, whose inputs are raw ΔW (gigabytes per
+    dose, never banked). `contention` is now the statistics-only entry point, `sub_statistics` calls it
+    at bank time too, and the two answers are asserted equal below — a disagreement means the banked
+    record and the frozen rule have drifted, which must abort, not be smoothed over."""
     doses = [d for d in _dose_ints(m) if "sub" in m["doses"][str(d)]]
     if not doses:
         return {"status": "N/A: this cell banked no SUB block (`--sub` was not run here)"}
     out = {"margin": SUB_MARGIN,
-           "contention_rule": "RE-DERIVED offline: overlap ≥ overlap_unrelated + margin ∧ overlap > "
-                              "haar_p95, the decision line of matrix_core.subspace_overlap, whose own "
-                              "inputs (raw ΔW) are not banked. `margin` is read from that rule's "
-                              "signature default, not retyped.",
+           "contention_rule": "matrix_core.contention(overlap, overlap_unrelated, haar_p95, margin) — "
+                              "the frozen rule itself, called over the banked per-layer statistics.",
            "per_dose": {}}
     for d in doses:
         pl = m["doses"][str(d)]["sub"]["per_layer"]
@@ -633,8 +629,11 @@ def _sub(m: dict) -> dict:
             if any(v is None or not np.isfinite(v) for v in vals):
                 gone.append(f"layer {L} ({[n for n, v in zip(('overlap', 'overlap_unrelated', 'haar_p95'), vals) if v is None or not np.isfinite(v)]})")
                 continue
-            ov, ou, p95 = vals
-            flags[L] = bool(ov >= ou + SUB_MARGIN and ov > p95)
+            flags[L] = MC.contention(*vals)
+            banked = s.get("contention")
+            assert banked is None or banked == flags[L], (
+                f"layer {L}: banked contention {banked} disagrees with matrix_core.contention over the "
+                f"banked statistics {vals} at margin {SUB_MARGIN} — the artifact and the rule have drifted")
         if gone:
             out["per_dose"][str(d)] = {"status": "INPUTS-MISSING: non-finite SUB statistics on " + ", ".join(gone)}
         else:
@@ -886,7 +885,11 @@ def _ladder(recipe: str, doses, s_rec, o_lost, arm="rec", sub=None, k=(0.62, 0.3
               "O_lost": {O_VERDICT_KEY: {"lost": o_lost[i], "status": "ok"}}}
         rec = {"fractions": fr}
         if sub is not None:
-            rec["sub"] = {"per_layer": {str(L): {"overlap": ov, "overlap_unrelated": ou, "haar_p95": p}
+            # the shape `matrix_recovery_core.sub_statistics` banks since 2026-09-03: the three
+            # statistics AND the frozen rule's own boolean, so the drift assert in `_sub` is exercised
+            rec["sub"] = {"per_layer": {str(L): {"overlap": ov, "overlap_unrelated": ou, "haar_p95": p,
+                                                 "margin": MC.CONTENTION_MARGIN,
+                                                 "contention": MC.contention(ov, ou, p)}
                                         for L, (ov, ou, p) in enumerate(sub)}}
         m["doses"][str(d)] = rec
     return m
@@ -907,6 +910,14 @@ def _selftest():
     sub = v["SUB"]["per_dose"]["16000"]
     assert sub["contention"] and abs(sub["frac"] - 0.75) < 1e-9, sub
     assert v["SUB"]["margin"] == SUB_MARGIN
+    # a banked boolean that disagrees with the frozen rule ABORTS — the artifact and the rule drifting
+    # apart is exactly what the offline restatement used to be able to hide
+    drift = json.loads(json.dumps(prim))
+    drift["doses"]["16000"]["sub"]["per_layer"]["0"]["contention"] = False
+    try:
+        recovery_verdicts(drift, "T"); raise SystemExit("drifted banked contention did not abort")
+    except AssertionError as e:
+        assert "drifted" in str(e), e
     # and it can say NO: one contended layer of four
     v0 = recovery_verdicts(_ladder("r512", D, [0.2] * 4, [0.1] * 4,
                                    sub=[(0.55, 0.30, 0.20)] + [(0.10, 0.40, 0.25)] * 3), "T")

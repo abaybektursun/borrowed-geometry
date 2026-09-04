@@ -580,8 +580,17 @@ def sub_statistics(deltas_rec: dict, subspaces: dict, k: int, n_null: int, seed:
                    deltas_null: dict | None = None) -> dict:
     """Per-matrix and per-layer (energy-weighted) overlap of ΔW_rec with the install subspace, the
     Haar null (per matrix p95; per layer p95 of the per-draw energy sums), and the unrelated-adapter
-    null (the same statistic for an IM adapter from another task). Verdict = the lead's."""
+    null (the same statistic for an IM adapter from another task).
+
+    The per-layer records also carry `contention` and the `margin` that decided it, straight from
+    `matrix_core.contention` — the frozen rule, called here, not re-expressed. Before 2026-09-03 this
+    banked the three statistics and no boolean, so `matrix_core.sub_contention_frac` (which wants one
+    boolean per layer) had no reachable input from a banked artifact and the offline reader restated
+    the decision line by hand. `contention` is None exactly when a statistic is non-finite (a
+    degenerate zero-energy layer): the rule REFUSES non-finite input by design, so the refusal is
+    recorded here and stamped INPUTS-MISSING downstream rather than scored."""
     import numpy as np
+    from infra.pg import matrix_core as MC
     per_matrix, by_layer = {}, {}
     for name, dW in deltas_rec.items():
         Uk = subspaces[name]
@@ -609,6 +618,9 @@ def sub_statistics(deltas_rec: dict, subspaces: dict, k: int, n_null: int, seed:
                "energy": a["den"]}
         if deltas_null is not None:
             rec["overlap_unrelated"] = a["u_num"] / a["u_den"] if a["u_den"] > 0 else float("nan")
+            vals = (rec["overlap"], rec["overlap_unrelated"], rec["haar_p95"])
+            rec["margin"] = MC.CONTENTION_MARGIN
+            rec["contention"] = MC.contention(*vals) if all(np.isfinite(v) for v in vals) else None
         layers[str(L)] = rec
     return {"k": k, "n_null": n_null, "seed": seed, "per_matrix": per_matrix, "per_layer": layers}
 
@@ -718,6 +730,12 @@ def _dryrun():
     assert abs(pm["overlap"] - ref_ov["overlap"]) < 1e-4 and abs(pm["haar_p95"] - ref_ov["haar_p95"]) < 1e-3, (pm, ref_ov)
     assert abs(pm["overlap_unrelated"] - ref_ov["overlap_unrelated"]) < 1e-4
     assert pm["overlap"] > pm["haar_p95"] and "0" in st["per_layer"] and 0 <= pm["overlap_unrelated"] <= 1
+    # the per-layer boolean `matrix_core.sub_contention_frac` consumes is now BANKED, and it is the
+    # frozen rule's own answer over these same banked statistics — not a second opinion.
+    pl = st["per_layer"]["0"]
+    assert pl["margin"] == MC.CONTENTION_MARGIN
+    assert pl["contention"] == MC.contention(pl["overlap"], pl["overlap_unrelated"], pl["haar_p95"])
+    assert MC.sub_contention_frac([pl["contention"]])["frac"] in (0.0, 1.0)
     # memory table (stated in the report): row 2 = PaliGemma2-3b (3.03 B total, 2.02 B full-FT scope, r512 = 664 M)
     m = memory_estimate_gb(3_030_000_000, 664_000_000, "r512", False); assert m["fits_gpu"] and m["device_gb"] < 25
     mf = memory_estimate_gb(3_030_000_000, 2_020_000_000, "full", False)

@@ -18,6 +18,9 @@ FORMAT_VANISH = 0.3            # §6.2b: the bar below which a format's loss "va
                                # at all (deviation D-E, 2026-09-03; see `format_verdict`). One threshold,
                                # used twice; no new number was introduced by the domain clause.
 PRIMARY_RECIPE = "r512"        # §6.3/§6.6: the REPRICE recipe; the only one licensed on every recovery row
+CONTENTION_MARGIN = 0.10       # §6.6 D9: how far `overlap` must clear the unrelated-update null. THE one
+                               # place this number exists — `contention` and `subspace_overlap` both
+                               # default to it and `scripts/matrix_verdicts` reads it from here.
 
 
 def _finite(*xs):
@@ -736,13 +739,27 @@ def validity_triple(fvu_before: float, fvu_after: float, plant_fired: bool, iden
     return {"valid": bool(ok), "stamp": "VALID" if ok else "VOID"}
 
 
+def contention(overlap: float, overlap_unrelated: float, haar_p95: float,
+               margin: float = CONTENTION_MARGIN) -> bool:
+    """§6.6 SUB (D9) — THE contention decision, over the three statistics and nothing else:
+    contention ⟺ overlap ≥ overlap_unrelated + margin ∧ overlap > haar_p95.
+
+    Split out of `subspace_overlap` on 2026-09-03 because that function's inputs are RAW weight deltas,
+    gigabytes per dose, which are never banked — so every consumer downstream of a banked artifact had
+    no way to call the rule and `scripts/matrix_verdicts._sub` had restated the decision line by hand.
+    `subspace_overlap` now calls this, `matrix_recovery_core.sub_statistics` calls this, and
+    `matrix_verdicts` calls this: one definition, three call sites, no restatement anywhere."""
+    _finite(overlap, overlap_unrelated, haar_p95)
+    return bool(overlap >= overlap_unrelated + margin and overlap > haar_p95)
+
+
 def subspace_overlap(dW_rec: np.ndarray, dW_inst: np.ndarray, k: int, dW_unrelated: np.ndarray,
-                     seed: int = 1337, n_null: int = 200, margin: float = 0.10) -> dict:
+                     seed: int = 1337, n_null: int = 200, margin: float = CONTENTION_MARGIN) -> dict:
     """§6.6 SUB (v3, D9). overlap = ‖P_k ΔW_rec‖_F² / ‖ΔW_rec‖_F² with P_k the projector onto the top-k left
     singular subspace of ΔW_inst. Two nulls: (i) the SAME statistic for an UNRELATED update on the same
     base (an adapter trained on another task; the binding null — two gradient updates on one base share
     the input-covariance directions, so Haar alone cannot fail); (ii) Haar-random k-subspaces (floor,
-    reported). contention ⟺ overlap ≥ overlap_unrelated + margin AND overlap > Haar p95."""
+    reported). The decision itself is `contention` above — called, never repeated."""
     U, _, _ = np.linalg.svd(dW_inst, full_matrices=False)
     Uk = U[:, :k]
     def frac(dw):
@@ -755,8 +772,8 @@ def subspace_overlap(dW_rec: np.ndarray, dW_inst: np.ndarray, k: int, dW_unrelat
         Q, _ = np.linalg.qr(rng.standard_normal((d, k)))
         nulls.append(float(np.linalg.norm(Q.T @ dW_rec) ** 2 / float(np.linalg.norm(dW_rec) ** 2)))
     p95 = float(np.percentile(nulls, 95))
-    return {"overlap": ov, "overlap_unrelated": ov_unrel, "haar_p95": p95,
-            "contention": bool(ov >= ov_unrel + margin and ov > p95)}
+    return {"overlap": ov, "overlap_unrelated": ov_unrel, "haar_p95": p95, "margin": margin,
+            "contention": contention(ov, ov_unrel, p95, margin)}
 
 
 # ---------------------------------------------------------------- preflight (§12.10, D19)
@@ -974,6 +991,16 @@ def _dryrun():
     assert subspace_overlap(rec_in, inst, 4, rec_out, n_null=50)["contention"]
     assert not subspace_overlap(rec_in, inst, 4, rec_in, n_null=50)["contention"]     # unrelated update shares the subspace → no contention
     assert not subspace_overlap(rec_out, inst, 4, rec_out, n_null=50)["contention"]
+    # `contention` itself, on statistics alone — BOTH branches and each conjunct separately, because this
+    # is the entry point every banked-artifact consumer uses and `subspace_overlap` can no longer be the
+    # only thing that exercises it.
+    assert contention(0.50, 0.30, 0.20) is True                       # both conjuncts hold
+    assert contention(0.50, 0.40, 0.20) is True                       # margin met exactly (≥, not >)
+    assert contention(0.50, 0.30, 0.20, margin=0.25) is False         # margin is a real knob
+    assert contention(0.50, 0.45, 0.20) is False                      # unrelated null not cleared by the margin
+    assert contention(0.50, 0.30, 0.60) is False                      # above the unrelated null, below Haar p95
+    assert _raises(contention, float("nan"), 0.30, 0.20) and _raises(contention, 0.50, None, 0.20)
+    assert subspace_overlap(rec_in, inst, 4, rec_out, n_null=50)["margin"] == CONTENTION_MARGIN
     # preflight (D19)
     ref = (rng.random(285) < 0.47).astype(int); new = ref.copy(); new[:2] ^= 1
     assert preflight_match(new, ref)["pass"] and not preflight_match(1 - ref, ref)["pass"]
