@@ -3252,3 +3252,60 @@ under a threshold changed after the data existed.
 disagree, the frozen one governs the headline. Under the frozen rule 2-10B is VOID on both halves, so
 the §2.1 "one-row finding" has no valid half at all. That is a further weakening of an already-retracted
 section, and it is recorded here before anyone quotes the row again.
+
+---
+
+## 2026-09-04 11:00 — the two root causes now have mechanisms, and the 3c-Act pin conflict is a measurement, not a choice
+
+**Mechanism 1 — the derived-value audit** (`python -m infra.pg.matrix_audit`, and inside
+`matrix_models --dryrun`, which gates every launch). Every registry field with a machine-readable source
+is compared against it. `S3_CACHED`, `needs_remote_code`, the dead `floors` copy and the dead
+`POLICY_ROWS` are **deleted and derived** rather than checked. Proven, not asserted: I planted
+`params_b = 3.9` on row 3b and the audit refused with *"row 3b: params_b=3.9 but the safetensors index
+totals give 4.851 B (19.6% off, tolerance 5%)"* — and `matrix_models --dryrun` refused with it, so the
+launch path is blocked. That is the class of defect that cost 19 cells, 13 cells twice, 116 GB and wrong
+provenance in every artifact, and it is now uncommittable rather than expensive to discover.
+
+**Mechanism 2 — the gate registry.** 16 gates, 28 clauses, **each declaring an input that must make it
+fail**, with a runner that asserts the failure happens. Coverage is re-derived from `matrix_core`'s
+source by AST, so a gate cannot be added without a failing input. This is tonight's hardest lesson —
+*construct the input that makes it fail, run it, show the failure* — turned from something I have to
+remember into something the build enforces.
+
+It immediately paid: `ppl_forward_gate`'s unreachable lower arm is now a **registered hole** that names
+its replacement, and the replacement is a real `causality_gate` — later-token invariance via the chain
+rule **plus** target discrimination, because a model that simply copies satisfies invariance trivially
+with 0 == 0. Measured from `continuation_logprobs` in two batched calls, nothing extra loaded.
+`text_encoder_parity` now checks every *scored* pair, derived from the same dict the scoring reads, so
+the both-arms-lose-BOS case it was blind to is covered.
+
+15 of 15 mutation tests caught. No banked number moved (field-by-field dump diffs empty but for a set's
+sort order).
+
+## The 3c-Act pin conflict — I am not choosing a pin, I am measuring whether the pin matters
+
+The audit escalated a genuine conflict rather than papering it: row 3c-Act is `Molmo2-ER → MolmoAct2`,
+and **both members ship remote code declaring different transformers MAJORS** (4.56.2 and 5.3.0). One pin
+cannot serve both. Consequently `Molmo2-ER` is read under transformers 4 in row 3c-ER and under 5 in
+3c-Act — the `3b → 3c-ER → 3c-Act` chain does not read one object with one library.
+
+Every option costs something: keep 5.9.0 and Molmo2-ER's remote code runs on a library ROW3 verified it
+does not run on; pin 4.57.1 and MolmoAct2's major-5 tokenizer dies, the failure that already cost 13
+cells twice; pin per member and one contrast is read by two libraries; re-pin the chain and orphan 3b and
+3c-ER's banked results.
+
+**The decision: none of them, yet.** The registry audit already measured this question once and the
+answer was reassuring — the same Qwen3-4B-Instruct-2507 read under 5.9.0 and 4.57.1 returns
+**bit-identical** S and K accuracies. Version drift was nil on that family. It is simply **unmeasured for
+Molmo**. So the honest move is to load Molmo2-ER under both majors on the same items and compare, which
+converts an unresolvable design tradeoff into one cheap GPU job. If it is bit-identical, per-member
+pinning is licensed and the confound is disproven rather than assumed away. If it differs, we learn by
+how much and choose with data.
+
+Recorded because the tempting move was to pick the option that unblocks the row fastest and write a
+justification for it afterwards.
+
+**Live finding, verified:** `3c-Act_beh/a134124` carries `git_sha 0acaf7d8bbfb-dirty`,
+`transformers_pin 4.57.1`, `params_b 4.7` — all **pre-fix** values. The third firing of the 13-cell
+defect was a **stale deploy**, not a registry error. All 13 cells still sit at that sha and need
+requeueing on current code.
