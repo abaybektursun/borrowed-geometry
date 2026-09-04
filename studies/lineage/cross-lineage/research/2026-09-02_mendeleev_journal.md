@@ -2806,3 +2806,35 @@ questions**, measured at n = 285 on a sealed half with the format gate passing.
 
 Fleet at this tick: 4 of 4 slots busy (32/32 vCPU), rows `2_beh`, `3c-Act_beh` and `7a_beh` in flight,
 109 cells DONE.
+
+---
+
+## 2026-09-04 02:40 — the cache is confirmed live, and a fourth Molmo cause
+
+**Weight cache verified in production, not assumed.** Row 3b relaunched at 07:35 UTC and its own log
+prints `syncing weights hub/models--allenai--Molmo2-4B` from `s3://pg-lineage-769063704696/weights/hf/`.
+That is the exact download that broke mid-stream and killed the 00:49 attempt, now served from our
+bucket. Checked at the artifact rather than inferred from the launch, because the 01:35 entry's whole
+lesson was that a seeded cache and a *used* cache are different things.
+
+**Row 3c-Act failed on a fourth distinct cause** (after the pin venv's missing site path, the probe's
+cross-device std, and the hub read breaking):
+
+```
+ImportError from transformers/tokenization_utils_base.py: import_protobuf_decode_error
+```
+
+`transformers` needs `protobuf` to build a tokenizer from a sentencepiece model, and **neither
+`protobuf` nor `sentencepiece` is in the AMI** — `bake_env.sh` pins neither — so the pin venv's `.pth`
+back to the parent cannot supply them either. Both now install alongside the pinned transformers. 13
+cells requeued.
+
+**Why it appeared on the third Molmo row and not the first.** Rows 3b and 3c-ER load tokenizers that
+need no sentencepiece conversion, so they never reach that code path; only MolmoAct2 does. A missing
+dependency that only one of three sibling rows can expose reads as a flaky row rather than a systematic
+gap, and would have re-appeared on the next unparked row with a sentencepiece tokenizer. Worth stating
+as a general caution for the final report: **"the other rows in this family work" is not evidence that a
+shared dependency is present** — it is only evidence that those rows do not exercise it.
+
+Fleet at this tick: 4 of 4 slots busy, `2_beh` past 1.18 h (further than any of its previous three
+attempts reached), `3b_beh` and `7a_beh` in flight, 109 cells DONE.
