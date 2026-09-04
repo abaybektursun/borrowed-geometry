@@ -284,13 +284,29 @@ own S3 prefix and *not* as a roster cell:
   --budget-min 150 --json --detach
 ```
 
-`--cols S,K` is what makes this cheap *and* is what avoids the O-column defect that killed `af90` and
-`mi1`; `preflight_c1` needs only S/K on discovery, so nothing is given up. First attempt returned
-`InsufficientInstanceCapacity` (the L40S pool is dry — expected, not a defect); the next returned
-`VcpuLimitExceeded` after a third `g6e.2xlarge` appeared and took the G quota to 24/32 vCPU. The
-launcher refuses rather than displacing, which is the correct behaviour and was left alone. A bounded
-retry (24 attempts, 2 min apart, `g6e.2xlarge` only so it can never overrun the quota) is running; if
-it lands, its result belongs under `results/mdl/shellconfound/2_preflight_c1/pf1`.
+`--cols S,K` is what makes this cheap *and* is what avoids the O-column defect that killed `mi1`;
+`preflight_c1` needs only S/K on discovery, so nothing is given up.
+
+**It did not get a slot, and no instance was launched.** The first attempt returned
+`InsufficientInstanceCapacity` (the L40S pool is dry — expected, not a defect); every attempt after
+that returned `VcpuLimitExceeded`. The launcher's own accounting says why, and it is worth recording
+because `pg ps` disagrees with it:
+
+```
+scripts/matrix_launch.free_slots()
+  G-quota states counted [pending/running/shutting-down/stopping]
+    -> running: 3x (24 vCPU), shutting-down: 1x (8 vCPU)
+  free_slots -> (0, 32, 4)          # 0 free vCPU of 32, 4 instances holding
+```
+
+`pg ps` lists only pending+running, so it showed three instances (24 vCPU, "one slot free") while a
+fourth still held 8 vCPU in `shutting-down` — the exact miscount `free_slots`'s own docstring warns
+about. The quota stayed saturated for the whole window: each time an instance self-terminated, the
+roster agent's `fill` took the freed slot within a minute (`i-0a805a806929a54b5` →
+`i-09c5e80b5dcdfcfe6`). The launcher refuses rather than displacing, which is correct; the retry was
+stopped rather than raced against the roster, and `results/mdl/shellconfound/2_preflight_c1/pf1` is
+empty. The command above is verified against the current code and ready to fire the moment a slot is
+free — the only remaining requirement is a free G slot.
 
 ## 8. What the lead should decide
 
