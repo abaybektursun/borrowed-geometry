@@ -37,7 +37,13 @@ import sys
 S3_BUCKET = "pg-lineage-769063704696"
 H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
 TRANSFORMERS_PIN = "5.9.0"
-FLOORS = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25, "K": 0.25, "F5": 0.25}
+# DEAD — kept only so the name does not silently reappear. This had ZERO consumers: `matrix_behaviour`
+# strips it at :921 and the floors that actually score every verdict live in `scripts/matrix_verdicts.py`
+# (13 keys, and no "letter" key at all — this one's primary key does not even exist there). Two
+# definitions of the same concept, one of them dead, is how a future edit lands in the wrong place and
+# changes nothing while looking correct. Import the live one from matrix_verdicts; do not add keys here.
+_FLOORS_DEAD_DO_NOT_USE = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25,
+                           "K": 0.25, "F5": 0.25}
 
 # ------------------------------------------------- kind <-> measured weight movement (spec confound 33)
 # A row's `kind` is a CLAIM about how far the fine-tune moved the weights. `binds()['per_layer'][*]
@@ -147,7 +153,7 @@ def _row(before, after, shell, family, kind, O, params_b, install=False, policy=
     gb_one = round(2 * params_b * 1.1 + 8, 1)          # bf16 weights + activations/workspace at the probed batch
     gb_pair = round(4 * params_b * 1.1 + 8, 1)         # two resident copies at batch 4 (graft job)
     return {"before": before, "after": after, "shell": shell, "family": family, "kind": kind, "O": O,
-            "floors": FLOORS, "install": install, "policy": policy, "attn_impl": attn,
+            "floors": _FLOORS_DEAD_DO_NOT_USE, "install": install, "policy": policy, "attn_impl": attn,
             "needs_remote_code": remote, "transformers_pin": pin, "params_b": params_b,
             "gb_one": gb_one, "gb_pair": gb_pair,
             "s3_cached": {r: (r in S3_CACHED) for r in (before, after)},
@@ -168,6 +174,11 @@ MOLMO_PIN_NOTE = ("model-card pin transformers==4.57.1 (ROW3 verified the remote
 # special_tokens.keys())` — an error that names neither the version nor the model. The AMI already runs
 # 5.9.0, same major as declared, so this pin needs no venv build and no re-exec; if 5.9.0 ever proves too
 # far ahead, pin the declared 5.3.0 exactly.
+# params_b for the Molmo rows is read from the banked safetensors index `total_size` (all-F32), not from
+# a model card: Molmo2-4B / Molmo2-ER = 19.403 GB -> 4.851 B, MolmoAct2 = 21.769 GB -> 5.442 B. The
+# registry had 4.5 and 4.7, out by 7.8 % and 15.8 %. Nothing computes on this field, but it is copied
+# into every metrics.json manifest as published provenance, so it was wrong in every banked artifact.
+
 MOLMOACT_PIN = "5.9.0"
 MOLMOACT_PIN_NOTE = ("MolmoAct2 declares transformers 5.3.0 in its own config.json (its Molmo2 siblings "
                      "declare 4.56/4.57); it runs on the AMI's 5.9.0, same major, with no re-exec.")
@@ -185,9 +196,9 @@ ROWS = {
     # family's no-damage control, and "benign/pt" asserted that it was.
     "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "post-train/pt", "—", 4.0, attn="sdpa",
                note="kind measured, not assumed: decoder 0.1586 / embed 0.2041 (3a_S binds) vs ctrl-g2 0.0490 / 0.0326"),
-    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
-    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
-    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, pin=MOLMOACT_PIN, note=MOLMOACT_PIN_NOTE),
+    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.851, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.851, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 5.442, attn="sdpa", remote=True, pin=MOLMOACT_PIN, note=MOLMOACT_PIN_NOTE),
     "4": _row("deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "text", "deepseek_v4", "install/post (MoE, hc_mult 4)", "N14 (gated)", 305.0, attn="sdpa", gated_on="S9-pre",
                note="fp8/fp4 released precision: one copy ≥ 180 GB on a Blackwell GPU; --load-test-only only"),
     "5": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-it", "text", "gemma3", "benign/pt", "—", 4.3),

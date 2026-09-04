@@ -61,7 +61,17 @@ U_ROWS = {"2", "3a", "3b", "3c-ER", "5", "7a", "7b", "4"}
 # fractions stamped "ABSENT (parent record not in the behaviour cell)" on every real run.
 UNLEARN_ROWS = {r for r in ROWS if r.startswith("7")}
 P_ROWS = {"2", "3b", "5c", "7a", "7b", "4"}
-O_ROWS = {"1a", "1b-pi0", "1b-pi05", "2", "2-10B", "3b", "3c-ER", "3c-Act", "4", "7a", "7b"}
+# Hand-typed row sets keep diverging from the registry that already knows the answer — POLICY_ROWS vs
+# o_tasks (19 cells), S3_CACHED vs the bucket listing (116 GB unused), 3c-Act's pin vs its own config
+# (13 cells, twice). This was the fourth: it named 11 rows while `o_tasks()` is non-empty on 5, so six
+# rows (1b-pi0, 1b-pi05, 3c-Act, 4, 7a, 7b) each bought an O cell whose only output is
+# "not measured here". Ask the registry.
+def _o_rows():
+    from infra.pg import matrix_models as _MM
+    return {r for r in _MM.ROWS if _MM.o_tasks(r)}
+
+
+O_ROWS = _o_rows()
 G_ROWS = {"1a", "1b-pi0", "1b-pi05", "3b", "3c-Act", "5c", "7a", "7b", "4"}
 REC3 = {"2", "3b"}                       # three recipes
 REC_LORA = {"2-10B", "3c-Act", "7a", "7b", "4"}
