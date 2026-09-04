@@ -2369,3 +2369,59 @@ Also recorded: confound 31's resolution ("both surfaces banked, accuracies surfa
 rescue anything here — **both** surfaces fail shell parity. And `ensure_transformers_pin` is called only
 in the behaviour job, so any 3b or 3c graft/recovery cell would run Molmo2 remote code on transformers
 5.9.0 against its 4.57.1 pin.
+
+---
+
+## 2026-09-03 23:20 — row 1b-π0 read from banked data: VOID on the core contrast, and why that is the result
+
+The collector fix exposed 131 failed cells. One of them was not a failure at all. Row `1b-pi0`
+(PaliGemma-1 → π0 robot policy) completed **all 18 columns on both halves at n = 285** and then aborted at
+a terminal perplexity gate. The data has been sitting on S3 since 21:54, marked FAILED. It is real,
+non-smoke, and it is the first install row this program has actually read tonight.
+
+Numbers straight from
+`results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh/metrics.json`, scored with
+`matrix_core.margin_lost`, floors as banked:
+
+| column | before | after | floor | healthy margin | frozen rule |
+|---|---|---|---|---|---|
+| S (letter) | 0.2596 | 0.2561 | 0.25 | **+0.0096** | VOID-low-margin |
+| K (cloze) | 0.3263 | 0.2561 | 0.25 | +0.0763 | VOID-low-margin |
+| F5 (option text) | 0.2982 | 0.2842 | 0.25 | +0.0482 | VOID-low-margin |
+| RFP (read from passage) | **0.6325** | **0.2470** | 0.27 | +0.3625 | lost = 1.0, below-floor |
+
+(confirmation half; discovery agrees.)
+
+**The core contrast is VOID on this row, and the reason is the instrument, not the model.** The
+*healthy* arm is at chance on MMLU — 0.2596 against a floor of 0.25. There is no margin, so there is
+nothing to lose, and `margin_lost` correctly returns `VOID-low-margin` on every MMLU column. You cannot
+measure the destruction of a capability the baseline does not demonstrate. **This is a check that worked**,
+and it is worth saying so on a night of finding ones that did not.
+
+**Why the baseline is at chance is the important part.** The same arm scores **0.6325 on RFP**, floor
+0.27, so it is not a broken model — it reads a passage perfectly well. It simply cannot do MMLU from
+recall *in this shell*. That is confound 4/32 in its most extreme observed form, and unlike the n = 57
+smoke of the 23:12 entry, this is n = 285 real data: the install-row shell can take a model to chance on
+MMLU while leaving reading intact. It raises the prior sharply on the shell explanation for row 2, whose
+own healthy S margin is 0.171 against a 0.15 VOID bar — twenty-one thousandths above the line.
+
+**The one apparent finding here does not survive its own missing control.** RFP going 0.6325 → 0.2470 is
+total destruction of reading comprehension, and perplexity moved 15.89 → 8.38e12. Both are consistent with
+"π0 destroyed the language model" and equally consistent with "the π0 checkpoint was mis-remapped into the
+PaliGemma-1 shell." The control that separates them is π0's own skill — if the policy still does its own
+job through our shell, the remap is sound. **The O column banked empty (`{}`) on all three arms**, so that
+control does not exist. The observation is recorded as SUSPECT pending a remap identity check, and is not
+quotable.
+
+**Decisions, with reasons.**
+1. The π0 ppl gate's assert compares shell *nicknames* (`paligemma` vs `pi0-pg1`) where it means to compare
+   measurement protocols; `Pi0Forward` inherits every measurement method from `PaliGemmaForward`
+   unchanged. That is a genuine bug and should be fixed.
+2. But fixing it buys little: the row VOIDs on margin regardless, so unblocking π0 does not advance the
+   core question. **No GPU is spent re-running π0 until an identity check for the remap exists.** Its
+   value was as an install row for the S/K contrast, and it cannot serve there.
+3. Rows 1b-π0 and 1b-π0.5 are marked VOID on the S/K contrast by the frozen rule, not by judgement.
+
+**What this row does contribute.** It is a clean demonstration that an install shell can put the healthy
+arm at chance, which is the confound the whole install family rests on, at real n. That is worth more to
+the program than the verdict it failed to produce.
