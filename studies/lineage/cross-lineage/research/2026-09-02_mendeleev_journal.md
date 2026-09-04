@@ -2246,3 +2246,62 @@ because `collect` did not fold terminal `STATUS` markers (three packs finished a
 them as running). Two independent counters exist — the roster and the S3 markers — and nothing
 reconciles them automatically. A reconciliation check belongs in `matrix_check.py` beside the coverage
 test, and until it exists no RUNNING count in this program should be quoted without listing markers.
+
+---
+
+## 2026-09-03 23:05 — PROTOCOL DEVIATION: the validity gates were computed and read by nothing
+
+An adversarial audit of the verdict layer found 17 checks that cannot fail. The first one is not a
+defect in a rule. It is the absence of any connection between the gates and the verdicts.
+
+**What was found.** `S_family`, `K_null`, `shell_parity`, `u_valid`, `ppl` and `preflight_c1` are
+computed, stamped into the output record, and consulted by **zero** verdict functions. Verified directly:
+`grep -n` puts every one of them only on the left-hand side of an assignment
+(`scripts/matrix_verdicts.py:486-493,539-541`), and `h["H_split"]` / `h["H_format_stage"]` are then
+computed with no reference to any of them. A cell whose tokenizer gate said `VOID-tokenizer`, whose K-null
+said `VOID-K-null`, whose shell parity said `VOID-shell`, whose perplexity forward said
+`VOID-ppl-forward`, and whose preflight said `pass: false` still returns `H_split` and `H_stage`, with no
+VOID text anywhere in either verdict. `graft_verdicts` (:547-554) computes `out["gate"]`, receives
+`VOID-wiring`, and returns `H_reader` band 2 on the next line; only the weight-transplant verdict at :560
+consults its own gate.
+
+So every validity stamp in §1 of the results template — the entire row of gates that were supposed to
+run *before any number is read* — has been decorative. They were banked into the artifact, which is why
+they looked present in every review. Nothing downstream ever asked them a question.
+
+**Why this is a deviation and not a routine fix.** The rules are frozen (`mendeleev-freeze-20260903`) and
+banked data already exists behind them. Editing frozen rules after seeing data is precisely what
+pre-registration forbids. The repair is being made anyway, under a boundary written into the fix brief:
+*a check may be made able to fail; no rule may change what it decides when its inputs are valid and its
+gate passes.* No threshold, band, floor or constant moves. If a repair appeared to need a number moved,
+the agent was told to escalate instead of moving it.
+
+**The honesty test, and it points the right way.** Wiring gate #1 removes every `H_stage` currently
+produced on a cell whose instrument failed its own gate. Those cells drop out of
+`construct_program_verdict`'s `n_stage_hops`, and `PROGRAM:CONSTRUCT` flips from `H_construct` to
+`H_construct NOT supported`. **The fix costs us our headline verdict.** That is the strongest evidence
+available that this is a repair rather than result-shopping, and it is recorded here before the fixed
+code runs, so the direction cannot be re-narrated afterwards.
+
+**Both readings, per §6.12.**
+- *Reading 1 (the one I hold).* The gates were always part of the frozen design; §1 of the results
+  template lists them as prerequisites to reading any number. Their non-execution is an implementation
+  defect, and honouring them restores the frozen protocol rather than altering it. Verdicts computed
+  without them were never licensed by the spec in the first place.
+- *Reading 2 (the one against me).* Whatever the intent, the executable definition of these verdicts on
+  2026-09-03 did not include the gates, and it is that executable definition the data met. A reader is
+  entitled to treat the gated verdicts as a post-hoc re-analysis and to weight them below a genuinely
+  pre-registered result. Under this reading the correct status of every affected cell is
+  **re-analysed, not pre-registered**, and it should be labelled that way in the result document.
+
+I am adopting reading 1 for the mechanism and reading 2 for the label: the gates go live, and every
+verdict they change is marked as re-analysed rather than presented as pre-registered.
+
+**The meta-finding, which is the part worth carrying forward.** "Checks that could not fail" was already
+named as this program's dominant defect class — 22 of its first 41 defects. Seventeen more survived into
+the frozen rules regardless, and survived several review passes. The reason they survived is now clear:
+every previous audit verified that a rule *existed and was called*, and existence was satisfied by a
+stamp sitting in a JSON artifact. **The question that finds this class is not "is the check present?" but
+"construct the input that makes it fail, run it, and show me the failure."** The audit that found these
+17 was the first to be asked in that form, and it found them in six minutes. That is now the required
+form for a gate review in this program.
