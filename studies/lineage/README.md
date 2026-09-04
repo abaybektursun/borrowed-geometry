@@ -1,5 +1,22 @@
 # Lineage — what is preserved and what changes when an expensively pretrained model is fine-tuned
 
+> ⚠ **SUPERSEDED IN PART — read `studies/lineage/STATE_2026-09-04.md` first.** Four audits on
+> 2026-09-04 found: the band is DEFINED as least-displacement (so "untouched" is circular); the
+> 23.8×/44.4× load-bearing headline INVERTS under an energy-matched null (+49.14 vs +260.1,
+> `INVERSION-HOLDS` 98/98 windows); z≈−3428 measures the null's 0.2% variance, not a 10³ effect
+> (honest ratio ≈5×); 63% of the Adam suppression is the update rule; and the object itself is
+> published (arXiv 2605.16600) while the name "gradient sink" is taken (arXiv 2603.17771).
+
+> ## ⚠ 2026-09-03 — INSTRUMENT ALARM. Read this before any number below.
+> The MMLU letter and cloze readouts behind this subtree's behavioural, causal and recovery claims score
+> both models on an answer token **neither of them ever emits**: the PaliGemma processor appends a newline
+> after `Answer:`, and the readout asks for the space-prefixed letter. Read text-only the healthy model
+> puts 0.9967 of its probability on those letters; read through the blank-image shell, 1.79e-07 — and the
+> fine-tuned model puts 320× more on them than the healthy one, so the error does not cancel in a
+> before/after contrast. C1–C5 and C14–C16 are tagged **SUSPECT-instrument** and may not be quoted until
+> the native-surface re-measurement lands. Full account: `2026-09-03_INSTRUMENT_INCIDENT.md`; statuses:
+> `CLAIMS_LEDGER.md`. The sibling defect is C6 (a crosscoder with FVU 8.6 read as "features preserved").
+
 This subtree holds a focused research thread: **given a model X that someone else paid heavily
 to pretrain, and a fine-tune Y of X for a downstream task, what is preserved, what is rewritten,
 and what is genuinely new?** The thread is interpretability-led but instrument-trinity-disciplined
