@@ -3309,3 +3309,42 @@ justification for it afterwards.
 `transformers_pin 4.57.1`, `params_b 4.7` — all **pre-fix** values. The third firing of the 13-cell
 defect was a **stale deploy**, not a registry error. All 13 cells still sit at that sha and need
 requeueing on current code.
+
+---
+
+## 2026-09-04 11:10 — the cross-major measurement, pre-registered before the run
+
+The 11:00 entry said the 3c-Act pin conflict should be measured rather than chosen. The measurement turns
+out to be free, because the run I need anyway contains it:
+
+| row | pair | pin | what its arm gives us |
+|---|---|---|---|
+| 3c-ER (**DONE**) | Molmo2-4B → Molmo2-ER | 4.57.1 | `after` = **Molmo2-ER under transformers 4** |
+| 3c-Act (requeued) | Molmo2-ER → MolmoAct2 | 5.9.0 | `before` = **Molmo2-ER under transformers 5** |
+
+Same weights, same items, same halves, two library majors. **Banked side, from
+`mdl_metrics/3c-ER_S/metrics.json` (n = 285 per half):**
+
+| column | discovery | confirmation |
+|---|---|---|
+| S | **0.7579** | **0.7053** |
+| K | **0.5544** | **0.5053** |
+
+**Prediction, written now, before 3c-Act's `before` arm exists.** I expect these four numbers to come
+back **identical or within one item (±0.0035)**, P = 0.70. The reason is the registry audit's own
+measurement: the same Qwen3-4B-Instruct-2507 read under 5.9.0 and 4.57.1 returned **bit-identical** S and
+K. The reason to doubt it is that Molmo2 ships remote modelling code and Qwen3 does not, and ROW3
+verified the Molmo2 remote code does *not* run on 5.9.0 for Molmo2-4B — so the plausible failure is not
+drift but a **crash**, which is itself the answer to option (a).
+
+**Frozen reading, so the result cannot be re-narrated afterwards:**
+- **Identical (Δ ≤ 0.0035 on all four):** the cross-major concern is disproven for this model.
+  Per-member pinning becomes licensed, and the `3b → 3c-ER → 3c-Act` chain reads one object.
+- **Differs by more than one item:** the chain compares two readings of one model. 3c-ER's banked result
+  is then conditional on its library, and the chain claim needs re-scoping — reported, not patched.
+- **`before` crashes under 5.9.0:** option (a) is dead on the artifact, and the row's only remaining
+  routes are per-member pinning or re-pinning the chain. That is a real result about the row, not a
+  failure of the run.
+
+Recorded because this comparison is available only by accident of which arms the two rows share, and an
+accidental control that goes unregistered is one that gets quoted whichever way it lands.
