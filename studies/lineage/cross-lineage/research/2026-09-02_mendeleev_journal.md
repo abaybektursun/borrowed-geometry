@@ -2092,3 +2092,119 @@ the control plane by design, so it was not stepped through; the fix does not dep
 because it no longer calls `_init_weights`. The three PaliGemma generation records in `_o_column` have
 their samples wired but exercised by no dry-run (they need a processor and a vision tower); their
 `vlm_skill_eval` counterparts ARE exercised. S_W/K_W have run only against synthetic WMDP rows.
+
+---
+
+## 2026-09-03 (late) — four blocking dependencies cleared, and a concurrency audit that found no lost work
+
+### 1. The unlearning columns could never have launched
+
+`matrix_behaviour` produces `S_W`/`K_W` and `matrix_roster_build` emits the row-7 cells, but
+`scripts/matrix_launch.BEH_COLS` did not name them, so `gid_kind` fell through to its `<row>_<col>`
+default of kind `other` — the kind `pack_cmd` asserts against and `--coverage` reports as NO-JOB. Two
+cells that exist in the plan, are produced by the job, and could never have reached an instance.
+
+Both halves land in one commit because either half alone breaks the program: the columns without the
+cells change nothing, the cells without the columns make `matrix_check --coverage` print COVERAGE
+INCOMPLETE and exit 1. Four cells were appended (7a as NEW, 7b as PARKED behind the same Llama-3 licence
+403 that parks the rest of that row), exactly as `matrix_roster_build.build()` produces them.
+
+`.pgvenv/bin/python scripts/matrix_check.py --coverage` → **328 cells, COVERAGE OK, exit 0** (166 NEW at
+the time of the check, up 2 from 164). Rendering the queued pack through the launcher's own
+`groups_for`/`pack_cmd` gives step 1 =
+`infra.aws_pg.jobs.matrix_behaviour --row 7a --cols A,F1,F2,F3,F4,F5,H,K,K-null,K_W,O,P,RFP,S,S-k,S_W,TQ,U,ppl
+--halves discovery,confirmation` — the two columns are in the argv the instance would run.
+
+### 2. `matrix_roster_build.py` could destroy the program's execution state, and now refuses to
+
+The script regenerates the roster from scratch: every cell it emits is NEW. Run against the live file it
+resets RUNNING cells (losing the instance handle `collect` needs), DONE/VOID cells (losing artifact and
+verdict) and DELETES the six `ppl-rerun` cells outright, which `build()` has never known about. An agent
+ran it earlier today and restored the file by hand; nothing in the program stopped it.
+
+It now computes both losses and refuses unless `--force-regenerate`. Proven, not asserted: sha256 of the
+roster before and after `.pgvenv/bin/python scripts/matrix_roster_build.py` is
+`d1fe99c6…7ec4d7` both times, exit 1, and the refusal names `120 live cell(s) are not NEW ({'DONE': 48,
+'PARKED': 62, 'RUNNING': 4, 'VOID': 6})` and the six `ppl-rerun` ids it would have deleted. The warning is
+in the module docstring as well as the runtime path.
+
+### 3. The subspace-contention rule now has a reachable input
+
+`sub_contention_frac` wants one boolean per layer. The only thing that produced that boolean was
+`subspace_overlap`, whose inputs are raw weight deltas — gigabytes per dose, never banked — so
+`matrix_verdicts._sub` had restated the decision line by hand over the three statistics that *are*
+banked. A frozen rule with a hand copy downstream is a rule with two definitions.
+
+`matrix_core.contention(overlap, overlap_unrelated, haar_p95, margin)` is now the decision, and the
+threshold lives once in `matrix_core.CONTENTION_MARGIN`. `subspace_overlap` calls it (and banks the
+`margin` it used); `matrix_recovery_core.sub_statistics` calls it at bank time and writes `contention` +
+`margin` into every per-layer record; `matrix_verdicts._sub` calls it and **asserts the banked boolean
+agrees** — a drifted artifact aborts instead of being quietly re-derived. `contention` is `None` exactly
+when a statistic is non-finite (a zero-energy layer): the rule refuses non-finite input by design, so the
+refusal is recorded and stamped INPUTS-MISSING downstream rather than scored.
+
+`matrix_core._dryrun` reaches both branches and each conjunct separately: both conjuncts holding, the
+margin met exactly (`≥`, not `>`), the margin as a real knob, the unrelated null not cleared, above the
+unrelated null but below Haar p95, and NaN/None rejected. `matrix_verdicts --selftest` banks the boolean
+in the synthetic SUB block (the shape `sub_statistics` now writes) and asserts a deliberately drifted
+banked boolean aborts.
+
+All under `/opt/homebrew/bin/python3`: `-m infra.pg.matrix_core`, `-m infra.pg.matrix_recovery_core`,
+`-m infra.aws_pg.jobs.matrix_recovery --dryrun`, `-m infra.aws_pg.jobs.matrix_behaviour --dryrun`
+(28 column records incl. S_W/K_W), `scripts/matrix_verdicts.py --selftest` — all PASS.
+
+### 4. The concurrency audit: no work was lost, and here is how that was established
+
+Three agents reported staged work swept into another agent's commit, each claiming the content landed
+correctly under the wrong message. That was a claim. It is now checked, four ways, over the five contested
+files (`matrix_verdicts.py`, `matrix_launch.py`, `matrix_core.py`, `matrix_recovery.py`,
+`vlm_skill_eval.py`) and today's 110 commits.
+
+**(a) Every disclosed sweep is present at HEAD, in its most-refined form.** The three collisions are named
+in the sweeping commits' own bodies, and each one's content is there:
+`88504495` carries another agent's vCPU-accounting `free_slots` fix → present (`matrix_launch.py:467`,
+vCPUs over `QUOTA_STATES`, since hardened twice more); `2cff0641` carries the O-column verdict fix →
+present (`O_VERDICT_KEY` import at `matrix_verdicts.py:22`, `o_verdicts` at 312, called at 449);
+`577cdea7` carries the SUBSETS agent's `vision_rows` hunk → present (`matrix_recovery.py:856`). A fourth,
+`04ae1bec`, is a concurrent roster write riding along in a journal commit, caught and corrected by that
+same commit.
+
+**(b) No silent revert.** Across every pair of today's commits, only three top-level names were ever
+removed from the five files — `MAX_SLOTS` (88504495, which is the instances→vCPUs fix that commit's body
+describes), `PAIR_ATTRS` (577cdea7, the attribute contract the member-dict rewrite replaced) and
+`_hf_generate_fn` (fc4c9446, "both call sites call functions that exist"). Every line-level removal of a
+same-day addition belongs to a commit whose message names that change.
+
+**(c) No half-application.** A scope-aware undefined-name scan (module scope = top-level binds only, so a
+function-local import does not cover another function) was run over **518 commit-file snapshots** of the
+five contested files: **zero undefined names, zero syntax errors.** The scanner is not assumed to work —
+it was validated against a known real defect first: pointed at `matrix_behaviour.py` one commit before its
+fix it reports `line 344 in _o_column: MI`, the `NameError` that killed three GPU packs tonight. An
+instrument that cannot fail proves nothing; this one fails on the plant.
+
+**(d) Nothing is sitting outside the history.** No stash from today; the only two dangling objects dated
+today are `git pull --rebase` autostashes at 18:18 (`0ba768a6`, `1990e5b8`) and both contain **only** the
+four generated state files (roster, STATUS.md, the two spend files) — no source code. So there is no
+source hunk that was stashed and never re-applied. Note that those autostashes are themselves evidence
+that `git pull --rebase` was run in this worktree, which the operations runbook forbids.
+
+**Verdict: no work was lost, reverted or half-applied on the five contested files.** The three agents'
+claims check out.
+
+**What this does not prove.** Git cannot see an edit that was overwritten in the working tree before any
+commit — mode (a) loss is invisible to every check above, and (c) is the only instrument that would catch
+it indirectly, by the dangling reference such a loss leaves behind. It found exactly one such defect all
+day and it is not on the contested files: `MI` in `matrix_behaviour._o_column`, introduced whole by
+`7515e4bd` (18:44), which added `MI.vision_rows(task)` and removed that function's only import while the
+dry-run's wholesale `_o_column` stub monkeypatched `MI.vision_rows` on the module and stayed green. It
+survived 12 commits and 82 minutes and cost the 1a / 2 / 2-10B packs before `e660e8e9` fixed it. The
+matrix_recovery half of the same agent's same edit — swept into `577cdea7` four minutes earlier — did
+carry its import. That is a missing import in one commit, not a demonstrable collision loss; I cannot
+distinguish the two from the history and do not claim to.
+
+**One live process wrote this worktree during the audit.** The brief said this agent was the only writer.
+At 20:08 commit `a62dcdf0` landed on `science/mendeleev` and at 20:10 the roster was rewritten from
+outside this session — 42 cells RUNNING→NEW on rows 1a/2/2-10B with the `NameError: name MI` relaunch
+reason. That is a legitimate operator action, not corruption, and the four cells appended here survived
+it; but "one writer" was not true while the audit ran, which is precisely the condition `a62dcdf0`'s own
+Rule 0 exists to end.
