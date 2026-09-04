@@ -83,11 +83,24 @@ BANKED_DELTA = {   # row: (mean per-layer decoder rel_delta, embed/head rel_delt
 # launching (an absent dir just falls back to the hub) but `s3_cached` is copied into every job manifest
 # as provenance, so a stale entry makes the manifest record something false. Regenerate it from that
 # listing, never by hand-adding one repo.
-S3_CACHED = ("google/gemma-2b", "google/gemma-1.1-2b-it", "google/gemma-2-2b", "google/gemma-2-2b-it",
-             "google/gemma-3-4b-pt", "google/gemma-3-4b-it", "google/gemma-scope-2-4b-pt",
-             "google/paligemma-3b-pt-224", "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224",
-             "google/siglip-so400m-patch14-224", "Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507",
-             "HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU")
+S3_CACHED = ("allenai/Molmo2-4B",
+             "allenai/Molmo2-ER",
+             "allenai/MolmoAct2",
+             "cais/Zephyr_RMU",
+             "google/gemma-1.1-2b-it",
+             "google/gemma-2-2b",
+             "google/gemma-2-2b-it",
+             "google/gemma-2b",
+             "google/gemma-3-4b-it",
+             "google/gemma-3-4b-pt",
+             "google/gemma-scope-2-4b-pt",
+             "google/paligemma-3b-pt-224",
+             "google/paligemma2-3b-mix-224",
+             "google/paligemma2-3b-pt-224",
+             "google/siglip-so400m-patch14-224",
+             "HuggingFaceH4/zephyr-7b-beta",
+             "Qwen/Qwen3-4B-Base",
+             "Qwen/Qwen3-4B-Instruct-2507")
 HF_ALLOW = ["*.safetensors", "*.json", "*.py", "*.model", "*.txt", "*.tiktoken", "*.jinja"]
 
 # HF API, 2026-09-03 (model_info sha + config.json; NO weights). (sha, architecture, text model_type,
