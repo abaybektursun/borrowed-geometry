@@ -157,44 +157,58 @@ Cheapest One to Delete}
 \maketitle
 
 \begin{abstract}
-\noindent We study 24 fine-tunes of one base model (PaliGemma /
-gemma-2b). All 24 avoid the same small input subspace of every decoder
-matrix: it is the bottom eigenspace of the consensus Gram of their
-weight updates. (On a five-fine-tune subset of the same family, gradient
-flows into that band at a median \(16\times\) a matched-random
-subspace's rate while displacement comes out at \(0.2\times\) --- a
-wide, heavy-tailed distribution measured on a smaller core, and the
-reason we describe the object by what the fine-tunes do not write rather
-than by a gradient/motion ratio.) An energy-ranked instrument ranks this
-subspace highly --- it carries \(24\%\) of the layer's activation energy
-at width 32, \(16\times\) a random subspace's share --- and it sits
-mid-spectrum rather than in the weight null space. Against the standard
-random-subspace (Haar) null, deleting it looks strongly load-bearing:
-\(23\times\) the Haar cost at width 32, and \(+49\) perplexity against
-\(+2.1\) at width 128. Against a null matched on
-\emph{removed activation energy}, the comparison inverts on the same
-object, in the same run: the avoided subspace is \(2.90\times\)
-\([2.74, 3.08]\) \emph{cheaper} to delete than its energy-matched twin,
-cheaper in \(98\) of \(98\) paired windows, and a spectrum-matched
-control agrees. The inversion replicates on a second family
-(Qwen2.5-14B, \(4.96\times\)), on an arm whose own frozen verdict is
-VOID-INSTRUMENT for a separate planted clause and whose finding is
-carried by its spectrum-matched control. Yet the model reads the
-subspace: perturbation dose and damage are monotone at matched realized
-motion. The candidate reconciling quantity is \emph{reader gain} --- the
-mean squared gain the reading matrices apply to a subspace, relative to
-a random one of the same width --- which is \(0.13\times\) on the census
-core of the same base model and \(0.26\times\) at 14B, while the
-most-written directions are amplified; on the primary object itself the
-attenuation is milder (\(0.72\times\)), so gain alone does not account
-for the inversion there and the two-factor test is what would settle it.
-Per coordinate, on the same substrate, gain and carried energy are
-\emph{negatively} rank-correlated (\(\rho = -0.40\)). That energy and
-function come apart is not itself new; what is missing from the deletion
-literature is the control that prices it, and a conserved object to
-price. We give both: the matched-null protocol, and a candidate
-separating statistic whose predictive test we pre-register rather than
-assert.
+\noindent To test whether a subspace matters, the field deletes it:
+project it out of a layer's input, measure how much next-token loss
+rises on held-out text, and compare against deleting a random subspace
+of the same dimension. That control holds the dimension fixed. It does
+not hold fixed how much of the input's squared norm the deletion
+removes. We show the two comparisons can disagree in sign, on one
+object, in one run.
+
+The object is built from 24 fine-tunes of one base model (PaliGemma /
+gemma-2b). For each decoder matrix, take the consensus Gram of the 24
+weight updates and keep its bottom eigenspace: the input directions no
+fine-tune changes. At width 32 this band holds \(24\%\) of the layer's
+activation energy, \(16\times\) a random subspace's share. It is not the
+weight null space and not the top of the spectrum.
+
+Against a random subspace of the same dimension, deleting the band looks
+strongly load-bearing: \(23\times\) the random cost at width 32, and
+\(+49\) perplexity against \(+2.1\) at width 128. Now redraw the random
+subspace to remove the same activation energy. The sign flips. The band
+is \(2.90\times\) \([2.74, 3.08]\) \emph{cheaper} to delete than its
+energy-matched twin, cheaper in \(98\) of \(98\) paired windows, and a
+spectrum-matched control agrees at \(2.44\times\). The inversion
+reproduces on a second family (a Qwen2.5-14B census core,
+\(4.96\times\), an arm carrying a VOID-INSTRUMENT verdict on a separate
+planted clause) and at a second ablation site (\(2.03\times\)). This is
+not a claim that high-energy directions are cheap to delete: in the same
+run, deleting the top-energy coordinates costs \(+10838\) perplexity.
+
+The band is not dead. Damage rises monotonically with perturbation dose
+at matched realized motion (\(\rho = 0.94\)), while staying below the
+band spanned by its two controls. We propose one statistic to separate
+carrying energy from mattering: \emph{reader gain}, the mean squared
+gain the downstream matrices apply to a subspace relative to a random
+one of the same width. It is \(0.13\times\) and \(0.26\times\) on two
+census cores and \(0.72\times\) on the primary object, while the
+most-written directions are amplified \(1.5\)--\(3.8\times\). Per
+coordinate, gain falls as carried energy rises (\(\rho = -0.40\)). Gain
+alone does not close the gap on the primary object, so we pre-register
+its predictive test rather than assert it.
+
+Two further properties of the object. It survives the base model's whole
+production lineage: add the robot-policy descendants, trained on a
+different modality under a different objective, and the band still
+clears a matched-rotation null on \(36/36\) matrices, while that hop
+writes into it at \(0.39\times\) a matched-random write and rewrites the
+backbone at effective rank \({\approx}1181\). And the avoidance comes
+from the optimizer, not the loss surface: convergence-gated SGD from the
+same snapshot moves the band freely.
+
+Finally, an audit of this program's own record finds 24 further claims
+that a properly matched control later absorbed or reversed, 13 of them
+activation-side. The failure mode has a shape, not a single example.
 \end{abstract}
 \vspace{0.6em}
 
@@ -204,6 +218,7 @@ assert.
 \textbf{R3.} The inversion is not substrate-specific: it reproduces at $4.96\times$ on a Qwen2.5-14B census core --- an arm carrying a VOID-INSTRUMENT verdict on a separate planted clause, its finding carried by the spectrum-matched control --- and it is not instrument-specific: $2.03\times$ under a second ablation site.
 \textbf{R4.} It is read: damage is dose-monotone at matched realized motion (Spearman $\rho = 0.94$), yet below the band spanned by its Haar and energy-matched controls at all six non-zero rungs.
 \textbf{R5.} Reader gain --- mean squared gain per dimension, relative to a Haar subspace --- is attenuated for the avoided band at every site that reads the tensor and near parity off the read path, on three objects ($0.13\times$, $0.26\times$, $0.72\times$ at q\_proj), while the most-written directions are amplified at every site on all three objects ($1.5$--$3.8\times$). Per coordinate, gain falls as carried energy rises ($\rho = -0.40$). High energy $\times$ low reader gain is the proposed anatomy of the inversion; Appendix D is the test that would make it a law rather than a description.
+\textbf{R6.} The object is conserved across a production lineage: with the base model's robot-policy descendants inside the family the band still clears the rotation null on $36/36$ matrices, and the robot hop --- a different modality under a different objective --- writes into it at $0.39\times$ a matched-random write of the same norm, while rewriting the backbone at effective rank ${\approx}1181$. Swapping Adam for convergence-gated SGD removes the suppression entirely.
 \end{resultbox}
 
 \subsection{1. Introduction}\label{introduction}
@@ -253,28 +268,32 @@ weight updates,
 \(G = \sum_i \Delta W_i^{\!\top} \Delta W_i / \lVert \Delta W_i \rVert_F^2\),
 and take its bottom eigenspace: the input directions every fine-tune
 leaves alone. Against a matched-rotation null this band is not a
-selection artifact: \textbf{79 of 79 decoder matrices} fall below the
-null at widths 8, 32 and 128. We report the effect size rather than the
-\(z\), and the direction of the trend matters. The real bottom-\(k\)
-eigenvalue mass sits at a median \(0.19\), \(0.33\) and \(0.45\) of the
-null's at widths 8, 32 and 128 (range \(7\times10^{-6}\) to \(0.64\);
-the extreme low values are layer 0, whose band holds almost no
-activation energy) --- so the effect is \textbf{strongest at the
-narrowest width and weakens as the band widens}. The \(z\) statistic
-moves the other way (\(-386\), \(-535\), \(-759\) on average) only
-because the null's relative spread shrinks about \(2.6\times\) across
-that range: a 500-sigma deviation here is a fact about a rotation null's
-tightness, not a measure of importance. For the same reason the
-per-matrix \(p\) values are pinned at the null's resolution floor
-(\(1/21\) with 20 draws) for every matrix at every width, so they bound
-the effect's significance from below and cannot rank the widths. The
-gate is also not one that cannot fail: a consensus band is only well
-posed when the family is large enough that the Gram has no forced
-kernel, which requires at least \(d/\mathrm{rank}(\Delta W)\) fine-tunes
---- 8 for the multi-query \(k\)\_proj matrices at \(d = 2048\), and 1
-for the square ones. With 24 fine-tunes every matrix type clears that
-bar, which is not true of the smaller consensus cores used elsewhere in
-this program (Appendix C).
+selection artifact: \textbf{79 of 79 measured decoder matrices} fall
+below the null at widths 8, 32 and 128. The coverage is partial and we
+state it rather than let ``79 of 79'' imply completeness: the roster
+planned 126 matrices, \texttt{gate\_proj} was measured at 7 of 18
+layers, and \texttt{up\_proj} and \texttt{down\_proj} were not run. The
+claim is therefore unanimity over what was measured, not over the
+decoder. We report the effect size rather than the \(z\), and the
+direction of the trend matters. The real bottom-\(k\) eigenvalue mass
+sits at a median \(0.19\), \(0.33\) and \(0.45\) of the null's at widths
+8, 32 and 128 (range \(7\times10^{-6}\) to \(0.64\); the extreme low
+values are layer 0, whose band holds almost no activation energy) --- so
+the effect is \textbf{strongest at the narrowest width and weakens as
+the band widens}. The \(z\) statistic moves the other way (\(-386\),
+\(-535\), \(-759\) on average) only because the null's relative spread
+shrinks about \(2.6\times\) across that range: a 500-sigma deviation
+here is a fact about a rotation null's tightness, not a measure of
+importance. For the same reason the per-matrix \(p\) values are pinned
+at the null's resolution floor (\(1/21\) with 20 draws) for every matrix
+at every width, so they bound the effect's significance from below and
+cannot rank the widths. The gate is also not one that cannot fail: a
+consensus band is only well posed when the family is large enough that
+the Gram has no forced kernel, which requires at least
+\(d/\mathrm{rank}(\Delta W)\) fine-tunes --- 8 for the multi-query
+\(k\)\_proj matrices at \(d = 2048\), and 1 for the square ones. With 24
+fine-tunes every matrix type clears that bar, which is not true of the
+smaller consensus cores used elsewhere in this program (Appendix C).
 
 It is not the weight null space. Measured on this object's own banks
 against this model's own weights, its overlap with \(q\)\_proj's
@@ -373,7 +392,77 @@ with the row wherever it is used. Under a second ablation site
 the width-128 Haar reading used) the inversion holds at \(2.03\times\)
 \([1.96, 2.10]\), again \(98/98\).
 
-\subsection{4. But it is read}\label{but-it-is-read}
+\subsection{4. The band survives an entire model
+lineage}\label{the-band-survives-an-entire-model-lineage}
+
+The object is cheap to delete against a matched null. It is also
+conserved across every descendant its base model has --- and the two
+facts together are what make it worth naming.
+
+Our base model sits at the head of a real production lineage: a text
+model, its multimodal descendants (the 24-fine-tune family of §2), and
+that family's robot-policy descendants, which are trained on a different
+input modality under a different objective (flow matching on continuous
+actions, not next-token prediction). Add the two robot policies to the
+family and rerun §2's existence test: the 26-unit consensus band still
+clears the matched-rotation null on \textbf{36 of 36} \(q\)/\(k\)
+matrices at widths 8, 32 and 128 (median \(z\) \(-269\), \(-365\),
+\(-580\)), with the 24-unit family reproducing the same 36 of 36
+{[}L1{]}. The robot hop's own writes enter the band at
+\textbf{0.388\(\times\)} what matched-random writes of the same norm
+would place there, on 36 of 36 matrices {[}L2{]}.
+
+This is not the trivial reading that robot training barely moves the
+backbone. The \(\pi_{0.5}\) hop rewrites it by 0.94 of its own Frobenius
+norm at effective rank \({\approx}1181\) {[}L3{]}. Two further
+measurements point the same way, and we state plainly that they are not
+one result: the \(\pi_0\) hop writes \emph{into} the family's
+consensus-\textbf{write} subspace above chance at every projection type
+{[}L3b{]}, and the \(\pi_{0.5}\) hop writes below chance into every
+conserved core at 6 of 6 sites {[}L3c{]}. Those are different hops,
+measured by different jobs on different checkpoints. Read together they
+suggest a two-sided anatomy --- ride the written subspace, avoid the
+conserved one --- but each leg is one hop, and we report them as two
+observations rather than as one anatomy.
+
+\textbf{What we do not claim.} Priced against a null built from
+inherited activation traffic rather than from rotation, the two robot
+hops clear it (address overlap exceeds the traffic prediction by
+\(+0.053\) \([+0.031, +0.073]\) and \(+0.024\) \([+0.006, +0.043]\) at
+width 32) while the \emph{multimodal} install does not (\(-0.135\)
+\([-0.197, -0.077]\)) {[}L4{]}. So conservation beyond what inherited
+activation statistics alone predict is supported at the far hops and
+absent at the near one, and the two hops that clear correlate with each
+other at \(r = 0.86\), which makes them closer to one observation than
+two. The hop designed to break the remaining circularity --- scoring
+each of the 24 fine-tunes against a band defined without it --- was
+specified and never run. There is also no robot-native band: the far hop
+is measured against the \emph{parent's} band, which is the right object
+for a lineage question and the wrong one for a claim about the policy in
+isolation.
+
+\textbf{Why every descendant avoids it.} The suppression is a property
+of the update rule, not of the loss surface. On a five-fine-tune core
+drawn from this family, gradient enters the band at
+\(16.1\)--\(16.5\times\) the matched-random share while displacement
+leaves at \(0.19\)--\(0.20\times\); run from the same snapshot on the
+same data under convergence-gated SGD, the displacement ratio rises to
+\(16.3\)--\(22.3\times\), i.e.~to the gradient ratio itself {[}L5{]}.
+Same weights, same data, same subspace: only the optimizer changed, and
+the wall changed with it. Adam divides each coordinate's step by the
+square root of its running second moment, so a coordinate fed
+consistently large gradients grows a large divisor and moves little ---
+which is what a high-energy, low-gain band is. Two further interventions
+in our record bear on this (that the suppression follows the coordinate
+frame the second moment is counted in, and that a scalar denominator
+releases it); neither has completed this program's different-model
+critic pass, so neither is used here, and the full causal treatment with
+held-out confirmations by model family is the companion paper. The scope
+caveat of Appendix C applies to the delivery pair and to the SGD arm
+alike: both are the five-fine-tune core, a related but measurably
+different object from O1.
+
+\subsection{5. But it is read}\label{but-it-is-read}
 
 A dead subspace would explain cheapness. This one is not dead.
 Perturbing it with a dose ladder at matched realized motion produces
@@ -391,12 +480,16 @@ on the gemma-2b census core, a distinct object from §2--§3's band
 positive control --- both readings ship (Appendix B). Two limits of the
 surviving reading, stated rather than left for a reader to find: the
 magnitude rule asks only whether a larger perturbation does more damage,
-which any subspace that is not the null space would pass, so it
-separates \emph{read} from \emph{dead} and nothing finer; and switching
-to it after seeing the signed rule's control fail is a real degree of
-freedom, which is why §4 claims only that the band is read.
+and we can say exactly how weak that is because the controls were scored
+on the same statistic --- the Haar draw passes it at \(\rho = 0.847\)
+(\(p = 0.025\)) and the energy-matched twin at the same value, against
+the band's \(0.937\). Monotonicity separates \emph{read} from
+\emph{dead} and nothing finer; the discriminating evidence is the band's
+\emph{level}, not its slope; and switching to it after seeing the signed
+rule's control fail is a real degree of freedom, which is why §5 claims
+only that the band is read.
 
-\subsection{5. Reader gain: the candidate statistic behind the
+\subsection{6. Reader gain: the candidate statistic behind the
 inversion}\label{reader-gain-the-candidate-statistic-behind-the-inversion}
 
 Define \textbf{reader gain} as the mean squared gain a reading matrix
@@ -485,7 +578,7 @@ operator-norm bound and is not refuted by this; the per-coordinate
 extension of it is. We report the failure because it was our own
 proposed mechanism.
 
-\subsection{6. What follows}\label{what-follows}
+\subsection{7. What follows}\label{what-follows}
 
 Any ``\(\times\)-above-random'' claim about a high-energy object is
 unpriced until the null is matched on the quantity the object has, then
@@ -517,7 +610,7 @@ second moment \citep{kingma2015adam, balles2018dissecting} --- is
 treated in a companion paper; adjacent basis-dependence results are
 emerging independently \citep{lossbasis2026, orthoadam2024}.
 
-\subsection{7. Related work}\label{related-work}
+\subsection{8. Related work}\label{related-work}
 
 \textbf{Variance is not importance --- established, and we are not
 claiming it.} That high-variance directions need not be functionally
@@ -545,7 +638,7 @@ diagnostic --- update mass per unit of carried energy --- comes out at
 0.053--0.156, well below parity, which they state as ``anti-aligned with
 the top activation PCs relative to their eigenvalue mass''. Normalized
 by energy rather than by dimension, their finding points the same way as
-ours. We take this as the strongest available external evidence for §6:
+ours. We take this as the strongest available external evidence for §7:
 the same data supports opposite-sounding headlines depending only on
 which null is chosen. Scope differences remain real and we do not paper
 over them --- their models are text-only decoders up to 8B and their
@@ -599,7 +692,7 @@ upstream training \citep{feng2026early}, forgetting-as-disconnection
 \citep{chaudhury2026transport}, and VLA-scale mechanistic maps
 \citep{grant2026vla} are the adjacent programs this result speaks to.
 
-\subsection{8. Scope and what does not
+\subsection{9. Scope and what does not
 follow}\label{scope-and-what-does-not-follow}
 
 Deletion economics are measured in perplexity and NLL only. Forcing
@@ -612,11 +705,11 @@ the answer is no.
 
 \textbf{This paper is about more than one object, and says which.} The
 §2--§3 chain is one object: the 24-fine-tune invariant core on
-PaliGemma/gemma-2b. The §4 dose ladder and the gemma-2b half of §5 are
+PaliGemma/gemma-2b. The §5 dose ladder and the gemma-2b half of §6 are
 measured on a \emph{census} core of the same base model, which direct
 measurement shows is a distinct object (median subspace overlap
 \(0.059\) against a rotation-null floor of \(0.008\): far above chance,
-far below identity). The §3 replication and the 14B half of §5 are a
+far below identity). The §3 replication and the 14B half of §6 are a
 Qwen2.5-14B census core. Appendix E is the full map, and no number
 crosses a substrate boundary except as a ratio.
 
@@ -658,9 +751,11 @@ Artifact
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-A1 · O1 & Existence vs matched-rotation null & 79/79 matrices below null
-at k=8/32/128; mean z −385.6 / −535.1 / −758.9; all BEYOND\_NULL\_below
-& \texttt{invariant\_core\_full2\_partial.json} \\
+A1 · O1 & Existence vs matched-rotation null & 79/79 \textbf{measured}
+matrices below null at k=8/32/128 (79 of 126 planned; gate\_proj 7/18
+layers; up\_proj and down\_proj unrun); mean z −385.6 / −535.1 / −758.9;
+all BEYOND\_NULL\_below &
+\texttt{invariant\_core\_full2\_partial.json} \\
 A2a · O1 & Mid-σ, not degenerate & \(\bar\sigma\)-ratio 0.651 / 0.824 /
 0.911 (k=8/32/128); top-σ overlap below random 27/36 at k=32 &
 \texttt{invariant\_core\_triv\_metrics.json} \\
@@ -764,6 +859,36 @@ auto-CURVE branch: 33.5\% of bootstrap replicates discarded (guard
 −0.180 in log space) but shares that arm's leverage, so it is not
 independent corroboration. 16 fit banks, held-out \{anti32,
 topenergy128\} & \texttt{gutenberg\_gb4\_surface.json} \\
+L1 · O1-family & Existence with the robot descendants inside the family
+& 26-unit consensus band beyond the matched-rotation null on 36/36 q/k
+matrices at k=8/32/128 (median z −269 / −365 / −580); 24-unit control
+reproduces 36/36 & \texttt{tessera\_s\_full2\_metrics.json} \\
+L2 · O1-family & Robot-hop write-avoidance, structured control & VLA
+writes enter the band at 0.3883× matched-random writes of the same norm;
+36/36 matrices below 1.0 & \texttt{tessera\_c3b\_metrics.json} \\
+L3 · lineage (π0.5) & Hop magnitude & median rel-Frobenius 0.94, median
+effective rank ≈1181 & VLAT (result-doc table) \\
+L3b · lineage (π0) & Writes into the consensus-write subspace & above
+chance at every projection type & COMWRITE A5/R7
+(\texttt{comwrite\_a\_anatomy.py} extracts the \textbf{π0} decoder) \\
+L3c · lineage (π0.5) & Writes below chance into every conserved core &
+6/6 sites & ENDOW J3 (\texttt{endow\_j\_writefrac.py} extracts the
+\textbf{π0.5} decoder). CORRECTED 2026-08-20: L3b and L3c were
+previously stated as one two-sided result about a single hop. They are
+two hops measured by two jobs; the paired claim was a synthesis defect
+and is retracted as a pairing while both legs stand individually. \\
+L4 · lineage & Address transport vs a traffic null & robot hops +0.053
+{[}+0.031, +0.073{]} and +0.024 {[}+0.006, +0.043{]}; multimodal install
+−0.135 {[}−0.197, −0.077{]}; the two clearing hops correlate r = 0.86;
+the de-circularizing fourth hop was specified and never run &
+\texttt{mendel/mn1\_metrics.json} \\
+L5 · 5-FT core & Optimizer swap & AdamW 16.13--16.50× gradient in /
+0.191--0.201× motion out; convergence-gated SGD from the same snapshot
+rises to 16.28 / 22.32, i.e.~to the gradient ratio & TENANT / ERLANGEN
+(result-doc tables) \\
+L6 · O3 & Band mass on top-energy coordinates & median 0.300 vs chance
+0.00625 (48×); argmax is the \#1 energy coordinate at two layers &
+\texttt{amundsen\_core\_topenergy\_overlap.json} \\
 \end{longtable}
 }
 
@@ -795,20 +920,20 @@ Inversion, second family (A9) & VOID-INSTRUMENT on its planted clause;
 the finding is carried by the spectrum-matched rider (FINDING-SURVIVES).
 The VOID token travels with every use of this row & §3, A9 \\
 Second-family replication (A9b) & exploratory, single-run until the
-hardening cell lands & §8, A9b \\
+hardening cell lands & §9, A9b \\
 Dose response (A10) & AMBIGUOUS under the frozen signed rule, which
 failed its own positive control (signed ρ = −0.5, p = 0.27); the
-magnitude reading passes its control (0.955). Both readings ship & §4
+magnitude reading passes its control (0.955). Both readings ship & §5
 uses magnitude, labeled \\
 Haar-null cost (A3) & critic-passed, SOUND-with-caveats: the q-vs-k
 split was unrun at the time; scope is general perplexity & §3 \\
 Reader gain (A11, A12) & exploratory; the definitional site is partly
-selection, so the claim rests on the non-definitional sites & §5 states
+selection, so the claim rests on the non-definitional sites & §6 states
 this \\
 Per-coordinate gain--energy (A14) & exploratory rider; consistent-with,
-not a law & §5 \\
+not a law & §6 \\
 Object identity (A15) & DISTINCT, pending the reproducibility ceiling
-(A16) that prices estimator noise & §8, Appendix E \\
+(A16) that prices estimator noise & §9, Appendix E \\
 \end{longtable}
 }
 
@@ -837,8 +962,17 @@ Object identity (A15) & DISTINCT, pending the reproducibility ceiling
   lowest-\(\sigma\) directions have gain \(\approx 0\) and deletion cost
   \(-0.0004\) nats; the avoided band has neither property.
 \item
-  \textbf{Not top-energy coordinates} --- deleting those costs
-  \(+10838\) perplexity (A5); the band costs \(0.15\) nats.
+  \textbf{Not top-energy coordinates behaviourally --- but not disjoint
+  from them either.} Deleting the top-energy coordinates costs
+  \(+10838\) perplexity (A5) where the band costs \(0.15\) nats, which
+  is the point: the two objects behave oppositely under deletion. They
+  are nonetheless not separate sets. On O3 the band's mass on the 32
+  highest-activation-energy coordinates has median \(0.300\) against a
+  chance level of \(0.00625\) --- about \(48\times\) chance --- and at
+  two layers the band's argmax \emph{is} the single highest-energy
+  coordinate {[}L6{]}. Overlapping the spike set while inverting its
+  deletion economics is the sharper statement, and the one the artifacts
+  support.
 \item
   \textbf{Not curvature or stiffness} --- a structured top-\(k\) control
   is more gradient-rich and stiffer yet moves far more; on the same
@@ -860,7 +994,7 @@ Object identity (A15) & DISTINCT, pending the reproducibility ceiling
   \emph{gradient/displacement} split because that statistic selects a
   bottom-\(k\) eigenspace, and on a 5-fine-tune family a multi-query
   \(k\)\_proj Gram has a forced kernel, so the selection is arbitrary
-  and the gate cannot fail. §5 uses \(k\)\_proj as a \emph{reader-gain}
+  and the gate cannot fail. §6 uses \(k\)\_proj as a \emph{reader-gain}
   site, which involves no bottom-\(k\) selection at all: it multiplies
   an already-fixed bank by a weight matrix. The same architectural fact
   disqualifies the first use and leaves the second intact, and we flag
@@ -890,7 +1024,7 @@ Candidate law: deletion cost
 banked arms and tested on held-out banks the fit never saw, against an
 energy-alone baseline with the same parameter count. The held-out set
 (\texttt{anti32}, \texttt{topenergy128}) and the decision rule were
-frozen before any fit. \textbf{Outcome: CURVE.} §5 stays qualitative and
+frozen before any fit. \textbf{Outcome: CURVE.} §6 stays qualitative and
 the paper stands unchanged, which is what the rule pre-committed to.
 
 The rule fired through its auto-CURVE branch rather than through the
@@ -950,27 +1084,32 @@ work), 22.43 (A3) & §2, §3, A1--A8 \\
 \textbf{O2} & gemma-2b \textbf{census core} & google/gemma-2b &
 bottom-32 eigenspace of the consensus Gram over a \emph{census} of
 public fine-tunes of that base model, same construction as O1 but a
-different (and smaller) family, \(q\)\_proj & --- & §4, §5 (gemma-2b
+different (and smaller) family, \(q\)\_proj & --- & §5, §6 (gemma-2b
 half), A10--A14 \\
 \textbf{O3} & Qwen2.5-14B \textbf{census core} & Qwen/Qwen2.5-14B & same
 census construction on that base model's fine-tune census, \(q\)\_proj &
-6.19 & §3 replication, §5 (14B half), A9, A12 \\
+6.19 & §3 replication, §6 (14B half), A9, A12 \\
 \end{longtable}
 }
 
-A fourth roster appears once, in Appendix C's probe bullet, and is not
-one of these three; no claim in the main text rests on it. O1 and O2 are
-\textbf{distinct objects} by direct measurement: median subspace Jaccard
-\(0.0586\) (per layer \(0.029\)--\(0.145\)), against a matched-rotation
-floor whose 95th percentile is \(0.0080\) --- so they share roughly
-\(7\times\) chance structure while being far from identical, and all 18
-layers exceed the floor. A floor, however, is not a ceiling: on its own,
-``distinct'' would be a claim against chance only. So we measured the
-ceiling. Two \textbf{disjoint 12-fine-tune halves of this same family},
-put through the identical construction and statistic, agree at median
-\(J = 0.3070\) (per layer \(0.182\)--\(0.447\)), and each half agrees
-with the full 24-fine-tune core at \(0.53\)/\(0.57\). That gives three
-separated levels: same object at half sample \(0.31\), these two objects
+\textbf{O1-family} denotes the same 24-fine-tune family extended with
+the base model's two robot-policy descendants; it is used only in §4
+(rows L1--L3) and is O1's construction on a 26-unit family, not a fourth
+object. The lineage transport statistic of row L4 is measured per hop
+and never pooled across hops. A fourth roster appears once, in Appendix
+C's probe bullet, and is not one of these three; no claim in the main
+text rests on it. O1 and O2 are \textbf{distinct objects} by direct
+measurement: median subspace Jaccard \(0.0586\) (per layer
+\(0.029\)--\(0.145\)), against a matched-rotation floor whose 95th
+percentile is \(0.0080\) --- so they share roughly \(7\times\) chance
+structure while being far from identical, and all 18 layers exceed the
+floor. A floor, however, is not a ceiling: on its own, ``distinct''
+would be a claim against chance only. So we measured the ceiling. Two
+\textbf{disjoint 12-fine-tune halves of this same family}, put through
+the identical construction and statistic, agree at median \(J = 0.3070\)
+(per layer \(0.182\)--\(0.447\)), and each half agrees with the full
+24-fine-tune core at \(0.53\)/\(0.57\). That gives three separated
+levels: same object at half sample \(0.31\), these two objects
 \(0.059\), chance \(0.008\). O1 versus O2 sits \(7\times\) above chance
 and \(5\times\) \emph{below} the same-object ceiling, so the frozen rule
 returns \textbf{CEILING-CLEAR} and the distinctness is an object
@@ -995,8 +1134,63 @@ are stated per row in Appendix A, and the only cross-substrate
 comparisons anywhere in the paper are the ratios: \(2.90\times\) on O1
 against \(4.96\times\) on O3, each computed within one run in one unit.
 
-\subsection{F. Blocking gates before any public
-build}\label{f.-blocking-gates-before-any-public-build}
+\subsection{F. The failure mode has a shape: 24 landed
+instances}\label{f.-the-failure-mode-has-a-shape-24-landed-instances}
+
+§7's protocol claim would be weak if this paper were the only place the
+failure fires. An audit of this program's own record finds \textbf{24
+landed instances} --- a claim cleared a Haar, uniform or matched-random
+null, a structured control was then run, and both sides resolve to a
+machine-readable artifact or a result-doc table --- of which \textbf{13
+are activation-side}. Six with both sides in machine-readable files:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\#
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Claim as first read (null it passed)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Structured control that absorbed or inverted it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+F1 & the untouched q/k band is load-bearing: +49.1 ppl vs +2.1
+matched-random (23.8×) & energy-matched twin at the same removed energy
+costs +260 mean → the band is 5.3× cheaper \\
+F2 & the band carries induction/routing: F1 excess vs random +0.063
+{[}+0.057, +0.068{]} & excess vs the energy-matched null −0.462
+{[}−0.487, −0.438{]} --- the sign reverses in the same artifact \\
+F3 & the band is load-bearing at 14B: +0.153 vs haar +0.024 (6.4×) &
+energy-matched 4.96×, spectrum-matched 5.03× at 6.5\% \emph{less}
+removed energy \\
+F4 & the core clears its Haar band at every width (+0.88 to +1.22) & two
+top-energy coordinates at matched removed energy invert it to −0.481;
+deepens to −0.730 on unseen windows \\
+F5 & 25 dictionary atoms are a compact causal handle (+0.285 over random
+unions) & union-energy-matched atom unions reproduce the damage (ratio
+0.91) \\
+F6 & late-layer activation concentration 25--42× the random-32 twin &
+excluding bottom-decile-γ coordinates cuts it to 3.8--9.4× --- a
+\emph{weight} profile absorbing an \emph{activation} statistic \\
+\end{longtable}
+}
+
+Provenance note, recorded rather than smoothed. An earlier draft of this
+appendix asserted ``six absorbed results,'' a figure that traced to an
+internal memory note and had never been enumerated anywhere in the
+record --- the same class of unsourced-number error this paper's own
+audit exists to catch, committed in the appendix arguing for the audit.
+The count above is the audited one.
+
+\subsection{G. Blocking gates before any public
+build}\label{g.-blocking-gates-before-any-public-build}
 
 None outstanding. Cleared for this version:
 
@@ -1026,10 +1220,10 @@ it, are: the two substrates' costs were quoted in different units and
 compared anyway (Appendix E); the width trend was stated backwards,
 since only the \(z\) grows with width while the effect shrinks (§2);
 reader gain was defined as a per-energy quantity and computed as a
-per-dimension one (§5); the primary object's overlap figures were its
+per-dimension one (§6); the primary object's overlap figures were its
 neighbour's (§2, A10d); the ``94 of 98 windows'' count belonged to the
 spectrum-matched control rather than the energy-matched one (§3, A9);
-and §6 claimed to re-price a literature that this paper's own positive
+and §7 claimed to re-price a literature that this paper's own positive
 control reproduces. We report these in full because a caught error is a
 working process, and because the same audit confirmed the other
 \textasciitilde124 numbers.
@@ -1049,7 +1243,7 @@ exception (layer 0, holding no energy in the band, selected by the
 identical rule) is the falsifier against circularity; and the delivery
 pair's provenance is now stated in full.
 
-\subsection{G. Reproduction}\label{g.-reproduction}
+\subsection{H. Reproduction}\label{h.-reproduction}
 
 Figures regenerate from the banked verdict JSONs via
 \texttt{make\ figures}; paths and the repo SHA are stamped in each
