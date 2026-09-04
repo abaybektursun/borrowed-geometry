@@ -2878,3 +2878,63 @@ header with nothing following, then exit 0). There are zero Vast rentals and $28
 unspent, so nothing is currently unguarded. Restarting a daemon that just died for reasons the log does
 not show — to guard nothing — trades a real diagnosis for the appearance of coverage. **It is recorded as
 a precondition: no Vast rental happens until the watchdog is up and its crash understood.**
+
+---
+
+## 2026-09-04 03:40 — ROW 2 BANKS, and the §12.10 preflight fails at full scale
+
+Row 2 (`gemma-2-2b → PaliGemma-2-3B`), the anchor install row, completed on its fifth attempt tonight —
+16 cells DONE, n = 285 per half, with the C1 preflight inside the job.
+
+**The preflight ran at full scale for the first time in this program's history, and it FAILED.**
+
+| vector | per-item agreement | Δacc | pass |
+|---|---|---|---|
+| S before (letter, healthy) | 0.9930 | 0.0000 | yes |
+| S after (letter, damaged) | 1.0000 | 0.0000 | yes |
+| **K before (cloze, healthy)** | **0.9754** | **0.0175** | **NO** |
+| K after (cloze, damaged) | 0.9965 | 0.0035 | yes |
+
+`n_compared` = 285, against `n_ref` = 285. The tolerance is 1 % and the cloze healthy arm misses it by
+0.0075 — about **5 items of 285**.
+
+**Two things follow immediately, and they point in opposite directions.**
+
+1. **The letter instrument is validated, exactly.** Our harness reproduces the banked CARREL per-item S
+   vectors at 0.993 and 1.000 with **zero** accuracy difference on both arms. The column the whole
+   letter-versus-content story rests on is faithful to the prior study, item by item. That is the
+   strongest instrument evidence this program has produced, and it is worth stating plainly because most
+   of tonight has run the other way.
+2. **Row 2's verdicts are VOID**, and correctly so. With the gates finally wired (23:05 entry), the
+   failure propagates: `H_split` and `H_format_stage` on both halves now read
+   `VOID-inherited: shell_parity_S → VOID-shell; preflight_c1 → pass=false`. Before tonight's repair this
+   would have been stamped into the artifact and silently ignored, and row 2 would have reported a
+   verdict.
+
+**The smoke could not have caught this.** At 57 items the same preflight returned agree = 1.000 and
+Δacc = 0.000 on all four vectors. The defect needs ~285 items to clear the tolerance at all. A gate that
+passes at smoke scale and fails at full scale is not a flaky gate — it is a gate whose smoke
+configuration had no power, and the 23:00 lesson about stubs applies here too.
+
+**A candidate explanation, chronologically verified but NOT established.** The cloze reference
+`carrel_tail_metrics.json` was banked in commit `765dda96` on **2026-09-02**. The candidate-boundary
+locator was repaired in `aaa5b42e` (**2026-09-03/04**, "the candidate locator overlapped its own prefix
+and suffix"), and `_locate_continuation` is called by `continuation_logprobs`
+(`matrix_forward.py:270`) — which is exactly what scores cloze. So the preflight is comparing our
+*repaired* cloze against a reference computed with the *unrepaired* locator, and ~5 changed items of 285
+is the right order of magnitude for a boundary that only misfires when a candidate's tokens overlap the
+prompt's suffix.
+
+**If that is right, the preflight is now mis-specified rather than failing**: it asks "do we reproduce
+the old numbers?" when the correct answer is no, because we fixed the bug that produced them. **I am not
+asserting it.** What would settle it: identify the ~5 disagreeing items and show they are precisely the
+overlap cases the repair changed. That test is not runnable on the control plane (no tokenizer) and is
+recorded as the next instrument task.
+
+**Decision, and it stays conservative.** Row 2's S and K numbers are **not quotable** until this is
+resolved, and the void stands. I am NOT regenerating the C1 reference tonight — regenerating the thing a
+gate compares against, on the night the gate first fired, is how a real signal gets erased. The options,
+recorded for the record: (a) regenerate the reference with the repaired locator and re-run the preflight;
+(b) scope the preflight to the letter columns, which reproduce exactly, and treat the cloze reference as
+retired; (c) leave it failing and report row 2 as instrument-void. **(c) is the status quo and holds
+until (a) is done properly.**
