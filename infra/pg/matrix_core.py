@@ -577,11 +577,21 @@ def probe_recovered(acc_after_probe: float, acc_before_probe: float, acc_shuffle
 
 
 # ---------------------------------------------------------------- §6.8 construct + interference matrix
+# NAMING ALIGNMENT 2026-09-03 (lead's ruling; NOT a change of prediction). The MEASURED vision task was
+# keyed `"vqav2"`, but the readout the recovery artifacts bank is the candidate-likelihood column
+# `vqav2_cand` (spec §1.2 v2.3, D4: exact match is reported beside and never scored;
+# `matrix_behaviour.O_VERDICT_KEY == "vqav2_cand"`), so `im_sign_hits` would have found no observed cell
+# under that name and silently scored n = 0 for it. The three measured keys are renamed to `vqav2_cand`.
+# The TRAIN key stays `"vqav2"`: it names the training SOURCE, which is `matrix_recovery.IM_TRAIN_TASKS`'s
+# `"vqav2"`, not a readout column — renaming it would break the alignment it is here to keep.
+# EVERY PREDICTED SIGN IS EXACTLY AS FROZEN. 15 cells before, 15 cells after, same signs, same pairs; the
+# only difference is the spelling of one measured-task name. This is not a post-hoc edit of a
+# pre-registration and must never be read as one.
 IM_PREDICTED_SIGNS = {  # frozen (train task → {measured task: sign}); '0' = CI ⊂ (−0.15, 0.15); '+' = ci_lo > 0; '-' = ci_hi < 0
-    "mmlu_letter": {"mmlu_cloze": "0", "arith": "+", "vqav2": "-", "refcoco": "-", "triviaqa_cloze": "0"},
+    "mmlu_letter": {"mmlu_cloze": "0", "arith": "+", "vqav2_cand": "-", "refcoco": "-", "triviaqa_cloze": "0"},
     "vqav2": {"mmlu_letter": "-", "mmlu_cloze": "0", "refcoco": "+", "triviaqa_cloze": "0"},
-    "triviaqa_cloze": {"mmlu_cloze": "+", "mmlu_letter": "0", "vqav2": "0"},
-    "arith": {"mmlu_letter": "+", "mmlu_cloze": "0", "vqav2": "-"},
+    "triviaqa_cloze": {"mmlu_cloze": "+", "mmlu_letter": "0", "vqav2_cand": "0"},
+    "arith": {"mmlu_letter": "+", "mmlu_cloze": "0", "vqav2_cand": "-"},
 }  # 15 cells, frozen 2026-09-03 (v3: '+0' retired — D13; skill-heavy tasks predicted to co-move with S)
 
 
@@ -869,15 +879,24 @@ def _dryrun():
     assert probe_recovered(0.33, 0.65, 0.27, 0.26, 0.28)["verdict"] == "not linearly present"
     assert probe_recovered(0.55, 0.65, 0.40, 0.26, 0.5)["void"] and probe_recovered(0.30, 0.35, 0.26, 0.26, 0.28)["void"]
     # IM (D13) + task pattern + construct (D30)
-    obs = {"mmlu_letter": {"mmlu_cloze": (0.02, -0.1, 0.12), "arith": (0.3, 0.1, 0.5), "vqav2": (-0.4, -0.5, -0.3),
+    # measured keys are the BANKED column names (`vqav2_cand`); the train key is the training source
+    obs = {"mmlu_letter": {"mmlu_cloze": (0.02, -0.1, 0.12), "arith": (0.3, 0.1, 0.5), "vqav2_cand": (-0.4, -0.5, -0.3),
                            "refcoco": (-0.5, -0.6, -0.4), "triviaqa_cloze": (0.01, -0.1, 0.1)},
            "vqav2": {"mmlu_letter": None, "mmlu_cloze": (0.05, -0.05, 0.14), "refcoco": (0.2, 0.05, 0.35),
                      "triviaqa_cloze": (0.0, -0.1, 0.1)},
-           "triviaqa_cloze": {"mmlu_cloze": (0.2, 0.1, 0.3), "mmlu_letter": (0.05, -0.05, 0.14), "vqav2": (0.0, -0.1, 0.1)},
-           "arith": {"mmlu_letter": None, "mmlu_cloze": (0.02, -0.1, 0.1), "vqav2": (-0.3, -0.4, -0.2)}}
+           "triviaqa_cloze": {"mmlu_cloze": (0.2, 0.1, 0.3), "mmlu_letter": (0.05, -0.05, 0.14), "vqav2_cand": (0.0, -0.1, 0.1)},
+           "arith": {"mmlu_letter": None, "mmlu_cloze": (0.02, -0.1, 0.1), "vqav2_cand": (-0.3, -0.4, -0.2)}}
     im = im_sign_hits(obs); assert im["separates"] and im["n"] == 13 and im["excluded_void"] == 2, im
     obs_bad = {k: {mm: (0.0, -0.05, 0.05) for mm in v} for k, v in obs.items()}
     assert not im_sign_hits(obs_bad)["separates"]
+    # the alignment itself is testable: spelt the OLD way, the three vision cells match NOTHING and the
+    # matrix silently shrinks to 10 scored cells. n is the tell — that is why the rename was needed.
+    obs_old = {tr: {("vqav2" if me == "vqav2_cand" else me): v for me, v in r.items()} for tr, r in obs.items()}
+    assert im_sign_hits(obs_old)["n"] == 10, im_sign_hits(obs_old)
+    # and every predicted sign is EXACTLY as frozen (naming alignment, never a prediction edit)
+    assert sorted(sg for r in IM_PREDICTED_SIGNS.values() for sg in r.values()) == list("++++----0000000")
+    assert IM_PREDICTED_SIGNS["mmlu_letter"]["vqav2_cand"] == "-" and IM_PREDICTED_SIGNS["arith"]["vqav2_cand"] == "-"
+    assert IM_PREDICTED_SIGNS["triviaqa_cloze"]["vqav2_cand"] == "0" and IM_PREDICTED_SIGNS["vqav2"]["refcoco"] == "+"
     assert not im_sign_hits({"mmlu_letter": obs["mmlu_letter"]})["separates"]   # n < 10
     assert task_pattern(0.7, 0.86, 0.3, 0.38)["pass"] and not task_pattern(0.2, 0.86, 0.3, 0.38)["pass"]
     assert not task_pattern(0.1, 0.1, 0.1, 0.8)["applicable"]

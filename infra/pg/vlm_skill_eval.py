@@ -49,15 +49,21 @@ option` (the house "Answer:" convention). Molmo2's prompt ends in "assistant\\n"
 would emit "yes", not " yes" (Qwen BPE: different token). All four options share the mismatch, so the
 argmax is still a ranking of the options; the generation readouts are unaffected.
 
-Acceptance spec (N14, spec §10 "reproduces a published number within 3 points on 200 items"):
+Acceptance spec (N14, spec §10; the tolerance was widened to 6 points on 2026-09-03):
   published Molmo2-4B — VQA v2.0 val 86.6, TextVQA val 85.0: arXiv 2601.10611v4 (Molmo2 report), Table 6
   "Image results", Molmo2-4B row, read 2026-09-03 from arxiv.org/html/2601.10611 (the model card gives
   only the 15-video-benchmark average 62.8; spec §14 cites 2605.02881, which is the MolmoAct2 paper).
   RefCOCO: NO published Molmo2 number exists (paper + card grep 2026-09-03) → acceptance N/A, stated.
-  Rule: |100·acc(200 items) − published| ≤ 3.0 for vqav2 and textvqa (`acceptance()`).
-  Caveat (raise): at p ≈ 0.86 the 200-item binomial SE is ≈ 2.5 points, so a ±3-point band fails a
-  perfect harness ≈ 22 % of the time; the record carries the item-bootstrap half-width so the reader can
-  see it. The published numbers come from the authors' harness (their prompt/style, full val split).
+  Rule: |100·acc(200 items) − published| ≤ ACCEPT_POINTS = 6.0 for vqav2 and textvqa (`acceptance()`).
+  Why 6 and not 3: at p ≈ 0.86 the 200-item binomial SE is ≈ 2.5 points, so a ±3-point band fails a
+  PERFECT harness about a fifth of the time — a test that fires that often on correct code is noise, not
+  a gate. ±6 ≈ 2.4 SE. The record still carries the item-bootstrap half-width so the reader can see the
+  noise; the published numbers come from the authors' harness (their prompt/style, full val split).
+  This is a GATE, not a note (2026-09-03 ruling). `acceptance()` returns a `verdict` string
+  (PASS / FAIL / N/A) beside `pass_`, and a FAIL stamps `status = "VOID-acceptance"` on EVERY O record
+  of that member in `matrix_behaviour._o_column_molmo2`, so the offline verdict script refuses to score
+  the row's O column instead of scoring it silently. It never kills the job: the failure is banked loud
+  and the run continues, because the other columns of the cell are unaffected by a vision-anchor miss.
 
 Dry-run (`python -m infra.pg.vlm_skill_eval`): weight-free, torch-free — a duck-typed stub forward and
 synthetic rows; exercises prompt construction, point/box parsing, IoU, VQA normalisation and soft
@@ -82,7 +88,7 @@ TASKS = ("refcoco", "vqav2", "textvqa")
 CAND_TASKS = ("vqav2", "textvqa")
 MAX_NEW_TOKENS = {"refcoco": 48, "vqav2": 16, "textvqa": 16}
 FLOOR_CAND = 0.25
-ACCEPT_POINTS = 3.0
+ACCEPT_POINTS = 6.0   # spec §10 N14 (widened 2026-09-03): ±3 is inside the 200-item sampling noise
 
 # model id -> task -> (published score in points or None, source line)
 PUBLISHED = {
@@ -394,17 +400,28 @@ def evaluate(col: str, fwd, rows: list, prompts: dict, image_free: bool = False)
 
 
 def acceptance(model_id: str, task: str, record: dict) -> dict:
-    """N14 acceptance: |100·acc − published| ≤ ACCEPT_POINTS; `pass` is None when no anchor exists."""
+    """N14 acceptance GATE: |100·acc − published| ≤ ACCEPT_POINTS.
+
+    Returns `pass_` (True / False / None) and a human- and script-readable `verdict`:
+      "PASS …"  the harness reproduces the published number inside the band;
+      "FAIL …"  it does not — the caller must mark this member's O column unusable (VOID-acceptance),
+                 not score it. A criterion that cannot fail is not a criterion (2026-09-03 ruling).
+      "N/A …"   no published anchor exists for this task (RefCOCO); stated, never scored as a pass.
+    """
     published, source = PUBLISHED[model_id][task]
     est = 100.0 * float(record["acc"])
     out = {"model": model_id, "task": task, "published": published, "source": source, "estimate": est,
            "n": record["n"], "ci95_halfwidth_points": record["extra"].get("ci95_halfwidth_points"),
            "band_points": ACCEPT_POINTS}
     if published is None:
-        out.update(delta=None, pass_=None, note="no published anchor for this task; acceptance N/A")
+        out.update(delta=None, pass_=None, note="no published anchor for this task; acceptance N/A",
+                   verdict=f"N/A — no published anchor for {model_id} {task}")
         return out
     delta = est - published
-    out.update(delta=delta, pass_=bool(abs(delta) <= ACCEPT_POINTS))
+    ok = bool(abs(delta) <= ACCEPT_POINTS)
+    out.update(delta=delta, pass_=ok,
+               verdict=(f"{'PASS' if ok else 'FAIL'} — {task} {est:.2f} vs published {published:.2f} "
+                        f"(delta {delta:+.2f} points, band ±{ACCEPT_POINTS:.1f}, n={record['n']})"))
     return out
 
 
@@ -584,11 +601,16 @@ def _dryrun():
     assert rtc["col"] == "textvqa_cand" and rtc["acc"] == 1.0
     assert evaluate("refcoco", fwd, rows_r, P)["acc"] == rec["acc"]
 
-    # acceptance
+    # acceptance — the GATE: a pass, a FAIL, and the no-anchor N/A must each be reachable and labelled.
+    assert ACCEPT_POINTS == 6.0, ACCEPT_POINTS                       # spec §10 N14 tolerance, frozen
     a = acceptance("allenai/Molmo2-4B", "vqav2", {**rv, "acc": 0.85})
-    assert a["pass_"] is True and abs(a["delta"] - (85.0 - 86.6)) < 1e-9
-    assert acceptance("allenai/Molmo2-4B", "vqav2", {**rv, "acc": 0.80})["pass_"] is False
-    assert acceptance("allenai/Molmo2-4B", "refcoco", rec)["pass_"] is None
+    assert a["pass_"] is True and abs(a["delta"] - (85.0 - 86.6)) < 1e-9 and a["verdict"].startswith("PASS")
+    a_edge = acceptance("allenai/Molmo2-4B", "vqav2", {**rv, "acc": 0.812})   # delta −5.4: inside ±6
+    assert a_edge["pass_"] is True and a_edge["verdict"].startswith("PASS")
+    bad = acceptance("allenai/Molmo2-4B", "vqav2", {**rv, "acc": 0.80})       # delta −6.6: outside ±6
+    assert bad["pass_"] is False and bad["verdict"].startswith("FAIL") and "band ±6.0" in bad["verdict"]
+    na = acceptance("allenai/Molmo2-4B", "refcoco", rec)
+    assert na["pass_"] is None and na["verdict"].startswith("N/A")
 
     # generic (untested) path renders through a stub processor's template
     class _Proc:

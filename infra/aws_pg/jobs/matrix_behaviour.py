@@ -304,12 +304,30 @@ def _o_column_molmo2(fwd, repo, rows):
     for col in O_KEYS["molmo2"]:
         task = col[:-len("_cand")] if col.endswith("_cand") else col
         out[col] = VS.evaluate(col, fwd, rows[task], prompts)
-    # N14 acceptance (spec §10): BANKED beside the record, never asserted. The module's own caveat is
-    # that at p ≈ 0.86 the 200-item binomial SE is ≈ 2.5 points, so a hard band would fail a perfect
-    # harness about a fifth of the time — a gate that cannot pass is not a gate. The reader scores it.
+    # N14 acceptance (spec §10) — a GATE, not a note (2026-09-03 ruling). It used to be BANKED and never
+    # asserted, on the argument that a ±3-point band fails a perfect harness about a fifth of the time.
+    # That argument was right about ±3 and wrong about the gate: the spec's tolerance is ±6 points
+    # (≈ 2.4 binomial SE at n=200, p≈0.86), and at ±6 the band is a real test. So it FIRES here.
+    #
+    # Firing means: the O records of this member are stamped `status = "VOID-acceptance"`, which is what
+    # the offline verdict script keys on to refuse to score the row's O column. It does NOT raise — the
+    # cell's other columns are untouched by a vision-anchor miss, so the failure is banked loud (in every
+    # O record, in the printed line below, and in `job.m["gates"]["o_acceptance"]` via the caller) and
+    # the job continues. A silent pass is the failure mode we are removing; a killed job is not the fix.
+    failed = []
     for task in ("refcoco", "vqav2", "textvqa"):
-        out[task]["extra"]["acceptance"] = (VS.acceptance(repo, task, out[task]) if repo in VS.PUBLISHED
-                                            else {"note": f"no published-anchor table for {repo}", "pass_": None})
+        acc = (VS.acceptance(repo, task, out[task]) if repo in VS.PUBLISHED
+               else {"note": f"no published-anchor table for {repo}", "pass_": None,
+                     "verdict": f"N/A — no published-anchor table for {repo}"})
+        out[task]["extra"]["acceptance"] = acc
+        if acc.get("pass_") is False:
+            failed.append(acc["verdict"])
+    if failed:
+        for col in out:
+            out[col]["status"] = "VOID-acceptance"
+            out[col].setdefault("extra", {})["acceptance_failed"] = failed
+        print(f"[N7] O ACCEPTANCE FAIL on {repo}: {failed} — this member's O column is VOID-acceptance "
+              f"(unusable, not scored); the job continues", flush=True)
     return out
 
 
@@ -536,10 +554,16 @@ def samples_stage(job):
             for half, rec in per_half.items():
                 if not isinstance(rec, dict):
                     continue
-                sm = (rec.get("extra") or {}).get("samples")
-                if sm:
-                    samples.setdefault(col, {}).setdefault(model, {})[half] = {
-                        "acc": rec.get("acc"), "n": rec.get("n"), "floor": rec.get("floor"), "samples": sm}
+                # O is banked ONE LEVEL DEEPER (`cols.O.<member>.all = {O column: record}`), so this loop
+                # read a dict-of-records as a record, found no `extra`, and collected nothing — the third
+                # reader in this repo to make that assumption (2026-09-03 audit; see `matrix_recovery.
+                # _beh_o` and `matrix_verdicts.o_verdicts`). Flattened here as `O:<column>`.
+                for sub_col, sub in ({f"{col}:{k}": v for k, v in rec.items() if isinstance(v, dict)}.items()
+                                     if col == "O" and "per_item" not in rec else ((col, rec),)):
+                    sm = (sub.get("extra") or {}).get("samples")
+                    if sm:
+                        samples.setdefault(sub_col, {}).setdefault(model, {})[half] = {
+                            "acc": sub.get("acc"), "n": sub.get("n"), "floor": sub.get("floor"), "samples": sm}
     job.m["samples_index"] = {c: sorted(v) for c, v in samples.items()}
     _write_json(os.path.join(job.out, "samples.json"),
                 {"row": job.m["row"], "smoke": job.m.get("smoke"), "cols": samples})
@@ -566,6 +590,11 @@ def lost_stage(job, cols, halves):
         ob, oa = _rec(job, "O", "before", "all"), _rec(job, "O", "after", "all")
         if isinstance(ob, dict) and "status" not in ob:
             for k in ob:
+                # a VOID record still carries `per_item`, so the acceptance gate has to be asked FIRST or
+                # an unusable O column would be scored anyway (that is exactly the defect being closed)
+                if k in oa and str(ob[k].get("status") or oa.get(k, {}).get("status") or "").startswith("VOID"):
+                    lost.setdefault("O", {})[k] = {"status": ob[k].get("status") or oa[k]["status"]}
+                    continue
                 if k in oa and "per_item" in ob[k]:
                     ml = MC.margin_lost(ob[k]["acc"], oa[k]["acc"], ob[k]["floor"])
                     boot = MC.bootstrap_fraction(ob[k]["per_item"], oa[k]["per_item"], oa[k]["per_item"], n_boot=job.m["n_boot"])
@@ -920,7 +949,19 @@ def _o_seams():
     assert out["vqav2"]["acc"] == 1.0 and out["refcoco"]["extra"]["metric"] == "point_in_gt_box"
     assert out["vqav2"]["extra"]["acceptance"]["published"] == 86.6
     assert out["refcoco"]["extra"]["acceptance"]["pass_"] is None          # no published RefCOCO anchor
-    assert _o_column_molmo2(fwd, "stub/unpublished", rows)["vqav2"]["extra"]["acceptance"]["pass_"] is None
+    # THE ACCEPTANCE GATE FIRES (2026-09-03 ruling). This stub answers every item correctly, so vqav2
+    # reads 100.0 against a published 86.6 — delta +13.4, outside the ±6-point band. That must not be
+    # scored silently: every O record of the member is stamped VOID-acceptance and the FAIL verdict is
+    # legible in the record. If the band or the propagation is ever loosened back to a note, this fails.
+    assert out["vqav2"]["extra"]["acceptance"]["pass_"] is False
+    assert out["vqav2"]["extra"]["acceptance"]["verdict"].startswith("FAIL — vqav2 100.00 vs published 86.60")
+    assert all(out[c]["status"] == "VOID-acceptance" for c in O_KEYS["molmo2"]), \
+        "acceptance FAILED and the O column was left scorable — the gate did not fire"
+    assert out[O_VERDICT_KEY]["extra"]["acceptance_failed"], "the failure must be named on the verdict column"
+    # and the negative branch: no anchor table -> pass_ None everywhere -> NOTHING is voided
+    unp = _o_column_molmo2(fwd, "stub/unpublished", rows)
+    assert unp["vqav2"]["extra"]["acceptance"]["pass_"] is None
+    assert all("status" not in unp[c] for c in O_KEYS["molmo2"]), "no anchor must not void the column"
     # --- PaliGemma: the real `cand_column` (prompts, images, distractor draw, record shape) ----------
     from infra.pg import battery_tasks as _B
     vrows = rows["vqav2"]

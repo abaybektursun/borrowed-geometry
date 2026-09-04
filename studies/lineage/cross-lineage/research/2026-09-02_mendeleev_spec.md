@@ -646,6 +646,22 @@ every record names it. **Every ppl banked before 2026-09-03, and every ppl from 
 this fix, is on the wrong forward on install rows and must be re-run, not re-interpreted.** Note the
 row-2 chimera is NOT itself broken — through the blank-image shell it reads MMLU S = 0.421 against
 0.579 text-only, the ordinary confound-32 shell cost. Only the ppl forward was broken.
+ 36. **The two shells' O columns are not floored identically** (recorded 2026-09-03, lead's ruling). The
+vision candidate readout `vqav2_cand` is a 4-way likelihood over {gold, three other items' golds}, and
+VQAv2 golds are ~40 % "yes"/"no", so a model can score above chance from the ANSWER PRIOR alone without
+looking at the image. The empirical measure of that prior is the blank-image rerun of the same readout
+(`image_free=True`, banked column `vqav2_cand_blank`), and it exists ONLY on the Molmo2 path
+(`infra/pg/vlm_skill_eval.vqa_cand`); the PaliGemma path (`matrix_behaviour.cand_column`) has no
+equivalent and takes no such argument. The choice made and standing: keep the two shells at O-key parity
+(`matrix_behaviour.O_KEYS` differ only where the generation metrics genuinely differ) rather than bank a
+Molmo-only extra column that no verdict could read on the other shell. **Consequence:** a
+candidate-likelihood score can be beaten by an answer prior alone, and where we cannot measure that prior
+we are trusting the 0.25 chance floor instead of an empirical one. Read every O-lost fraction on a
+PaliGemma row against a floor that has not been checked. **Stronger fact found while recording this, and
+flagged for the lead:** no caller in `matrix_behaviour` or `matrix_recovery` passes `image_free=True`, so
+the floor is currently unmeasured on BOTH shells — on Molmo2 it is an available capability exercised only
+in `vlm_skill_eval`'s dry-run, not a banked number. The asymmetry is therefore in what CAN be measured,
+not yet in what IS; closing it on Molmo2 rows costs one extra candidate pass over 200 items.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
