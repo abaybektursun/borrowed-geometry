@@ -1,7 +1,20 @@
 """Build the MENDELEEV roster (§12.1) from the spec's §3 tables. Deterministic; run
 `python scripts/matrix_roster_build.py` → studies/lineage/cross-lineage/results/mendeleev_roster.json.
 Every cell the spec assigns is a record; DONE cells carry their claim IDs. The roster is the single
-source of truth for scripts/matrix_check.py."""
+source of truth for scripts/matrix_check.py.
+
+DANGER — THIS SCRIPT REGENERATES THE ROSTER FROM SCRATCH. Every cell it emits is NEW (or PARKED).
+The live roster is the program's EXECUTION STATE: RUNNING cells carry the instance handle that
+`collect` needs, DONE/VOID cells carry the verdict and the artifact path, and six `ppl-rerun` cells
+(the §6.5 forward fix, added 2026-09-03) exist ONLY in the live file — `build()` does not know about
+them and would silently drop them. On 2026-09-03 an agent ran this script and reset every live cell
+to NEW; it noticed and restored the file byte-identically, but nothing in the program stopped it.
+
+So it now REFUSES: if the live roster exists and holds any cell whose status is not NEW, the write is
+blocked and the reasons are printed. `--force-regenerate` overrides, and is only ever right when the
+program is being restarted from zero. To ADD a cell to a live roster, append it to the JSON (that is
+how the S_W/K_W and ppl-rerun cells landed) — do not regenerate."""
+import argparse
 import json
 import pathlib
 
@@ -175,8 +188,47 @@ def build():
             "cells": cells}
 
 
+def refuse_reasons(r):
+    """Why regenerating over the LIVE roster would destroy state. [] = safe to overwrite.
+
+    Two independent losses, both real on 2026-09-03: cells whose status is not NEW (their handle,
+    artifact and verdict are only in the live file — `build()` emits NEW), and cells `build()` does
+    not produce at all (`ppl-rerun`, appended by hand), which a regenerate deletes outright."""
+    if not OUT.exists():
+        return []
+    live = json.loads(OUT.read_text())["cells"]
+    from collections import Counter
+    reasons = []
+    stale = Counter(c["status"] for c in live if c["status"] != "NEW")
+    if stale:
+        ids = sorted(c["id"] for c in live if c["status"] != "NEW")
+        reasons.append(f"{sum(stale.values())} live cell(s) are not NEW ({dict(sorted(stale.items()))}) — "
+                       f"regenerating resets every one of them to NEW and drops its handle/artifact/verdict: "
+                       f"{ids[:6]}{' …' if len(ids) > 6 else ''}")
+    unknown = sorted({c["id"] for c in live} - {c["id"] for c in r["cells"]})
+    if unknown:
+        reasons.append(f"{len(unknown)} live cell(s) this script does not build would be DELETED: {unknown}")
+    return reasons
+
+
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--force-regenerate", action="store_true",
+                    help="overwrite the live roster even though it holds execution state (DESTRUCTIVE)")
+    a = ap.parse_args()
     r = build()
+    reasons = refuse_reasons(r)
+    if reasons and not a.force_regenerate:
+        print(f"REFUSING to overwrite {OUT.relative_to(OUT.parents[4])}: it holds live execution state.")
+        for why in reasons:
+            print(f"  - {why}")
+        print("  To add cells, append them to the JSON. To restart the program from zero, pass "
+              "--force-regenerate.")
+        raise SystemExit(1)
+    if reasons:
+        print("--force-regenerate: overwriting live execution state anyway —")
+        for why in reasons:
+            print(f"  - {why}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(r, indent=1))
     from collections import Counter
