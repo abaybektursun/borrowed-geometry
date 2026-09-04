@@ -2669,3 +2669,50 @@ g6e.2xlarge and g6e.4xlarge across all AZs), not quota-blocked — only one inst
 slots are free. That is the documented condition for retrying, and the auto-fill loop is doing so every
 150 s. It is also the exact condition the Vast lane exists for, and the Vast lane cannot launch because
 its code preflight needs an AWS GPU (the 23:30 entry).
+
+---
+
+## 2026-09-04 00:45 — the GPU gap: every repair validated tonight was validated without a GPU
+
+Two install rows died within an hour of each other, both on code repaired earlier the same evening, both
+on defects a dry-run structurally cannot see. Recording the pattern rather than the two incidents,
+because the pattern is what generalises.
+
+| row | died at | defect | why the dry-run passed |
+|---|---|---|---|
+| 2 (anchor) | `load_before` | `_rel_rows` tail chunk not clamped; ragged vocabularies subtract mismatched blocks | stub tables have EQUAL row counts — the ragged path cannot be reached |
+| 3b (Molmo) | `snapshot_before` → probe control | `reinit_decoder` scales a CPU draw by a CUDA std | stubs run on CPU — there is no second device to cross |
+
+**The shared shape.** A weight-free dry-run proves the logic it is given, on the objects it is given. Both
+defects live in properties the stubs do not have: **asymmetry** (different vocabulary sizes, different
+widths) and **device** (a real model is on the GPU; a stub is not). The gate was not weak, it was blind by
+construction — it passed identically before and after each bug.
+
+**The rule this earns.** Spec principle 13's dry-run gate proves the logic; principle 12's runtime
+preflight proves the wiring. Tonight showed the seam between them: code that has passed the dry-run and
+has never touched a GPU is **unproven**, not proven-cheaply. So:
+1. **Stubs must carry the asymmetries of the real objects** — unequal vocabularies at minimum, unequal
+   widths where the code compares tables. A stub whose every dimension matches is a stub that cannot fail
+   the interesting way.
+2. **A fix that has never touched real weights does not get its first exercise on the critical path.**
+   Row 3b was left on older code for exactly this reason and survived 73 minutes; row 2 was pointed
+   straight at fresh code and died in seven. I made both choices; only one was right.
+3. The honest cost tonight: row 2 lost ~7 GPU-minutes, row 3b lost **~73 GPU-minutes** — and 3b's loss
+   is worse than the clock, because it had banked every column of BOTH healthy arms, `before-text`
+   included, and died before ever loading `after`. That is a complete healthy-side measurement of the
+   program's only non-Google modern VLM, thrown away by a missing `.cpu()`.
+
+## Defect 20: reusing an attempt tag makes `collect` fail a running job
+
+My own auto-fill loop passed a hardcoded `--attempt fix2` on every iteration. A relaunch therefore wrote
+into a prefix that already carried a terminal `STATUS` from the previous failure, and `collect` read that
+stale marker and marked **row 2 FAILED while its instance was still running** — verified directly: marker
+written 00:04:15, instance `i-0a31e0f0b0a7c36f2` state `running` at 00:38. Sixteen cells were wrongly
+closed on a live job.
+
+This is the runbook's own gotcha 7 ("stale S3 STATUS markers → poll false-positives; `aws s3 rm` the
+marker before relaunching anything you poll") reproduced by the operator who had just read it. The loop
+now derives a unique tag per launch; the stale marker was deleted and the sixteen cells restored to
+RUNNING. **A launcher should not depend on the caller choosing a fresh tag** — `fill` could refuse to
+launch into a prefix that already holds a terminal marker, which is the mechanism fix and is left as a
+proposal rather than applied mid-flight.
