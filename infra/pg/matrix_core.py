@@ -325,15 +325,30 @@ def threshold_T(spread: float) -> float:
     return float(max(2.0 * spread, 0.10))
 
 
-def graft_band(layers, R_G, T: float, hi: float = 0.6) -> dict:
+def graft_band(layers, R_G, T: float, hi: float = 0.6, exclude_terminal_control: bool = True) -> dict:
     """L_hi = first sweep layer with R_G ≥ hi that is 'sustained': of the next 3 sweep layers, ≥ 2 are ≥ hi;
-    at the tail (fewer than 3 sweep layers left) ALL remaining must be ≥ hi (the last layer alone
-    qualifies — it is the positive control). L_lo = last sweep layer before L_hi with R_G ≤ T;
-    band = L_hi − L_lo in layer units."""
+    at the tail (fewer than 3 sweep layers left) ALL remaining must be ≥ hi. L_lo = last sweep layer
+    before L_hi with R_G ≤ T; band = L_hi − L_lo in layer units.
+
+    DEFECT (2026-09-03 adversarial audit). `matrix_recovery_core.sweep_layers` ALWAYS appends
+    `n_layers - 1`, and `matrix_graft` sets that last sweep point to R_G(last) — the full-prefix graft,
+    which is the WIRING CONTROL and equals 1.0 by construction whenever the recipient's head is intact
+    (banked: 5c_G has `R_G_last_recipient_head` = 1.0). At the tail `need = len(nxt)` is 0 at the last
+    index, so L_hi was set there UNCONDITIONALLY. On the real threshold (T_G = 0.10345, n_layers = 34) a
+    sweep where NOTHING transfers — 17 zeros plus the mandatory terminal 1.0 — returned H_reader, band 1.
+    H_lost was therefore unreachable on any completed sweep and a null result reported the causal
+    column's headline hypothesis. The terminal point is a control, NOT a data point: it is EXCLUDED from
+    band-finding and from `max_R` by default, and `R_G(last)` is banked and reported on its own as the
+    head-stage diagnostic (`graft_identity_gate`), which is its real job. Pass
+    `exclude_terminal_control=False` only to score a curve that is known not to end at n_layers − 1."""
     L = list(layers); R = list(R_G)
     assert L == sorted(L) and len(L) == len(R) >= 4
     for r in R:
         _finite(r)
+    terminal = None
+    if exclude_terminal_control:
+        terminal = {"layer": L[-1], "R_G": R[-1]}
+        L, R = L[:-1], R[:-1]
     l_hi = None
     for i in range(len(L)):
         if R[i] >= hi:
@@ -346,7 +361,8 @@ def graft_band(layers, R_G, T: float, hi: float = 0.6) -> dict:
         below = [l for l, r in zip(L, R) if l < l_hi and r <= T]
         l_lo = max(below) if below else None
     return {"L_lo": l_lo, "L_hi": l_hi,
-            "band": (l_hi - l_lo) if (l_hi is not None and l_lo is not None) else None, "max_R": float(max(R))}
+            "band": (l_hi - l_lo) if (l_hi is not None and l_lo is not None) else None, "max_R": float(max(R)),
+            "scored_layers": L, "excluded_terminal_control": terminal}
 
 
 def layers_covered_above(layers, R_G, T: float, n_layers: int) -> int:
@@ -360,14 +376,23 @@ def layers_covered_above(layers, R_G, T: float, n_layers: int) -> int:
     return int(cov)
 
 
-def reader_verdict(layers, R_G, T: float, n_layers: int) -> dict:
+def reader_verdict(layers, R_G, T: float, n_layers: int, exclude_terminal_control: bool = True) -> dict:
     """H_reader ⟺ L_hi exists ∧ band ≤ round(n_layers/6) ∧ every sweep layer in the first third ≤ T.
     H_lost ⟺ max R_G ≤ T. H_distributed ⟺ > n_layers/3 LAYERS (stride-weighted, D3) above T with no
-    band ≤ n/6. Otherwise INDETERMINATE."""
-    g = graft_band(layers, R_G, T)
-    early = [r for l, r in zip(layers, R_G) if l < n_layers / 3]
+    band ≤ n/6. Otherwise INDETERMINATE.
+
+    The terminal sweep point is the full-prefix WIRING CONTROL (see `graft_band`) and is scored by
+    NOTHING here: the trim happens once, at the top, so band, `max_R` and the stride-weighted
+    `layers_above_T` all read the same curve. Dropping it costs no layer coverage — the preceding real
+    sweep point's stride then runs to `n_layers`, which is the correct stride-weighted accounting.
+    `R_G(last)` is reported beside the verdict as `R_G_terminal_control`, never inside it."""
+    g = graft_band(layers, R_G, T, exclude_terminal_control=exclude_terminal_control)
+    L, R = list(layers), list(R_G)
+    if exclude_terminal_control:
+        L, R = L[:-1], R[:-1]
+    early = [r for l, r in zip(L, R) if l < n_layers / 3]
     early_quiet = bool(early) and all(r <= T for r in early)
-    n_above = layers_covered_above(layers, R_G, T, n_layers)
+    n_above = layers_covered_above(L, R, T, n_layers)
     if g["max_R"] <= T:
         v = "H_lost"
     elif g["L_hi"] is not None and g["band"] is not None and g["band"] <= round(n_layers / 6) and early_quiet:
@@ -376,7 +401,11 @@ def reader_verdict(layers, R_G, T: float, n_layers: int) -> dict:
         v = "H_distributed"
     else:
         v = "H_reader " + INDET
-    return {"verdict": v, **g, "early_quiet": early_quiet, "layers_above_T": n_above, "T": T}
+    out = {"verdict": v, **g, "early_quiet": early_quiet, "layers_above_T": n_above, "T": T}
+    t = g.get("excluded_terminal_control")
+    if t is not None:
+        out["R_G_terminal_control"] = t     # the head-stage diagnostic: REPORTED, never scored
+    return out
 
 
 def overlap_precision(items_graft, items_healthy, acc_healthy: float) -> dict:
@@ -890,7 +919,39 @@ def _dryrun():
     assert layers_covered_above([0, 8, 16], [0.5, 0.0, 0.5], 0.1, 24) == 16   # stride-weighted (D3)
     Rm = [.3, .05, .02, .02, .02, .02, .02, .05, .2, .75, .85, .9, .95, 1.0]
     assert INDET in reader_verdict(L, Rm, 0.10, 26)["verdict"]
-    assert graft_band([0, 8, 16, 24], [0.0, 0.0, 0.7, 0.9], 0.1)["L_hi"] == 16 and graft_band([0, 8, 16, 24], [0.0, 0.0, 0.2, 0.9], 0.1)["L_hi"] == 24 and graft_band([0, 8, 16, 24], [0.0, 0.0, 0.7, 0.2], 0.1)["L_hi"] is None
+    assert graft_band([0, 8, 16, 24], [0.0, 0.0, 0.7, 0.9], 0.1)["L_hi"] == 16
+    # a high-but-UNSUSTAINED point is not a band — checked on the SCORED curve, so the sweep carries the
+    # terminal control that the rule drops (spelt as 4 points, that test used to score the control)
+    assert graft_band([0, 8, 16, 24, 25], [0.0, 0.0, 0.7, 0.2, 0.9], 0.1)["L_hi"] is None
+    # RESIDUAL, stated not hidden (2026-09-03): `need = len(nxt)` is 0 at the LAST index, so the last
+    # SCORED point still qualifies with no sustaining evidence. Excluding the control moves that vacuity
+    # one point earlier; it does not remove it. It is no longer unfalsifiable — the last scored point is
+    # a real graft, not a wiring identity worth 1.0 by construction — but it is a weak L_hi and it is
+    # asserted here so a reader sees it. Removing it is a rule change, not an audit fix.
+    assert graft_band([0, 8, 16, 24], [0.0, 0.0, 0.7, 0.2], 0.1)["L_hi"] == 16
+    # the terminal sweep point is the full-prefix WIRING CONTROL: excluded from band-finding and max_R.
+    # Spelt with the control scored (the pre-2026-09-03 behaviour) the same curve claims a band AT it.
+    assert graft_band([0, 8, 16, 24], [0.0, 0.0, 0.2, 0.9], 0.1)["L_hi"] is None
+    assert graft_band([0, 8, 16, 24], [0.0, 0.0, 0.2, 0.9], 0.1, exclude_terminal_control=False)["L_hi"] == 24
+    gt = graft_band([0, 8, 16, 24], [0.0, 0.0, 0.2, 0.9], 0.1)
+    assert gt["excluded_terminal_control"] == {"layer": 24, "R_G": 0.9} and gt["max_R"] == 0.2 and gt["scored_layers"] == [0, 8, 16]
+    # THE REGRESSION (2026-09-03 adversarial audit), on the real threshold and depth of the banked 5c_G
+    # graft: T_G = 0.10345, n_layers = 34, sweep = sweep_layers(34, 2) — 17 real points plus the
+    # mandatory terminal n_layers-1. A sweep where NOTHING transfers must read H_lost; scored WITH the
+    # control it read "H_reader, band 1", which made H_lost unreachable on any completed sweep.
+    T_G, N_G = 0.10344827586206883, 34
+    L_G = list(range(0, N_G, 2)) + [N_G - 1]
+    assert len(L_G) == 18 and L_G[-1] == 33
+    dead = [0.0] * 17 + [1.0]                                     # nothing transfers + the wiring control
+    rvd = reader_verdict(L_G, dead, T_G, N_G)
+    assert rvd["verdict"] == "H_lost" and rvd["max_R"] == 0.0 and rvd["band"] is None, rvd
+    assert rvd["R_G_terminal_control"] == {"layer": 33, "R_G": 1.0} and rvd["layers_above_T"] == 0, rvd
+    assert reader_verdict(L_G, dead, T_G, N_G, exclude_terminal_control=False)["verdict"] == "H_reader"   # the defect
+    # …and a GENUINE late band on the same sweep must still read H_reader, band intact.
+    live = [0.0] * 12 + [0.7, 0.8, 0.85, 0.9, 0.9] + [1.0]
+    rvl = reader_verdict(L_G, live, T_G, N_G)
+    assert rvl["verdict"] == "H_reader" and rvl["L_hi"] == 24 and rvl["L_lo"] == 22 and rvl["band"] == 2, rvl
+    assert rvl["max_R"] == 0.9 and rvl["R_G_terminal_control"] == {"layer": 33, "R_G": 1.0}, rvl
     h = np.array([1, 1, 1, 0, 0, 0])
     assert not overlap_precision(np.array([1, 1, 0, 1, 0, 0]), h, 0.6)["restores_same_items"]
     assert overlap_precision(np.array([1, 1, 0, 0, 0, 0]), h, 0.5)["restores_same_items"]

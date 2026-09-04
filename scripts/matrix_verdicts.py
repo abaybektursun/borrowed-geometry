@@ -21,6 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from infra.aws_pg.jobs.matrix_behaviour import O_VERDICT_KEY  # noqa: E402  (a torch-free constant)
 from infra.pg import matrix_core as MC  # noqa: E402
+from infra.pg import matrix_models as MM  # noqa: E402  (weight-free: the row table + its `install` flag)
 from infra.pg import matrix_recovery_core as RC  # noqa: E402  (torch-free: the banked-shape helpers)
 from scripts import matrix_s3 as MS  # noqa: E402
 
@@ -219,6 +220,44 @@ def _absent(h, *cols) -> str:
     return ", ".join(out)
 
 
+def _below_floor(h, *cols) -> dict:
+    """{column: raw} for every named column whose `margin_lost` clipped a raw > 1 to lost = 1.0.
+
+    DEFECT (2026-09-03 adversarial audit). raw > 1 means the AFTER model scored WORSE than guessing,
+    which is evidence of a BROKEN READOUT — and the clip then hands every verdict the single most
+    favourable input it can take: lost = 1.0 is maximal, clean damage. `split_verdict` reads it as
+    S_lost ≥ 0.6; `format_verdict` reads it into the "persists" set. Nothing read `status`, so "the model
+    is below chance" and "the model lost exactly everything" were the same number. Live on the positive
+    control: 5c confirmation K raw 1.0323 and S raw 1.0112. NO THRESHOLD CHANGES — the status is
+    PROPAGATED onto every verdict computed from such an input, in the record and in the verdict string."""
+    return {c: h[c]["raw"] for c in cols
+            if isinstance(h.get(c), dict) and h[c].get("status") == "below-floor" and "raw" in h[c]}
+
+
+def _stamp_below_floor(v: dict, h, *cols) -> dict:
+    """Attach `below_floor_inputs` to a verdict record and say so IN the verdict string, so no reader can
+    mistake a below-chance readout for exact, clean damage. Applied to every verdict of §6 that reads a
+    `margin_lost` column. A record carrying a `status` (INPUTS-MISSING / N/A) reached no verdict and is
+    left alone."""
+    if not isinstance(v, dict) or "status" in v:
+        return v
+    bf = _below_floor(h, *cols)
+    if not bf:
+        return v
+    txt = ", ".join(f"{c} raw={r:.4f}" for c, r in sorted(bf.items()))
+    v["below_floor_inputs"] = sorted(bf)
+    v["below_floor_raw"] = bf
+    v["below_floor_note"] = (
+        f"computed on BELOW-FLOOR input(s) ({txt}): the after-model scored worse than guessing on "
+        "these columns, so `margin_lost` clipped raw > 1 to lost = 1.0. That is evidence of a broken "
+        "readout, NOT of losing exactly everything, and it is the most favourable value this verdict "
+        "can be handed. No threshold was changed; the status is propagated.")
+    for key in ("verdict", "K_column"):
+        if isinstance(v.get(key), str):
+            v[key] += f" [BELOW-FLOOR INPUT: {txt}]"
+    return v
+
+
 def _no_inputs(h, half, *cols):
     """A rule NONE of whose inputs is banked on this half does not live here — the F family on the
     single-set 'all' half, say. That is 'N/A', and it is different from a rule with SOME inputs banked
@@ -264,7 +303,7 @@ def _split(h, cols, half, floors) -> dict:
     dK = (bK[idx].mean(1) - aK[idx].mean(1)) / mK
     v = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], float(np.percentile(dS - dK, 2.5)))
     v["p_wrong_side"] = float(((dS - dK) <= 0).mean())
-    return v
+    return _stamp_below_floor(v, h, "S", "K")
 
 
 def _format_stage(h, cols, half) -> dict:
@@ -306,7 +345,7 @@ def _format_stage(h, cols, half) -> dict:
     if "repairable" not in sk:
         v["sk_conjunct"] = ("NOT CHECKED — " + sk.get("status", "sk_repairable absent") +
                             "; `repairable` was taken as False, which can only make H_stage EASIER to claim")
-    return v
+    return _stamp_below_floor(v, h, PRIMARY_LETTER_COL, *FORMATS)
 
 
 def o_verdicts(m: dict) -> dict:
@@ -378,6 +417,50 @@ def _halved_cols(m):
     return out
 
 
+SINGLE_SET_HALF = "all"      # where the job banks the readouts with no discovery/confirmation split
+
+
+def _task_pattern(halves: dict) -> None:
+    """§6.8 `matrix_core.task_pattern`, with its inputs PAIRED ACROSS HALVES. Writes into `halves`.
+
+    DEFECT (2026-09-03 adversarial audit). A and TQ are banked under the single-set half 'all' while S
+    and K are per-half, so `_scored(h, "A", "S", "TQ", "K")` was NEVER true on any half: on an MMLU half
+    A and TQ read 'column not banked', on 'all' the rule read 'N/A — does not run here'. `task_pattern`
+    is `construct_verdict`'s only falsifying conjunct, so the construct hypothesis had no falsifying
+    path at all. The comparison itself is legitimate — A and TQ are ONE item set measured once per model
+    pair, and the premise clauses are S_lost ≥ 0.6 and K_lost ≤ 0.5, which are per-half — only the
+    lookup was wrong. Each half's own column wins where it has one; 'all' is the fallback, and the
+    record names the half every input came from."""
+    single = halves.get(SINGLE_SET_HALF, {})
+    scored_any = False
+    for half, h in halves.items():
+        if half == SINGLE_SET_HALF:
+            continue
+        src, vals = {}, {}
+        for col in ("A", "S", "TQ", "K"):
+            for where, bucket in ((half, h), (SINGLE_SET_HALF, single)):
+                if _scored(bucket, col):
+                    src[col], vals[col] = where, bucket[col]["lost"]
+                    break
+        gone = [c for c in ("A", "S", "TQ", "K") if c not in vals]
+        if gone:
+            why = "; ".join(f"{c}: " + (_absent(h, c) if c in h else
+                                        (_absent(single, c) if c in single else
+                                         f"{c} (column not banked on half '{half}' or '{SINGLE_SET_HALF}')"))
+                            for c in gone)
+            h["task_pattern"] = {"status": "INPUTS-MISSING: " + why, "input_halves": src}
+            continue
+        scored_any = True
+        h["task_pattern"] = {**MC.task_pattern(vals["A"], vals["S"], vals["TQ"], vals["K"]),
+                             "input_halves": src, "inputs": vals}
+        _stamp_below_floor(h["task_pattern"], {c: (h if src[c] == half else single)[c] for c in vals},
+                           "A", "S", "TQ", "K")
+    if SINGLE_SET_HALF in halves:
+        halves[SINGLE_SET_HALF]["task_pattern"] = {
+            "status": f"N/A: the rule is scored on the MMLU halves, pairing this half's single-set columns "
+                      f"(A, TQ) against each half's S and K{'' if scored_any else ' — none of which scored'}"}
+
+
 def behaviour_verdicts(m: dict, row: str) -> dict:
     """Every frozen rule of §6 that a behaviour cell can feed, per half. Columns are discovered from the
     artifact (the job banks MMLU readouts per discovery/confirmation half and the single-set readouts under
@@ -416,26 +499,28 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
         h["H_split"] = _split(h, cols, half, floors)
         # The S-k conjunct (§1.2) gets its OWN entry, so a missing S-0 cannot quietly default
         # `repairable` to False and thereby loosen H_stage.
-        h["sk_repairable"] = ({"repairable": MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"]),
-                               "S_lost_5shot": h["S"]["lost"], "S_lost_0shot": h["S-0"]["lost"]}
-                              if _scored(h, "S", "S-0") else
-                              {"status": _no_inputs(h, half, "S", "S-0") or
-                                         "INPUTS-MISSING: " + _absent(h, "S", "S-0") + " (the S-k pair)"})
+        h["sk_repairable"] = _stamp_below_floor(
+            ({"repairable": MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"]),
+              "S_lost_5shot": h["S"]["lost"], "S_lost_0shot": h["S-0"]["lost"]}
+             if _scored(h, "S", "S-0") else
+             {"status": _no_inputs(h, half, "S", "S-0") or
+                        "INPUTS-MISSING: " + _absent(h, "S", "S-0") + " (the S-k pair)"}),
+            h, "S", "S-0")
         h["H_format_stage"] = _format_stage(h, cols, half)
-        h["task_pattern"] = (MC.task_pattern(h["A"]["lost"], h["S"]["lost"], h["TQ"]["lost"], h["K"]["lost"])
-                             if _scored(h, "A", "S", "TQ", "K") else
-                             {"status": _no_inputs(h, half, "A", "S", "TQ", "K") or
-                                        "INPUTS-MISSING: " + _absent(h, "A", "S", "TQ", "K")})
+        # `task_pattern` pairs SINGLE-SET columns (A, TQ — banked under half 'all') against each MMLU
+        # half's S and K, so it is filled in a second pass once every half exists. See `_task_pattern`.
         # §6.2 K positive control. Defect B: the script never called it, so the gate that licenses every
         # K cell (and every recovery cell that depends on one) was applied by hand, by whoever remembered.
         # It is defined on the destroyed-content pair only, so other rows get no entry — absent by design
         # is not the same as inputs missing.
         if row == POSCTRL_ROW:
-            h["K_positive_control"] = ({**MC.k_positive_control(h["K"]["lost"]), "K_lost": h["K"]["lost"]}
-                                       if _scored(h, "K") else
-                                       {"status": _no_inputs(h, half, "K") or
-                                                  "INPUTS-MISSING: " + _absent(h, "K") +
-                                                  " on the content-destroyed pair"})
+            h["K_positive_control"] = _stamp_below_floor(
+                ({**MC.k_positive_control(h["K"]["lost"]), "K_lost": h["K"]["lost"]}
+                 if _scored(h, "K") else
+                 {"status": _no_inputs(h, half, "K") or
+                            "INPUTS-MISSING: " + _absent(h, "K") +
+                            " on the content-destroyed pair"}),
+                h, "K")
         # the I1 check: does the scored surface agree with the native one?
         for base in ("S", "S-0", "S-1", "F1", "U"):
             nat = base + "-native"
@@ -444,6 +529,7 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
                     "lost_scored": h[base]["lost"], "lost_native": h[nat]["lost"],
                     "delta": float(h[base]["lost"] - h[nat]["lost"])}
         out["halves"][half] = h
+    _task_pattern(out["halves"])
     # O is half-independent: it lands on the 'all' half, which may not exist on a row whose only
     # single-set column is O (RFP/U/A/TQ are the usual inhabitants), so it is created rather than assumed.
     ov = o_verdicts(m)
@@ -586,7 +672,12 @@ def _curve(m: dict, half: str) -> dict:
             O.append(float(o["lost"]))
     if miss:
         return {"status": "INPUTS-MISSING: " + "; ".join(miss)}
-    return {**MC.recipe_curve(doses, S, O), "doses": doses, "S_rec": S, "O_lost": O, "O_column": O_VERDICT_KEY}
+    # n_half over the K ladder too: `rho_status` (§6.3) needs n_half(K) beside n_half(S) and it is the
+    # same banked shape. Absent K_rec ratios leave it None, which `rho_status` reads as 'K-never-recovered'.
+    K = [((m["doses"][str(d)].get("fractions") or {}).get("K_rec") or {}).get(half) or {} for d in doses]
+    K = [float(k["ratio_point"]) for k in K if k.get("ratio_point") is not None]
+    return {**MC.recipe_curve(doses, S, O), "doses": doses, "S_rec": S, "O_lost": O, "O_column": O_VERDICT_KEY,
+            "K_rec": K, "n_half_K": (MC.n_half(doses, K) if len(K) == len(doses) else None)}
 
 
 def _k_moved(m: dict, half: str, curve: dict) -> dict:
@@ -759,6 +850,11 @@ def recovery_verdicts(m: dict, row: str) -> dict:
     out = {"row": row, "kind": "recovery", "arm": m.get("arm"), "recipe": m.get("recipe"),
            "mode": m.get("mode"), "complete": m.get("complete"), "identity": m.get("identity"),
            "halves": {}}
+    # `recovery_void` (§6.6) compares this arm's final answer-token CE against its fair-scratch twin's,
+    # so the banked training loss is surfaced per dose; the rule itself is composed across the two arms
+    # in `recovery_void_row` (one cell cannot hold both).
+    ce = {d: (m["doses"][d].get("train") or {}).get("final_loss") for d in (m.get("doses") or {})}
+    out["final_answer_ce"] = {d: float(c) for d, c in ce.items() if c is not None}
     if (m.get("mode") or {}).get("im") or m.get("im"):
         out["IM"] = im_verdicts(m)
         return out
@@ -832,6 +928,206 @@ def recovery_row_verdict(verdicts: dict, row: str, half: str) -> dict:
             "primary_cell": primary_cell, "sources": sources,
             **({"conjuncts_unavailable": unavailable} if unavailable else {})}
 
+
+# ================================================================= §6.8 / §6.13 program-level verdicts
+# Rules whose family or estimand spans CELLS, so no per-cell scorer can call them. Until 2026-09-03 they
+# had no caller anywhere: `construct_verdict` (the H_construct headline), `bh_reject` (the §6.13
+# multiple-comparison correction, specified and never applied), `recipe_invariant` + `rho_status` (§6.3),
+# `recovery_void` and `permuted_label_void` (§6.6/§6.13 recovery VOIDs).
+
+
+def _row_installs(row: str):
+    """Is `row` an install hop? Read from `matrix_models.ROWS[row]['install']` — the machine-readable
+    flag the jobs themselves use — never from a hand-kept list here. None when the row is unknown."""
+    r = MM.ROWS.get(row)
+    return None if r is None else bool(r.get("install"))
+
+
+def construct_program_verdict(verdicts: dict) -> dict:
+    """§6.8 `matrix_core.construct_verdict`, composed across cells, with every input NAMED.
+
+    DEFECT (2026-09-03 adversarial audit). This rule had ZERO callers repo-wide, and it treats a `None`
+    task-pattern as passing — so the program's construct hypothesis could not return NOT-supported from
+    any banked artifact. Its four inputs each span cells:
+      n_stage_hops     — rows flagged `install` in `matrix_models.ROWS` with an H_stage verdict on some
+                         half. H_stage-PARTIAL and H_stage KILLED are NOT H_stage and are listed apart.
+      probe_verdict    — `_probe`'s decisive-layer verdict, on the halves where K SURVIVED (K_lost ≤ 0.5,
+                         the spec's own domain). Any 'not linearly present' there is decisive; otherwise
+                         all-present is 'linearly present'; a mix is passed through as indeterminate.
+      im_separates     — `im_sign_hits.separates` from an IM cell.
+      task_pattern_pass— True iff every APPLICABLE task-pattern passes; False if any fails; None if the
+                         rule is applicable nowhere (the rule's own 'not applicable').
+    An input with no banked artifact behind it is INPUTS-MISSING and the rule is NOT called with a
+    default — `construct_verdict`'s `None` task-pattern means 'not applicable anywhere', which is not
+    the same as 'not measured'."""
+    stage_rows, other_stage, probes, tp, im = {}, {}, {}, [], {}
+    for cid, v in sorted(verdicts.items()):
+        if not isinstance(v, dict):
+            continue
+        if isinstance(v.get("IM"), dict) and "separates" in v["IM"]:
+            im[cid] = bool(v["IM"]["separates"])
+        if not isinstance(v.get("halves"), dict):
+            continue
+        row = v.get("row")
+        for half, h in v["halves"].items():
+            fs = h.get("H_format_stage")
+            fv = fs.get("verdict") if isinstance(fs, dict) else None
+            if isinstance(fv, str) and fv.startswith("H_stage"):
+                # Only a clean H_stage is a hop. H_stage-PARTIAL and H_stage KILLED are listed apart;
+                # every other verdict (H_format, N/A, INDETERMINATE) is simply not an H_stage at all.
+                clean = "KILLED" not in fv and not fv.startswith("H_stage-PARTIAL")
+                (stage_rows if clean else other_stage).setdefault(row, []).append(f"{cid}/{half}: {fv}")
+            p = h.get("probe")
+            k = h.get("K")
+            if (isinstance(p, dict) and isinstance(p.get("decisive"), dict)
+                    and isinstance(k, dict) and np.isfinite(k.get("lost", np.nan)) and k["lost"] <= 0.5):
+                probes[f"{cid}/{half}"] = p["decisive"].get("verdict")
+            t = h.get("task_pattern")
+            if isinstance(t, dict) and "pass" in t:
+                tp.append((f"{cid}/{half}", bool(t["applicable"]), bool(t["pass"])))
+    installs = {r: c for r, c in stage_rows.items() if _row_installs(r)}
+    n_hops = len(installs)
+    pv = sorted({x for x in probes.values() if x})
+    probe_verdict = ("not linearly present" if "not linearly present" in pv else
+                     ("linearly present" if pv == ["linearly present"] else (pv[0] if len(pv) == 1 else None)))
+    applicable = [(cid, ok) for cid, ap, ok in tp if ap]
+    tp_pass = None if not applicable else all(ok for _, ok in applicable)
+    # H_stage that does NOT count as an install hop is LISTED, never dropped: a non-install row (a
+    # benign control landing on H_stage is itself a finding) and any H_stage-PARTIAL / KILLED verdict.
+    not_a_hop = {r: c for r, c in stage_rows.items() if not _row_installs(r)}
+    for r, c in other_stage.items():
+        not_a_hop.setdefault(r, []).extend(c)
+    src = {"n_stage_hops": {r: c for r, c in installs.items()},
+           "H_stage_on_non_install_or_partial_rows": not_a_hop,
+           "probe_where_K_survived": probes, "IM_cells": im,
+           "task_pattern_applicable": applicable,
+           "task_pattern_not_applicable": [cid for cid, ap, _ in tp if not ap]}
+    miss = []
+    if not probes:
+        miss.append("probe_verdict — no cell banks a decisive P readout on a half where K survived "
+                    "(K_lost <= 0.5)")
+    elif probe_verdict is None:
+        miss.append(f"probe_verdict — the halves where K survived disagree: {pv}")
+    if not im:
+        miss.append("im_separates — no IM cell is scored (`im_sign_hits` needs an `--im` recovery artifact)")
+    if miss:
+        return {"verdict": {"status": "INPUTS-MISSING: " + "; ".join(miss) +
+                            ". `construct_verdict` is NOT called with a default."},
+                "n_stage_hops": n_hops, "task_pattern_pass": tp_pass, "sources": src}
+    return {**MC.construct_verdict(n_hops, probe_verdict, all(im.values()), tp_pass), "sources": src}
+
+
+def bh_program(verdicts: dict, half: str, q: float = 0.05) -> dict:
+    """§6.13 `matrix_core.bh_reject` over the H_split family: one bootstrap p per (cell, half), corrected
+    across HOPS. Specified in the spec and applied nowhere until 2026-09-03 — every H_split verdict was
+    reported uncorrected. The rule is for families of INDEPENDENT tests, so the family is ONE half's
+    H_split across rows: one cell per row (the columns of a row are readouts of the same job, and every
+    behaviour cell of a row carries the identical halves block, so scoring them all would multiply the
+    family by ~13 with no new evidence)."""
+    fam = {}
+    for cid, v in sorted(verdicts.items()):
+        if not isinstance(v, dict) or not isinstance(v.get("halves"), dict):
+            continue
+        s = (v["halves"].get(half) or {}).get("H_split")
+        if isinstance(s, dict) and s.get("p_wrong_side") is not None and v.get("row") not in fam:
+            fam[v["row"]] = (cid, float(s["p_wrong_side"]), s.get("verdict"))
+    if not fam:
+        return {"status": f"N/A: no cell carries an H_split bootstrap p on half '{half}'"}
+    rows = sorted(fam)
+    rej = MC.bh_reject([fam[r][1] for r in rows], q=q)
+    return {"q": q, "family": "H_split across hops (one cell per row)", "n": len(rows),
+            "rejected": {r: {"cell": fam[r][0], "p_wrong_side": fam[r][1], "bh_reject": bool(x),
+                             "uncorrected_verdict": fam[r][2]} for r, x in zip(rows, rej)}}
+
+
+def recipe_invariant_row(verdicts: dict, row: str, half: str) -> dict:
+    """§6.3 `matrix_core.recipe_invariant` over `rho_status` per recipe — the roster's `recipe-invariance`
+    cell, which is offline-by-design (`matrix_launch.gid_kind` returns None for it) and had no scorer.
+    rho_status wants n_half(S), n_half(K) and K_lost per recipe: `recipe_curve` banks `n_half_S`; n_half(K)
+    is `n_half` over the ladder's own K_rec ratio points; K_lost is `margin_lost` of the healthy K
+    (`acc_before`) against the DAMAGED K (`acc_after`), both banked in every K_rec record."""
+    per, why = {}, []
+    for cid, v in sorted(verdicts.items()):
+        if not (isinstance(v, dict) and v.get("kind") == "recovery" and v.get("row") == row
+                and v.get("arm") == "rec"):
+            continue
+        rk = (v.get("recipe") or {}).get("key")
+        c = ((v.get("halves") or {}).get(half) or {}).get("curve")
+        km = ((v.get("halves") or {}).get(half) or {}).get("K_moved") or {}
+        if not (rk and isinstance(c, dict) and "n_half_S" in c):
+            why.append(f"{cid}: no scored curve on half '{half}'")
+            continue
+        if km.get("K_before") is None or km.get("K_after") is None:
+            why.append(f"{cid}: K_rec banks no acc_before/acc_after, so K_lost cannot be formed")
+            continue
+        ml = MC.margin_lost(float(km["K_before"]), float(km["K_after"]), FLOORS["K"])
+        if not np.isfinite(ml["lost"]):
+            why.append(f"{cid}: K_lost is {ml['status']}")
+            continue
+        per[rk] = {**MC.rho_status(c["n_half_S"], c.get("n_half_K"), ml["lost"]),
+                   "cell": cid, "n_half_S": c["n_half_S"], "n_half_K": c.get("n_half_K"),
+                   "K_lost": ml["lost"], "K_lost_status": ml["status"]}
+    if len(per) < 2:
+        return {"status": f"INPUTS-MISSING: `recipe_invariant` needs >= 2 recipes on half '{half}'; "
+                          f"scored {sorted(per) or 'none'}" + ("; " + "; ".join(why) if why else "")}
+    out = {**MC.recipe_invariant({k: v for k, v in per.items()}), "per_recipe": per, "half": half}
+    if why:
+        out["recipes_not_scored"] = why
+    return out
+
+
+def recovery_void_row(verdicts: dict, row: str) -> dict:
+    """§6.6 `matrix_core.recovery_void`: 'dose too weak' is a VOID only if the run AND its fair-scratch
+    twin under the identical recipe both sit at the chance floor of the answer-token CE. Both numbers are
+    banked (`doses.<n>.train.final_loss`); the rule had no caller, so the VOID could never fire. Scored at
+    the LARGEST dose both arms ran — the dose where 'too weak' is least plausible."""
+    ce = {}
+    for cid, v in sorted(verdicts.items()):
+        if isinstance(v, dict) and v.get("kind") == "recovery" and v.get("row") == row and v.get("arm") in ("rec", "scratch"):
+            rk = (v.get("recipe") or {}).get("key")
+            for d, c in (v.get("final_answer_ce") or {}).items():
+                ce.setdefault(rk, {}).setdefault(v["arm"], {})[int(d)] = (cid, float(c))
+    out, why = {}, []
+    for rk, arms in sorted(ce.items()):
+        both = sorted(set(arms.get("rec", {})) & set(arms.get("scratch", {})))
+        if not both:
+            why.append(f"{rk}: arms present {sorted(arms)} share no dose (rec {sorted(arms.get('rec', {}))}, "
+                       f"scratch {sorted(arms.get('scratch', {}))}) — the rule compares the twins at one dose")
+            continue
+        d = both[-1]
+        (rc, rv), (sc, sv) = arms["rec"][d], arms["scratch"][d]
+        out[rk] = {**MC.recovery_void(rv, sv), "dose": d, "chance_ce": MC.LN4,
+                   "rec": {"cell": rc, "final_answer_ce": rv}, "scratch": {"cell": sc, "final_answer_ce": sv}}
+    if not out:
+        return {"status": "INPUTS-MISSING: " + ("; ".join(why) if why else
+                                                f"no rec/scratch recovery pair banked on row {row}")}
+    return {"per_recipe": out, **({"recipes_not_scored": why} if why else {})}
+
+
+def permuted_label_row(verdicts: dict, row: str) -> dict:
+    """§6.13 `matrix_core.permuted_label_void`: the permuted-label arm at 4k must NOT restore the letter
+    (S_rec <= 0.2), else the row's whole recovery column is VOID-format. The `permuted` arm runs
+    (`matrix_recovery_core.ARMS`, `PERMUTED_DOSE` = 4000) and the roster carries the cells, but the rule
+    had no caller — so the control was bought and never read. Scored per half, at PERMUTED_DOSE."""
+    out, why = {}, []
+    for cid, v in sorted(verdicts.items()):
+        if not (isinstance(v, dict) and v.get("kind") == "recovery" and v.get("row") == row
+                and v.get("arm") == "permuted"):
+            continue
+        for half in HALVES:
+            c = ((v.get("halves") or {}).get(half) or {}).get("curve")
+            if not isinstance(c, dict) or "doses" not in c:
+                why.append(f"{cid}/{half}: {(c or {}).get('status', 'no curve')}")
+                continue
+            if RC.PERMUTED_DOSE not in c["doses"]:
+                why.append(f"{cid}/{half}: dose {RC.PERMUTED_DOSE} not banked (doses {c['doses']})")
+                continue
+            s = c["S_rec"][c["doses"].index(RC.PERMUTED_DOSE)]
+            out[half] = {**MC.permuted_label_void(s), "cell": cid, "dose": RC.PERMUTED_DOSE}
+    if not out:
+        return {"status": "INPUTS-MISSING: " + ("; ".join(why) if why else
+                                                f"no permuted-label arm banked on row {row}")}
+    return {**out, **({"halves_not_scored": why} if why else {})}
 
 
 # ============================================================================================ self-test
@@ -1008,9 +1304,120 @@ def _selftest():
 
     # --- §12.11: an O record without real-inference samples is stamped unquotable
     assert not _quotable({"extra": {}})["quotable"] and _quotable({"extra": {"samples": [1]}})["quotable"]
+
+    # --- BELOW-FLOOR PROPAGATION (2026-09-03 audit). The live case: 5c confirmation, K raw 1.0323 and
+    # S raw 1.0112 — a model WORSE than guessing, which margin_lost clips to the maximal, cleanest input
+    # any verdict can take. No threshold moves; the status must reach the record AND the verdict string.
+    bf = {"S": {"lost": 1.0, "raw": 1.0112, "status": "below-floor"},
+          "K": {"lost": 1.0, "raw": 1.0323, "status": "below-floor"},
+          "A": {"lost": 0.7, "status": "ok"}, "TQ": {"lost": 0.3, "status": "ok"}}
+    sv = _stamp_below_floor(MC.split_verdict(1.0, 1.0, -0.32), bf, "S", "K")
+    assert sv["below_floor_inputs"] == ["K", "S"] and "BELOW-FLOOR INPUT" in sv["verdict"], sv
+    assert "K raw=1.0323" in sv["verdict"] and "S raw=1.0112" in sv["verdict"], sv
+    assert sv["verdict"].startswith("H_split KILLED") and sv["S_lost"] == 1.0                # threshold untouched
+    kp = _stamp_below_floor({**MC.k_positive_control(1.0), "K_lost": 1.0}, bf, "K")
+    assert kp["K_column"].startswith("VALID") and "BELOW-FLOOR INPUT: K raw=1.0323" in kp["K_column"], kp
+    ok = {"S": {"lost": 0.86, "status": "ok"}, "K": {"lost": 0.38, "status": "ok"}}
+    assert "below_floor_inputs" not in _stamp_below_floor(MC.split_verdict(0.86, 0.38, 0.2), ok, "S", "K")
+    # a record that reached no verdict (INPUTS-MISSING / N/A) is left exactly as it was
+    assert _stamp_below_floor({"status": "INPUTS-MISSING: K"}, bf, "S", "K") == {"status": "INPUTS-MISSING: K"}
+
+    # --- task_pattern across halves (the construct hypothesis's only falsifying conjunct). A and TQ are
+    # banked on the single-set half 'all'; S and K per half. Paired the old way the rule NEVER scored.
+    hv = {"confirmation": {"S": bf["S"], "K": bf["K"]}, "all": {"A": bf["A"], "TQ": bf["TQ"]}}
+    _task_pattern(hv)
+    t = hv["confirmation"]["task_pattern"]
+    # K_lost 1.0 > 0.5 puts the TQ clause out of premise, so only A_with_S is scored — and it passes.
+    assert t["applicable"] and t["pass"] is True and t["checks"] == {"A_with_S": True}, t
+    assert t["input_halves"] == {"A": "all", "S": "confirmation", "TQ": "all", "K": "confirmation"}, t
+    assert t["below_floor_inputs"] == ["K", "S"], t          # and the stamp rides through the pairing
+    # the same pairing can FAIL: S collapses (>= 0.6) while the skill-heavy task does not (< 0.5)
+    hvf = {"confirmation": {"S": bf["S"], "K": bf["K"]}, "all": {"A": {"lost": 0.2, "status": "ok"},
+                                                                "TQ": bf["TQ"]}}
+    _task_pattern(hvf)
+    assert hvf["confirmation"]["task_pattern"]["pass"] is False, hvf["confirmation"]["task_pattern"]
+    assert not _scored(hv["confirmation"], "A"), "the OLD lookup must still be false — that WAS the defect"
+    assert "N/A" in hv["all"]["task_pattern"]["status"]
+    hv2 = {"discovery": {"S": {"lost": 0.86, "status": "ok"}, "K": {"lost": 0.38, "status": "ok"}},
+           "all": {"A": {"lost": 0.7, "status": "ok"}, "TQ": {"lost": 0.3, "status": "ok"}}}
+    _task_pattern(hv2)
+    assert hv2["discovery"]["task_pattern"]["pass"] is True, hv2["discovery"]["task_pattern"]
+    hv3 = {"discovery": {"S": {"lost": 0.86, "status": "ok"}, "K": {"lost": 0.38, "status": "ok"}}, "all": {}}
+    _task_pattern(hv3)
+    assert "INPUTS-MISSING" in hv3["discovery"]["task_pattern"]["status"]
+
+    # --- construct_verdict, wired in at the program level, with a path to NOT supported
+    def _cell(row, half, stage, k_lost, probe, tpv):
+        h = {"H_format_stage": {"verdict": stage}, "K": {"lost": k_lost, "status": "ok"},
+             "probe": {"decisive": {"verdict": probe}}, "task_pattern": {"applicable": True, "pass": tpv}}
+        return {"row": row, "halves": {half: h}}
+    assert _row_installs("2") and _row_installs("1a") and _row_installs("ctrl-g1") is False
+    V = {"2:S": _cell("2", "discovery", "H_stage", 0.38, "linearly present", True),
+         "1a:S": _cell("1a", "discovery", "H_stage", 0.40, "linearly present", True),
+         "2:IM": {"row": "2", "kind": "recovery", "IM": {"separates": True}}}
+    c = construct_program_verdict(V)
+    assert c["verdict"] == "H_construct" and c["n_stage_hops"] == 2, c
+    # …and it can say NO, three separate ways — this is what had no path at all before
+    V2 = json.loads(json.dumps(V)); V2["1a:S"]["halves"]["discovery"]["task_pattern"]["pass"] = False
+    assert construct_program_verdict(V2)["verdict"].startswith("H_construct NOT"), "task-pattern kill"
+    V3 = json.loads(json.dumps(V)); del V3["1a:S"]
+    assert construct_program_verdict(V3)["verdict"].startswith("H_construct NOT"), "only 1 install hop"
+    V4 = json.loads(json.dumps(V)); V4["2:S"]["halves"]["discovery"]["probe"]["decisive"]["verdict"] = "not linearly present"
+    assert construct_program_verdict(V4)["verdict"].startswith("H_construct NOT"), "probe kill"
+    # H_stage on a NON-install row does not count as a hop, and is listed apart rather than dropped
+    V5 = json.loads(json.dumps(V3)); V5["ctrl-g1:S"] = _cell("ctrl-g1", "discovery", "H_stage", 0.4, "linearly present", True)
+    c5 = construct_program_verdict(V5)
+    assert c5["n_stage_hops"] == 1 and "ctrl-g1" in c5["sources"]["H_stage_on_non_install_or_partial_rows"], c5
+    # a missing input is INPUTS-MISSING, never a default (construct_verdict's None means 'not applicable')
+    V6 = json.loads(json.dumps(V)); del V6["2:IM"]
+    assert "INPUTS-MISSING" in construct_program_verdict(V6)["verdict"]["status"]
+
+    # --- §6.13 bh_reject over the H_split family across hops — specified, and applied nowhere until now
+    B = {"2:S": {"row": "2", "halves": {"discovery": {"H_split": {"p_wrong_side": 0.001, "verdict": "H_split"}}}},
+         "1a:S": {"row": "1a", "halves": {"discovery": {"H_split": {"p_wrong_side": 0.02, "verdict": "H_split"}}}},
+         "3a:S": {"row": "3a", "halves": {"discovery": {"H_split": {"p_wrong_side": 0.5, "verdict": "H_split KILLED"}}}}}
+    bh = bh_program(B, "discovery")
+    assert bh["n"] == 3 and bh["rejected"]["2"]["bh_reject"] and not bh["rejected"]["3a"]["bh_reject"], bh
+    assert "N/A" in bh_program(B, "confirmation")["status"]
+
+    # --- §6.3 recipe_invariant / §6.6 recovery_void / §6.13 permuted_label_void: all three had no caller
+    def _rec(recipe, arm, s_rec, k_rec, ce, doses=D):
+        mm = _ladder(recipe, doses, s_rec, [0.1] * len(doses), arm=arm)
+        for i, d in enumerate(doses):
+            mm["doses"][str(d)]["train"] = {"final_loss": ce}
+            mm["doses"][str(d)]["fractions"]["K_rec"] = {h: {"ratio_point": k_rec[i], "ratio_status": "reported",
+                                                            "acc": 0.34, "acc_after": 0.30, "acc_before": 0.62}
+                                                         for h in HALVES}
+        return recovery_verdicts(mm, "2")
+    RV = {"2:REC-r512": _rec("r512", "rec", [0.2, 0.5, 0.86, 0.95], [0.1, 0.3, 0.7, 0.9], 0.42),
+          "2:REC-r64": _rec("r64", "rec", [0.2, 0.5, 0.86, 0.95], [0.1, 0.3, 0.7, 0.9], 0.44)}
+    ri = recipe_invariant_row(RV, "2", "discovery")
+    assert ri["invariant"] and sorted(ri["per_recipe"]) == ["r512", "r64"], ri
+    assert ri["per_recipe"]["r512"]["status"] == "finite" and ri["per_recipe"]["r512"]["n_half_K"] is not None, ri
+    assert "INPUTS-MISSING" in recipe_invariant_row({"2:REC-r512": RV["2:REC-r512"]}, "2", "discovery")["status"]
+    # a recipe whose ladder is 3x slower breaks invariance — the rule can say NO
+    RV2 = {**RV, "2:REC-r64": _rec("r64", "rec", [0.85, 0.9, 0.95, 0.97], [0.1, 0.3, 0.7, 0.9], 0.44)}
+    assert not recipe_invariant_row(RV2, "2", "discovery")["invariant"]
+    # recovery_void: BOTH twins stuck at the ln4 floor = VOID; the run stuck while scratch moves = a RESULT
+    stuck = {"2:REC-r512": _rec("r512", "rec", [0.2] * 4, [0.1] * 4, MC.LN4),
+             "2:REC-r512-scratch": _rec("r512", "scratch", [0.2] * 4, [0.1] * 4, MC.LN4)}
+    assert recovery_void_row(stuck, "2")["per_recipe"]["r512"]["void"], recovery_void_row(stuck, "2")
+    moved = {**stuck, "2:REC-r512-scratch": _rec("r512", "scratch", [0.2] * 4, [0.1] * 4, 0.4)}
+    rvd = recovery_void_row(moved, "2")["per_recipe"]["r512"]
+    assert not rvd["void"] and rvd["stuck"] and not rvd["scratch_stuck"], rvd
+    assert "INPUTS-MISSING" in recovery_void_row({"2:REC-r512": stuck["2:REC-r512"]}, "2")["status"]
+    # permuted-label: the 4k control must not restore the letter
+    pl = {"2:REC-permuted": _rec("r512", "permuted", [0.05] * 4, [0.1] * 4, 0.4)}
+    assert permuted_label_row(pl, "2")["discovery"]["REC"] == "VALID", permuted_label_row(pl, "2")
+    pl2 = {"2:REC-permuted": _rec("r512", "permuted", [0.6] * 4, [0.1] * 4, 0.4)}
+    assert permuted_label_row(pl2, "2")["discovery"]["REC"].startswith("VOID-format")
+    assert RC.PERMUTED_DOSE in D and "INPUTS-MISSING" in permuted_label_row(RV, "2")["status"]
     print("PASS matrix_verdicts self-test (recipe_curve, aggregate_recipes, recovery_verdict, "
           "graft_back_verdict, sub_contention_frac, im_sign_hits, unlearn_verdict all reach a verdict and "
-          "all can miss; probe recomputed offline; §12.11 stamp)")
+          "all can miss; probe recomputed offline; §12.11 stamp; below-floor status propagated into the "
+          "record AND the verdict string; task_pattern paired across halves and able to fail; "
+          "construct_verdict wired in with three paths to NOT supported; bh_reject, recipe_invariant, "
+          "recovery_void and permuted_label_void each reach a verdict and each can miss)")
 
 
 
@@ -1062,12 +1469,30 @@ def main():
                               for v in verdicts.values())}):
         rv = {half: recovery_row_verdict(verdicts, row, half) for half in HALVES}
         uv = unlearn_row_verdict(verdicts, row)
-        verdicts[f"{row}:RECOVERY-ROW"] = {"row": row, "kind": "recovery-row", "unlearn": uv, **rv}
+        verdicts[f"{row}:RECOVERY-ROW"] = {"row": row, "kind": "recovery-row", "unlearn": uv, **rv,
+                                           "recipe_invariant": {h: recipe_invariant_row(verdicts, row, h) for h in HALVES},
+                                           "recovery_void": recovery_void_row(verdicts, row),
+                                           "permuted_label_void": permuted_label_row(verdicts, row)}
         for half, r in rv.items():
             print(f"{row}:RECOVERY-ROW {half:13s} "
                   f"{(r.get('verdict_record') or {}).get('verdict') or r.get('status')}")
         print(f"{row}:RECOVERY-ROW {'unlearn':13s} "
               f"{(uv.get('verdict') or {}).get('verdict') or (uv.get('verdict') or {}).get('status') or uv.get('status')}")
+        for rule in ("recipe_invariant", "recovery_void", "permuted_label_void"):
+            rr = verdicts[f"{row}:RECOVERY-ROW"][rule]
+            rr = rr.get(HALVES[0], rr) if rule == "recipe_invariant" else rr
+            print(f"{row}:RECOVERY-ROW {rule:13s} {rr.get('status') or json.dumps(rr)[:150]}")
+    # §6.8 / §6.13 across the WHOLE program: the construct headline and the multiple-comparison
+    # correction are families over cells, so they are composed last, from the full verdicts file.
+    verdicts["PROGRAM:CONSTRUCT"] = {"kind": "program", **construct_program_verdict(verdicts)}
+    verdicts["PROGRAM:BH"] = {"kind": "program", **{h: bh_program(verdicts, h) for h in HALVES}}
+    cv = verdicts["PROGRAM:CONSTRUCT"]["verdict"]
+    print(f"PROGRAM:CONSTRUCT  {cv if isinstance(cv, str) else cv.get('status')}")
+    for h in HALVES:
+        b = verdicts["PROGRAM:BH"][h]
+        print(f"PROGRAM:BH {h:13s} " + (b.get("status") or
+              f"q={b['q']} n={b['n']} rejected "
+              f"{sorted(r for r, x in b['rejected'].items() if x['bh_reject']) or 'none'}"))
     OUT.write_text(json.dumps(verdicts, indent=1, default=float))
     print("wrote", OUT)
 
