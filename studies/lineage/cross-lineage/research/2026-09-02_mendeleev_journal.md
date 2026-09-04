@@ -3138,3 +3138,61 @@ The job code was byte-identical, making it a real recurrence; acting on that adv
 launch to rediscover the bug. It now compares `git rev-parse <sha>:infra` against HEAD's, the same test
 `infra/vast/controller.ship` has always used. A provenance check that is wrong about provenance is worse
 than none, because it is trusted.
+
+---
+
+## 2026-09-04 10:25 — the after-text arm cannot be rescued by fixing BOS, and its ppl gate cannot catch the failure it exists for
+
+Two audits landed on this arm. Both found things I had already decided were settled.
+
+**1. Causality is SAFE — but only because of the pin, and only for PaliGemma rows.** At transformers
+5.9.0 a pixel-free PaliGemma forward is fully causal: `PaliGemmaModel.forward` builds
+`create_causal_mask(...)` and adds the bidirectional block **only** `if token_type_ids is not None`
+(`modeling_paligemma.py:257-262`), and `TextForward._call_kwargs` passes no token types. The 4.x
+behaviour that caused the PLENUM leak is not on this path. **The proof does not transfer to row 3b**,
+which re-execs into 4.57.1 with Molmo2 remote code — if `--after-text` is ever run there, this has to be
+re-established.
+
+**2. The BOS fix I was about to make would NOT have rescued the arm.** I recorded at 10:10 that the cause
+was a missing start token and the next step was to prepend it. That is wrong, and the audit shows why:
+`before-shell-text` is a **chimera** — gemma-2-2b decoder layers on PaliGemma-2's embed/head, because
+`install_decoder` keeps the shell's tables. Its above-floor margin is **0.020–0.076** against 0.29–0.31
+for the bare model, and every contrast column came back `VOID-low-margin, lost = nan`. A no-BOS *bare*
+gemma reads ppl 61.28; the shell's own blank-image read of the same weights is already **447.7**, 53×.
+So the reference member is degraded in the shell under any forward, and BOS is not the binding
+constraint. **There is currently no healthy text reference for an install row**: `before-text` is a
+different object (the bare base LM) and `before-shell-text` is a chimera with no margin. That is a design
+problem, not a bug, and it is why §2.2 stays unresolved.
+
+**3. A new cannot-fail check, in code written today to be able to fail.** `ppl_forward_gate`'s docstring
+says "two-sided, exactly like `k_shell_parity`". It is not, in deployment. VOID needs
+`ppl_shell / ppl_bare > 20` **or** `< 1/20`; the lower arm needs `ppl_shell < ppl_bare / 20 = 0.42`, and
+perplexity is ≥ 1 by definition. **The lower arm is unreachable whenever the bare perplexity is below
+20** — which is every healthy model. Verified against the real function:
+
+| shell ppl | bare ppl | ratio | verdict |
+|---|---|---|---|
+| 15507.58 | 8.43 | 1839.85 | VOID-ppl-forward |
+| 3.00 | 8.43 | 0.356 | **VALID** |
+| 1.05 | 8.43 | 0.125 | **VALID** |
+
+The middle rows are the causality failure of item 1: a bidirectional mask makes the text read *easier*,
+driving shell perplexity toward 1.0 — and the gate built to catch exactly that says VALID. Note the
+symmetric repair (`max(a/b, b/a) > factor`) does **not** fix it either: 8.43× sits inside a 20× tolerance.
+A ratio gate cannot see this. The right instrument is a **direct causality probe** — score a prompt,
+perturb a LATER token, assert an earlier token's logprob is unchanged — which is decisive, cheap, and
+does not depend on choosing a perplexity threshold.
+
+**4. `text_encoder_parity` checks the wrong pair.** Its status reads only
+`identical_probe_ids(before-text, after-text)`; `bos_present` gates nothing, and the **contrast** pair
+(`before-shell-text` vs `after-text`) is never compared with itself. **Both contrast arms losing BOS
+identically would read VALID.** It voided this run only because `before-text` differs from them — i.e. by
+luck of which pair it happened to compare.
+
+**5. Provenance:** the run's manifest records `git_sha 1676ffa59b20-dirty`. It was launched from a tree
+with uncommitted changes, so its exact code is not recoverable from the SHA alone. The launcher records
+the dirty flag but nothing refuses on it.
+
+**Additivity holds** — verified independently, flag-off metrics identical after stripping the new keys,
+and `behaviour_verdicts` folds byte-identically. One caveat: `manifest.args.after_text: false` now appears
+in every run, so a flag-off run today is not byte-identical to a pre-2026-09-04 one.
