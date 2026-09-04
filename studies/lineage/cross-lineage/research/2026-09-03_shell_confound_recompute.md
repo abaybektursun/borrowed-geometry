@@ -23,16 +23,22 @@ The brief says "every banked install row". `matrix_models.ROWS` marks four rows 
 | 3b | `S4/3b_beh/rs1` | — | empty (423 B) | nothing banked |
 
 **Row 2 — the row the program's C1/C14/C15 claims live on — has no full-scale `after` arm at all.**
-Both 285-item attempts died with `exit=1`, and the traceback is the same on each:
+Both 285-item attempts ended `exit=1` at the same stage (`throughput_before`, with the `before` arm's
+columns banked and no `after` member ever loaded). For **`mi1` the cause is verified from its log**:
 
 ```
 File "/opt/pg/repo/infra/pg/matrix_forward.py", line 227, in continuation_logprobs
 AssertionError: cloze prompt not [shared|sep] (pair 0): lcp=268 lcs=2 |prompt|=269
+  ... via matrix_behaviour.run_member :528 -> _o_column :423 -> cand_column :299
+[pipeline] ABORT — step 2_beh failed rc=1
 ```
 
-That is the O-column cloze-locator defect fixed at `aaa5b42e` / merged `f90a9691`, i.e. it is already
-repaired at HEAD. The row-2 full-scale numbers are one re-run away, and that re-run does not need the
-O column at all.
+That is the O-column cloze-locator defect fixed at `aaa5b42e` / merged `f90a9691`, i.e. already
+repaired at HEAD. **For `af90` I could not confirm the same cause**: its uploaded `job.log` ends
+mid-sentence with no traceback (the upload was cut off), so all that is established there is
+`pipeline_status.json` `state: failed, returncode: 1` on the same `--cols …,O,…` invocation at the same
+stage. Same symptom and same launch args; identical cause is likely but *not* verified. Either way the
+row-2 full-scale numbers are one re-run away, and that re-run does not need the O column at all.
 
 So the table below is the whole of it: **two full-scale install rows and one smoke.**
 
