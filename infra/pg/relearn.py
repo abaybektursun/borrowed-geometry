@@ -170,7 +170,8 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
                      epochs: int, batch_size: int, warmup_ratio: float,
                      seed: int, max_steps: int | None = None,
                      micro_batch: int | None = None,
-                     grad_hook=None, step_hook=None) -> dict:
+                     grad_hook=None, step_hook=None,
+                     weight_decay: float = 0.01, loss_log: list | None = None) -> dict:
     """The ONE relearning trainer (frozen-recipe discipline; W17 prereg §5).
 
     CE on the single answer-letter token, computed EXACTLY like the eval read:
@@ -178,6 +179,9 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
     logits_to_keep=1, loss = CE(last-token logits, letter_id). AdamW + cosine
     + warmup over trainable (adapter) params only. Deterministic in `seed`
     (epoch shuffles from one torch.Generator). Fail-loud on non-finite loss.
+    `weight_decay` defaults to torch's AdamW default (0.01 — what every prior ladder
+    ran); MENDELEEV passes the frozen recipes-file value. `loss_log`, when a list,
+    receives the per-step answer-token CE (the recovery train curve).
     Returns {steps, final_loss, mean_loss_last_epoch, tokens_seen, ...}."""
     import math
 
@@ -201,7 +205,7 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
     targets = [letters[e["answer_idx"]] for e in examples]
     trainable = [p for p in model.parameters() if p.requires_grad]
     assert trainable, "no trainable params — attach adapters first"
-    opt = torch.optim.AdamW(trainable, lr=lr)
+    opt = torch.optim.AdamW(trainable, lr=lr, weight_decay=weight_decay)
     n_batches = len(qa_train_step_batches(examples, batch_size))
     total_steps = max_steps if max_steps is not None else epochs * n_batches
     sched = _cosine_warmup(opt, int(warmup_ratio * total_steps), total_steps)
@@ -241,6 +245,8 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
             sched.step()
             opt.zero_grad(set_to_none=True)
             losses.append(step_loss)
+            if loss_log is not None:
+                loss_log.append(step_loss)
             step += 1
             if step_hook is not None:
                 step_hook(step)
@@ -261,7 +267,8 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
             "n_examples": len(examples),
             "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
                        "warmup_ratio": warmup_ratio, "seed": int(seed),
-                       "max_steps": max_steps, "micro_batch": micro_batch}}
+                       "max_steps": max_steps, "micro_batch": micro_batch,
+                       "weight_decay": weight_decay}}
 
 
 def retain_token_matched_slice(texts: list, tokenizer, token_budget: int) -> dict:

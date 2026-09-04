@@ -1,5 +1,13 @@
 # TESSERA critic pass — finding register
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 > **THIS IS NOT THE VERBATIM CRITIC REPORT.** The follow-up fix spec (§0) calls for the critic's text
 > to be committed verbatim as this file, before any fold edit, so that every fold cites a stable
 > finding number. **The verbatim report is not on disk in any worktree** — searched

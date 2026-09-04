@@ -40,12 +40,15 @@ import policy
 POLL_S = 60
 HEARTBEAT_S = 1800                  # operator-comfort cadence, not detection
 MAX_RESPAWNS = 3                    # per rental, lifetime (counted in ledger)
-S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = json.load(open(os.path.join(HERE, "budget.json")))
 # same source of truth as controller.py — see program.json
-PROGRAM = json.load(open(os.path.join(HERE, "program.json")))["program"]
+CFG = json.load(open(os.path.join(HERE, "program.json")))
+PROGRAM = CFG["program"]
+S3_BASE = CFG["s3_results"]                       # s3://bucket/<key base>
+BUCKET, S3_KEY_BASE = S3_BASE[len("s3://"):].split("/", 1)
+LEDGER = os.path.join(HERE, "..", "..", CFG["ledger"])
 
 
 def sh(args, timeout=60):
@@ -67,8 +70,8 @@ def destroy(iid, why):
 
 def s3_head(rental, name):
     """(age_s, size_bytes) of an S3 artifact, or None if absent."""
-    r = sh([*AWS, "s3api", "head-object", "--bucket", "pg-lineage-769063704696",
-            "--key", f"results/{PROGRAM}_{rental}/{name}"])
+    r = sh([*AWS, "s3api", "head-object", "--bucket", BUCKET,
+            "--key", f"{S3_KEY_BASE}/{PROGRAM}_{rental}/{name}"])
     if r.returncode != 0 or not r.stdout.strip().startswith("{"):
         return None
     h = json.loads(r.stdout)
@@ -82,6 +85,26 @@ def s3_head(rental, name):
 def s3_has(rental, name):
     r = sh([*AWS, "s3", "ls", f"{S3_BASE}/{PROGRAM}_{rental}/{name}"])
     return r.returncode == 0 and bool(r.stdout.strip())
+
+
+def s3_json(rental, name):
+    """Parsed JSON artifact, or None if absent / not JSON."""
+    r = sh([*AWS, "s3", "cp", f"{S3_BASE}/{PROGRAM}_{rental}/{name}", "-"])
+    ok = r.returncode == 0 and r.stdout.strip().startswith("{")
+    return json.loads(r.stdout) if ok else None
+
+
+def archive_attempt(rental, n):
+    """Move the dead attempt's terminal markers aside before a respawn. The
+    respawn reuses the rental's S3 dir, so a left-over job.log / completion
+    marker / stale job_live.log would make policy kill the NEW instance on
+    its first poll (has_joblog, has_complete, liveness_age). The bucket is
+    versioned + deny-delete-version: nothing is lost, `mv` only re-keys."""
+    for name in ("job.log", "_rental_complete.json", "job_live.log", "timings.tsv"):
+        src = f"{S3_BASE}/{PROGRAM}_{rental}/{name}"
+        if s3_has(rental, name):
+            sh([*AWS, "s3", "mv", src,
+                f"{S3_BASE}/{PROGRAM}_{rental}/attempts/{n}/{name}"], timeout=120)
 
 
 def joblog_traceback(rental):
@@ -126,8 +149,7 @@ def track_output(st, live_head, prog_head, now):
 
 
 def ledger_rows():
-    p = os.path.join(HERE, "..", "..",
-                     f"studies/lineage/paligemma1-pi0/research/{PROGRAM}_spend.json")
+    p = LEDGER
     return (json.load(open(p)), p) if os.path.exists(p) else ([], p)
 
 
@@ -151,6 +173,7 @@ def respawn(rental, machine_id):
         print(f"RESPAWN-EXHAUSTED {rental}: {n}/{MAX_RESPAWNS} attempts used "
               f"— operator decision needed")
         return
+    archive_attempt(rental, n + 1)
     r = sh(["python3", os.path.join(HERE, "controller.py"), "respawn", rental,
             "--exclude-machine", str(machine_id or 0)], timeout=180)
     ok = r.returncode == 0
@@ -222,6 +245,7 @@ def main():
                 if i.get("machine_id") and not st.get("mid_stamped"):
                     ledger_stamp(iid, machine_id=i["machine_id"])
                     st["mid_stamped"] = True
+                    st["machine_id"] = i["machine_id"]
                 if phase != st["phase"]:
                     print(f"EVENT {iid} {rental}: phase {st['phase']} -> "
                           f"{phase} (+{(now - st['t0']) / 60:.0f}min)")
@@ -241,9 +265,11 @@ def main():
                 has_joblog = s3_has(rental, "job.log")
                 live_head = s3_head(rental, "job_live.log")
                 prog_head = s3_head(rental, "live_out/progress.json")
+                comp = s3_json(rental, "_rental_complete.json")
                 obs = {
                     "phase": phase,
-                    "has_complete": s3_has(rental, "_rental_complete.json"),
+                    "has_complete": comp is not None,
+                    "exit_code": comp.get("exit_code") if comp else None,
                     "has_joblog": has_joblog,
                     "traceback": has_joblog and joblog_traceback(rental),
                     "declared": watch_cfg(rental),
@@ -282,8 +308,10 @@ def main():
                               f"author's call")
                     elif cls == "infra":
                         wedged = phase in ("loading", "None")
-                        ledger_stamp(iid, host_verdict="wedged" if wedged
-                                     else "died", status="killed_infra")
+                        slow = obs["exit_code"] == policy.NET_PROBE_EXIT
+                        ledger_stamp(iid, host_verdict="slow_net" if slow else
+                                     "wedged" if wedged else "died",
+                                     status="killed_infra")
                         print(f"FAILED {rental}: infra ({dec['reason']}) — "
                               f"respawning on a different host")
                         respawn(rental, i.get("machine_id"))
@@ -294,8 +322,17 @@ def main():
                     # never sees it. Close the ledger row here instead of leaving
                     # every clean rental stamped "open" forever.
                     rental = states[iid].get("rental")
-                    done = bool(rental) and s3_has(rental, "_rental_complete.json")
-                    if done:
+                    comp = s3_json(rental, "_rental_complete.json") if rental else None
+                    done = comp is not None
+                    if done and comp.get("exit_code") == policy.NET_PROBE_EXIT:
+                        # the net probe self-destroyed in seconds (lifecycle trap) — the
+                        # live branch never saw it; the host is slow, not the job
+                        mid = states[iid].get("machine_id")
+                        ledger_stamp(iid, host_verdict="slow_net", status="killed_infra")
+                        print(f"FAILED {rental}: net probe {comp.get('mb_per_s')} MB/s "
+                              f"on m{mid} — respawning on a different host")
+                        respawn(rental, mid)
+                    elif done:
                         ledger_stamp(iid, status="done", host_verdict="clean")
                     print(f"EVENT {iid}: instance gone"
                           f"{' (complete marker present -> ledger closed)' if done else ''}")

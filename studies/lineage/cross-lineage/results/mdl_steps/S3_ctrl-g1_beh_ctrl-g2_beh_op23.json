@@ -1,0 +1,12 @@
+[
+ {
+  "name": "ctrl-g1_beh",
+  "module": "infra.aws_pg.jobs.matrix_behaviour",
+  "args": "--row ctrl-g1 --cols F1,F2,F3,F4,F5,H,K,K-null,RFP,S,S-k,ppl --halves discovery,confirmation"
+ },
+ {
+  "name": "ctrl-g2_beh",
+  "module": "infra.aws_pg.jobs.matrix_behaviour",
+  "args": "--row ctrl-g2 --cols F1,F2,F3,F4,F5,H,K,K-null,RFP,S,S-k,ppl --halves discovery,confirmation"
+ }
+]

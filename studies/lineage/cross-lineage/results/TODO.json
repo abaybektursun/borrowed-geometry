@@ -1,0 +1,351 @@
+{
+ "generated": "2026-09-04T17:40Z",
+ "commit": "fde05cb4",
+ "roster": {
+  "void": 141,
+  "new": 24,
+  "parked": 79,
+  "done": 58,
+  "failed": 7,
+  "running": 19,
+  "total": 328
+ },
+ "priority_key": {
+  "0": "decides whether any headline number is real",
+  "1": "can void a verdict or answer an open question",
+  "2": "correctness, not currently load-bearing",
+  "3": "infrastructure"
+ },
+ "counts": {
+  "P0": 5,
+  "P1": 12,
+  "P2": 10,
+  "P3": 1,
+  "total": 28
+ },
+ "todo": [
+  {
+   "id": "S1",
+   "p": 0,
+   "area": "science",
+   "title": "Run row 2 against paligemma2-3b-mix-224 instead of -pt",
+   "question": "Is the MCQ collapse caused by vision training, or by the -pt checkpoint never being taught to answer in a format?",
+   "why": "Both Gemma rows end at a raw pretrained checkpoint Google says is not for direct use. Molmo2 is a finished instruct model and loses nothing. That single difference could explain the entire result.",
+   "test": "Same 285 items, same protocol. -pt scores 0.2456. If -mix recovers toward 0.5649 the loss is format, not knowledge.",
+   "cost": "1 GPU job; weights already in S3 cache",
+   "blocked_by": [],
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "S2",
+   "p": 0,
+   "area": "instrument",
+   "title": "Stop using the chimera as the install-row baseline",
+   "question": "What should 'before' be for an install row?",
+   "why": "Current `before` differs from the real base model in THREE ways at once: different embedding table, different output head, and a blank image. The 0.1544 gap on row 1a cannot be attributed to any one of them.",
+   "test": "Use before-text (the real base LM) as primary. Already computed: 1a MCQ 0.4456->0.2596, row2 0.5649->0.2456, 2-10B 0.7368->0.3895.",
+   "cost": "analysis only, no GPU",
+   "blocked_by": [],
+   "status": "DONE_IN_ANALYSIS_NOT_IN_HARNESS"
+  },
+  {
+   "id": "S3",
+   "p": 0,
+   "area": "instrument",
+   "title": "Score the letter surface-agnostically",
+   "question": "Why does reading ' A' vs 'A' change the score at all?",
+   "why": "Scorer reads hardcoded token ids. 2-10B fails on a 0.0351 disagreement. We built a detector for this instead of fixing it.",
+   "test": "Take the model's argmax and map it to a letter, or max over both surfaces. Then 2-10B's only remaining gate failure disappears.",
+   "cost": "small code change + rerun affected rows",
+   "blocked_by": [],
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "X2",
+   "p": 0,
+   "area": "rerun",
+   "title": "Re-run row 2 (Gemma-2 2B -> PaliGemma-2 3B)",
+   "cells": 33,
+   "invalidated_because": [
+    "chimera baseline, gap 0.0667 > 0.05",
+    "preflight_c1 FAIL: 97.5% vs 99% required, 7/285 items",
+    "VOID-tokenizer under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2 use before-text as baseline",
+    "S3 surface-agnostic letter scoring",
+    "S1 also run the -mix checkpoint"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.5649 -> 0.2456",
+    "cloze": "0.4632 -> 0.3298"
+   },
+   "status": "BLOCKED_ON:S1,S2,S3"
+  },
+  {
+   "id": "X2B",
+   "p": 0,
+   "area": "rerun",
+   "title": "Re-run row 2-10B (Gemma-2 9B -> PaliGemma-2 10B)",
+   "cells": 15,
+   "invalidated_because": [
+    "letter read two ways differs 0.0351 > 0.03",
+    "cloze fails blank-image parity",
+    "chimera baseline",
+    "VOID on BOTH halves under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2",
+    "S3"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.7368 -> 0.3895",
+    "cloze": "0.5333 -> 0.4632"
+   },
+   "note": "This row carried the headline. Nothing replaces it until this re-runs.",
+   "status": "BLOCKED_ON:S2,S3"
+  },
+  {
+   "id": "A1",
+   "p": 1,
+   "area": "audit",
+   "title": "Full cloze audit",
+   "question": "Is the cloze number correct?",
+   "why": "One of only two numbers we report. One real bug already found today (candidate boundary, 7 items on row 2).",
+   "test": "prompt leakage, length-normalisation bias measured on real data, boundary repair, tokenizer edges, null-control strength, ties, recompute vs banked acc",
+   "cost": "none",
+   "blocked_by": [],
+   "status": "RUNNING"
+  },
+  {
+   "id": "A2",
+   "p": 1,
+   "area": "audit",
+   "title": "Published MMLU for every model vs ours",
+   "question": "Do our numbers have any published counterpart?",
+   "why": "Nobody may benchmark the -pt checkpoints' language ability at all. If so our numbers stand alone and that must be said.",
+   "test": "vendor model cards + papers only; protocol recorded per number",
+   "cost": "none",
+   "blocked_by": [],
+   "status": "RUNNING"
+  },
+  {
+   "id": "B1",
+   "p": 1,
+   "area": "bug",
+   "title": "k_column_license resurrects a withheld decision",
+   "why": "A positive control that is itself VOID can license the entire K column program-wide.",
+   "evidence": "{'K_column_withheld_by_gate': 'VALID (...)'} -> K_column_license: VALID",
+   "status": "OPEN"
+  },
+  {
+   "id": "B2",
+   "p": 1,
+   "area": "bug",
+   "title": "apply_k_license overwrites the frozen rule's own output",
+   "why": "r[key+'_withheld_by_gate'] = r.pop(key) destroys the audit trail it exists to preserve.",
+   "status": "OPEN"
+  },
+  {
+   "id": "B3",
+   "p": 1,
+   "area": "bug",
+   "title": "preflight gate fires only on a literal bool False",
+   "why": "{'pass':'false'} and {'pass':0} both pass. Only False voids.",
+   "status": "OPEN"
+  },
+  {
+   "id": "B4",
+   "p": 1,
+   "area": "bug",
+   "title": "after-text gates are not in GATE_SPECS",
+   "why": "text_parity and ppl_text_forward are computed and no verdict inherits them - the exact defect dfc63b2f closed, recreated three commits later.",
+   "status": "OPEN"
+  },
+  {
+   "id": "B5",
+   "p": 1,
+   "area": "bug",
+   "title": "stale-verdict purge leaks <row>:RECOVERY-ROW",
+   "why": "Key is neither in by_id nor PROGRAM-prefixed, so a row-level verdict strands permanently once its last recovery cell is purged.",
+   "status": "OPEN"
+  },
+  {
+   "id": "S4",
+   "p": 1,
+   "area": "science",
+   "title": "Is row 2's preflight cloze disagreement the boundary repair?",
+   "question": "7 of 285 items disagree with our own earlier run; 6 go our way.",
+   "why": "If it is the repair, the reference is outdated and the gate is mis-specified, not failing.",
+   "test": "show the 7 items are exactly the overlap cases the repair changed. Needs a tokenizer, so GPU.",
+   "status": "OPEN"
+  },
+  {
+   "id": "S5",
+   "p": 1,
+   "area": "science",
+   "title": "pi0 remap identity check",
+   "question": "Did the pi0 checkpoint load correctly into the PaliGemma-1 shell?",
+   "why": "pi0 shows reading collapse 0.6325->0.2470 and perplexity 8.38e12. Equally consistent with a broken load. The separating control is pi0's own skill and the O column banked empty.",
+   "status": "OPEN"
+  },
+  {
+   "id": "S6",
+   "p": 1,
+   "area": "science",
+   "title": "2-10B is VOID on BOTH halves under the rule as frozen",
+   "why": "The v4->v5 tokenizer change flipped 7 row/halves, all VOID->VALID, including 2-10B discovery. Report every install row under both rules.",
+   "status": "OPEN"
+  },
+  {
+   "id": "X1A",
+   "p": 1,
+   "area": "rerun",
+   "title": "Re-run row 1a (Gemma-1 2B -> PaliGemma-1)",
+   "cells": 16,
+   "invalidated_because": [
+    "chimera baseline, gap 0.1544 = 3x tolerance",
+    "VOID-tokenizer under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2",
+    "S3"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.4456 -> 0.2596",
+    "cloze": "0.3965 -> 0.3263 (cloze was never scoreable: base margin 0.1465 < 0.15)"
+   },
+   "status": "BLOCKED_ON:S2,S3"
+  },
+  {
+   "id": "XG1",
+   "p": 1,
+   "area": "rerun",
+   "title": "Re-run ctrl-g1 (Gemma-1 2B -> Gemma-1.1 2B Instruct)",
+   "cells": 12,
+   "invalidated_because": [
+    "VOID stamp cites a rule clause retired 2026-09-03; true status unknown",
+    "checkpoint change, not an instruction tune (confound 33)"
+   ],
+   "why_it_matters": "If it passes the current rule, a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. That would break the clean/suspect separation.",
+   "old_numbers_now_void": {
+    "mcq": "0.4456 -> 0.3509",
+    "cloze": "0.3965 -> 0.3930"
+   },
+   "status": "READY"
+  },
+  {
+   "id": "B6",
+   "p": 2,
+   "area": "bug",
+   "title": "ppl and u_valid gates VOID columns no verdict reads",
+   "status": "OPEN"
+  },
+  {
+   "id": "B7",
+   "p": 2,
+   "area": "bug",
+   "title": "kind_delta_verdict silently drops its embed clause when _rel_rows returns NOT-COMPARABLE",
+   "status": "OPEN"
+  },
+  {
+   "id": "B8",
+   "p": 2,
+   "area": "bug",
+   "title": "reinit_decoder docstring claims identity with a sibling that draws a different random stream",
+   "status": "OPEN"
+  },
+  {
+   "id": "B9",
+   "p": 2,
+   "area": "bug",
+   "title": "hf_online_setup runs before the pin re-exec in matrix_behaviour, after it in graft/recovery",
+   "status": "OPEN"
+  },
+  {
+   "id": "R1",
+   "p": 2,
+   "area": "run",
+   "title": "33 unrun cells, all recovery, all waiting on a behaviour artifact",
+   "status": "BLOCKED"
+  },
+  {
+   "id": "R2",
+   "p": 2,
+   "area": "run",
+   "title": "17 failed cells: 8 stale (requeue), 9 pre-provenance (classify by hand)",
+   "status": "OPEN"
+  },
+  {
+   "id": "S7",
+   "p": 2,
+   "area": "science",
+   "title": "Rows 5 and 6 declare benign/pt with no banked weight delta",
+   "why": "The kind<->delta band has never fired on them; if either moved like 3a its binds now fail loud mid-job.",
+   "status": "OPEN"
+  },
+  {
+   "id": "S8",
+   "p": 2,
+   "area": "science",
+   "title": "3c-ER pin 4.57.1 vs its config's 4.56.2",
+   "why": "Same major, so low risk, but Molmo2-ER is read under transformers 4 here and cannot be read under 5 at all (3c-Act parked for this).",
+   "status": "ACKNOWLEDGED"
+  },
+  {
+   "id": "S9",
+   "p": 2,
+   "area": "science",
+   "title": "Design a positive control that does not also break fluency",
+   "cells": 16,
+   "question": "Can we prove the instrument detects knowledge removal, without the confound?",
+   "why": "5c is invalidated: its after-model perplexity is 9.85e9 (fluency_broken) so floor scores prove little, and grafting healthy residuals restores it to R~1.017 \u2014 the content is still readable.",
+   "old_numbers_now_void": {
+    "mcq": "0.6421 -> 0.2456",
+    "cloze": "0.4947 -> 0.2421"
+   },
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "X5",
+   "p": 2,
+   "area": "rerun",
+   "title": "Re-run row 5 (Gemma-3 4B -> Gemma-3 4B Instruct)",
+   "cells": 13,
+   "invalidated_because": [
+    "VALID only under the post-freeze tokenizer rule",
+    "declares benign/pt with no banked weight delta"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.6421 -> 0.6140",
+    "cloze": "0.4947 -> 0.4561"
+   },
+   "status": "READY"
+  },
+  {
+   "id": "R3",
+   "p": 3,
+   "area": "run",
+   "title": "Vast lane idle; its code preflight needs an AWS GPU, so it cannot launch when AWS is full",
+   "status": "OPEN"
+  }
+ ],
+ "invalidated_2026_09_04": {
+  "cells": 105,
+  "rows": [
+   "1a",
+   "2",
+   "2-10B",
+   "5",
+   "5c",
+   "ctrl-g1"
+  ],
+  "surviving_rows_all_gates_clean": [
+   "3a",
+   "3b",
+   "3c-ER",
+   "ctrl-g2"
+  ],
+  "rule": "a row is invalidated if any validity check fails, or if its status depends on a threshold changed after the data existed"
+ }
+}

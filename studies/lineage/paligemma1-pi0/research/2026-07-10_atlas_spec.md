@@ -1,5 +1,15 @@
 # ATLAS — pre-registration: the susceptibility atlas — exact architectural symmetries, one estimable metric, and a sealed prediction test
 
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 **One sentence.** ATLAS registers the closed-form symmetry structure of PG1's forward (three exact
 invariances, computable from the weights), fits the one quadratic-plus-boundary object those
 symmetries leave free, and holds the combined model to the strongest test this program can

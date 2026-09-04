@@ -35,6 +35,7 @@ OUTPUT_STALL_WARN_MIN = 30   # default warn-only; kill requires author opt-in
 CEILING_WARN_FRAC = 0.9
 DOOM_MARGIN = 1.25       # projection must overshoot the backstop by 25 %
 DOOM_MIN_OBS_MIN = 10    # never project from a cold start
+NET_PROBE_EXIT = 9       # lifecycle.sh net probe < 10 MB/s (D21): the HOST is slow, not the job
 
 _PROG_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*([GM])i?B\s*/\s*(\d+(?:\.\d+)?)\s*([GM])i?B")
@@ -80,11 +81,16 @@ def decide(obs):
       run_elapsed_h     hours since running began
       liveness_age_s    age of the streamer's newest upload (None early on)
       output_stall_min  minutes since job output last advanced (None = unknown)
+      exit_code         from _rental_complete.json when the lifecycle wrote one
+                        (NET_PROBE_EXIT = the net probe aborted before any cell)
     """
     d = obs.get("declared") or {}
     phase = obs.get("phase")
 
     if obs.get("has_complete"):
+        if obs.get("exit_code") == NET_PROBE_EXIT:
+            return _kill("net probe < 10 MB/s (exit 9) — slow host, respawn "
+                         "elsewhere", "infra")
         return _kill("complete marker present", "complete")
     if obs.get("has_joblog"):
         if obs.get("traceback"):

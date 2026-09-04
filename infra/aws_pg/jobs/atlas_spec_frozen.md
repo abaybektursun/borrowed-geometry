@@ -1,5 +1,12 @@
 # ATLAS — pre-registration: the susceptibility atlas — exact architectural symmetries, one estimable metric, and a sealed prediction test
 
+> **Instrument note (2026-09-03).** Blank-image MMLU numbers: the readout scores an off-format token
+> surface in the VLM shell, but re-measurement on both surfaces gives identical accuracies, so nothing is
+> retracted; the shell itself costs the healthy model ~0.16 accuracy vs text-only, which is the caveat that
+> matters for interpretation. Crosscoder "features preserved" statements on the gemma-2→PaliGemma-2 pair
+> are VOID (C6, FVU 8.6). See `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md` and
+> `studies/lineage/CLAIMS_LEDGER.md`.
+
 **One sentence.** ATLAS registers the closed-form symmetry structure of PG1's forward (three exact
 invariances, computable from the weights), fits the one quadratic-plus-boundary object those
 symmetries leave free, and holds the combined model to the strongest test this program can

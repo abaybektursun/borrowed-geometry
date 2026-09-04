@@ -1,14 +1,33 @@
 # MAP — the PLENUM lineage map (UNITS × PROBES)
 
-> ## ⚠ 2026-09-03 — INSTRUMENT ALARM. Read this before any number below.
-> The MMLU letter and cloze readouts behind this subtree's behavioural, causal and recovery claims score
-> both models on an answer token **neither of them ever emits**: the PaliGemma processor appends a newline
-> after `Answer:`, and the readout asks for the space-prefixed letter. Read text-only the healthy model
-> puts 0.9967 of its probability on those letters; read through the blank-image shell, 1.79e-07 — and the
-> fine-tuned model puts 320× more on them than the healthy one, so the error does not cancel in a
-> before/after contrast. C1–C5 and C14–C16 are tagged **SUSPECT-instrument** and may not be quoted until
-> the native-surface re-measurement lands. Full account: `2026-09-03_INSTRUMENT_INCIDENT.md`; statuses:
-> `CLAIMS_LEDGER.md`. The sibling defect is C6 (a crosscoder with FVU 8.6 read as "features preserved").
+<<<<<<< HEAD
+> ## ✅ 2026-09-03 — instrument alarm raised and RESOLVED the same day. No claim changed.
+> The blank-image MMLU letter readout scores an off-format token surface (the processor appends a newline;
+> the model answers with the no-space letter). Re-measured on both surfaces: identical accuracies, because
+> the four-way ranking is surface-invariant; the pipeline also reproduces the banked per-item vectors
+> exactly. All tags lifted. The real surviving caveat is the forward condition, not the readout — the
+> blank-image shell costs the healthy model 0.158 accuracy on the same items, so install claims carry the
+> text-only number beside the shell number. See `2026-09-03_INSTRUMENT_INCIDENT.md` and `CLAIMS_LEDGER.md`.
+> Unaffected and still standing: C6, the crosscoder with FVU 8.6, is VOID.
+=======
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
+> ## ✅ 2026-09-03 — instrument alarm raised and RESOLVED the same day. No claim changed.
+> The blank-image MMLU letter readout scores an off-format token surface (the processor appends a newline;
+> the model answers with the no-space letter). Re-measured on both surfaces: identical accuracies, because
+> the four-way ranking is surface-invariant; the pipeline also reproduces the banked per-item vectors
+> exactly. All tags lifted. The real surviving caveat is the forward condition, not the readout — the
+> blank-image shell costs the healthy model 0.158 accuracy on the same items, so install claims carry the
+> text-only number beside the shell number. See `2026-09-03_INSTRUMENT_INCIDENT.md` and `CLAIMS_LEDGER.md`.
+> Unaffected and still standing: C6, the crosscoder with FVU 8.6, is VOID.
+
+>>>>>>> science/mendeleev
 
 > Rendered by `scripts/plenum_map_render.py`. Cells carry a **verdict, a scope and an
 > artifact pointer — never a number** (the no-snapshot rule). Recompute every number

@@ -1,0 +1,72 @@
+[
+  {
+    "rental": "mdl_S1_2_beh",
+    "session": "S1",
+    "instance_id": 49779937,
+    "offer_id": "48591365",
+    "machine_id": 148525,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-09-03T18:46:45Z",
+    "status": "open",
+    "realized_usd": 1.454,
+    "load_min": 4.6,
+    "billing": {
+      "gpu": {
+        "usd": 1.44,
+        "hours": 0.568
+      },
+      "storage": {
+        "usd": 0.014,
+        "hours": 0.647
+      }
+    },
+    "unbilled_loading_hours": 0.079
+  },
+  {
+    "rental": "mdl_S1b_5c_beh_5c_graft",
+    "session": "S1b",
+    "instance_id": 49779952,
+    "offer_id": "24548919",
+    "machine_id": 29527,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-09-03T18:46:54Z",
+    "status": "killed_infra",
+    "realized_usd": 0.137,
+    "host_verdict": "slow_net",
+    "billing": {
+      "gpu": {
+        "usd": 0.128,
+        "hours": 0.049
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.209
+      }
+    },
+    "unbilled_loading_hours": 0.16
+  },
+  {
+    "rental": "mdl_S1b_5c_beh_5c_graft",
+    "session": "S1b",
+    "instance_id": 49780929,
+    "offer_id": 46368151,
+    "machine_id": 144600,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-09-03T18:57:41Z",
+    "status": "open",
+    "realized_usd": 0.01,
+    "billing": {
+      "storage": {
+        "usd": 0.01,
+        "hours": 0.306
+      }
+    },
+    "unbilled_loading_hours": 0.306
+  }
+]

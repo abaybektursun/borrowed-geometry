@@ -1,0 +1,22 @@
+[
+ {
+  "name": "1b-pi0_beh",
+  "module": "infra.aws_pg.jobs.matrix_behaviour",
+  "args": "--row 1b-pi0 --cols F1,F2,F3,F4,F5,H,K,K-null,S,S-k,ppl --halves discovery,confirmation"
+ },
+ {
+  "name": "1b-pi0_graft",
+  "module": "infra.aws_pg.jobs.matrix_graft",
+  "args": "--row 1b-pi0 --pass 1 --stride 2 --then-pass2 --then-transplant"
+ },
+ {
+  "name": "1b-pi05_beh",
+  "module": "infra.aws_pg.jobs.matrix_behaviour",
+  "args": "--row 1b-pi05 --cols F1,F2,F3,F4,F5,H,K,K-null,S,S-k,ppl --halves discovery,confirmation"
+ },
+ {
+  "name": "1b-pi05_graft",
+  "module": "infra.aws_pg.jobs.matrix_graft",
+  "args": "--row 1b-pi05 --pass 1 --stride 2 --then-pass2 --then-transplant"
+ }
+]

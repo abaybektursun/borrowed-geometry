@@ -1,5 +1,12 @@
 # SPECTER — pre-registration: measure the susceptibility operator itself — kernel, bulk, spikes, by sequence mode — and let it name the carriers, face a sealed rematch, and meet the conserved core
 
+> **Instrument note (2026-09-03).** Blank-image MMLU numbers: the readout scores an off-format token
+> surface in the VLM shell, but re-measurement on both surfaces gives identical accuracies, so nothing is
+> retracted; the shell itself costs the healthy model ~0.16 accuracy vs text-only, which is the caveat that
+> matters for interpretation. Crosscoder "features preserved" statements on the gemma-2→PaliGemma-2 pair
+> are VOID (C6, FVU 8.6). See `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md` and
+> `studies/lineage/CLAIMS_LEDGER.md`.
+
 **One sentence.** Every study since GRAIN has probed one latent object — the quadratic form mapping a
 residual-stream perturbation to behavioural damage — with behavioural cells, one random projection
 at a time; SPECTER computes that object directly, matrix-free, as a family of operators resolved by

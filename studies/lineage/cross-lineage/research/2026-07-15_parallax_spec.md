@@ -1,5 +1,23 @@
 # PARALLAX — a paired, two-parent study of how multimodal models inherit, fuse, and specialize
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 **Design frozen as `parallax-design-v1` after offline audit.** One dedicated Vast.ai H100-80GB, run sequentially. This
 program studies two related but firewalled lineages:
 

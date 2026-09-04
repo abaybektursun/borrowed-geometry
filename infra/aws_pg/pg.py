@@ -9,6 +9,10 @@ the "no instance outlives its job" guarantee is an AWS-side one-shot EventBridge
 State lives entirely in EC2 tags + S3; this launcher holds none and can be closed the
 instant `run` returns. fuelos / us-east-1 are hardcoded (see config.py).
 
+`_arm_deadline` is idempotent: if `pg-reap-<instance>` already exists (ConflictException) the
+existing schedule's expression is returned and the instance is left alone; only OTHER arming
+failures terminate the just-launched instance (so it can never orphan without a reaper).
+
 Subcommands: run | map | ps | kill | logs | collect
 """
 import argparse
@@ -16,6 +20,7 @@ import base64
 import datetime as dt
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -53,9 +58,17 @@ def _now():
 
 # ---- code packaging (handles uncommitted working-tree code) -------------------------------
 def package_code():
-    """tar the working-tree infra/ dir, content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
+    """tar the working-tree infra/ (+ configs/, scripts/, preflight references), content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
     tgz = pathlib.Path("/tmp/pg_code.tgz")
-    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"], check=True)
+    # MENDELEEV (2026-09-03): jobs read configs/matrix_recipes.json, scripts/, and the banked preflight
+    # references; a tarball of infra/ alone made the first smoke fail at the preflight stage.
+    # noether_sweep reads broca_metrics.json at start-up (BROCA_ARTIFACT) and asserts its own baselines
+    # reproduce it; without the file in the tarball the job dies on FileNotFoundError before the GPU is
+    # touched. Added 2026-09-03 when the NOETHER W1 queue entry was made launchable.
+    extra = ["configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
+             "studies/lineage/cross-lineage/results/carrel_tail_metrics.json",
+             "studies/lineage/cross-lineage/results/broca_metrics.json"]
+    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"] + [e for e in extra if (REPO / e).exists()], check=True)
     digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
     key = f"code/{digest}.tgz"
     s3.upload_file(str(tgz), C.BUCKET, key)
@@ -63,30 +76,40 @@ def package_code():
 
 
 # ---- user-data -----------------------------------------------------------------------------
-def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3):
+def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3,
+                     weights_include=""):
     # set -euo pipefail: a failed `aws s3 cp` of the code tarball used to silently no-op, letting
     # `tar -xzf` extract garbage and run_job.sh try to import a non-existent module — the instance
     # reached `terminated` with zero forensic surface. Fail-fast here means the user-data script
     # exits non-zero before run_job.sh starts, so `watch` returns 2 with a clear "no job.log
     # streamed" tail and the EventBridge reaper still backstops teardown.
+    git_sha = _git_sha()
+    # The ~91 GB image-dataset restore is opt-in per launch (run_job.sh explains why it is not the
+    # default): `PG_DATASETS_VISION=1 pg run …` passes the launching shell's value to the instance.
+    ds_vision = os.environ.get("PG_DATASETS_VISION", "0")
     return f"""#!/usr/bin/env bash
 set -euxo pipefail
 mkdir -p /opt/pg/repo
 aws s3 cp s3://{C.BUCKET}/{code_key} /tmp/pg_code.tgz --region {C.REGION}
 tar -xzf /tmp/pg_code.tgz -C /opt/pg/repo
+export PG_WEIGHTS_INCLUDE="{weights_include}"
+export PG_GIT_SHA="{git_sha}"
+export PG_DATASETS_VISION="{ds_vision}"
 bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}"
 """
 
 
 # ---- launch --------------------------------------------------------------------------------
-def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights):
+def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights,
+            weights_include=""):
     """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
     taking the FIRST that launches. Capacity/quota/unsupported attempts are skipped instantly —
     never waited on. Returns (instance_id, launched_type). Fails loud only when every type is
     exhausted."""
     code_key = package_code()
     weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
-    ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3)
+    ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3,
+                          weights_include)
     short = job_module.split(".")[-1]
     base = dict(
         ImageId=C.AMI_ID,
@@ -127,6 +150,14 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
         f"last={last}")
 
 
+def _git_sha():
+    """HEAD sha of the launching worktree (+ '-dirty' if the tree differs), for manifest.json (§11.9)."""
+    import subprocess as _sp
+    h = _sp.run(["git", "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True).stdout.strip() or "unknown"
+    d = _sp.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
+    return h + ("-dirty" if d else "")
+
+
 def _arm_deadline(instance_id, budget_sec):
     """Arm the OS-independent kill: a one-shot, self-deleting EventBridge schedule that
     terminates this instance at the deadline. Returns (expr, deadline_dt) so callers don't
@@ -134,9 +165,10 @@ def _arm_deadline(instance_id, budget_sec):
     just-launched instance (so it can never orphan) and re-raise — cleanup, not error-hiding."""
     deadline = _now() + dt.timedelta(seconds=budget_sec + _DEADLINE_GRACE_S)
     expr = "at(" + deadline.strftime("%Y-%m-%dT%H:%M:%S") + ")"
+    name = f"pg-reap-{instance_id}"
     try:
         sched.create_schedule(
-            Name=f"pg-reap-{instance_id}",
+            Name=name,
             ScheduleExpression=expr,
             ScheduleExpressionTimezone="UTC",
             FlexibleTimeWindow={"Mode": "OFF"},
@@ -147,6 +179,15 @@ def _arm_deadline(instance_id, budget_sec):
                 "Input": json.dumps({"InstanceIds": [instance_id]}),
             },
         )
+    except sched.exceptions.ConflictException:
+        # ALREADY ARMED (a second caller, a re-run): the instance is protected — the existing
+        # deadline stands and is returned. This branch used to fall into the terminate-and-raise
+        # below and killed a healthy image builder mid-push (2026-09-03, i-0526300f3840cc8a5).
+        existing = sched.get_schedule(Name=name)
+        expr = existing["ScheduleExpression"]
+        deadline = dt.datetime.strptime(expr[3:-1], "%Y-%m-%dT%H:%M:%S").replace(
+            tzinfo=dt.timezone.utc)
+        return expr, deadline
     except Exception:
         ec2.terminate_instances(InstanceIds=[instance_id])
         raise
@@ -154,12 +195,14 @@ def _arm_deadline(instance_id, budget_sec):
 
 
 def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
-        s3_prefix=None, as_json=False, detach=False):
+        s3_prefix=None, as_json=False, detach=False, weights=None):
     """Launch one ephemeral GPU job. By default WATCHES the launched instance until STATUS
     appears or any anomaly fires (terminated-without-STATUS, stopped, deadline+grace). Pass
     `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
     reaper still guarantee teardown). Returns dict for detached mode; returns watch exit
-    code (int 0-5) for watched mode."""
+    code (int 0-5) for watched mode. `weights` = comma list of HF-cache model dirs
+    (models--org--name) to sync selectively from S3 (MENDELEEV contract §9); None = full sync;
+    attach_weights=False = no sync at all."""
     # instance_type may be a comma-list ("g6e.8xlarge,p5.4xlarge") of fallbacks in preference
     # order, or None → the config default list.
     if instance_type:
@@ -169,7 +212,8 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
     short = job_module.split(".")[-1]
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
-    iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights)
+    iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights,
+                                 weights or "")
     expr, deadline = _arm_deadline(iid, budget_sec)
     _register(s3_prefix, iid, deadline)        # durable registry → reconciler can never miss it
     out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
@@ -527,11 +571,15 @@ def _pipeline_progress(s3_prefix):
         return None
 
 
-def classify(s3_prefix, launched_utc=None):
+def classify(s3_prefix, launched_utc=None, instance_id=None):
     """State of ONE job. Returns (state, detail) with state in
-    COMPLETE / FAILED / RUNNING / LAUNCHING / STALLED. `launched_utc` (from the registry) kills
-    the launch-window false-positive: no-instance + no-STATUS during boot reads LAUNCHING, not
-    STALLED. STALLED = instance gone, no terminal STATUS, past boot grace (the real silent death)."""
+    COMPLETE / FAILED / RUNNING / LAUNCHING / STALLED / EXTERNAL. `launched_utc` (from the registry)
+    kills the launch-window false-positive: no-instance + no-STATUS during boot reads LAUNCHING, not
+    STALLED. STALLED = instance gone, no terminal STATUS, past boot grace (the real silent death).
+    EXTERNAL (N16): a `vast:<id>` handle — the job runs on Vast under infra/vast/watchdog.py, which
+    owns its liveness; there is no EC2 instance or STATUS marker to read, so it is never STALLED."""
+    if str(instance_id or "").startswith("vast:"):
+        return "EXTERNAL", f"external (vast watchdog) {instance_id}"
     status = _read_status(s3_prefix)
     prog = _pipeline_progress(s3_prefix)
     tag = (f"{prog.get('completed')}/{prog.get('n_steps')} steps" if prog else "")
@@ -555,14 +603,15 @@ def classify(s3_prefix, launched_utc=None):
 def watchdog(s3_prefix):
     """Single-job state check (uses the registry's launched_utc if present for the boot grace).
     exit 0=COMPLETE, 1=FAILED/STALLED (alarm), 2=RUNNING/LAUNCHING."""
-    launched = None
+    launched = handle = None
     try:
-        launched = json.loads(s3.get_object(Bucket=C.BUCKET, Key=_reg_key(s3_prefix))["Body"].read()).get("launched_utc")
+        reg = json.loads(s3.get_object(Bucket=C.BUCKET, Key=_reg_key(s3_prefix))["Body"].read())
+        launched, handle = reg.get("launched_utc"), reg.get("instance_id")
     except ClientError:
         pass
-    st, detail = classify(s3_prefix, launched)
+    st, detail = classify(s3_prefix, launched, handle)
     print(f"[watchdog] {s3_prefix}: {st} ({detail})")
-    return {"COMPLETE": 0, "FAILED": 1, "STALLED": 1, "RUNNING": 2, "LAUNCHING": 2}[st]
+    return {"COMPLETE": 0, "FAILED": 1, "STALLED": 1, "RUNNING": 2, "LAUNCHING": 2, "EXTERNAL": 2}[st]
 
 
 def reconcile():
@@ -579,7 +628,7 @@ def reconcile():
         return 0
     buckets = {}
     for e in sorted(entries, key=lambda x: x.get("s3_prefix", "")):
-        st, detail = classify(e["s3_prefix"], e.get("launched_utc"))
+        st, detail = classify(e["s3_prefix"], e.get("launched_utc"), e.get("instance_id"))
         buckets.setdefault(st, []).append(e["s3_prefix"])
         print(f"[reconcile] {st:9s} {e['s3_prefix']}  ({detail})")
     if buckets.get("FAILED") or buckets.get("STALLED"):
@@ -599,9 +648,10 @@ def ack(s3_prefix):
 
 
 def register_cli(s3_prefix, instance_id="(manual)", deadline_min=240):
-    """Manually register a job already launched outside the auto-register path."""
+    """Manually register a job already launched outside the auto-register path. A `vast:<id>`
+    handle registers a Vast rental so `pg reconcile` lists it as EXTERNAL (N16), never STALLED."""
     _register(s3_prefix, instance_id, _now() + dt.timedelta(minutes=deadline_min))
-    print(f"[register] {s3_prefix} added to active registry")
+    print(f"[register] {s3_prefix} added to active registry (handle {instance_id})")
 
 
 def main():
@@ -627,6 +677,10 @@ def main():
                    help="instance type, or comma-list of fallbacks in preference order "
                         "(default: config INSTANCE_TYPES). First with capacity wins; no waiting.")
     r.add_argument("--no-weights", action="store_true")
+    r.add_argument("--weights", default=None,
+                   help="comma list of HF-cache model dirs (models--google--gemma-2-2b,...) to sync "
+                        "selectively from S3; default = full weights sync; absent models download "
+                        "from the hub in-job")
     r.add_argument("--s3-prefix", default=None)
     r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
     r.add_argument("--detach", action="store_true",
@@ -649,6 +703,7 @@ def main():
     m.add_argument("--budget-min", type=int, default=240)
     m.add_argument("--type", default=None, help="instance type or comma-list of fallbacks")
     m.add_argument("--no-weights", action="store_true")
+    m.add_argument("--weights", default=None, help="comma list of HF-cache model dirs to sync selectively")
 
     sub.add_parser("ps")
 
@@ -683,12 +738,14 @@ def main():
 
     rg = sub.add_parser("register", help="manually register a job into the active registry")
     rg.add_argument("s3_prefix")
+    rg.add_argument("--handle", default="(manual)",
+                    help="instance handle; vast:<instance_id> marks an EXTERNAL (vast-watchdog) job")
     rg.add_argument("--deadline-min", type=int, default=240)
 
     a = p.parse_args()
     if a.cmd == "run":
         result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
-                     a.s3_prefix, as_json=a.json, detach=a.detach)
+                     a.s3_prefix, as_json=a.json, detach=a.detach, weights=a.weights)
         if not a.detach:
             sys.exit(result)
     elif a.cmd == "map":
@@ -698,7 +755,7 @@ def main():
         argsets = json.loads(a.over)
         short = a.job_module.split(".")[-1]
         outs = [run(a.job_module, args, a.budget_min, a.type, not a.no_weights,
-                    s3_prefix=f"results/{short}/{i}", detach=True)
+                    s3_prefix=f"results/{short}/{i}", detach=True, weights=a.weights)
                 for i, args in enumerate(argsets)]
         if not getattr(a, "detach", False) and outs:
             last = outs[-1]
@@ -726,7 +783,7 @@ def main():
     elif a.cmd == "ack":
         ack(a.s3_prefix)
     elif a.cmd == "register":
-        register_cli(a.s3_prefix, deadline_min=a.deadline_min)
+        register_cli(a.s3_prefix, a.handle, a.deadline_min)
 
 
 if __name__ == "__main__":

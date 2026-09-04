@@ -13,7 +13,9 @@ kill    <instance_id>                 destroy now
 
 Detection/destroy lives ONLY in watchdog.py (+ the Lambda reaper backstop);
 this file has no watch loop. All vast calls go through the vastai CLI. AWS
-side uses --profile fuelos.
+side uses --profile fuelos; the keys SHIPPED TO THE BOX come from the profile
+named by program.json "box_profile" (MENDELEEV: the scoped IAM user
+mendeleev-box, put/get under results/mdl/* only — D23).
 """
 import argparse
 import json
@@ -23,12 +25,13 @@ import subprocess
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# the program namespace (S3 prefix, instance label, spend ledger) is read from
-# the tree, not the environment: the branch decides it and cannot forget it
-PROGRAM = json.load(open(os.path.join(HERE, "program.json")))["program"]
-LEDGER = os.path.join(HERE, "..", "..",
-                      f"studies/lineage/paligemma1-pi0/research/{PROGRAM}_spend.json")
-S3_BASE = "s3://pg-lineage-769063704696/results"
+# the program namespace (S3 base, instance label, spend ledger, box creds) is read
+# from the tree, not the environment: the branch decides it and cannot forget it
+CFG = json.load(open(os.path.join(HERE, "program.json")))
+PROGRAM = CFG["program"]
+LEDGER = os.path.join(HERE, "..", "..", CFG["ledger"])
+S3_BASE = CFG["s3_results"]          # rentals live at {S3_BASE}/{PROGRAM}_{rental}/
+BOX_PROFILE = CFG["box_profile"]     # local aws profile whose keys ship to the box
 AWS = ["aws", "--profile", "fuelos"]
 # why each term exists: see README.md "Offer filter". No geolocation filter:
 # image pull is unbilled, so geography costs wall clock, not dollars —
@@ -64,14 +67,16 @@ def wedged_machines():
     history is the better prior. With 30+ offers per plan, excluding a host
     on one bad rental costs nothing."""
     return {r.get("machine_id") for r in load_ledger()
-            if r.get("host_verdict") in ("wedged", "died")
+            if r.get("host_verdict") in ("wedged", "died", "slow_net")
             and r.get("machine_id")}
 
 
 def search_offers(man, bid=False, exclude_machines=()):
     q = f"{BASE_QUERY} {man['gpu_query']} disk_space>={man['disk']}"
-    if man.get("weights_mode") == "download":
-        # download rides BILLED time — only fast pipes make the trade win
+    if man.get("weights_mode") in ("download", "s3"):
+        # weights ride BILLED time on both paths — only fast pipes make the trade win. "s3" is held
+        # to the SAME bar as "download": our cache is fast, but the host's pipe is what we pay for,
+        # and a 7.4 MB/s host is as fatal pulling from S3 as it was pulling from the hub.
         q += " inet_down>=800"
     offers = vast("search", "offers", q, "--storage", str(man["disk"]),
                   *(["--type", "bid"] if bid else []), "-o", "dph")
@@ -102,8 +107,9 @@ def cmd_plan(man, bid):
 
 def creds_env(man):
     get = lambda k: subprocess.run(["aws", "configure", "get", k, "--profile",
-                                    "fuelos"], capture_output=True, text=True
+                                    BOX_PROFILE], capture_output=True, text=True
                                    ).stdout.strip()
+    assert get("aws_access_key_id"), f"no local aws profile '{BOX_PROFILE}' (program.json box_profile)"
     vast_key = open(os.path.expanduser("~/.config/vastai/vast_api_key")).read().strip()
     pairs = {
         "RENTAL": man["rental"], "S3_BASE": S3_BASE, "VAST_API_KEY": vast_key,
@@ -113,17 +119,25 @@ def creds_env(man):
         "AWS_DEFAULT_REGION": "us-east-1",
         "EXPECTED_GPU": man.get("expected_gpu", ""),
         "WEIGHTS_MODE": man.get("weights_mode", "baked"),
+        # weights_mode "s3": pull these HF-cache dirs from our own S3 weight cache instead of the
+        # hub (lifecycle.sh). WEIGHTS_HUB_MODELS is informational — the models the cache does NOT
+        # hold, which fall through to the hub in-run — and is banked in weights_source.json.
+        "WEIGHTS_S3_BASE": man.get("weights_s3_base", ""),
+        "WEIGHTS_S3_MODELS": man.get("weights_s3_models", ""),
+        "WEIGHTS_HUB_MODELS": man.get("weights_hub_models", ""),
         "WEIGHTS_HF_REPO": man.get("weights_hf_repo", ""),
         "WEIGHTS_DIR": man.get("weights_dir", ""),
         "WEIGHTS_IGNORE": man.get("weights_ignore", ""),
     }
-    token_note = open(os.path.expanduser(
-        "~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/"
-        "memory/reference_infrastructure.md")).read()
-    # the note also mentions hf_online_setup(); match the TOKEN, not prose
-    tokens = re.findall(r"hf_[A-Za-z0-9]{20,}", token_note)
-    assert tokens, "no HF token found in reference_infrastructure.md"
-    pairs["HF_TOKEN"] = tokens[0]
+    # the ONLY live HF token is SSM /pg-lineage/hf-token (memory: reference_infrastructure) — the
+    # same parameter the AWS lane's hf_online_setup() reads via the instance role. The box has no
+    # SSM access (mendeleev-box is S3-only), so the controller ships the value at rent time.
+    tok = subprocess.run([*AWS, "ssm", "get-parameter", "--name", "/pg-lineage/hf-token",
+                          "--with-decryption", "--query", "Parameter.Value", "--output", "text",
+                          "--region", "us-east-1"], capture_output=True, text=True, check=True
+                         ).stdout.strip()
+    assert tok.startswith("hf_"), "SSM /pg-lineage/hf-token returned no token"
+    pairs["HF_TOKEN"] = tok
     pairs.update(man.get("env", {}))
     return " ".join(f"-e {k}={v}" for k, v in pairs.items() if v)
 
@@ -152,8 +166,13 @@ def ship(man):
     subprocess.run([*AWS, "s3", "cp", man["_path"],
                     f"{S3_BASE}/{PROGRAM}_{man['rental']}/manifest.json"],
                    check=True, capture_output=True)
+    # MENDELEEV 2026-09-03: the job modules read configs/matrix_recipes.json (the frozen recipes, asserted
+    # at parse) and scripts/ — shipping infra/ alone made them import- or assert-fail on the box. The
+    # preflight tree gate below still covers infra/; the extra paths are data and are hashed in the
+    # manifest each job writes.
+    _extra = [p for p in ("configs", "scripts") if os.path.isdir(os.path.join(root, p))]
     subprocess.run(["git", "-C", root, "archive", "--format=tar.gz",
-                    "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"],
+                    "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"] + _extra,
                    check=True)
     subprocess.run([*AWS, "s3", "cp", f"/tmp/rentcode_{sha}.tar.gz",
                     f"{S3_BASE}/{PROGRAM}_{man['rental']}/code.tar.gz"],
@@ -193,7 +212,8 @@ def create_instance(man, offer_id, bid=None, auto_respawn=False):
         args += ["--bid_price", str(bid)]
     res = vast(*args)
     rows = load_ledger()
-    rows.append({"rental": man["rental"], "instance_id": res.get("new_contract"),
+    rows.append({"rental": man["rental"], "session": man.get("session"),
+                 "instance_id": res.get("new_contract"),
                  "offer_id": offer_id, "machine_id": None,
                  "image": man["image"], "interruptible_bid": bid,
                  "auto_respawn": auto_respawn, "created_utc":

@@ -19,9 +19,10 @@ import boto3
 from policy import backstop_decide
 
 BUCKET = "pg-lineage-769063704696"
-# every program that rides this harness (program.json); the S3 base is
-# derived from the label itself, so adding a program is one string here
-PREFIXES = ("shackleton_", "amundsen_")
+# every program that rides this harness (program.json "program" + "s3_results"):
+# label prefix -> S3 key base the rental dir hangs under (results/<label>/ for the
+# early programs; MENDELEEV banks under results/mdl/ inside its scoped IAM prefix)
+BASES = {"shackleton_": "results/", "amundsen_": "results/", "mendeleev_": "results/mdl/"}
 API = "https://console.vast.ai/api/v0"
 
 
@@ -60,12 +61,13 @@ def handler(event, context):
     s3 = boto3.client("s3", region_name="us-east-1")
     data = vast_req("GET", "/instances/", key)
     insts = [i for i in data.get("instances", [])
-             if str(i.get("label", "")).startswith(PREFIXES)]
+             if str(i.get("label", "")).startswith(tuple(BASES))]
     now, reaped = time.time(), []
     for i in insts:
         label = i["label"]
-        rental = label.split("_", 1)[1]
-        base = f"results/{label}/"
+        pfx = next(p for p in BASES if label.startswith(p))
+        rental = label[len(pfx):]
+        base = f"{BASES[pfx]}{label}/"
         man = s3_json(s3, base + "manifest.json")
         dec = backstop_decide(
             phase=str(i.get("actual_status")),

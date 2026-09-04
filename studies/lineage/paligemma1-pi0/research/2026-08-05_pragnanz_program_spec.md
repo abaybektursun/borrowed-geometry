@@ -1,5 +1,13 @@
 # PRAGNANZ — program pre-registration: which form does the network actually read, and what the deadlock is worth
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 > **Where the program stands.** GESTALT ended with a dissociation nobody predicted: π0 keeps
 > 93–98% of PG1's feature *directions* (crosscoder) but **zero** of its *arrangement* (splat
 > correspondence 0.000, band-valid), while the behavior-keeping fine-tune keeps both (0.405) —

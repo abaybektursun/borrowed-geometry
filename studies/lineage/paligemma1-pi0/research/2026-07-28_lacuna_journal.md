@@ -1,5 +1,15 @@
 # LACUNA — execution journal (live)
 
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 Spec: `2026-07-27_lacuna_program_spec.md` (sha256 `9964d5d6…`), frozen 2026-07-28T00:12:34Z on
 `science/lacuna` @ `c97f7b2`, tag `lacuna-freeze-program-2026-07-28`. Worktree
 `../ntm-frozen-gemma-lacuna`. Compute: AWS `pg` (no Modal credits).
