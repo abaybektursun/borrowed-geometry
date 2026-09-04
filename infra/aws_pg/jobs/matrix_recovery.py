@@ -964,6 +964,12 @@ MODULE = "infra.aws_pg.jobs.matrix_recovery"
 
 
 def main(argv=None):
+    # `python -m <job>` calls main() with argv=None, so the pin re-exec must resolve the real argv
+    # before handing it to the child — `subprocess.run([py, "-m", mod, *None])` raises
+    # "TypeError: Value after * must be an iterable, not NoneType". matrix_behaviour normalises on its
+    # first line (`argv = list(sys.argv[1:] if argv is None else argv)`); these two did not, so my own
+    # pin fix crashed the 3b recovery pack on its next launch.
+    argv = list(sys.argv[1:] if argv is None else argv)
     a = _parse(argv)
     if a.dryrun:
         _dryrun()
