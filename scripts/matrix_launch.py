@@ -450,7 +450,15 @@ QUEUE = [
     ("S1b", "5c_beh+5c_graft"),                        # K positive control (gates every recovery cell)
     ("S3", "1a_beh+1a_graft"),                         # gemma-1 lineage: does the band replicate a generation earlier
     ("S3", "ctrl-g1_beh+ctrl-g2_beh"),                 # the two benign controls
-    ("S2", "2_graft+2_W"),                             # row-2 graft + transplant, re-run with samples
+    # The transplant column W is NOT a separate group: `gid_kind` folds cols G and W into the one
+    # `<row>_graft` gid, so `2_graft` already carries both cells. The entry used to read
+    # `2_graft+2_W`, and `2_W` (like `3b_W` below) matched no roster cell — so every `fill` printed
+    # "QUEUE DEFECT: S2/2_W, S5/3b_W can never fire" for two names that were only redundant aliases
+    # of a group the same entry already launches. A defect line that fires on correct config trains
+    # the reader to ignore it, and the whole point of that line is the misspelling it caught on
+    # 2026-09-03 (`2_REC_permuted_label_ctrl`). Removed 2026-09-03 so the line means something; every
+    # other graft entry in this QUEUE already names `<row>_graft` alone.
+    ("S2", "2_graft"),                                 # row-2 graft + transplant, re-run with samples
     ("S3", "2-10B_beh"),
     ("S4", "3a_beh"),
     ("S4", "3b_beh"),
@@ -465,7 +473,7 @@ QUEUE = [
     # upper-case spelling matched no roster cell and `fill` read the whole pack as coverage while the
     # permuted-label control could never launch. Caught by the UNMATCHED warning on 2026-09-03.
     ("S2", "2_rec_r64+2_rec_permuted_label_ctrl"),
-    ("S5", "3b_graft+3b_W"),
+    ("S5", "3b_graft"),                                # + the W cell: see the `2_graft` note above
     # ---- 2026-09-03: the 34 groups (46 NEW cells) NO queue entry named ------------------------------
     # `matrix_check.py --coverage` enumerates every NEW cell, maps it through `gid_kind` (the same
     # function `groups_for` uses) and lists the groups the QUEUE misses. It found 46 unnamed cells: they
