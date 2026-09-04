@@ -4,6 +4,9 @@
   python -m infra.aws_pg.jobs.matrix_behaviour --row 2 --cols S,S-k,F1,F2,F3,F4,F5,H,K,K-null,RFP,U,ppl,A,TQ,P \
       --halves discovery,confirmation --out /work/out [--smoke] [--preflight-c1 <carrel_metrics.json>] [--secondary-head]
   --load-test-only     row 4: load each model, one forward, binds, exit 0 (S9-pre, B2).
+  --after-text         OPT-IN, install rows only: re-read each RESIDENT shell member through a plain text
+                       forward (no image) and bank it under `before-shell-text` / `after-text`, so the
+                       install contrast has a reading with no shell on EITHER arm. Loads nothing extra.
   --dryrun             weight-free: stub Forward + stub loaders, every stage, incremental writes; prints PASS.
 
 Models are loaded SEQUENTIALLY (`before-text` → `before` → `after` [→ `after-pg1`]); never two resident.
@@ -747,6 +750,83 @@ def lost_stage(job, cols, halves):
     job.stage("lost")
 
 
+def _text_pair_lost(job, before_key, after_key, n_boot):
+    """`margin_lost` + the paired bootstrap for one pair of TEXT members, column by column.
+
+    The SAME two `matrix_core` functions `lost_stage` calls, with the same arguments in the same order —
+    no threshold is invented here and none is moved. Only the two member keys differ."""
+    from infra.pg import matrix_core as MC
+    out = {}
+    for col, per in job.m["cols"].items():
+        rb_all, ra_all = per.get(before_key), per.get(after_key)
+        if not rb_all or not ra_all:
+            continue
+        for half in sorted(set(rb_all) & set(ra_all)):
+            rb, ra = rb_all[half], ra_all[half]
+            if not isinstance(rb, dict) or not isinstance(ra, dict):
+                continue
+            if rb.get("status") == "VOID-tokenizer" or ra.get("status") == "VOID-tokenizer":
+                out.setdefault(col, {})[half] = {"status": "VOID-tokenizer"}
+                continue
+            if not (rb.get("per_item") and ra.get("per_item")):
+                continue                      # ppl carries no per-item vector; it is reported by `validity`
+            assert rb["per_item_hash"] == ra["per_item_hash"], f"{col}/{half}: {before_key} vs {after_key} pairing broke"
+            ml = MC.margin_lost(rb["acc"], ra["acc"], rb["floor"])
+            boot = MC.bootstrap_fraction(rb["per_item"], ra["per_item"], ra["per_item"], n_boot=n_boot)
+            out.setdefault(col, {})[half] = {**ml, "bootstrap": {k: boot[k] for k in ("n_items", "lost_point", "lost_ci")}}
+    return out
+
+
+def text_shell_stage(job, halves):
+    """`--after-text` only: the install contrast with NO shell on either arm, and its validity control.
+
+    Two pairs, both scored by rules that already exist:
+      `contrast`  before-shell-text → after-text. The two arms are the SAME architecture, the SAME
+                  tokenizer and the SAME call; only the decoder weights differ. This is the reading
+                  `k_shell_parity` cannot void, because there is no shell on either side of it.
+      `validity`  before-text → before-shell-text. ONE set of base-decoder weights read two ways: in its
+                  own architecture, and inside the shell text-only. `matrix_core.k_shell_parity` (§6.5,
+                  |Δ| ≤ 0.05 on S and K) and `matrix_core.ppl_forward_gate` (§6.5, factor 20) are the
+                  frozen rules for exactly that question, applied here to the new read path. If they
+                  stamp VOID the `contrast` above is NOT a damage measurement — the wrapper read
+                  text-only cannot carry a decoder faithfully — and that is the whole point of banking
+                  it beside the number instead of underneath it.
+      `encoders`  the two text arms' probe encodings. Different ids for the same string (a missing BOS,
+                  a diverged vocabulary) makes the contrast a tokenizer comparison, whatever the gates say.
+
+    Nothing here feeds a §6 verdict: `matrix_verdicts` reads `before`/`after` and is untouched by this
+    block. It is banked under `controls`, where the lead reads it."""
+    from infra.pg import matrix_core as MC
+    tm = job.m["gates"].get("text_members", {})
+    out = {"pairs": {"contrast": ["before-shell-text", "after-text"],
+                     "validity": ["before-text", "before-shell-text"]},
+           "contrast": _text_pair_lost(job, "before-shell-text", "after-text", job.m["n_boot"]),
+           "validity": _text_pair_lost(job, "before-text", "before-shell-text", job.m["n_boot"]),
+           "gates": {}, "encoders": {k: v for k, v in tm.items() if isinstance(v, dict)}}
+    for half in halves:
+        st, kt = _rec(job, "S", "before-text", half), _rec(job, "K", "before-text", half)
+        ss, ks = _rec(job, "S", "before-shell-text", half), _rec(job, "K", "before-shell-text", half)
+        if None not in (st, kt, ss, ks) and not any(r.get("status") == "VOID-tokenizer" for r in (st, kt, ss, ks)):
+            out["gates"].setdefault("text_parity", {})[half] = MC.k_shell_parity(kt["acc"], ks["acc"],
+                                                                                 st["acc"], ss["acc"])
+    pt, ps = _rec(job, "ppl", "before-text", "all"), _rec(job, "ppl", "before-shell-text", "all")
+    if pt is not None and ps is not None:
+        out["gates"]["ppl_text_forward"] = {**MC.ppl_forward_gate(ps["ppl"], pt["ppl"]),
+                                            "before_text": pt["ppl"], "before_shell_text": ps["ppl"]}
+    ids = {k: v["probe_ids"] for k, v in out["encoders"].items()}
+    if {"before-text", "after-text"} <= set(ids):
+        same = ids["before-text"] == ids["after-text"]
+        out["gates"]["text_encoder_parity"] = {
+            "identical_probe_ids": bool(same),
+            "status": "VALID" if same else "VOID-text-encoder",
+            "bos_present": {k: v["bos_present"] for k, v in out["encoders"].items()},
+            "note": "the same probe string through both text arms' own encoders; different ids mean the "
+                    "arms were not asked the same question (a missing BOS is the ERLANGEN c6b defect)"}
+    job.m["controls"]["text_shell"] = out
+    job.stage("text_shell", pairs=sorted(out["contrast"]))
+    return out
+
+
 def preflight_c1(job, path, halves, items):
     """§12.10 / D19: reproduce C1 per item on row 2, discovery half. S: carrel_metrics.json configs.all (healthy,
     134/285) vs configs.none (damaged, 80/285); K: carrel_tail_metrics.json cloze.per_item_before/after
@@ -801,6 +881,11 @@ def parse(argv):
     ap.add_argument("--load-test-only", action="store_true")
     ap.add_argument("--preflight-c1", default=None, help="path to carrel_metrics.json (row 2)")
     ap.add_argument("--secondary-head", action="store_true", help="1b rows: also run the PG1-table head (after-pg1)")
+    ap.add_argument("--after-text", action="store_true",
+                    help="install rows: also re-read each RESIDENT shell member through a plain text "
+                         "forward (no image) as `before-shell-text` / `after-text` — the install "
+                         "contrast with no shell on either arm, plus its §6.5 validity control. "
+                         "Loads no extra model; OFF by default, so no queued cell changes shape.")
     ap.add_argument("--adapter-uri", default=None, help="row 5c: S3 URI or presigned URL of adapter.pt")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--dryrun", action="store_true")
@@ -850,14 +935,30 @@ def run(a):
         adapter_path = os.path.join(a.out, "..", "h2_adapter.pt")
         MM.fetch_uri(a.adapter_uri, adapter_path)
     members = MM.members(a.row) + (["after-pg1"] if a.secondary_head and row["policy"] else [])
+    # --after-text: which RESIDENT members get an extra text-shell reading, asked of the REGISTRY.
+    # `{}` on a row that has none, and the reason is banked rather than crashed or silently skipped.
+    text_keys = MM.text_members(a.row) if a.after_text else {}
+    if a.after_text and not text_keys:
+        job.m["gates"]["text_members"] = {
+            "status": f"not run — row {a.row} has no text-shell re-reading",
+            "reason": f"matrix_models.text_members({a.row!r}) == {{}}: the row has no `before-text` parity "
+                      f"member (members({a.row!r}) == {MM.members(a.row)}), so its `after` is either "
+                      f"already read through the text shell (shell == {row['shell']!r}) or has no text "
+                      f"reading at all (policy row)"}
     probe_state, snapshot = {}, None
     for which in members:
         job.stage(f"load_{which}")
         member = MM.load_pair(a.row, a.device, which, adapter_path)
         if which == "before-text":
             _run_parity_member(job, member, a.halves, items, a.cols, a.smoke)
+            if text_keys:       # the same three encoder lines the re-read banks, for the arm it is compared to
+                job.m["gates"].setdefault("text_members", {})["before-text"] = _text_shell_check(
+                    member["fwd"], member, "before-text", "text (the row's bare base LM)")
         else:
             run_member(job, member, which, a.cols, a.halves, items, a.smoke, probe_state)
+            # BEFORE `_random_init_last`, which re-initialises the resident healthy decoder in place.
+            if which in text_keys:
+                _run_text_shell_member(job, member, text_keys[which], a.halves, items, a.cols, a.smoke)
             if which == "before":
                 snapshot = MM.snapshot_lm(member, os.path.join(a.out, "..", "lm_snapshot"))
                 job.stage("snapshot_before", n_layers=snapshot["n_layers"])
@@ -869,6 +970,8 @@ def run(a):
         job.stage(f"freed_{which}")
     gates_stage(job, a.cols, a.halves)
     lost_stage(job, a.cols, a.halves)
+    if text_keys:
+        text_shell_stage(job, a.halves)
     samples_stage(job)
     if a.preflight_c1:
         preflight_c1(job, a.preflight_c1, a.halves, items)
@@ -881,7 +984,7 @@ def run(a):
     return job
 
 
-def _run_parity_member(job, member, halves, items, cols, smoke):
+def _run_parity_member(job, member, halves, items, cols, smoke, model_key="before-text", fwd=None, shell="text"):
     """The healthy LM text-only: S (5-shot) and K on every half — the §6.5 parity member.
 
     ADDITIVE 2026-09-03: it also banks `ppl`, the BARE-text fluency anchor for the row. The §1.2
@@ -889,26 +992,69 @@ def _run_parity_member(job, member, halves, items, cols, smoke):
     arm — and a broken before-forward is exactly what happened on row 2 (18558.6 through the shell
     against 7.966 bare, ratio 0.0032, no flag). With this anchor the gate can say out loud when the
     shell arm and the bare arm disagree by orders of magnitude. Costs one extra ppl pass on a model
-    that is already resident."""
+    that is already resident.
+
+    ADDITIVE 2026-09-04: `model_key` / `fwd` / `shell` default to EXACTLY the call this function has
+    always made (`before-text`, the member's own Forward, shell "text"), so a run without
+    `--after-text` executes the identical code with the identical arguments. `--after-text` reuses the
+    body with a text Forward built over an already-resident SHELL member (`_run_text_shell_member`):
+    same items, same halves, same columns, one banking key apart."""
     from infra.pg import format_readouts as FR
     from infra.pg import util_probe as UP
-    fwd = member["fwd"]
-    job.m["members"].append({"which": "before-text", "repo": member["repo"], "shell": "text", "info": member["info"]})
+    fwd = member["fwd"] if fwd is None else fwd
+    job.m["members"].append({"which": model_key, "repo": member["repo"], "shell": shell, "info": member["info"]})
     h0 = halves[0]
     prompts = [FR.s_prompt(it, FR._shots(FR.MI.mmlu_dev_shots, it["subject"], 5)) for it in items["mmlu"][h0]]
     tp = UP.choose_batch(fwd, prompts, start=4, max_bs=64)
-    job.stage("throughput_before-text", batch=tp["batch"], prompts_per_s=tp["prompts_per_s"], stop=tp["stop"])
+    job.stage(f"throughput_{model_key}", batch=tp["batch"], prompts_per_s=tp["prompts_per_s"], stop=tp["stop"])
     for half in halves:
         # only the columns this job was asked for: a single-column re-run (`--cols ppl`, the §6.5
         # forward fix) must not re-buy the letter readouts, nor bank a one-armed S/K that reads
         # downstream as an INCOMPLETE column. A full behaviour job always asks for S and K.
         if "S" in cols:
             ok, counts = _letter_ok(fwd, "S")
-            job.bank("S", "before-text", half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
+            job.bank("S", model_key, half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
         if "K" in cols:
-            job.bank("K", "before-text", half, FR.K(fwd, items["mmlu"][half], 5))
+            job.bank("K", model_key, half, FR.K(fwd, items["mmlu"][half], 5))
     if "ppl" in cols:
-        job.bank("ppl", "before-text", "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
+        job.bank("ppl", model_key, "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
+
+
+# ------------------------------------------------------------------ the opt-in text-shell re-reading
+TEXT_PROBE = "The capital of France is"
+
+
+def _text_shell_check(fwd, member, model_key, shell):
+    """What the text forward of this member ACTUALLY encodes, banked before any readout is bought.
+
+    One probe string through the member's own encoder. It costs nothing and it is the only thing that
+    can catch the failure this member is most exposed to: a shell whose processor owns the framing may
+    hand back a tokenizer that does NOT prepend BOS under `add_special_tokens=True`, and a Gemma read
+    without a start token is the ERLANGEN c6b VOID instrument (61.28 vs 7.966 on the same weights).
+    `before-text` records the same three lines, so the two text arms can be compared as ENCODINGS and
+    not only as accuracies."""
+    enc = fwd._encode([TEXT_PROBE])                                    # noqa: SLF001 — the shell's own call
+    ids = [int(i) for i in enc["input_ids"][0]]
+    bos = getattr(fwd.tok, "bos_token_id", None)
+    return {"member": model_key, "repo": member["repo"], "read_through": shell,
+            "resident_member": member["which"], "resident_shell": member["shell"],
+            "probe": TEXT_PROBE, "probe_ids": ids, "n_probe_ids": len(ids),
+            "first_token_id": ids[0], "bos_token_id": bos, "bos_present": bos is not None and ids[0] == bos,
+            "letter_token_counts": [int(c) for c in fwd.letter_token_counts(CHOICES, True)]}
+
+
+def _run_text_shell_member(job, member, model_key, halves, items, cols, smoke):
+    """`--after-text`: the SAME resident model, read through a plain text forward with no image.
+
+    Nothing is loaded and nothing is copied — `matrix_models.text_forward_for` wraps the model that is
+    already on the GPU, so the sequential rule (never two models resident) holds by construction and the
+    cost is the S/K/ppl passes alone. Runs AFTER the member's own columns are banked, and on `before`
+    strictly BEFORE `_random_init_last`, which destroys the resident decoder."""
+    from infra.pg import matrix_models as MM
+    fwd = MM.text_forward_for(member)
+    shell = f"text, no image (the resident {member['shell']} `{member['which']}` member re-read)"
+    job.m["gates"].setdefault("text_members", {})[model_key] = _text_shell_check(fwd, member, model_key, shell)
+    _run_parity_member(job, member, halves, items, cols, smoke, model_key=model_key, fwd=fwd, shell=shell)
 
 
 def load_test(job, a, MM):
@@ -986,7 +1132,7 @@ def main(argv=None):
 # ------------------------------------------------------------------------------------------ dry-run
 class _StubForward:
     """format_readouts.FakeForward + the N3 harvest + a stub model/tokenizer, keyed by `which` so before ≠ after."""
-    def __init__(self, which, n_layers=6, d=16):
+    def __init__(self, which, n_layers=6, d=16, bos=2, start=None):
         import types
         from infra.pg.format_readouts import FakeForward
         self._f = FakeForward()
@@ -994,7 +1140,23 @@ class _StubForward:
         self.d = d
         # `.model` back-references the Forward so the dry-run's stub decoder re-init can actually change
         # what this member reports (probe_readout.random_init_bound now asserts the features moved).
-        self.model, self.tok = types.SimpleNamespace(stub_forward=self), object()
+        # `.tok` carries a BOS id because `_text_shell_check` reads one: a text arm that does not start
+        # its sequence with the model's start token is the ERLANGEN c6b void. `start` is the id the
+        # ENCODER actually emits first and defaults to the BOS — a processor-owned tokenizer that drops
+        # the start token under `add_special_tokens=True` is the realistic failure, and `start != bos`
+        # is how the stub expresses it, so the VOID branch of the gate is reachable.
+        self.model, self.tok = types.SimpleNamespace(stub_forward=self), types.SimpleNamespace(bos_token_id=bos)
+        self._start = bos if start is None else start
+
+    def _encode(self, texts, images=None):
+        """The shell's own encoding, stubbed: start token + one deterministic id per word, left-padded
+        to the longest row. Deterministic in the TEXT, so two text arms encoding the same probe agree
+        exactly unless their start token differs — the comparison `text_encoder_parity` makes."""
+        import torch
+        assert images is None or all(im is None for im in images), "text shell takes no images"
+        rows = [[self._start] + [sum(map(ord, w)) % 997 for w in t.split()] for t in texts]
+        n = max(len(r) for r in rows)
+        return {"input_ids": torch.tensor([[0] * (n - len(r)) + r for r in rows])}
 
     def _salt(self, prompts):
         return [f"{self.which}|{p}" for p in prompts]
@@ -1285,6 +1447,68 @@ def _dryrun(a):
         b4 = s4["cols"]["ppl"]["before"]["all"]
         assert b4["samples"] and b4["samples"][0]["prompt_tail"], "ppl sample carries no prompt"
         assert m4["stages"]["samples"]["n_cols"] >= 1
+        # ---- --after-text (2026-09-04): the install contrast with NO shell on either arm ------------
+        # The seam that is stubbed here is `text_forward_for` ONLY (a text Forward over a resident VLM
+        # needs weights); the REAL one is exercised against a real torch model in
+        # `matrix_models._dryrun`. Everything else below is the real code: the registry's eligibility
+        # answer, the member ordering, the banking keys, the encoder probe, and the two frozen §6.5
+        # rules applied to the new read path.
+        MM.text_forward_for = lambda member: _StubForward(f"{member['which']}|text")
+        me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100, "forward": "text shell",
+                                           # the MEASURED row-2 defect: the shell read text-only puts the
+                                           # base decoder at 18558.6 where it reads 7.966 bare, so the
+                                           # validity gate's VOID branch is the one this run exercises
+                                           "ppl": {"before-text": 7.966, "before|text": 18558.6}.get(fwd.which, 59.2),
+                                           "extra": _stub_ppl_extra(),
+                                           "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
+        t = parse(["--row", "2", "--cols", "S,K,ppl", "--halves", "discovery", "--out", os.path.join(d, "out5"),
+                   "--smoke", "--after-text"])
+        job5 = run(t)
+        m5 = json.load(open(job5.metrics_path))
+        # five text/shell members, and the two new keys are banked on the SAME columns as before-text
+        assert [x["which"] for x in m5["members"]] == ["before-text", "before", "before-shell-text", "after", "after-text"]
+        for col in ("S", "S-native", "K"):
+            assert set(m5["cols"][col]) == {"before-text", "before", "before-shell-text", "after", "after-text"}, col
+            assert m5["cols"][col]["after-text"]["discovery"]["acc"] is not None, col
+        # the first member key of a column is UNCHANGED (matrix_verdicts._halved_cols reads next(iter(...)))
+        assert next(iter(m5["cols"]["S"])) == "before-text" and next(iter(m5["cols"]["ppl"])) == "before-text"
+        assert set(m5["cols"]["ppl"]) == {"before-text", "before", "before-shell-text", "after", "after-text"}
+        ts = m5["controls"]["text_shell"]
+        assert ts["pairs"]["contrast"] == ["before-shell-text", "after-text"]
+        for pair in ("contrast", "validity"):
+            for col in ("S", "K"):
+                assert ts[pair][col]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin"), (pair, col)
+                assert ts[pair][col]["discovery"]["bootstrap"]["n_items"] == 57, (pair, col)
+        # the frozen §6.5 rules, applied to the new read path — both verdicts reachable, neither invented
+        assert set(ts["gates"]["text_parity"]["discovery"]) == {"S_shell", "K_shell"}
+        assert ts["gates"]["ppl_text_forward"]["ppl_forward"] == "VOID-ppl-forward"
+        assert ts["gates"]["ppl_text_forward"]["before_shell_text"] == 18558.6
+        assert ts["gates"]["text_encoder_parity"]["status"] == "VALID"
+        assert all(ts["encoders"][k]["bos_present"] for k in ("before-text", "before-shell-text", "after-text"))
+        assert ts["encoders"]["after-text"]["repo"] == MM.ROWS["2"]["after"]
+        assert ts["encoders"]["before-shell-text"]["repo"] == MM.ROWS["2"]["before"]
+        assert m5["stages"]["text_shell"] and m5["samples_index"]["S"] == sorted(m5["cols"]["S"])
+        assert "S_after-text_discovery.json" in os.listdir(os.path.join(d, "out5", "per_item"))
+        # the text pass runs while the member is resident and BEFORE the destructive re-init / the free
+        st5 = m5["stages"]
+        assert st5["throughput_before-shell-text"]["t"] < st5["freed_before"]["t"] < st5["load_after"]["t"]
+        assert st5["throughput_after-text"]["t"] < st5["freed_after"]["t"]
+        # VOID branch of the encoder gate: a text arm whose encoder does not start with the model's BOS
+        MM.text_forward_for = lambda member: _StubForward(
+            f"{member['which']}|text", start=None if member["which"] == "before" else 5)
+        t2 = parse(["--row", "2", "--cols", "S,K", "--halves", "discovery", "--out", os.path.join(d, "out6"),
+                    "--smoke", "--after-text"])
+        m6 = json.load(open(run(t2).metrics_path))
+        g6 = m6["controls"]["text_shell"]["gates"]["text_encoder_parity"]
+        assert g6["status"] == "VOID-text-encoder" and not g6["identical_probe_ids"]
+        assert g6["bos_present"] == {"before-text": True, "before-shell-text": True, "after-text": False}
+        # a row with no text-shell reading SKIPS it and says so on the record — it does not crash
+        s7 = parse(["--row", "ctrl-g2", "--cols", "S,K", "--halves", "discovery",
+                    "--out", os.path.join(d, "out7"), "--smoke", "--after-text"])
+        m7 = json.load(open(run(s7).metrics_path))
+        assert m7["gates"]["text_members"]["status"].startswith("not run — row ctrl-g2")
+        assert "text_shell" not in m7["controls"] and [x["which"] for x in m7["members"]] == ["before", "after"]
+        assert set(m7["cols"]["S"]) == {"before", "after"}
         # completeness must fail loud when a column is missing
         raised = False
         try:
@@ -1296,7 +1520,9 @@ def _dryrun(a):
     print(f"PASS matrix_behaviour dry-run (row 2 smoke: {n_cols} column records incl. S_W/K_W, 3 members sequential, gates/lost/"
           f"preflight/binds stages, incremental metrics + per-item files; falsifiable random-init bound; "
           f"VOID-tokenizer reachable; load-test path; "
-          f"`--cols ppl` single-column re-run banks a normal cell and VOID-ppl-forward is reachable)")
+          f"`--cols ppl` single-column re-run banks a normal cell and VOID-ppl-forward is reachable; "
+          f"`--after-text` banks before-shell-text/after-text on the resident members, both §6.5 gates "
+          f"and the encoder-parity VOID branch reachable, and an ineligible row skips it on the record)")
 
 
 def _repo_root():

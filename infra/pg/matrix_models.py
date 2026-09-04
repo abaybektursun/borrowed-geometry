@@ -255,6 +255,42 @@ def members(row: str) -> list:
     return out
 
 
+# resident member -> the key its EXTRA text-shell reading is banked under (`matrix_behaviour --after-text`).
+# `before-text` is already taken by the row's bare base LM (a DIFFERENT object: the base model in its own
+# architecture), so the shell's own base-decoder reading needs its own name.
+TEXT_MEMBER_OF = {"before": "before-shell-text", "after": "after-text"}
+
+
+def text_members(row: str) -> dict:
+    """OPT-IN (`matrix_behaviour --after-text`): {resident member -> banked key} for the extra TEXT-SHELL
+    re-readings of this row's members. `{}` where the row has none — a STATEMENT, never a gap.
+
+    WHY (2026-09-04). `members()` loads `before-text` -> `before` -> `after` on an install row, so the two
+    arms of the install contrast are read through DIFFERENT forwards: the base LM bare, the shell (base
+    decoder and fine-tuned decoder alike) with a blank image. That asymmetry is what `k_shell_parity`
+    keeps stamping VOID-shell. Re-reading the two RESIDENT shell members through a plain text forward
+    gives a contrast with no image on either side:
+      `before-shell-text` vs `after-text`  — same architecture, same processor's tokenizer, same call;
+                                             the ONLY difference is the decoder weights (the install).
+      `before-text` vs `before-shell-text` — the same base decoder read in its own architecture and read
+                                             inside the shell text-only: the VALIDITY control for the
+                                             pair above, scored by the frozen §6.5 rule itself
+                                             (`matrix_core.k_shell_parity` / `ppl_forward_gate`). It is
+                                             not decoration: the shell read text-only put row 2's
+                                             `before` ppl at 18558.6 against 7.966 bare, so the text
+                                             forward of this wrapper is a suspect instrument until this
+                                             control says otherwise.
+
+    The eligibility question is asked of the REGISTRY, not of a list kept here: a row has these readings
+    exactly when it has a `before-text` parity member (install into a VLM shell whose healthy LM can be
+    read as text). Every other row is skipped for a reason it can state: a text row's `after` member IS
+    already read through the text shell (`shell == "text"`), so the re-read would duplicate a banked
+    column bit for bit; a policy row's `after` is a π0 backbone in a PG1 shell with no text reading at
+    all. A hand-maintained tuple that duplicated this registry (`matrix_behaviour.POLICY_ROWS`) cost 19
+    cells on 2026-09-03 — that mistake is not repeated here."""
+    return dict(TEXT_MEMBER_OF) if "before-text" in members(row) else {}
+
+
 # --------------------------------------------------------------------- the O instrument, machine-readable
 # `ROWS[row]["O"]` is prose for a human reader. `o_tasks(row)` is the SAME statement as concrete task names
 # (the `matrix_items.VISION` / `vlm_skill_eval.TASKS` keys), so a job derives its O columns from ONE place
@@ -615,6 +651,24 @@ def forward_for(member: dict, model=None):
                     member["fwd"].device, head=("pg1" if member["which"] == "after-pg1" else "own"))
 
 
+def text_forward_for(member: dict):
+    """A plain TEXT Forward over an ALREADY-RESIDENT non-text member — its own model, its own tokenizer
+    (`proc.tokenizer` on a VLM row), its own device, and NO image (`matrix_behaviour --after-text`).
+
+    Built here, beside `load_pair` and `forward_for`, for the reason those give: the shell ↔
+    tokenizer/processor binding lives in ONE place instead of being re-derived by each job. No weights
+    move and nothing is loaded — the returned Forward shares `member["model"]`, so the sequential-loading
+    rule (never two models resident) is untouched by construction.
+
+    The member must NOT already be a text shell: there the reading exists and re-buying it would bank a
+    duplicate of a column under a second name."""
+    assert_member(member)
+    assert member["shell"] != "text", (
+        f"{member['which']}: already a text shell — its text reading IS the banked member, "
+        "there is nothing to re-read (see matrix_models.text_members)")
+    return _forward("text", member["model"], member["tok"], member["fwd"].device)
+
+
 def free(member):
     import gc
     import torch
@@ -895,6 +949,16 @@ def _dryrun():
     assert ROWS["5b"]["access"]["google/medgemma-4b-pt"] == "403 licence"
     assert ROWS["7b"]["access"]["meta-llama/Meta-Llama-3-8B-Instruct"] == "403 licence"
     assert members("2") == ["before-text", "before", "after"] and members("5") == ["before", "after"]
+    # text_members: derived from members(), so a row's eligibility for the opt-in text-shell re-reading
+    # cannot drift from the registry. Install-into-VLM rows have it; every other row is EMPTY, and empty
+    # is the statement "this row's `after` is already a text reading, or has none at all".
+    assert text_members("2") == {"before": "before-shell-text", "after": "after-text"}
+    assert all(text_members(r) == TEXT_MEMBER_OF for r in ("1a", "2", "2-10B", "3b"))
+    assert all(text_members(r) == {} for r in ("1b-pi0", "1b-pi05", "3a", "3c-ER", "3c-Act", "4", "5", "5b",
+                                               "5c", "6", "7a", "7b", "ctrl-g1", "ctrl-g2"))
+    # every row answers, and the answer is the registry's: eligible ⟺ the row has a `before-text` member
+    assert {r for r in ROWS if text_members(r)} == {r for r in ROWS if "before-text" in members(r)}
+    assert sorted({m for r in ROWS for m in text_members(r)}) == ["after", "before"]
     # o_tasks: the O instrument as task names, every row reachable, [] a statement and not a gap
     assert {r: o_tasks(r) for r in ("1a", "2", "2-10B", "3b", "3c-ER")} == {r: ["vqav2", "textvqa"] for r in
                                                                            ("1a", "2", "2-10B", "3b", "3c-ER")}
@@ -961,6 +1025,23 @@ def _dryrun():
     f_own, f_other = forward_for(mem), forward_for(mem, m_other)
     assert isinstance(f_own, TextForward) and f_own.model is m_own and f_own is not mem["fwd"]
     assert f_other.model is m_other and f_other.shell == "text" and f_other.device == "cpu"
+
+    # text_forward_for with the REAL _forward: the SAME resident model read through a plain text shell.
+    # The model object must be shared (no second copy resident) and the shell must actually be "text".
+    vlm_tok = _StubTok()
+    vlm = assert_member({"fwd": _F(m_own), "model": m_own, "tok": vlm_tok, "proc": object(),
+                         "repo": "stub/shell", "which": "after", "shell": "paligemma",
+                         "info": {}, "local": "/local"})
+    ft = text_forward_for(vlm)
+    assert isinstance(ft, TextForward) and ft.shell == "text" and ft.device == "cpu"
+    assert ft.model is vlm["model"] and ft.tok is vlm_tok, "the text re-read must share the resident model"
+    assert ft.next_token_logits(["Answer:"]).shape[0] == 1        # the real TextForward call path runs
+    caught = ""
+    try:
+        text_forward_for(mem)                                     # a text member has nothing to re-read
+    except AssertionError as e:
+        caught = str(e)
+    assert "already a text shell" in caught, caught or "text_forward_for must refuse a text member"
 
     # binds on stubs: identical → frozen_lm; perturb layer 1 → that layer only; tokenizer shared prefix
     torch.manual_seed(0)
