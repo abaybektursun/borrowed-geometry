@@ -58,3 +58,50 @@ One row (2), one contrast, `--cols S,K,ppl`, both halves, n = 285 per half. A re
 generalise to 1a, 2-10B or 3b; each would need its own run. Row 2's own §12.10 preflight is still
 FAILING on cloze-healthy (stale-reference hypothesis unresolved), so **K numbers from this run inherit
 that caveat** and prediction 2 is scored as provisional regardless of where it lands.
+
+---
+
+# UNBLINDING — 2026-09-04 10:10. The arm is VOID. It answers nothing.
+
+Run: `results/mdl/S2/2_beh_aftertext/op1`, `STATUS exit=0`, all five members banked
+(`before-text`, `before`, `before-shell-text`, `after`, `after-text`).
+
+**I have not read the S or K accuracies from this run, and will not until the instrument is repaired.**
+The frozen rule above says a VOID arm answers nothing and does not become weak evidence for the side I
+prefer. All three of its gates VOID.
+
+| gate | value | verdict |
+|---|---|---|
+| `text_encoder_parity` | `bos_present`: before-text **true**, before-shell-text **false**, after-text **false** | **VOID-text-encoder** |
+| `ppl_text_forward` | before-text 8.4287 vs before-shell-text **15507.58**, factor 1839.85 against a bar of 20 | **VOID-ppl-forward** |
+| `text_parity` (frozen `k_shell_parity`) | S_shell and K_shell VOID on **both** halves | **VOID-shell** |
+
+## Predictions scored, whichever way they landed
+
+| # | predicted | P | observed | result |
+|---|---|---|---|---|
+| 3 | `text_parity` VALID on ≥ 1 half | 0.65 | VOID on both | **MISS** |
+| 4 | `bos_present` true for both members | 0.60 | false on both shell arms | **MISS** |
+| 5 | `ppl_text_forward` ratio < 20 | 0.55 | 1839.85 | **MISS, badly** |
+| 6 | the wrapper ppl gap persists | 0.75 | 8.43 → 15507.58 | **HIT** |
+| 1, 2 | S / K lost off-shell | — | **not read** | **unscored — the arm is VOID** |
+
+Four of five scoreable predictions missed. The one that hit is the one that predicted the *problem*.
+
+## The cause, which is specific and fixable
+
+`bos_present: false` on both shell-derived text arms is the whole story. `PaliGemmaProcessor` inserts
+BOS itself; reading through its bare tokenizer drops it, so `before-shell-text` and `after-text` were
+scored on a Gemma model **with no start token** — the ERLANGEN c6b defect, which this repo already
+knows about and already fixes elsewhere (`text_eval.clean_text_perplexity` gained BOS prefixing for
+exactly this reason). The fix was not applied on this path. The perplexity of 15507.58 against 8.43 is
+that missing token, not a property of the model, and it is why `text_parity` voids too: the two arms
+were not asked the same question.
+
+**The gates did their job.** They were built today with the explicit requirement that they be able to
+fail, and on their first real run they failed correctly and stopped a garbage number from being read.
+That is the opposite of tonight's dominant defect class, and worth recording as such.
+
+**Standing.** The wave-1 §2.2 confound — damage and instrument-invalidity perfectly correlated — is
+**still unresolved**. This run did not test it. Next step: prepend BOS on the shell-derived text arms,
+re-run, and score against these same frozen predictions, which stay as written.
