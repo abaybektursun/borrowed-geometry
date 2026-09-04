@@ -79,7 +79,7 @@ import numpy as np
 
 from infra.pg.battery_tasks import (_anls_one, _decode_loc_box, _iou, _refcoco_expr, _refcoco_gt_box,
                                     _textvqa_answers, _textvqa_majority)
-from infra.pg.format_readouts import _record
+from infra.pg.format_readouts import _record, _samples
 from infra.pg.matrix_forward import MOLMO_IMAGE_PLACEHOLDER, Molmo2Forward
 from infra.pg.matrix_items import VISION, VISION_N, VISION_SEED, _perm_indices, _row_hash, vision_rows
 from infra.pg.transfer_a1 import vqa_normalize, vqa_soft_accuracy
@@ -302,11 +302,12 @@ def _halfwidth(per_item, n_boot=2000, seed=VISION_SEED) -> float:
 
 
 def refcoco(fwd, rows: list, prompt_fn, max_new_tokens: int = MAX_NEW_TOKENS["refcoco"]) -> dict:
-    per_item, kinds, gens, parsed = [], [], [], []
+    per_item, kinds, gens, parsed, gts = [], [], [], [], []
     area = []
     for row in rows:
         W, H = row["image"].size
         gt = _refcoco_gt_box(row)
+        gts.append([float(v) for v in gt])
         area.append(box_area_frac(gt))
         text = _generate_one(fwd, prompt_fn(row), row["image"], max_new_tokens)
         gens.append(text)
@@ -330,7 +331,12 @@ def refcoco(fwd, rows: list, prompt_fn, max_new_tokens: int = MAX_NEW_TOKENS["re
              "generations": gens, "parse_frac": (n_point + n_box) / n,
              "floor_point_in_box_chance": float(np.mean(area)), "floor_iou": 0.0,
              "prompt_example": prompt_fn(rows[0]), "max_new_tokens": max_new_tokens,
-             "ci95_halfwidth_points": _halfwidth(per_item)}
+             "ci95_halfwidth_points": _halfwidth(per_item),
+             # §12.11: the real prompt, the real generation, what it parsed to and the GT box. Without
+             # it this column is a number with nothing behind it, and O feeds four recovery hypotheses.
+             "samples": _samples([prompt_fn(r) for r in rows], per_item, [str(x) for x in parsed],
+                                 [str(g) for g in gts], decoded=gens,
+                                 extra_per_item={"parse_kind": kinds, "gt_box_xywh": gts})}
     if extra["parse_frac"] < 0.5:
         extra["void"] = "VOID-parse"
     return _record("refcoco", floor, per_item, item_hashes("refcoco", rows), None, per_item, extra)
@@ -351,7 +357,13 @@ def vqa(task: str, fwd, rows: list, prompt_fn, max_new_tokens: int | None = None
     extra = {"metric": "VQA soft accuracy min(1, matches/3), official normalisation (transfer_a1)",
              "em_acc": float(np.mean(em)), "em_per_item": em, "anls_mean": float(np.mean(anls)),
              "anls_per_item": anls, "generations": gens, "prompt_example": prompt_fn(rows[0]),
-             "max_new_tokens": mnt, "ci95_halfwidth_points": _halfwidth(soft)}
+             "max_new_tokens": mnt, "ci95_halfwidth_points": _halfwidth(soft),
+             # §12.11. `scored_correct` here is the SOFT accuracy (this record's `acc`), and the ten
+             # human answers it was scored against ride along — the number cannot be read without them.
+             "samples": _samples([prompt_fn(r) for r in rows], soft, gens,
+                                 [gold_answer(task, r) for r in rows], decoded=gens,
+                                 extra_per_item={"human_answers": [human_answers(task, r) for r in rows],
+                                                 "exact_match": em, "anls": anls})}
     return _record(task, 0.0, soft, item_hashes(task, rows), None, em, extra)
 
 
@@ -384,7 +396,13 @@ def vqa_cand(task: str, fwd, rows: list, prompt_fn, cands: list | None = None, i
              "options": [c["options"] for c in cands], "gold_idx": [c["gold_idx"] for c in cands],
              "cloze_logprobs": sums, "cloze_ntoks": ntoks,
              "n_yesno_golds": sum(vqa_normalize(g) in ("yes", "no") for g in golds),
-             "prompt_example": prompt_fn(rows[0]), "ci95_halfwidth_points": _halfwidth(per_item)}
+             "prompt_example": prompt_fn(rows[0]), "ci95_halfwidth_points": _halfwidth(per_item),
+             # §12.11: this is the O column every verdict consumes, so it is the one that most needed
+             # the four candidates and their per-token-mean scores visible beside the accuracy.
+             "samples": _samples([prompt_fn(r) for r in rows], per_item, pred, [c["gold_idx"] for c in cands],
+                                 means, options=[c["options"] for c in cands],
+                                 extra_per_item={"gold_text": golds, "candidate_sum_logprob": sums,
+                                                 "candidate_n_tokens": ntoks})}
     return _record(col, FLOOR_CAND, per_item, item_hashes(task, rows), means, pred, extra)
 
 
@@ -591,6 +609,21 @@ def _dryrun():
     rb = vqa_cand("vqav2", fv, rows_v, P["vqav2"], cs, image_free=True)
     assert rb["col"] == "vqav2_cand_blank" and rb["extra"]["image_free"] and fv.seen_images[-1] is None
     assert rb["acc"] < rc["acc"]
+    # §12.11 REAL-INFERENCE SAMPLES on every O readout. Until 2026-09-03 none of these three banked
+    # `extra.samples`, so under the frozen rule every vision number in the program was unquotable —
+    # including the one four recovery hypotheses consume. One right item and one wrong item, the actual
+    # prompt, the actual generation / chosen candidate, the gold.
+    for r, kind in ((rec, "refcoco"), (rv, "vqa"), (rc, "cand")):
+        sm = r["extra"]["samples"]
+        assert len(sm) == 3 and {d["scored_correct"] for d in sm} >= {1.0, 0.0}, (kind, sm)
+        assert all(d["prompt_tail"] and d["prompt_chars"] and d["gold"] is not None for d in sm), kind
+        assert all(d["predicted"] is not None for d in sm), kind
+    assert all(d["model_output_text"] for d in rec["extra"]["samples"])          # generation readouts
+    assert all(d["model_output_text"] for d in rv["extra"]["samples"])
+    assert all(d["parse_kind"] in ("point", "box", "none") for d in rec["extra"]["samples"])
+    assert all(d["human_answers"] and "anls" in d for d in rv["extra"]["samples"])
+    assert all(len(d["candidates"]) == 4 and len(d["candidate_scores"]) == 4    # the 4-way it chose from
+               and d["gold_text"] for d in rc["extra"]["samples"])
 
     rows_t = _stub_rows("textvqa")
     ans_t = {P["textvqa"](r): _textvqa_majority(r) for r in rows_t}
@@ -620,7 +653,7 @@ def _dryrun():
     assert G["refcoco"](rows_r[0]).startswith("<img>Locate object 0 in the image") and G["vqav2"](rows_v[0]).endswith("<gen>")
     print("published anchors:", {t: PUBLISHED["allenai/Molmo2-4B"][t][0] for t in TASKS})
     print("PASS vlm_skill_eval dry-run (stub forward; Molmo2 prompts; point/box parse; VQA soft/em/ANLS; "
-          "candidate sets + scoring; acceptance)")
+          "candidate sets + scoring; acceptance; §12.11 samples on all three readouts)")
 
 
 if __name__ == "__main__":

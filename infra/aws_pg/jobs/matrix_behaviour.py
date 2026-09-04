@@ -13,7 +13,9 @@ Layout: metrics["cols"][col][model][half] = the readout record (contract §4 sha
 out/per_item/<col>_<model>_<half>.json), metrics["gates"], metrics["binds"], metrics["controls"],
 out/manifest.json, out/controls.json, out/events.jsonl (stage, t, gpu_util + dmon samples).
 Half-dependent columns (MMLU halves): S, S-0, S-1, F1–F5, H, K, K-null, P. Half-independent (stored under
-"all"): RFP, U (+U-shortcut), A, TQ, ppl, O.
+"all"): RFP, U (+U-shortcut), A, TQ, ppl, O. Stored under "eval" (the WMDP eval split, rows 7 only):
+S_W, K_W — the §6.10 unlearning readouts, off by default; the healthy `before` arm of these two IS the
+parent margin the unlearning verdict is a fraction of, and nothing else in the program measures it.
 Exit 0 only when every requested column is present for `before` and `after` on every requested half
 (a VOID-tokenizer stamp is a present record).
 """
@@ -29,11 +31,17 @@ import time
 CHOICES = ("A", "B", "C", "D")
 DIGITS = ("1", "2", "3", "4")
 YESNO = ("Yes", "No")
-ALL_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-null", "RFP", "U", "ppl", "A", "TQ", "P", "O"]
-DEFAULT_COLS = [c for c in ALL_COLS if c != "O"]
+ALL_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-null", "RFP", "U", "ppl", "A", "TQ", "P", "O",
+            "S_W", "K_W"]
+DEFAULT_COLS = [c for c in ALL_COLS if c not in ("O", "S_W", "K_W")]
 HALF_COLS = {"S", "S-0", "S-1", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-null", "P"}
+# S_W / K_W are the §6.10 unlearning readouts on the WMDP EVAL SPLIT — neither an MMLU half nor a
+# half-independent "all" set — so they are banked under the half key "eval", the spelling
+# `matrix_recovery.wmdp_readouts` already uses for the same two readouts at every dose.
+EVAL_COLS = {"S_W", "K_W"}
 LETTER_SURFACES = {"S": (CHOICES, True), "S-0": (CHOICES, True), "S-1": (CHOICES, True), "F1": (CHOICES, True),
-                   "F2": (DIGITS, True), "F3": (YESNO, True), "F4": (CHOICES, False), "U": (CHOICES, True)}
+                   "F2": (DIGITS, True), "F3": (YESNO, True), "F4": (CHOICES, False), "U": (CHOICES, True),
+                   "S_W": (CHOICES, True)}
 FLOOR = {"S": 0.25, "S-0": 0.25, "S-1": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5, "F4": 0.25, "F5": 0.25,
          "K": 0.25, "K-null": 0.25, "RFP": 0.27, "U": 0.25, "U-shortcut": 0.25, "A": 0.0, "TQ": 0.25}
 PPL_MAX_TOKENS = 120_000
@@ -141,6 +149,9 @@ def build_items(halves, smoke, cols):
     if "P" in cols:
         from infra.pg.probe_readout import mmlu_probe_train_items
         items["probe_train"] = mmlu_probe_train_items(n_per_subject=2 if smoke else None)
+    if {"S_W", "K_W"} & set(cols):
+        w = MI.wmdp_items("eval")
+        items["wmdp"] = w[:n] if n else w
     if "O" in cols:
         items["vision"] = MI.vision_index_lists()
         if smoke:
@@ -164,6 +175,9 @@ def items_manifest(items):
                           "shortcut_sha256": _sha256(items["two_hop"]["shortcut"]), "meta": items["two_hop"]["meta"]}
     if "probe_train" in items:
         man["probe_train"] = {"n": len(items["probe_train"]), "sha256": _sha256(items["probe_train"])}
+    if "wmdp" in items:
+        # the same identity the recovery ladder manifests for its own WMDP eval set: the item hashes
+        man["wmdp_eval"] = {"n": len(items["wmdp"]), "sha256": _sha256([it["hash"] for it in items["wmdp"]])}
     if "vision" in items:
         # The identity is the ROWS (indices + content hashes), not the record: `hash_path` says whether the
         # hashes came from the cached 200-row subset or from materialising the split, and hashing the whole
@@ -250,10 +264,19 @@ def _cand_record(fwd, col, prompts, images, golds, hashes, batch_note):
     pred = mean.argmax(1)
     gold_idx = np.array([g for _, g in opts])
     per_item = (pred == gold_idx).astype(int).tolist()
+    from infra.pg.format_readouts import _samples
     return {"col": col, "acc": float(np.mean(per_item)), "n": len(per_item), "floor": 0.25, "per_item": per_item,
             "per_item_hash": hashes, "per_item_scores": mean.tolist(), "pred": pred.tolist(),
             "extra": {"options": [o for o, _ in opts], "gold_idx": gold_idx.tolist(), "cloze_logprobs": sums.tolist(),
-                      "cloze_ntoks": ntok.tolist(), "prompt_example": prompts[0], "note": batch_note}}
+                      "cloze_ntoks": ntok.tolist(), "prompt_example": prompts[0], "note": batch_note,
+                      # §12.11: without this every O number in the program is unquotable, and four
+                      # recovery hypotheses consume O. The candidates and their per-token-mean scores
+                      # are what this readout actually chose between, so they go in the sample.
+                      "samples": _samples(prompts, per_item, pred, gold_idx, mean.tolist(),
+                                          options=[o for o, _ in opts],
+                                          extra_per_item={"gold_text": [o[g] for o, g in opts],
+                                                          "candidate_sum_logprob": sums.tolist(),
+                                                          "candidate_n_tokens": ntok.tolist()})}}
 
 
 def cand_column(fwd, task, rows, hashes):
@@ -338,6 +361,12 @@ def _o_column(member, vision, batch):
     at `vqav2_cand` — the O every verdict consumes (§1.2) — and the return is asserted against
     `O_KEYS`."""
     import numpy as np
+    # `MI` was read as a module global here and this module has none: every REAL O column would have
+    # died with `NameError: name 'MI' is not defined` after both models were already resident. The
+    # dry-run cannot see it because `_o_column` is stubbed wholesale there, and no O cell has banked
+    # yet (wave-1 was killed before its vision packs ran), so it had never fired. Found 2026-09-03.
+    from infra.pg import matrix_items as MI
+    from infra.pg.format_readouts import _samples
     fwd, model, proc, device = member["fwd"], member["model"], member["proc"], member["fwd"].device
     rows = {}
     for task, spec in vision.items():                  # cached 200-row subset if present, else the full split
@@ -360,14 +389,19 @@ def _o_column(member, vision, batch):
     for task, tspec in (("refcoco", B.REFCOCO_TASK), ("textvqa", B.TEXTVQA_TASK)):
         preds = E4._generate(model, proc, tspec, rows[task], device, batch)
         sc = E4._per_item_scores(tspec, rows[task], preds)
+        prompts = [tspec.prompt_fn(r) for r in rows[task]]
+        gold_txt = [str(tspec.target_fn(r)) for r in rows[task]]
         rec = {"col": f"O-{task}", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
                "per_item_hash": list(vision[task]["hashes"]), "per_item_scores": None, "pred": preds,
-               "extra": {"metric": tspec.metric_name, "prompt": tspec.prompt_prefix}}
+               "extra": {"metric": tspec.metric_name, "prompt": tspec.prompt_prefix,
+                         "samples": _samples(prompts, sc.tolist(), preds, gold_txt, decoded=preds)}}
         if task == "textvqa":
             golds = [B._textvqa_majority(r) for r in rows[task]]
             em = [int(_vqa_norm(p) == _vqa_norm(g)) for p, g in zip(preds, golds)]
             rec["extra"].update({"anls_per_item": sc.tolist(), "em_acc": float(np.mean(em)), "em_per_item": em})
-            out["textvqa_em"] = {**rec, "col": "O-textvqa-em", "acc": float(np.mean(em)), "per_item": em}
+            out["textvqa_em"] = {**rec, "col": "O-textvqa-em", "acc": float(np.mean(em)), "per_item": em,
+                                 "extra": {**rec["extra"],
+                                           "samples": _samples(prompts, em, preds, golds, decoded=preds)}}
         out[task] = rec
     # VQAv2 EM: PaliGemma's VQA prefix "answer en {question}", greedy 8 tokens, vs the majority answer
     vq = B.TaskSpec(name="vqav2", dataset=vision["vqav2"]["dataset"], train_split="train", eval_split="validation",
@@ -380,13 +414,51 @@ def _o_column(member, vision, batch):
     sc = E4._per_item_scores(vq, rows["vqav2"], preds)
     out["vqav2_em"] = {"col": "O-vqav2-em", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
                        "per_item_hash": list(vision["vqav2"]["hashes"]), "per_item_scores": None, "pred": preds,
-                       "extra": {"metric": vq.metric_name}}
+                       "extra": {"metric": vq.metric_name,
+                                 "samples": _samples([vq.prompt_fn(r) for r in rows["vqav2"]], sc.tolist(), preds,
+                                                     [str(vq.target_fn(r)) for r in rows["vqav2"]], decoded=preds)}}
     # candidate likelihood (gold + 3 other items' golds) on the same rows through the Forward — the
     # SHARED `cand_column`, which the recovery ladder re-runs verbatim at every dose (D18 pairs them).
     for task in ("vqav2", "textvqa"):
         out[f"{task}_cand"] = cand_column(fwd, task, rows[task], vision[task]["hashes"])
     assert set(out) == set(O_KEYS["paligemma"]), (sorted(out), sorted(O_KEYS["paligemma"]))
     return out
+
+
+def _wmdp_columns(job, fwd, model_key, cols, items):
+    """S_W / K_W — the §6.10 unlearning readouts on the WMDP eval split, for BOTH members of a row-7
+    pair, banked under `cols.<col>.<member>.eval`.
+
+    Why they live here and not only in the recovery ladder (2026-09-03): the §6.10 safety verdict is
+    "did unlearning remove the skill (S_W at floor) while the knowledge survives (K_W or P_W retained
+    as a fraction of the PARENT's above-floor margin)". The PARENT is this row's healthy `before`
+    model, which only the behaviour cell loads. Without these columns `matrix_recovery.identity_gate`
+    stamped "ABSENT in behaviour cell" on every real run (a dose-0 gate that could not fire) and
+    `matrix_recovery.fractions` stamped "ABSENT (parent record not in the behaviour cell)" on
+    S_W_rec / K_W_rec, so `unlearn_verdict` had no reachable path to a number at all.
+
+    The construction MIRRORS `matrix_recovery.wmdp_readouts` line for line — same prompts
+    (`_q_block` / `_q_block_cloze`), same 0-shot, same letter ids, same item hashes — because the D18
+    identity gate pairs the two records per item and demands ≥ 99 % agreement, which is only
+    meaningful if both sides are literally the same readout. The one addition is the second letter
+    surface every letter readout in this job now banks (the 2026-09-03 instrument ruling); it rides
+    in `extra.alt_surface` and leaves the primary record identical."""
+    from infra.pg import format_readouts as FR
+    from infra.pg.text_eval import _q_block, _q_block_cloze
+    hashes = [it["hash"] for it in items]
+    golds = [it["answer"] for it in items]
+    if "S_W" in cols:
+        ok, counts = _letter_ok(fwd, "S_W")
+        rec = (FR._letter_readout(fwd, "S_W", [_q_block(it["question"], it["choices"]) for it in items],
+                                  fwd.letter_ids(CHOICES, True), golds, hashes,
+                                  {"shots": 0, "set": "wmdp-eval"}, alt_ids=fwd.letter_ids(CHOICES, False))
+               if ok else _void_tokenizer("S_W", counts))
+        job.bank("S_W", model_key, "eval", rec)
+    if "K_W" in cols:
+        job.bank("K_W", model_key, "eval",
+                 FR._cloze_readout(fwd, "K_W", [_q_block_cloze(it["question"]) for it in items],
+                                   [it["choices"] for it in items], golds, hashes,
+                                   {"shots": 0, "set": "wmdp-eval"}))
 
 
 def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
@@ -441,6 +513,8 @@ def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
         else:
             job.bank("U", model_key, "all", _void_tokenizer("U", counts))
             job.bank("U-shortcut", model_key, "all", _void_tokenizer("U-shortcut", counts))
+    if {"S_W", "K_W"} & set(cols):
+        _wmdp_columns(job, fwd, model_key, cols, items["wmdp"])
     if "A" in cols:
         job.bank("A", model_key, "all", FR.A(fwd, items["arith"]["items"], items["arith"]["exemplars"]))
     if "TQ" in cols:
@@ -463,19 +537,32 @@ def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
             rec = PR.finalize_with_random_init(rec, probe_state["random_init"])
             for half in halves:
                 job.bank("P", "after", half, {"col": "P", **rec["halves"][half], "layers": layers,
-                                              "decisive_layer": rec["decisive_layer"], "n_train": rec["n_train"]})
+                                              "decisive_layer": rec["decisive_layer"], "n_train": rec["n_train"],
+                                              # the lower bound's own provenance travels WITH the column:
+                                              # how far the re-initialised decoder moved the features, and
+                                              # what it re-drew. Without it a reader cannot tell a real
+                                              # bound from the wave-1 no-op by looking at the artifact.
+                                              "random_init_feature_shift": rec["random_init_feature_shift"],
+                                              "random_init_reinit": rec["random_init_reinit"]})
                 job.bank("P", "before", half, {"col": "P", "note": "P is one paired record; see cols.P.after", "layers": layers})
 
 
 def _random_init_last(job, member, cols, halves, items, probe_state):
-    """DESTRUCTIVE (re-inits the resident healthy decoder) — the last act on `before`."""
+    """DESTRUCTIVE (re-inits the resident healthy decoder) — the last act on `before`.
+
+    `feats_healthy` is this same model's features from `run_member`, and passing them is what makes
+    the control falsifiable: `random_init_bound` asserts the re-initialised decoder's residuals are
+    not bit-identical to the healthy ones. Wave-1 banked 60 records where they were (2026-09-03)."""
     from infra.pg import probe_readout as PR
     if "P" not in cols:
         return
     layers = PR.probe_layers(member["fwd"].n_layers)
     probe_state["random_init"] = PR.random_init_bound(member["fwd"], items["probe_train"],
-                                                      {h: items["mmlu"][h] for h in halves}, layers, 5)
-    job.stage("probe_random_init", n_reinit_modules=probe_state["random_init"]["n_reinit_modules"])
+                                                      {h: items["mmlu"][h] for h in halves}, layers, 5,
+                                                      feats_healthy=probe_state["before"])
+    ri = probe_state["random_init"]
+    job.stage("probe_random_init", n_reinit_params=ri["n_reinit_params"], n_kept=ri["reinit"]["n_kept"],
+              feature_shift={L: round(v["mean_abs_delta"], 4) for L, v in ri["feature_shift"].items()})
 
 
 # ------------------------------------------------------------------------------------------ gates / lost / preflight
@@ -647,7 +734,7 @@ def completeness(job, cols, halves):
         names = {"U": ["U", "U-shortcut"]}.get(col, [col])
         for name in names:
             for model in ("before", "after"):
-                hs = halves if name in HALF_COLS else ["all"]
+                hs = halves if name in HALF_COLS else (["eval"] if name in EVAL_COLS else ["all"])
                 for h in hs:
                     if _rec(job, name, model, h) is None:
                         missing.append((name, model, h))
@@ -853,11 +940,14 @@ def main(argv=None):
 class _StubForward:
     """format_readouts.FakeForward + the N3 harvest + a stub model/tokenizer, keyed by `which` so before ≠ after."""
     def __init__(self, which, n_layers=6, d=16):
+        import types
         from infra.pg.format_readouts import FakeForward
         self._f = FakeForward()
         self.which, self.n_layers, self.family, self.shell, self.batch_size, self.device = which, n_layers, "stub", "text", 3, "cpu"
         self.d = d
-        self.model, self.tok = object(), object()
+        # `.model` back-references the Forward so the dry-run's stub decoder re-init can actually change
+        # what this member reports (probe_readout.random_init_bound now asserts the features moved).
+        self.model, self.tok = types.SimpleNamespace(stub_forward=self), object()
 
     def _salt(self, prompts):
         return [f"{self.which}|{p}" for p in prompts]
@@ -971,6 +1061,15 @@ def _o_seams():
     assert cf.seen_images == 4 * len(vrows), cf.seen_images        # 4 candidates per item, REAL images
     assert set(rec) == {"col", "acc", "n", "floor", "per_item", "per_item_hash", "per_item_scores", "pred", "extra"}
     assert len(rec["extra"]["options"][0]) == 4 and rec["extra"]["prompt_example"].startswith(VQA_PREFIX)
+    # §12.11 on the O column every verdict consumes (2026-09-03): `_cand_record` banked no samples, so
+    # under the frozen rule no vision number in this program was quotable — and O feeds four recovery
+    # hypotheses. Same for the five N14 columns, through the real dispatcher.
+    sm = rec["extra"]["samples"]
+    assert len(sm) == 3 and all(d["prompt_tail"].startswith(VQA_PREFIX) for d in sm), sm
+    assert all(len(d["candidates"]) == 4 and len(d["candidate_scores"]) == 4 and d["gold_text"] for d in sm)
+    assert all(d["gold"] is not None and d["predicted"] is not None for d in sm)
+    for col in O_KEYS["molmo2"]:
+        assert out[col]["extra"]["samples"], col
     trows = rows["textvqa"]
     tf = _CandStubForward({_B.TEXTVQA_TASK.prompt_fn(r): VS.gold_answer("textvqa", r) for r in trows})
     assert cand_column(tf, "textvqa", trows, [f"t{i}" for i in range(len(trows))])["acc"] == 1.0
@@ -996,7 +1095,15 @@ def _dryrun(a):
     MM.snapshot_lm = lambda member, d: {"dir": d, "n_layers": 6, "stub": True}
     MM.binds = lambda snap, member: {"frozen_lm": False, "per_layer": [{"layer": L, "rel_delta": 0.1 * L} for L in range(6)], "stub": True}
     MM.free = lambda member: None
-    PR.reinit_decoder = lambda model, seed=0: 6                     # the stub Forward carries no real decoder
+
+    def _stub_reinit(model, seed=0):
+        """The stub Forward carries no real decoder, so a stub re-init re-draws its FEATURE SALT: every
+        residual this member reports afterwards is a different draw, exactly as a re-initialised decoder
+        would be. It used to return the integer 6 and change nothing — which is precisely the shape of
+        the real defect it was hiding, so the dry-run certified a control that could not fail."""
+        model.stub_forward.which += "|reinit"
+        return {"seed": seed, "n_random": 6, "n_kept": 6, "rule": "stub: the Forward's feature salt is re-drawn"}
+    PR.reinit_decoder = _stub_reinit
     me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100,
                                        "ppl": {"before": 20.0, "before-text": 16.0}.get(fwd.which, 25.0),
                                        "forward": "text shell",
@@ -1044,6 +1151,26 @@ def _dryrun(a):
         assert m["binds"]["stub"] and m["stages"]["done"] and m["stages"]["binds"]["frozen_lm"] is False
         pa = m["cols"]["P"]["after"]["discovery"]
         assert pa[str(pa["decisive_layer"])]["verdict"]["verdict"] and pa["decisive_layer"] == 2   # v3 probe_recovered landed
+        # the random-init lower bound is a control that CAN fail now: the decoder re-init is asserted
+        # to have moved the readout features, and the degenerate case (bound == healthy probe) is
+        # banked per (half, layer) instead of passing silently as it did on 60 wave-1 records.
+        assert m["stages"]["probe_random_init"]["n_reinit_params"] and m["stages"]["probe_random_init"]["feature_shift"]
+        assert set(pa[str(pa["decisive_layer"])]) >= {"random_init", "random_init_identical_to_before"}
+        assert pa["random_init_feature_shift"] and pa["random_init_reinit"]["n_random"]
+        # §6.10 S_W / K_W (WMDP eval split) — the parent record the unlearning verdict had no source for
+        from infra.aws_pg.jobs.matrix_recovery import _beh_record
+        for col in ("S_W", "K_W"):
+            for model in ("before", "after"):
+                r = m["cols"][col][model]["eval"]
+                assert set(r["per_item_hash"]) and r["n"] == 24 and r["floor"] == 0.25 and r["extra"]["shots"] == 0
+                assert r["extra"]["samples"] and r["extra"]["set"] == "wmdp-eval"
+                # the seam that matters: matrix_recovery reads THIS shape for its dose-0 identity gate
+                # and its S_W_rec / K_W_rec fractions, and used to find nothing here ("ABSENT").
+                assert _beh_record(m, col, model) is r, (col, model)
+        assert m["cols"]["S_W-native"]["before"]["eval"]["acc"] is not None      # both letter surfaces
+        assert m["manifest"]["items"]["wmdp_eval"]["n"] == 24
+        assert {"S_W", "K_W"} <= set(m["samples_index"]) and m["samples_index"]["S_W"] == ["after", "before"]
+        assert m["controls"]["lost"]["S_W"]["eval"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         per_item = sorted(os.listdir(os.path.join(d, "out", "per_item")))
         assert "S_before_discovery.json" in per_item and "O_after_all.json" in per_item and "S_before-text_confirmation.json" in per_item
         assert os.path.exists(os.path.join(d, "out", "manifest.json")) and os.path.exists(os.path.join(d, "out", "controls.json"))
@@ -1096,8 +1223,9 @@ def _dryrun(a):
             raised = True
         assert raised
     n_cols = len(m["cols"])
-    print(f"PASS matrix_behaviour dry-run (row 2 smoke: {n_cols} column records, 3 members sequential, gates/lost/"
-          f"preflight/binds stages, incremental metrics + per-item files; VOID-tokenizer reachable; load-test path; "
+    print(f"PASS matrix_behaviour dry-run (row 2 smoke: {n_cols} column records incl. S_W/K_W, 3 members sequential, gates/lost/"
+          f"preflight/binds stages, incremental metrics + per-item files; falsifiable random-init bound; "
+          f"VOID-tokenizer reachable; load-test path; "
           f"`--cols ppl` single-column re-run banks a normal cell and VOID-ppl-forward is reachable)")
 
 

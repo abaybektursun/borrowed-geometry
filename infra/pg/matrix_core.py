@@ -619,9 +619,26 @@ IM_PREDICTED_SIGNS = {  # frozen (train task → {measured task: sign}); '0' = C
 
 
 def im_sign_hits(observed: dict, predicted: dict = IM_PREDICTED_SIGNS, tol: float = 0.15, min_n: int = 10) -> dict:
-    """observed[train][measured] = (delta_point, ci_lo, ci_hi) in margin-lost units, or None when the
-    measured task is VOID-low-margin on the damaged model (already at floor: a '-' is unobservable by
-    construction — D13). Void cells are excluded and n counted after exclusion. Hits: '+' → ci_lo > 0;
+    """observed[train][measured] = (delta_point, ci_lo, ci_hi), or None when the measured task is
+    VOID-low-margin on the damaged model (already at floor: a '-' is unobservable by construction —
+    D13).
+
+    SIGN CONVENTION (unambiguous, 2026-09-03): Δ is an ACCURACY CHANGE and POSITIVE MEANS IMPROVED.
+    Precisely, Δ = (acc_after_IM_training − acc_damaged) / (acc_damaged − floor): the accuracy change
+    the training task caused on the measured task, as a fraction of the damaged model's above-floor
+    margin. `scripts/matrix_verdicts.IM_DELTA` is the producer of exactly this quantity (it negates
+    `matrix_recovery_core.lost_fraction` and banks the unnegated record beside every cell).
+    This docstring used to say "in margin-lost units", which is the SAME NUMBER WITH THE OPPOSITE
+    SIGN, and that contradiction is what made the convention ambiguous. The frozen predictions
+    disambiguate it and are the reason the reading above is the right one: `mmlu_letter → vqav2_cand`
+    is predicted '-' because training on the letter task should HURT the vision skill, and
+    `arith → mmlu_letter` / `triviaqa_cloze → mmlu_cloze` are '+' because skill and knowledge should
+    transfer. Under margin-lost units those three signs would each be inverted. D13 says the same
+    thing independently: a measured task already at floor cannot show '-', which is only true if '-'
+    means "got worse". NOT A CHANGE OF PREDICTION — every sign in IM_PREDICTED_SIGNS is exactly as
+    frozen (15 cells: 4 '+', 4 '-', 7 '0'); only this comment changed.
+
+    Void cells are excluded and n counted after exclusion. Hits: '+' → ci_lo > 0;
     '-' → ci_hi < 0; '0' → (ci_lo, ci_hi) ⊂ (−tol, tol). Separates ⟺ n ≥ min_n and ≥ 70 % hits.
     IM has NO shuffle control (stated; §6.13)."""
     n = hits = excluded = 0

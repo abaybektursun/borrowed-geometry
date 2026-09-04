@@ -4,8 +4,9 @@ A ridge-logistic classifier on the residual activation at the FINAL token (the r
 S), trained on MMLU test rows[10:] per subject (≈ 13k items; position-disjoint from both eval halves
 by construction) to predict the correct option index, tested on each eval half. Decisive layer
 ⌊n/3⌋, ⌊2n/3⌋ reported. Controls: shuffle-label null (labels permuted, seed 1337, refit) and the
-random-init lower bound (same architecture, `_init_weights` re-init, seed 0). Verdict inputs go to
-`matrix_core.probe_recovered`.
+random-init lower bound (same architecture, decoder re-drawn N(0, per-tensor std), seed 0 — see
+`reinit_decoder` for why this replaced `_init_weights` on 2026-09-03 and what is unchanged).
+Verdict inputs go to `matrix_core.probe_recovered`.
 
 Sequential loading (the behaviour job never holds both models): `probe_features(fwd, ...)` harvests
 train + eval features for ONE resident model; `probe_column(feats_before, feats_after, ...)` fits and
@@ -149,19 +150,52 @@ def shuffle_null(X_train, y_train, X_eval, y_eval, seed: int = SHUFFLE_SEED) -> 
     return r
 
 
-def reinit_decoder(model, seed: int = RANDOM_INIT_SEED) -> int:
-    """Random-init lower bound: re-initialise every parameter under the LM decoder anatomy (layers +
-    final norm; embeddings/head untouched so the readout position and vocabulary stay defined)
-    with the model's own `_init_weights`, seed 0. DESTRUCTIVE — call last. Returns modules touched."""
+def reinit_decoder(model, seed: int = RANDOM_INIT_SEED) -> dict:
+    """Random-init lower bound: re-initialise the LM decoder (layers + final norm; embeddings/head
+    untouched so the readout position and vocabulary stay defined) and PROVE every tensor changed.
+    DESTRUCTIVE — call last. Returns the re-init record.
+
+    THE DEFECT THIS REPLACES (2026-09-03). This function used to call `model._init_weights(mod)` on
+    every module under the decoder. Under transformers 5.9.0 that call is a NO-OP on a
+    `from_pretrained` model — the loaded weights carry HF's already-initialised flag, so the init
+    entry point returns without touching them. It was handed 580 modules per run and changed
+    nothing, and on all 60 banked wave-1 probe records the "random-init lower bound" was per-item
+    IDENTICAL to the healthy before-probe: a control that could not fail. The mechanism above is
+    inferred (transformers is absent from the control plane by design and was not stepped through
+    here); the fix does not depend on it, because it no longer calls `_init_weights` and it verifies
+    the change tensor by tensor.
+
+    RULE — the house fair-scratch rule, identical to `matrix_recovery_core.reinit_decoder` /
+    `diff_harvest.build_random_after`: every decoder parameter with ndim >= 2 is redrawn
+    N(0, std of that same tensor) from one CPU generator seeded `seed`, in named-parameter order.
+    1-D parameters (RMSNorm gains, biases) KEEP their values, and that is deliberate rather than an
+    omission: the fresh value of a custom RMSNorm gain is architecture-dependent (Gemma normalises
+    by `1 + w`, so fresh is 0; Llama/Qwen by `w`, so fresh is 1) and guessing it wrong yields a
+    numerically dead network rather than an untrained one. Redrawing every attention/MLP weight is
+    what makes the network untrained; the gains only rescale a stream that now carries no learned
+    structure. NOTE for the reader of the spec: §6.7 words this control as "`_init_weights` re-init",
+    which is the mechanism that did not work — the estimand (a linear probe read off an untrained
+    decoder of the same architecture) is unchanged."""
     import torch
     from infra.pg.matrix_forward import lm_anatomy
     an = lm_anatomy(model)
-    torch.manual_seed(int(seed))
-    n = 0
-    for mod in list(an["layers"].modules()) + list(an["norm"].modules()):
-        model._init_weights(mod)
-        n += 1
-    return n
+    g = torch.Generator(device="cpu").manual_seed(int(seed))
+    rec = {"seed": int(seed), "rule": "ndim>=2 -> N(0, std of the source tensor); 1-D kept (see docstring)",
+           "n_random": 0, "n_kept": 0, "randomised": []}
+    with torch.no_grad():
+        for root, path in ((an["layers"], an["layers_path"]), (an["norm"], an["norm_path"])):
+            for name, p in root.named_parameters():
+                if p.ndim < 2:
+                    rec["n_kept"] += 1
+                    continue
+                old = p.detach().clone()
+                std = p.detach().float().std().clamp_min(1e-8)
+                p.copy_((torch.randn(p.shape, generator=g) * std).to(dtype=p.dtype, device=p.device))
+                assert not torch.equal(old, p.detach()), f"re-init left {path}.{name} bit-identical"
+                rec["n_random"] += 1
+                rec["randomised"].append(f"{path}.{name}")
+    assert rec["n_random"] > 0, f"decoder re-init touched no 2-D parameter under {an['layers_path']}"
+    return rec
 
 
 def probe_features(fwd, train_items, eval_sets, layers, shots, dev_shots_fn=None) -> dict:
@@ -181,12 +215,36 @@ def _acc_ci_lo(per_item, n_boot, seed=SHUFFLE_SEED) -> float:
     return float(np.percentile(a[idx].mean(1), 2.5))
 
 
-def random_init_bound(fwd, train_items, eval_sets, layers, shots, dev_shots_fn=None) -> dict:
+def _feature_shift(feats_healthy, feats_rand) -> dict:
+    """Mean |Δ| of the train features per layer, healthy → re-initialised, over the SAME prompts, and
+    the assertion that the re-init reached the readout position at all."""
+    import torch
+    assert feats_healthy["train"]["hash"] == feats_rand["train"]["hash"], "random-init harvest read other items"
+    out = {}
+    for L in feats_rand["layers"]:
+        a = feats_healthy["train"]["X"][L].float()
+        b = feats_rand["train"]["X"][L].float()
+        out[str(L)] = {"mean_abs_delta": float((b - a).abs().mean()), "healthy_std": float(a.std())}
+        assert not torch.equal(a, b), (
+            f"random-init bound: layer {L} residuals are bit-identical to the healthy model's — the "
+            "decoder re-init did not reach the readout position (the 2026-09-03 defect)")
+    return out
+
+
+def random_init_bound(fwd, train_items, eval_sets, layers, shots, dev_shots_fn=None, *, feats_healthy) -> dict:
     """Re-init `fwd.model`'s decoder (seed 0), re-harvest, refit, evaluate on each eval set.
-    eval_sets: {name: items}. Returns {name: {L: evaluate-record}} plus the harvest sizes."""
-    n_mod = reinit_decoder(fwd.model)
+    eval_sets: {name: items}. Returns {name: {L: evaluate-record}} plus the harvest sizes.
+
+    `feats_healthy` is THIS model's `probe_features` from before the re-init, and it is required, not
+    optional: the whole worth of this control is that the features moved, and on 2026-09-03 sixty
+    banked records said they had not. The delta is asserted and banked. It is asserted on the
+    FEATURES rather than on the probe's accuracy because two probes can agree item-for-item on
+    features that are entirely different — the stub in `_dryrun` does exactly that at 3 of its 4
+    (half, layer) cells — so an accuracy-difference assertion would fire on correct code."""
+    rei = reinit_decoder(fwd.model)
     f = probe_features(fwd, train_items, eval_sets, layers, shots, dev_shots_fn)
-    out = {"n_reinit_modules": n_mod, "eval": {}}
+    out = {"reinit": rei, "n_reinit_params": rei["n_random"], "eval": {},
+           "feature_shift": _feature_shift(feats_healthy, f)}
     for name in eval_sets:
         out["eval"][name] = {}
         for L in f["layers"]:
@@ -234,12 +292,21 @@ def probe_column(feats_before, feats_after, n_boot: int = 2000, save_dir=None) -
 
 
 def finalize_with_random_init(record: dict, rand: dict, chance: float = 0.25) -> dict:
-    """Attach the random-init lower bound and compute matrix_core.probe_recovered per (half, layer)."""
+    """Attach the random-init lower bound and compute matrix_core.probe_recovered per (half, layer).
+
+    Each record also carries `random_init_identical_to_before`: the 2026-09-03 defect made that True on
+    all 60 banked cells, so a reader (and `matrix_verdicts`) can see the degenerate case in the
+    artifact. It is banked and not asserted — the hard checks are on the weights (`reinit_decoder`)
+    and on the features (`random_init_bound`), because two probes CAN agree item-for-item on entirely
+    different features and an assertion here would fire on correct code."""
     from infra.pg import matrix_core as MC
+    record["random_init_feature_shift"] = rand.get("feature_shift")
+    record["random_init_reinit"] = {k: v for k, v in (rand.get("reinit") or {}).items() if k != "randomised"}
     for half, rec in record["halves"].items():
         for L, r in rec.items():
             rb = rand["eval"][half][L]
             r["random_init"] = rb
+            r["random_init_identical_to_before"] = bool(rb["pred"] == r["before"]["pred"])
             i = r["inputs"]
             r["verdict"] = MC.probe_recovered(i["acc_after_probe"], i["acc_before_probe"], i["acc_shuffle"],
                                               rb["acc"], i["ci_lo_after"], chance=chance)
@@ -282,10 +349,29 @@ def _dryrun():
     assert set(r["inputs"]) == {"acc_after_probe", "acc_before_probe", "acc_shuffle", "ci_lo_after"}
     assert r["inputs"]["ci_lo_after"] <= r["inputs"]["acc_after_probe"]
     assert len(r["before"]["per_item"]) == 20
+    # NEGATIVE CONTROL for the control (2026-09-03): a re-init that does nothing must RAISE, not bank.
+    # This is the exact wave-1 failure — the bound re-reporting the healthy probe on 60 records — and
+    # before today nothing in this file or in the behaviour job could tell the two apart.
+    g_mod = globals()
+    real_reinit = g_mod["reinit_decoder"]
+    g_mod["reinit_decoder"] = lambda model, seed=RANDOM_INIT_SEED: {"n_random": 0, "no_op": True}
+    try:
+        random_init_bound(fb, items, halves, layers, 1, shots_fn, feats_healthy=feats_b)  # fb untouched
+        raise SystemExit("FAIL: a no-op decoder re-init was accepted as a lower bound")
+    except AssertionError as e:
+        assert "bit-identical to the healthy model" in str(e), e
+    finally:
+        g_mod["reinit_decoder"] = real_reinit
     w0 = fb.model.model.layers[1].lin.weight.clone()
-    rand = random_init_bound(fb, items, halves, layers, 1, shots_fn)
-    assert rand["n_reinit_modules"] >= fb.n_layers and not torch.equal(w0, fb.model.model.layers[1].lin.weight)
+    rand = random_init_bound(fb, items, halves, layers, 1, shots_fn, feats_healthy=feats_b)
+    assert rand["n_reinit_params"] == fb.n_layers and rand["reinit"]["n_kept"] >= fb.n_layers   # Linear w vs bias+LN
+    assert not torch.equal(w0, fb.model.model.layers[1].lin.weight)
+    assert all(v["mean_abs_delta"] > 0.1 * v["healthy_std"] for v in rand["feature_shift"].values()), rand["feature_shift"]
     fin = finalize_with_random_init(rec, rand)
+    # the degenerate case is BANKED, not asserted: this stub's probe agrees item-for-item at 3 of the 4
+    # (half, layer) cells on features that moved by ~0.8 of a standard deviation.
+    assert isinstance(fin["halves"]["discovery"]["1"]["random_init_identical_to_before"], bool)
+    assert fin["random_init_feature_shift"] and fin["random_init_reinit"]["n_random"] == fb.n_layers
     v = fin["halves"]["confirmation"]["1"]["verdict"]
     assert {"P_recovered", "void", "verdict"} <= set(v) and fin["decisive_layer"] == 1     # VOID-probe is a legal landing
     assert v["void"] or {"lower_bound", "linearly_present", "P_ci_lo"} <= set(v), v

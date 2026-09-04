@@ -39,6 +39,14 @@ DONE = {  # (row, col) -> claim ids   (re-read, never re-run; S/K re-scored at 5
     ("5", "S"): ["C13"], ("5", "K"): ["C13"],
 }
 U_ROWS = {"2", "3a", "3b", "3c-ER", "5", "7a", "7b", "4"}
+# §6.10: the WMDP readouts on BOTH members of an unlearning row. The rule is the recovery job's own
+# (`matrix_recovery._parse`: `unlearn = row.startswith("7")`), not a hand-listed row, so the two cannot
+# drift; 7b is PARKED below for licence access, exactly like the rest of that row.
+# Added 2026-09-03: the §6.10 verdict had NO reachable path to a number. `S_W`/`K_W` are the parent's
+# WMDP skill and knowledge margin, only the behaviour cell loads the parent, and no cell asked for them —
+# so `matrix_recovery`'s dose-0 identity gate stamped "ABSENT in behaviour cell" and its S_W_rec/K_W_rec
+# fractions stamped "ABSENT (parent record not in the behaviour cell)" on every real run.
+UNLEARN_ROWS = {r for r in ROWS if r.startswith("7")}
 P_ROWS = {"2", "3b", "5c", "7a", "7b", "4"}
 O_ROWS = {"1a", "1b-pi0", "1b-pi05", "2", "2-10B", "3b", "3c-ER", "3c-Act", "4", "7a", "7b"}
 G_ROWS = {"1a", "1b-pi0", "1b-pi05", "3b", "3c-Act", "5c", "7a", "7b", "4"}
@@ -73,6 +81,9 @@ def build():
             cells.append(cell(row, "TQ", r["beh"], r["lane"], "beh"))
         if row in U_ROWS:
             cells.append(cell(row, "U", r["beh"], r["lane"], "U"))
+        if row in UNLEARN_ROWS:
+            for col in ("S_W", "K_W"):
+                cells.append(cell(row, col, r["beh"], r["lane"], "beh"))
         if row in P_ROWS:
             cells.append(cell(row, "P", "S1" if row == "2" else r["beh"], r["lane"], "P"))   # row-2 P rides the S1 model load
         if row in O_ROWS:

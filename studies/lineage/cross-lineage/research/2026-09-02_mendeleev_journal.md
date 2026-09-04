@@ -1980,3 +1980,115 @@ shapes only, never a real model. The first real recovery artifact is the test th
 `recovery_void`, `permuted_label_void`, `tradeoff_curve`, `rho_status`, `recipe_invariant`,
 `construct_verdict`, `scale_within_family`, `scale_descriptive`, `unlearn_locus` and `validity_triple`
 are still called by nothing but `matrix_core`'s own dry-run.
+
+## 2026-09-03 — the probe's lower bound WAS the healthy probe (defect-class instance #8), and the IM sign convention is now written down
+
+### The random-init lower bound could not fail, on all 60 banked probe records
+
+`probe_readout.reinit_decoder` looped over the decoder's modules calling `model._init_weights(mod)`.
+Under transformers 5.9.0 that call does nothing to a `from_pretrained` model — the loaded weights carry
+HF's already-initialised flag and the init entry point returns without touching them. It was handed **580
+modules** per run (`n_reinit_modules: 580` is banked) and changed **nothing**, so the "random-init lower
+bound" was a second read of the *healthy* model.
+
+Verified at the artifacts, not from the code: over the six cached cells that carry a P column
+(`2_beh_smoke`, `5c_*`), **60 of 60** (half, layer) records have `random_init.per_item` and
+`random_init.pred` **element-for-element identical** to the healthy `before` probe — e.g. 5c discovery
+L11 before 0.3263 / bound 0.3263, L22 before 0.5719 / bound 0.5719. `probe_recovered`'s `lower_bound`
+input was therefore `acc_before_probe − chance` on every cell that ever scored.
+
+This is the program's most common defect — a control that cannot fail — and its eighth instance (the
+lead's count). It is not the first time the *stub was more capable than the real code* either — the
+`_o_column_molmo2` dead branch and `_stub_behaviour`'s fabricated S_W/K_W are the same shape:
+`matrix_behaviour`'s dry-run
+replaced `reinit_decoder` with `lambda model, seed=0: 6`, so the green dry-run certified a re-init that
+by construction did nothing, and `probe_readout`'s own stub `_init_weights` DID work — which is precisely
+why nothing caught it.
+
+**Fixed, and now falsifiable in three independent places.**
+1. `reinit_decoder` no longer calls `_init_weights`. It applies the house fair-scratch rule already used
+   by `matrix_recovery_core.reinit_decoder` / `diff_harvest.build_random_after`: every decoder parameter
+   with ndim ≥ 2 is redrawn N(0, std of that same tensor) from one seeded CPU generator; 1-D parameters
+   (RMSNorm gains, biases) keep their values *deliberately* — the fresh value of a custom RMSNorm gain is
+   architecture-dependent (Gemma normalises by `1 + w`, Llama/Qwen by `w`) and guessing it wrong gives a
+   numerically dead network rather than an untrained one. It asserts per tensor that the value changed.
+   The estimand — a linear probe read off an untrained decoder of the same architecture — is unchanged;
+   only the mechanism §6.7 names is, and it is named as such in the function.
+2. `random_init_bound` now REQUIRES the healthy features (`feats_healthy`, keyword-only) and asserts the
+   re-initialised model's residuals at the readout position are not bit-identical to them, banking the
+   per-layer mean |Δ| beside the bound.
+3. `finalize_with_random_init` banks `random_init_identical_to_before` per (half, layer), and the P column
+   carries `random_init_feature_shift` + `random_init_reinit`, so the degenerate case is legible in the
+   artifact rather than inferable only from a re-read of 60 files.
+
+**What is NOT asserted, and why.** Not "the bound's accuracy differs from the healthy probe". The stub in
+`probe_readout._dryrun` demonstrates why: after a genuine re-init that moved the features by ~0.8 of a
+standard deviation, the two probes still agree item-for-item at **3 of 4** (half, layer) cells, because a
+degenerate probe's argmax can be insensitive to the features it reads. An accuracy-difference assertion
+would fire on correct code; a feature-difference assertion cannot.
+
+The negative control now exists at both levels: `probe_readout._dryrun` monkeypatches a no-op re-init and
+requires the bound to RAISE, and `matrix_behaviour`'s stub re-init re-draws the stub Forward's feature
+salt instead of returning the integer 6.
+
+**Not re-scored, because nothing has to be.** No P-column verdict has ever depended on the bound: all 60
+records land `VOID-probe` (the before-probe is at or under the shuffle null on this stub-weight smoke
+data), and every wave-1 cell is being re-run anyway under the §12.11 sample rule.
+
+### The IM sign convention: "positive = improved", now stated in the rule
+
+`im_sign_hits`'s docstring said the observations were "in margin-lost units" while the frozen predictions
+only make sense as accuracy changes — `mmlu_letter → vqav2_cand = '-'` (training on the letter task should
+HURT the vision skill), `arith → mmlu_letter = '+'`, `triviaqa_cloze → mmlu_cloze = '+'`. Under margin-lost
+units each of those three inverts. D13 says the same thing independently: a measured task already at floor
+cannot show '-', which is only true if '-' means "got worse". The producer agrees and always did —
+`matrix_verdicts._im_cell` returns the **negated** `lost_fraction`, documented as `IM_DELTA`.
+
+The docstring now states it unambiguously: Δ is the accuracy change the training task caused on the
+measured task, as a fraction of the damaged model's above-floor margin, and **positive means improved**.
+**No prediction changed**: the sorted (train, measured, sign) triples of `IM_PREDICTED_SIGNS` hash to
+`188980df39c29970f74173ad125336e7d0e9231c9a451ba7ba62485c53f48611` before and after the edit — 15 cells,
+4 '+', 4 '-', 7 '0' — and the only changed line touching the table is a comment.
+
+### O was unquotable, and one O path could never have run at all
+
+Under §12.11 a readout with no `extra.samples` is not quotable. No O record carried any:
+`matrix_behaviour._cand_record`, the three generation records in `_o_column`, and
+`vlm_skill_eval.{refcoco, vqa, vqa_cand}` all banked accuracies with nothing behind them — including
+`vqav2_cand`, the one O key every verdict consumes and the input to four recovery hypotheses. All seven
+now pass their prompts, predictions, candidates + scores, decoded generations and golds through
+`format_readouts._samples`, and the dry-runs assert it (a mutation that drops one block fails the
+`vlm_skill_eval` self-test).
+
+Found while wiring it: **`matrix_behaviour._o_column` read `MI` as a module global and this module has
+none** — every real O column would have died with `NameError: name 'MI' is not defined` after both models
+were already resident. It had never fired because the dry-run stubs `_o_column` wholesale and no O cell
+has banked yet. Fixed with a local import.
+
+### S_W / K_W exist as behaviour columns now (the §6.10 verdict's missing parent)
+
+`matrix_behaviour` gained `S_W` and `K_W` — 0-shot WMDP letter and option-text cloze on the eval split,
+banked under `cols.<col>.<member>.eval`, built line-for-line like `matrix_recovery.wmdp_readouts` so the
+D18 identity gate compares two runs of the same readout. The healthy `before` arm of these two IS the
+parent margin `unlearn_verdict`'s `K_or_P_fraction` is a fraction of, and nothing else in the program
+measures it. `scripts/matrix_roster_build.py` emits the cells for every row matching the recovery job's
+own unlearning rule (`row.startswith("7")`); the behaviour dry-run asserts that
+`matrix_recovery._beh_record` reads the banked shape.
+
+### Verification, interpreters named — and what it does not prove
+
+`/opt/homebrew/bin/python3 -m` on `infra.pg.probe_readout`, `infra.pg.matrix_core`,
+`infra.pg.vlm_skill_eval`, `infra.pg.format_readouts`, `infra.pg.matrix_forward`,
+`infra.aws_pg.jobs.matrix_behaviour --dryrun` (28 column records, up from 25),
+`infra.aws_pg.jobs.matrix_graft --dryrun`, `infra.aws_pg.jobs.matrix_recovery --dryrun` and
+`infra.pg.matrix_models --dryrun` — all PASS. `.pgvenv/bin/python scripts/matrix_check.py`: 324 cells,
+COVERAGE OK.
+
+**What this does not prove.** Every one of these runs is weight-free. The new `reinit_decoder` has never
+met a real Gemma/Qwen decoder: what is proven is that it changes every 2-D parameter it touches and that
+the harvested features move, not what a real untrained Gemma's probe accuracy is. The transformers-5.9.0
+mechanism above is *inferred* from the artifacts (580 modules, zero change) — transformers is absent from
+the control plane by design, so it was not stepped through; the fix does not depend on the mechanism
+because it no longer calls `_init_weights`. The three PaliGemma generation records in `_o_column` have
+their samples wired but exercised by no dry-run (they need a processor and a vision tower); their
+`vlm_skill_eval` counterparts ARE exercised. S_W/K_W have run only against synthetic WMDP rows.
