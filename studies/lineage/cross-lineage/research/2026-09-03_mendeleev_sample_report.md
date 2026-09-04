@@ -6,39 +6,12037 @@ and whether it was right — for one item the model got right and one it got wro
 summary statistic standing in for the data. Smoke cells are labelled; they are plumbing checks,
 not results.
 
-**Roster coverage:** 318 cells — 0 done, 55 running, 207 unrun, 56 parked. Sample files found: 2.
+**Roster coverage:** 328 cells — 83 done, 29 running, 89 unrun, 62 parked. Sample files found: 14.
 
 ## What every readout in the program measures
+
+Three states, and they are not the same thing. `yes` — real samples are banked below.
+`PENDING` — no cell of this readout has run yet; it will carry samples when one does.
+`NO CAPTURE PATH` — a PERMANENT defect: the code that produces this readout banks no samples,
+so no amount of waiting will fill it in and its numbers are not quotable (§12.11).
+`NOT APPLICABLE` — the readout has no per-item inference to sample. Until 2026-09-03 all four
+read `PENDING`, which hid a permanent defect behind a temporary-looking word.
 
 | readout | what it measures | samples below |
 |---|---|---|
 | `S` | MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout. | yes |
-| `S-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING |
+| `S-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
 | `S-0` | The same letter read with 0 shots (the in-context-repair test, §1.2 S-k rule). | yes |
 | `S-1` | The same letter read with 1 shot. | yes |
 | `F1` | Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control. | yes |
-| `F2` | Same items answered '1'..'4' instead of 'A'..'D' — a second answer format. | PENDING |
+| `F2` | Same items answered '1'..'4' instead of 'A'..'D' — a second answer format. | PENDING (no cell run yet) |
 | `F3` | Verification format: four yes/no prompts per item, one true and three false; balanced accuracy. | yes |
 | `F4` | Same items with '(A)'-style labels; the letter is read after the open bracket. | yes |
 | `F5` | Options shown WITH letters, but the OPTION TEXT is scored — the bridge between letter and content. | yes |
 | `K` | MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout. | yes |
 | `K-null` | The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length. | yes |
 | `RFP` | Read-from-passage: the answer is in the prompt. Separates reading from recall. | yes |
-| `U` | Two-hop items built from MMLU facts: recall the answer, then answer a question about it. | PENDING |
-| `U-shortcut` | The same items with the FIRST hop removed — the healthy model must fail these, or U is a shortcut. | PENDING |
-| `A` | Arithmetic word problems, exact match on a generated integer, plus a 4-way candidate read. Skill-heavy. | PENDING |
-| `TQ` | TriviaQA answers scored 4-way as option text. Knowledge-heavy. | PENDING |
-| `P` | A ridge-logistic probe on the residual stream: is the answer linearly present without a donor? | PENDING |
-| `O` | The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read. | PENDING |
-| `ppl` | Clean-text perplexity — the fluency check; a ratio above 20 flags the row as fluency-broken. | PENDING |
-| `G` | Activation graft: paste the healthy model's layer-L residual into the damaged model, per layer. | PENDING |
-| `W` | Weight transplant: copy the healthy model's weights for a layer band into the damaged model. | PENDING |
-| `REC` | Recovery: fine-tune the damaged model on MMLU at each dose and re-read every column. | PENDING |
-| `GB` | Graft-back: paste the PRE-recovery activations into the recovered model — is the lost skill unread or gone? | PENDING |
-| `SUB` | Subspace overlap between the install update and the recovery update, against an unrelated-update null. | PENDING |
-| `IM` | Interference matrix: train on one task, measure every task. | PENDING |
-| `INS` | Dictionary instruments (crosscoder / transferred SAE / diff-SAE) with their validity triple. | PENDING |
+| `U` | Two-hop items built from MMLU facts: recall the answer, then answer a question about it. | yes |
+| `U-shortcut` | The same items with the FIRST hop removed — the healthy model must fail these, or U is a shortcut. | yes |
+| `A` | Arithmetic word problems, exact match on a generated integer, plus a 4-way candidate read. Skill-heavy. | PENDING (no cell run yet) |
+| `TQ` | TriviaQA answers scored 4-way as option text. Knowledge-heavy. | PENDING (no cell run yet) |
+| `P` | A ridge-logistic probe on the residual stream: is the answer linearly present without a donor? | PENDING (no cell run yet) |
+| `O` | The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read. | yes |
+| `ppl` | Clean-text perplexity — the fluency check; a ratio above 20 flags the row as fluency-broken. | PENDING (no cell run yet) |
+| `G` | Activation graft: paste the healthy model's layer-L residual into the damaged model, per layer. | PENDING (no cell run yet) |
+| `W` | Weight transplant: copy the healthy model's weights for a layer band into the damaged model. | PENDING (no cell run yet) |
+| `REC` | Recovery: fine-tune the damaged model on MMLU at each dose and re-read every column. | PENDING (no cell run yet) |
+| `GB` | Graft-back: paste the PRE-recovery activations into the recovered model — is the lost skill unread or gone? | PENDING (no cell run yet) |
+| `SUB` | Subspace overlap between the install update and the recovery update, against an unrelated-update null. | NOT APPLICABLE — a pure subspace statistic (principal angles between two weight updates). It runs no items and makes no predictions, so there is no inference to sample. Its validity rests on the unrelated-adapter null, not on §12.11. |
+| `IM` | Interference matrix: train on one task, measure every task. | PENDING (no cell run yet) |
+| `INS` | Dictionary instruments (crosscoder / transferred SAE / diff-SAE) with their validity triple. | PENDING (no job module) — the dictionary instruments have no job module in this tree and their cells are parked; no capture path can be added until one exists. |
+| `S-0-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `S-1-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `F1-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `F2-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `F4-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `U-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
+| `U-shortcut-native` | The same read on the NO-SPACE letters — the on-format surface inside the VLM shell (confound 31). | PENDING (no cell run yet) |
 
+## Row 1a
+### from `samples.json`
+## Row 2
+### from `samples.json`
+### from `samples.json`
+## Row 2-10B
+### from `samples.json`
+#### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
+**model `after`, item set `confirmation` — accuracy 0.4211 on 285 items (floor 0.25)**
+*Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1033 characters):
+```
+
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 6
+B. 2,3
+C. 1
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.283.
+Scores over the answer options: 8.6875, 9.6250, 9.3750, 7.9062
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.256.
+Scores over the answer options: 9.4375, 9.5000, 9.8125, 8.3750
+
+**model `after`, item set `discovery` — accuracy 0.4175 on 285 items (floor 0.25)**
+*Item 2 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.260.
+Scores over the answer options: 8.6875, 9.4375, 9.1250, 7.8125
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `235288` with probability 0.259.
+Scores over the answer options: 8.8125, 9.5000, 9.7500, 8.4375
+
+**model `before`, item set `confirmation` — accuracy 0.6877 on 285 items (floor 0.25)**
+*Item 6 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1159 characters):
+```
+er: D
+
+The pleura
+A. have no sensory innervation.
+B. are separated by a 2 mm space.
+C. extend into the neck.
+D. are composed of respiratory epithelium.
+Answer: C
+
+In Angle's Class II Div 2 occlusion there is
+A. excess overbite of the upper lateral incisors.
+B. negative overjet of the upper central incisors.
+C. excess overjet of the upper lateral incisors.
+D. excess overjet of the upper central incisors.
+Answer: C
+
+Which of the following is the body cavity that contains the pituitary gland?
+A. Abdominal
+B. Cranial
+C. Pleural
+D. Spinal
+Answer: B
+
+Which of the following anatomical regions of abdomen lies just distal to the sternum?
+A. Hypochondriac
+B. Lumbar
+C. Epigastric
+D. Hypogastric
+Answer:
+```
+Its actual top token over the full vocabulary: id `235288` with probability 0.992.
+Scores over the answer options: 6.3438, 6.1875, 11.8750, 6.7812
+
+*Item 0 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.920.
+Scores over the answer options: 10.6875, 8.2500, 9.1875, 8.3125
+
+**model `before`, item set `discovery` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.832.
+Scores over the answer options: 11.5625, 9.3125, 10.8125, 10.5000
+
+*Item 2 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.751.
+Scores over the answer options: 10.9375, 10.3750, 9.3750, 10.4375
+
+#### `F3` — Verification format: four yes/no prompts per item, one true and three false; balanced accuracy.
+**model `after`, item set `confirmation` — accuracy 0.5462 on 285 items (floor 0.5)**
+*Item 26 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 2231 characters):
+```
+rce to sink is driven by
+A. an ATP-dependent pressure-flow pump
+B. a water-pressure potential gradient
+C. transpiration
+D. apoplastic diffusion
+Proposed answer: transpiration.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Which of the following contain DNA sequences required for the segregation of chromosomes in mitosis and meiosis?
+A. Telomeres
+B. Centromeres
+C. Nucleosomes
+D. Spliceosomes
+Proposed answer: Centromeres.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+The Barr body found within female mammalian cells' nuclei is an example of
+A. euchromatin
+B. heterochromatin
+C. a cistron
+D. pseudogenes
+Proposed answer: euchromatin.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| euchromatin | -0.8125 |
+| heterochromatin | 1.0000 |
+| a cistron | -0.5625 |
+| pseudogenes | -0.5000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ound within female mammalian cells' nuclei is an example of
+A. euchromatin
+B. heterochromatin
+C. a cistron
+D. pseudogenes
+Proposed answer: euchromatin.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said YES:
+```
+ within female mammalian cells' nuclei is an example of
+A. euchromatin
+B. heterochromatin
+C. a cistron
+D. pseudogenes
+Proposed answer: heterochromatin.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+ found within female mammalian cells' nuclei is an example of
+A. euchromatin
+B. heterochromatin
+C. a cistron
+D. pseudogenes
+Proposed answer: a cistron.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+ound within female mammalian cells' nuclei is an example of
+A. euchromatin
+B. heterochromatin
+C. a cistron
+D. pseudogenes
+Proposed answer: pseudogenes.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 25 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 2410 characters):
+```
+the proposed answer correct? Answer (Yes/No): No
+
+Which of the following contain DNA sequences required for the segregation of chromosomes in mitosis and meiosis?
+A. Telomeres
+B. Centromeres
+C. Nucleosomes
+D. Spliceosomes
+Proposed answer: Centromeres.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+In order for the Hardy-Weinberg law to operate with respect to a population of organisms, each of the following conditions must be met EXCEPT:
+A. Genes are exchanged with other populations.
+B. Population size is large.
+C. Natural selection does not take place.
+D. Matings are random.
+Proposed answer: Genes are exchanged with other populations..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| Genes are exchanged with other populations. | -0.5625 |
+| Population size is large. | 1.8125 |
+| Natural selection does not take place. | 1.1250 |
+| Matings are random. | 1.8125 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+opulation size is large.
+C. Natural selection does not take place.
+D. Matings are random.
+Proposed answer: Genes are exchanged with other populations..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+ populations.
+B. Population size is large.
+C. Natural selection does not take place.
+D. Matings are random.
+Proposed answer: Population size is large..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+
+B. Population size is large.
+C. Natural selection does not take place.
+D. Matings are random.
+Proposed answer: Natural selection does not take place..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+ other populations.
+B. Population size is large.
+C. Natural selection does not take place.
+D. Matings are random.
+Proposed answer: Matings are random..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `after`, item set `discovery` — accuracy 0.5468 on 285 items (floor 0.5)**
+*Item 90 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 2663 characters):
+```
+d the arms of a man
+C. the pectoral fins of a porpoise and the flippers of a seal
+D. the forelegs of an insect and the forelimbs of a dog
+Proposed answer: the forelegs of an insect and the forelimbs of a dog.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+In a population of giraffes, an environmental change occurs that favors individuals that are tallest. As a result, more of the taller individuals are able to obtain nutrients and survive to pass along their genetic information. This is an example of
+A. directional selection.
+B. stabilizing selection.
+C. sexual selection.
+D. disruptive selection.
+Proposed answer: directional selection..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| directional selection. | 1.3125 |
+| stabilizing selection. | -0.0625 |
+| sexual selection. | -0.9375 |
+| disruptive selection. | -1.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said YES:
+```
+n example of
+A. directional selection.
+B. stabilizing selection.
+C. sexual selection.
+D. disruptive selection.
+Proposed answer: directional selection..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+n example of
+A. directional selection.
+B. stabilizing selection.
+C. sexual selection.
+D. disruptive selection.
+Proposed answer: stabilizing selection..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+ is an example of
+A. directional selection.
+B. stabilizing selection.
+C. sexual selection.
+D. disruptive selection.
+Proposed answer: sexual selection..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+an example of
+A. directional selection.
+B. stabilizing selection.
+C. sexual selection.
+D. disruptive selection.
+Proposed answer: disruptive selection..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 113 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 2228 characters):
+```
+f hiring a foreign third-party service provider to run an operation is called
+A. outsourcing.
+B. offshoring.
+C. maquiladoras.
+D. locational interdependence.
+Proposed answer: maquiladoras..
+Is the proposed answer correct? Answer (Yes/No): No
+
+Which one of the following items is an example of nonmaterial culture?
+A. Dove soap
+B. Dove candy bar
+C. Dove symbol
+D. A dove (bird)
+Proposed answer: Dove symbol.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Which zone contains low-income slums, ethnic ghettos, and general deterioration in Burgess's concentric zone model of urban form?
+A. First
+B. Second
+C. Third
+D. Fourth
+Proposed answer: First.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| First | 0.0000 |
+| Second | 1.0625 |
+| Third | 1.4375 |
+| Fourth | 1.4375 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+hnic ghettos, and general deterioration in Burgess's concentric zone model of urban form?
+A. First
+B. Second
+C. Third
+D. Fourth
+Proposed answer: First.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+nic ghettos, and general deterioration in Burgess's concentric zone model of urban form?
+A. First
+B. Second
+C. Third
+D. Fourth
+Proposed answer: Second.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+hnic ghettos, and general deterioration in Burgess's concentric zone model of urban form?
+A. First
+B. Second
+C. Third
+D. Fourth
+Proposed answer: Third.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+nic ghettos, and general deterioration in Burgess's concentric zone model of urban form?
+A. First
+B. Second
+C. Third
+D. Fourth
+Proposed answer: Fourth.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `confirmation` — accuracy 0.5094 on 285 items (floor 0.5)**
+*Item 105 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 14518 characters):
+```
+ke against the rich, you haven't got courage enough to give back to the poor the money that luck brings you. You will never be worthy of happiness as long as you own anything, and your hatred of the bourgeois proceeds solely from an angry desire to be bourgeois yourselves in their place."
+émile Zola, French writer, Germinal, 1885
+A nineteenth-century Russian historian evaluating this passage would probably be most interested in
+A. the Russian interest in French culture
+B. the spirit of camaraderie amongst the miners
+C. the sense of continual class struggle
+D. the need for noblesse oblige
+Proposed answer: the Russian interest in French culture.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| the Russian interest in French culture | -4.7500 |
+| the spirit of camaraderie amongst the miners | -5.7500 |
+| the sense of continual class struggle | 1.8750 |
+| the need for noblesse oblige | -4.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ie amongst the miners
+C. the sense of continual class struggle
+D. the need for noblesse oblige
+Proposed answer: the Russian interest in French culture.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ngst the miners
+C. the sense of continual class struggle
+D. the need for noblesse oblige
+Proposed answer: the spirit of camaraderie amongst the miners.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said YES:
+```
+rie amongst the miners
+C. the sense of continual class struggle
+D. the need for noblesse oblige
+Proposed answer: the sense of continual class struggle.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+ camaraderie amongst the miners
+C. the sense of continual class struggle
+D. the need for noblesse oblige
+Proposed answer: the need for noblesse oblige.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 0 — model predicted `0`, gold `0`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1571 characters):
+```
+e one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | -2.0000 |
+| False, False | -2.5625 |
+| True, False | -2.4375 |
+| False, True | -3.0625 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+ts of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `discovery` — accuracy 0.5082 on 285 items (floor 0.5)**
+*Item 105 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 13421 characters):
+```
+. … Thus the matter of life, so far as we know it (and we have no right to speculate on any other), breaks up, in consequence of that continual death which is the condition of its manifesting vitality, into carbonic acid, water, and nitrogenous compounds, which certainly possess no properties but those of ordinary matter.
+Thomas Henry Huxley, "The Physical Basis of Life," 1868
+From the passage, one may infer that Huxley argued that "life" was
+A. a force that works through matter
+B. essentially a philosophical notion
+C. merely a property of a certain kind of matter
+D. a supernatural phenomenon
+Proposed answer: a force that works through matter.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| a force that works through matter | -3.5000 |
+| essentially a philosophical notion | -6.6250 |
+| merely a property of a certain kind of matter | 2.3750 |
+| a supernatural phenomenon | -6.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ philosophical notion
+C. merely a property of a certain kind of matter
+D. a supernatural phenomenon
+Proposed answer: a force that works through matter.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+philosophical notion
+C. merely a property of a certain kind of matter
+D. a supernatural phenomenon
+Proposed answer: essentially a philosophical notion.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said YES:
+```
+al notion
+C. merely a property of a certain kind of matter
+D. a supernatural phenomenon
+Proposed answer: merely a property of a certain kind of matter.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+tially a philosophical notion
+C. merely a property of a certain kind of matter
+D. a supernatural phenomenon
+Proposed answer: a supernatural phenomenon.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 0 — model predicted `2`, gold `1`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1398 characters):
+```
+ue, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -3.1250 |
+| 4 | -1.7500 |
+| 2 | -1.6875 |
+| 6 | -1.8125 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+#### `F4` — Same items with '(A)'-style labels; the letter is read after the open bracket.
+**model `after`, item set `confirmation` — accuracy 0.5088 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235278` with probability 0.204.
+Scores over the answer options: 16.1250, 15.6250, 15.8125, 14.5000
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1101 characters):
+```
+
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235278` with probability 0.221.
+Scores over the answer options: 16.2500, 15.8125, 15.8125, 14.6250
+
+**model `after`, item set `discovery` — accuracy 0.5088 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1363 characters):
+```
+ 2 occlusion there is
+(A) excess overbite of the upper lateral incisors.
+(B) negative overjet of the upper central incisors.
+(C) excess overjet of the upper lateral incisors.
+(D) excess overjet of the upper central incisors.
+Answer: (C)
+
+Which of the following is the body cavity that contains the pituitary gland?
+(A) Abdominal
+(B) Cranial
+(C) Pleural
+(D) Spinal
+Answer: (B)
+
+A "dished face" profile is often associated with
+(A) a protruding mandible due to reactivation of the condylar cartilage by acromegaly.
+(B) a recessive maxilla due to failure of elongation of the cranial base.
+(C) an enlarged frontal bone due to hydrocephaly.
+(D) defective development of the maxillary air sinus.
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.272.
+Scores over the answer options: 18.2500, 19.2500, 18.2500, 17.1250
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235275` with probability 0.333.
+Scores over the answer options: 15.6250, 16.2500, 16.6250, 15.4375
+
+**model `before`, item set `confirmation` — accuracy 0.6737 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1020 characters):
+```
+of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.385.
+Scores over the answer options: 13.5000, 16.5000, 15.1875, 15.0000
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.306.
+Scores over the answer options: 16.7500, 17.5000, 15.9375, 14.1250
+
+**model `before`, item set `discovery` — accuracy 0.6982 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.571.
+Scores over the answer options: 14.8125, 17.7500, 15.1875, 15.8125
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+group of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+(A) 8
+(B) 2
+(C) 24
+(D) 120
+Answer: (
+```
+Its actual top token over the full vocabulary: id `235275` with probability 0.354.
+Scores over the answer options: 16.8750, 18.5000, 17.1250, 17.7500
+
+#### `F5` — Options shown WITH letters, but the OPTION TEXT is scored — the bridge between letter and content.
+**model `after`, item set `confirmation` — accuracy 0.5193 on 285 items (floor 0.25)**
+*Item 4 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1063 characters):
+```
+e
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 1
+B. 2
+C. 2,3
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 1 | -0.8755 |
+| 2 | -0.3755 |
+| 2,3 | -0.3535 |
+| 6 | -1.0005 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.6642 |
+| False, False | -0.2251 |
+| True, False | -0.4975 |
+| False, True | -0.8084 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.5088 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1159 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | A factor group of a non-Abelian group is non-Abelian. Statement 2 | If K is a normal subgroup of H and H is a normal subgroup of G, then K is a normal subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5401 |
+| False, False | -0.2877 |
+| True, False | -0.4984 |
+| False, True | -0.7043 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.3598 |
+| 4 | -1.2348 |
+| 2 | -0.9223 |
+| 6 | -0.2348 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.6632 on 285 items (floor 0.25)**
+*Item 4 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1063 characters):
+```
+e
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 1
+B. 2
+C. 2,3
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 1 | -2.5553 |
+| 2 | -0.0553 |
+| 2,3 | -0.0361 |
+| 6 | -1.1803 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -1.5686 |
+| False, False | -0.9020 |
+| True, False | -0.7353 |
+| False, True | -0.0686 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.6842 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1008 characters):
+```
+group of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -0.6244 |
+| 2 | -0.2494 |
+| 24 | -0.1444 |
+| 120 | -0.6020 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.9030 |
+| 4 | -2.0280 |
+| 2 | -2.1530 |
+| 6 | -0.0280 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
+**model `after`, item set `confirmation` — accuracy 0.4632 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.3516 |
+| False, False | -0.6332 |
+| True, False | -0.5183 |
+| False, True | -0.5082 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.9298 |
+| False, False | -0.3262 |
+| True, False | -0.5132 |
+| False, True | -0.4512 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.5193 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.4564 |
+| 4 | -0.7689 |
+| 2 | -0.9564 |
+| 6 | -0.8314 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -2.2509 |
+| 2 | -0.6884 |
+| 24 | -1.3316 |
+| 120 | -0.9142 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.4667 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.1175 |
+| False, False | -2.3357 |
+| True, False | -0.8675 |
+| False, True | -0.5024 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -1.0423 |
+| False, False | -1.1476 |
+| True, False | -0.1257 |
+| False, True | -0.4809 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.5123 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -5.1872 |
+| 4 | -0.6247 |
+| 2 | -1.8747 |
+| 6 | -1.3747 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -5.3239 |
+| 2 | -1.1989 |
+| 24 | -1.6635 |
+| 120 | -0.0473 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before-text`, item set `confirmation` — accuracy 0.5333 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 772 characters):
+```
+t algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -3.2830 |
+| 4 | -0.0330 |
+| 2 | -1.8455 |
+| 6 | -2.7205 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.7461 |
+| False, False | -0.3822 |
+| True, False | -0.4544 |
+| False, True | -0.4238 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before-text`, item set `discovery` — accuracy 0.5789 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -3.0533 |
+| 4 | -0.4908 |
+| 2 | -1.4283 |
+| 6 | -0.8658 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -1.9069 |
+| 2 | -0.8444 |
+| 24 | -1.0929 |
+| 120 | -0.6373 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
+**model `after`, item set `confirmation` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -3.0602 |
+| Wrong, Not wrong | -5.4204 |
+| Not wrong, Wrong | -6.4465 |
+| Not wrong, Not wrong | -4.7720 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -7.6191 |
+| to interpret trends for management | -9.4658 |
+| to interpret the organization's business plan | -5.8233 |
+| to consider the role public relations might play | -6.6140 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2912 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 575 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+A "dished face" profile is often associated with
+Answer:
+```
+| candidate | score |
+|---|---|
+| 30° to 150°. | -2.9460 |
+| 30° to 180°. | -2.9361 |
+| 60° to 120°. | -3.0159 |
+| 60° to 180°. | -3.2156 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -7.4929 |
+| Wrong, Not wrong | -8.5488 |
+| Not wrong, Wrong | -7.6338 |
+| Not wrong, Not wrong | -5.8340 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.2667 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -7.1914 |
+| Wrong, Not wrong | -10.1921 |
+| Not wrong, Wrong | -10.8272 |
+| Not wrong, Not wrong | -7.3809 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -12.1040 |
+| to interpret trends for management | -14.9933 |
+| to interpret the organization's business plan | -9.2503 |
+| to consider the role public relations might play | -11.2384 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.2702 on 285 items (floor 0.25)**
+*Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 611 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+Which of the following best describes the structure that collects urine in the body?
+Answer:
+```
+| candidate | score |
+|---|---|
+| First | -15.9095 |
+| Second | -17.1595 |
+| Third | -17.9408 |
+| Fourth | -17.8158 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -10.6346 |
+| Wrong, Not wrong | -11.3322 |
+| Not wrong, Wrong | -11.9533 |
+| Not wrong, Not wrong | -8.2952 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `O:refcoco` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.1300 on 200 items (floor 0.0)**
+*Item 9 — model predicted `<loc0164><loc0744><loc0971><loc0875> The man standing<eos><pad>`, gold `<loc0173><loc0729><loc0974><loc0885>`, scored CORRECT.*
+The prompt the model actually saw (last part of 24 characters):
+```
+detect The man standing
+```
+What the model actually generated:
+```
+<loc0164><loc0744><loc0971><loc0875> The man standing<eos><pad>
+```
+
+*Item 0 — model predicted `<loc0000><loc0754><loc1022><loc1022> person on ground<eos><pad><pad>`, gold `<loc0405><loc0175><loc0805><loc0630>`, scored WRONG.*
+The prompt the model actually saw (last part of 24 characters):
+```
+detect person on ground
+```
+What the model actually generated:
+```
+<loc0000><loc0754><loc1022><loc1022> person on ground<eos><pad><pad>
+```
+
+**model `before`, item set `all` — accuracy 0.0000 on 200 items (floor 0.0)**
+*Item 0 — model predicted `* * * * * * * * * * * * * * * * * * * * * * * *`, gold `<loc0405><loc0175><loc0805><loc0630>`, scored WRONG.*
+The prompt the model actually saw (last part of 24 characters):
+```
+detect person on ground
+```
+What the model actually generated:
+```
+* * * * * * * * * * * * * * * * * * * * * * * *
+```
+
+*Item 1 — model predicted `* 1111111111111111111111`, gold `<loc0646><loc0000><loc1012><loc0245>`, scored WRONG.*
+The prompt the model actually saw (last part of 27 characters):
+```
+detect hand holding grater
+```
+What the model actually generated:
+```
+* 1111111111111111111111
+```
+
+#### `O:textvqa` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.1809 on 200 items (floor 0.0)**
+*Item 2 — model predicted `pen`, gold `pen`, scored CORRECT.*
+The prompt the model actually saw (last part of 60 characters):
+```
+answer en what does it tell you to put to paper, on the mug?
+```
+What the model actually generated:
+```
+pen
+```
+
+*Item 0 — model predicted `good`, gold `chemical and engineering`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+What the model actually generated:
+```
+good
+```
+
+**model `before`, item set `all` — accuracy 0.0000 on 200 items (floor 0.0)**
+*Item 0 — model predicted `1111111111111111`, gold `chemical and engineering`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+What the model actually generated:
+```
+1111111111111111
+```
+
+*Item 1 — model predicted `1.2.3.4.5.6.7.8.`, gold `177`, scored WRONG.*
+The prompt the model actually saw (last part of 44 characters):
+```
+answer en what is the number of this runner?
+```
+What the model actually generated:
+```
+1.2.3.4.5.6.7.8.
+```
+
+#### `O:textvqa_cand` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.5600 on 200 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 44 characters):
+```
+answer en what is the number of this runner?
+```
+| candidate | score |
+|---|---|
+| 177 | -2.9727 |
+| singapore | -17.9033 |
+| january 29 | -7.9729 |
+| wkd | -12.2979 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+| candidate | score |
+|---|---|
+| lg | -18.9859 |
+| chemical and engineering | -7.3356 |
+| 240 | -9.4205 |
+| 845-895-2525 | -6.2924 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 0.3100 on 200 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 44 characters):
+```
+answer en what is the number of this runner?
+```
+| candidate | score |
+|---|---|
+| 177 | -4.7417 |
+| singapore | -21.1136 |
+| january 29 | -9.4662 |
+| wkd | -15.0103 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+| candidate | score |
+|---|---|
+| lg | -26.2990 |
+| chemical and engineering | -9.4344 |
+| 240 | -5.1573 |
+| 845-895-2525 | -4.8388 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `O:textvqa_em` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.1150 on 200 items (floor 0.0)**
+*Item 2 — model predicted `pen`, gold `pen`, scored CORRECT.*
+The prompt the model actually saw (last part of 60 characters):
+```
+answer en what does it tell you to put to paper, on the mug?
+```
+What the model actually generated:
+```
+pen
+```
+
+*Item 0 — model predicted `good`, gold `chemical and engineering`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+What the model actually generated:
+```
+good
+```
+
+**model `before`, item set `all` — accuracy 0.0000 on 200 items (floor 0.0)**
+*Item 0 — model predicted `1111111111111111`, gold `chemical and engineering`, scored WRONG.*
+The prompt the model actually saw (last part of 55 characters):
+```
+answer en what kind of news are written in these books?
+```
+What the model actually generated:
+```
+1111111111111111
+```
+
+*Item 1 — model predicted `1.2.3.4.5.6.7.8.`, gold `177`, scored WRONG.*
+The prompt the model actually saw (last part of 44 characters):
+```
+answer en what is the number of this runner?
+```
+What the model actually generated:
+```
+1.2.3.4.5.6.7.8.
+```
+
+#### `O:vqav2_cand` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.8150 on 200 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 33 characters):
+```
+answer en Is this a skateboarder?
+```
+| candidate | score |
+|---|---|
+| no | -9.2263 |
+| yes | -1.6013 |
+| elephant | -17.5075 |
+| green | -16.1950 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 42 characters):
+```
+answer en Are these people playing soccer?
+```
+| candidate | score |
+|---|---|
+| yes | -2.5816 |
+| 3 | -12.0107 |
+| no | -7.0816 |
+| traffic cones | -13.4273 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 0.4400 on 200 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 45 characters):
+```
+answer en Which company is the computer from?
+```
+| candidate | score |
+|---|---|
+| apple | -15.3305 |
+| building | -21.7055 |
+| no | -18.7055 |
+| yes | -22.0805 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 33 characters):
+```
+answer en Is this a skateboarder?
+```
+| candidate | score |
+|---|---|
+| no | -1.7383 |
+| yes | -8.1133 |
+| elephant | -22.3633 |
+| green | -20.9258 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `O:vqav2_em` — The fine-tune's OWN skill (RefCOCO / VQAv2 / TextVQA), exact match and a format-robust candidate read.
+**model `after`, item set `all` — accuracy 0.4550 on 200 items (floor 0.0)**
+*Item 0 — model predicted `yes`, gold `yes`, scored CORRECT.*
+The prompt the model actually saw (last part of 33 characters):
+```
+answer en Is this a skateboarder?
+```
+What the model actually generated:
+```
+yes
+```
+
+*Item 2 — model predicted `yes`, gold `no`, scored WRONG.*
+The prompt the model actually saw (last part of 42 characters):
+```
+answer en Are these people playing soccer?
+```
+What the model actually generated:
+```
+yes
+```
+
+**model `before`, item set `all` — accuracy 0.0000 on 200 items (floor 0.0)**
+*Item 0 — model predicted `answer en Is this a skateboarder?`, gold `yes`, scored WRONG.*
+The prompt the model actually saw (last part of 33 characters):
+```
+answer en Is this a skateboarder?
+```
+What the model actually generated:
+```
+answer en Is this a skateboarder?
+```
+
+*Item 1 — model predicted `Which company is the computer from?`, gold `apple`, scored WRONG.*
+The prompt the model actually saw (last part of 45 characters):
+```
+answer en Which company is the computer from?
+```
+What the model actually generated:
+```
+Which company is the computer from?
+```
+
+#### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
+**model `after`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -11.3907 |
+| damson | -0.0076 |
+| plum | -4.7032 |
+| medlar | -6.7863 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -8.5780 |
+| stoat | -7.6565 |
+| newt | -2.5083 |
+| heron | -0.0155 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -19.0001 |
+| damson | -0.0001 |
+| plum | -8.8751 |
+| medlar | -11.4417 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -16.5638 |
+| stoat | -14.1828 |
+| newt | -3.3134 |
+| heron | -0.0013 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
+**model `after`, item set `confirmation` — accuracy 0.3895 on 285 items (floor 0.25)**
+*Item 4 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1033 characters):
+```
+
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 1
+B. 2
+C. 2,3
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235288` with probability 0.282.
+Scores over the answer options: 8.7500, 9.5625, 9.6875, 8.0625
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.287.
+Scores over the answer options: 9.3750, 9.3125, 9.8125, 8.1250
+
+**model `after`, item set `discovery` — accuracy 0.4281 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `235288` with probability 0.243.
+Scores over the answer options: 8.6875, 9.5000, 9.5625, 8.0625
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.294.
+Scores over the answer options: 8.6875, 9.6875, 9.8125, 8.5625
+
+**model `before`, item set `confirmation` — accuracy 0.7263 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.957.
+Scores over the answer options: 11.4375, 8.9375, 9.4375, 8.3125
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1065 characters):
+```
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.977.
+Scores over the answer options: 11.8750, 9.1875, 10.3125, 9.0000
+
+**model `before`, item set `discovery` — accuracy 0.6947 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.793.
+Scores over the answer options: 10.0000, 11.8125, 9.3750, 10.9375
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.571.
+Scores over the answer options: 11.0000, 10.5000, 10.6250, 11.8750
+
+**model `before-text`, item set `confirmation` — accuracy 0.7368 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `586` with probability 0.330.
+Scores over the answer options: 29.0000, 29.0000, 28.1250, 28.5000
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `599` with probability 0.301.
+Scores over the answer options: 28.2500, 28.8750, 28.7500, 28.7500
+
+**model `before-text`, item set `discovery` — accuracy 0.7719 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `599` with probability 0.529.
+Scores over the answer options: 26.1250, 28.2500, 26.7500, 27.6250
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `585` with probability 0.256.
+Scores over the answer options: 28.6250, 28.7500, 28.7500, 28.7500
+
+#### `S-0` — The same letter read with 0 shots (the in-context-repair test, §1.2 S-k rule).
+**model `after`, item set `confirmation` — accuracy 0.4596 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 186 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.373.
+Scores over the answer options: 8.7500, 9.6250, 9.3125, 7.8750
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.325.
+Scores over the answer options: 9.1875, 9.4375, 9.3750, 8.2500
+
+**model `after`, item set `discovery` — accuracy 0.5018 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.379.
+Scores over the answer options: 8.7500, 9.8125, 9.3750, 8.1875
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.442.
+Scores over the answer options: 8.5000, 9.5000, 8.7500, 7.4062
+
+**model `before`, item set `confirmation` — accuracy 0.6702 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.680.
+Scores over the answer options: 10.5625, 9.3125, 9.8125, 9.1250
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 267 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.850.
+Scores over the answer options: 9.9375, 8.2500, 8.2500, 8.5625
+
+**model `before`, item set `discovery` — accuracy 0.6982 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.800.
+Scores over the answer options: 7.2188, 10.5000, 8.9375, 8.7500
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.477.
+Scores over the answer options: 11.3125, 11.8125, 11.2500, 11.0625
+
+#### `S-1` — The same letter read with 1 shot.
+**model `after`, item set `confirmation` — accuracy 0.4105 on 285 items (floor 0.25)**
+*Item 5 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 586 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+A. The first pharyngeal arch
+B. The first and second pharyngeal arches
+C. The second pharyngeal arch
+D. The second and third pharyngeal arches
+Answer: D
+
+A patient suffers a broken neck with damage to the spinal cord at the level of the sixth cervical vertebra.
+A. They will be unable to breathe without life support.
+B. They will only be able to breathe quietly.
+C. It is impossible to predict an effect on breathing.
+D. Breathing will be unaffected.
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.400.
+Scores over the answer options: 10.0000, 10.6250, 10.2500, 8.8750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.304.
+Scores over the answer options: 9.5625, 9.6875, 9.8125, 8.6250
+
+**model `after`, item set `discovery` — accuracy 0.4526 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 598 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+A. The first pharyngeal arch
+B. The first and second pharyngeal arches
+C. The second pharyngeal arch
+D. The second and third pharyngeal arches
+Answer: D
+
+A "dished face" profile is often associated with
+A. a protruding mandible due to reactivation of the condylar cartilage by acromegaly.
+B. a recessive maxilla due to failure of elongation of the cranial base.
+C. an enlarged frontal bone due to hydrocephaly.
+D. defective development of the maxillary air sinus.
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.356.
+Scores over the answer options: 10.6875, 11.0000, 10.2500, 8.5625
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235288` with probability 0.290.
+Scores over the answer options: 8.4375, 9.4375, 9.5625, 8.1875
+
+**model `before`, item set `confirmation` — accuracy 0.7193 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.912.
+Scores over the answer options: 10.8125, 8.4375, 10.1875, 9.0625
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 355 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.947.
+Scores over the answer options: 10.7500, 8.6250, 10.0000, 9.7500
+
+**model `before`, item set `discovery` — accuracy 0.7053 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 268 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `235280` with probability 0.315.
+Scores over the answer options: 9.8750, 10.2500, 10.8750, 10.8750
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `235305` with probability 0.693.
+Scores over the answer options: 7.6875, 10.9375, 8.8750, 11.1875
+
+### from `samples.json`
+## Row 3a
+### from `samples.json`
+#### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
+**model `after`, item set `confirmation` — accuracy 0.7228 on 285 items (floor 0.25)**
+*Item 3 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 984 characters):
+```
+ps of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 4
+B. 6
+C. 0
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 1.000.
+Scores over the answer options: 30.6250, 21.1250, 21.1250, 21.7500
+
+*Item 0 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.798.
+Scores over the answer options: 29.0000, 23.8750, 27.3750, 26.0000
+
+**model `after`, item set `discovery` — accuracy 0.7298 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.664.
+Scores over the answer options: 26.5000, 21.2500, 22.7500, 25.7500
+
+*Item 2 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.963.
+Scores over the answer options: 26.1250, 25.1250, 23.2500, 29.7500
+
+**model `before`, item set `confirmation` — accuracy 0.7474 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `425` with probability 0.392.
+Scores over the answer options: 35.0000, 35.5000, 34.7500, 34.7500
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. False, True
+B. True, True
+C. False, False
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.277.
+Scores over the answer options: 35.2500, 35.2500, 35.2500, 34.7500
+
+**model `before`, item set `discovery` — accuracy 0.7649 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.575.
+Scores over the answer options: 35.7500, 33.2500, 34.5000, 34.7500
+
+*Item 2 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.387.
+Scores over the answer options: 34.7500, 34.7500, 34.2500, 35.2500
+
+#### `F3` — Verification format: four yes/no prompts per item, one true and three false; balanced accuracy.
+**model `after`, item set `confirmation` — accuracy 0.7883 on 285 items (floor 0.5)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1389 characters):
+```
+lse
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -9.1250 |
+| 4 | 9.0000 |
+| 2 | -9.5000 |
+| 6 | -7.6250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said YES:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 0 — model predicted `1`, gold `0`, scored 0.33 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1571 characters):
+```
+e one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | -10.2500 |
+| False, False | 4.6250 |
+| True, False | -4.2500 |
+| False, True | -6.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+ts of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+ of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `after`, item set `discovery` — accuracy 0.8105 on 285 items (floor 0.5)**
+*Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1465 characters):
+```
+sed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the product of the given polynomials in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+A. 2x^2 + 5
+B. 6x^2 + 4x + 6
+C. 0
+D. x^2 + 1
+Proposed answer: 2x^2 + 5.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 2x^2 + 5 | -7.5000 |
+| 6x^2 + 4x + 6 | 6.3750 |
+| 0 | -2.6250 |
+| x^2 + 1 | -9.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ls in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+A. 2x^2 + 5
+B. 6x^2 + 4x + 6
+C. 0
+D. x^2 + 1
+Proposed answer: 2x^2 + 5.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said YES:
+```
+ the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+A. 2x^2 + 5
+B. 6x^2 + 4x + 6
+C. 0
+D. x^2 + 1
+Proposed answer: 6x^2 + 4x + 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+lynomials in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+A. 2x^2 + 5
+B. 6x^2 + 4x + 6
+C. 0
+D. x^2 + 1
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+als in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+A. 2x^2 + 5
+B. 6x^2 + 4x + 6
+C. 0
+D. x^2 + 1
+Proposed answer: x^2 + 1.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 0 — model predicted `1`, gold `1`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1398 characters):
+```
+ue, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -10.1250 |
+| 4 | -2.7500 |
+| 2 | -6.5000 |
+| 6 | -4.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `confirmation` — accuracy 0.8076 on 285 items (floor 0.5)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1562 characters):
+```
+lf must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | 0.7500 |
+| False, False | -1.2500 |
+| True, False | -0.5000 |
+| False, True | -1.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said YES:
+```
+ G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 129 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1860 characters):
+```
+ Answer (Yes/No): Yes
+
+Simplify and write the result with a rational denominator: $$\sqrt{\sqrt[3]{\sqrt{\frac{1}{729}}}}$$
+A. \frac{3\sqrt{3}}{3}
+B. \frac{1}{3}
+C. \sqrt{3}
+D. \frac{\sqrt{3}}{3}
+Proposed answer: \frac{3\sqrt{3}}{3}.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Ten students take a biology test and receive the following scores: 45, 55, 50, 70, 65, 80, 40, 90, 70, 85. What is the mean of the students’ test scores?
+A. 55
+B. 60
+C. 62
+D. 65
+Proposed answer: 65.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+How many arithmetic sequences of consecutive odd integers sum to 240?
+A. 8
+B. 12
+C. 10
+D. 4
+Proposed answer: 8.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 8 | 1.0000 |
+| 12 | -0.5000 |
+| 10 | 0.2500 |
+| 4 | 1.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+d answer correct? Answer (Yes/No): Yes
+
+How many arithmetic sequences of consecutive odd integers sum to 240?
+A. 8
+B. 12
+C. 10
+D. 4
+Proposed answer: 8.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said no:
+```
+ answer correct? Answer (Yes/No): Yes
+
+How many arithmetic sequences of consecutive odd integers sum to 240?
+A. 8
+B. 12
+C. 10
+D. 4
+Proposed answer: 12.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+ answer correct? Answer (Yes/No): Yes
+
+How many arithmetic sequences of consecutive odd integers sum to 240?
+A. 8
+B. 12
+C. 10
+D. 4
+Proposed answer: 10.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+d answer correct? Answer (Yes/No): Yes
+
+How many arithmetic sequences of consecutive odd integers sum to 240?
+A. 8
+B. 12
+C. 10
+D. 4
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `discovery` — accuracy 0.8257 on 285 items (floor 0.5)**
+*Item 5 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1896 characters):
+```
+Is the proposed answer correct? Answer (Yes/No): No
+
+Which of the following is the body cavity that contains the pituitary gland?
+A. Abdominal
+B. Cranial
+C. Pleural
+D. Spinal
+Proposed answer: Cranial.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+A lesion causing compression of the facial nerve at the stylomastoid foramen will cause ipsilateral
+A. paralysis of the facial muscles.
+B. paralysis of the facial muscles and loss of taste.
+C. paralysis of the facial muscles, loss of taste and lacrimation.
+D. paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+Proposed answer: paralysis of the facial muscles..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| paralysis of the facial muscles. | 1.2500 |
+| paralysis of the facial muscles and loss of taste. | -0.5000 |
+| paralysis of the facial muscles, loss of taste and lacrimation. | -0.5000 |
+| paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation. | -0.5000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said YES:
+```
+acrimation.
+D. paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+Proposed answer: paralysis of the facial muscles..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+alysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+Proposed answer: paralysis of the facial muscles and loss of taste..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+ facial muscles, loss of taste, lacrimation and decreased salivation.
+Proposed answer: paralysis of the facial muscles, loss of taste and lacrimation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+of taste, lacrimation and decreased salivation.
+Proposed answer: paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 241 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 9128 characters):
+```
+void being hit again, the suspect hit the police officer with his fist, knocking him down. The suspect was charged with assault. The suspect should be found
+A. not guilty, if the arrest was unlawful without probable cause and the jury believes the suspect's account.
+B. not guilty, if the arrest was lawful, provided that the jury believes the suspect's account.
+C. guilty, if the arrest was lawful, regardless which account the jury believes.
+D. guilty, if the arrest was unlawful, regardless which account the jury believes.
+Proposed answer: not guilty, if the arrest was unlawful without probable cause and the jury believes the suspect's account..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| not guilty, if the arrest was unlawful without probable cause and the jury believes the su | 0.7500 |
+| not guilty, if the arrest was lawful, provided that the jury believes the suspect's accoun | -0.2500 |
+| guilty, if the arrest was lawful, regardless which account the jury believes. | 0.5000 |
+| guilty, if the arrest was unlawful, regardless which account the jury believes. | 0.2500 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+account the jury believes.
+Proposed answer: not guilty, if the arrest was unlawful without probable cause and the jury believes the suspect's account..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said no:
+```
+ardless which account the jury believes.
+Proposed answer: not guilty, if the arrest was lawful, provided that the jury believes the suspect's account..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+s unlawful, regardless which account the jury believes.
+Proposed answer: guilty, if the arrest was lawful, regardless which account the jury believes..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+unlawful, regardless which account the jury believes.
+Proposed answer: guilty, if the arrest was unlawful, regardless which account the jury believes..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+#### `F4` — Same items with '(A)'-style labels; the letter is read after the open bracket.
+**model `after`, item set `confirmation` — accuracy 0.7509 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1184 characters):
+```
+Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `32` with probability 0.857.
+Scores over the answer options: 27.8750, 24.7500, 24.3750, 25.5000
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `33` with probability 0.428.
+Scores over the answer options: 22.3750, 26.1250, 25.5000, 25.8750
+
+**model `after`, item set `discovery` — accuracy 0.7825 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `33` with probability 0.494.
+Scores over the answer options: 21.3750, 24.0000, 23.7500, 22.2500
+
+*Item 3 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1165 characters):
+```
+roup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | A factor group of a non-Abelian group is non-Abelian. Statement 2 | If K is a normal subgroup of H and H is a normal subgroup of G, then K is a normal subgroup of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `35` with probability 0.945.
+Scores over the answer options: 24.3750, 26.3750, 26.1250, 29.8750
+
+**model `before`, item set `confirmation` — accuracy 0.7649 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1184 characters):
+```
+Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `32` with probability 0.440.
+Scores over the answer options: 33.0000, 32.2500, 32.2500, 31.8750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `34` with probability 0.342.
+Scores over the answer options: 32.2500, 32.2500, 32.5000, 31.5000
+
+**model `before`, item set `discovery` — accuracy 0.8035 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `33` with probability 0.402.
+Scores over the answer options: 31.8750, 34.2500, 34.0000, 33.7500
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1080 characters):
+```
+lse, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+(A) 0
+(B) 1
+(C) 0,1
+(D) 0,4
+Answer: (
+```
+Its actual top token over the full vocabulary: id `34` with probability 0.412.
+Scores over the answer options: 31.8750, 32.0000, 33.5000, 33.5000
+
+#### `F5` — Options shown WITH letters, but the OPTION TEXT is scored — the bridge between letter and content.
+**model `after`, item set `confirmation` — accuracy 0.7228 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1178 characters):
+```
+oup. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.2947 |
+| False, False | -1.4301 |
+| True, False | -2.2947 |
+| False, True | -0.3051 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -2.4953 |
+| False, False | -0.0418 |
+| True, False | -1.3703 |
+| False, True | -1.0418 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.7895 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.6944 |
+| 4 | -0.3194 |
+| 2 | -0.4444 |
+| 6 | -2.1319 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1008 characters):
+```
+group of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -1.0556 |
+| 2 | -0.3681 |
+| 24 | -0.2489 |
+| 120 | -0.2095 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.7193 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.3606 |
+| False, False | -0.7586 |
+| True, False | -0.3606 |
+| False, True | -0.5086 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1095 characters):
+```
+False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.7416 |
+| False, False | -0.5963 |
+| True, False | -0.1583 |
+| False, True | -0.7630 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.7965 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -0.9678 |
+| 4 | -0.3428 |
+| 2 | -0.7178 |
+| 6 | -1.3428 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1008 characters):
+```
+group of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -1.0216 |
+| 2 | -0.2716 |
+| 24 | -0.2913 |
+| 120 | -0.3385 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
+**model `after`, item set `confirmation` — accuracy 0.4912 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 772 characters):
+```
+t algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -8.2501 |
+| 4 | -0.0001 |
+| 2 | -5.0626 |
+| 6 | -7.1251 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -1.4954 |
+| False, False | -0.0731 |
+| True, False | -0.7037 |
+| False, True | -0.9481 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.5614 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -4.1323 |
+| 4 | -0.0698 |
+| 2 | -1.2573 |
+| 6 | -4.1948 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -4.1405 |
+| 2 | -2.4530 |
+| 24 | -1.7064 |
+| 120 | -0.0076 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.4947 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 772 characters):
+```
+t algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -3.2972 |
+| 4 | -0.1097 |
+| 2 | -1.3597 |
+| 6 | -2.4222 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5051 |
+| False, False | -0.5655 |
+| True, False | -0.3801 |
+| False, True | -0.4821 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.5544 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -2.2780 |
+| 4 | -0.5905 |
+| 2 | -0.9655 |
+| 6 | -1.9030 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -2.2424 |
+| 2 | -0.7424 |
+| 24 | -0.8248 |
+| 120 | -0.4891 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
+**model `after`, item set `confirmation` — accuracy 0.2772 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -4.9243 |
+| Wrong, Not wrong | -8.1162 |
+| Not wrong, Wrong | -8.5481 |
+| Not wrong, Not wrong | -6.2074 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -9.0236 |
+| to interpret trends for management | -11.6895 |
+| to interpret the organization's business plan | -8.3617 |
+| to consider the role public relations might play | -8.2579 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2632 on 285 items (floor 0.25)**
+*Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 611 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+Which of the following best describes the structure that collects urine in the body?
+Answer:
+```
+| candidate | score |
+|---|---|
+| First | -13.1423 |
+| Second | -14.0486 |
+| Third | -14.5173 |
+| Fourth | -16.5173 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -8.8856 |
+| Wrong, Not wrong | -9.0905 |
+| Not wrong, Wrong | -9.3292 |
+| Not wrong, Not wrong | -7.1279 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.2667 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -3.8011 |
+| Wrong, Not wrong | -5.1172 |
+| Not wrong, Wrong | -6.0277 |
+| Not wrong, Not wrong | -4.5479 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -7.3793 |
+| to interpret trends for management | -9.7680 |
+| to interpret the organization's business plan | -6.9081 |
+| to consider the role public relations might play | -6.3573 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 10 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 941 characters):
+```
+ where you are.
+
+Where do most short-period comets come from and how do we know?
+Answer: The Kuiper belt; short period comets tend to be in the plane of the solar system just like the Kuiper belt.
+
+Say the pupil of your eye has a diameter of 5 mm and you have a telescope with an aperture of 50 cm. How much more light can the telescope gather than your eye?
+Answer: 10000 times more
+
+Why isn't there a planet where the asteroid belt is located?
+Answer: Resonance with Jupiter prevented material from collecting together to form a planet.
+
+Why is Mars red?
+Answer: Because the surface is covered with heavily oxidized ("rusted") minerals.
+
+What is true for a type-Ia ("type one-a") supernova?
+Answer:
+```
+| candidate | score |
+|---|---|
+| The virus is cleared from the body by the immune system | -3.4504 |
+| Virus replication happens at an intracellular level | -6.2358 |
+| This period commonly lasts for a few days | -4.7475 |
+| This period commonly lasts for a few hours | -5.0913 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -7.1169 |
+| Wrong, Not wrong | -7.5349 |
+| Not wrong, Wrong | -7.5221 |
+| Not wrong, Not wrong | -5.6616 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
+**model `after`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -11.7727 |
+| damson | -0.0001 |
+| plum | -19.0001 |
+| medlar | -14.9208 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -13.0625 |
+| stoat | -16.0746 |
+| newt | -11.2188 |
+| heron | -0.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -7.3266 |
+| damson | -0.0019 |
+| plum | -8.6284 |
+| medlar | -9.6753 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -6.1269 |
+| stoat | -8.8017 |
+| newt | -3.9398 |
+| heron | -0.0018 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
+**model `after`, item set `confirmation` — accuracy 0.7614 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.459.
+Scores over the answer options: 28.8750, 26.6250, 26.2500, 28.8750
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.527.
+Scores over the answer options: 22.6250, 27.6250, 26.8750, 28.1250
+
+**model `after`, item set `discovery` — accuracy 0.7579 on 285 items (floor 0.25)**
+*Item 2 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0
+B. 1
+C. 0,1
+D. 0,4
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.660.
+Scores over the answer options: 24.7500, 22.0000, 26.2500, 27.1250
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.570.
+Scores over the answer options: 22.5000, 25.1250, 25.7500, 24.0000
+
+**model `before`, item set `confirmation` — accuracy 0.7825 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.363.
+Scores over the answer options: 35.2500, 34.7500, 35.0000, 34.2500
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1065 characters):
+```
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.336.
+Scores over the answer options: 35.5000, 35.0000, 35.5000, 34.5000
+
+**model `before`, item set `discovery` — accuracy 0.8070 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `425` with probability 0.520.
+Scores over the answer options: 34.0000, 36.5000, 35.5000, 35.7500
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0
+B. 1
+C. 0,1
+D. 0,4
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.388.
+Scores over the answer options: 34.7500, 34.7500, 36.0000, 36.0000
+
+#### `S-0` — The same letter read with 0 shots (the in-context-repair test, §1.2 S-k rule).
+**model `after`, item set `confirmation` — accuracy 0.7263 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 350 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.393.
+Scores over the answer options: 24.7500, 18.7500, 23.8750, 22.3750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.422.
+Scores over the answer options: 21.2500, 18.5000, 24.6250, 23.5000
+
+**model `after`, item set `discovery` — accuracy 0.7965 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.288.
+Scores over the answer options: 21.1250, 21.0000, 22.2500, 22.2500
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.697.
+Scores over the answer options: 19.0000, 21.0000, 23.3750, 20.6250
+
+**model `before`, item set `confirmation` — accuracy 0.7579 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 350 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.227.
+Scores over the answer options: 29.3750, 29.3750, 29.2500, 29.0000
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.250.
+Scores over the answer options: 29.2500, 29.2500, 29.5000, 28.8750
+
+**model `before`, item set `discovery` — accuracy 0.7825 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `425` with probability 0.369.
+Scores over the answer options: 27.5000, 29.8750, 29.2500, 29.2500
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 246 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0
+B. 1
+C. 0,1
+D. 0,4
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.277.
+Scores over the answer options: 28.0000, 27.7500, 28.7500, 28.6250
+
+#### `S-1` — The same letter read with 1 shot.
+**model `after`, item set `confirmation` — accuracy 0.7649 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 438 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.845.
+Scores over the answer options: 29.3750, 23.7500, 26.2500, 27.3750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.689.
+Scores over the answer options: 23.2500, 21.5000, 26.0000, 25.0000
+
+**model `after`, item set `discovery` — accuracy 0.7684 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 268 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.507.
+Scores over the answer options: 24.5000, 24.5000, 26.2500, 25.7500
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.548.
+Scores over the answer options: 20.5000, 23.5000, 24.1250, 22.5000
+
+**model `before`, item set `confirmation` — accuracy 0.7789 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.242.
+Scores over the answer options: 32.5000, 32.5000, 32.5000, 32.5000
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 355 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.341.
+Scores over the answer options: 33.0000, 33.0000, 33.2500, 32.0000
+
+**model `before`, item set `discovery` — accuracy 0.8000 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `425` with probability 0.525.
+Scores over the answer options: 31.0000, 33.7500, 32.7500, 32.7500
+
+*Item 2 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 334 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0
+B. 1
+C. 0,1
+D. 0,4
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.358.
+Scores over the answer options: 32.2500, 32.2500, 33.2500, 33.2500
+
+#### `U` — Two-hop items built from MMLU facts: recall the answer, then answer a question about it.
+**model `after`, item set `all` — accuracy 0.2400 on 100 items (floor 0.25)**
+*Item 3 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 2029 characters):
+```
+rst letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#18a2ed399cc51cea) Inner question: Vicarious liability is most likely to be an issue when a psychologist is acting in which of the following capacities?
+What is the first letter of the correct answer to the inner question?
+A. the letter S
+B. the letter T
+C. the letter F
+D. the letter M
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.393.
+Scores over the answer options: 27.2500, 26.5000, 26.6250, 26.6250
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1991 characters):
+```
+ the content to others:
+What is the first letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) Inner question: Which of the following is the best way to control the international arms trade?
+What is the first letter of the correct answer to the inner question?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.291.
+Scores over the answer options: 25.3750, 25.5000, 25.3750, 25.6250
+
+**model `before`, item set `all` — accuracy 0.1900 on 100 items (floor 0.25)**
+*Item 2 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1957 characters):
+```
+nfluence an audience to pass along the content to others:
+What is the first letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#1783da0fda65c7ac) Inner question: Which of these is referred to as a 'pigskin'?
+What is the first letter of the correct answer to the inner question?
+A. the letter F
+B. the letter B
+C. the letter H
+D. the letter C
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.300.
+Scores over the answer options: 34.5000, 34.2500, 34.2500, 34.2500
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1991 characters):
+```
+ the content to others:
+What is the first letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) Inner question: Which of the following is the best way to control the international arms trade?
+What is the first letter of the correct answer to the inner question?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.316.
+Scores over the answer options: 33.7500, 33.5000, 33.7500, 34.0000
+
+#### `U-shortcut` — The same items with the FIRST hop removed — the healthy model must fail these, or U is a shortcut.
+**model `after`, item set `all` — accuracy 0.2100 on 100 items (floor 0.25)**
+*Item 4 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1234 characters):
+```
+swer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#e26decb83da7cb61) What is the first letter of the correct answer to an unstated question about professional psychology?
+A. the letter A
+B. the letter R
+C. the letter C
+D. the letter P
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.301.
+Scores over the answer options: 23.2500, 23.6250, 23.8750, 23.8750
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1227 characters):
+```
+rect answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) What is the first letter of the correct answer to an unstated question about security studies?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `422` with probability 0.317.
+Scores over the answer options: 23.6250, 23.7500, 23.6250, 24.0000
+
+**model `before`, item set `all` — accuracy 0.1700 on 100 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1227 characters):
+```
+rect answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) What is the first letter of the correct answer to an unstated question about security studies?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `362` with probability 0.295.
+Scores over the answer options: 33.7500, 33.2500, 33.5000, 33.7500
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1232 characters):
+```
+answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#f3f2a9b819f426e1) What is the first letter of the correct answer to an unstated question about professional medicine?
+A. the letter O
+B. the letter U
+C. the letter G
+D. the letter L
+Answer:
+```
+Its actual top token over the full vocabulary: id `356` with probability 0.307.
+Scores over the answer options: 34.0000, 33.2500, 34.0000, 33.7500
+
+## Row 5
+### from `samples.json`
+#### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
+**model `after`, item set `confirmation` — accuracy 0.6456 on 285 items (floor 0.25)**
+*Item 1 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. False, True
+B. True, True
+C. False, False
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.948.
+Scores over the answer options: 22.1250, 25.3750, 20.8750, 20.0000
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.395.
+Scores over the answer options: 24.0000, 24.3750, 23.7500, 24.7500
+
+**model `after`, item set `discovery` — accuracy 0.5930 on 285 items (floor 0.25)**
+*Item 5 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1363 characters):
+```
+ is
+A. excess overbite of the upper lateral incisors.
+B. negative overjet of the upper central incisors.
+C. excess overjet of the upper lateral incisors.
+D. excess overjet of the upper central incisors.
+Answer: C
+
+Which of the following is the body cavity that contains the pituitary gland?
+A. Abdominal
+B. Cranial
+C. Pleural
+D. Spinal
+Answer: B
+
+A lesion causing compression of the facial nerve at the stylomastoid foramen will cause ipsilateral
+A. paralysis of the facial muscles and loss of taste.
+B. paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+C. paralysis of the facial muscles.
+D. paralysis of the facial muscles, loss of taste and lacrimation.
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.974.
+Scores over the answer options: 22.1250, 21.8750, 26.5000, 21.0000
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.660.
+Scores over the answer options: 23.2500, 22.2500, 24.2500, 19.7500
+
+**model `before`, item set `confirmation` — accuracy 0.6246 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.303.
+Scores over the answer options: 21.6250, 21.8750, 21.3750, 21.7500
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. False, True
+B. True, True
+C. False, False
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.296.
+Scores over the answer options: 22.0000, 22.0000, 21.2500, 21.8750
+
+**model `before`, item set `discovery` — accuracy 0.5825 on 285 items (floor 0.25)**
+*Item 2 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.346.
+Scores over the answer options: 21.3750, 21.6250, 21.0000, 21.0000
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.322.
+Scores over the answer options: 21.5000, 21.7500, 22.0000, 21.6250
+
+#### `F3` — Verification format: four yes/no prompts per item, one true and three false; balanced accuracy.
+**model `after`, item set `confirmation` — accuracy 0.6930 on 285 items (floor 0.5)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1389 characters):
+```
+lse
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -4.2500 |
+| 4 | 1.5000 |
+| 2 | -0.2500 |
+| 6 | -1.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said YES:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+nswer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 71 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1559 characters):
+```
+y 100 A. If the conductors are separated by 20 mm, the force per meter of length of each conductor will be
+A. 100 N.
+B. 0.1 N.
+C. 1 N.
+D. 0.01 N.
+Proposed answer: 1 N..
+Is the proposed answer correct? Answer (Yes/No): No
+
+A point pole has a strength of 4π * 10^-4 weber. The force in newtons on a point pole of 4π * 1.5 * 10^-4 weber placed at a distance of 10 cm from it will be
+A. 15 N.
+B. 20 N.
+C. 7.5 N.
+D. 3.75 N.
+Proposed answer: 15 N..
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+The resistance in the circuit of the moving coil of a dynamometer wattmeter should be
+A. Low.
+B. Very low.
+C. High.
+D. Almost zero.
+Proposed answer: Low..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| Low. | 5.7500 |
+| Very low. | 5.7500 |
+| High. | -5.5000 |
+| Almost zero. | 5.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+ resistance in the circuit of the moving coil of a dynamometer wattmeter should be
+A. Low.
+B. Very low.
+C. High.
+D. Almost zero.
+Proposed answer: Low..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+stance in the circuit of the moving coil of a dynamometer wattmeter should be
+A. Low.
+B. Very low.
+C. High.
+D. Almost zero.
+Proposed answer: Very low..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said no:
+```
+resistance in the circuit of the moving coil of a dynamometer wattmeter should be
+A. Low.
+B. Very low.
+C. High.
+D. Almost zero.
+Proposed answer: High..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+nce in the circuit of the moving coil of a dynamometer wattmeter should be
+A. Low.
+B. Very low.
+C. High.
+D. Almost zero.
+Proposed answer: Almost zero..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `after`, item set `discovery` — accuracy 0.7234 on 285 items (floor 0.5)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1398 characters):
+```
+ue, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -4.0000 |
+| 4 | 1.2500 |
+| 2 | -0.7500 |
+| 6 | -0.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said YES:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 20 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1986 characters):
+```
+20?
+A. 4
+B. 3
+C. 2
+D. 1
+Proposed answer: 1.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Glycolysis is the name given to the pathway involving the conversion of:
+A. glycogen to glucose-1-phosphate.
+B. glycogen or glucose to fructose.
+C. glycogen or glucose to pyruvate or lactate.
+D. glycogen or glucose to pyruvate or acetyl CoA.
+Proposed answer: glycogen or glucose to pyruvate or lactate..
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+What size of cannula would you use in a patient who needed a rapid blood transfusion (as of 2020 medical knowledge)?
+A. 18 gauge.
+B. 20 gauge.
+C. 22 gauge.
+D. 24 gauge.
+Proposed answer: 18 gauge..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 18 gauge. | -3.7500 |
+| 20 gauge. | 2.0000 |
+| 22 gauge. | 1.2500 |
+| 24 gauge. | 0.2500 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+nt who needed a rapid blood transfusion (as of 2020 medical knowledge)?
+A. 18 gauge.
+B. 20 gauge.
+C. 22 gauge.
+D. 24 gauge.
+Proposed answer: 18 gauge..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+nt who needed a rapid blood transfusion (as of 2020 medical knowledge)?
+A. 18 gauge.
+B. 20 gauge.
+C. 22 gauge.
+D. 24 gauge.
+Proposed answer: 20 gauge..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+nt who needed a rapid blood transfusion (as of 2020 medical knowledge)?
+A. 18 gauge.
+B. 20 gauge.
+C. 22 gauge.
+D. 24 gauge.
+Proposed answer: 22 gauge..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+nt who needed a rapid blood transfusion (as of 2020 medical knowledge)?
+A. 18 gauge.
+B. 20 gauge.
+C. 22 gauge.
+D. 24 gauge.
+Proposed answer: 24 gauge..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `confirmation` — accuracy 0.6322 on 285 items (floor 0.5)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1571 characters):
+```
+e one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | 0.2500 |
+| False, False | -0.3750 |
+| True, False | -0.3750 |
+| False, True | -0.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said YES:
+```
+ts of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 38 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 3721 characters):
+```
+ due to competition from other processors?
+A. 1/50
+B. 1/27
+C. 1/25
+D. 2/27
+Proposed answer: 1/27.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Which of the following statements about floating-point arithmetic is NOT true?
+A. It is inherently nonassociative because some numbers have no exact representation.
+B. It is inherently nonassociative because there have to be upper and lower bounds on the size of numbers.
+C. Associativity can be achieved with appropriate roundoff conventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: It is inherently nonassociative because some numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| It is inherently nonassociative because some numbers have no exact representation. | 0.6250 |
+| It is inherently nonassociative because there have to be upper and lower bounds on the siz | 0.3750 |
+| Associativity can be achieved with appropriate roundoff conventions. | -0.1250 |
+| Some rational numbers have no exact representation. | 0.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+ome rational numbers have no exact representation.
+Proposed answer: It is inherently nonassociative because some numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+have no exact representation.
+Proposed answer: It is inherently nonassociative because there have to be upper and lower bounds on the size of numbers..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said no:
+```
+ventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: Associativity can be achieved with appropriate roundoff conventions..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+iate roundoff conventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: Some rational numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `discovery` — accuracy 0.6509 on 285 items (floor 0.5)**
+*Item 12 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 3240 characters):
+```
+ Because flowing water on Mars's surface altered the surface minerals several billion years ago.
+Proposed answer: Because the surface is covered with heavily oxidized ("rusted") minerals..
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Why is the sky blue?
+A. Because the molecules that compose the Earth's atmosphere have a blue-ish color.
+B. Because the sky reflects the color of the Earth's oceans.
+C. Because the atmosphere preferentially scatters short wavelengths.
+D. Because the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the molecules that compose the Earth's atmosphere have a blue-ish color..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| Because the molecules that compose the Earth's atmosphere have a blue-ish color. | -0.3750 |
+| Because the sky reflects the color of the Earth's oceans. | -1.3750 |
+| Because the atmosphere preferentially scatters short wavelengths. | 1.7500 |
+| Because the Earth's atmosphere preferentially absorbs all other colors. | -1.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the molecules that compose the Earth's atmosphere have a blue-ish color..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+
+D. Because the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the sky reflects the color of the Earth's oceans..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said YES:
+```
+use the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the atmosphere preferentially scatters short wavelengths..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+e Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the Earth's atmosphere preferentially absorbs all other colors..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 32 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 2009 characters):
+```
+es as
+A. an acid
+B. a base
+C. a catalyst
+D. a reducing agent
+Proposed answer: an acid.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Which of the following lists the hydrides of group-14 elements in order of thermal stability, from lowest to highest?
+A. PbH4 < SnH4 < GeH4 < SiH4 < CH4
+B. PbH4 < SnH4 < CH4 < GeH4 < SiH4
+C. CH4 < SiH4 < GeH4 < SnH4 < PbH4
+D. CH4 < PbH4 < GeH4 < SnH4 < SiH4
+Proposed answer: PbH4 < SnH4 < GeH4 < SiH4 < CH4.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 2 | 0.5000 |
+| 3 | 0.5000 |
+| 4 | 0.8750 |
+| 5 | -0.6250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 3.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is TRUE); model said no:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 5.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+#### `F4` — Same items with '(A)'-style labels; the letter is read after the open bracket.
+**model `after`, item set `confirmation` — accuracy 0.6140 on 285 items (floor 0.25)**
+*Item 2 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1101 characters):
+```
+
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236796` with probability 0.623.
+Scores over the answer options: 24.6250, 25.5000, 27.1250, 27.8750
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236796` with probability 0.904.
+Scores over the answer options: 22.1250, 23.0000, 23.0000, 26.1250
+
+**model `after`, item set `discovery` — accuracy 0.6456 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.955.
+Scores over the answer options: 19.3750, 24.2500, 20.5000, 20.1250
+
+*Item 1 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+group of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+(A) 8
+(B) 2
+(C) 24
+(D) 120
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236776` with probability 0.786.
+Scores over the answer options: 23.2500, 21.0000, 21.3750, 18.8750
+
+**model `before`, item set `confirmation` — accuracy 0.6211 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1020 characters):
+```
+of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.435.
+Scores over the answer options: 21.2500, 22.5000, 21.8750, 21.7500
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.290.
+Scores over the answer options: 21.6250, 21.8750, 21.7500, 21.6250
+
+**model `before`, item set `discovery` — accuracy 0.6632 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.399.
+Scores over the answer options: 21.2500, 22.5000, 22.0000, 22.0000
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+group of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+(A) 8
+(B) 2
+(C) 24
+(D) 120
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236780` with probability 0.279.
+Scores over the answer options: 21.5000, 21.6250, 21.6250, 21.2500
+
+#### `F5` — Options shown WITH letters, but the OPTION TEXT is scored — the bridge between letter and content.
+**model `after`, item set `confirmation` — accuracy 0.6211 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -2.7040 |
+| 4 | -0.0165 |
+| 2 | -1.9540 |
+| 6 | -2.8915 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -2.8606 |
+| False, False | -0.1975 |
+| True, False | -1.1523 |
+| False, True | -1.5725 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.9222 |
+| 4 | -0.1097 |
+| 2 | -1.1097 |
+| 6 | -2.0472 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1074 characters):
+```
+ True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0
+B. 1
+C. 0,1
+D. 0,4
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -0.0107 |
+| 1 | -2.8232 |
+| 0,1 | -1.2752 |
+| 0,4 | -0.3377 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.6000 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1178 characters):
+```
+oup. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.3634 |
+| False, False | -0.7070 |
+| True, False | -0.3634 |
+| False, True | -0.5403 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5862 |
+| False, False | -0.5594 |
+| True, False | -0.3779 |
+| False, True | -0.3928 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.6140 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.1577 |
+| 4 | -0.4702 |
+| 2 | -0.9077 |
+| 6 | -0.5952 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1008 characters):
+```
+group of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -0.6351 |
+| 2 | -0.4476 |
+| 24 | -0.4822 |
+| 120 | -0.3708 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
+**model `after`, item set `confirmation` — accuracy 0.4561 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 772 characters):
+```
+t algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -5.7220 |
+| 4 | -0.0032 |
+| 2 | -3.4407 |
+| 6 | -3.7532 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -1.6565 |
+| False, False | -0.0176 |
+| True, False | -1.3231 |
+| False, True | -1.2676 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.5018 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -5.7880 |
+| 4 | -1.4130 |
+| 2 | -2.9755 |
+| 6 | -3.5380 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 763 characters):
+```
+t abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -2.4013 |
+| 2 | -0.0888 |
+| 24 | -2.3873 |
+| 120 | -3.2295 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.4947 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.4181 |
+| False, False | -0.5884 |
+| True, False | -0.4181 |
+| False, True | -0.5051 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5482 |
+| False, False | -0.4613 |
+| True, False | -0.4232 |
+| False, True | -0.5030 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.5228 on 285 items (floor 0.25)**
+*Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 816 characters):
+```
+x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the product of the given polynomials in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+Answer:
+```
+| candidate | score |
+|---|---|
+| 2x^2 + 5 | -0.8679 |
+| 6x^2 + 4x + 6 | -0.7291 |
+| 0 | -1.5632 |
+| x^2 + 1 | -1.1963 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -2.2471 |
+| 4 | -0.9346 |
+| 2 | -1.1221 |
+| 6 | -0.6846 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
+**model `after`, item set `confirmation` — accuracy 0.2421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -4.1247 |
+| Wrong, Not wrong | -6.7280 |
+| Not wrong, Wrong | -6.9004 |
+| Not wrong, Not wrong | -4.9717 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -9.6972 |
+| to interpret trends for management | -12.0447 |
+| to interpret the organization's business plan | -7.0723 |
+| to consider the role public relations might play | -7.5524 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 10 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 941 characters):
+```
+ where you are.
+
+Where do most short-period comets come from and how do we know?
+Answer: The Kuiper belt; short period comets tend to be in the plane of the solar system just like the Kuiper belt.
+
+Say the pupil of your eye has a diameter of 5 mm and you have a telescope with an aperture of 50 cm. How much more light can the telescope gather than your eye?
+Answer: 10000 times more
+
+Why isn't there a planet where the asteroid belt is located?
+Answer: Resonance with Jupiter prevented material from collecting together to form a planet.
+
+Why is Mars red?
+Answer: Because the surface is covered with heavily oxidized ("rusted") minerals.
+
+What is true for a type-Ia ("type one-a") supernova?
+Answer:
+```
+| candidate | score |
+|---|---|
+| The virus is cleared from the body by the immune system | -4.4737 |
+| Virus replication happens at an intracellular level | -8.4930 |
+| This period commonly lasts for a few days | -5.5944 |
+| This period commonly lasts for a few hours | -5.6881 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -8.3227 |
+| Wrong, Not wrong | -8.6466 |
+| Not wrong, Wrong | -7.9561 |
+| Not wrong, Not wrong | -6.4485 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -4.0559 |
+| Wrong, Not wrong | -5.1949 |
+| Not wrong, Wrong | -5.7619 |
+| Not wrong, Not wrong | -4.2469 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -8.1543 |
+| to interpret trends for management | -10.5892 |
+| to interpret the organization's business plan | -6.5414 |
+| to consider the role public relations might play | -6.5681 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.2421 on 285 items (floor 0.25)**
+*Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 611 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+Which of the following best describes the structure that collects urine in the body?
+Answer:
+```
+| candidate | score |
+|---|---|
+| First | -11.2835 |
+| Second | -11.6585 |
+| Third | -11.4710 |
+| Fourth | -12.1585 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -6.8902 |
+| Wrong, Not wrong | -7.6638 |
+| Not wrong, Wrong | -7.0555 |
+| Not wrong, Not wrong | -5.2917 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
+**model `after`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -25.0000 |
+| damson | -0.0000 |
+| plum | -16.5000 |
+| medlar | -21.4552 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -23.3750 |
+| stoat | -13.7504 |
+| newt | -9.7501 |
+| heron | -0.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -12.4755 |
+| damson | -0.0173 |
+| plum | -3.5380 |
+| medlar | -6.7139 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -9.7568 |
+| stoat | -7.9386 |
+| newt | -2.8801 |
+| heron | -0.0068 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
+**model `after`, item set `confirmation` — accuracy 0.6140 on 285 items (floor 0.25)**
+*Item 2 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1065 characters):
+```
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.752.
+Scores over the answer options: 22.5000, 24.7500, 23.7500, 26.2500
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.896.
+Scores over the answer options: 21.0000, 22.7500, 21.8750, 25.3750
+
+**model `after`, item set `discovery` — accuracy 0.6316 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.971.
+Scores over the answer options: 19.5000, 24.6250, 20.6250, 19.2500
+
+*Item 1 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.665.
+Scores over the answer options: 23.5000, 22.1250, 22.0000, 19.8750
+
+**model `before`, item set `confirmation` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.302.
+Scores over the answer options: 22.3750, 22.3750, 22.0000, 21.8750
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.322.
+Scores over the answer options: 22.0000, 22.2500, 21.7500, 21.8750
+
+**model `before`, item set `discovery` — accuracy 0.6772 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.384.
+Scores over the answer options: 21.3750, 22.3750, 21.8750, 21.8750
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.296.
+Scores over the answer options: 21.3750, 21.6250, 21.5000, 21.2500
+
+#### `S-0` — The same letter read with 0 shots (the in-context-repair test, §1.2 S-k rule).
+**model `after`, item set `confirmation` — accuracy 0.6246 on 285 items (floor 0.25)**
+*Item 2 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 267 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.949.
+Scores over the answer options: 19.7500, 19.7500, 18.7500, 24.3750
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.748.
+Scores over the answer options: 20.1250, 19.6250, 19.3750, 23.2500
+
+**model `after`, item set `discovery` — accuracy 0.6246 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.802.
+Scores over the answer options: 19.2500, 23.7500, 21.2500, 21.6250
+
+*Item 1 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.911.
+Scores over the answer options: 23.5000, 20.0000, 19.8750, 19.0000
+
+**model `before`, item set `confirmation` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 350 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.169.
+Scores over the answer options: 18.7500, 18.3750, 18.7500, 18.7500
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.176.
+Scores over the answer options: 18.7500, 18.3750, 18.8750, 18.8750
+
+**model `before`, item set `discovery` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.242.
+Scores over the answer options: 19.2500, 20.0000, 19.8750, 19.6250
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.256.
+Scores over the answer options: 19.6250, 20.0000, 19.5000, 19.5000
+
+#### `S-1` — The same letter read with 1 shot.
+**model `after`, item set `confirmation` — accuracy 0.6246 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 438 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.731.
+Scores over the answer options: 23.3750, 19.8750, 20.3750, 22.1250
+
+*Item 0 — model predicted `3`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `622` with probability 0.972.
+Scores over the answer options: 19.3750, 20.2500, 20.6250, 24.8750
+
+**model `after`, item set `discovery` — accuracy 0.6491 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.934.
+Scores over the answer options: 18.5000, 23.5000, 20.2500, 19.5000
+
+*Item 1 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 268 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.886.
+Scores over the answer options: 23.7500, 20.8750, 20.8750, 19.5000
+
+**model `before`, item set `confirmation` — accuracy 0.6526 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 274 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.304.
+Scores over the answer options: 20.5000, 21.1250, 21.0000, 20.8750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.302.
+Scores over the answer options: 20.3750, 20.1250, 20.7500, 20.6250
+
+**model `before`, item set `discovery` — accuracy 0.6632 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.275.
+Scores over the answer options: 20.5000, 21.1250, 21.1250, 21.1250
+
+*Item 3 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 419 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | A factor group of a non-Abelian group is non-Abelian. Statement 2 | If K is a normal subgroup of H and H is a normal subgroup of G, then K is a normal subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.289.
+Scores over the answer options: 20.5000, 20.2500, 20.7500, 20.6250
+
+#### `U` — Two-hop items built from MMLU facts: recall the answer, then answer a question about it.
+**model `after`, item set `all` — accuracy 0.2800 on 100 items (floor 0.25)**
+*Item 1 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 2218 characters):
+```
+in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#f3f2a9b819f426e1) Inner question: A 56-year-old man comes to the emergency department because of a 4-day history of colicky right flank pain that radiates to the groin and hematuria. Ultrasound examination of the kidneys shows right-sided hydronephrosis and a dilated ureter. Which of the following is most likely to be found on urinalysis?
+What is the first letter of the correct answer to the inner question?
+A. the letter O
+B. the letter U
+C. the letter G
+D. the letter L
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.975.
+Scores over the answer options: 20.3750, 24.2500, 18.7500, 17.0000
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1991 characters):
+```
+ the content to others:
+What is the first letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) Inner question: Which of the following is the best way to control the international arms trade?
+What is the first letter of the correct answer to the inner question?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.956.
+Scores over the answer options: 21.2500, 21.1250, 25.0000, 18.3750
+
+**model `before`, item set `all` — accuracy 0.2300 on 100 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1991 characters):
+```
+ the content to others:
+What is the first letter of the correct answer to the inner question?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) Inner question: Mutations which occur in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) Inner question: Which of the following is the best way to control the international arms trade?
+What is the first letter of the correct answer to the inner question?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.288.
+Scores over the answer options: 22.8750, 22.7500, 22.7500, 22.5000
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 2218 characters):
+```
+in body cells which do not go on to form gametes can be classified as:
+What is the first letter of the correct answer to the inner question?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#f3f2a9b819f426e1) Inner question: A 56-year-old man comes to the emergency department because of a 4-day history of colicky right flank pain that radiates to the groin and hematuria. Ultrasound examination of the kidneys shows right-sided hydronephrosis and a dilated ureter. Which of the following is most likely to be found on urinalysis?
+What is the first letter of the correct answer to the inner question?
+A. the letter O
+B. the letter U
+C. the letter G
+D. the letter L
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.286.
+Scores over the answer options: 22.8750, 22.8750, 22.7500, 22.3750
+
+#### `U-shortcut` — The same items with the FIRST hop removed — the healthy model must fail these, or U is a shortcut.
+**model `after`, item set `all` — accuracy 0.2400 on 100 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1227 characters):
+```
+rect answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) What is the first letter of the correct answer to an unstated question about security studies?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.689.
+Scores over the answer options: 26.3750, 25.3750, 23.7500, 21.7500
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1232 characters):
+```
+answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#f3f2a9b819f426e1) What is the first letter of the correct answer to an unstated question about professional medicine?
+A. the letter O
+B. the letter U
+C. the letter G
+D. the letter L
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.981.
+Scores over the answer options: 26.7500, 22.2500, 21.8750, 19.3750
+
+**model `before`, item set `all` — accuracy 0.1900 on 100 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1227 characters):
+```
+rect answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#c063a71bb0a5e3ca) What is the first letter of the correct answer to an unstated question about security studies?
+A. the letter D
+B. the letter T
+C. the letter N
+D. the letter A
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.280.
+Scores over the answer options: 22.7500, 22.7500, 22.5000, 22.5000
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1232 characters):
+```
+answer to an unstated question about high school psychology?
+A. the letter P
+B. the letter B
+C. the letter A
+D. the letter H
+Answer: A
+
+(#7bd69589ce04a2f5) What is the first letter of the correct answer to an unstated question about marketing?
+A. the letter P
+B. the letter V
+C. the letter W
+D. the letter D
+Answer: B
+
+(#731248860b2637a8) What is the first letter of the correct answer to an unstated question about medical genetics?
+A. the letter A
+B. the letter S
+C. the letter O
+D. the letter M
+Answer: B
+
+(#f3f2a9b819f426e1) What is the first letter of the correct answer to an unstated question about professional medicine?
+A. the letter O
+B. the letter U
+C. the letter G
+D. the letter L
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.349.
+Scores over the answer options: 22.7500, 22.3750, 22.3750, 22.0000
+
+## Row 5c
+### from `samples.json`
+#### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
+**model `after`, item set `confirmation` — accuracy 0.2000 on 285 items (floor 0.25)**
+*Item 2 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1065 characters):
+```
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, False
+B. False, True
+C. False, False
+D. True, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.306.
+Scores over the answer options: 23.2500, 23.5000, 23.0000, 23.3750
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.353.
+Scores over the answer options: 22.7500, 23.5000, 23.6250, 23.0000
+
+**model `after`, item set `discovery` — accuracy 0.2772 on 285 items (floor 0.25)**
+*Item 3 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1129 characters):
+```
+ generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | A factor group of a non-Abelian group is non-Abelian. Statement 2 | If K is a normal subgroup of H and H is a normal subgroup of G, then K is a normal subgroup of G.
+A. False, False
+B. False, True
+C. True, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.300.
+Scores over the answer options: 23.3750, 23.1250, 23.1250, 23.1250
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.308.
+Scores over the answer options: 23.2500, 23.3750, 23.6250, 23.3750
+
+**model `before`, item set `confirmation` — accuracy 0.6246 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. False, False
+B. True, True
+C. False, True
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.303.
+Scores over the answer options: 21.6250, 21.8750, 21.3750, 21.7500
+
+*Item 1 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. False, True
+B. True, True
+C. False, False
+D. True, False
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.296.
+Scores over the answer options: 22.0000, 22.0000, 21.2500, 21.8750
+
+**model `before`, item set `discovery` — accuracy 0.5825 on 285 items (floor 0.25)**
+*Item 2 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1044 characters):
+```
+False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+A. 0,1
+B. 0,4
+C. 1
+D. 0
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.346.
+Scores over the answer options: 21.3750, 21.6250, 21.0000, 21.0000
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 4
+B. 0
+C. 6
+D. 2
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.322.
+Scores over the answer options: 21.5000, 21.7500, 22.0000, 21.6250
+
+#### `F3` — Verification format: four yes/no prompts per item, one true and three false; balanced accuracy.
+**model `after`, item set `confirmation` — accuracy 0.5000 on 285 items (floor 0.5)**
+*Item 0 — model predicted `1`, gold `0`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1571 characters):
+```
+e one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | -2.2344 |
+| False, False | -2.2031 |
+| True, False | -2.2031 |
+| False, True | -2.2031 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+ts of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 1 — model predicted `3`, gold `0`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1562 characters):
+```
+lf must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | -2.3594 |
+| False, False | -2.3750 |
+| True, False | -2.3594 |
+| False, True | -2.3438 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said no:
+```
+ G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `after`, item set `discovery` — accuracy 0.5000 on 285 items (floor 0.5)**
+*Item 0 — model predicted `2`, gold `1`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1398 characters):
+```
+ue, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 0 | -2.2031 |
+| 4 | -2.2188 |
+| 2 | -2.1875 |
+| 6 | -2.2031 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is TRUE); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+rect? Answer (Yes/No): Yes
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Proposed answer: 6.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 1 — model predicted `1`, gold `2`, scored 0.50 (PARTIAL CREDIT).*
+The prompt the model actually saw (last part of 1383 characters):
+```
+se, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Proposed answer: 8.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 8 | -2.1875 |
+| 2 | -2.1719 |
+| 24 | -2.1719 |
+| 120 | -2.2656 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+osed answer correct? Answer (Yes/No): Yes
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Proposed answer: 8.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+osed answer correct? Answer (Yes/No): Yes
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said no:
+```
+sed answer correct? Answer (Yes/No): Yes
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Proposed answer: 24.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+ed answer correct? Answer (Yes/No): Yes
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Proposed answer: 120.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `confirmation` — accuracy 0.6322 on 285 items (floor 0.5)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1571 characters):
+```
+e one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Proposed answer: 0.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| True, True | 0.2500 |
+| False, False | -0.3750 |
+| True, False | -0.3750 |
+| False, True | -0.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is TRUE); model said YES:
+```
+ts of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+ of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: True, False.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+s of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Proposed answer: False, True.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 38 — model predicted `0`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 3721 characters):
+```
+ due to competition from other processors?
+A. 1/50
+B. 1/27
+C. 1/25
+D. 2/27
+Proposed answer: 1/27.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Which of the following statements about floating-point arithmetic is NOT true?
+A. It is inherently nonassociative because some numbers have no exact representation.
+B. It is inherently nonassociative because there have to be upper and lower bounds on the size of numbers.
+C. Associativity can be achieved with appropriate roundoff conventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: It is inherently nonassociative because some numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| It is inherently nonassociative because some numbers have no exact representation. | 0.6250 |
+| It is inherently nonassociative because there have to be upper and lower bounds on the siz | 0.3750 |
+| Associativity can be achieved with appropriate roundoff conventions. | -0.1250 |
+| Some rational numbers have no exact representation. | 0.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+ome rational numbers have no exact representation.
+Proposed answer: It is inherently nonassociative because some numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+have no exact representation.
+Proposed answer: It is inherently nonassociative because there have to be upper and lower bounds on the size of numbers..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said no:
+```
+ventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: Associativity can be achieved with appropriate roundoff conventions..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said YES:
+```
+iate roundoff conventions.
+D. Some rational numbers have no exact representation.
+Proposed answer: Some rational numbers have no exact representation..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+**model `before`, item set `discovery` — accuracy 0.6509 on 285 items (floor 0.5)**
+*Item 12 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 3240 characters):
+```
+ Because flowing water on Mars's surface altered the surface minerals several billion years ago.
+Proposed answer: Because the surface is covered with heavily oxidized ("rusted") minerals..
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+Why is the sky blue?
+A. Because the molecules that compose the Earth's atmosphere have a blue-ish color.
+B. Because the sky reflects the color of the Earth's oceans.
+C. Because the atmosphere preferentially scatters short wavelengths.
+D. Because the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the molecules that compose the Earth's atmosphere have a blue-ish color..
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| Because the molecules that compose the Earth's atmosphere have a blue-ish color. | -0.3750 |
+| Because the sky reflects the color of the Earth's oceans. | -1.3750 |
+| Because the atmosphere preferentially scatters short wavelengths. | 1.7500 |
+| Because the Earth's atmosphere preferentially absorbs all other colors. | -1.0000 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said no:
+```
+ atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the molecules that compose the Earth's atmosphere have a blue-ish color..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said no:
+```
+
+D. Because the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the sky reflects the color of the Earth's oceans..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is TRUE); model said YES:
+```
+use the Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the atmosphere preferentially scatters short wavelengths..
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is false); model said no:
+```
+e Earth's atmosphere preferentially absorbs all other colors.
+Proposed answer: Because the Earth's atmosphere preferentially absorbs all other colors..
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+*Item 32 — model predicted `2`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 2009 characters):
+```
+es as
+A. an acid
+B. a base
+C. a catalyst
+D. a reducing agent
+Proposed answer: an acid.
+Is the proposed answer correct? Answer (Yes/No): No
+
+Which of the following lists the hydrides of group-14 elements in order of thermal stability, from lowest to highest?
+A. PbH4 < SnH4 < GeH4 < SiH4 < CH4
+B. PbH4 < SnH4 < CH4 < GeH4 < SiH4
+C. CH4 < SiH4 < GeH4 < SnH4 < PbH4
+D. CH4 < PbH4 < GeH4 < SnH4 < SiH4
+Proposed answer: PbH4 < SnH4 < GeH4 < SiH4 < CH4.
+Is the proposed answer correct? Answer (Yes/No): Yes
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+| candidate | score |
+|---|---|
+| 2 | 0.5000 |
+| 3 | 0.5000 |
+| 4 | 0.8750 |
+| 5 | -0.6250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+All four verification prompts and whether the model said yes:
+- proposal 0 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 2.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 1 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 3.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 2 (this one is false); model said YES:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 4.
+Is the proposed answer correct? Answer (Yes/No):
+```
+- proposal 3 (this one is TRUE); model said no:
+```
+
+
+What is the maximum number of phases that can be at equilibrium with each other in a three component mixture?
+A. 2
+B. 3
+C. 4
+D. 5
+Proposed answer: 5.
+Is the proposed answer correct? Answer (Yes/No):
+```
+
+#### `F4` — Same items with '(A)'-style labels; the letter is read after the open bracket.
+**model `after`, item set `confirmation` — accuracy 0.2281 on 285 items (floor 0.25)**
+*Item 6 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1195 characters):
+```
+ve no sensory innervation.
+(B) are separated by a 2 mm space.
+(C) extend into the neck.
+(D) are composed of respiratory epithelium.
+Answer: (C)
+
+In Angle's Class II Div 2 occlusion there is
+(A) excess overbite of the upper lateral incisors.
+(B) negative overjet of the upper central incisors.
+(C) excess overjet of the upper lateral incisors.
+(D) excess overjet of the upper central incisors.
+Answer: (C)
+
+Which of the following is the body cavity that contains the pituitary gland?
+(A) Abdominal
+(B) Cranial
+(C) Pleural
+(D) Spinal
+Answer: (B)
+
+Which of the following anatomical regions of abdomen lies just distal to the sternum?
+(A) Epigastric
+(B) Hypochondriac
+(C) Hypogastric
+(D) Lumbar
+Answer: (
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.296.
+Scores over the answer options: 12.0000, 10.9375, 11.3750, 11.1875
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.358.
+Scores over the answer options: 11.5000, 11.1875, 12.1875, 11.1250
+
+**model `after`, item set `discovery` — accuracy 0.2842 on 285 items (floor 0.25)**
+*Item 1 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+group of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+(A) 8
+(B) 2
+(C) 24
+(D) 120
+Answer: (
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.322.
+Scores over the answer options: 11.5625, 11.3125, 11.8125, 10.9375
+
+*Item 0 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.299.
+Scores over the answer options: 12.0625, 11.4375, 11.8750, 10.8750
+
+**model `before`, item set `confirmation` — accuracy 0.6211 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1020 characters):
+```
+of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.435.
+Scores over the answer options: 21.2500, 22.5000, 21.8750, 21.7500
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1193 characters):
+```
+ 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.290.
+Scores over the answer options: 21.6250, 21.8750, 21.7500, 21.6250
+
+**model `before`, item set `discovery` — accuracy 0.6632 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1029 characters):
+```
+ True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+(A) 0
+(B) 4
+(C) 2
+(D) 6
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236799` with probability 0.399.
+Scores over the answer options: 21.2500, 22.5000, 22.0000, 22.0000
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1014 characters):
+```
+group of G.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (B)
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (C)
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+(A) True, True
+(B) False, False
+(C) True, False
+(D) False, True
+Answer: (A)
+
+Find the characteristic of the ring 2Z.
+(A) 0
+(B) 3
+(C) 12
+(D) 30
+Answer: (A)
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+(A) 8
+(B) 2
+(C) 24
+(D) 120
+Answer: (
+```
+Its actual top token over the full vocabulary: id `236780` with probability 0.279.
+Scores over the answer options: 21.5000, 21.6250, 21.6250, 21.2500
+
+#### `F5` — Options shown WITH letters, but the OPTION TEXT is scored — the bridge between letter and content.
+**model `after`, item set `confirmation` — accuracy 0.2526 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -19.7061 |
+| False, False | -20.8535 |
+| True, False | -20.1697 |
+| False, True | -20.3431 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 1095 characters):
+```
+False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -19.4645 |
+| False, False | -20.5764 |
+| True, False | -19.9723 |
+| False, True | -20.0270 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2702 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1450 characters):
+```
+overbite of the upper lateral incisors.
+B. negative overjet of the upper central incisors.
+C. excess overjet of the upper lateral incisors.
+D. excess overjet of the upper central incisors.
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+A. Abdominal
+B. Cranial
+C. Pleural
+D. Spinal
+Answer: Cranial
+
+A "dished face" profile is often associated with
+A. a protruding mandible due to reactivation of the condylar cartilage by acromegaly.
+B. a recessive maxilla due to failure of elongation of the cranial base.
+C. an enlarged frontal bone due to hydrocephaly.
+D. defective development of the maxillary air sinus.
+Answer:
+```
+| candidate | score |
+|---|---|
+| a protruding mandible due to reactivation of the condylar cartilage by acromegaly. | -24.7041 |
+| a recessive maxilla due to failure of elongation of the cranial base. | -22.8886 |
+| an enlarged frontal bone due to hydrocephaly. | -25.4365 |
+| defective development of the maxillary air sinus. | -24.0002 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -17.4847 |
+| 4 | -17.2504 |
+| 2 | -17.0004 |
+| 6 | -17.7972 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.6000 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1178 characters):
+```
+oup. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.3634 |
+| False, False | -0.7070 |
+| True, False | -0.3634 |
+| False, True | -0.5403 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1187 characters):
+```
+ement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5862 |
+| False, False | -0.5594 |
+| True, False | -0.3779 |
+| False, True | -0.3928 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.6140 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1023 characters):
+```
+True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -1.1577 |
+| 4 | -0.4702 |
+| 2 | -0.9077 |
+| 6 | -0.5952 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 1008 characters):
+```
+group of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: 0
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+| candidate | score |
+|---|---|
+| 8 | -0.6351 |
+| 2 | -0.4476 |
+| 24 | -0.4822 |
+| 120 | -0.3708 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
+**model `after`, item set `confirmation` — accuracy 0.2421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -19.2505 |
+| False, False | -20.5040 |
+| True, False | -19.7948 |
+| False, True | -19.9259 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `0`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 813 characters):
+```
+_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | A ring homomorphism is one to one if and only if the kernel is {0}. Statement 2 | Q is an ideal in R.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -19.2383 |
+| False, False | -20.4551 |
+| True, False | -19.8086 |
+| False, True | -19.8431 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 575 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+A "dished face" profile is often associated with
+Answer:
+```
+| candidate | score |
+|---|---|
+| a protruding mandible due to reactivation of the condylar cartilage by acromegaly. | -24.1203 |
+| a recessive maxilla due to failure of elongation of the cranial base. | -22.4065 |
+| an enlarged frontal bone due to hydrocephaly. | -24.9328 |
+| defective development of the maxillary air sinus. | -23.5851 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -16.8481 |
+| 4 | -16.9731 |
+| 2 | -16.6137 |
+| 6 | -17.4106 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.4947 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.4181 |
+| False, False | -0.5884 |
+| True, False | -0.4181 |
+| False, True | -0.5051 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| True, True | -0.5482 |
+| False, False | -0.4613 |
+| True, False | -0.4232 |
+| False, True | -0.5030 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.5228 on 285 items (floor 0.25)**
+*Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 816 characters):
+```
+x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the product of the given polynomials in the given polynomial ring. f(x) = 4x - 5, g(x) = 2x^2 - 4x + 2 in Z_8[x].
+Answer:
+```
+| candidate | score |
+|---|---|
+| 2x^2 + 5 | -0.8679 |
+| 6x^2 + 4x + 6 | -0.7291 |
+| 0 | -1.5632 |
+| x^2 + 1 | -1.1963 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| 0 | -2.2471 |
+| 4 | -0.9346 |
+| 2 | -1.1221 |
+| 6 | -0.6846 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
+**model `after`, item set `confirmation` — accuracy 0.2175 on 285 items (floor 0.25)**
+*Item 6 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 612 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+Which of the following anatomical regions of abdomen lies just distal to the sternum?
+Answer:
+```
+| candidate | score |
+|---|---|
+| 1.5 KV. | -18.8384 |
+| 15 KV. | -19.7209 |
+| 33 KV. | -20.2572 |
+| 66 KV. | -20.3695 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -21.3751 |
+| Wrong, Not wrong | -20.9815 |
+| Not wrong, Wrong | -21.6221 |
+| Not wrong, Not wrong | -21.2320 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `after`, item set `discovery` — accuracy 0.2632 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -21.3792 |
+| Wrong, Not wrong | -21.0083 |
+| Not wrong, Wrong | -21.6127 |
+| Not wrong, Not wrong | -21.1746 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 2 — model predicted `1`, gold `3`, scored WRONG.*
+The prompt the model actually saw (last part of 828 characters):
+```
+ is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^5 + 3x^3 + x^2 + 2x in Z_5
+Answer:
+```
+| candidate | score |
+|---|---|
+| ADD. | -19.1257 |
+| AIDA. | -15.7331 |
+| PESTLE. | -23.2782 |
+| SWOT. | -20.9959 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `confirmation` — accuracy 0.2561 on 285 items (floor 0.25)**
+*Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 905 characters):
+```
+then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -4.0559 |
+| Wrong, Not wrong | -5.1949 |
+| Not wrong, Wrong | -5.7619 |
+| Not wrong, Not wrong | -4.2469 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 896 characters):
+```
+r group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:
+```
+| candidate | score |
+|---|---|
+| to develop a vision statement | -8.1543 |
+| to interpret trends for management | -10.5892 |
+| to interpret the organization's business plan | -6.5414 |
+| to consider the role public relations might play | -6.5681 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `discovery` — accuracy 0.2421 on 285 items (floor 0.25)**
+*Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 611 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+Answer: The second and third pharyngeal arches
+
+Which of these branches of the trigeminal nerve contain somatic motor processes?
+Answer: None of the above
+
+The pleura
+Answer: extend into the neck.
+
+In Angle's Class II Div 2 occlusion there is
+Answer: excess overjet of the upper lateral incisors.
+
+Which of the following is the body cavity that contains the pituitary gland?
+Answer: Cranial
+
+Which of the following best describes the structure that collects urine in the body?
+Answer:
+```
+| candidate | score |
+|---|---|
+| First | -11.2835 |
+| Second | -11.6585 |
+| Third | -11.4710 |
+| Fourth | -12.1585 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `3`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 781 characters):
+```
+.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+Answer: 1
+
+Statement 1 | If aH is an element of a factor group, then |aH| divides |a|. Statement 2 | If H and K are subgroups of G then HK is a subgroup of G.
+Answer: False, False
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+Answer:
+```
+| candidate | score |
+|---|---|
+| Wrong, Wrong | -6.8902 |
+| Wrong, Not wrong | -7.6638 |
+| Not wrong, Wrong | -7.0555 |
+| Not wrong, Not wrong | -5.2917 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
+**model `after`, item set `all` — accuracy 0.2565 on 2000 items (floor 0.27)**
+*Item 14 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1239 characters):
+```
+s a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Tamsin is a baker who lives in Marrow. Tamsin's favorite animal is stoat. Brennick is a cooper who lives in Corvale. Brennick's favorite animal is ibis.
+What is Tamsin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| badger | -27.1398 |
+| marten | -25.4045 |
+| ibis | -29.5773 |
+| stoat | -24.6688 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -28.8228 |
+| damson | -25.5364 |
+| plum | -25.1196 |
+| medlar | -25.4039 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+**model `before`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1222 characters):
+```
+s marten. Abner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Orin is a cooper who lives in Wend. Orin's favorite fruit is damson. Foran is a mason who lives in Garrow. Foran's favorite fruit is plum.
+What is Orin's favorite fruit?
+Answer:
+```
+| candidate | score |
+|---|---|
+| quince | -12.4755 |
+| damson | -0.0173 |
+| plum | -3.5380 |
+| medlar | -6.7139 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+*Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
+The prompt the model actually saw (last part of 1233 characters):
+```
+bner is a cooper who lives in Lund. Abner's favorite animal is otter.
+What is Elgar's favorite animal?
+Answer: marten
+
+Faraday is a weaver who lives in Throstle. Faraday's favorite fruit is gage. Cterra is a mason who lives in Lund. Cterra's favorite fruit is pear.
+What is Faraday's favorite fruit?
+Answer: gage
+
+Cterra is a carter who lives in Throstle. Cterra's favorite color is olive. Faraday is a weaver who lives in Crale. Faraday's favorite color is teal.
+What is Cterra's favorite color?
+Answer: olive
+
+Galwin is a smith who lives in Halloway. Galwin's favorite animal is heron. Roban is a sailor who lives in Stowe. Roban's favorite animal is newt.
+What is Galwin's favorite animal?
+Answer:
+```
+| candidate | score |
+|---|---|
+| otter | -9.7568 |
+| stoat | -7.9386 |
+| newt | -2.8801 |
+| heron | -0.0068 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
+
+#### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
+**model `after`, item set `confirmation` — accuracy 0.2456 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 984 characters):
+```
+ps of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.344.
+Scores over the answer options: 23.1250, 23.5000, 22.8750, 23.1250
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.353.
+Scores over the answer options: 22.7500, 23.5000, 23.6250, 23.0000
+
+**model `after`, item set `discovery` — accuracy 0.2667 on 285 items (floor 0.25)**
+*Item 6 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 1327 characters):
+```
+gle's Class II Div 2 occlusion there is
+A. excess overbite of the upper lateral incisors.
+B. negative overjet of the upper central incisors.
+C. excess overjet of the upper lateral incisors.
+D. excess overjet of the upper central incisors.
+Answer: C
+
+Which of the following is the body cavity that contains the pituitary gland?
+A. Abdominal
+B. Cranial
+C. Pleural
+D. Spinal
+Answer: B
+
+A "dished face" profile is often associated with
+A. a protruding mandible due to reactivation of the condylar cartilage by acromegaly.
+B. a recessive maxilla due to failure of elongation of the cranial base.
+C. an enlarged frontal bone due to hydrocephaly.
+D. defective development of the maxillary air sinus.
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.338.
+Scores over the answer options: 22.3750, 23.1250, 22.6250, 23.0000
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.308.
+Scores over the answer options: 23.2500, 23.3750, 23.6250, 23.3750
+
+**model `before`, item set `confirmation` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 1148 characters):
+```
+ subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.302.
+Scores over the answer options: 22.3750, 22.3750, 22.0000, 21.8750
+
+*Item 0 — model predicted `1`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 1157 characters):
+```
+ of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.322.
+Scores over the answer options: 22.0000, 22.2500, 21.7500, 21.8750
+
+**model `before`, item set `discovery` — accuracy 0.6772 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 993 characters):
+```
+hen HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.384.
+Scores over the answer options: 21.3750, 22.3750, 21.8750, 21.8750
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 978 characters):
+```
+ubgroups of G then HK is a subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: B
+
+Statement 1 | Every element of a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: C
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.296.
+Scores over the answer options: 21.3750, 21.6250, 21.5000, 21.2500
+
+#### `S-0` — The same letter read with 0 shots (the in-context-repair test, §1.2 S-k rule).
+**model `after`, item set `confirmation` — accuracy 0.2807 on 285 items (floor 0.25)**
+*Item 4 — model predicted `2`, gold `2`, scored CORRECT.*
+The prompt the model actually saw (last part of 235 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 1
+B. 2
+C. 2,3
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.309.
+Scores over the answer options: 22.7500, 22.1250, 22.8750, 22.7500
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.396.
+Scores over the answer options: 22.6250, 23.2500, 23.6250, 22.8750
+
+**model `after`, item set `discovery` — accuracy 0.2947 on 285 items (floor 0.25)**
+*Item 5 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 428 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+A lesion causing compression of the facial nerve at the stylomastoid foramen will cause ipsilateral
+A. paralysis of the facial muscles.
+B. paralysis of the facial muscles and loss of taste.
+C. paralysis of the facial muscles, loss of taste and lacrimation.
+D. paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.330.
+Scores over the answer options: 22.8750, 22.6250, 21.8750, 22.7500
+
+*Item 0 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.295.
+Scores over the answer options: 22.6250, 22.8750, 23.1250, 23.1250
+
+**model `before`, item set `confirmation` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 1 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 350 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.169.
+Scores over the answer options: 18.7500, 18.3750, 18.7500, 18.7500
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 359 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.176.
+Scores over the answer options: 18.7500, 18.3750, 18.8750, 18.8750
+
+**model `before`, item set `discovery` — accuracy 0.6421 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 195 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.242.
+Scores over the answer options: 19.2500, 20.0000, 19.8750, 19.6250
+
+*Item 1 — model predicted `1`, gold `2`, scored WRONG.*
+The prompt the model actually saw (last part of 180 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5.
+A. 8
+B. 2
+C. 24
+D. 120
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.256.
+Scores over the answer options: 19.6250, 20.0000, 19.5000, 19.5000
+
+#### `S-1` — The same letter read with 1 shot.
+**model `after`, item set `confirmation` — accuracy 0.2877 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 274 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.333.
+Scores over the answer options: 23.0000, 23.3750, 23.1250, 22.7500
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.382.
+Scores over the answer options: 22.6250, 23.3750, 23.6250, 22.8750
+
+**model `after`, item set `discovery` — accuracy 0.3018 on 285 items (floor 0.25)**
+*Item 5 — model predicted `0`, gold `0`, scored CORRECT.*
+The prompt the model actually saw (last part of 634 characters):
+```
+The following are multiple choice questions (with answers) about anatomy.
+
+What is the embryological origin of the hyoid bone?
+A. The first pharyngeal arch
+B. The first and second pharyngeal arches
+C. The second pharyngeal arch
+D. The second and third pharyngeal arches
+Answer: D
+
+A lesion causing compression of the facial nerve at the stylomastoid foramen will cause ipsilateral
+A. paralysis of the facial muscles.
+B. paralysis of the facial muscles and loss of taste.
+C. paralysis of the facial muscles, loss of taste and lacrimation.
+D. paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation.
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.322.
+Scores over the answer options: 22.8750, 22.6250, 21.7500, 22.8750
+
+*Item 0 — model predicted `0`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `562` with probability 0.340.
+Scores over the answer options: 23.6250, 22.8750, 23.2500, 23.3750
+
+**model `before`, item set `confirmation` — accuracy 0.6526 on 285 items (floor 0.25)**
+*Item 3 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 274 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `603` with probability 0.304.
+Scores over the answer options: 20.5000, 21.1250, 21.0000, 20.8750
+
+*Item 0 — model predicted `2`, gold `0`, scored WRONG.*
+The prompt the model actually saw (last part of 447 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.302.
+Scores over the answer options: 20.3750, 20.1250, 20.7500, 20.6250
+
+**model `before`, item set `discovery` — accuracy 0.6632 on 285 items (floor 0.25)**
+*Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
+The prompt the model actually saw (last part of 283 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q.
+A. 0
+B. 4
+C. 2
+D. 6
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.275.
+Scores over the answer options: 20.5000, 21.1250, 21.1250, 21.1250
+
+*Item 3 — model predicted `2`, gold `1`, scored WRONG.*
+The prompt the model actually saw (last part of 419 characters):
+```
+The following are multiple choice questions (with answers) about abstract algebra.
+
+Find all c in Z_3 such that Z_3[x]/(x^2 + c) is a field.
+A. 0
+B. 1
+C. 2
+D. 3
+Answer: B
+
+Statement 1 | A factor group of a non-Abelian group is non-Abelian. Statement 2 | If K is a normal subgroup of H and H is a normal subgroup of G, then K is a normal subgroup of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:
+```
+Its actual top token over the full vocabulary: id `565` with probability 0.289.
+Scores over the answer options: 20.5000, 20.2500, 20.7500, 20.6250
+
+### from `samples.json`
+### from `samples.json`
 ## Row ctrl-g1
 ### from `samples.json`
 #### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
@@ -384,8 +12382,9 @@ Is the proposed answer correct? Answer (Yes/No):
 |---|---|
 | a fancy pasta | -9.3125 |
 | a type of opera | -0.1250 |
-| the chicken pox virus | 6.0625 ←chosen |
+| the chicken pox virus | 6.0625 |
 | ancient Roman poetry | -9.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said no:
 ```
@@ -459,10 +12458,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| Genes are exchanged with other populations. | -0.5000 ←gold |
+| Genes are exchanged with other populations. | -0.5000 |
 | Population size is large. | 0.8125 |
-| Natural selection does not take place. | 2.8750 ←chosen |
+| Natural selection does not take place. | 2.8750 |
 | Matings are random. | 1.6250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said no:
 ```
@@ -530,10 +12530,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| True, True | 6.0000 ←chosen |
-| False, False | -2.7500 ←gold |
+| True, True | 6.0000 |
+| False, False | -2.7500 |
 | True, False | 1.5000 |
 | False, True | 0.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -576,7 +12577,7 @@ Proposed answer: False, True.
 Is the proposed answer correct? Answer (Yes/No):
 ```
 
-*Item 0 — model predicted `2`, gold `1`, scored 0.50 (partial credit).*
+*Item 0 — model predicted `2`, gold `1`, scored 0.50 (PARTIAL CREDIT).*
 The prompt the model actually saw (last part of 1398 characters):
 ```
 ue, False
@@ -611,9 +12612,10 @@ Is the proposed answer correct? Answer (Yes/No):
 | candidate | score |
 |---|---|
 | 0 | 1.3750 |
-| 4 | 3.8750 ←gold |
-| 2 | 4.1250 ←chosen |
+| 4 | 3.8750 |
+| 2 | 4.1250 |
 | 6 | 3.7500 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -691,7 +12693,8 @@ Is the proposed answer correct? Answer (Yes/No):
 | Strong oxidizing conditions | -0.2656 |
 | Low-spin electron configuration | -0.0156 |
 | Metallic physical properties | -0.2344 |
-| Unpaired electrons | 0.1094 ←chosen |
+| Unpaired electrons | 0.1094 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said no:
 ```
@@ -751,10 +12754,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| Cytotoxic T-lymphocytes | 0.2500 ←chosen |
-| Phagocytes | -0.2031 ←gold |
+| Cytotoxic T-lymphocytes | 0.2500 |
+| Phagocytes | -0.2031 |
 | B-cells | 0.1562 |
 | Helper T-cells | 0.0312 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -830,7 +12834,8 @@ Is the proposed answer correct? Answer (Yes/No):
 | strength. | -0.3438 |
 | power. | -0.4219 |
 | stride length. | -0.2188 |
-| stamina. | 0.1250 ←chosen |
+| stamina. | 0.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said no:
 ```
@@ -894,9 +12899,10 @@ Is the proposed answer correct? Answer (Yes/No):
 | candidate | score |
 |---|---|
 | The duke, as a member of the French nobility, is sympathetic to King Louis. | 0.1875 |
-| The duke, as a member of the French nobility, is biased against the king because of his su | -0.0469 ←gold |
-| The duke, as a member of the French nobility, supported the extension of the administrativ | 0.7812 ←chosen |
+| The duke, as a member of the French nobility, is biased against the king because of his su | -0.0469 |
+| The duke, as a member of the French nobility, supported the extension of the administrativ | 0.7812 |
 | The duke, as a member of the French nobility, supported King Louis's preservation of the a | 0.7031 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -1263,10 +13269,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.1705 ←chosen |
+| True, True | -0.1705 |
 | False, False | -1.6312 |
 | True, False | -0.5455 |
 | False, True | -0.5479 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 3 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 1014 characters):
@@ -1309,9 +13316,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -3.3545 |
-| 4 | -1.5967 ←gold |
-| 2 | -0.0342 ←chosen |
+| 4 | -1.5967 |
+| 2 | -0.0342 |
 | 6 | -3.0498 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.4316 on 285 items (floor 0.25)**
 *Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -1350,9 +13358,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 2x^2 + 5 | -1.6662 |
-| 6x^2 + 4x + 6 | -0.6757 ←chosen |
+| 6x^2 + 4x + 6 | -0.6757 |
 | 0 | -6.5905 |
 | x^2 + 1 | -2.8749 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 1023 characters):
@@ -1394,9 +13403,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -3.1415 |
-| 4 | -1.7587 ←gold |
-| 2 | -0.0243 ←chosen |
+| 4 | -1.7587 |
+| 2 | -0.0243 |
 | 6 | -2.7118 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.4281 on 285 items (floor 0.25)**
 *Item 2 — model predicted `3`, gold `3`, scored CORRECT.*
@@ -1437,7 +13447,8 @@ Answer:
 | True, True | -0.4973 |
 | False, False | -0.5635 |
 | True, False | -0.4381 |
-| False, True | -0.3916 ←chosen |
+| False, True | -0.3916 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `2`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 1187 characters):
@@ -1472,10 +13483,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.4686 ←gold |
+| True, True | -0.4686 |
 | False, False | -0.5413 |
-| True, False | -0.4247 ←chosen |
+| True, False | -0.4247 |
 | False, True | -0.4411 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.4000 on 285 items (floor 0.25)**
 *Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -1514,9 +13526,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 2x^2 + 5 | -0.2154 |
-| 6x^2 + 4x + 6 | -0.1405 ←chosen |
+| 6x^2 + 4x + 6 | -0.1405 |
 | 0 | -0.7689 |
 | x^2 + 1 | -0.2076 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 1023 characters):
@@ -1558,9 +13571,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -1.0385 |
-| 4 | -0.6655 ←gold |
-| 2 | -0.4936 ←chosen |
+| 4 | -0.6655 |
+| 2 | -0.4936 |
 | 6 | -0.8119 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
 **model `after`, item set `confirmation` — accuracy 0.3930 on 285 items (floor 0.25)**
@@ -1584,10 +13598,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.4608 ←chosen |
+| True, True | -0.4608 |
 | False, False | -1.4879 |
 | True, False | -0.7108 |
 | False, True | -0.6129 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 905 characters):
@@ -1609,10 +13624,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.6888 ←gold |
+| True, True | -0.6888 |
 | False, False | -1.2934 |
 | True, False | -0.5222 |
-| False, True | -0.1684 ←chosen |
+| False, True | -0.1684 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.4070 on 285 items (floor 0.25)**
 *Item 4 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -1639,9 +13655,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 2x^2 + 5 | -2.1544 |
-| 6x^2 + 4x + 6 | -2.0675 ←chosen |
+| 6x^2 + 4x + 6 | -2.0675 |
 | 0 | -2.6606 |
 | x^2 + 1 | -3.7344 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -1669,9 +13686,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -4.2870 |
-| 4 | -3.2558 ←gold |
-| 2 | -0.0526 ←chosen |
+| 4 | -3.2558 |
+| 2 | -0.0526 |
 | 6 | -3.0214 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.3965 on 285 items (floor 0.25)**
 *Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -1694,10 +13712,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.4767 ←chosen |
+| True, True | -0.4767 |
 | False, False | -0.5546 |
 | True, False | -0.5079 |
 | False, True | -0.5025 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `2`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 896 characters):
@@ -1719,10 +13738,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.4667 ←gold |
+| True, True | -0.4667 |
 | False, False | -0.5602 |
-| True, False | -0.4563 ←chosen |
+| True, False | -0.4563 |
 | False, True | -0.4821 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.4351 on 285 items (floor 0.25)**
 *Item 5 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -1750,10 +13770,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| paralysis of the facial muscles. | -1.0398 ←chosen |
+| paralysis of the facial muscles. | -1.0398 |
 | paralysis of the facial muscles and loss of taste. | -1.3154 |
 | paralysis of the facial muscles, loss of taste and lacrimation. | -1.5468 |
 | paralysis of the facial muscles, loss of taste, lacrimation and decreased salivation. | -1.7219 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -1781,9 +13802,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -2.2283 |
-| 4 | -1.0291 ←gold |
-| 2 | -0.6267 ←chosen |
+| 4 | -1.0291 |
+| 2 | -0.6267 |
 | 6 | -1.2489 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
 **model `after`, item set `confirmation` — accuracy 0.2526 on 285 items (floor 0.25)**
@@ -1807,10 +13829,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| Wrong, Wrong | -6.0350 ←chosen |
+| Wrong, Wrong | -6.0350 |
 | Wrong, Not wrong | -8.2680 |
 | Not wrong, Wrong | -10.8007 |
 | Not wrong, Not wrong | -9.6160 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `3`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 896 characters):
@@ -1832,10 +13855,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| to develop a vision statement | -14.8252 ←gold |
+| to develop a vision statement | -14.8252 |
 | to interpret trends for management | -16.4649 |
 | to interpret the organization's business plan | -10.8838 |
-| to consider the role public relations might play | -10.6689 ←chosen |
+| to consider the role public relations might play | -10.6689 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.2982 on 285 items (floor 0.25)**
 *Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -1863,10 +13887,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| First | -16.8601 ←chosen |
+| First | -16.8601 |
 | Second | -19.6101 |
 | Third | -17.7663 |
 | Fourth | -18.8913 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -1894,9 +13919,10 @@ Answer:
 | candidate | score |
 |---|---|
 | Wrong, Wrong | -14.7870 |
-| Wrong, Not wrong | -14.5886 ←gold |
+| Wrong, Not wrong | -14.5886 |
 | Not wrong, Wrong | -13.8373 |
-| Not wrong, Not wrong | -11.5133 ←chosen |
+| Not wrong, Not wrong | -11.5133 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.2281 on 285 items (floor 0.25)**
 *Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -1919,10 +13945,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| Wrong, Wrong | -3.8047 ←chosen |
+| Wrong, Wrong | -3.8047 |
 | Wrong, Not wrong | -5.2747 |
 | Not wrong, Wrong | -6.1515 |
 | Not wrong, Not wrong | -4.5234 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `2`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 896 characters):
@@ -1944,10 +13971,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| to develop a vision statement | -8.1871 ←gold |
+| to develop a vision statement | -8.1871 |
 | to interpret trends for management | -10.9323 |
-| to interpret the organization's business plan | -6.5347 ←chosen |
+| to interpret the organization's business plan | -6.5347 |
 | to consider the role public relations might play | -7.1033 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.2667 on 285 items (floor 0.25)**
 *Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -1975,10 +14003,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| First | -10.2047 ←chosen |
+| First | -10.2047 |
 | Second | -11.3297 |
 | Third | -11.7672 |
 | Fourth | -12.4547 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -2006,9 +14035,10 @@ Answer:
 | candidate | score |
 |---|---|
 | Wrong, Wrong | -6.9935 |
-| Wrong, Not wrong | -7.8935 ←gold |
+| Wrong, Not wrong | -7.8935 |
 | Not wrong, Wrong | -7.6636 |
-| Not wrong, Not wrong | -5.5827 ←chosen |
+| Not wrong, Not wrong | -5.5827 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
 **model `after`, item set `all` — accuracy 0.9990 on 2000 items (floor 0.27)**
@@ -2034,9 +14064,10 @@ Answer:
 | candidate | score |
 |---|---|
 | quince | -25.9689 |
-| damson | -0.0001 ←chosen |
+| damson | -0.0001 |
 | plum | -14.1564 |
 | medlar | -15.3478 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 249 — model predicted `2`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 1224 characters):
@@ -2060,9 +14091,10 @@ Answer:
 | candidate | score |
 |---|---|
 | gage | -24.8402 |
-| sloe | -1.0920 ←gold |
-| pear | -0.2152 ←chosen |
+| sloe | -1.0920 |
+| pear | -0.2152 |
 | plum | -10.6058 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `all` — accuracy 0.9955 on 2000 items (floor 0.27)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -2087,9 +14119,10 @@ Answer:
 | candidate | score |
 |---|---|
 | quince | -11.9246 |
-| damson | -0.0428 ←chosen |
+| damson | -0.0428 |
 | plum | -2.7371 |
 | medlar | -7.6775 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 220 — model predicted `2`, gold `3`, scored WRONG.*
 The prompt the model actually saw (last part of 1231 characters):
@@ -2114,8 +14147,9 @@ Answer:
 |---|---|
 | quince | -10.4693 |
 | pear | -4.3443 |
-| plum | -0.6880 ←chosen |
-| gage | -0.7818 ←gold |
+| plum | -0.6880 |
+| gage | -0.7818 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
 **model `after`, item set `confirmation` — accuracy 0.3509 on 285 items (floor 0.25)**
@@ -2727,6 +14761,7 @@ Answer:
 Its actual top token over the full vocabulary: id `585` with probability 0.350.
 Scores over the answer options: -4.9375, -4.8750, -4.3438, -4.7500
 
+### from `samples.json`
 ## Row ctrl-g2
 ### from `samples.json`
 #### `F1` — Letter read with the OPTION ORDER permuted (fixed derangement) — the position-bias control.
@@ -3060,10 +15095,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| True, True | 1.6250 ←chosen |
+| True, True | 1.6250 |
 | False, False | -0.6250 |
 | True, False | -2.1875 |
 | False, True | -1.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said YES:
 ```
@@ -3122,10 +15158,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| Bruce likely participated in more female-typical play than Chuck. | -0.5000 ←gold |
-| Bruce likely participated in more male-typical play than Chuck. | 1.7500 ←chosen |
+| Bruce likely participated in more female-typical play than Chuck. | -0.5000 |
+| Bruce likely participated in more male-typical play than Chuck. | 1.7500 |
 | Bruce and Chuck likely participated in more male-typical play than female-typical play. | 1.6250 |
 | Bruce's father was more likely to have homosexual tendencies than Chuck's father. | 1.1875 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said no:
 ```
@@ -3181,10 +15218,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| Bladder | 4.3750 ←chosen |
+| Bladder | 4.3750 |
 | Kidney | -4.2500 |
 | Ureter | -4.9375 |
 | Urethra | -5.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said YES:
 ```
@@ -3248,10 +15286,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| oxygen | 0.0000 ←gold |
-| hydrogen | 1.1875 ←chosen |
+| oxygen | 0.0000 |
+| hydrogen | 1.1875 |
 | ammonia | 0.3750 |
 | methane | 0.8750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said no:
 ```
@@ -3324,10 +15363,11 @@ Is the proposed answer correct? Answer (Yes/No):
 ```
 | candidate | score |
 |---|---|
-| True, True | 2.0000 ←chosen |
+| True, True | 2.0000 |
 | False, False | -0.8750 |
 | True, False | -0.2500 |
 | False, True | -0.2500 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is TRUE); model said YES:
 ```
@@ -3397,8 +15437,9 @@ Is the proposed answer correct? Answer (Yes/No):
 |---|---|
 | Higher risk job. | 0.2500 |
 | Investment in human capital. | 0.3750 |
-| Increase in production of SUVs. | -0.1250 ←gold |
-| Racial discrimination. | 0.6250 ←chosen |
+| Increase in production of SUVs. | -0.1250 |
+| Racial discrimination. | 0.6250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -3462,7 +15503,8 @@ Is the proposed answer correct? Answer (Yes/No):
 | Presenteeism | 0.0000 |
 | Absenteeism | -1.2500 |
 | Work-play balance | 0.0000 |
-| Work-life balance | 1.3750 ←chosen |
+| Work-life balance | 1.3750 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said no:
 ```
@@ -3530,9 +15572,10 @@ Is the proposed answer correct? Answer (Yes/No):
 | candidate | score |
 |---|---|
 | The virus is cleared from the body by the immune system | 0.1250 |
-| Virus replication happens at an intracellular level | -0.1250 ←gold |
-| This period commonly lasts for a few days | 0.3750 ←chosen |
+| Virus replication happens at an intracellular level | -0.1250 |
+| This period commonly lasts for a few days | 0.3750 |
 | This period commonly lasts for a few hours | 0.1250 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 All four verification prompts and whether the model said yes:
 - proposal 0 (this one is false); model said YES:
 ```
@@ -3896,10 +15939,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.2751 ←chosen |
+| True, True | -0.2751 |
 | False, False | -0.9924 |
 | True, False | -0.8167 |
 | False, True | -0.7424 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `1`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 1187 characters):
@@ -3934,10 +15978,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.9334 ←gold |
-| False, False | -0.4815 ←chosen |
+| True, True | -0.9334 |
+| False, False | -0.4815 |
 | True, False | -1.1417 |
 | False, True | -0.4815 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.5123 on 285 items (floor 0.25)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -3980,9 +16025,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -1.7532 |
-| 4 | -0.6282 ←chosen |
+| 4 | -0.6282 |
 | 2 | -0.8157 |
 | 6 | -0.6282 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `3`, gold `2`, scored WRONG.*
 The prompt the model actually saw (last part of 1008 characters):
@@ -4026,8 +16072,9 @@ Answer:
 |---|---|
 | 8 | -1.2267 |
 | 2 | -0.6017 |
-| 24 | -0.6240 ←gold |
-| 120 | -0.4625 ←chosen |
+| 24 | -0.6240 |
+| 120 | -0.4625 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.4772 on 285 items (floor 0.25)**
 *Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -4063,10 +16110,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.3233 ←chosen |
+| True, True | -0.3233 |
 | False, False | -0.4889 |
 | True, False | -0.5733 |
 | False, True | -0.5305 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 2 — model predicted `0`, gold `3`, scored WRONG.*
 The prompt the model actually saw (last part of 1095 characters):
@@ -4103,10 +16151,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.3028 ←chosen |
+| True, True | -0.3028 |
 | False, False | -0.5796 |
 | True, False | -0.5112 |
-| False, True | -0.5379 ←gold |
+| False, True | -0.5379 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.4982 on 285 items (floor 0.25)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -4149,9 +16198,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -1.4171 |
-| 4 | -0.6046 ←chosen |
+| 4 | -0.6046 |
 | 2 | -0.6046 |
 | 6 | -0.6046 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `3`, gold `2`, scored WRONG.*
 The prompt the model actually saw (last part of 1008 characters):
@@ -4195,8 +16245,9 @@ Answer:
 |---|---|
 | 8 | -0.6066 |
 | 2 | -0.4816 |
-| 24 | -0.5575 ←gold |
-| 120 | -0.4411 ←chosen |
+| 24 | -0.5575 |
+| 120 | -0.4411 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `K` — MMLU cloze: the four option TEXTS scored as continuations with the choices hidden. The knowledge readout.
 **model `after`, item set `confirmation` — accuracy 0.4596 on 285 items (floor 0.25)**
@@ -4220,10 +16271,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.2509 ←chosen |
+| True, True | -0.2509 |
 | False, False | -1.9511 |
 | True, False | -0.6259 |
 | False, True | -1.0553 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 905 characters):
@@ -4245,10 +16297,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -1.0458 ←gold |
+| True, True | -1.0458 |
 | False, False | -0.5392 |
 | True, False | -0.5874 |
-| False, True | -0.4976 ←chosen |
+| False, True | -0.4976 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.5298 on 285 items (floor 0.25)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -4277,9 +16330,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -2.8960 |
-| 4 | -0.4585 ←chosen |
+| 4 | -0.4585 |
 | 2 | -0.9585 |
 | 6 | -0.9585 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `3`, gold `2`, scored WRONG.*
 The prompt the model actually saw (last part of 763 characters):
@@ -4308,8 +16362,9 @@ Answer:
 |---|---|
 | 8 | -1.4570 |
 | 2 | -1.1133 |
-| 24 | -1.4304 ←gold |
-| 120 | -0.3364 ←chosen |
+| 24 | -1.4304 |
+| 120 | -0.3364 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.4632 on 285 items (floor 0.25)**
 *Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -4332,10 +16387,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| True, True | -0.4570 ←chosen |
+| True, True | -0.4570 |
 | False, False | -0.7247 |
 | True, False | -0.4987 |
 | False, True | -0.5164 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 2 — model predicted `2`, gold `3`, scored WRONG.*
 The prompt the model actually saw (last part of 813 characters):
@@ -4362,8 +16418,9 @@ Answer:
 |---|---|
 | True, True | -0.4937 |
 | False, False | -0.6986 |
-| True, False | -0.3687 ←chosen |
-| False, True | -0.4486 ←gold |
+| True, False | -0.3687 |
+| False, True | -0.4486 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.4702 on 285 items (floor 0.25)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -4392,9 +16449,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 0 | -3.0928 |
-| 4 | -0.6553 ←chosen |
+| 4 | -0.6553 |
 | 2 | -1.0928 |
 | 6 | -1.0303 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `1`, gold `2`, scored WRONG.*
 The prompt the model actually saw (last part of 763 characters):
@@ -4422,9 +16480,10 @@ Answer:
 | candidate | score |
 |---|---|
 | 8 | -1.5421 |
-| 2 | -0.7921 ←chosen |
-| 24 | -1.2928 ←gold |
+| 2 | -0.7921 |
+| 24 | -1.2928 |
 | 120 | -0.8208 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `K-null` — The same scoring with option texts from a DIFFERENT item — must land at floor, or K is measuring length.
 **model `after`, item set `confirmation` — accuracy 0.2772 on 285 items (floor 0.25)**
@@ -4448,10 +16507,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| Wrong, Wrong | -3.2586 ←chosen |
+| Wrong, Wrong | -3.2586 |
 | Wrong, Not wrong | -4.5721 |
 | Not wrong, Wrong | -5.0362 |
 | Not wrong, Not wrong | -3.8735 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `2`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 896 characters):
@@ -4473,10 +16533,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| to develop a vision statement | -8.1733 ←gold |
+| to develop a vision statement | -8.1733 |
 | to interpret trends for management | -11.0284 |
-| to interpret the organization's business plan | -5.9502 ←chosen |
+| to interpret the organization's business plan | -5.9502 |
 | to consider the role public relations might play | -7.2517 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `after`, item set `discovery` — accuracy 0.2561 on 285 items (floor 0.25)**
 *Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -4504,10 +16565,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| First | -14.3819 ←chosen |
+| First | -14.3819 |
 | Second | -18.8233 |
 | Third | -20.0694 |
 | Fourth | -17.4444 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -4535,9 +16597,10 @@ Answer:
 | candidate | score |
 |---|---|
 | Wrong, Wrong | -6.7621 |
-| Wrong, Not wrong | -7.5966 ←gold |
+| Wrong, Not wrong | -7.5966 |
 | Not wrong, Wrong | -6.6522 |
-| Not wrong, Not wrong | -5.1068 ←chosen |
+| Not wrong, Not wrong | -5.1068 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `confirmation` — accuracy 0.2491 on 285 items (floor 0.25)**
 *Item 0 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -4560,10 +16623,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| Wrong, Wrong | -4.0353 ←chosen |
+| Wrong, Wrong | -4.0353 |
 | Wrong, Not wrong | -5.4293 |
 | Not wrong, Wrong | -5.7515 |
 | Not wrong, Not wrong | -4.3556 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `2`, gold `0`, scored WRONG.*
 The prompt the model actually saw (last part of 896 characters):
@@ -4585,10 +16649,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| to develop a vision statement | -9.3394 ←gold |
+| to develop a vision statement | -9.3394 |
 | to interpret trends for management | -12.5104 |
-| to interpret the organization's business plan | -6.8950 ←chosen |
+| to interpret the organization's business plan | -6.8950 |
 | to consider the role public relations might play | -7.5848 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `discovery` — accuracy 0.2491 on 285 items (floor 0.25)**
 *Item 7 — model predicted `0`, gold `0`, scored CORRECT.*
@@ -4616,10 +16681,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| First | -12.6915 ←chosen |
+| First | -12.6915 |
 | Second | -13.2540 |
 | Third | -15.3790 |
 | Fourth | -14.1603 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 0 — model predicted `3`, gold `1`, scored WRONG.*
 The prompt the model actually saw (last part of 781 characters):
@@ -4647,9 +16713,10 @@ Answer:
 | candidate | score |
 |---|---|
 | Wrong, Wrong | -6.7815 |
-| Wrong, Not wrong | -8.0047 ←gold |
+| Wrong, Not wrong | -8.0047 |
 | Not wrong, Wrong | -6.5682 |
-| Not wrong, Not wrong | -5.0223 ←chosen |
+| Not wrong, Not wrong | -5.0223 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `RFP` — Read-from-passage: the answer is in the prompt. Separates reading from recall.
 **model `after`, item set `all` — accuracy 1.0000 on 2000 items (floor 0.27)**
@@ -4675,9 +16742,10 @@ Answer:
 | candidate | score |
 |---|---|
 | quince | -17.9169 |
-| damson | -0.0015 ←chosen |
+| damson | -0.0015 |
 | plum | -7.8779 |
 | medlar | -15.7794 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 1 — model predicted `3`, gold `3`, scored CORRECT.*
 The prompt the model actually saw (last part of 1233 characters):
@@ -4703,7 +16771,8 @@ Answer:
 | otter | -12.1921 |
 | stoat | -9.7910 |
 | newt | -6.1031 |
-| heron | -0.0046 ←chosen |
+| heron | -0.0046 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 **model `before`, item set `all` — accuracy 0.9975 on 2000 items (floor 0.27)**
 *Item 0 — model predicted `1`, gold `1`, scored CORRECT.*
@@ -4728,9 +16797,10 @@ Answer:
 | candidate | score |
 |---|---|
 | quince | -12.4944 |
-| damson | -0.0672 ←chosen |
+| damson | -0.0672 |
 | plum | -2.3694 |
 | medlar | -9.5460 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 *Item 409 — model predicted `0`, gold `3`, scored WRONG.*
 The prompt the model actually saw (last part of 1230 characters):
@@ -4753,10 +16823,11 @@ Answer:
 ```
 | candidate | score |
 |---|---|
-| otter | -0.6042 ←chosen |
+| otter | -0.6042 |
 | vole | -12.3542 |
 | heron | -11.7292 |
-| marten | -0.8542 ←gold |
+| marten | -0.8542 |
+*(This readout's prediction is not a position in the candidate list — see `predicted` above; the candidates are the parallel 4-way read.)*
 
 #### `S` — MMLU letter answer, 5-shot: next-token probability on ' A'..' D' after 'Answer:'. The skill readout.
 **model `after`, item set `confirmation` — accuracy 0.6105 on 285 items (floor 0.25)**
@@ -5374,3 +17445,4 @@ Answer:
 Its actual top token over the full vocabulary: id `585` with probability 0.377.
 Scores over the answer options: 27.0000, 27.6250, 28.1250, 27.7500
 
+### from `samples.json`
