@@ -27,16 +27,16 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C2"
    ],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:S-k",
@@ -46,13 +46,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:F1",
@@ -62,13 +62,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:F2",
@@ -78,13 +78,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:F3",
@@ -94,13 +94,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:F4",
@@ -110,13 +110,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:F5",
@@ -126,13 +126,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:H",
@@ -142,13 +142,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:K",
@@ -160,7 +160,7 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -169,9 +169,9 @@
    "reproduces": [
     "C2"
    ],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:RFP",
@@ -183,16 +183,16 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C2"
    ],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:ppl",
@@ -235,16 +235,16 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C2"
    ],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1a:G",
@@ -252,13 +252,13 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_graft",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "handle": "i-09ce294a93bb91d74",
+   "handle": "i-01cad38cd13fb3b2c",
    "group": "1a_graft",
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
   },
@@ -268,16 +268,16 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_graft",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "1a:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
-   "handle": "i-09ce294a93bb91d74",
+   "handle": "i-01cad38cd13fb3b2c",
    "group": "1a_graft",
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
   },
@@ -741,15 +741,16 @@
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C1"
    ],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:S-k",
@@ -759,12 +760,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:F1",
@@ -774,12 +776,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:F2",
@@ -789,12 +792,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:F3",
@@ -804,12 +808,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:F4",
@@ -819,12 +824,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:F5",
@@ -834,12 +840,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:H",
@@ -849,12 +856,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:K",
@@ -866,7 +874,7 @@
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -875,8 +883,9 @@
    "reproduces": [
     "C1"
    ],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:RFP",
@@ -886,12 +895,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:ppl",
@@ -932,12 +942,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:TQ",
@@ -947,12 +958,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:U",
@@ -962,12 +974,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:P",
@@ -977,12 +990,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:O",
@@ -994,15 +1008,16 @@
    "claim_ids": [
     "C5"
    ],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C5"
    ],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2:G",
@@ -1010,18 +1025,18 @@
    "col": "G",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C4"
    ],
-   "artifact": "results/mdl/S2/2_graft/af50/out/2_graft",
+   "artifact": "results/mdl/S2/2_graft/cache1/out/2_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "reproduces": [
     "C4"
    ],
-   "handle": "i-0e0e7d8859a6e3101",
+   "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
   },
@@ -1031,11 +1046,11 @@
    "col": "W",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C5"
    ],
-   "artifact": "results/mdl/S2/2_graft/af50/out/2_graft",
+   "artifact": "results/mdl/S2/2_graft/cache1/out/2_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
@@ -1045,7 +1060,7 @@
    "reproduces": [
     "C5"
    ],
-   "handle": "i-0e0e7d8859a6e3101",
+   "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
   },
@@ -1183,12 +1198,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:S-k",
@@ -1198,12 +1214,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:F1",
@@ -1213,12 +1230,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:F2",
@@ -1228,12 +1246,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:F3",
@@ -1243,12 +1262,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:F4",
@@ -1258,12 +1278,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:F5",
@@ -1273,12 +1294,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:H",
@@ -1288,12 +1310,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:K",
@@ -1303,14 +1326,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:RFP",
@@ -1320,12 +1344,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:ppl",
@@ -1368,15 +1393,16 @@
    "claim_ids": [
     "C17"
    ],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C17"
    ],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "2-10B:G",
@@ -4303,15 +4329,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/fix1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": "i-09ce294a93bb91d74",
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-03: launched pre-warm-cache with empty PG_WEIGHTS_INCLUDE, 3.06h at 0% GPU re-downloading cached weights from the hub"
+   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-01cad38cd13fb3b2c"
   },
   {
    "id": "1b-pi0:K-shuffle-null",
@@ -4351,14 +4377,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": "i-0f0bf7e02bed28de5",
-   "group": "2_beh"
+   "group": "2_beh",
+   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
+   "handle": "i-06c29878b8c9bb590"
   },
   {
    "id": "2-10B:K-shuffle-null",
@@ -4368,14 +4395,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": "i-0e67433475e59485e",
-   "group": "2-10B_beh"
+   "group": "2-10B_beh",
+   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
+   "handle": "i-05ed14a7468af7154"
   },
   {
    "id": "3a:K-shuffle-null",
