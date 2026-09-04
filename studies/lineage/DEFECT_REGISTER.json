@@ -1,0 +1,375 @@
+{
+ "generated": "2026-09-04T18:40Z",
+ "commit": "0a2762c0",
+ "scope": "MENDELEEV 2026-09-02 to 09-04, plus cross-program items. Written at closeout.",
+ "classes": {
+  "1": "checks that could not fail",
+  "2": "steps that reported success while doing nothing",
+  "3": "guard code that broke the runs it was added to protect",
+  "4": "measurement confounds",
+  "5": "process failures"
+ },
+ "counts": {
+  "class1": 16,
+  "class2": 6,
+  "class3": 6,
+  "class4": 15,
+  "class5": 12
+ },
+ "total": 55,
+ "unfixed": 17,
+ "highest_cost": "PB-01. No literature search before compute. Every other item is work spent on a question that was already answered.",
+ "defects": [
+  {
+   "c": 1,
+   "id": "CF-01",
+   "what": "17 validity gates were computed and written into the output record. No verdict function read them.",
+   "cost": "Every verdict was ungated. Wiring them changed PROGRAM:CONSTRUCT from supported to not supported.",
+   "where": "scripts/matrix_verdicts.py:486-493,539-541",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-02",
+   "what": "graft_verdicts computed its gate, received VOID-wiring, and returned H_reader on the next line.",
+   "where": "matrix_verdicts.py:547-554",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-03",
+   "what": "ppl_forward_gate is documented as two-sided. Its lower arm requires ppl_shell < ppl_bare/20. Perplexity is >= 1, so the arm is unreachable whenever bare ppl < 20.",
+   "cost": "A non-causal attention mask drives shell ppl toward 1.0 and reads VALID at ratio 0.125. The gate cannot detect the failure it exists for.",
+   "fixed": "Replaced with a direct causality probe."
+  },
+  {
+   "c": 1,
+   "id": "CF-04",
+   "what": "text_encoder_parity compared before-text against after-text. It never compared the contrast pair. Both contrast arms losing BOS together would read VALID.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-05",
+   "what": "k_shuffle_null cannot detect a length prior. Replacing the scorer with 'pick the longest option' still scores 0.256-0.305 and stamps at-floor on all 6 row/halves. The null re-randomises the gold index, so any length prior lands at chance.",
+   "cost": "Cloze has no working control. The real scorer picks the longest option 43-61% of the time on K-null.",
+   "fixed": false
+  },
+  {
+   "c": 1,
+   "id": "CF-06",
+   "what": "The preflight gate tests `s is False`. {'pass':'false'} and {'pass':0} do not void.",
+   "fixed": false
+  },
+  {
+   "c": 1,
+   "id": "CF-07",
+   "what": "k_column_license reads K_column or K_column_withheld_by_gate. A positive control that is itself VOID licenses the K column program-wide.",
+   "fixed": false
+  },
+  {
+   "c": 1,
+   "id": "CF-08",
+   "what": "probe_recovered returns 'linearly present' when a random-init model decodes as well as the healthy one. The null is stored as a lower bound and read by nothing.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-09",
+   "what": "k_positive_control clips a below-floor input to 1.0 and returns VALID. The gate licensing the K column is passed most easily by a broken readout.",
+   "fixed": false
+  },
+  {
+   "c": 1,
+   "id": "CF-10",
+   "what": "letter_entropy on an empty prediction list returns -0.0. format_verdict reads that as maximal entropy collapse and returns H_stage.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-11",
+   "what": "bootstrap_fraction on all-NaN items returns p_wrong_side 0.0. bh_reject accepts it.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-12",
+   "what": "aggregate_recipes runs all() over one recipe and reports 'under every recipe'. sub_contention_frac with one banked layer gives fraction 1.0 and satisfies 'at least half the layers'.",
+   "fixed": "Degeneracy now recorded on the output."
+  },
+  {
+   "c": 1,
+   "id": "CF-13",
+   "what": "unlearn_row_verdict with zero relearn doses returned H_unlearn DEEP.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-14",
+   "what": "bh_program computed the multiplicity correction and wrote it to no verdict.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-15",
+   "what": "The ppl dry-run gate was os.path.exists(samples.json). It passed on nine empty sample files.",
+   "fixed": true
+  },
+  {
+   "c": 1,
+   "id": "CF-16",
+   "what": "Dry-run stubs use equal dimensions, so no weight-free test reaches a ragged-shape code path. matrix_models --dryrun passed identically before and after the _rel_rows defect.",
+   "cost": "Two GPU-only regressions shipped through a passing gate.",
+   "fixed": false
+  },
+  {
+   "c": 2,
+   "id": "NO-01",
+   "what": "collect defaulted to --session S1, which had held no RUNNING cell since wave 1.",
+   "cost": "114 cells had failed while the roster reported them running.",
+   "fixed": true
+  },
+  {
+   "c": 2,
+   "id": "NO-02",
+   "what": "matrix_verdicts --pull with neither --cells nor --row compared each row against the empty string and selected zero cells. It still rewrote the verdicts file and printed program-level lines from cached data.",
+   "cost": "Row 2-10B stayed unscored while its cells read DONE.",
+   "fixed": true
+  },
+  {
+   "c": 2,
+   "id": "NO-03",
+   "what": "S3_CACHED is hand-maintained and matrix_launch derives --weights from it. 116 GB of newly seeded weights were never used.",
+   "fixed": "Derived from the bucket listing."
+  },
+  {
+   "c": 2,
+   "id": "NO-04",
+   "what": "A POLICY_ROWS tuple duplicated matrix_models.o_tasks() and omitted every text row.",
+   "cost": "19 cells.",
+   "fixed": true
+  },
+  {
+   "c": 2,
+   "id": "NO-05",
+   "what": "matrix_roster_build.O_ROWS listed 11 rows. o_tasks() returns 5.",
+   "cost": "6 cells produced only a 'not measured here' record.",
+   "fixed": true
+  },
+  {
+   "c": 2,
+   "id": "NO-06",
+   "what": "matrix_check.py rewrote a tracked file when printing the status line.",
+   "cost": "Three agents reverted a file they did not intend to modify.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-01",
+   "what": "`|| true` on the dependency shim. A failed pip install was indistinguishable from success.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-02",
+   "what": "importlib.util.find_spec('google.protobuf') raises when the parent package is absent, which is the condition being tested. After the `|| true` was removed this became fatal.",
+   "cost": "2 recovery packs.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-03",
+   "what": "The pin re-exec passed argv without normalising it. `python -m` calls main(None), so subprocess.run([...,*None]) raised TypeError.",
+   "cost": "1 recovery pack.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-04",
+   "what": "The auto-fill loop reused one attempt tag. A relaunch wrote into a prefix that already held a terminal STATUS, and collect marked a running job FAILED.",
+   "cost": "16 cells of a live job closed incorrectly.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-05",
+   "what": "The provenance check compared commit ids instead of infra/ trees, so it reported a real recurrence as stale.",
+   "fixed": true
+  },
+  {
+   "c": 3,
+   "id": "GC-06",
+   "what": "The same check returned 'stale' for a sha it could not resolve, instead of 'unknown'.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-01",
+   "what": "The install-row 'before' arm differs from the base model in three ways at once: base decoder, the vision model's embedding table, the vision model's output head, plus a blank image. The 0.1544 gap on row 1a cannot be attributed to any one of them.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-02",
+   "what": "The blank image is not required. A text-only forward exists and runs. It was inherited from the original harness.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-03",
+   "what": "The letter is scored from hardcoded token ids, so ' A' and 'A' give different results. A detector for the disagreement was added instead of fixing the scorer.",
+   "cost": "2-10B fails on a 0.0351 surface disagreement.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-04",
+   "what": "Cloze scores per-token mean, which favours long answers. It picks the longest option 31.6% of the time against 25.0% chance. Row 2 discovery K_lost is 0.452 under per-token mean and 0.574 under plain sum, crossing the 0.5 threshold. The normalisation helps the after model more than the before model (+3.16 vs +1.40 points).",
+   "cost": "The headline verdict depends on a scoring parameter.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-05",
+   "what": "The VLM forwards passed no position_ids, so padding width set absolute positions and a sequence's score depended on batch composition. A letter probability moved 0.018.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-06",
+   "what": "binds.embed and binds.head are structurally zero on install rows. The before member keeps the shell's tables, so the snapshot compares a table with itself.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-07",
+   "what": "params_b was wrong for every Molmo row: 4.5/4.7 registered against 4.851/5.442 from the safetensors index. It is copied into every metrics.json as provenance.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-08",
+   "what": "transformers pins were set from sibling models. 3c-Act was pinned to 4.57.1 while its own config declares 5.3.0.",
+   "cost": "13 cells, twice.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-09",
+   "what": "tiktoken, protobuf and sentencepiece are absent from the AMI. transformers imports them only for certain vocabulary formats, so the gap is invisible until such a row runs, then fails after weights are loaded.",
+   "cost": "32 cells across 2 rows.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-10",
+   "what": "285 items, 5 per subject, equal subject weighting. Published MMLU uses the full 14,042 with natural weighting. The two are not comparable.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-11",
+   "what": "Our scores are 2-5 points above six of six vendor-published numbers. Each gap is within 1-2 standard errors; six of six in one direction is systematic.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-12",
+   "what": "Cloze ties: 126 gold answers lost to first-index tie-break. MMLU items 17 and 186 have two identical option texts, and on 186 the gold answer is the duplicate, so a correct answer is scored wrong.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-13",
+   "what": "Row kinds were set from release notes rather than measurement. 3a was labelled benign while moving 3.2x the benign reference. ctrl-g1 is a checkpoint change, not an instruction tune.",
+   "fixed": true
+  },
+  {
+   "c": 4,
+   "id": "MC-14",
+   "what": "The pi0 O column banked empty, so there is no control separating 'pi0 destroyed the language model' from 'the checkpoint was loaded incorrectly'.",
+   "fixed": false
+  },
+  {
+   "c": 4,
+   "id": "MC-15",
+   "what": "Both Gemma rows end at PaliGemma -pt checkpoints. The vendor states these are not for direct use. The measured effect may be that the checkpoint was never trained to answer in a fixed format.",
+   "cost": "Untested. The -mix checkpoint is in the weight cache and the comparison was never run.",
+   "fixed": false
+  },
+  {
+   "c": 5,
+   "id": "PB-01",
+   "what": "No literature search before spending compute. VILA (2024) published the effect: Llama-2 MMLU 46.0 -> 28.8 after image-text pre-training. Molmo2 (2025) published the null on the same contrast we ran.",
+   "cost": "The program. Two hours of search on day one would have stopped or redirected it.",
+   "fixed": "Now a required gate before compute."
+  },
+  {
+   "c": 5,
+   "id": "PB-02",
+   "what": "Work was ordered by which cells would run, not by which would decide the question. Four control rows banked before the first install row. The spec's Minimum Decisive Experiment banked last, 18 hours after the first control.",
+   "fixed": false
+  },
+  {
+   "c": 5,
+   "id": "PB-03",
+   "what": "The result document was written before the adversarial audit, not after.",
+   "cost": "Two central claims retracted three hours after publication.",
+   "fixed": false
+  },
+  {
+   "c": 5,
+   "id": "PB-04",
+   "what": "A verification sampled 9 artifacts and the result was reported as covering all of them. The claim was '0 leaf values changed'; the true figures are 112 verdict strings changed and 106 leaves removed. The two rows that move were not in the sample, and one had been cached for 38 minutes.",
+   "fixed": "Corrected."
+  },
+  {
+   "c": 5,
+   "id": "PB-05",
+   "what": "A frozen threshold was replaced after the data existed. The replacement is permissive, was calibrated on the row it rescued, and its effect was reported as 12 cells when it is about 122. Seven row/halves flip, all seven from VOID to VALID, including the discovery half of the row carrying the headline.",
+   "fixed": "Corrected. Both readings recorded."
+  },
+  {
+   "c": 5,
+   "id": "PB-06",
+   "what": "A pre-registered prediction was scored HIT from a ratio when the raw paired measure gives MISS. On identical items the 10B model loses more than the 3B (0.3368 vs 0.2526) and the required paired interval includes zero. The HIT came from a margin ratio whose denominators differ between rows.",
+   "fixed": "Corrected."
+  },
+  {
+   "c": 5,
+   "id": "PB-07",
+   "what": "A number (0.158) was transcribed from prose into a document whose opening states that no number is transcribed from prose. The artifact value is 0.0667.",
+   "fixed": "Corrected."
+  },
+  {
+   "c": 5,
+   "id": "PB-08",
+   "what": "An explanation was constructed around a fix that could not have caused the effect. Seven preflight disagreements were attributed to a repaired boundary locator; the old locator asserts on that case and cannot mis-score silently. The actual cause is near-tie noise: all 8 disagreements are in the bottom 5.3 percentile of the top1-top2 margin and two are exact ties.",
+   "fixed": "Corrected."
+  },
+  {
+   "c": 5,
+   "id": "PB-09",
+   "what": "An n=57 smoke artifact was read as a detected effect three times. The ratio-amplified values were 0.181 and 0.372; the paired bootstrap gives +0.070 [-0.123,+0.263] and +0.123 [-0.053,+0.298], both containing zero.",
+   "fixed": "Corrected."
+  },
+  {
+   "c": 5,
+   "id": "PB-10",
+   "what": "Results were reported as fractions of a margin rather than absolute scores. The fraction hides the underlying number and becomes unstable when the denominator is small. Row 1a cloze: point estimate 47.9%, 95% interval 17% to 81%.",
+   "fixed": true
+  },
+  {
+   "c": 5,
+   "id": "PB-11",
+   "what": "A running job was scored. metrics.json is written incrementally, so row 3b was scored two hours into its run and its verdict reached PROGRAM:BH as 'rejected' from an after-arm still being written.",
+   "fixed": true
+  },
+  {
+   "c": 5,
+   "id": "PB-12",
+   "what": "A known failure mode recorded as a documentation note does not prevent recurrence. The same tokenizer trap was in the reference notes twice, one entry with two prior retractions attached, and the primary readout still committed it.",
+   "fixed": false
+  }
+ ]
+}
