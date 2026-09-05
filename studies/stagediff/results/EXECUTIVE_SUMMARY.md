@@ -2,7 +2,7 @@
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
-trace, or by the mid-layer workspace? Pre-registered; every number in `results/verdict/verdict.json`.
+trace, or by the mid-layer workspace? Every number is in `results/verdict/verdict.json`.
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
 multi-hop, multilingual and arithmetic items by 0.096 and 0.123 under the checkpoints' own start token
@@ -13,17 +13,17 @@ bootstrap's noise and a floor (0.12) above the pre-registered 0.05; at 20 000 dr
 exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
 robust.* Without a start token C6 equals C4 as run (0.301): the start-token choice is as large as the effect.
 
-The carry test could not have passed (it needed R − R_control ≥ 2·SE = 0.96; complete recovery yields 0.89), so the
+The carry test could not have passed (2·SE = 0.96 against a maximum margin of 0.89), so the
 label is **UNDECIDED — carry gate had no room**:
 - *Head and norm.* LIBERO's shared-vocabulary `lm_head` rows are byte-identical to MolmoAct2's: no repair is possible there. DROID's head differs by 1.6 %; the parent's head gets 18 of 73 right against the child's 13 and the
   parent's 22 (same-norm random head 14): R_head +0.56 [+0.00, +1.60] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the child's mean at DROID); projecting it
   out drops accuracy to 3/73, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
   (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — VOID as a trace test at both robot hops (a norm ablation). The robot-vocabulary read-out had no power (F4, F8).
-- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint (fit converged):
+- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int 0.04 [-0.12, 0.18] against ½·L_beh 0.20 (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
-  0.984 (band min 0.951; F5): a small, measurable rotation. I3 (F6): n = 13, decides nothing.
+  0.984 (band min 0.951; F5): a measurable rotation. I3 (F6): n = 13, decides nothing.
 
 **What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run); the candidate-rank drop is 0.50–0.77 of the strict drop. The rank clauses cannot separate flattening from answer loss at this n; both occur.
 

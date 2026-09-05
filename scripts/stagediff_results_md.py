@@ -330,7 +330,7 @@ def summary_md(v, root, seed):
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
-trace, or by the mid-layer workspace? Pre-registered; every number in `results/verdict/verdict.json`.
+trace, or by the mid-layer workspace? Every number is in `results/verdict/verdict.json`.
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
 multi-hop, multilingual and arithmetic items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
@@ -341,17 +341,17 @@ bootstrap's noise and a floor ({v['floors']['B1-beh']['tau_floor']:.2f}) above t
 exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
 robust.* Without a start token C6 equals C4 as run ({tb['C6']['none']['acc']:.3f}): the start-token choice is as large as the effect.
 
-The carry test could not have passed (it needed R − R_control ≥ 2·SE = {room['head']['two_se']:.2f}; complete recovery yields {room['head']['max_margin_if_full_recovery']:.2f}), so the
+The carry test could not have passed (2·SE = {room['head']['two_se']:.2f} against a maximum margin of {room['head']['max_margin_if_full_recovery']:.2f}), so the
 label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:
 - *Head and norm.* LIBERO's shared-vocabulary `lm_head` rows are byte-identical to MolmoAct2's: no repair is possible there. DROID's head differs by 1.6 %; the parent's head gets {cnt['I1_right']} of {B['n']} right against the child's {cnt['child_right']} and the
   parent's {cnt['parent_right']} (same-norm random head {cnt['I1rand_right']}): R_head {B['I1']['R']:+.2f} [{B['I1']['R_lo']:+.2f}, {B['I1']['R_hi']:+.2f}] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine {rv.get('probe_i2', {}).get('C6', {}).get('cos_with_meanC_band', {}).get('I2_pos0to4_asrun', float('nan')):+.2f} with the child's mean at DROID); projecting it
   out drops accuracy to {cnt['I2_right']}/{B['n']}, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
   (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — {e3}. The robot-vocabulary read-out had no power (F4, F8).
-- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint (fit converged):
+- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int {Lp['L_int_logitlens']['10']['point']:.2f} [{Lp['L_int_logitlens']['10']['lo']:.2f}, {Lp['L_int_logitlens']['10']['hi']:.2f}] against ½·L_beh {Lp['half_L_beh']:.2f} (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT {P['ROT']['band_median_parent_head']:.2f} / {Q['ROT']['band_median_parent_head']:.2f} (DROID / LIBERO) against an identity floor of
-  {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a small, measurable rotation. I3 (F6): n = {P['I3']['child']['hallucination']['n']}, decides nothing.
+  {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a measurable rotation. I3 (F6): n = {P['I3']['child']['hallucination']['n']}, decides nothing.
 {e1}
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
