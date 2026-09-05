@@ -1,0 +1,279 @@
+[A5_smooth_sharp/101] trainable params: 6,142,744  device=cuda
+[A5_smooth_sharp/101] instrumentation enabled → results/A5_smooth_sharp/101/instr.jsonl
+step      0  L= 19  loss=1.2138  bit_err=0.4994  gnorm=26.17  lr=6.00e-07  0.8s
+step    200  L=  2  loss=0.4076  bit_err=0.2129  gnorm=3.97  lr=1.21e-04  31.3s
+step    400  L=  7  loss=0.5367  bit_err=0.2812  gnorm=2.30  lr=2.41e-04  58.5s
+step    600  L= 14  loss=0.5928  bit_err=0.3421  gnorm=3.61  lr=3.00e-04  83.9s
+step    800  L= 18  loss=0.5768  bit_err=0.3381  gnorm=3.87  lr=3.00e-04  108.0s
+step   1000  L= 20  loss=0.5823  bit_err=0.3400  gnorm=5.98  lr=3.00e-04  135.8s
+step   1200  L=  1  loss=0.0011  bit_err=0.0000  gnorm=0.43  lr=3.00e-04  168.2s
+step   1400  L= 16  loss=0.4145  bit_err=0.2241  gnorm=1.60  lr=3.00e-04  200.9s
+step   1600  L= 15  loss=0.3558  bit_err=0.1885  gnorm=1.33  lr=3.00e-04  234.4s
+step   1800  L=  9  loss=0.1542  bit_err=0.0734  gnorm=4.84  lr=3.00e-04  271.2s
+step   2000  L=  9  loss=0.0506  bit_err=0.0217  gnorm=1.28  lr=3.00e-04  315.6s
+  eval step 2000: L10=0.0431  L20=0.2129  L30=0.3022  L40=0.3727  L60=0.4301  L80=0.4590  L100=0.4706  L120=0.4751
+step   2200  L= 12  loss=0.2010  bit_err=0.0986  gnorm=3.06  lr=3.00e-04  372.0s
+step   2400  L= 11  loss=0.1241  bit_err=0.0593  gnorm=3.55  lr=3.00e-04  427.3s
+step   2600  L=  3  loss=0.0181  bit_err=0.0065  gnorm=1.84  lr=3.00e-04  487.2s
+step   2800  L=  2  loss=0.0003  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  548.0s
+step   3000  L= 17  loss=0.2086  bit_err=0.1089  gnorm=1.03  lr=3.00e-04  609.6s
+step   3200  L=  2  loss=0.0025  bit_err=0.0000  gnorm=0.37  lr=3.00e-04  670.6s
+step   3400  L= 12  loss=0.0251  bit_err=0.0107  gnorm=1.28  lr=3.00e-04  730.3s
+step   3600  L=  8  loss=0.0053  bit_err=0.0020  gnorm=0.62  lr=3.00e-04  794.0s
+step   3800  L=  5  loss=0.0039  bit_err=0.0008  gnorm=0.46  lr=3.00e-04  858.3s
+step   4000  L=  1  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  919.2s
+  eval step 4000: L10=0.0014  L20=0.1130  L30=0.2798  L40=0.3927  L60=0.4292  L80=0.4604  L100=0.4735  L120=0.4776
+step   4200  L=  4  loss=0.0027  bit_err=0.0000  gnorm=0.46  lr=3.00e-04  993.9s
+step   4400  L= 17  loss=0.1093  bit_err=0.0556  gnorm=1.19  lr=3.00e-04  1055.2s
+step   4600  L= 20  loss=0.2018  bit_err=0.1041  gnorm=3.40  lr=3.00e-04  1116.6s
+step   4800  L= 10  loss=0.0114  bit_err=0.0035  gnorm=1.58  lr=3.00e-04  1179.4s
+step   5000  L= 17  loss=0.0686  bit_err=0.0319  gnorm=2.94  lr=3.00e-04  1241.6s
+step   5200  L= 19  loss=0.2210  bit_err=0.1042  gnorm=5.44  lr=3.00e-04  1304.5s
+step   5400  L= 12  loss=0.0062  bit_err=0.0016  gnorm=0.39  lr=3.00e-04  1365.0s
+step   5600  L= 17  loss=0.0892  bit_err=0.0460  gnorm=3.87  lr=3.00e-04  1424.5s
+step   5800  L=  7  loss=0.0013  bit_err=0.0000  gnorm=0.20  lr=3.00e-04  1488.8s
+step   6000  L=  1  loss=0.0004  bit_err=0.0000  gnorm=0.15  lr=3.00e-04  1549.2s
+  eval step 6000: L10=0.0109  L20=0.1619  L30=0.2688  L40=0.3493  L60=0.4147  L80=0.4536  L100=0.4657  L120=0.4743
+step   6200  L=  9  loss=0.0096  bit_err=0.0026  gnorm=0.84  lr=3.00e-04  1622.5s
+step   6400  L= 11  loss=0.0044  bit_err=0.0018  gnorm=0.65  lr=3.00e-04  1682.7s
+step   6600  L= 16  loss=0.0307  bit_err=0.0107  gnorm=1.20  lr=3.00e-04  1742.9s
+step   6800  L= 13  loss=0.0023  bit_err=0.0003  gnorm=0.20  lr=3.00e-04  1803.4s
+step   7000  L=  4  loss=0.0010  bit_err=0.0000  gnorm=0.28  lr=3.00e-04  1864.1s
+step   7200  L= 18  loss=0.0321  bit_err=0.0128  gnorm=0.52  lr=3.00e-04  1927.2s
+step   7400  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  1986.2s
+step   7600  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  2047.8s
+step   7800  L= 12  loss=0.0011  bit_err=0.0003  gnorm=0.14  lr=3.00e-04  2110.4s
+step   8000  L= 17  loss=0.0211  bit_err=0.0069  gnorm=0.51  lr=3.00e-04  2171.5s
+  eval step 8000: L10=0.0001  L20=0.0618  L30=0.2741  L40=0.3833  L60=0.4099  L80=0.4598  L100=0.4688  L120=0.4759
+step   8200  L= 19  loss=0.0489  bit_err=0.0224  gnorm=0.70  lr=3.00e-04  2245.8s
+step   8400  L=  2  loss=0.0007  bit_err=0.0000  gnorm=0.29  lr=3.00e-04  2310.5s
+step   8600  L=  3  loss=0.0002  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  2369.5s
+step   8800  L=  5  loss=0.0006  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  2431.3s
+step   9000  L=  9  loss=0.0011  bit_err=0.0004  gnorm=0.18  lr=3.00e-04  2493.3s
+step   9200  L= 10  loss=0.2627  bit_err=0.1273  gnorm=14.27  lr=3.00e-04  2557.0s
+step   9400  L= 18  loss=0.0129  bit_err=0.0039  gnorm=0.54  lr=3.00e-04  2617.1s
+step   9600  L=  9  loss=0.0006  bit_err=0.0000  gnorm=0.14  lr=3.00e-04  2677.7s
+step   9800  L= 15  loss=0.0559  bit_err=0.0138  gnorm=3.82  lr=3.00e-04  2742.6s
+step  10000  L= 20  loss=0.0669  bit_err=0.0309  gnorm=2.93  lr=3.00e-04  2803.1s
+  eval step 10000: L10=0.0000  L20=0.0316  L30=0.2890  L40=0.4198  L60=0.3950  L80=0.4613  L100=0.4666  L120=0.4766
+step  10200  L= 18  loss=0.0066  bit_err=0.0011  gnorm=0.42  lr=3.00e-04  2875.4s
+step  10400  L= 11  loss=0.0047  bit_err=0.0007  gnorm=0.71  lr=3.00e-04  2940.2s
+step  10600  L= 10  loss=0.0345  bit_err=0.0121  gnorm=4.64  lr=3.00e-04  3001.7s
+step  10800  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  3063.9s
+step  11000  L=  4  loss=0.0002  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  3123.2s
+step  11200  L=  7  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  3185.1s
+step  11400  L=  6  loss=0.0023  bit_err=0.0007  gnorm=0.29  lr=3.00e-04  3245.6s
+step  11600  L= 12  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  3306.8s
+step  11800  L=  9  loss=0.0002  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  3370.6s
+step  12000  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  3431.5s
+  eval step 12000: L10=0.0011  L20=0.0246  L30=0.3152  L40=0.4336  L60=0.4155  L80=0.4728  L100=0.4740  L120=0.4822
+step  12200  L=  7  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  3504.7s
+step  12400  L= 18  loss=0.0052  bit_err=0.0002  gnorm=0.22  lr=3.00e-04  3569.6s
+step  12600  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  3631.3s
+step  12800  L=  6  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  3693.2s
+step  13000  L=  7  loss=0.0004  bit_err=0.0000  gnorm=0.12  lr=3.00e-04  3756.2s
+step  13200  L= 15  loss=0.0008  bit_err=0.0003  gnorm=0.13  lr=3.00e-04  3821.0s
+step  13400  L=  6  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  3883.5s
+step  13600  L= 20  loss=0.4221  bit_err=0.1344  gnorm=24.36  lr=3.00e-04  3944.2s
+step  13800  L= 13  loss=0.0008  bit_err=0.0000  gnorm=0.10  lr=3.00e-04  4007.3s
+step  14000  L= 16  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  4066.8s
+  eval step 14000: L10=0.0000  L20=0.0043  L30=0.3327  L40=0.4423  L60=0.4018  L80=0.4703  L100=0.4695  L120=0.4772
+step  14200  L=  3  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  4142.0s
+step  14400  L= 13  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  4204.4s
+step  14600  L=  7  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4266.2s
+step  14800  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4325.7s
+step  15000  L= 10  loss=0.0004  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  4384.6s
+step  15200  L= 20  loss=0.0035  bit_err=0.0008  gnorm=0.22  lr=3.00e-04  4447.6s
+step  15400  L=  4  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  4507.9s
+step  15600  L= 12  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  4567.2s
+step  15800  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4632.9s
+step  16000  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4693.7s
+  eval step 16000: L10=0.0000  L20=0.0012  L30=0.3069  L40=0.4340  L60=0.3840  L80=0.4696  L100=0.4670  L120=0.4767
+step  16200  L= 17  loss=1.7518  bit_err=0.2785  gnorm=31.23  lr=3.00e-04  4768.4s
+step  16400  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4831.6s
+step  16600  L= 11  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4891.8s
+step  16800  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  4950.9s
+step  17000  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5010.2s
+step  17200  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  5072.2s
+step  17400  L= 20  loss=0.0015  bit_err=0.0006  gnorm=0.20  lr=3.00e-04  5131.6s
+step  17600  L=  9  loss=0.0006  bit_err=0.0000  gnorm=0.08  lr=3.00e-04  5194.2s
+step  17800  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5256.4s
+step  18000  L= 13  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5319.9s
+  eval step 18000: L10=0.0000  L20=0.0005  L30=0.3062  L40=0.4278  L60=0.3871  L80=0.4698  L100=0.4675  L120=0.4775
+step  18200  L= 16  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5377.3s
+step  18400  L= 16  loss=0.0002  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  5438.9s
+step  18600  L= 18  loss=0.0002  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  5499.7s
+step  18800  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5548.8s
+step  19000  L= 19  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  5606.5s
+step  19200  L= 10  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5668.1s
+step  19400  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5727.2s
+step  19600  L= 17  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  5787.5s
+step  19800  L= 12  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5846.4s
+step  20000  L= 19  loss=0.1364  bit_err=0.0514  gnorm=2.11  lr=3.00e-04  5906.2s
+  eval step 20000: L10=0.0002  L20=0.0701  L30=0.3152  L40=0.3990  L60=0.4067  L80=0.4707  L100=0.4652  L120=0.4765
+step  20200  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  5980.7s
+step  20400  L=  7  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  6044.2s
+step  20600  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  6103.3s
+step  20800  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  6163.9s
+step  21000  L=  9  loss=0.3663  bit_err=0.1428  gnorm=10.68  lr=3.00e-04  6229.0s
+step  21200  L= 13  loss=0.0011  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  6292.1s
+step  21400  L= 19  loss=0.0011  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  6353.4s
+step  21600  L=  9  loss=0.0002  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  6414.1s
+step  21800  L= 10  loss=0.0001  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  6473.5s
+step  22000  L= 19  loss=0.0002  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  6534.6s
+  eval step 22000: L10=0.0000  L20=0.0004  L30=0.3014  L40=0.4083  L60=0.3864  L80=0.4749  L100=0.4722  L120=0.4795
+step  22200  L= 18  loss=0.0002  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  6608.7s
+step  22400  L= 13  loss=0.1540  bit_err=0.0658  gnorm=6.29  lr=3.00e-04  6671.0s
+step  22600  L=  9  loss=0.0444  bit_err=0.0126  gnorm=2.99  lr=3.00e-04  6729.9s
+step  22800  L= 19  loss=0.0015  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  6792.4s
+step  23000  L= 12  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  6853.7s
+step  23200  L=  9  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  6916.9s
+step  23400  L= 13  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  6977.7s
+step  23600  L= 15  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  7039.1s
+step  23800  L=  6  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7100.3s
+step  24000  L= 12  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7162.5s
+  eval step 24000: L10=0.0000  L20=0.0002  L30=0.2780  L40=0.3710  L60=0.3879  L80=0.4714  L100=0.4687  L120=0.4787
+step  24200  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7239.7s
+step  24400  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7305.2s
+step  24600  L=  7  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  7367.2s
+step  24800  L=  8  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  7426.8s
+step  25000  L= 20  loss=0.0016  bit_err=0.0002  gnorm=0.10  lr=3.00e-04  7491.9s
+step  25200  L= 17  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  7556.8s
+step  25400  L=  9  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  7617.2s
+step  25600  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7679.1s
+step  25800  L= 10  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7740.7s
+step  26000  L=  8  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  7802.7s
+  eval step 26000: L10=0.0000  L20=0.0002  L30=0.2688  L40=0.3520  L60=0.3748  L80=0.4666  L100=0.4544  L120=0.4725
+step  26200  L= 18  loss=0.0018  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  7878.2s
+step  26400  L=  5  loss=0.0003  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  7940.9s
+step  26600  L= 15  loss=0.0006  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  8002.1s
+step  26800  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8065.4s
+step  27000  L= 20  loss=0.0024  bit_err=0.0006  gnorm=0.19  lr=3.00e-04  8127.6s
+step  27200  L= 10  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8192.0s
+step  27400  L=  9  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  8252.4s
+step  27600  L= 17  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8314.4s
+step  27800  L= 12  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8374.0s
+step  28000  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8434.5s
+  eval step 28000: L10=0.0000  L20=0.0004  L30=0.2815  L40=0.3716  L60=0.3861  L80=0.4749  L100=0.4651  L120=0.4796
+step  28200  L= 13  loss=0.1150  bit_err=0.0523  gnorm=6.06  lr=3.00e-04  8509.2s
+step  28400  L= 20  loss=0.0094  bit_err=0.0023  gnorm=0.26  lr=3.00e-04  8572.0s
+step  28600  L= 16  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  8633.1s
+step  28800  L= 11  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  8696.6s
+step  29000  L=  9  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8757.4s
+step  29200  L=  6  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8820.5s
+step  29400  L=  7  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8880.7s
+step  29600  L= 13  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  8940.7s
+step  29800  L=  9  loss=0.0006  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  9003.1s
+step  30000  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9063.1s
+  eval step 30000: L10=0.0000  L20=0.0004  L30=0.2365  L40=0.3204  L60=0.4056  L80=0.4636  L100=0.4573  L120=0.4783
+step  30200  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9139.3s
+step  30400  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9197.9s
+step  30600  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9259.6s
+step  30800  L= 12  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9321.8s
+step  31000  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9381.1s
+step  31200  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9445.2s
+step  31400  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9505.6s
+step  31600  L=  7  loss=0.0061  bit_err=0.0017  gnorm=0.44  lr=3.00e-04  9567.5s
+step  31800  L=  5  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  9627.5s
+step  32000  L= 14  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  9690.1s
+  eval step 32000: L10=0.0000  L20=0.0003  L30=0.2911  L40=0.3530  L60=0.3780  L80=0.4751  L100=0.4660  L120=0.4811
+step  32200  L= 12  loss=0.0095  bit_err=0.0000  gnorm=0.23  lr=3.00e-04  9766.2s
+step  32400  L= 11  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  9828.3s
+step  32600  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  9890.3s
+step  32800  L= 10  loss=0.0005  bit_err=0.0004  gnorm=0.07  lr=3.00e-04  9953.1s
+step  33000  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10012.0s
+step  33200  L= 12  loss=0.0007  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  10074.0s
+step  33400  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10135.8s
+step  33600  L= 14  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10195.6s
+step  33800  L= 19  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  10256.0s
+step  34000  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10315.9s
+  eval step 34000: L10=0.0000  L20=0.0001  L30=0.2484  L40=0.3262  L60=0.3824  L80=0.4659  L100=0.4546  L120=0.4771
+step  34200  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10391.9s
+step  34400  L= 18  loss=0.0019  bit_err=0.0013  gnorm=0.44  lr=3.00e-04  10451.1s
+step  34600  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10510.9s
+step  34800  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10575.1s
+step  35000  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10636.0s
+step  35200  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10699.2s
+step  35400  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10759.0s
+step  35600  L= 20  loss=0.0008  bit_err=0.0002  gnorm=0.14  lr=3.00e-04  10819.2s
+step  35800  L= 18  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10881.4s
+step  36000  L= 12  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  10943.2s
+  eval step 36000: L10=0.0000  L20=0.0000  L30=0.2558  L40=0.3346  L60=0.3855  L80=0.4685  L100=0.4575  L120=0.4778
+step  36200  L=  7  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11018.0s
+step  36400  L= 18  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  11080.0s
+step  36600  L=  2  loss=0.0101  bit_err=0.0020  gnorm=0.58  lr=3.00e-04  11139.3s
+step  36800  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11202.6s
+step  37000  L=  6  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11262.5s
+step  37200  L=  8  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11325.8s
+step  37400  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11387.8s
+step  37600  L= 18  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11448.0s
+step  37800  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11506.7s
+step  38000  L= 19  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  11565.4s
+  eval step 38000: L10=0.0000  L20=0.0002  L30=0.2580  L40=0.3354  L60=0.3994  L80=0.4653  L100=0.4554  L120=0.4767
+step  38200  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11642.3s
+step  38400  L= 20  loss=0.0004  bit_err=0.0002  gnorm=0.06  lr=3.00e-04  11704.1s
+step  38600  L= 11  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11765.3s
+step  38800  L= 16  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  11828.9s
+step  39000  L= 13  loss=0.0020  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  11889.0s
+step  39200  L= 13  loss=0.0005  bit_err=0.0000  gnorm=0.04  lr=3.00e-04  11955.8s
+step  39400  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12016.3s
+step  39600  L= 18  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  12076.7s
+step  39800  L=  7  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  12138.7s
+step  40000  L=  5  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  12200.7s
+  eval step 40000: L10=0.0001  L20=0.0268  L30=0.2770  L40=0.3480  L60=0.4011  L80=0.4741  L100=0.4685  L120=0.4828
+step  40200  L= 18  loss=0.0009  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  12276.2s
+step  40400  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12338.0s
+step  40600  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12397.6s
+step  40800  L=  6  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12461.4s
+step  41000  L= 20  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  12522.6s
+step  41200  L=  2  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12584.2s
+step  41400  L= 20  loss=0.0002  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  12645.2s
+step  41600  L= 12  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  12705.7s
+step  41800  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12767.0s
+step  42000  L= 18  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  12828.4s
+  eval step 42000: L10=0.0000  L20=0.0000  L30=0.2613  L40=0.3359  L60=0.3836  L80=0.4685  L100=0.4580  L120=0.4767
+step  42200  L=  3  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12904.8s
+step  42400  L= 14  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  12966.2s
+step  42600  L= 12  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13028.9s
+step  42800  L= 16  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13093.0s
+step  43000  L=  5  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13152.4s
+step  43200  L=  2  loss=0.0025  bit_err=0.0000  gnorm=0.15  lr=3.00e-04  13217.0s
+step  43400  L=  8  loss=0.0005  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  13277.2s
+step  43600  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13335.1s
+step  43800  L= 14  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  13395.5s
+step  44000  L= 16  loss=0.0000  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  13454.9s
+  eval step 44000: L10=0.0000  L20=0.0002  L30=0.2686  L40=0.3477  L60=0.4053  L80=0.4675  L100=0.4605  L120=0.4786
+step  44200  L= 19  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13532.7s
+step  44400  L=  6  loss=0.0011  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  13593.4s
+step  44600  L=  3  loss=0.0018  bit_err=0.0013  gnorm=0.34  lr=3.00e-04  13654.7s
+step  44800  L= 16  loss=0.0010  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  13717.8s
+step  45000  L=  4  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13778.6s
+step  45200  L= 15  loss=0.0002  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  13842.8s
+step  45400  L= 10  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13902.4s
+step  45600  L= 11  loss=0.0001  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  13963.4s
+step  45800  L= 10  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14024.6s
+step  46000  L= 20  loss=0.0003  bit_err=0.0000  gnorm=0.03  lr=3.00e-04  14087.7s
+  eval step 46000: L10=0.0000  L20=0.0001  L30=0.2393  L40=0.3205  L60=0.3796  L80=0.4542  L100=0.4491  L120=0.4704
+step  46200  L=  9  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14163.1s
+step  46400  L=  2  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  14223.8s
+step  46600  L= 11  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14283.4s
+step  46800  L= 11  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14347.3s
+step  47000  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14406.3s
+step  47200  L= 13  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14468.8s
+step  47400  L=  1  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14529.2s
+step  47600  L= 13  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14589.1s
+step  47800  L=  8  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14648.1s
+step  48000  L= 14  loss=0.0001  bit_err=0.0000  gnorm=0.02  lr=3.00e-04  14709.4s
+  eval step 48000: L10=0.0000  L20=0.0005  L30=0.2395  L40=0.3227  L60=0.3833  L80=0.4577  L100=0.4502  L120=0.4729
+step  48200  L= 17  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14786.9s
+step  48400  L= 20  loss=0.0001  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  14847.3s
+step  48600  L=  8  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14908.2s
+step  48800  L= 14  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  14971.7s
+step  49000  L=  7  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  15032.8s
+step  49200  L= 18  loss=0.0000  bit_err=0.0000  gnorm=0.00  lr=3.00e-04  15096.3s
+step  49400  L= 12  loss=0.0013  bit_err=0.0000  gnorm=0.05  lr=3.00e-04  15159.1s
+step  49600  L= 19  loss=0.0026  bit_err=0.0000  gnorm=0.06  lr=3.00e-04  15219.5s
+step  49800  L= 16  loss=0.0003  bit_err=0.0000  gnorm=0.01  lr=3.00e-04  15279.9s
+  eval step 49999: L10=0.0000  L20=0.0000  L30=0.2379  L40=0.3170  L60=0.3779  L80=0.4603  L100=0.4492  L120=0.4709
+wrote results/A5_smooth_sharp/101/checkpoint.pt
+wrote results/A5_smooth_sharp/101/metrics.json  (250 train, 25 eval)

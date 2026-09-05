@@ -1,0 +1,42 @@
+ablation: A2
+adapter:
+  bottleneck: 512
+  cond_dim: 20
+  use: true
+backbone:
+  end: 29
+  model_dir: /home/ubuntu/models/gemma-4-31B
+  start: 24
+  type: random_gemma
+instrument:
+  enabled: true
+ntm:
+  M: 20
+  N: 128
+out_dir: results/A2/42
+seed: 42
+stats_matcher:
+  path: data/gemma_stats.pt
+  use: true
+train:
+  batch_size: 32
+  eval_batch_size: 64
+  eval_every: 2000
+  eval_lengths:
+  - 10
+  - 20
+  - 30
+  - 40
+  - 60
+  - 80
+  - 100
+  - 120
+  eval_samples_per_length: 256
+  grad_clip: 10.0
+  log_every: 200
+  lr: 0.0003
+  total_steps: 50000
+  train_length_max: 20
+  train_length_min: 1
+  warmup_steps: 500
+  weight_decay: 0.01

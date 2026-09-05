@@ -12,12 +12,12 @@ policies, all open, all cached. Instruments: the Activation Difference Lens
 
 ## Archived
 
-- **Borrowed geometry** — [`ntm/`](ntm/), spring 2026. Whether frozen mid-depth LLM layers can serve as
+- **Borrowed geometry** — [`archive/borrowed-geometry/`](archive/borrowed-geometry/), spring 2026. Whether frozen mid-depth LLM layers can serve as
   a substrate for differentiable memory and algorithmic learning (a Neural Turing Machine on frozen
-  Gemma 4 31B). Closed.
+  Gemma 4 31B). Closed. Holds the program (`ntm/`), its code (`src/`), results, research notes and docs.
 - **Lineage** — [`studies/lineage/`](studies/lineage/), May–Sept 2026. What a fine-tune preserves and
   rewrites, across public lineages (Gemma → PaliGemma → π0; Qwen3 → Molmo2 → MolmoAct2), about fifty
-  sub-programs. Archived 2026-09-04 with no surviving claim: every axis was already published, circular,
+  sub-programs, with their figures and reports. Archived 2026-09-04 with no surviving claim: every axis was already published, circular,
   or refuted by its own artifacts. Read only
   [`2026-09-04_DIRECTION_CLOSEOUT.md`](studies/lineage/2026-09-04_DIRECTION_CLOSEOUT.md) and
   [`STATE_2026-09-04.md`](studies/lineage/STATE_2026-09-04.md).

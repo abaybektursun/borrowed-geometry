@@ -1,0 +1,4 @@
+[A5/2024] trainable params: 6,142,744  device=cuda
+step      0  L= 16  loss=0.9431  bit_err=0.4998  gnorm=19.19  lr=6.00e-07  0.8s
+step    200  L= 18  loss=0.6769  bit_err=0.4247  gnorm=4.15  lr=1.21e-04  31.7s
+step    400  L= 12  loss=0.6147  bit_err=0.3594  gnorm=4.16  lr=2.41e-04  61.7s

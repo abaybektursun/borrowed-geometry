@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/ntm-frozen-gemma/src/train.py", line 279, in <module>
+    main()
+  File "/home/ubuntu/ntm-frozen-gemma/src/train.py", line 275, in main
+    train(cfg, dry_run=args.dry_run, device=args.device)
+  File "/home/ubuntu/ntm-frozen-gemma/src/train.py", line 144, in train
+    model = build_model(cfg).to(device)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1371, in to
+    return self._apply(convert)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+  [Previous line repeated 2 more times]
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 957, in _apply
+    param_applied = fn(param)
+                    ^^^^^^^^^
+  File "/home/ubuntu/gemma4/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1357, in convert
+    return t.to(
+           ^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 84.00 MiB. GPU 0 has a total capacity of 79.18 GiB of which 33.69 MiB is free. Process 15845 has 18.00 GiB memory in use. Process 15913 has 17.57 GiB memory in use. Process 16189 has 1.35 GiB memory in use. Process 16268 has 7.55 GiB memory in use. Process 16331 has 1.35 GiB memory in use. Process 16459 has 11.29 GiB memory in use. Process 16528 has 10.18 GiB memory in use. Process 16591 has 11.29 GiB memory in use. Including non-PyTorch memory, this process has 518.00 MiB memory in use. Of the allocated memory 0 bytes is allocated by PyTorch, and 0 bytes is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

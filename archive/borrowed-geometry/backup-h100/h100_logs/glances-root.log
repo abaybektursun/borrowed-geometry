@@ -1,0 +1,11 @@
+2026-04-13 21:33:59,827 -- INFO -- Start Glances 3.2.4.2
+2026-04-13 21:33:59,827 -- INFO -- CPython 3.10.12 (/usr/bin/python3) and psutil 5.9.0 detected
+2026-04-13 21:33:59,832 -- INFO -- Read configuration file '/etc/glances/glances.conf'
+2026-04-13 21:33:59,834 -- INFO -- Start GlancesServer mode
+2026-04-13 21:34:00,523 -- WARNING -- Sparklines module not found (No module named 'sparklines')
+2026-04-13 21:34:00,526 -- WARNING -- Missing Python Lib (No module named 'pymdstat'), Raid plugin is disabled
+2026-04-13 21:34:00,533 -- WARNING -- Missing Python Lib (No module named 'pySMART'), HDD Smart plugin is disabled
+2026-04-13 21:34:00,535 -- WARNING -- Missing Python Lib (No module named 'wifi'), Wifi plugin is disabled
+2026-04-13 21:34:00,535 -- WARNING -- Wifi lib is not compliant with Python 3, Wifi plugin is disabled
+2026-04-13 21:34:00,535 -- WARNING -- Missing Python Lib (No module named 'py3nvml'), Nvidia GPU plugin is disabled
+2026-04-13 21:34:00,624 -- ERROR -- Cannot announce Glances server on the network: zeroconf library not found.
