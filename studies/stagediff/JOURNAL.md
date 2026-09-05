@@ -284,3 +284,7 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   text (DROID nearly doubles the entropy) AND lose part of the answer among its candidates. Positioning against SEFE: between
   superficial and essential forgetting, with the entropy side unambiguous. S-14 MEASURED with that wording; the write-up's
   headline sentence carries both halves.
+- 16:15Z E3b: the 3-PC control span could not reach δ̄ ⊥ μ_C's removed energy on most band layers at H5 (0.036; the top PCs
+  lose most of their energy once the μ̂_C component is removed) — the cell stamped itself VOID and kept running. Both E3b
+  cells requeued as `/2` with an 8-PC span (`--n-pcs 8`); the expectation and refuting observation recorded at 15:5xZ
+  are unchanged. `i2mb-H5p/1` stalled after the model load (second stall of this shape; operations note) and was killed.
