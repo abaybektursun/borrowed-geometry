@@ -1,0 +1,20 @@
+{"utc": "2026-09-05T13:42:31Z", "kind": "start", "job": "stagediff_probe", "args": {"ckpt": "C5", "out": "/work/out", "bos": true, "lens_sizes": true, "fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C5/1/out", "released": false, "hop": "H5", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C5/1/out", "n_rand": 2, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T13:43:31Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_none", "n": 255, "discovery_acc": 0.25396825396825395, "discovery_n_right": 16, "discovery_n_wrong": 47}
+{"utc": "2026-09-05T13:43:35Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_im_end", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T13:43:38Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_endoftext", "n": 255, "discovery_acc": 0.20634920634920634, "discovery_n_right": 13, "discovery_n_wrong": 50}
+{"utc": "2026-09-05T13:45:56Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_pos1to4", "n": 255, "discovery_acc": 0.07936507936507936, "discovery_n_right": 5, "discovery_n_wrong": 58}
+{"utc": "2026-09-05T13:47:01Z", "kind": "readout", "readout": "B2", "arm": "I2_pos1to4", "n": 570, "discovery_acc": 0.35789473684210527, "discovery_n_right": 102, "discovery_n_wrong": 183}
+{"utc": "2026-09-05T13:47:03Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_pos0only", "n": 255, "discovery_acc": 0.031746031746031744, "discovery_n_right": 2, "discovery_n_wrong": 61}
+{"utc": "2026-09-05T13:48:06Z", "kind": "readout", "readout": "B2", "arm": "I2_pos0only", "n": 570, "discovery_acc": 0.3543859649122807, "discovery_n_right": 101, "discovery_n_wrong": 184}
+{"utc": "2026-09-05T13:48:08Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_meanC", "n": 255, "discovery_acc": 0.0, "discovery_n_right": 0, "discovery_n_wrong": 63}
+{"utc": "2026-09-05T13:48:08Z", "kind": "sample-gap", "readout": "B1-beh", "arm": "I2_meanC", "note": "discovery half has fewer than one right AND one wrong record \u2014 \u00a76.8 sample rule not met by the data itself"}
+{"utc": "2026-09-05T13:49:12Z", "kind": "readout", "readout": "B2", "arm": "I2_meanC", "n": 570, "discovery_acc": 0.28771929824561404, "discovery_n_right": 82, "discovery_n_wrong": 203}
+{"utc": "2026-09-05T13:49:14Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_pos0to4_asrun", "n": 255, "discovery_acc": 0.047619047619047616, "discovery_n_right": 3, "discovery_n_wrong": 60}
+{"utc": "2026-09-05T13:50:18Z", "kind": "readout", "readout": "B2", "arm": "I2_pos0to4_asrun", "n": 570, "discovery_acc": 0.3263157894736842, "discovery_n_right": 93, "discovery_n_wrong": 192}
+{"utc": "2026-09-05T13:50:20Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand0", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T13:51:24Z", "kind": "readout", "readout": "B2", "arm": "I2rand0", "n": 570, "discovery_acc": 0.47017543859649125, "discovery_n_right": 134, "discovery_n_wrong": 151}
+{"utc": "2026-09-05T13:51:26Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand1", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T13:52:30Z", "kind": "readout", "readout": "B2", "arm": "I2rand1", "n": 570, "discovery_acc": 0.5052631578947369, "discovery_n_right": 144, "discovery_n_wrong": 141}
+{"utc": "2026-09-05T13:52:31Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T13:53:32Z", "kind": "readout", "readout": "B2", "arm": "clean", "n": 570, "discovery_acc": 0.519298245614035, "discovery_n_right": 148, "discovery_n_wrong": 137}
+{"utc": "2026-09-05T13:53:33Z", "kind": "done", "out": "/work/out"}

@@ -1,0 +1,5 @@
+{"utc": "2026-09-05T13:40:29Z", "kind": "start", "job": "stagediff_probe", "args": {"ckpt": "C0", "out": "/work/out", "bos": true, "lens_sizes": true, "fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C0a/1/out,s3://pg-lineage-769063704696/results/stagediff/w2/fit-C0b/1/out", "released": true, "hop": null, "parent_fit": null, "child_fit": null, "n_rand": 2, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T13:41:42Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_none", "n": 255, "discovery_acc": 0.5555555555555556, "discovery_n_right": 35, "discovery_n_wrong": 28}
+{"utc": "2026-09-05T13:41:45Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_im_end", "n": 255, "discovery_acc": 0.5555555555555556, "discovery_n_right": 35, "discovery_n_wrong": 28}
+{"utc": "2026-09-05T13:41:49Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_endoftext", "n": 255, "discovery_acc": 0.5238095238095238, "discovery_n_right": 33, "discovery_n_wrong": 30}
+{"utc": "2026-09-05T13:44:28Z", "kind": "done", "out": "/work/out"}

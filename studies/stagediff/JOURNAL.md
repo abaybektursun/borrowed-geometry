@@ -191,3 +191,17 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   0.20454… → 0.205 to three decimals (SPEC §11, RESULTS and CLAIMS print 0.205). The other CK-7 items (flip-to-alternative
   rates per side, the head-row count, the logit-lens range 0.19–0.22, the band norms per hop) are now rendered from
   verdict.json by `scripts/stagediff_results_md.py`.
+
+## 2026-09-05 · Reviews received; probes read; remediation plan written (no frozen rule changed)
+- Executor's review completed at 14:2xZ: `results/REVIEW_2026-09-05.md` (D1–D5, probe results P1–P5, cross-reference to
+  the director's ten defects and the critic's two additions). Research director's review and the different-model critic's
+  report received 08:41 CDT; every number they quote that this pass recomputed matched the artifact.
+- Four probe cells `results/stagediff/w5/probe-{C0,C4,C5,C6}/1` (13:36–13:54Z) reproduce W1 and W3 item for item.
+  Headline probe facts: the robot hops lose under all three start tokens (H5′ −0.068 / −0.123 / −0.151 for none /
+  im_end / endoftext) while the C0→C4 span moves −0.137 / −0.219 / −0.041; the J-lens fit is converged at 16 prompts and
+  sits at 0.3–0.6× the logit lens on C3–C6; projecting δ̄ out removes 22–94 % of the child's activation energy (random
+  direction 0.05 %), so the I2 control was unmatched by three orders of magnitude; TRACE relevance for δ̄ is 0 everywhere.
+- Plan: `PLAN_2026-09-05_REMEDIATION.md` — defect register F1–F14, experiments E1 (candidate-rank + entropy under three
+  start tokens, seven checkpoints), E2 (ROT identity floor from the two C0 fits), E3 (energy-matched I2 controls, μ_P
+  TRACE, full-vocabulary relevance), code C1–C6, documents D1–D8, phased to-do lists. Expectations for E1–E3 are written
+  in the plan §3 and will be copied here, timestamped, before any w6 launch. Nothing launched yet.

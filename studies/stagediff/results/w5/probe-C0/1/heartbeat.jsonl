@@ -1,0 +1,12 @@
+{"utc":"2026-09-05T13:38:55Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":8790572,"net_tx_bytes":102548,"log_bytes":107}
+{"utc":"2026-09-05T13:39:29Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":7451511823,"net_tx_bytes":22469545,"log_bytes":1818609}
+{"utc":"2026-09-05T13:40:02Z","pid":"2024","cpu_seconds":0,"rss_kb":240068,"read_bytes":160407552,"write_bytes":217088,"net_rx_bytes":8813062260,"net_tx_bytes":28874794,"log_bytes":2190556}
+{"utc":"2026-09-05T13:40:35Z","pid":"2024","cpu_seconds":3,"rss_kb":496752,"read_bytes":314302464,"write_bytes":561152,"net_rx_bytes":8813114314,"net_tx_bytes":31175877,"log_bytes":2190929}
+{"utc":"2026-09-05T13:41:07Z","pid":"2024","cpu_seconds":5,"rss_kb":616104,"read_bytes":464138240,"write_bytes":561152,"net_rx_bytes":8813183058,"net_tx_bytes":33489634,"log_bytes":2190929}
+{"utc":"2026-09-05T13:41:39Z","pid":"2024","cpu_seconds":13,"rss_kb":1835048,"read_bytes":688603136,"write_bytes":823296,"net_rx_bytes":8813287395,"net_tx_bytes":35741296,"log_bytes":2191773}
+{"utc":"2026-09-05T13:42:12Z","pid":"2024","cpu_seconds":32,"rss_kb":4998040,"read_bytes":697733120,"write_bytes":2821246976,"net_rx_bytes":11932864022,"net_tx_bytes":49156568,"log_bytes":2914867}
+{"utc":"2026-09-05T13:42:48Z","pid":"2024","cpu_seconds":65,"rss_kb":4272516,"read_bytes":704118784,"write_bytes":3212992512,"net_rx_bytes":12099415913,"net_tx_bytes":2860469415,"log_bytes":2915030}
+{"utc":"2026-09-05T13:43:21Z","pid":"2024","cpu_seconds":98,"rss_kb":4273708,"read_bytes":704118784,"write_bytes":3213381632,"net_rx_bytes":12099489473,"net_tx_bytes":2863538293,"log_bytes":2915030}
+{"utc":"2026-09-05T13:43:53Z","pid":"2024","cpu_seconds":130,"rss_kb":4274544,"read_bytes":704118784,"write_bytes":3214159872,"net_rx_bytes":12130498993,"net_tx_bytes":2867389546,"log_bytes":2915030}
+{"utc":"2026-09-05T13:44:25Z","pid":"2024","cpu_seconds":162,"rss_kb":4274548,"read_bytes":704118784,"write_bytes":3214561280,"net_rx_bytes":12130585895,"net_tx_bytes":2870864082,"log_bytes":2915030}
+{"utc":"2026-09-05T13:44:41Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":12130660187,"net_tx_bytes":2874328702,"log_bytes":2915051}

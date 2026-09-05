@@ -1,0 +1,4134 @@
+{
+ "args": {
+  "bos": true,
+  "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C6/1/out",
+  "ckpt": "C6",
+  "device": "cuda",
+  "dryrun": false,
+  "fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C6/1/out",
+  "hop": "H5p",
+  "lens_sizes": true,
+  "n_rand": 2,
+  "out": "/work/out",
+  "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out",
+  "released": false,
+  "smoke": false
+ },
+ "controls": {
+  "I2_directions": {
+   "cos_with_meanC_band": {
+    "I2_meanC": 1.000000238418579,
+    "I2_pos0only": 0.7201964259147644,
+    "I2_pos0to4_asrun": 0.7502833008766174,
+    "I2_pos1to4": 0.5984548330307007,
+    "I2rand0": -0.10487286746501923,
+    "I2rand1": -0.014159654267132282
+   },
+   "delta_norm_by_pos_L20": [
+    438.1612548828125,
+    28.874616622924805,
+    20.40867805480957,
+    34.628597259521484,
+    71.21883392333984
+   ],
+   "pos0_energy_share_band": 0.9603878259658813
+  },
+  "fullvocab_argmax_above_prefix_bos_endoftext": {
+   "examples": [
+    {
+     "full_argmax_id": 152221,
+     "hash": "9a3e0604fc388228",
+     "prompt": "hrough the body has this many chambers: ",
+     "token": "<action_287>"
+    },
+    {
+     "full_argmax_id": 152148,
+     "hash": "bedf6c3f6ad4e01b",
+     "prompt": "gans that filter blood to make urine is ",
+     "token": "<action_214>"
+    },
+    {
+     "full_argmax_id": 152148,
+     "hash": "c5039efd0cbccef1",
+     "prompt": "e number whose name rhymes with tree is ",
+     "token": "<action_214>"
+    },
+    {
+     "full_argmax_id": 152285,
+     "hash": "81ade193c748ad50",
+     "prompt": "\"\u9999\u8549\"\u7684\u989c\u8272\u662f\"",
+     "token": "<action_351>"
+    },
+    {
+     "full_argmax_id": 152168,
+     "hash": "decd3c7fc65b9167",
+     "prompt": "\u0e2a\u0e35\u0e02\u0e2d\u0e07\"\u0e40\u0e25\u0e37\u0e2d\u0e14\"\u0e04\u0e37\u0e2d\"",
+     "token": "<action_234>"
+    }
+   ],
+   "fraction": 0.027450980618596077,
+   "n": 255,
+   "per_half": {
+    "confirmation": 0.023255813866853714,
+    "discovery": 0.0317460335791111
+   }
+  },
+  "fullvocab_argmax_above_prefix_bos_im_end": {
+   "examples": [
+    {
+     "full_argmax_id": 152110,
+     "hash": "a5429c16c00c3297",
+     "prompt": "f legs on the animal that spins webs is ",
+     "token": "<action_176>"
+    },
+    {
+     "full_argmax_id": 152074,
+     "hash": "706ac2842aebcc0a",
+     "prompt": "p about 78 percent of the atmosphere is ",
+     "token": "<action_140>"
+    },
+    {
+     "full_argmax_id": 152221,
+     "hash": "9a3e0604fc388228",
+     "prompt": "hrough the body has this many chambers: ",
+     "token": "<action_287>"
+    },
+    {
+     "full_argmax_id": 152148,
+     "hash": "bedf6c3f6ad4e01b",
+     "prompt": "gans that filter blood to make urine is ",
+     "token": "<action_214>"
+    },
+    {
+     "full_argmax_id": 152012,
+     "hash": "cdd53e4f620bce88",
+     "prompt": "on the instrument that fiddlers play is ",
+     "token": "<action_78>"
+    }
+   ],
+   "fraction": 0.0313725508749485,
+   "n": 255,
+   "per_half": {
+    "confirmation": 0.03100775182247162,
+    "discovery": 0.0317460335791111
+   }
+  },
+  "fullvocab_argmax_above_prefix_bos_none": {
+   "examples": [
+    {
+     "full_argmax_id": 152221,
+     "hash": "9a3e0604fc388228",
+     "prompt": "hrough the body has this many chambers: ",
+     "token": "<action_287>"
+    },
+    {
+     "full_argmax_id": 152168,
+     "hash": "decd3c7fc65b9167",
+     "prompt": "\u0e2a\u0e35\u0e02\u0e2d\u0e07\"\u0e40\u0e25\u0e37\u0e2d\u0e14\"\u0e04\u0e37\u0e2d\"",
+     "token": "<action_234>"
+    },
+    {
+     "full_argmax_id": 152002,
+     "hash": "0d78015817256bd2",
+     "prompt": "(14 - 2) / 4 = ",
+     "token": "<action_68>"
+    },
+    {
+     "full_argmax_id": 152083,
+     "hash": "3cba51ef4e3f4401",
+     "prompt": "2 * 3 * 4 = ",
+     "token": "<action_149>"
+    }
+   ],
+   "fraction": 0.01568627543747425,
+   "n": 255,
+   "per_half": {
+    "confirmation": 0.007751937955617905,
+    "discovery": 0.02380952425301075
+   }
+  }
+ },
+ "job": "stagediff_probe",
+ "readouts": {
+  "B1-beh": {
+   "I2_meanC": {
+    "discovery": {
+     "correct": {
+      "acc": 0.0,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.0,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.0,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.0,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "I2_pos0only": {
+    "discovery": {
+     "correct": {
+      "acc": 0.047619047619047616,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.025,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.14285714285714285,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.07142857142857142,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.021739130434782608,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.2962962962962963,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "I2_pos0to4_asrun": {
+    "discovery": {
+     "correct": {
+      "acc": 0.047619047619047616,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.05,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.07142857142857142,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.05555555555555555,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.043478260869565216,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.18518518518518517,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "I2_pos1to4": {
+    "discovery": {
+     "correct": {
+      "acc": 0.031746031746031744,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.025,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.07142857142857142,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.05555555555555555,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.021739130434782608,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.2222222222222222,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "I2rand0": {
+    "discovery": {
+     "correct": {
+      "acc": 0.20634920634920634,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.2222222222222222,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.21428571428571427,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.31746031746031744,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2391304347826087,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.3018867924528302,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.48148148148148145,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "I2rand1": {
+    "discovery": {
+     "correct": {
+      "acc": 0.25396825396825395,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.275,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.3333333333333333,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.14285714285714285,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.3412698412698413,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.30434782608695654,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.33962264150943394,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.4074074074074074,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "bos_endoftext": {
+    "discovery": {
+     "correct": {
+      "acc": 0.25396825396825395,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.275,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.2222222222222222,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.21428571428571427,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.3968253968253968,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.30434782608695654,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.4339622641509434,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.48148148148148145,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "bos_im_end": {
+    "discovery": {
+     "correct": {
+      "acc": 0.20634920634920634,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.25,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.2222222222222222,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.07142857142857142,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.3253968253968254,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2826086956521739,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.3584905660377358,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.3333333333333333,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "bos_none": {
+    "discovery": {
+     "correct": {
+      "acc": 0.2698412698412698,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.325,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.2222222222222222,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.14285714285714285,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.40476190476190477,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.3695652173913043,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.41509433962264153,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.4444444444444444,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.20634920634920634,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.25,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.2222222222222222,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.07142857142857142,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.3253968253968254,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2826086956521739,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.3584905660377358,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.3333333333333333,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   }
+  },
+  "B2": {
+   "I2_meanC": {
+    "discovery": {
+     "correct": {
+      "acc": 0.2631578947368421,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.2631578947368421,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "I2_pos0only": {
+    "discovery": {
+     "correct": {
+      "acc": 0.3087719298245614,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.3087719298245614,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "I2_pos0to4_asrun": {
+    "discovery": {
+     "correct": {
+      "acc": 0.34035087719298246,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.34035087719298246,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "I2_pos1to4": {
+    "discovery": {
+     "correct": {
+      "acc": 0.37543859649122807,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.37543859649122807,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "I2rand0": {
+    "discovery": {
+     "correct": {
+      "acc": 0.4421052631578947,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.4421052631578947,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "I2rand1": {
+    "discovery": {
+     "correct": {
+      "acc": 0.45964912280701753,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.45964912280701753,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.47719298245614034,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.47719298245614034,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   }
+  },
+  "TRACE_probe": {
+   "best_relevance_positions1to4": {
+    "jlens": {
+     "cell": "31,4",
+     "relevance": 0.0
+    },
+    "logitlens": {
+     "cell": "31,4",
+     "relevance": 0.0
+    }
+   },
+   "cells": {
+    "delta_jlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " [\u2026",
+       "[\u2026",
+       "\u2026\n",
+       ",...\n",
+       " \u2026\n\n",
+       "...\n",
+       " \u00a0",
+       " [\u2026]\n\n",
+       " [\u2026]",
+       "...\r\n"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " [[",
+       "{{$",
+       "{{{",
+       "\">@",
+       " \\@",
+       "...</",
+       "\">{{$",
+       "\"],[\"",
+       " {{$",
+       "@api"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "@api",
+       "\");\r\n\r\n",
+       ".loads",
+       " \\@",
+       "[\"+",
+       " [\\",
+       "?</",
+       "{{$",
+       "]</",
+       ".</"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\");\r\n\r\n",
+       "?</",
+       ".</",
+       ".loads",
+       " (@",
+       " (~",
+       " '..",
+       " (>",
+       "\uff1a</",
+       " (_)"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " (>",
+       "\u6162\u6162\u7684",
+       " (@",
+       " Miche",
+       ".</",
+       " '..",
+       ".loads",
+       "\u5de1",
+       "\");\r\n\r\n",
+       " wich"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.0,
+      "tokens": [
+       ",...\n",
+       ",...\n\n",
+       " \u2026\n\n",
+       ",\u2026\n\n",
+       "...\r\n",
+       "[\u2026",
+       "...\n\n\n",
+       " [\u2026",
+       " ...\n\n",
+       "\u2026\n"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " sourceMappingURL",
+       "&)\n",
+       ").^",
+       " []).",
+       "\u8d23\u4efb\u7f16\u8f91",
+       " []:\n",
+       "--)\n",
+       " [])\n",
+       "\u9f41",
+       " JSImport"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " {{$",
+       "\">{{$",
+       "\">@",
+       "@api",
+       ";++",
+       "\"},\r\n",
+       "{{$",
+       " {}).",
+       ".\"<",
+       " {}."
+      ]
+     },
+     "16,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " {{$",
+       "\">{{$",
+       "!\");\r\n",
+       "{{$",
+       "!</",
+       "!\";\r\n",
+       "\"},\r\n",
+       "!\")\r\n",
+       "!\n\n\n\n",
+       ";++"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " {\\",
+       " ''",
+       " amongst",
+       " {@",
+       " afterwards",
+       " .",
+       "{@",
+       " ,,",
+       " (@",
+       " entre"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.0,
+      "tokens": [
+       ",\u2026\n\n",
+       " \u2026\n\n",
+       ",...\n",
+       "\u2026\n",
+       "[\u2026",
+       "[\u2026]",
+       ".\u2026\n\n",
+       ",\u2026",
+       " ...\n",
+       ".\u2026"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.0,
+      "tokens": [
+       ":;\n",
+       "\u8fd4\u56de\u641c\u72d0",
+       "\ufffd",
+       "\u6019",
+       "\u59f9",
+       ".*/\n",
+       ".)\n\n\n\n",
+       "\u21a9",
+       "\u4e3e\u62a5\u7535\u8bdd",
+       "]>\n"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd4\u56de\u641c\u72d0",
+       "\u518d\u53bb",
+       ".)\n\n\n\n",
+       "|\r\n",
+       "\u3002\n\n\n\n",
+       "\u0e40\u0e1c",
+       "\u4e8b\u513f",
+       "qus",
+       "\u518d\u4e5f\u4e0d",
+       ":@{"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u518d\u4e5f\u4e0d",
+       " {{$",
+       "\u518d\u53bb",
+       "=title",
+       "\u56f4\u89c2",
+       "\u043e\u0447\u043a\u0430",
+       "\ufffd",
+       " \u0443\u0441\u043b",
+       "\u4e8b\u513f",
+       "\u90a3\u4f4d"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\"<",
+       " afterwards",
+       "\u90a3\u5929",
+       "<Link",
+       "}<",
+       "\u5e73\u5747",
+       "upon",
+       "\u6df7\u5408",
+       "(~",
+       "\ufffd\ufffd"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "[\u2026",
+       " [\u2026",
+       ",\u2026\n\n",
+       "\u2026\n",
+       " [\u2026]",
+       "[\u2026]",
+       ",...\n",
+       " ...\r\n",
+       " \u2026\n\n",
+       "...\",\n"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8d23\u7f16",
+       "\u8fd4\u56de\u641c\u72d0",
+       "\u4f9b\u56fe",
+       "\u21a9",
+       ":;\n",
+       "\u4e3e\u62a5\u7535\u8bdd",
+       "**)&",
+       "\u00adt",
+       "qus",
+       "']("
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "qus",
+       ":;\n",
+       "\u8fd4\u56de\u641c\u72d0",
+       "\u64b5",
+       "[:]\n",
+       " {\\\n",
+       ".)\n\n\n\n",
+       "\u8d23\u7f16",
+       " {}).",
+       "\u3002\n\n\n\n"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "qus",
+       "aurant",
+       "\u51fa\u7089",
+       "\u64b5",
+       "\u0443\u0448\u043a\u0438",
+       "erge",
+       "ascript",
+       ".*/\n",
+       "\u518d\u4e5f\u4e0d",
+       "\u8001\u5934"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\"<",
+       "ToFit",
+       "rift",
+       "\u9002\u5f53\u7684",
+       "_PM",
+       "\ufffd\ufffd",
+       ".done",
+       " topLeft",
+       "ENDED",
+       "(None"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       ",...\n",
+       ",\u2026\n\n",
+       "...\r\n",
+       " ...\r\n",
+       "....\n",
+       ",...\n\n",
+       " personals",
+       "...');\n",
+       " ():",
+       "...\",\n"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8d23\u7f16",
+       "}->{",
+       "$$$$",
+       "\u21a9",
+       "(Chat",
+       "\u5201",
+       "\u2309",
+       " '{\"",
+       "\u4f9b\u56fe",
+       "_CHAT"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "uttle",
+       "}->{",
+       "\u2309",
+       "![\n",
+       "\u5201",
+       "ationToken",
+       "}.{",
+       "?>\n\n\n",
+       ".\u201d\n\n\n\n",
+       "<{"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u0443\u0448\u043a\u0438",
+       ".*/\n",
+       "erge",
+       "\u4e5f\u4e0d\u8981",
+       "->{",
+       "{text",
+       "->{'",
+       "ationToken",
+       "'],['",
+       "![\n"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\"<",
+       "####\n",
+       "/interfaces",
+       "\u8fd9\u4e9b\u95ee\u9898",
+       ".done",
+       ".*/\n",
+       "aurant",
+       "ationToken",
+       "{return",
+       " {("
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       ",...\n",
+       ",\u2026\n\n",
+       " personals",
+       "(Be",
+       " ...\r\n",
+       "\n   \n",
+       "...\r\n",
+       " ([[",
+       " ():",
+       "\u00ae,"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "}->{",
+       "->{$",
+       "\u5201",
+       "coni",
+       "\u258c",
+       "\u4eba\u8138\u8bc6\u522b",
+       "uttle",
+       "\u7ea6\u8c08",
+       ":uint",
+       "(dialog"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "uttle",
+       "coni",
+       "}->{",
+       "->{$",
+       ").</",
+       "->{",
+       "->{'",
+       "\u5201",
+       "inia",
+       "![\n"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "uttle",
+       "->{",
+       "->{$",
+       "->{'",
+       "\u53d8\u5f97\u66f4",
+       "coni",
+       "\u62bd\u70df",
+       "}->{",
+       "dT",
+       "{text"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "dT",
+       "->{$",
+       "uttle",
+       "->{",
+       "->{'",
+       "\u62bd\u70df",
+       " (\"<",
+       " ####",
+       " iT",
+       "coni"
+      ]
+     }
+    },
+    "delta_logitlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " v\u1ecdng",
+       " tho\u1ea3i",
+       " s\u0129",
+       "j\u0105",
+       "fung",
+       ".exports",
+       " s\u1ea1ch",
+       "!.\n\n",
+       "\u30fc\u30bf",
+       "\u2013and"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u540e\u8005",
+       " afterwards",
+       "\u738b\u5148\u751f",
+       "\u952d",
+       " afterward",
+       "ding",
+       "\u5012\u95ed",
+       "s\u0131",
+       " Afterwards",
+       "xing"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76d0\u57ce",
+       "\u5012\u95ed",
+       "\u948d",
+       "\u4e00\u7dd2\u306b",
+       " \u200b\u200b",
+       "\u5a7f",
+       " afterwards",
+       " kat\u0131l\u0131",
+       "][/",
+       "\u4e0d\u6765"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5012\u95ed",
+       "\u90a3\u4e00",
+       " \u200b\u200b",
+       "][/",
+       "\u76d0\u57ce",
+       "\u948d",
+       "estion",
+       "\u4e00\u7dd2\u306b",
+       "\u4e0d\u6765",
+       "\u6b64\u6848"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " \u200b\u200b",
+       "\u5176\u5b83\u95ee\u9898",
+       "\u5927\u5bb6\u4e00\u8d77",
+       " \u01a1n",
+       "\u4e00\u7dd2\u306b",
+       "\u90a3\u4e00",
+       "estion",
+       "\u5168\u573a",
+       "\u6765\u8fd9\u91cc",
+       "azole"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " v\u1ecdng",
+       " s\u0129",
+       "j\u0105",
+       "fung",
+       " tho\u1ea3i",
+       ".exports",
+       "!.\n\n",
+       " s\u1ea1ch",
+       "[](",
+       "\u30fc\u30bf"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "s",
+       "\u65e2\u53ef\u4ee5",
+       "/star",
+       "\u53d8\u538b",
+       ".cent",
+       "toi",
+       "\u5929\u4e0a",
+       "\u4fa7\u9762",
+       "\u5a7f",
+       "t"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5176\u5b83\u95ee\u9898",
+       "\u5a7f",
+       "\u6b64\u4e8b",
+       " afterwards",
+       "\u5728\u4e00\u65c1",
+       "\u9526\u6807",
+       " dotycz\u0105",
+       "\u76d0\u57ce",
+       "\u4e8e\u6b64",
+       "sterol"
+      ]
+     },
+     "16,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5176\u5b83\u95ee\u9898",
+       "\u5728\u4e00\u65c1",
+       "\u6765\u8fd9\u91cc",
+       " dors",
+       "\u6b7b\u89d2",
+       " whichever",
+       " dotycz\u0105",
+       "\u66f4\u4f4e",
+       "\u8be5\u9879",
+       "FromArray"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5728\u4e00\u65c1",
+       "\u6765\u8fd9\u91cc",
+       "\u5e97\u91cc",
+       " dotycz\u0105",
+       "\u4e5f\u4e0d\u8981",
+       "\u5927\u5bb6\u4e00\u8d77",
+       "\u8be5\u9879",
+       " dipl",
+       "\u306b\u306a\u3063\u3066\u3057\u307e\u3046",
+       "\u9664\u6b64"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " v\u1ecdng",
+       " s\u0129",
+       "j\u0105",
+       "fung",
+       "!.\n\n",
+       ",height",
+       " tho\u1ea3i",
+       " overridden",
+       "[](",
+       ".reply"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " \u0437\u0440\u0435\u043d\u0438\u044f",
+       "\u7206\u51fa",
+       "\u306e\u65b9\u304c",
+       "\u4fe1\u606f\u53d1\u5e03",
+       "\u8fd8\u53ef",
+       "\u82b1\u94b1",
+       "\u8c37\u7231",
+       "\u9ebb\u75f9",
+       "\u4eb8",
+       "\u4f60\u600e\u4e48"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " zewn\u0119trzn",
+       "\u6b64\u57fa\u7840\u4e0a",
+       "\u4e0b\u5df4",
+       " unfavor",
+       "\u5176\u5b83\u95ee\u9898",
+       "usercontent",
+       "\u7206\u51fa",
+       "\u56fe\u6587",
+       "\u4e00\u7dd2\u306b",
+       " Cuomo"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5176\u5b83\u95ee\u9898",
+       "\u5c0f\u65f6\u524d",
+       " zewn\u0119trzn",
+       "\u52a9\u624b",
+       "\u4e24\u5f20",
+       "\u968f\u65f6",
+       " whichever",
+       "\u51e0\u5f20",
+       "\u5728\u4e00\u65c1",
+       " seperate"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " $?",
+       "\u623f\u95f4\u91cc",
+       "\u684c\u5b50\u4e0a",
+       " punishable",
+       "\u5168\u9547",
+       " zewn\u0119trzn",
+       " Guam",
+       "WithValue",
+       "\u4e9b",
+       "\u4e00\u7dd2\u306b"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u2013and",
+       " s\u0129",
+       " v\u1ecdng",
+       "fung",
+       ",height",
+       "j\u0105",
+       "!.\n\n",
+       " (\u00a3",
+       " smelling",
+       "\u2026the"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd8\u53ef",
+       "\u57f9\u517b\u5b66\u751f",
+       "\u8272\u60c5",
+       "\u3082\u306e\u306e",
+       "$$$$",
+       "\u627f\u62c5\u8d23\u4efb",
+       "\u8865\u6c34",
+       " zewn\u0119trzn",
+       " buc",
+       "\u5bf9\u4ed8"
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "usercontent",
+       " zewn\u0119trzn",
+       "\u6b64\u79cd",
+       "\u8fd8\u53ef",
+       " Hubb",
+       "\u6000\u91cc",
+       "\u90a3\u4eba",
+       "arend",
+       " Waist",
+       "\u7684\u7537\u4eba"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "usercontent",
+       " zewn\u0119trzn",
+       "\u62ac\u8d77",
+       "\u52a9\u624b",
+       "\u6162\u6162\u7684",
+       "\u90a3\u4eba",
+       " Porno",
+       " pregn",
+       "\u6e32",
+       " Waist"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " zewn\u0119trzn",
+       "\u5e97\u91cc",
+       " Subset",
+       " Waist",
+       " Politico",
+       " Porno",
+       "usercontent",
+       "\u68f5\u6811",
+       "\u5f53\u573a",
+       "\u6162\u6162\u7684"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u2013and",
+       " (\u00a3",
+       " s\u0129",
+       ",\u2014",
+       "\u2026the",
+       "!.\n\n",
+       "(Be",
+       " v\u1ecdng",
+       "\u6bd4\u4e9a",
+       "\u1ed0"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8272\u60c5",
+       "\u6400",
+       " semiclass",
+       " sodom",
+       " nutrit",
+       "\u4e00\u4fa7",
+       " nudity",
+       "$$$$",
+       " buc",
+       " onstage"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8272\u60c5",
+       "usercontent",
+       " sodom",
+       " Interr",
+       " semiclass",
+       "\u90a3\u4eba",
+       "\u80f8\u524d",
+       " Porno",
+       "\u52a9\u957f",
+       " derp"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " Porno",
+       "\u8272\u60c5",
+       " Interr",
+       "\u90a3\u4eba",
+       "\u5207\u6210",
+       "\u4e07\u8f86",
+       " Erect",
+       "promotion",
+       "usercontent",
+       " promot"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " Porno",
+       "\u623f\u95f4\u91cc",
+       " porno",
+       "promotion",
+       " Waist",
+       " awhile",
+       "\u81ea\u7136\u800c",
+       " reflexivity",
+       " derp",
+       " helf"
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       "(Be",
+       "\u2013and",
+       "\u0110T",
+       "\u2026the",
+       " s\u0129",
+       "\u2026but",
+       ",\u2026\n\n",
+       ",\u2014",
+       "AndPassword"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5201",
+       "\u6400",
+       " sodom",
+       "\u4f1a\u8c08",
+       "\u8272\u60c5",
+       "\u4ea4\u8c08",
+       " nostalg",
+       " buc",
+       " nudity",
+       " nutrit"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5201",
+       "inia",
+       " sodom",
+       "uttle",
+       " nostalg",
+       " homosex",
+       " ;)\n\n",
+       "\u80f8\u524d",
+       " nutrit",
+       " MacOS"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "dialogs",
+       "\u8863\u7269",
+       " MacOS",
+       " Caucas",
+       "\u5965\u5df4\u9a6c",
+       "\u5404\u533a",
+       " Porno",
+       "ewise",
+       "inia",
+       "\u4ea4\u8c08"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u623f\u95f4\u91cc",
+       " MacOS",
+       "leh",
+       "\u5168\u4f53\u5458\u5de5",
+       "!\".",
+       "ewise",
+       "\u7ec4\u59d4\u4f1a",
+       "\u5965\u5df4\u9a6c",
+       "!'\n",
+       "dialogs"
+      ]
+     }
+    },
+    "meanC_jlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " ,\n\n",
+       " apologise",
+       " specialised",
+       " \uff0c",
+       " :\n\n",
+       " ,\r\n",
+       " recognise",
+       " whilst",
+       " ,\n",
+       " ;\n\n"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " ,\n\n",
+       " apologise",
+       " specialised",
+       " \uff0c",
+       " :\n\n",
+       " ,\r\n",
+       " recognise",
+       " whilst",
+       " ,\n",
+       " ;\n\n"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " ,\n\n",
+       " apologise",
+       " specialised",
+       " \uff0c",
+       " :\n\n",
+       " ,\r\n",
+       " recognise",
+       " whilst",
+       " ,\n",
+       " ;\n\n"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " ,\n\n",
+       " apologise",
+       " specialised",
+       " \uff0c",
+       " :\n\n",
+       " ,\r\n",
+       " recognise",
+       " whilst",
+       " ,\n",
+       " ;\n\n"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " ,\n\n",
+       " apologise",
+       " specialised",
+       " \uff0c",
+       " :\n\n",
+       " ,\r\n",
+       " recognise",
+       " whilst",
+       " ,\n",
+       " ;\n\n"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " specialised",
+       "colour",
+       " apologise",
+       "\u4e4b\u5f8c",
+       "\u7531\u65bc",
+       "\u5927\u7ea6",
+       "ResponseType",
+       " analys",
+       "_PM",
+       "dash"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " specialised",
+       "colour",
+       " apologise",
+       "\u4e4b\u5f8c",
+       "\u7531\u65bc",
+       "\u5927\u7ea6",
+       "ResponseType",
+       " analys",
+       "_PM",
+       "dash"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " specialised",
+       "colour",
+       " apologise",
+       "\u4e4b\u5f8c",
+       "\u7531\u65bc",
+       "\u5927\u7ea6",
+       "ResponseType",
+       " analys",
+       "_PM",
+       "dash"
+      ]
+     },
+     "16,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " specialised",
+       "colour",
+       " apologise",
+       "\u4e4b\u5f8c",
+       "\u7531\u65bc",
+       "\u5927\u7ea6",
+       "ResponseType",
+       " analys",
+       "_PM",
+       "dash"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " specialised",
+       "colour",
+       " apologise",
+       "\u4e4b\u5f8c",
+       "\u7531\u65bc",
+       "\u5927\u7ea6",
+       "ResponseType",
+       " analys",
+       "_PM",
+       "dash"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " apologise",
+       "colour",
+       "according",
+       "\u516d\u5e74",
+       "_PM",
+       "\u4e94\u5e74",
+       "\u4e4b\u5f8c",
+       "\u4f9d\u8d56",
+       "compute",
+       "\u76f8\u6bd4"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " apologise",
+       "colour",
+       "according",
+       "\u516d\u5e74",
+       "_PM",
+       "\u4e94\u5e74",
+       "\u4e4b\u5f8c",
+       "\u4f9d\u8d56",
+       "compute",
+       "\u76f8\u6bd4"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " apologise",
+       "colour",
+       "according",
+       "\u516d\u5e74",
+       "_PM",
+       "\u4e94\u5e74",
+       "\u4e4b\u5f8c",
+       "\u4f9d\u8d56",
+       "compute",
+       "\u76f8\u6bd4"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " apologise",
+       "colour",
+       "according",
+       "\u516d\u5e74",
+       "_PM",
+       "\u4e94\u5e74",
+       "\u4e4b\u5f8c",
+       "\u4f9d\u8d56",
+       "compute",
+       "\u76f8\u6bd4"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " apologise",
+       "colour",
+       "according",
+       "\u516d\u5e74",
+       "_PM",
+       "\u4e94\u5e74",
+       "\u4e4b\u5f8c",
+       "\u4f9d\u8d56",
+       "compute",
+       "\u76f8\u6bd4"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "_PM",
+       "according",
+       "\u76f8\u6bd4",
+       "cid",
+       " REFER",
+       "\u800c\u4e0d\u662f",
+       "\u5047\u8bbe",
+       "\u6211\u4eec\u5e94\u8be5",
+       "\u4f9d\u8d56",
+       "\u8d8b\u52bf"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "_PM",
+       "according",
+       "\u76f8\u6bd4",
+       "cid",
+       " REFER",
+       "\u800c\u4e0d\u662f",
+       "\u5047\u8bbe",
+       "\u6211\u4eec\u5e94\u8be5",
+       "\u4f9d\u8d56",
+       "\u8d8b\u52bf"
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "_PM",
+       "according",
+       "\u76f8\u6bd4",
+       "cid",
+       " REFER",
+       "\u800c\u4e0d\u662f",
+       "\u5047\u8bbe",
+       "\u6211\u4eec\u5e94\u8be5",
+       "\u4f9d\u8d56",
+       "\u8d8b\u52bf"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "_PM",
+       "according",
+       "\u76f8\u6bd4",
+       "cid",
+       " REFER",
+       "\u800c\u4e0d\u662f",
+       "\u5047\u8bbe",
+       "\u6211\u4eec\u5e94\u8be5",
+       "\u4f9d\u8d56",
+       "\u8d8b\u52bf"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "_PM",
+       "according",
+       "\u76f8\u6bd4",
+       "cid",
+       " REFER",
+       "\u800c\u4e0d\u662f",
+       "\u5047\u8bbe",
+       "\u6211\u4eec\u5e94\u8be5",
+       "\u4f9d\u8d56",
+       "\u8d8b\u52bf"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76f8\u6bd4",
+       "\u5bf9\u8bdd",
+       "_PM",
+       "\u7981",
+       "\u800c\u4e0d\u662f",
+       "according",
+       " REFER",
+       " ####",
+       "\u4e0d\u5229",
+       "\u8003\u616e"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76f8\u6bd4",
+       "\u5bf9\u8bdd",
+       "_PM",
+       "\u7981",
+       "\u800c\u4e0d\u662f",
+       "according",
+       " REFER",
+       " ####",
+       "\u4e0d\u5229",
+       "\u8003\u616e"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76f8\u6bd4",
+       "\u5bf9\u8bdd",
+       "_PM",
+       "\u7981",
+       "\u800c\u4e0d\u662f",
+       "according",
+       " REFER",
+       " ####",
+       "\u4e0d\u5229",
+       "\u8003\u616e"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76f8\u6bd4",
+       "\u5bf9\u8bdd",
+       "_PM",
+       "\u7981",
+       "\u800c\u4e0d\u662f",
+       "according",
+       " REFER",
+       " ####",
+       "\u4e0d\u5229",
+       "\u8003\u616e"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u76f8\u6bd4",
+       "\u5bf9\u8bdd",
+       "_PM",
+       "\u7981",
+       "\u800c\u4e0d\u662f",
+       "according",
+       " REFER",
+       " ####",
+       "\u4e0d\u5229",
+       "\u8003\u616e"
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5bf9\u8bdd",
+       "Occurrences",
+       "\u4efb\u52a1",
+       "rac",
+       "\u5f88\u591a\u4eba",
+       "\u89d2\u8272",
+       "\u767e\u4e07",
+       "\u95ee\u9898\u662f",
+       "\u4fc3",
+       "\u7981"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5bf9\u8bdd",
+       "Occurrences",
+       "\u4efb\u52a1",
+       "rac",
+       "\u5f88\u591a\u4eba",
+       "\u89d2\u8272",
+       "\u767e\u4e07",
+       "\u95ee\u9898\u662f",
+       "\u4fc3",
+       "\u7981"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5bf9\u8bdd",
+       "Occurrences",
+       "\u4efb\u52a1",
+       "rac",
+       "\u5f88\u591a\u4eba",
+       "\u89d2\u8272",
+       "\u767e\u4e07",
+       "\u95ee\u9898\u662f",
+       "\u4fc3",
+       "\u7981"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5bf9\u8bdd",
+       "Occurrences",
+       "\u4efb\u52a1",
+       "rac",
+       "\u5f88\u591a\u4eba",
+       "\u89d2\u8272",
+       "\u767e\u4e07",
+       "\u95ee\u9898\u662f",
+       "\u4fc3",
+       "\u7981"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u5bf9\u8bdd",
+       "Occurrences",
+       "\u4efb\u52a1",
+       "rac",
+       "\u5f88\u591a\u4eba",
+       "\u89d2\u8272",
+       "\u767e\u4e07",
+       "\u95ee\u9898\u662f",
+       "\u4fc3",
+       "\u7981"
+      ]
+     }
+    },
+    "meanC_logitlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u306b\u304a\u3044\u3066",
+       " Yuan",
+       "\u53bb\u54ea\u91cc",
+       "n\u0131",
+       "\u4e86\u5417",
+       "\u06ba",
+       "\u83f2\u5c14",
+       "_Function",
+       " ive",
+       "\u043b\u0435\u043a\u0441"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u306b\u304a\u3044\u3066",
+       " Yuan",
+       "\u53bb\u54ea\u91cc",
+       "n\u0131",
+       "\u4e86\u5417",
+       "\u06ba",
+       "\u83f2\u5c14",
+       "_Function",
+       " ive",
+       "\u043b\u0435\u043a\u0441"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u306b\u304a\u3044\u3066",
+       " Yuan",
+       "\u53bb\u54ea\u91cc",
+       "n\u0131",
+       "\u4e86\u5417",
+       "\u06ba",
+       "\u83f2\u5c14",
+       "_Function",
+       " ive",
+       "\u043b\u0435\u043a\u0441"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u306b\u304a\u3044\u3066",
+       " Yuan",
+       "\u53bb\u54ea\u91cc",
+       "n\u0131",
+       "\u4e86\u5417",
+       "\u06ba",
+       "\u83f2\u5c14",
+       "_Function",
+       " ive",
+       "\u043b\u0435\u043a\u0441"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u306b\u304a\u3044\u3066",
+       " Yuan",
+       "\u53bb\u54ea\u91cc",
+       "n\u0131",
+       "\u4e86\u5417",
+       "\u06ba",
+       "\u83f2\u5c14",
+       "_Function",
+       " ive",
+       "\u043b\u0435\u043a\u0441"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.1,
+      "tokens": [
+       " both",
+       "'s",
+       " glue",
+       " slice",
+       " on",
+       "\u5bf9\u4f01\u4e1a",
+       " and",
+       " blonde",
+       " bowl",
+       " behind"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.1,
+      "tokens": [
+       " both",
+       "'s",
+       " glue",
+       " slice",
+       " on",
+       "\u5bf9\u4f01\u4e1a",
+       " and",
+       " blonde",
+       " bowl",
+       " behind"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.1,
+      "tokens": [
+       " both",
+       "'s",
+       " glue",
+       " slice",
+       " on",
+       "\u5bf9\u4f01\u4e1a",
+       " and",
+       " blonde",
+       " bowl",
+       " behind"
+      ]
+     },
+     "16,3": {
+      "relevance": 0.1,
+      "tokens": [
+       " both",
+       "'s",
+       " glue",
+       " slice",
+       " on",
+       "\u5bf9\u4f01\u4e1a",
+       " and",
+       " blonde",
+       " bowl",
+       " behind"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.1,
+      "tokens": [
+       " both",
+       "'s",
+       " glue",
+       " slice",
+       " on",
+       "\u5bf9\u4f01\u4e1a",
+       " and",
+       " blonde",
+       " bowl",
+       " behind"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.2,
+      "tokens": [
+       " right",
+       " in",
+       " left",
+       " with",
+       " and",
+       " of",
+       " task",
+       " to",
+       " on",
+       " bowl"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.2,
+      "tokens": [
+       " right",
+       " in",
+       " left",
+       " with",
+       " and",
+       " of",
+       " task",
+       " to",
+       " on",
+       " bowl"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.2,
+      "tokens": [
+       " right",
+       " in",
+       " left",
+       " with",
+       " and",
+       " of",
+       " task",
+       " to",
+       " on",
+       " bowl"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.2,
+      "tokens": [
+       " right",
+       " in",
+       " left",
+       " with",
+       " and",
+       " of",
+       " task",
+       " to",
+       " on",
+       " bowl"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.2,
+      "tokens": [
+       " right",
+       " in",
+       " left",
+       " with",
+       " and",
+       " of",
+       " task",
+       " to",
+       " on",
+       " bowl"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " to",
+       " with",
+       " of",
+       " right",
+       " on",
+       " left",
+       " from"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " to",
+       " with",
+       " of",
+       " right",
+       " on",
+       " left",
+       " from"
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " to",
+       " with",
+       " of",
+       " right",
+       " on",
+       " left",
+       " from"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " to",
+       " with",
+       " of",
+       " right",
+       " on",
+       " left",
+       " from"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " to",
+       " with",
+       " of",
+       " right",
+       " on",
+       " left",
+       " from"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " ",
+       " the",
+       ".",
+       " to",
+       " of",
+       " on",
+       " from"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " ",
+       " the",
+       ".",
+       " to",
+       " of",
+       " on",
+       " from"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " ",
+       " the",
+       ".",
+       " to",
+       " of",
+       " on",
+       " from"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " ",
+       " the",
+       ".",
+       " to",
+       " of",
+       " on",
+       " from"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " and",
+       " in",
+       ",",
+       " ",
+       " the",
+       ".",
+       " to",
+       " of",
+       " on",
+       " from"
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       ",",
+       " in",
+       " and",
+       " ",
+       ".",
+       " the",
+       " to",
+       " a",
+       " of",
+       " on"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       ",",
+       " in",
+       " and",
+       " ",
+       ".",
+       " the",
+       " to",
+       " a",
+       " of",
+       " on"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       ",",
+       " in",
+       " and",
+       " ",
+       ".",
+       " the",
+       " to",
+       " a",
+       " of",
+       " on"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       ",",
+       " in",
+       " and",
+       " ",
+       ".",
+       " the",
+       " to",
+       " a",
+       " of",
+       " on"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       ",",
+       " in",
+       " and",
+       " ",
+       ".",
+       " the",
+       " to",
+       " a",
+       " of",
+       " on"
+      ]
+     }
+    },
+    "null0_jlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " Initialise",
+       "\u7136\u5f8c",
+       "Whilst",
+       " tyre",
+       " initialised",
+       " Whilst",
+       " initialise",
+       " (\u00a3",
+       " neighbourhood",
+       " personalised"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " Initialise",
+       "\u7136\u5f8c",
+       "Whilst",
+       " tyre",
+       " initialised",
+       " Whilst",
+       " initialise",
+       " (\u00a3",
+       " neighbourhood",
+       " personalised"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " Initialise",
+       "\u7136\u5f8c",
+       "Whilst",
+       " tyre",
+       " initialised",
+       " Whilst",
+       " initialise",
+       " (\u00a3",
+       " neighbourhood",
+       " personalised"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " Initialise",
+       "\u7136\u5f8c",
+       "Whilst",
+       " tyre",
+       " initialised",
+       " Whilst",
+       " initialise",
+       " (\u00a3",
+       " neighbourhood",
+       " personalised"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " Initialise",
+       "\u7136\u5f8c",
+       "Whilst",
+       " tyre",
+       " initialised",
+       " Whilst",
+       " initialise",
+       " (\u00a3",
+       " neighbourhood",
+       " personalised"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u7136\u5f8c",
+       " Initialise",
+       "Whilst",
+       " fibre",
+       " personalised",
+       " centre",
+       "centre",
+       " tyre",
+       " {'",
+       " mould"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u7136\u5f8c",
+       " Initialise",
+       "Whilst",
+       " fibre",
+       " personalised",
+       " centre",
+       "centre",
+       " tyre",
+       " {'",
+       " mould"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u7136\u5f8c",
+       " Initialise",
+       "Whilst",
+       " fibre",
+       " personalised",
+       " centre",
+       "centre",
+       " tyre",
+       " {'",
+       " mould"
+      ]
+     },
+     "16,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u7136\u5f8c",
+       " Initialise",
+       "Whilst",
+       " fibre",
+       " personalised",
+       " centre",
+       "centre",
+       " tyre",
+       " {'",
+       " mould"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u7136\u5f8c",
+       " Initialise",
+       "Whilst",
+       " fibre",
+       " personalised",
+       " centre",
+       "centre",
+       " tyre",
+       " {'",
+       " mould"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "Whilst",
+       " Whilst",
+       " learnt",
+       " Initialise",
+       " armour",
+       " whilst",
+       " fibre",
+       "\u8bd5\u9a8c\u533a",
+       "vell",
+       "/popper"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "Whilst",
+       " Whilst",
+       " learnt",
+       " Initialise",
+       " armour",
+       " whilst",
+       " fibre",
+       "\u8bd5\u9a8c\u533a",
+       "vell",
+       "/popper"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "Whilst",
+       " Whilst",
+       " learnt",
+       " Initialise",
+       " armour",
+       " whilst",
+       " fibre",
+       "\u8bd5\u9a8c\u533a",
+       "vell",
+       "/popper"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "Whilst",
+       " Whilst",
+       " learnt",
+       " Initialise",
+       " armour",
+       " whilst",
+       " fibre",
+       "\u8bd5\u9a8c\u533a",
+       "vell",
+       "/popper"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "Whilst",
+       " Whilst",
+       " learnt",
+       " Initialise",
+       " armour",
+       " whilst",
+       " fibre",
+       "\u8bd5\u9a8c\u533a",
+       "vell",
+       "/popper"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       " Manchester",
+       "\u66fc\u57ce",
+       " Brexit",
+       "eshire",
+       "\u82f1\u9551",
+       "\u5168\u7701",
+       "\u8fd9\u5ea7\u57ce\u5e02",
+       ".uk",
+       "thritis"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       " Manchester",
+       "\u66fc\u57ce",
+       " Brexit",
+       "eshire",
+       "\u82f1\u9551",
+       "\u5168\u7701",
+       "\u8fd9\u5ea7\u57ce\u5e02",
+       ".uk",
+       "thritis"
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       " Manchester",
+       "\u66fc\u57ce",
+       " Brexit",
+       "eshire",
+       "\u82f1\u9551",
+       "\u5168\u7701",
+       "\u8fd9\u5ea7\u57ce\u5e02",
+       ".uk",
+       "thritis"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       " Manchester",
+       "\u66fc\u57ce",
+       " Brexit",
+       "eshire",
+       "\u82f1\u9551",
+       "\u5168\u7701",
+       "\u8fd9\u5ea7\u57ce\u5e02",
+       ".uk",
+       "thritis"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       " (\u00a3",
+       " Manchester",
+       "\u66fc\u57ce",
+       " Brexit",
+       "eshire",
+       "\u82f1\u9551",
+       "\u5168\u7701",
+       "\u8fd9\u5ea7\u57ce\u5e02",
+       ".uk",
+       "thritis"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "ashire",
+       "\u5e02\u4e2d\u5fc3",
+       "\u5e02\u533a",
+       "\u5e02\u306e",
+       "eshire",
+       " Manchester",
+       "\u5e02\u653f\u5e9c",
+       "\u90c8",
+       "Manchester",
+       "\u57ce\u91cc"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "ashire",
+       "\u5e02\u4e2d\u5fc3",
+       "\u5e02\u533a",
+       "\u5e02\u306e",
+       "eshire",
+       " Manchester",
+       "\u5e02\u653f\u5e9c",
+       "\u90c8",
+       "Manchester",
+       "\u57ce\u91cc"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "ashire",
+       "\u5e02\u4e2d\u5fc3",
+       "\u5e02\u533a",
+       "\u5e02\u306e",
+       "eshire",
+       " Manchester",
+       "\u5e02\u653f\u5e9c",
+       "\u90c8",
+       "Manchester",
+       "\u57ce\u91cc"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "ashire",
+       "\u5e02\u4e2d\u5fc3",
+       "\u5e02\u533a",
+       "\u5e02\u306e",
+       "eshire",
+       " Manchester",
+       "\u5e02\u653f\u5e9c",
+       "\u90c8",
+       "Manchester",
+       "\u57ce\u91cc"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "ashire",
+       "\u5e02\u4e2d\u5fc3",
+       "\u5e02\u533a",
+       "\u5e02\u306e",
+       "eshire",
+       " Manchester",
+       "\u5e02\u653f\u5e9c",
+       "\u90c8",
+       "Manchester",
+       "\u57ce\u91cc"
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u82f1\u683c\u5170",
+       ".uk",
+       " (\u00a3",
+       "\u5e02\u306e",
+       "\u57ce\u91cc",
+       "\u57ce",
+       "\u5e02\u4e2d\u5fc3",
+       "eshire",
+       " Trafford",
+       ".Unity"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u82f1\u683c\u5170",
+       ".uk",
+       " (\u00a3",
+       "\u5e02\u306e",
+       "\u57ce\u91cc",
+       "\u57ce",
+       "\u5e02\u4e2d\u5fc3",
+       "eshire",
+       " Trafford",
+       ".Unity"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u82f1\u683c\u5170",
+       ".uk",
+       " (\u00a3",
+       "\u5e02\u306e",
+       "\u57ce\u91cc",
+       "\u57ce",
+       "\u5e02\u4e2d\u5fc3",
+       "eshire",
+       " Trafford",
+       ".Unity"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u82f1\u683c\u5170",
+       ".uk",
+       " (\u00a3",
+       "\u5e02\u306e",
+       "\u57ce\u91cc",
+       "\u57ce",
+       "\u5e02\u4e2d\u5fc3",
+       "eshire",
+       " Trafford",
+       ".Unity"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u82f1\u683c\u5170",
+       ".uk",
+       " (\u00a3",
+       "\u5e02\u306e",
+       "\u57ce\u91cc",
+       "\u57ce",
+       "\u5e02\u4e2d\u5fc3",
+       "eshire",
+       " Trafford",
+       ".Unity"
+      ]
+     }
+    },
+    "null0_logitlens": {
+     "12,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "obuf",
+       "izr",
+       "\u4e3e\u884c\u7684",
+       "elper",
+       "eshire",
+       "\u00f8y",
+       "inne",
+       "perse",
+       "ese",
+       " CWE"
+      ]
+     },
+     "12,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "obuf",
+       "izr",
+       "\u4e3e\u884c\u7684",
+       "elper",
+       "eshire",
+       "\u00f8y",
+       "inne",
+       "perse",
+       "ese",
+       " CWE"
+      ]
+     },
+     "12,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "obuf",
+       "izr",
+       "\u4e3e\u884c\u7684",
+       "elper",
+       "eshire",
+       "\u00f8y",
+       "inne",
+       "perse",
+       "ese",
+       " CWE"
+      ]
+     },
+     "12,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "obuf",
+       "izr",
+       "\u4e3e\u884c\u7684",
+       "elper",
+       "eshire",
+       "\u00f8y",
+       "inne",
+       "perse",
+       "ese",
+       " CWE"
+      ]
+     },
+     "12,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "obuf",
+       "izr",
+       "\u4e3e\u884c\u7684",
+       "elper",
+       "eshire",
+       "\u00f8y",
+       "inne",
+       "perse",
+       "ese",
+       " CWE"
+      ]
+     },
+     "16,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ltk",
+       "anness",
+       "inne",
+       " Roose",
+       "Writable",
+       " wasting",
+       "ardy",
+       "\u4e00\u6240",
+       "\u8fd9\u4e2a\u5730\u65b9"
+      ]
+     },
+     "16,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ltk",
+       "anness",
+       "inne",
+       " Roose",
+       "Writable",
+       " wasting",
+       "ardy",
+       "\u4e00\u6240",
+       "\u8fd9\u4e2a\u5730\u65b9"
+      ]
+     },
+     "16,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ltk",
+       "anness",
+       "inne",
+       " Roose",
+       "Writable",
+       " wasting",
+       "ardy",
+       "\u4e00\u6240",
+       "\u8fd9\u4e2a\u5730\u65b9"
+      ]
+     },
+     "16,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ltk",
+       "anness",
+       "inne",
+       " Roose",
+       "Writable",
+       " wasting",
+       "ardy",
+       "\u4e00\u6240",
+       "\u8fd9\u4e2a\u5730\u65b9"
+      ]
+     },
+     "16,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ltk",
+       "anness",
+       "inne",
+       " Roose",
+       "Writable",
+       " wasting",
+       "ardy",
+       "\u4e00\u6240",
+       "\u8fd9\u4e2a\u5730\u65b9"
+      ]
+     },
+     "20,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "ltk",
+       "\u0e48\u0e2d\u0e07",
+       "\u5e10",
+       "eshire",
+       "\u5efa\u56fd",
+       " Roose",
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "\ufffd",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "ropolis"
+      ]
+     },
+     "20,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "ltk",
+       "\u0e48\u0e2d\u0e07",
+       "\u5e10",
+       "eshire",
+       "\u5efa\u56fd",
+       " Roose",
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "\ufffd",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "ropolis"
+      ]
+     },
+     "20,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "ltk",
+       "\u0e48\u0e2d\u0e07",
+       "\u5e10",
+       "eshire",
+       "\u5efa\u56fd",
+       " Roose",
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "\ufffd",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "ropolis"
+      ]
+     },
+     "20,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "ltk",
+       "\u0e48\u0e2d\u0e07",
+       "\u5e10",
+       "eshire",
+       "\u5efa\u56fd",
+       " Roose",
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "\ufffd",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "ropolis"
+      ]
+     },
+     "20,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "ltk",
+       "\u0e48\u0e2d\u0e07",
+       "\u5e10",
+       "eshire",
+       "\u5efa\u56fd",
+       " Roose",
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "\ufffd",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "ropolis"
+      ]
+     },
+     "24,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "eshire",
+       "Fold",
+       "\u4e5f\u5c31\u662f",
+       "uncios",
+       " ().",
+       "PLY",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "thur",
+       "intree"
+      ]
+     },
+     "24,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "eshire",
+       "Fold",
+       "\u4e5f\u5c31\u662f",
+       "uncios",
+       " ().",
+       "PLY",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "thur",
+       "intree"
+      ]
+     },
+     "24,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "eshire",
+       "Fold",
+       "\u4e5f\u5c31\u662f",
+       "uncios",
+       " ().",
+       "PLY",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "thur",
+       "intree"
+      ]
+     },
+     "24,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "eshire",
+       "Fold",
+       "\u4e5f\u5c31\u662f",
+       "uncios",
+       " ().",
+       "PLY",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "thur",
+       "intree"
+      ]
+     },
+     "24,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "\u8fd9\u4e2a\u5730\u65b9",
+       "eshire",
+       "Fold",
+       "\u4e5f\u5c31\u662f",
+       "uncios",
+       " ().",
+       "PLY",
+       "\u5de5\u4e1a\u5927\u5b66",
+       "thur",
+       "intree"
+      ]
+     },
+     "28,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ashire",
+       "\u81ea\u7531\u8d38\u6613",
+       "\u4e5f\u5c31\u662f",
+       "thur",
+       ".pm",
+       "\u535a\u89c8",
+       "emouth",
+       ".uk",
+       "CHAT"
+      ]
+     },
+     "28,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ashire",
+       "\u81ea\u7531\u8d38\u6613",
+       "\u4e5f\u5c31\u662f",
+       "thur",
+       ".pm",
+       "\u535a\u89c8",
+       "emouth",
+       ".uk",
+       "CHAT"
+      ]
+     },
+     "28,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ashire",
+       "\u81ea\u7531\u8d38\u6613",
+       "\u4e5f\u5c31\u662f",
+       "thur",
+       ".pm",
+       "\u535a\u89c8",
+       "emouth",
+       ".uk",
+       "CHAT"
+      ]
+     },
+     "28,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ashire",
+       "\u81ea\u7531\u8d38\u6613",
+       "\u4e5f\u5c31\u662f",
+       "thur",
+       ".pm",
+       "\u535a\u89c8",
+       "emouth",
+       ".uk",
+       "CHAT"
+      ]
+     },
+     "28,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "ashire",
+       "\u81ea\u7531\u8d38\u6613",
+       "\u4e5f\u5c31\u662f",
+       "thur",
+       ".pm",
+       "\u535a\u89c8",
+       "emouth",
+       ".uk",
+       "CHAT"
+      ]
+     },
+     "31,0": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "\u57ce",
+       "\u535a\u89c8",
+       "\u4e00\u987f",
+       ".uk",
+       ".pm",
+       "matchCondition",
+       "emouth",
+       " (\u00a3",
+       "\u4e00\u811a"
+      ]
+     },
+     "31,1": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "\u57ce",
+       "\u535a\u89c8",
+       "\u4e00\u987f",
+       ".uk",
+       ".pm",
+       "matchCondition",
+       "emouth",
+       " (\u00a3",
+       "\u4e00\u811a"
+      ]
+     },
+     "31,2": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "\u57ce",
+       "\u535a\u89c8",
+       "\u4e00\u987f",
+       ".uk",
+       ".pm",
+       "matchCondition",
+       "emouth",
+       " (\u00a3",
+       "\u4e00\u811a"
+      ]
+     },
+     "31,3": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "\u57ce",
+       "\u535a\u89c8",
+       "\u4e00\u987f",
+       ".uk",
+       ".pm",
+       "matchCondition",
+       "emouth",
+       " (\u00a3",
+       "\u4e00\u811a"
+      ]
+     },
+     "31,4": {
+      "relevance": 0.0,
+      "tokens": [
+       "eshire",
+       "\u57ce",
+       "\u535a\u89c8",
+       "\u4e00\u987f",
+       ".uk",
+       ".pm",
+       "matchCondition",
+       "emouth",
+       " (\u00a3",
+       "\u4e00\u811a"
+      ]
+     }
+    }
+   }
+  },
+  "lens_sizes": {
+   "lens_16": {
+    "confirmation": {
+     "pass@1": 0.01838235294117647,
+     "pass@10": 0.11243872549019607,
+     "pass@25": 0.1761642156862745
+    },
+    "discovery": {
+     "pass@1": 0.02631578947368421,
+     "pass@10": 0.10902255639097744,
+     "pass@25": 0.1525689223057644
+    },
+    "layer_curve_k10_all": [
+     0.0033003300330033004,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0022002200220022,
+     0.014301430143014302,
+     0.015401540154015401,
+     0.0033003300330033004,
+     0.0022002200220022,
+     0.0,
+     0.005500550055005501,
+     0.011001100110011002,
+     0.0022002200220022,
+     0.0011001100110011,
+     0.0011001100110011,
+     0.0011001100110011,
+     0.0,
+     0.0033003300330033004,
+     0.0011001100110011,
+     0.0033003300330033004,
+     0.0121012101210121,
+     0.025302530253025302,
+     0.027502750275027504,
+     0.022002200220022004,
+     0.03850385038503851,
+     0.0374037403740374,
+     0.039603960396039604,
+     0.052805280528052806,
+     0.050605060506050605,
+     0.04400440044004401,
+     0.036303630363036306,
+     0.0484048404840484,
+     0.056105610561056105
+    ],
+    "n_prompts": 16
+   },
+   "lens_32": {
+    "confirmation": {
+     "pass@1": 0.016544117647058824,
+     "pass@10": 0.1130514705882353,
+     "pass@25": 0.17708333333333331
+    },
+    "discovery": {
+     "pass@1": 0.02819548872180451,
+     "pass@10": 0.10714285714285714,
+     "pass@25": 0.15444862155388472
+    },
+    "layer_curve_k10_all": [
+     0.026402640264026403,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.013201320132013201,
+     0.011001100110011002,
+     0.0121012101210121,
+     0.014301430143014302,
+     0.005500550055005501,
+     0.005500550055005501,
+     0.0,
+     0.007700770077007701,
+     0.009900990099009901,
+     0.007700770077007701,
+     0.0022002200220022,
+     0.0011001100110011,
+     0.009900990099009901,
+     0.0011001100110011,
+     0.0044004400440044,
+     0.0033003300330033004,
+     0.0044004400440044,
+     0.014301430143014302,
+     0.025302530253025302,
+     0.0319031903190319,
+     0.033003300330033,
+     0.0429042904290429,
+     0.0407040704070407,
+     0.041804180418041806,
+     0.052805280528052806,
+     0.050605060506050605,
+     0.045104510451045104,
+     0.039603960396039604,
+     0.04950495049504951,
+     0.056105610561056105
+    ],
+    "n_prompts": 32
+   },
+   "lens_64": {
+    "confirmation": {
+     "pass@1": 0.016544117647058824,
+     "pass@10": 0.10386029411764706,
+     "pass@25": 0.17800245098039214
+    },
+    "discovery": {
+     "pass@1": 0.02819548872180451,
+     "pass@10": 0.10714285714285714,
+     "pass@25": 0.1450501253132832
+    },
+    "layer_curve_k10_all": [
+     0.0011001100110011,
+     0.0,
+     0.0,
+     0.0,
+     0.0044004400440044,
+     0.006600660066006601,
+     0.013201320132013201,
+     0.013201320132013201,
+     0.014301430143014302,
+     0.0187018701870187,
+     0.006600660066006601,
+     0.006600660066006601,
+     0.0,
+     0.009900990099009901,
+     0.011001100110011002,
+     0.005500550055005501,
+     0.0033003300330033004,
+     0.0011001100110011,
+     0.0121012101210121,
+     0.0033003300330033004,
+     0.0022002200220022,
+     0.0033003300330033004,
+     0.0044004400440044,
+     0.015401540154015401,
+     0.025302530253025302,
+     0.0297029702970297,
+     0.0319031903190319,
+     0.0462046204620462,
+     0.0407040704070407,
+     0.041804180418041806,
+     0.056105610561056105,
+     0.050605060506050605,
+     0.0462046204620462,
+     0.03850385038503851,
+     0.0484048404840484,
+     0.056105610561056105
+    ],
+    "n_prompts": 64
+   },
+   "logit_lens": {
+    "confirmation": {
+     "pass@1": 0.0628063725490196,
+     "pass@10": 0.1948529411764706,
+     "pass@25": 0.26133578431372545
+    },
+    "discovery": {
+     "pass@1": 0.07236842105263158,
+     "pass@10": 0.17105263157894737,
+     "pass@25": 0.2424812030075188
+    },
+    "layer_curve_k10_all": [
+     0.0,
+     0.0,
+     0.0,
+     0.0022002200220022,
+     0.0022002200220022,
+     0.0044004400440044,
+     0.0022002200220022,
+     0.0033003300330033004,
+     0.005500550055005501,
+     0.0011001100110011,
+     0.0011001100110011,
+     0.0022002200220022,
+     0.0011001100110011,
+     0.005500550055005501,
+     0.005500550055005501,
+     0.006600660066006601,
+     0.009900990099009901,
+     0.007700770077007701,
+     0.0121012101210121,
+     0.019801980198019802,
+     0.0165016501650165,
+     0.0088008800880088,
+     0.0165016501650165,
+     0.020902090209020903,
+     0.034103410341034104,
+     0.0407040704070407,
+     0.0671067106710671,
+     0.0781078107810781,
+     0.09350935093509351,
+     0.10231023102310231,
+     0.10891089108910891,
+     0.0968096809680968,
+     0.0847084708470847,
+     0.05500550055005501,
+     0.0462046204620462,
+     0.056105610561056105
+    ],
+    "n_prompts": null
+   }
+  }
+ },
+ "sealed": {
+  "B1-beh": {
+   "I2_meanC": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.0136986301369863,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.007751937984496124,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.03571428571428571,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "I2_pos0only": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.0136986301369863,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.03875968992248062,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.17857142857142858,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "I2_pos0to4_asrun": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.0410958904109589,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.022222222222222223,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.1111111111111111,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.06201550387596899,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.02127659574468085,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.018518518518518517,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.21428571428571427,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "I2_pos1to4": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.0,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.0,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.03875968992248062,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.018518518518518517,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.14285714285714285,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "I2rand0": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.1643835616438356,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2222222222222222,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.1,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.2248062015503876,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2553191489361702,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.16666666666666666,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.2857142857142857,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "I2rand1": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.1506849315068493,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.1,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.24806201550387597,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.23404255319148937,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.18518518518518517,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.39285714285714285,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "bos_endoftext": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.2465753424657534,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.24444444444444444,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.4,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.16666666666666666,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.27906976744186046,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2765957446808511,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.2037037037037037,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.42857142857142855,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "bos_im_end": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.1780821917808219,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.24444444444444444,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.1,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.24806201550387597,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2765957446808511,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.16666666666666666,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.35714285714285715,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "bos_none": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.3013698630136986,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.35555555555555557,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.4,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.1111111111111111,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.3333333333333333,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.3829787234042553,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.2777777777777778,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.35714285714285715,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.1780821917808219,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.24444444444444444,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.1,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.05555555555555555,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.24806201550387597,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.2765957446808511,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.16666666666666666,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.35714285714285715,
+        "n": 28
+       }
+      }
+     }
+    }
+   }
+  },
+  "B2": {
+   "I2_meanC": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.2771929824561403,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.2771929824561403,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "I2_pos0only": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.3087719298245614,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.3087719298245614,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "I2_pos0to4_asrun": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.34385964912280703,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.34385964912280703,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "I2_pos1to4": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.36140350877192984,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.36140350877192984,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "I2rand0": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.43859649122807015,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.43859649122807015,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "I2rand1": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.4666666666666667,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.4666666666666667,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.4421052631578947,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.4421052631578947,
+        "n": 285
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "started_utc": "2026-09-05T13:42:23Z",
+ "status": "done",
+ "timing_s": {
+  "B1-beh_I2_meanC": 1.82,
+  "B1-beh_I2_pos0only": 1.82,
+  "B1-beh_I2_pos0to4_asrun": 1.81,
+  "B1-beh_I2_pos1to4": 1.83,
+  "B1-beh_I2rand0": 1.82,
+  "B1-beh_I2rand1": 1.8,
+  "B1-beh_clean": 1.61,
+  "B2_I2_meanC": 65.41,
+  "B2_I2_pos0only": 65.58,
+  "B2_I2_pos0to4_asrun": 65.03,
+  "B2_I2_pos1to4": 65.22,
+  "B2_I2rand0": 65.2,
+  "B2_I2rand1": 64.98,
+  "B2_clean": 61.79,
+  "bos_endoftext": 3.15,
+  "bos_im_end": 3.32,
+  "bos_none": 6.68,
+  "lens_sizes": 111.11,
+  "load": 50.86
+ },
+ "updated_utc": "2026-09-05T13:53:31Z",
+ "void": {}
+}

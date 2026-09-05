@@ -1,0 +1,5 @@
+{"utc": "2026-09-05T13:42:20Z", "kind": "start", "job": "stagediff_probe", "args": {"ckpt": "C4", "out": "/work/out", "bos": true, "lens_sizes": true, "fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "released": false, "hop": null, "parent_fit": null, "child_fit": null, "n_rand": 2, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T13:43:24Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_none", "n": 255, "discovery_acc": 0.3492063492063492, "discovery_n_right": 22, "discovery_n_wrong": 41}
+{"utc": "2026-09-05T13:43:27Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_im_end", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-05T13:43:30Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_endoftext", "n": 255, "discovery_acc": 0.3968253968253968, "discovery_n_right": 25, "discovery_n_wrong": 38}
+{"utc": "2026-09-05T13:45:34Z", "kind": "done", "out": "/work/out"}
