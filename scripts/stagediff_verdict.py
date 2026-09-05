@@ -307,6 +307,23 @@ def run(root: str, mode: str, out_dir: str):
             pr["I3"] = {"parent": {"positive_control": i3["parent"]["positive_control"], "hallucination": src["parent"]["hallucination"]},
                         "child": {"hallucination": src["child"]["hallucination"], "positive_control": src["child"]["positive_control"]},
                         "void": "I3" in m.get("void", {}), "tau_live_from": "parent discovery half"}
+            # EXPLORATORY (dated deviation, JOURNAL 2026-09-05): the frozen positive control compares top-1 FLIP rates,
+            # which the swap and the norm-matched random direction share (both remove the old component); the
+            # directional statistic is Δ = logit(alt) − logit(orig). Reported beside the frozen verdict, never in its place.
+            tau = i3["parent"]["hallucination"]["tau_live"]
+            ex = {}
+            for who in ("parent", "child"):
+                recs = [r for r in C.per_item(cell, f"I3_{who}") if r["split"] == split]
+                right = [r for r in recs if r["clean_correct"]]
+                seen = [r for r in recs if (not r["clean_correct"]) and r["lens_sees_k10"]]
+                ds = np.asarray([r["delta_swap"] for r in right]); dr = np.asarray([r["delta_rand"] for r in right])
+                ex[who] = {"n_correct": len(right), "delta_swap_mean": float(ds.mean()) if len(ds) else None, "delta_rand_mean": float(dr.mean()) if len(dr) else None,
+                           "paired_diff": ST.boot_paired_diff(dr, ds) if len(ds) >= 20 else None,
+                           "directional_live_on_correct": ST.wilson(int((ds >= tau).sum()), len(ds)) if (tau is not None and len(ds)) else None,
+                           "n_wrong_seen": len(seen),
+                           "live_on_wrong_seen": ST.wilson(sum(1 for r in seen if r["delta_swap"] >= tau), len(seen)) if (tau is not None and seen) else None,
+                           "cos_old_new_band_mean": float(np.mean([r.get("cos_old_new_band_mean", np.nan) for r in recs])) if recs else None}
+            pr["I3"]["exploratory_directional"] = {"tau_live": tau, **ex, "note": "Δ-based reading; the frozen flip-rate control decides the headline"}
         bp = m["readouts"].get("B1-int-pair")
         if bp:
             pr["parent_lens_on_child"] = {k: v["discovery"]["pass@10"]["overall"] for k, v in bp.items()} if mode == "discovery" else \

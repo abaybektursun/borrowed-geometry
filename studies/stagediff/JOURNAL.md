@@ -137,3 +137,11 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   0.306. I3: the J⁻¹ pull-back swap flipped 100 % under BOTH the real and the random direction (cond(J_13)
   2.4e8) → VOID by its ceiling; replaced by the residual-space read-out-direction swap (§15.19); pairs
   relaunched: H1/3, H4/2, H5/2 (H5/1 killed before its child stage), H5′/1 launched with the new code.
+- I3 under the new swap, parent C0 (pair-H1/3, discovery correct items, n 33): flip_any 0.364 under the real swap and
+  0.364 under the norm-matched random direction; flip-to-alternative 0. The frozen §15.4 clause (swap flips exceed
+  random flips by 0.05) FAILS → I3 headline VOID at every pair. Reason, stated: both arms remove the same old-token
+  component c·v̂_old, so the top-1 flip rate measures the removal, not the direction added. EXPLORATORY DEVIATION
+  (dated 2026-09-05T05:05Z, before any confirmation number is read): the directional statistic Δ = logit(alt) −
+  logit(orig) — Δ_swap vs Δ_rand on the same items, and the fraction of Δ_swap above τ_live — is computed by the
+  verdict from the banked per-item records and reported beside the VOID, never in its place. τ_live = 10.7 logits
+  at H1 (95th pct of Δ_rand); parent wrong-but-seen items 8, live 3.
