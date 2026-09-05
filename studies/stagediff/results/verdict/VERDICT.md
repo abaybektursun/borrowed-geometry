@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:03:47.004242+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:57:39.360474+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -169,7 +169,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 
 ### E3 — energy-matched I2
 
-- H5: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation); δ̄ ⊥ μ_C costs no more than random; matched_ok True
+- H5: VOID as a trace test: top-PC directions of equal or lower removed energy (E3b controls (top-8-PC span) removed 0.013 of the energy against δ̄ ⊥ μ_C's 0.036 — undermatched) cost as much as or more than δ̄ ⊥ μ_C (0.036); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b); matched_ok True
     - I2_asrun: acc 0.037, loss vs clean 0.176 [0.103, 0.250] (n=136), removed energy 0.219 (pos 1..4 0.097), cos(μ_C) +0.10
     - I2_em0: acc 0.015, loss vs clean 0.199 [0.125, 0.272] (n=136), removed energy 0.219 (pos 1..4 0.107), cos(μ_C) +0.43
     - I2_em1: acc 0.007, loss vs clean 0.206 [0.132, 0.279] (n=136), removed energy 0.219 (pos 1..4 0.105), cos(μ_C) +0.43

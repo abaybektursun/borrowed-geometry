@@ -1,0 +1,21 @@
+{"utc": "2026-09-05T16:23:58Z", "kind": "start", "job": "stagediff_probe", "args": {"ckpt": "C5", "out": "/work/out", "bos": false, "lens_sizes": false, "fit": null, "released": false, "hop": "H5", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C5/1/out", "n_rand": 2, "i2_matched": true, "n_em": 4, "em_target": "perp", "n_pcs": 8, "trace_fullvocab": false, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T16:27:45Z", "kind": "VOID", "readout": "I2_matched", "reason": "energy match failed on more than half the band layers: {0: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29], 1: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28], 2: [12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], 3: [12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29]}"}
+{"utc": "2026-09-05T16:27:52Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_asrun", "n": 255, "discovery_acc": 0.047619047619047616, "discovery_n_right": 3, "discovery_n_wrong": 60}
+{"utc": "2026-09-05T16:30:54Z", "kind": "readout", "readout": "B2", "arm": "I2_asrun", "n": 570, "discovery_acc": 0.34385964912280703, "discovery_n_right": 98, "discovery_n_wrong": 187}
+{"utc": "2026-09-05T16:30:56Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_perp_muC", "n": 255, "discovery_acc": 0.19047619047619047, "discovery_n_right": 12, "discovery_n_wrong": 51}
+{"utc": "2026-09-05T16:33:58Z", "kind": "readout", "readout": "B2", "arm": "I2_perp_muC", "n": 570, "discovery_acc": 0.43508771929824563, "discovery_n_right": 124, "discovery_n_wrong": 161}
+{"utc": "2026-09-05T16:34:00Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp0", "n": 255, "discovery_acc": 0.06349206349206349, "discovery_n_right": 4, "discovery_n_wrong": 59}
+{"utc": "2026-09-05T16:37:02Z", "kind": "readout", "readout": "B2", "arm": "I2_emp0", "n": 570, "discovery_acc": 0.4280701754385965, "discovery_n_right": 122, "discovery_n_wrong": 163}
+{"utc": "2026-09-05T16:37:04Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp1", "n": 255, "discovery_acc": 0.07936507936507936, "discovery_n_right": 5, "discovery_n_wrong": 58}
+{"utc": "2026-09-05T16:40:06Z", "kind": "readout", "readout": "B2", "arm": "I2_emp1", "n": 570, "discovery_acc": 0.45263157894736844, "discovery_n_right": 129, "discovery_n_wrong": 156}
+{"utc": "2026-09-05T16:40:08Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp2", "n": 255, "discovery_acc": 0.09523809523809523, "discovery_n_right": 6, "discovery_n_wrong": 57}
+{"utc": "2026-09-05T16:43:10Z", "kind": "readout", "readout": "B2", "arm": "I2_emp2", "n": 570, "discovery_acc": 0.43508771929824563, "discovery_n_right": 124, "discovery_n_wrong": 161}
+{"utc": "2026-09-05T16:43:12Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp3", "n": 255, "discovery_acc": 0.06349206349206349, "discovery_n_right": 4, "discovery_n_wrong": 59}
+{"utc": "2026-09-05T16:46:14Z", "kind": "readout", "readout": "B2", "arm": "I2_emp3", "n": 570, "discovery_acc": 0.3894736842105263, "discovery_n_right": 111, "discovery_n_wrong": 174}
+{"utc": "2026-09-05T16:46:16Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand0", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T16:49:17Z", "kind": "readout", "readout": "B2", "arm": "I2rand0", "n": 570, "discovery_acc": 0.4666666666666667, "discovery_n_right": 133, "discovery_n_wrong": 152}
+{"utc": "2026-09-05T16:49:20Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand1", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T16:52:21Z", "kind": "readout", "readout": "B2", "arm": "I2rand1", "n": 570, "discovery_acc": 0.5052631578947369, "discovery_n_right": 144, "discovery_n_wrong": 141}
+{"utc": "2026-09-05T16:52:24Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T16:55:21Z", "kind": "readout", "readout": "B2", "arm": "clean", "n": 570, "discovery_acc": 0.5263157894736842, "discovery_n_right": 150, "discovery_n_wrong": 135}
+{"utc": "2026-09-05T16:55:22Z", "kind": "done", "out": "/work/out"}

@@ -658,21 +658,41 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
             for y in emps:
                 xa, ya = ST.align(cvb("I2_perp_muC"), cvb(y))
                 dd_ = ST.boot_paired_diff(xa, ya, n_boot=nb)
-                t3[y] = {**dd_, "x_worse": bool(dd_["lo"] > 0), "energy_frac_allpos": mb["controls"]["I2_matched"]["per_direction"][y]["energy_frac_band_mean_allpos"]}
-            c3 = (all(v["x_worse"] for v in t3.values()) if (t3 and mb["controls"]["I2_matched"]["matched_ok"]) else None)
+                t3[y] = {**dd_, "x_worse": bool(dd_["lo"] > 0), "y_worse_or_equal": bool(dd_["hi"] >= 0) and dd_["point"] <= 0,
+                         "energy_frac_allpos": mb["controls"]["I2_matched"]["per_direction"][y]["energy_frac_band_mean_allpos"]}
+            e_perp_b = mb["controls"]["I2_matched"]["per_direction"]["I2_perp_muC"]["energy_frac_band_mean_allpos"]
+            e_emp = float(np.mean([v["energy_frac_allpos"] for v in t3.values()])) if t3 else None
+            undermatched = bool(t3 and not mb["controls"]["I2_matched"]["matched_ok"] and e_emp < e_perp_b)
+            if t3:
+                perp_worse_all = all(v["x_worse"] for v in t3.values())
+                controls_cost_at_least = all((v["point"] <= 0) for v in t3.values())      # every control costs ≥ δ̄ ⊥ μ_C in point
+                if perp_worse_all and mb["controls"]["I2_matched"]["matched_ok"]:
+                    c3 = True
+                elif perp_worse_all and undermatched:
+                    c3 = None       # the controls carried less energy: cannot decide
+                elif controls_cost_at_least:
+                    c3 = False      # controls of equal or LOWER energy cost as much or more: no residual direction, a fortiori when undermatched
+                else:
+                    c3 = None
+            e3b_note = (f"E3b controls (top-{mb['controls']['I2_matched']['n_pcs']}-PC span) removed {e_emp:.3f} of the energy against δ̄ ⊥ μ_C's {e_perp_b:.3f}"
+                        + (" — undermatched" if undermatched else " — matched")) if t3 else None
+        else:
+            e3b_note, undermatched = None, None
         if c1 is None and c3 is None:
             verdict = (f"VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes {e_asrun:.2f} of the child's band energy, "
                        f"the mean direction itself {e_muC:.2f}); δ̄ ⊥ μ_C ({e_perp:.3f}) {'costs more' if c2 else 'costs no more'} than plain random directions "
                        f"({e_rand:.4f}) — {'unmatched on energy; E3b decides' if c2 else 'no residual direction'}")
         elif c3 is not None:
             verdict = (f"δ̄ ⊥ μ_C costs more than controls matched to its own removed energy ({e_perp:.3f}) inside the top-PC span: a residual direction exists beyond the mean shift (E3b)"
-                       if c3 else f"VOID as a trace test: δ̄ ⊥ μ_C's cost is matched by top-PC directions of equal removed energy ({e_perp:.3f}); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b)")
+                       if c3 else f"VOID as a trace test: top-PC directions of equal or lower removed energy ({e3b_note}) cost as much as or more than δ̄ ⊥ μ_C ({e_perp:.3f}); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b)")
+        elif t3 and c3 is None:
+            verdict = f"UNDECIDED: δ̄ ⊥ μ_C ({e_perp:.3f}) costs more than plain random and than the E3b controls, but {e3b_note}; a control matched at its energy is still owed"
         else:
             verdict = ("δ̄ costs more than energy-matched controls AND δ̄ ⊥ μ_C costs more than random: a residual direction exists" if (c1 and c2)
                        else "VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation)" + ("; δ̄ ⊥ μ_C costs more than plain random but is unmatched on energy — E3b decides" if c2 else "; δ̄ ⊥ μ_C costs no more than random"))
         tf = m["readouts"].get("TRACE_fullvocab")
         im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2, "perp_vs_pc_matched(E3b)": t3,
-                 "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3},
+                 "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3, "e3b_undermatched": undermatched, "e3b_note": e3b_note},
                  "energy": {"asrun": e_asrun, "muC": e_muC, "perp": e_perp, "rand_mean": e_rand},
                  "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
                  "e3b_cell": C.cells[cb]["prefix"] if C.have(cb) else None,

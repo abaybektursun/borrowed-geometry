@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T16:03:47.004242+00:00",
+ "utc": "2026-09-05T16:57:39.360474+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -29,6 +29,7 @@
   "probe-C6": "results/stagediff/w5/probe-C6/1",
   "i2m-H5": "results/stagediff/w6/i2m-H5/1",
   "i2m-H5p": "results/stagediff/w6/i2m-H5p/2",
+  "i2mb-H5": "results/stagediff/w6/i2mb-H5/2",
   "rank-C0": "results/stagediff/w6/rank-C0/1",
   "rank-C1": "results/stagediff/w6/rank-C1/1",
   "rank-C2": "results/stagediff/w6/rank-C2/1",
@@ -5297,7 +5298,7 @@
     "fit-C5"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation); \u03b4\u0304 \u22a5 \u03bc_C costs no more than random"
+   "I2_matched_verdict": "VOID as a trace test: top-PC directions of equal or lower removed energy (E3b controls (top-8-PC span) removed 0.013 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.036 \u2014 undermatched) cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.036); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b)"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -8216,11 +8217,58 @@
       "x_worse": false
      }
     },
-    "perp_vs_pc_matched(E3b)": {},
+    "perp_vs_pc_matched(E3b)": {
+     "I2_emp0": {
+      "point": -0.1323529411764706,
+      "lo": -0.19852941176470587,
+      "hi": -0.07352941176470587,
+      "se": 0.03260815714354034,
+      "p_not_below": 0.0,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.0159083618898876
+     },
+     "I2_emp1": {
+      "point": -0.09558823529411765,
+      "lo": -0.16176470588235292,
+      "hi": -0.02941176470588236,
+      "se": 0.03262608979325421,
+      "p_not_below": 0.0016,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.011840271153778304
+     },
+     "I2_emp2": {
+      "point": -0.08088235294117647,
+      "lo": -0.15441176470588236,
+      "hi": -0.01470588235294118,
+      "se": 0.03603445968083108,
+      "p_not_below": 0.01345,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.009033025721873856
+     },
+     "I2_emp3": {
+      "point": -0.11029411764705883,
+      "lo": -0.1764705882352941,
+      "hi": -0.05147058823529411,
+      "se": 0.032504908320695365,
+      "p_not_below": 0.00035,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.013230702753935475
+     }
+    },
     "clauses": {
      "asrun_worse_than_matched": false,
      "perp_worse_than_random": false,
-     "perp_worse_than_pc_matched": null
+     "perp_worse_than_pc_matched": false,
+     "e3b_undermatched": true,
+     "e3b_note": "E3b controls (top-8-PC span) removed 0.013 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.036 \u2014 undermatched"
     },
     "energy": {
      "asrun": 0.21917698518373072,
@@ -8236,8 +8284,8 @@
      "3": []
     },
     "void": {},
-    "e3b_cell": null,
-    "verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation); \u03b4\u0304 \u22a5 \u03bc_C costs no more than random",
+    "e3b_cell": "results/stagediff/w6/i2mb-H5/2",
+    "verdict": "VOID as a trace test: top-PC directions of equal or lower removed energy (E3b controls (top-8-PC span) removed 0.013 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.036 \u2014 undermatched) cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.036); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b)",
     "trace_fullvocab": {
      "best": {
       "delta": {
@@ -8554,7 +8602,9 @@
     "clauses": {
      "asrun_worse_than_matched": null,
      "perp_worse_than_random": true,
-     "perp_worse_than_pc_matched": null
+     "perp_worse_than_pc_matched": null,
+     "e3b_undermatched": null,
+     "e3b_note": null
     },
     "energy": {
      "asrun": 0.9419884324073792,
