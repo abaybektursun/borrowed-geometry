@@ -329,7 +329,7 @@ multimodal fine-tuning"; "model diffing vision-language-action"; "language degra
 | A checker FLAGs a load-bearing readout | Journal entry; re-run that cell with a fresh prefix; if the flag stands, the readout is VOID. |
 | Time budget hits 16 h before W3 | W3 runs H5 only; H5′ and H1 parked and listed as unrun. |
 
-## 15. Amendment log (dated; every entry before the freeze tag, none after unblinding)
+## 15. Amendment log (dated; entries 1–16 before the freeze tag; 17–19 after the tag and before the unblind, each stamped; none after the unblind)
 
 Each line: what the draft said → what the code does, and why. Rules in §6 are unchanged unless named here.
 
@@ -428,16 +428,18 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
 16. **Contamination control tests every prompt (§4), from CK-4 at W1.** The check had a 24-character floor that
     skipped ~150 short prompts (order-ops, short multilingual) while counting them; now every prompt is tested
     and `n_tested`, `n_short` are banked beside `n_hits`. Re-run on every W2 fit cell.
-17. **§12 lane rule replaced (user directive, 2026-09-05T03:00Z).** "Always select the fastest option": the vast.ai
+**2026-09-05, AFTER tag `stagediff-freeze-1` (8515b32a, 02:52:58Z) and BEFORE the unblind (05:34Z)** — instrument and lane changes only; §6 untouched (sha256 of §6 identical at the tag and at HEAD, CK-4 W3).
+
+17. **§12 lane rule replaced (user directive; committed 2026-09-04T22:01:14-05:00).** "Always select the fastest option": the vast.ai
     gate is removed; lane choice is by expected remaining wall clock, with the numbers journaled. Compute
     rules are operations, not decision rules: the freeze (§6) is untouched.
-18. **I3 pull-back inverse in fp64 (§2 I3), from W3 pair-H1/1.** The fp32 inverse of the real C0 lens left
+18. **I3 pull-back inverse in fp64 (§2 I3), from W3 pair-H1/1 (died 03:58Z); committed 2026-09-04T22:59:49-05:00.** The fp32 inverse of the real C0 lens left
     |J J⁻¹ − I| = 0.18 at band layer 13 (mid-layer J has diag ≈ 0.2 and a wide spectrum) and the job stopped on
     its own tolerance check. The inverse is now computed and checked in fp64 (tolerance 1e-3) and kept in fp32
     for the hook; a layer that still fails takes a pseudo-inverse (rcond 1e-4) and is listed in
     `swap.pinv_layers` with the per-layer condition numbers banked. The parent stage of pair-H1/1 banked clean
     B1-beh 0.556 / B2 0.561 on C0's discovery half, identical to bat-C0/2 — the pair job reproduces the battery.
-19. **I3 swap construction (§2 I3), from W3 pair-H1/2 — an instrument replaced on its own positive control.**
+19. **I3 swap construction (§2 I3), from W3 pair-H1/2 (parent stage read 04:26Z); committed 2026-09-04T23:48:51-05:00 — an instrument replaced on its own positive control.**
     The pull-back through J_ℓ⁻¹ (§15.18) was numerically valid but physically absurd: cond(J_13) = 2.4×10⁸ on
     the real C0 lens, so a final-basis change of one coordinate pulled back into a residual change orders of
     magnitude larger than ‖h‖, and on C0's discovery-half correct items the real swap AND the norm-matched

@@ -1,0 +1,9 @@
+CHECKER: CK-5 control-power   WAVE: W3   VERDICT: FLAG
+EVIDENCE: results/verdict_discovery/verdict.json:floors — τ_floor(B1-beh) 0.121 (n 63) and τ_floor(B2) 0.058 both ≥ τ_phen 0.05; B1-beh hop CI widths 0.19–0.25 ≥ 2·τ_phen: the floor binds, §6.1 fires only on B1-beh losses ≥ ~0.12.
+EVIDENCE: results/w2/fit-C3|C4|C5|C6/1/out/metrics.json — shuffle_jlens.pass false with void["B1-int/jlens"] stamped (check 5 satisfied at W2).
+EVIDENCE: results/w3/pair-H4/2|H5/2|H5p/1/out/metrics.json — void = {} while readouts["B1-int-pair"] reports pass@k off VOID fits; propagation existed only in the verdict.
+EVIDENCE: pair-H1/3 controls.I3_parent.positive_control.pass false (0.364 = 0.364) with void.I3 stamped; H4/2, H5/2, H5p/1 parent pass true; the CHILD positive_control (n 14 / 12) is false and unstamped.
+EVIDENCE: controls.I2_vectors.rand_norm_ratio_band 1.000 in all four cells, cos with δ̄ −0.03…+0.00; TRACE null cos_with_delta_pooled_mean +0.233 in pair-H5/2.
+FLAG DETAIL: The §6.1 kill condition has no room at τ_phen on either readout (both floors > 0.05), and three pair cells report J-lens band numbers with an empty void block although their fits are VOID.
+FIX: Propagate the fit-cell VOID into the pair reading, regenerate the verdict off the latest attempts, and report every hop against τ_floor with the n limitation named.
+(Explore subagent, 2026-09-05T05:34Z. RESPONSE same hour: the verdict now stamps `parent_lens_on_child_jlens_void` per pair and regenerated (figures included); the pair job's banked metrics are immutable and are not edited — the propagation lives in the verdict and RESULTS.md; the child's I3 positive control is informational by spec §6.6 (the parent's is the gate), stated in RESULTS; the ADL null's +0.23 cosine with δ̄ at H5 is recorded as a conservative-null property; τ_floor is reported beside every hop in RESULTS and VERDICT.md.)

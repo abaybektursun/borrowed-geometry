@@ -328,6 +328,11 @@ def run(root: str, mode: str, out_dir: str):
         if bp:
             pr["parent_lens_on_child"] = {k: v["discovery"]["pass@10"]["overall"] for k, v in bp.items()} if mode == "discovery" else \
                 {k: m["sealed"]["B1-int-pair"][k]["confirmation"]["pass@10"]["overall"] for k in bp}
+            # CK-5 W3: the pair cell banks J-lens band numbers without the fit cells' VOID stamps; propagate them here
+            pv = [f for f in (f"fit-{HOPS[h][0]}", f"fit-{HOPS[h][0]}a", f"fit-{HOPS[h][1]}") if void_j.get(f)]
+            pr["parent_lens_on_child_jlens_void"] = pv
+            if pv:
+                pr["parent_lens_on_child"] = {**pr["parent_lens_on_child"], "VOID": f"J-lens band read-out VOID on {','.join(pv)} — exploratory numbers"}
         V["pairs"][h] = pr
         # HB / H1b on this pair
         if "TRACE" in pr and "B1-beh" in pr:

@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T05:31:27.318015+00:00",
+ "utc": "2026-09-05T05:35:56.186992+00:00",
  "cells": {
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
@@ -2940,6 +2940,7 @@
     "child_lens_parent_head": 0.3284313725490196,
     "parent_lens_parent_head": 0.3131127450980392
    },
+   "parent_lens_on_child_jlens_void": [],
    "bias_term_verdict": "no readable trace"
   },
   "H4": {
@@ -3930,8 +3931,13 @@
    "parent_lens_on_child": {
     "child_lens": 0.06801470588235294,
     "child_lens_parent_head": 0.11243872549019607,
-    "parent_lens_parent_head": 0.0821078431372549
+    "parent_lens_parent_head": 0.0821078431372549,
+    "VOID": "J-lens band read-out VOID on fit-C3,fit-C4 \u2014 exploratory numbers"
    },
+   "parent_lens_on_child_jlens_void": [
+    "fit-C3",
+    "fit-C4"
+   ],
    "bias_term_verdict": "no readable trace"
   },
   "H5": {
@@ -4926,8 +4932,13 @@
    "parent_lens_on_child": {
     "child_lens": 0.06893382352941177,
     "child_lens_parent_head": 0.06893382352941177,
-    "parent_lens_parent_head": 0.06832107843137254
+    "parent_lens_parent_head": 0.06832107843137254,
+    "VOID": "J-lens band read-out VOID on fit-C4,fit-C5 \u2014 exploratory numbers"
    },
+   "parent_lens_on_child_jlens_void": [
+    "fit-C4",
+    "fit-C5"
+   ],
    "bias_term_verdict": "no readable trace"
   },
   "H5p": {
@@ -5922,8 +5933,13 @@
    "parent_lens_on_child": {
     "child_lens": 0.10386029411764706,
     "child_lens_parent_head": 0.08088235294117647,
-    "parent_lens_parent_head": 0.06066176470588235
+    "parent_lens_parent_head": 0.06066176470588235,
+    "VOID": "J-lens band read-out VOID on fit-C4,fit-C6 \u2014 exploratory numbers"
    },
+   "parent_lens_on_child_jlens_void": [
+    "fit-C4",
+    "fit-C6"
+   ],
    "bias_term_verdict": "no readable trace"
   }
  },
