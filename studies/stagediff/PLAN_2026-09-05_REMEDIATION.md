@@ -252,14 +252,14 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
 - [x] **Ex** launch E1 ×7 and E2 under `w6/…/1` [queued 14:34Z; g6e capacity dry in every AZ, relaunched 14:38Z with g5.2xlarge as the last fallback — instance ids in the launch log once placed].
 - [x] **Ex** poll `STATUS` / `out/metrics.json` only; on a failed cell, pull the traceback, fix, relaunch under `/2` [i2m-H5p/1 stalled on a g5.4xlarge (no heartbeat 31 min), killed and rerun as /2; operations note].
 - [x] **Ex** launch E3 ×2 (+1) when slots free [i2m-H5 14:43Z, i2m-H5p/2 15:36Z; E3b ×2 queued 16:00Z].
-- [ ] **Ex** pull every finished cell to `results/w6/`; commit.
+- [x] **Ex** pull every finished cell to `results/w6/`; commit.
 
 ### Phase 2 — Offline read-in
-- [ ] **Ex** C1 reads E1–E3; verdict regenerated [`convention_table`, `quantity_verdict`, `floors.ROT`, `I2_matched`
+- [x] **Ex** C1 reads E1–E3; verdict regenerated [`convention_table`, `quantity_verdict`, `floors.ROT`, `I2_matched`
       present; VOID stamps where the rules in §3 say so].
-- [ ] **Ex** C2/C3 final re-render, F7, F8 [numbers in prose equal `verdict.json` — CK-7 checks].
-- [ ] **Ex** D2 add S-13, S-14 with status; D3; D5 roster and compute; D6.
-- [ ] **Ex** commit.
+- [x] **Ex** C2/C3 final re-render, F7, F8 [numbers in prose equal `verdict.json` — CK-7 checks].
+- [x] **Ex** D2 add S-13, S-14 with status; D3; D5 roster and compute; D6.
+- [x] **Ex** commit.
 
 ### Phase 3 — Checks
 - [ ] **Ex** spawn CK-7 and CK-12 (read-only) on the re-rendered documents; answer FLAGs the same hour with a dated change.

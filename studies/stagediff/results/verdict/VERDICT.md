@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:57:39.360474+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T17:02:40.974017+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -183,7 +183,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
     - I2rand0: acc 0.206, loss vs clean 0.007 [-0.044, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.006), cos(μ_C) -0.09
     - I2rand1: acc 0.191, loss vs clean 0.022 [-0.015, 0.059] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
     - TRACE full vocab: best {"delta": {"full": {"cell": "13,1", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.04}}, "meanP": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.; μ_C − μ_P prefix relevance max 0.0
-- H5p: VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes 0.94 of the child's band energy, the mean direction itself 0.88); δ̄ ⊥ μ_C (0.067) costs more than plain random directions (0.0018) — unmatched on energy; E3b decides; matched_ok False
+- H5p: VOID as a trace test by construction: δ̄ ⊥ μ_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median 0.77, min 0.74 over the band; its energy 0.067 vs that axis's 0.105); every direction with δ̄ ⊥ μ_C's removed energy is that axis itself, so no equal-energy control exists that is not δ̄ ⊥ μ_C (E3b controls (top-8-PC span) removed 0.009 of the energy against δ̄ ⊥ μ_C's 0.067 — undermatched); its cost (+0.125) is the cost of removing the second massive axis, not a robot trace; matched_ok False
     - I2_asrun: acc 0.044, loss vs clean 0.147 [0.081, 0.213] (n=136), removed energy 0.942 (pos 1..4 0.699), cos(μ_C) +0.96
     - I2_em0: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
     - I2_em1: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00

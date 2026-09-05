@@ -678,7 +678,16 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                         + (" — undermatched" if undermatched else " — matched")) if t3 else None
         else:
             e3b_note, undermatched = None, None
-        if c1 is None and c3 is None:
+        # where δ̄ ⊥ μ_C points (laptop bank analysis, scripts/stagediff_bank_axis.py → results/review/perp_axis_<hop>.json)
+        axis_path = os.path.join(C.root, "review", f"perp_axis_{h}.json")
+        axis = json.load(open(axis_path)) if os.path.exists(axis_path) else None
+        axis_note = (f"δ̄ ⊥ μ_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median {axis['abs_cos_perp_maxaxis_band_median']:.2f}, "
+                     f"min {axis['abs_cos_perp_maxaxis_band_min']:.2f} over the band; its energy {axis['perp_energy_band_mean']:.3f} vs that axis's {axis['max_axis_energy_band_mean']:.3f})") if axis else None
+        perp_is_axis = bool(axis and axis["abs_cos_perp_maxaxis_band_min"] >= 0.7)
+        if t3 and c3 is None and perp_is_axis:
+            verdict = (f"VOID as a trace test by construction: {axis_note}; every direction with δ̄ ⊥ μ_C's removed energy is that axis itself, so no equal-energy "
+                       f"control exists that is not δ̄ ⊥ μ_C ({e3b_note}); its cost ({rows['I2_perp_muC']['loss_vs_clean']['point']:+.3f}) is the cost of removing the second massive axis, not a robot trace")
+        elif c1 is None and c3 is None:
             verdict = (f"VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes {e_asrun:.2f} of the child's band energy, "
                        f"the mean direction itself {e_muC:.2f}); δ̄ ⊥ μ_C ({e_perp:.3f}) {'costs more' if c2 else 'costs no more'} than plain random directions "
                        f"({e_rand:.4f}) — {'unmatched on energy; E3b decides' if c2 else 'no residual direction'}")
@@ -692,7 +701,9 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                        else "VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation)" + ("; δ̄ ⊥ μ_C costs more than plain random but is unmatched on energy — E3b decides" if c2 else "; δ̄ ⊥ μ_C costs no more than random"))
         tf = m["readouts"].get("TRACE_fullvocab")
         im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2, "perp_vs_pc_matched(E3b)": t3,
-                 "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3, "e3b_undermatched": undermatched, "e3b_note": e3b_note},
+                 "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3, "e3b_undermatched": undermatched, "e3b_note": e3b_note,
+                             "perp_is_max_offmean_axis": perp_is_axis, "perp_axis_note": axis_note},
+                 "perp_axis": ({k: axis[k] for k in axis if k != "by_layer"} if axis else None),
                  "energy": {"asrun": e_asrun, "muC": e_muC, "perp": e_perp, "rand_mean": e_rand},
                  "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
                  "e3b_cell": C.cells[cb]["prefix"] if C.have(cb) else None,

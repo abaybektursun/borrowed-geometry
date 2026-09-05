@@ -46,7 +46,7 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
 | probe-C5 | `stagediff_probe` | `--ckpt C5 --bos --lens-sizes --hop H5 …` | 75 | `results/stagediff/w5/probe-C5/1` | exit 0 |
 | probe-C6 | `stagediff_probe` | `--ckpt C6 --bos --lens-sizes --hop H5p …` | 75 | `results/stagediff/w5/probe-C6/1` | exit 0 |
 | i2m-H5, i2m-H5p | `stagediff_probe --i2-matched --trace-fullvocab` | E3 | 100 | `results/stagediff/w6/i2m-H5/1`, `…/i2m-H5p/2` (attempt 1 stalled, killed) | 14:47–15:03Z exit 0; 15:36–15:56Z exit 0 |
-| i2mb-H5p, i2mb-H5 | `stagediff_probe --i2-matched --em-target perp` | E3b (added 16:00Z) | 60 | `results/stagediff/w6/i2mb-<hop>/1` | queued 16:00Z |
+| i2mb-H5, i2mb-H5p | `stagediff_probe --i2-matched --em-target perp [--n-pcs 8]` | E3b (added 16:00Z) | 60 | `w6/i2mb-H5/1` (3-PC), `/2` (8-PC); `w6/i2mb-H5p/3` (8-PC; attempts 1 and 2 stalled/silent, killed) | 16:07–16:40Z, 16:19–16:56Z, 16:43–16:59Z, all exit 0; the energy match failed by design on most layers (the job stamps VOID and keeps its arms) |
 | rot-floor-C0 | `stagediff_rotfloor` | E2: fit-C0a vs fit-C0b | 35 | `results/stagediff/w6/rot-floor-C0/1` | 15:11–15:22Z exit 0 |
 | rank-C0..C6 | `stagediff_rank` | E1: three start tokens | 35 (45 for C1, C2) | `results/stagediff/w6/rank-<C>/1` | 15:23–16:01Z, all exit 0 (C2 on g5.4xlarge, the rest g6e.2xlarge) |
 

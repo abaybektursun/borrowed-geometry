@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T16:57:39.360474+00:00",
+ "utc": "2026-09-05T17:02:40.974017+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -30,6 +30,7 @@
   "i2m-H5": "results/stagediff/w6/i2m-H5/1",
   "i2m-H5p": "results/stagediff/w6/i2m-H5p/2",
   "i2mb-H5": "results/stagediff/w6/i2mb-H5/2",
+  "i2mb-H5p": "results/stagediff/w6/i2mb-H5p/3",
   "rank-C0": "results/stagediff/w6/rank-C0/1",
   "rank-C1": "results/stagediff/w6/rank-C1/1",
   "rank-C2": "results/stagediff/w6/rank-C2/1",
@@ -6367,7 +6368,7 @@
     "fit-C6"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: no energy-matched control exists in the mean family (\u03b4\u0304 removes 0.94 of the child's band energy, the mean direction itself 0.88); \u03b4\u0304 \u22a5 \u03bc_C (0.067) costs more than plain random directions (0.0018) \u2014 unmatched on energy; E3b decides"
+   "I2_matched_verdict": "VOID as a trace test by construction: \u03b4\u0304 \u22a5 \u03bc_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median 0.77, min 0.74 over the band; its energy 0.067 vs that axis's 0.105); every direction with \u03b4\u0304 \u22a5 \u03bc_C's removed energy is that axis itself, so no equal-energy control exists that is not \u03b4\u0304 \u22a5 \u03bc_C (E3b controls (top-8-PC span) removed 0.009 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.067 \u2014 undermatched); its cost (+0.125) is the cost of removing the second massive axis, not a robot trace"
   }
  },
  "grid": [
@@ -8268,7 +8269,25 @@
      "perp_worse_than_random": false,
      "perp_worse_than_pc_matched": false,
      "e3b_undermatched": true,
-     "e3b_note": "E3b controls (top-8-PC span) removed 0.013 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.036 \u2014 undermatched"
+     "e3b_note": "E3b controls (top-8-PC span) removed 0.013 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.036 \u2014 undermatched",
+     "perp_is_max_offmean_axis": false,
+     "perp_axis_note": "\u03b4\u0304 \u22a5 \u03bc_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median 0.46, min 0.04 over the band; its energy 0.036 vs that axis's 0.197)"
+    },
+    "perp_axis": {
+     "hop": "H5",
+     "parent_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C4.pt",
+     "child_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C5.pt",
+     "corpus_sha256": "2ca99dba67e9e04a79bc41c325cbf3eadeaaae3c26fcec89df63410c2d0f24f7",
+     "band": [
+      12,
+      31
+     ],
+     "abs_cos_perp_maxaxis_band_min": 0.0350039005279541,
+     "abs_cos_perp_maxaxis_band_median": 0.4635147750377655,
+     "abs_cos_perp_maxaxis_band_max": 0.590366005897522,
+     "layers_where_perp_energy_exceeds_pc1_offmean": [],
+     "perp_energy_band_mean": 0.0361409729346633,
+     "max_axis_energy_band_mean": 0.1971907440572977
     },
     "energy": {
      "asrun": 0.21917698518373072,
@@ -8598,13 +8617,88 @@
       "x_worse": true
      }
     },
-    "perp_vs_pc_matched(E3b)": {},
+    "perp_vs_pc_matched(E3b)": {
+     "I2_emp0": {
+      "point": 0.036764705882352935,
+      "lo": -0.01470588235294118,
+      "hi": 0.09558823529411764,
+      "se": 0.028304412845445888,
+      "p_not_below": 0.9276,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.006381389613670763
+     },
+     "I2_emp1": {
+      "point": 0.051470588235294115,
+      "lo": 0.0,
+      "hi": 0.11029411764705882,
+      "se": 0.028221457928078102,
+      "p_not_below": 0.97725,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.013367592877148126
+     },
+     "I2_emp2": {
+      "point": -0.01470588235294118,
+      "lo": -0.06617647058823528,
+      "hi": 0.036764705882352935,
+      "se": 0.025415847713564418,
+      "p_not_below": 0.3343,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": true,
+      "energy_frac_allpos": 0.009023881595931016
+     },
+     "I2_emp3": {
+      "point": 0.02205882352941177,
+      "lo": -0.029411764705882353,
+      "hi": 0.07352941176470588,
+      "se": 0.026321947804622936,
+      "p_not_below": 0.84065,
+      "n": 136,
+      "x_worse": false,
+      "y_worse_or_equal": false,
+      "energy_frac_allpos": 0.006435628209146671
+     }
+    },
     "clauses": {
      "asrun_worse_than_matched": null,
      "perp_worse_than_random": true,
      "perp_worse_than_pc_matched": null,
-     "e3b_undermatched": null,
-     "e3b_note": null
+     "e3b_undermatched": true,
+     "e3b_note": "E3b controls (top-8-PC span) removed 0.009 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.067 \u2014 undermatched",
+     "perp_is_max_offmean_axis": true,
+     "perp_axis_note": "\u03b4\u0304 \u22a5 \u03bc_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median 0.77, min 0.74 over the band; its energy 0.067 vs that axis's 0.105)"
+    },
+    "perp_axis": {
+     "hop": "H5p",
+     "parent_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C4.pt",
+     "child_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C6.pt",
+     "corpus_sha256": "2ca99dba67e9e04a79bc41c325cbf3eadeaaae3c26fcec89df63410c2d0f24f7",
+     "band": [
+      12,
+      31
+     ],
+     "abs_cos_perp_maxaxis_band_min": 0.74000084400177,
+     "abs_cos_perp_maxaxis_band_median": 0.772000789642334,
+     "abs_cos_perp_maxaxis_band_max": 0.9495489001274109,
+     "layers_where_perp_energy_exceeds_pc1_offmean": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+     ],
+     "perp_energy_band_mean": 0.06684066094458103,
+     "max_axis_energy_band_mean": 0.10490196105092764
     },
     "energy": {
      "asrun": 0.9419884324073792,
@@ -8709,8 +8803,8 @@
       "utc": "2026-09-05T15:42:29Z"
      }
     },
-    "e3b_cell": null,
-    "verdict": "VOID as a trace test: no energy-matched control exists in the mean family (\u03b4\u0304 removes 0.94 of the child's band energy, the mean direction itself 0.88); \u03b4\u0304 \u22a5 \u03bc_C (0.067) costs more than plain random directions (0.0018) \u2014 unmatched on energy; E3b decides",
+    "e3b_cell": "results/stagediff/w6/i2mb-H5p/3",
+    "verdict": "VOID as a trace test by construction: \u03b4\u0304 \u22a5 \u03bc_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median 0.77, min 0.74 over the band; its energy 0.067 vs that axis's 0.105); every direction with \u03b4\u0304 \u22a5 \u03bc_C's removed energy is that axis itself, so no equal-energy control exists that is not \u03b4\u0304 \u22a5 \u03bc_C (E3b controls (top-8-PC span) removed 0.009 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.067 \u2014 undermatched); its cost (+0.125) is the cost of removing the second massive axis, not a robot trace",
     "trace_fullvocab": {
      "best": {
       "delta": {

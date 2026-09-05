@@ -288,3 +288,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   lose most of their energy once the μ̂_C component is removed) — the cell stamped itself VOID and kept running. Both E3b
   cells requeued as `/2` with an 8-PC span (`--n-pcs 8`); the expectation and refuting observation recorded at 15:5xZ
   are unchanged. `i2mb-H5p/1` stalled after the model load (second stall of this shape; operations note) and was killed.
+- 17:02Z E3b landed (`w6/i2mb-H5/1` 3-PC and `/2` 8-PC; `w6/i2mb-H5p/3` 8-PC after two launch failures). The top-PC family could
+  not reach δ̄ ⊥ μ_C's removed energy on most band layers at either hop once the mean direction is removed (the job stamped
+  itself VOID and kept its arms), so the reading is by inequality, not by match. H5: controls carrying 0.009–0.016 of the
+  energy (δ̄ ⊥ μ_C: 0.036) cost +0.11 to +0.19 against δ̄ ⊥ μ_C's +0.05 — directions of LOWER energy in the top-PC span cost
+  more; no residual direction, a fortiori. H5′: controls at 0.006–0.013 (δ̄ ⊥ μ_C: 0.067) give mixed paired differences
+  (−0.015 to +0.051, CIs including 0); the bank-axis analysis (`scripts/stagediff_bank_axis.py`, `results/review/
+  perp_axis_H5p.json`) shows why no match is possible: δ̄ ⊥ μ_C is the stream's maximum-energy axis orthogonal to the mean
+  (|cos| 0.74–0.95 across the band, loading on coordinates 396 / 3 / 0), so every direction with its removed energy is that
+  axis. Against the expectation recorded at 15:5xZ ("controls matched at 0.067 cost as much as δ̄ ⊥ μ_C"): not testable as
+  stated — the matched control does not exist; the refuting observation (δ̄ ⊥ μ_C exceeds every matched draw) therefore did
+  not occur either. S-13 VOID as a trace test with that wording; S-5 stays VOID. The remaining fact is a norm/energy
+  structure: the DROID fine-tune's mean shift lies along the first and second massive axes of the residual stream.
