@@ -57,8 +57,8 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
   w1 0.56 h, w2 4.54 h, w3 2.27 h, w5 0.49 h → 8.5 h inside jobs. Boot + weight sync + teardown is not inside the span; at
   4–6 min per attempt over 39 attempts that is 2.6–3.9 h more, so the study's GPU time before w6 is 11–12.5 GPU-hours on
   g6e.2xlarge (the earlier "about 20 GPU-hours" counted budgets, not use). w6 adds about 3 GPU-hours of budget.
-- Cost Explorer (`aws ce get-cost-and-usage`, profile fuelos) returned no EC2 usage rows for 2026-09-04/05 at query time; the
-  reconciliation against dollars is redone when it populates.
+- Cost Explorer (`aws ce get-cost-and-usage`, profile fuelos, 14:50Z): only "EC2 - Other" rows so far ($3.31 on 09-03, $4.57 on 09-04,
+  $0.69 on 09-05: EBS and transfer), no compute rows yet; the reconciliation against dollars is redone when it populates.
 - Hour ledger (§1): the user's; not filled by the executor.
 
 ## 3. Gates (Definition of done, from the research-spec skill)
