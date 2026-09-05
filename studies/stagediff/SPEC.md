@@ -382,3 +382,10 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
 8. **W0 (§9.2).** Besides smoke-C0 and the preflight, W0 runs two pipeline cells that gate the two untested
    classes: smoke-C4 (MolmoAct2 on 5.9.0) and smoke-C1 (Molmo2 under the 4.57.1 venv), each `battery --smoke`
    then `fit --smoke` (2 sequences, dim_batch 32; the per-prompt time sets W2's budget).
+9. **Shared prefix = 151 669, not 151 936 (§0 terms, §2).** Measured 2026-09-04 from the three tokenizer files:
+   Qwen3-Instruct-2507 defines 151 643 BPE tokens + 26 specials (ids ≤ 151 668); Molmo2-ER appends its 281
+   extra tokens at 151 669+ and replaces none; MolmoAct2 appends at 151 669+ (`<setup_start>`). 151 936 is the
+   embedding/`lm_head` row count, whose rows 151 669..151 935 are unused in Qwen3. Every argmax, rank,
+   top-k and the I1 transplant slice use `V_SHARED = 151 669`; each job banks `prefix_vocab_sha256` over those
+   ids and the verdict asserts it equal across checkpoints. The first W0 attempt (`w0/*/1`) died on exactly
+   this assertion at load (`vocab lacks 267 ids below 151936`) before any readout; attempt `/2` is the record.

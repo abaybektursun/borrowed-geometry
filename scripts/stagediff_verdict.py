@@ -1,0 +1,509 @@
+"""STAGEDIFF verdict — offline, laptop, banked JSON only (spec §6 rules, §7 statistics, §10 registry, §11 grid).
+
+    python scripts/stagediff_verdict.py --pull                      # sync results/stagediff/{w1,w2,w3} out/ (no .pt)
+    python scripts/stagediff_verdict.py --discovery-only            # W1/W2 gate reading: discovery half, no sealed numbers
+    python scripts/stagediff_verdict.py                             # W4 unblind: refuses without a dated PREDICTIONS entry
+
+Blind protocol (§9.3): the confirmation half is read only when `JOURNAL.md` holds a line
+`PREDICTIONS recorded <UTC ISO>` earlier than the earliest `started_utc` of any W3 artifact.
+Every number written carries its source (cell prefix, file, key) in `registry.json`.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+ROOT_DEFAULT = "studies/stagediff/results"
+BUCKET = "pg-lineage-769063704696"
+BAND = tuple(range(12, 32))       # overridden by --band (the dry-run stub has 4 layers)
+TAU_PHEN = 0.05
+HOPS = {"H1": ("C0", "C1"), "H2": ("C1", "C2"), "H3": ("C2", "C3"), "H4": ("C3", "C4"), "H5": ("C4", "C5"), "H5p": ("C4", "C6")}
+ADJUDICATED = ("H3", "H4", "H5", "H5p")
+
+sys.path.insert(0, os.getcwd())
+from infra.pg import stagediff_stats as ST  # noqa: E402
+
+
+# ------------------------------------------------------------------------------------- loading
+def pull(root: str, waves=("w1", "w2", "w3")):
+    for w in waves:
+        subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/results/stagediff/{w}/", os.path.join(root, w),
+                        "--exclude", "*.pt", "--exclude", "*job.log", "--exclude", "*heartbeat.jsonl", "--exclude", "*dmon.log",
+                        "--exclude", "*inputs/*", "--profile", "fuelos", "--region", "us-east-1", "--only-show-errors"], check=True)
+
+
+class Cells:
+    def __init__(self, root: str):
+        self.root = root
+        self.cells = {}
+        for w in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+            wd = os.path.join(root, w)
+            if not w.startswith("w") or not os.path.isdir(wd):
+                continue
+            for cell in sorted(os.listdir(wd)):
+                attempts = [a for a in os.listdir(os.path.join(wd, cell)) if a.isdigit()]
+                done = []
+                for a in sorted(attempts, key=int):
+                    mp = os.path.join(wd, cell, a, "out", "metrics.json")
+                    if os.path.exists(mp):
+                        m = json.load(open(mp))
+                        if m.get("status") == "done":
+                            done.append((int(a), m))
+                if done:
+                    a, m = done[-1]
+                    self.cells[cell] = {"prefix": f"results/stagediff/{w}/{cell}/{a}", "dir": os.path.join(wd, cell, str(a), "out"), "metrics": m}
+
+    def have(self, cell):
+        return cell in self.cells
+
+    def metrics(self, cell):
+        return self.cells[cell]["metrics"]
+
+    def per_item(self, cell, name):
+        p = os.path.join(self.cells[cell]["dir"], "per_item", f"{name}.json")
+        assert os.path.exists(p), p
+        return json.load(open(p))
+
+    def has_item_file(self, cell, name):
+        return cell in self.cells and os.path.exists(os.path.join(self.cells[cell]["dir"], "per_item", f"{name}.json"))
+
+
+class Registry:
+    def __init__(self, mode):
+        self.rows, self.mode = [], mode
+
+    def add(self, name, value, cell, source, key, kind=None):
+        self.rows.append({"name": name, "value": value, "cell": cell, "source": source, "key": key,
+                          "kind": kind or ("DISCOVERY" if self.mode == "discovery" else "CONFIRMATORY")})
+        return value
+
+
+# ------------------------------------------------------------------------------------- readers
+def correct_vec(per_item: dict, split: str, key="correct") -> dict:
+    return {h: float(v[key]) for h, v in per_item.items() if v["split"] == split and v.get(key) is not None}
+
+
+def pass_vec(profile: list, split: str, k: int, band=None) -> dict:
+    band = band or BAND
+    out = {}
+    for p in profile:
+        if p["split"] != split:
+            continue
+        hits = [min(r[L] for L in band) <= k for r in p["ranks"]]
+        out[p["hash"]] = sum(hits) / len(hits)
+    return out
+
+
+def layer_curve(profile: list, split: str, k: int = 10) -> list:
+    n_layers = len(profile[0]["ranks"][0])
+    tot, hit = 0, [0] * n_layers
+    for p in profile:
+        if p["split"] != split:
+            continue
+        for r in p["ranks"]:
+            tot += 1
+            for L in range(n_layers):
+                hit[L] += r[L] <= k
+    return [h / tot for h in hit] if tot else []
+
+
+def ppl_boot(per_window: list, n_boot=2000, seed=1337) -> dict:
+    w = np.asarray(per_window, float)
+    assert w.ndim == 2 and w.shape[0] >= 1, f"B3 banked no windows (shape {w.shape})"
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(w), size=(n_boot, len(w)))
+    ppl = np.exp(w[idx, 0].sum(1) / w[idx, 1].sum(1))
+    return {"point": float(math.exp(w[:, 0].sum() / w[:, 1].sum())), "lo": float(np.percentile(ppl, 2.5)),
+            "hi": float(np.percentile(ppl, 97.5)), "n_windows": int(len(w))}
+
+
+# ------------------------------------------------------------------------------------- the verdict
+def run(root: str, mode: str, out_dir: str):
+    split = "discovery" if mode == "discovery" else "confirmation"
+    C = Cells(root)
+    R = Registry(mode)
+    V = {"mode": mode, "split": split, "utc": dt.datetime.now(dt.timezone.utc).isoformat(), "cells": {k: v["prefix"] for k, v in C.cells.items()},
+         "checkpoints": {}, "hops": {}, "floors": {}, "primary_hop": None, "H1_vs_H2": None, "pairs": {}, "grid": [], "verdicts": {}, "flags": []}
+
+    # ---- A. per checkpoint ------------------------------------------------------------------
+    beh, b2, ppl, pass10_ll, pass_j = {}, {}, {}, {}, {}
+    for i in range(7):
+        c = f"C{i}"
+        cell = f"bat-{c}"
+        row = {}
+        if C.have(cell):
+            pi = C.per_item(cell, "B1-beh_clean")
+            beh[c] = correct_vec(pi, split)
+            row["B1-beh"] = R.add(f"{c}.B1-beh.acc", ST.boot_mean(list(beh[c].values())), cell, "per_item/B1-beh_clean.json", f"correct[{split}]")
+            row["B1-beh-first"] = ST.boot_mean(list(correct_vec(pi, split, "correct_first").values()))
+            b2[c] = correct_vec(C.per_item(cell, "B2_clean"), split)
+            row["B2"] = R.add(f"{c}.B2.acc", ST.boot_mean(list(b2[c].values())), cell, "per_item/B2_clean.json", f"correct[{split}]")
+            pw = C.per_item(cell, "B3_clean")["per_window"]
+            ppl[c] = ppl_boot(pw)
+            row["B3"] = R.add(f"{c}.B3.ppl", ppl[c], cell, "per_item/B3_clean.json", "per_window", "FIXED")
+            prof = C.per_item(cell, "B1-int_logitlens")
+            pass10_ll[c] = pass_vec(prof, split, 10)
+            row["B1-int-logitlens"] = {f"pass@{k}": ST.boot_mean(list(pass_vec(prof, split, k).values())) for k in (1, 10, 25)}
+            row["B1-int-logitlens"]["layer_curve_k10"] = layer_curve(prof, split)
+            row["shuffle_logitlens"] = C.metrics(cell)["controls"].get("shuffle_logitlens")
+            row["void"] = C.metrics(cell).get("void", {})
+        fits = [f for f in (f"fit-{c}", f"fit-{c}a", f"fit-{c}b") if C.has_item_file(f, "B1-int_jlens")]
+        for f in fits:
+            prof = C.per_item(f, "B1-int_jlens")
+            pass_j[f] = {k: pass_vec(prof, split, k) for k in (1, 10, 25)}
+            row[f"B1-int-jlens[{f}]"] = {f"pass@{k}": R.add(f"{f}.pass@{k}", ST.boot_mean(list(pass_j[f][k].values())), f, "per_item/B1-int_jlens.json", f"band min rank ≤ {k} [{split}]") for k in (1, 10, 25)}
+            row[f"B1-int-jlens[{f}]"]["layer_curve_k10"] = layer_curve(prof, split)
+            row[f"B1-int-jlens[{f}]"]["shuffle"] = C.metrics(f)["controls"].get("shuffle_jlens")
+            row[f"B1-int-jlens[{f}]"]["fit"] = {k: v for k, v in C.metrics(f)["readouts"]["fit"].items() if k in ("n_prompts", "seconds_per_prompt", "late_diag_ok(0.5-1.5)", "finite")}
+        V["checkpoints"][c] = row
+
+    # ---- B. floors ----------------------------------------------------------------------------
+    fl = {}
+    if "fit-C0a" in pass_j and "fit-C0b" in pass_j:
+        a, b = ST.align(pass_j["fit-C0a"][10], pass_j["fit-C0b"][10])
+        d = ST.boot_paired_diff(a, b)
+        fl["pass@10"] = {"abs_delta_C0_halves": abs(d["point"]), "two_se": 2 * ST.boot_mean(a)["se"],
+                         "tau_floor": max(abs(d["point"]), 2 * ST.boot_mean(a)["se"]), "n": d["n"]}
+    if "C0" in beh:
+        fl["B1-beh"] = {"two_se": 2 * ST.boot_mean(list(beh["C0"].values()))["se"], "tau_floor": 2 * ST.boot_mean(list(beh["C0"].values()))["se"], "n": len(beh["C0"])}
+        fl["B2"] = {"two_se": 2 * ST.boot_mean(list(b2["C0"].values()))["se"], "tau_floor": 2 * ST.boot_mean(list(b2["C0"].values()))["se"], "n": len(b2["C0"])}
+    V["floors"] = fl
+    for k, v in fl.items():
+        if v.get("tau_floor") is not None and v["tau_floor"] >= TAU_PHEN:
+            V["flags"].append(f"floor for {k} ({v['tau_floor']:.3f}) ≥ τ_phen: the phenomenon rule has no room to fire")
+
+    # ---- C. hops: phenomenon -----------------------------------------------------------------
+    pv_beh, pv_b2, hop_rows = {}, {}, {}
+    for h, (p, c) in HOPS.items():
+        if p not in beh or c not in beh:
+            continue
+        a, b = ST.align(beh[p], beh[c])
+        d1 = ST.boot_paired_diff(a, b)
+        a2, b2v = ST.align(b2[p], b2[c])
+        d2 = ST.boot_paired_diff(a2, b2v)
+        pv_beh[h], pv_b2[h] = d1["p_not_below"], d2["p_not_below"]
+        hop_rows[h] = {"parent": p, "child": c, "dB1": R.add(f"{h}.dB1-beh", d1, f"bat-{p},bat-{c}", "per_item/B1-beh_clean.json", f"paired diff [{split}]"),
+                       "dB2": R.add(f"{h}.dB2", d2, f"bat-{p},bat-{c}", "per_item/B2_clean.json", f"paired diff [{split}]"),
+                       "dB3_ppl": (ppl[c]["point"] - ppl[p]["point"]) if p in ppl and c in ppl else None}
+    if hop_rows:
+        hs = list(hop_rows)
+        rej1 = dict(zip(hs, ST.bh_reject([pv_beh[h] for h in hs], 0.10)))
+        rej2 = dict(zip(hs, ST.bh_reject([pv_b2[h] for h in hs], 0.10)))
+        for h in hs:
+            r = hop_rows[h]
+            r["loses_B1"] = bool(r["dB1"]["point"] <= -TAU_PHEN and r["dB1"]["hi"] < 0 and rej1[h])
+            r["loses_B2"] = bool(r["dB2"]["point"] <= -TAU_PHEN and r["dB2"]["hi"] < 0 and rej2[h])
+            r["loses"] = r["loses_B1"] or r["loses_B2"]
+            r["bh_reject_B1"], r["bh_reject_B2"] = rej1[h], rej2[h]
+            r["adjudicated"] = h in ADJUDICATED
+    V["hops"] = hop_rows
+    losing = [h for h in ADJUDICATED if h in hop_rows and hop_rows[h]["loses"]]
+    if losing:
+        V["primary_hop"] = max(losing, key=lambda h: (abs(hop_rows[h]["dB1"]["point"]), abs(hop_rows[h]["dB2"]["point"])))
+    V["verdicts"]["H0"] = "REFUTED (a hop loses)" if losing else ("HOLDS (no adjudicated hop loses)" if hop_rows else "UNRUN")
+
+    # ---- D. L_beh / L_int at every hop with fits (adjudicated on the primary) ----------------
+    def fit_cell_for(c):
+        return next((f for f in (f"fit-{c}", f"fit-{c}a") if f in pass_j), None)
+    for h, (p, c) in HOPS.items():
+        if h not in hop_rows:
+            continue
+        fp, fc = fit_cell_for(p), fit_cell_for(c)
+        if not (fp and fc):
+            continue
+        a, b = ST.align(beh[p], beh[c])
+        L_beh = ST.boot_loss_fraction(a, b)
+        Ls = {}
+        for k in (1, 10, 25):
+            pa, pc = ST.align(pass_j[fp][k], pass_j[fc][k])
+            Ls[k] = ST.boot_loss_fraction(pa, pc)
+        half = 0.5 * L_beh["point"] if np.isfinite(L_beh["point"]) else None
+        verdict = "UNDECIDED"
+        if half is not None:
+            if Ls[10]["hi"] < half:
+                verdict = "H1 (L_int < ½·L_beh: intermediates stay while the answer goes)"
+            elif Ls[10]["lo"] >= half:
+                verdict = "H2 (L_int ≥ ½·L_beh: intermediates leave the band with the answer)"
+        signs = [np.sign(Ls[k]["point"] - half) if half is not None else 0 for k in (1, 10, 25)]
+        hop_rows[h]["L"] = {"fits": [fp, fc], "L_beh": L_beh, "L_int": {k: Ls[k] for k in Ls}, "half_L_beh": half,
+                            "verdict_k10": verdict, "width_sensitive": len(set(signs)) > 1}
+        R.add(f"{h}.L_int.k10", Ls[10], f"{fp},{fc}", "per_item/B1-int_jlens.json", f"pass@10 band [{split}]")
+        R.add(f"{h}.L_beh", L_beh, f"bat-{p},bat-{c}", "per_item/B1-beh_clean.json", f"[{split}]")
+    if V["primary_hop"] and "L" in hop_rows[V["primary_hop"]]:
+        V["H1_vs_H2"] = hop_rows[V["primary_hop"]]["L"]["verdict_k10"]
+
+    # ---- E. pairs ----------------------------------------------------------------------------
+    for h in HOPS:
+        cell = f"pair-{h}"
+        if not C.have(cell):
+            continue
+        m = C.metrics(cell)
+        pr = {"prefix": C.cells[cell]["prefix"], "void": m.get("void", {})}
+        for readout in ("B1-beh", "B2"):
+            P = correct_vec(C.per_item(cell, f"{readout}_parent"), split)
+            Cc = correct_vec(C.per_item(cell, f"{readout}_child"), split)
+            keys = sorted(set(P) & set(Cc))
+            Pv, Cv = ST.align({k: P[k] for k in keys}, {k: Cc[k] for k in keys})
+            row = {"n": len(keys), "acc_parent": float(Pv.mean()), "acc_child": float(Cv.mean())}
+            arms = ["I1", "I1rand", "I2"] + [f"I2rand{k}" for k in range(8) if C.has_item_file(cell, f"{readout}_I2rand{k}")]
+            for arm in arms:
+                X = correct_vec(C.per_item(cell, f"{readout}_{arm}"), split)
+                Xv = ST.align({k: P[k] for k in keys}, {k: X[k] for k in keys})[1]
+                row[arm] = R.add(f"{h}.{readout}.R[{arm}]", ST.boot_recovery(Pv, Cv, Xv), cell, f"per_item/{readout}_{arm}.json", f"[{split}]")
+            rr = [row[a]["R"] for a in arms if a.startswith("I2rand") and row[a]["R"] is not None]
+            row["R_rand_mean"] = float(np.mean(rr)) if rr else None
+            row["R_rand_se_draws"] = float(np.std(rr, ddof=1) / math.sqrt(len(rr))) if len(rr) > 1 else None
+            def carries(x, ctrl):
+                if x["R"] is None or ctrl is None:
+                    return None
+                return bool(x["R"] >= 0.25 and (x["R"] - ctrl) >= 2 * (x["R_se"] or 0))
+            row["head_carries"] = carries(row["I1"], row["I1rand"]["R"])
+            row["trace_carries"] = carries(row["I2"], row["R_rand_mean"])
+            pr[readout] = row
+        tr = m["readouts"].get("TRACE", {})
+        if tr:
+            best = tr["jlens"]["best"]["relevance"]
+            null = tr["jlens"]["null_best_relevance"]["mean"]
+            pr["TRACE"] = {"relevance_best_jlens": best, "relevance_null_mean": null, "present": bool(best - null >= 0.20),
+                           "best_cell": {k: tr["jlens"]["best"][k] for k in ("layer", "position", "top_tokens")},
+                           "logitlens_best": tr["logitlens"]["best"]["relevance"], "logitlens_null_mean": tr["logitlens"]["null_best_relevance"]["mean"],
+                           "boot_best_relevance_jlens": tr.get("boot_best_relevance_jlens"), "void": "TRACE" in m.get("void", {})}
+            R.add(f"{h}.TRACE.relevance", pr["TRACE"], cell, "metrics.json", "readouts.TRACE", "FIXED")
+        rot = m["readouts"].get("ROT")
+        if rot:
+            pr["ROT"] = {"band_median_own_heads": rot["band_median_own_heads"], "band_median_parent_head": rot["band_median_parent_head"],
+                         "by_layer_parent_head": {L: v["parent_head"] for L, v in rot["by_layer"].items()},
+                         "by_layer_own_heads": {L: v["own_heads"] for L, v in rot["by_layer"].items()}, "n_tokens": rot["n_tokens"]}
+            R.add(f"{h}.ROT.band_median_parent_head", rot["band_median_parent_head"], cell, "metrics.json", "readouts.ROT", "FIXED")
+        i3 = m["readouts"].get("I3")
+        if i3:
+            pr["I3"] = {"parent": {"positive_control": i3["parent"]["positive_control"], "hallucination": i3["parent"]["hallucination"]},
+                        "child": {"hallucination": i3["child"]["hallucination"], "positive_control": i3["child"]["positive_control"]},
+                        "void": "I3" in m.get("void", {})}
+        bp = m["readouts"].get("B1-int-pair")
+        if bp:
+            pr["parent_lens_on_child"] = {k: v["discovery"]["pass@10"]["overall"] for k, v in bp.items()} if mode == "discovery" else \
+                {k: m["sealed"]["B1-int-pair"][k]["confirmation"]["pass@10"]["overall"] for k in bp}
+        V["pairs"][h] = pr
+        # HB / H1b on this pair
+        if "TRACE" in pr and "B1-beh" in pr:
+            present, tc = pr["TRACE"]["present"], pr["B1-beh"]["trace_carries"]
+            pr["bias_term_verdict"] = ("H1b (trace present and carries)" if present and tc else
+                                       "HB (trace present, inert)" if present and tc is False else
+                                       "no readable trace" if not present else "UNDECIDED")
+
+    # ---- F. grid + verdict per hypothesis ------------------------------------------------------
+    ph = V["primary_hop"]
+    prim = V["pairs"].get(ph) if ph else None
+    def g(row, pred, obs, verdict):
+        V["grid"].append({"readout": row, "prediction": pred, "observed": obs, "verdict": verdict})
+    g("phenomenon per hop", "H5, H5′ lose; H4 does not; H3 small",
+      {h: (r["loses"], round(r["dB1"]["point"], 3), round(r["dB2"]["point"], 3)) for h, r in hop_rows.items()},
+      "as predicted" if hop_rows and hop_rows.get("H5", {}).get("loses") and hop_rows.get("H5p", {}).get("loses") and not hop_rows.get("H4", {}).get("loses", True) else ("differs" if hop_rows else "UNRUN"))
+    g("L_int vs ½·L_beh at the primary hop", "H1: L_int < ½·L_beh", hop_rows.get(ph, {}).get("L", {}).get("verdict_k10") if ph else None, V["H1_vs_H2"] or "UNRUN")
+    if prim and "B1-beh" in prim:
+        b = prim["B1-beh"]
+        g("R_head", "≥ 0.5", {"R_head": b["I1"]["R"], "R_head_rand": b["I1rand"]["R"], "carries": b["head_carries"]},
+          "as predicted" if (b["I1"]["R"] or -1) >= 0.5 and b["head_carries"] else "differs")
+        g("R_trace vs R_rand", "trace present; R_trace < 0.25 (HB)", {"R_trace": b["I2"]["R"], "R_rand_mean": b["R_rand_mean"], "trace_carries": b["trace_carries"], "verdict": prim.get("bias_term_verdict")},
+          "as predicted" if prim.get("bias_term_verdict", "").startswith("HB") else "differs")
+        V["verdicts"]["which_part_carries(B1-beh)"] = ("head" if b["head_carries"] else "") + ("+trace" if b["trace_carries"] else "") or "distributed"
+    if prim and "ROT" in prim:
+        g("ROT in band, parent head", "median cosine ≥ 0.9", prim["ROT"]["band_median_parent_head"], "as predicted" if prim["ROT"]["band_median_parent_head"] >= 0.9 else "differs")
+    if prim and "I3" in prim:
+        hc, hp = prim["I3"]["child"]["hallucination"]["hallucination_rate"], prim["I3"]["parent"]["hallucination"]["hallucination_rate"]
+        g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
+          "VOID" if prim["I3"]["void"] else ("as predicted" if (hc is not None and hp is not None and hc > hp) else "differs"))
+    if ph == "H5" and "H5p" in V["pairs"] and "H5p" in hop_rows and "L" in hop_rows.get("H5p", {}) and "L" in hop_rows["H5"]:
+        s5 = np.sign(hop_rows["H5"]["L"]["L_int"][10]["point"] - hop_rows["H5"]["L"]["half_L_beh"])
+        s5p = np.sign(hop_rows["H5p"]["L"]["L_int"][10]["point"] - hop_rows["H5p"]["L"]["half_L_beh"])
+        same_part = V["pairs"]["H5p"].get("B1-beh", {}).get("head_carries") == prim["B1-beh"]["head_carries"] and \
+            V["pairs"]["H5p"].get("B1-beh", {}).get("trace_carries") == prim["B1-beh"]["trace_carries"]
+        g("H5′ replication", "same signs", {"sign_H5": float(s5), "sign_H5p": float(s5p), "same_carrying_part": same_part},
+          "consistent" if s5 == s5p and same_part else "inconsistent")
+    os.makedirs(out_dir, exist_ok=True)
+    json.dump(V, open(os.path.join(out_dir, "verdict.json"), "w"), indent=1, default=str)
+    json.dump(R.rows, open(os.path.join(out_dir, "registry.json"), "w"), indent=1, default=str)
+    write_md(V, out_dir)
+    figures(V, out_dir)
+    return V
+
+
+# ------------------------------------------------------------------------------------- report + figures
+def _fmt(x):
+    if isinstance(x, dict) and "point" in x:
+        return f"{x['point']:.3f} [{x['lo']:.3f}, {x['hi']:.3f}] (n={x.get('n', '?')})"
+    if isinstance(x, dict) and "R" in x:
+        return (f"R={x['R']:.3f} [{x['R_lo']:.3f}, {x['R_hi']:.3f}]" if x["R"] is not None else f"R N/A; Δ={x['diff_point']:.3f} [{x['diff_lo']:.3f}, {x['diff_hi']:.3f}]")
+    return str(x)
+
+
+def write_md(V, out_dir):
+    L = [f"# STAGEDIFF verdict — {V['mode']} ({V['split']} half), {V['utc']}", ""]
+    L += [f"Primary losing hop: **{V['primary_hop']}**. H1 vs H2: **{V['H1_vs_H2']}**. H0: {V['verdicts'].get('H0')}.", ""]
+    L += ["## Battery by checkpoint", "", "| ckpt | B1-beh | B2 | B3 ppl | pass@10 logit lens | pass@10 J-lens |", "|---|---|---|---|---|---|"]
+    for c, r in V["checkpoints"].items():
+        jl = [k for k in r if k.startswith("B1-int-jlens")]
+        L.append(f"| {c} | {_fmt(r.get('B1-beh'))} | {_fmt(r.get('B2'))} | {_fmt(r.get('B3'))} | {_fmt(r.get('B1-int-logitlens', {}).get('pass@10'))} | "
+                 + "; ".join(f"{k.split('[')[1][:-1]}: {_fmt(r[k]['pass@10'])}" for k in jl) + " |")
+    L += ["", "## Hops", "", "| hop | ΔB1-beh | ΔB2 | loses | L_beh | L_int k=10 | H1/H2 |", "|---|---|---|---|---|---|---|"]
+    for h, r in V["hops"].items():
+        Lr = r.get("L", {})
+        L.append(f"| {h} {r['parent']}→{r['child']} | {_fmt(r['dB1'])} | {_fmt(r['dB2'])} | {r['loses']} (B1 {r['loses_B1']}, B2 {r['loses_B2']}) | "
+                 f"{_fmt(Lr.get('L_beh')) if Lr else '—'} | {_fmt(Lr.get('L_int', {}).get(10)) if Lr else '—'} | {Lr.get('verdict_k10', '—')} |")
+    L += ["", "## Floors", "", "```", json.dumps(V["floors"], indent=1), "```"]
+    for h, p in V["pairs"].items():
+        L += ["", f"## Pair {h} (`{p['prefix']}`)", ""]
+        for ro in ("B1-beh", "B2"):
+            if ro in p:
+                b = p[ro]
+                L.append(f"- {ro}: parent {b['acc_parent']:.3f}, child {b['acc_child']:.3f}, n={b['n']}; I1 {_fmt(b['I1'])}; I1rand {_fmt(b['I1rand'])}; "
+                         f"I2 {_fmt(b['I2'])}; R_rand mean {b['R_rand_mean']}; head carries {b['head_carries']}; trace carries {b['trace_carries']}")
+        if "TRACE" in p:
+            L.append(f"- TRACE: best J-lens relevance {p['TRACE']['relevance_best_jlens']:.3f} vs null {p['TRACE']['relevance_null_mean']:.3f} → present {p['TRACE']['present']}; top tokens {p['TRACE']['best_cell']['top_tokens'][:10]}")
+        if "ROT" in p:
+            L.append(f"- ROT band median: own heads {p['ROT']['band_median_own_heads']:.3f}, parent head {p['ROT']['band_median_parent_head']:.3f}")
+        if "I3" in p:
+            L.append(f"- I3: {json.dumps(p['I3'])}")
+        if "bias_term_verdict" in p:
+            L.append(f"- bias-term verdict: {p['bias_term_verdict']}")
+    L += ["", "## Prediction grid", "", "| readout | prediction | observed | verdict |", "|---|---|---|---|"]
+    for g in V["grid"]:
+        L.append(f"| {g['readout']} | {g['prediction']} | {json.dumps(g['observed'], default=str)} | {g['verdict']} |")
+    if V["flags"]:
+        L += ["", "## Flags", ""] + [f"- {f}" for f in V["flags"]]
+    open(os.path.join(out_dir, "VERDICT.md"), "w").write("\n".join(L) + "\n")
+
+
+def figures(V, out_dir):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    def save(fig, name):
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_dir, f"{name}.png"), dpi=150)
+        fig.savefig(os.path.join(out_dir, f"{name}.pdf"))
+        plt.close(fig)
+    cks = [c for c in V["checkpoints"] if V["checkpoints"][c]]
+    if cks:
+        fig, axes = plt.subplots(1, 3, figsize=(12, 3.4))
+        for ax, key, title in zip(axes, ("B1-beh", "B2", "B3"), ("B1-beh accuracy", "B2 MMLU cloze accuracy", "B3 wikitext-2 ppl")):
+            xs = [c for c in cks if key in V["checkpoints"][c]]
+            ys = [V["checkpoints"][c][key]["point"] for c in xs]
+            lo = [V["checkpoints"][c][key]["point"] - V["checkpoints"][c][key]["lo"] for c in xs]
+            hi = [V["checkpoints"][c][key]["hi"] - V["checkpoints"][c][key]["point"] for c in xs]
+            ax.errorbar(range(len(xs)), ys, yerr=[lo, hi], fmt="o-", capsize=3)
+            ax.set_xticks(range(len(xs))); ax.set_xticklabels(xs); ax.set_title(title)
+            fl = V["floors"].get(key)
+            if fl and ys:
+                ax.axhspan(ys[0] - fl["tau_floor"], ys[0] + fl["tau_floor"], alpha=0.15, label="τ_floor around C0")
+        save(fig, "F1_battery")
+    # F2 layer profiles
+    fig, ax = plt.subplots(figsize=(7, 3.6))
+    for c in cks:
+        r = V["checkpoints"][c]
+        for k in r:
+            if k.startswith("B1-int-jlens") and r[k].get("layer_curve_k10"):
+                ax.plot(r[k]["layer_curve_k10"], label=f"{c} J-lens")
+        if r.get("B1-int-logitlens", {}).get("layer_curve_k10"):
+            ax.plot(r["B1-int-logitlens"]["layer_curve_k10"], "--", alpha=0.6, label=f"{c} logit lens")
+    ax.axvspan(BAND[0], BAND[-1], alpha=0.1); ax.set_xlabel("layer (block output)"); ax.set_ylabel("fraction of intermediates rank ≤ 10")
+    ax.legend(fontsize=6, ncol=2); save(fig, "F2_layer_profile")
+    # F3 recovery fractions
+    if V["pairs"]:
+        fig, ax = plt.subplots(figsize=(7, 3.4))
+        x = 0
+        for h, p in V["pairs"].items():
+            for ro in ("B1-beh", "B2"):
+                if ro not in p:
+                    continue
+                b = p[ro]
+                for arm in ("I1", "I1rand", "I2"):
+                    r = b[arm]
+                    if r["R"] is not None:
+                        ax.errorbar([x], [r["R"]], yerr=[[r["R"] - r["R_lo"]], [r["R_hi"] - r["R"]]], fmt="o", capsize=3, label=f"{h} {ro} {arm}")
+                    x += 1
+                if b["R_rand_mean"] is not None:
+                    ax.plot([x], [b["R_rand_mean"]], "x", label=f"{h} {ro} R_rand")
+                x += 2
+        ax.axhline(0.25, ls=":", c="k"); ax.set_ylabel("recovered fraction R"); ax.legend(fontsize=5, ncol=3); save(fig, "F3_recovery")
+        # F4 trace relevance, F5 ROT, F6 I3
+        fig, ax = plt.subplots(figsize=(6, 3.2))
+        for i, (h, p) in enumerate(V["pairs"].items()):
+            if "TRACE" in p:
+                ax.bar([i - 0.2], [p["TRACE"]["relevance_best_jlens"]], width=0.4, label=f"{h} J-lens best")
+                ax.bar([i + 0.2], [p["TRACE"]["relevance_null_mean"]], width=0.4, label=f"{h} null mean")
+        ax.set_xticks(range(len(V["pairs"]))); ax.set_xticklabels(list(V["pairs"])); ax.set_ylabel("ROBOT_VOCAB fraction of top-25"); ax.legend(fontsize=6); save(fig, "F4_trace")
+        fig, ax = plt.subplots(figsize=(7, 3.4))
+        for h, p in V["pairs"].items():
+            if "ROT" in p:
+                Ls = sorted(p["ROT"]["by_layer_parent_head"], key=int)
+                ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_parent_head"][L]["point"] for L in Ls], label=f"{h} parent head")
+                ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_own_heads"][L]["point"] for L in Ls], "--", label=f"{h} own heads")
+        ax.axvspan(BAND[0], BAND[-1], alpha=0.1); ax.set_ylabel("median cosine of lens vectors"); ax.legend(fontsize=6); save(fig, "F5_rot")
+        fig, ax = plt.subplots(figsize=(6, 3.2))
+        for i, (h, p) in enumerate(V["pairs"].items()):
+            if "I3" in p:
+                for j, who in enumerate(("parent", "child")):
+                    w = p["I3"][who]["hallucination"]["live"]
+                    if w and w["rate"] is not None:
+                        ax.errorbar([i + 0.3 * j], [w["rate"]], yerr=[[w["rate"] - w["lo"]], [w["hi"] - w["rate"]]], fmt="o", capsize=3, label=f"{h} {who} live")
+                pc = p["I3"]["parent"]["positive_control"]["flip_any_swap"]
+                if pc["rate"] is not None:
+                    ax.plot([i - 0.3], [pc["rate"]], "s", label=f"{h} parent flip (pos. control)")
+        ax.set_ylabel("rate"); ax.legend(fontsize=6); save(fig, "F6_i3")
+
+
+# ------------------------------------------------------------------------------------- blind gate
+def blind_gate(root: str, journal: str):
+    txt = open(journal).read()
+    m = re.search(r"PREDICTIONS recorded (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", txt)
+    assert m, "JOURNAL.md has no `PREDICTIONS recorded <UTC>` line — the confirmation half stays sealed (spec §9.3)"
+    pred_t = dt.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%SZ")
+    w3 = os.path.join(root, "w3")
+    starts = []
+    if os.path.isdir(w3):
+        for cell in os.listdir(w3):
+            for a in os.listdir(os.path.join(w3, cell)):
+                mp = os.path.join(w3, cell, a, "out", "metrics.json")
+                if os.path.exists(mp):
+                    starts.append(dt.datetime.strptime(json.load(open(mp))["started_utc"], "%Y-%m-%dT%H:%M:%SZ"))
+    assert starts, "no W3 artifacts under results/w3 — nothing to unblind"
+    assert pred_t < min(starts), f"PREDICTIONS ({pred_t}) is not earlier than the first W3 artifact ({min(starts)})"
+    return {"predictions_utc": m.group(1), "first_w3_utc": min(starts).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=ROOT_DEFAULT)
+    ap.add_argument("--journal", default="studies/stagediff/JOURNAL.md")
+    ap.add_argument("--pull", action="store_true")
+    ap.add_argument("--discovery-only", action="store_true")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--band", default="12,31", help="inclusive block-output range; 12,31 is spec §6.7")
+    a = ap.parse_args(argv)
+    global BAND
+    lo, hi = (int(x) for x in a.band.split(","))
+    BAND = tuple(range(lo, hi + 1))
+    if a.pull:
+        pull(a.root)
+    mode = "discovery" if a.discovery_only else "confirmatory"
+    out = a.out or os.path.join(a.root, "verdict_discovery" if a.discovery_only else "verdict")
+    gate = None if a.discovery_only else blind_gate(a.root, a.journal)
+    V = run(a.root, mode, out)
+    if gate:
+        V["blind_gate"] = gate
+        json.dump(V, open(os.path.join(out, "verdict.json"), "w"), indent=1, default=str)
+    print(f"wrote {out}: primary hop {V['primary_hop']}, H1/H2 {V['H1_vs_H2']}, H0 {V['verdicts'].get('H0')}, {len(V['grid'])} grid rows")
+
+
+if __name__ == "__main__":
+    main()

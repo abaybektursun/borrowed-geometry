@@ -5,7 +5,7 @@ the vendored `jlens` (anthropics/jacobian-lens @ 581d3986, `infra/pg/vendor/jlen
 `vendor/jlens/VENDOR.md`) fits and applies unchanged on Qwen3 (`model.layers`) and on Molmo2/MolmoAct2
 (`model.transformer.blocks`). `forward` runs the WHOLE model with an all-ones mask and `position_ids`
 0..S-1 (`logits_to_keep=1` keeps the head cheap) — the same forward the behaviour readouts use, so lens
-and behaviour see identical residuals. `unembed` = `lm_head(ln_f(h))[..., :V_SHARED]` in fp32.
+and behaviour see identical residuals. `unembed` = `lm_head(ln_f(h))[..., :V_SHARED]` (151 669 shared ids) in fp32.
 
 Layer convention: layer ℓ = output of block ℓ (0..35). J_ℓ maps it to block 35's output; at ℓ = 35 both
 lenses are the identity. `lens=None` is the logit lens (J = I). Ranks are 1-based (rank 1 = top).

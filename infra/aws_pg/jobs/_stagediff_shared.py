@@ -163,6 +163,6 @@ def fake_docs(n: int = 40) -> list:
 
 
 def dryrun_ppl(member: dict, max_tokens: int) -> dict:
-    return {"task": "wikitext-2-raw perplexity (DRY-RUN STUB)", "ppl": 1.0, "mean_nll": 0.0, "n_tokens": 0,
-            "window": 2048, "n_windows": 0, "per_window": [], "samples": [], "dropped_leading_target": False,
+    return {"task": "wikitext-2-raw perplexity (DRY-RUN STUB)", "ppl": 7.39, "mean_nll": 2.0, "n_tokens": 110,
+            "window": 2048, "n_windows": 2, "per_window": [[100.0, 50], [120.0, 60]], "samples": [], "dropped_leading_target": False,
             "n_dropped_leading_targets": 0, "protocol": "dry-run stub", "forward": "stub"}

@@ -8,7 +8,7 @@ order-ops; prompt = `prompt.rstrip(" ")`), the LAST NEWLINE token (poetry), the 
 operation symbol + word forms) and ranked as the min over single-token synonyms.
 
 FROZEN ITEM RULES (2026-09-04, before any GPU; counts under the Qwen3 tokenizer in the spec amendment):
-  scorable intermediate = has ≥ 1 single-token surface among {" X", "X"} (ids < V_SHARED) over its synonyms;
+  scorable intermediate = has ≥ 1 single-token surface among {" X", "X"} (ids < V_SHARED = 151 669) over its synonyms;
   B1-int item          = has ≥ 1 scorable intermediate (538 of 550 after the one duplicate is dropped);
   B1-beh item          = has a `target` with ≥ 1 single-token surface (167 of 255); top-1 ∈ those ids is
                          'correct'. First-token match over all 255 is banked as the secondary `first` readout.

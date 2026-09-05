@@ -11,7 +11,7 @@ BOS rule  `tokenizer(text, add_special_tokens=True)` adds NOTHING on any Qwen2To
           hop (H3, H4, H5, H5′) BOS presence is therefore equal; H1 (C0→C1) differs at position 0 and is
           reported, not adjudicated (§6.2). `--bos-ablation` in the battery measures the other setting.
 Forward   `StageForward(TextForward)`: text tokenizer, optional BOS prepend, LEFT padding, content-relative
-          `position_ids`, `logits_to_keep=1`; logits are sliced to the shared prefix `V_SHARED` = 151 936
+          `position_ids`, `logits_to_keep=1`; logits are sliced to the shared prefix `V_SHARED` = 151 669
           by every caller before an argmax or a rank.
 Loading   mirrors `matrix_models._load_model` (bf16, sdpa, the pinned snapshot only) without touching
           `matrix_models.KNOWN`, whose facts audit spans every other study on this branch; the reused
@@ -31,7 +31,11 @@ import sys
 from infra.pg.matrix_models import (HF_ALLOW, PIN_VENV_PROBE, _build_pin_venv, sha256_file, shared_prefix,
                                     transformers_version, vocab_sha256)
 
-V_SHARED = 151936          # ids 0..151935 map to the same strings in every tokenizer of the lineage (asserted)
+V_SHARED = 151669          # ids 0..151668 map to the SAME STRINGS in every tokenizer of the lineage: Qwen3's 151 643 BPE
+                           # tokens + its 26 specials; Molmo2 appends its extras at 151 669+, MolmoAct2 at 151 669+
+                           # (<setup_start>). 151 936 is the EMBEDDING row count (rows 151 669..151 935 are unused in
+                           # Qwen3) — computed offline 2026-09-04 from the three tokenizer files, banked per job as
+                           # `prefix_vocab_sha256` and asserted equal across checkpoints by the verdict.
 MOLMO_BOS = 151645         # <|im_end|>: what processing_molmo2.insert_bos inserts (bos_token_id or eos_token_id)
 N_LAYERS = 36
 D_MODEL = 2560
