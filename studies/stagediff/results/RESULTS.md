@@ -36,7 +36,7 @@ more damaging to remove than a random difference of the same norm; its band norm
 
 **R4 — Workspace (H2) and the lens instrument.** The child's own J-lens cannot decide H1 vs H2 at the primary hop: on
 every MolmoAct2 checkpoint the J-lens reads FEWER band intermediates than the identity (logit) lens (pass@10
-0.089/0.066/0.069/0.104 vs 0.224/0.202/0.197/0.195 on C3/C4/C5/C6) and its band read-out is VOID by the frozen informativeness
+0.07–0.10 vs 0.19–0.22 over C3..C6; per checkpoint 0.089/0.066/0.069/0.104 vs 0.224/0.202/0.197/0.195) and its band read-out is VOID by the frozen informativeness
 clause (§15.5). Under the logit lens (secondary reading): L_int = 0.036 [-0.116, 0.183] at H5′ against ½·L_beh = 0.205 →
 **H1 on the secondary lens** (intermediates stay readable while the answer goes); at H5 L_int = 0.024 [-0.114, 0.149] vs 0.159, same
 sign. Lens vectors rotate little at the robot hops: ROT band median cosine 0.938 (H5′) and 0.923 (H5) under the parent
@@ -48,7 +48,7 @@ answers at H5/H5′ (C4: top-1 flip 0.41 vs 0.14 under a norm-matched random dir
 0.48 vs 0.19), but not at H1 (C0: 0.36 vs 0.36 → VOID). The child's hallucination rate (lens sees the intermediate at rank ≤ 10, swap
 does not move Δ above τ_live) is 0.69 (n = 13) at H5′ against the parent's 0.875 (n = 8); at H5 1.00 (n = 6).
 Prediction 6 (child higher) fails at H5′ and holds at H5; n = 13 and n = 6 on the child side, 8 on the parent side, and the Wilson intervals
-overlap completely. Flip-to-the-alternative's-target is 0 everywhere.
+overlap completely. Flip-to-the-alternative's-target is 0.04 at most on any parent side (H1 0.00, H4 0.04, H5 0.00, H5p 0.00) and 0.08 at most on any child side (H1 0.03, H4 0.04, H5 0.07, H5p 0.08).
 
 **R6 — Replication (H5 against the primary H5p).** Same sign of ΔB1-beh, same "distributed" attribution (no part passes
 the carry rule), same secondary-lens H1 reading (grid row "H5′ replication": consistent), same absent trace, same ROT ≥ 0.9; they differ on the head
@@ -97,8 +97,8 @@ comparison of §3 — is VOID on the lens it was written for and survives only o
   workspace content itself is gone — and the parent-lens reading of child activations (0.061 vs child lens 0.104 pass@10
   at H5′, both VOID-stamped) does not separate them. This is the §8 threat "lens fit on web text for a robot-shifted model", now measured.
 - **Heads.** Molmo2-4B and MolmoAct2-LIBERO keep their parents' shared-vocabulary `lm_head` rows exactly; the "head + final
-  norm tuned" description of the LIBERO stage touches `ln_f` (0.45 %) and, presumably, the 2,955 action/depth rows outside
-  the shared prefix, which this study does not read.
+  norm tuned" description of the LIBERO stage touches `ln_f` (0.45 %) and, presumably, the 2955 action/depth rows above
+  the shared prefix (`lm_head` rows 151 669.. of 154624, banked in each battery manifest as n_lm_head_rows), which this study does not read.
 - **I2 damage is generic.** Projecting the trace out also lowers B2 by ≈ 0.10 at every hop, including H1 where nothing was
   lost; the random-difference controls lower B1-beh less. The comparison R_trace vs R_rand is the matched statement. The
   ADL null's mean vector has cosine +0.23 with δ̄ at H5 (a conservative null for relevance).
@@ -118,4 +118,4 @@ heads, F6 I3 rates with the parent's positive control.
 ## What would change the verdict
 A B1-beh set four times larger (n ≈ 300 strict items per half) would put the H5 hop and the R_head interval inside the rule's
 range; a J-lens fitted on the child's own text distribution (or on the paper's 479-prompt corpus) would test whether the
-MolmoAct2 J-lens collapse is an instrument effect; reading the 2,955 action/depth head rows would complete R2.
+MolmoAct2 J-lens collapse is an instrument effect; reading the 2955 action/depth head rows would complete R2.

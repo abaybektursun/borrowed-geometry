@@ -155,6 +155,11 @@ def run(root: str, mode: str, out_dir: str):
             row["B1-int-logitlens"]["layer_curve_k10"] = layer_curve(prof, split)
             row["shuffle_logitlens"] = C.metrics(cell)["controls"].get("shuffle_logitlens")
             row["void"] = C.metrics(cell).get("void", {})
+            mp = os.path.join(C.cells[cell]["dir"], "manifest.json")
+            if os.path.exists(mp):
+                man = json.load(open(mp))
+                row["n_lm_head_rows"] = man.get("n_lm_head_rows")
+                row["rows_above_shared_prefix"] = (man["n_lm_head_rows"] - 151669) if man.get("n_lm_head_rows") else None
         fits = [f for f in (f"fit-{c}", f"fit-{c}a", f"fit-{c}b") if C.has_item_file(f, "B1-int_jlens")]
         if C.have(cell):
             pass_ll[c] = {k: pass_vec(C.per_item(cell, "B1-int_logitlens"), split, k) for k in (1, 10, 25)}

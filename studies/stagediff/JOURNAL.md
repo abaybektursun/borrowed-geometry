@@ -187,3 +187,7 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   user spawns; nothing here is called closed before it.
 - Where a major error would surprise least: the J-lens fit on MolmoAct2 (instrument statement in RESULTS), the I3 swap
   construction (replaced once on its own positive control, §15.19), and the small-n I3 rates.
+- Correction (CK-7 W4, 2026-09-05T05:50Z): the unblind entry above prints "½·L_beh 0.204"; the artifact value is
+  0.20454… → 0.205 to three decimals (SPEC §11, RESULTS and CLAIMS print 0.205). The other CK-7 items (flip-to-alternative
+  rates per side, the head-row count, the logit-lens range 0.19–0.22, the band norms per hop) are now rendered from
+  verdict.json by `scripts/stagediff_results_md.py`.

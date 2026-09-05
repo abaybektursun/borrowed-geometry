@@ -25,6 +25,13 @@ def results_md(v):
     Lp, Lq = hops[ph]["L"], hops[oth]["L"]
     name = {"H5": "H5 (MolmoAct2 → MolmoAct2-LIBERO)", "H5p": "H5′ (MolmoAct2 → MolmoAct2-DROID)"}
     hd = hops[ph]["dB1"]; od = hops[oth]["dB1"]
+    fta_p = {h: pairs[h]["I3"]["parent"]["positive_control"]["flip_to_alt_swap"]["rate"] for h in pairs if "I3" in pairs[h]}
+    fta_c = {h: pairs[h]["I3"]["child"]["positive_control"]["flip_to_alt_swap"]["rate"] for h in pairs if "I3" in pairs[h]}
+    fta_txt = (f"{max(fta_p.values()):.2f} at most on any parent side ({', '.join(f'{h} {r:.2f}' for h, r in fta_p.items())}) and {max(fta_c.values()):.2f} at most on any child side "
+               f"({', '.join(f'{h} {r:.2f}' for h, r in fta_c.items())})")
+    ll = [ck[c]["B1-int-logitlens"]["pass@10"]["point"] for c in ("C3", "C4", "C5", "C6")]
+    jl = [ck[c][f"B1-int-jlens[fit-{c}]"]["pass@10"]["point"] for c in ("C3", "C4", "C5", "C6")]
+    rows_above = ck["C4"].get("rows_above_shared_prefix")
     md = f"""# STAGEDIFF — results (confirmation half, unblinded {v['blind_gate']['predictions_utc'][:10]}; rendered by scripts/stagediff_results_md.py; before the critic's read)
 
 Every number below is in `results/verdict/verdict.json` (registry: `results/verdict/registry.json`); item counts are per
@@ -63,7 +70,7 @@ more damaging to remove than a random difference of the same norm; its band norm
 
 **R4 — Workspace (H2) and the lens instrument.** The child's own J-lens cannot decide H1 vs H2 at the primary hop: on
 every MolmoAct2 checkpoint the J-lens reads FEWER band intermediates than the identity (logit) lens (pass@10
-{ck['C3']['B1-int-jlens[fit-C3]']['pass@10']['point']:.3f}/{ck['C4']['B1-int-jlens[fit-C4]']['pass@10']['point']:.3f}/{ck['C5']['B1-int-jlens[fit-C5]']['pass@10']['point']:.3f}/{ck['C6']['B1-int-jlens[fit-C6]']['pass@10']['point']:.3f} vs {ck['C3']['B1-int-logitlens']['pass@10']['point']:.3f}/{ck['C4']['B1-int-logitlens']['pass@10']['point']:.3f}/{ck['C5']['B1-int-logitlens']['pass@10']['point']:.3f}/{ck['C6']['B1-int-logitlens']['pass@10']['point']:.3f} on C3/C4/C5/C6) and its band read-out is VOID by the frozen informativeness
+{min(jl):.2f}–{max(jl):.2f} vs {min(ll):.2f}–{max(ll):.2f} over C3..C6; per checkpoint {'/'.join(f'{x:.3f}' for x in jl)} vs {'/'.join(f'{x:.3f}' for x in ll)}) and its band read-out is VOID by the frozen informativeness
 clause (§15.5). Under the logit lens (secondary reading): L_int = {ci(Lp['L_int_logitlens']['10'])} at H5′ against ½·L_beh = {Lp['half_L_beh']:.3f} →
 **H1 on the secondary lens** (intermediates stay readable while the answer goes); at H5 L_int = {ci(Lq['L_int_logitlens']['10'])} vs {Lq['half_L_beh']:.3f}, same
 sign. Lens vectors rotate little at the robot hops: ROT band median cosine {P['ROT']['band_median_parent_head']:.3f} (H5′) and {Q['ROT']['band_median_parent_head']:.3f} (H5) under the parent
@@ -75,7 +82,7 @@ answers at H5/H5′ (C4: top-1 flip {P['I3']['parent']['positive_control']['flip
 {pairs['H4']['I3']['parent']['positive_control']['flip_any_swap']['rate']:.2f} vs {pairs['H4']['I3']['parent']['positive_control']['flip_any_rand']['rate']:.2f}), but not at H1 (C0: {pairs['H1']['I3']['parent']['positive_control']['flip_any_swap']['rate']:.2f} vs {pairs['H1']['I3']['parent']['positive_control']['flip_any_rand']['rate']:.2f} → VOID). The child's hallucination rate (lens sees the intermediate at rank ≤ 10, swap
 does not move Δ above τ_live) is {P['I3']['child']['hallucination']['hallucination_rate']:.2f} (n = {P['I3']['child']['hallucination']['n']}) at H5′ against the parent's {P['I3']['parent']['hallucination']['hallucination_rate']:.3f} (n = {P['I3']['parent']['hallucination']['n']}); at H5 {Q['I3']['child']['hallucination']['hallucination_rate']:.2f} (n = {Q['I3']['child']['hallucination']['n']}).
 Prediction 6 (child higher) fails at H5′ and holds at H5; n = {P['I3']['child']['hallucination']['n']} and n = {Q['I3']['child']['hallucination']['n']} on the child side, {P['I3']['parent']['hallucination']['n']} on the parent side, and the Wilson intervals
-overlap completely. Flip-to-the-alternative's-target is 0 everywhere.
+overlap completely. Flip-to-the-alternative's-target is {fta_txt}.
 
 **R6 — Replication ({oth} against the primary {ph}).** Same sign of ΔB1-beh, same "distributed" attribution (no part passes
 the carry rule), same secondary-lens H1 reading (grid row "H5′ replication": {v['grid'][-1]['verdict']}), same absent trace, same ROT ≥ 0.9; they differ on the head
@@ -122,8 +129,8 @@ comparison of §3 — is VOID on the lens it was written for and survives only o
   workspace content itself is gone — and the parent-lens reading of child activations ({P['parent_lens_on_child']['parent_lens_parent_head']:.3f} vs child lens {P['parent_lens_on_child']['child_lens']:.3f} pass@10
   at H5′, both VOID-stamped) does not separate them. This is the §8 threat "lens fit on web text for a robot-shifted model", now measured.
 - **Heads.** Molmo2-4B and MolmoAct2-LIBERO keep their parents' shared-vocabulary `lm_head` rows exactly; the "head + final
-  norm tuned" description of the LIBERO stage touches `ln_f` (0.45 %) and, presumably, the 2,955 action/depth rows outside
-  the shared prefix, which this study does not read.
+  norm tuned" description of the LIBERO stage touches `ln_f` (0.45 %) and, presumably, the {rows_above} action/depth rows above
+  the shared prefix (`lm_head` rows 151 669.. of {ck['C4'].get('n_lm_head_rows')}, banked in each battery manifest as n_lm_head_rows), which this study does not read.
 - **I2 damage is generic.** Projecting the trace out also lowers B2 by ≈ 0.10 at every hop, including H1 where nothing was
   lost; the random-difference controls lower B1-beh less. The comparison R_trace vs R_rand is the matched statement. The
   ADL null's mean vector has cosine +0.23 with δ̄ at H5 (a conservative null for relevance).
@@ -143,7 +150,7 @@ heads, F6 I3 rates with the parent's positive control.
 ## What would change the verdict
 A B1-beh set four times larger (n ≈ 300 strict items per half) would put the H5 hop and the R_head interval inside the rule's
 range; a J-lens fitted on the child's own text distribution (or on the paper's 479-prompt corpus) would test whether the
-MolmoAct2 J-lens collapse is an instrument effect; reading the 2,955 action/depth head rows would complete R2.
+MolmoAct2 J-lens collapse is an instrument effect; reading the {rows_above} action/depth head rows would complete R2.
 """
     return md
 
