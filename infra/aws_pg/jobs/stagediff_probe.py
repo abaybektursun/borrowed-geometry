@@ -38,6 +38,7 @@ def parse(argv=None):
     ap.add_argument("--i2-matched", action="store_true", help="plan E3: energy-matched I2 directions instead of the position split")
     ap.add_argument("--n-em", type=int, default=4, help="energy-matched random draws")
     ap.add_argument("--em-target", choices=["asrun", "perp"], default="asrun", help="E3: match δ̄ as run (mean family); E3b: match δ̄ ⊥ μ_C (top-PC family)")
+    ap.add_argument("--n-pcs", type=int, default=3, help="E3b: number of centred PCs spanning the control's base direction")
     ap.add_argument("--trace-fullvocab", action="store_true", help="plan E3: TRACE with μ_P, δ̄ ⊥ μ_C, full-vocabulary relevance")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--smoke", action="store_true")
@@ -148,7 +149,7 @@ def main(argv=None):
         muC = AC[:, :, 1:].mean((0, 2))                                    # child mean activation, positions 1..4
         rd = SV.norm_match(SV.random_diffs(nbP["acts"], a.n_rand, seed=0), dbar[:, 1:].mean(1))
         if a.i2_matched:      # plan E3 / E3b: energy-matched controls (2026-09-05)
-            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target)
+            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target, n_pcs=a.n_pcs)
             bank.put("controls", "I2_matched", em)
             if not em["matched_ok"]:
                 bank.stamp_void("I2_matched", f"energy match failed on more than half the band layers: {em['em_unmatched_layers']}")
