@@ -25,13 +25,13 @@ write-up.
 | cell | job | args | lane | budget-min | prefix | state |
 |---|---|---|---|---|---|---|
 | seed | `SEED_REPOS=C3,C5,C6,P0 SEED_TAG=stagediff seed_launch_cpu.sh` | — | AWS CPU | 360 | `seed/stagediff/` | run 2026-09-05T01:34Z DONE |
-| smoke-C0 | `stagediff_battery` | `--ckpt C0 --smoke` | AWS | 35 | `results/stagediff/w0/smoke-C0/1` | launched 2026-09-05 |
-| smoke-C4 | `pipeline` (battery --smoke, fit --smoke) | `--ckpt C4` | AWS | 50 | `results/stagediff/w0/smoke-C4/1` | launched 2026-09-05 |
-| smoke-C1 | `pipeline` (battery --smoke, fit --smoke; 4.57.1 venv) | `--ckpt C1` | AWS | 55 | `results/stagediff/w0/smoke-C1/1` | launched 2026-09-05 |
-| preflight | `stagediff_preflight` | `--n-seqs 64 --seq-len 128 --dim-batch 32` | AWS | 150 | `results/stagediff/w0/preflight/1` | launched 2026-09-05 |
-| bat-C0..C6 | `stagediff_battery` | `--ckpt Cn` | AWS | 45 | `results/stagediff/w1/bat-Cn/1` | unrun ×7 |
-| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b` (32 of the 64; C0 lens = merge) | AWS | 90 | `results/stagediff/w2/fit-C0a/1` … | unrun ×2 |
-| fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --n-seqs 64` | AWS | 120 | `results/stagediff/w2/fit-Cn/1` | unrun ×6 |
+| smoke-C0 | `stagediff_battery` | `--ckpt C0 --smoke` | AWS | 35 | `results/stagediff/w0/smoke-C0/2` | run 2026-09-05 exit 0 |
+| smoke-C4 | `pipeline` (battery --smoke, fit --smoke) | `--ckpt C4` | AWS | 50 | `results/stagediff/w0/smoke-C4/3` | run 2026-09-05 exit 0 (both steps) |
+| smoke-C1 | `pipeline` (battery --smoke, fit --smoke; 4.57.1 venv) | `--ckpt C1` | AWS | 55 | `results/stagediff/w0/smoke-C1/2` (battery), `/3` (fit) | run 2026-09-05 exit 0 |
+| preflight | `stagediff_preflight` | `--n-seqs 64 --seq-len 128 --dim-batch 32` | AWS | 150 | `results/stagediff/w0/preflight/3` (/1 and /2 died at load, §15.9, §15.11) | run 2026-09-05 PASS |
+| bat-C0..C6 | `stagediff_battery` | `--ckpt Cn --bos-ablation` | AWS | 45/55 | `results/stagediff/w1/bat-Cn/2` (/1 superseded, §15.15) | C0..C4 exit 0; C5, C6 running 2026-09-05 |
+| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b --dim-batch 32` (C0 lens = merge) | AWS | 100 | `results/stagediff/w2/fit-C0a/1` … | queued 2026-09-05 |
+| fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --dim-batch 32` | AWS | 150/160 | `results/stagediff/w2/fit-Cn/1` | queued 2026-09-05 |
 | pair-H5, pair-H5p, pair-H1 (+ primary hop if other) | `stagediff_pair` | `--hop H5 --parent-fit … --child-fit …` | AWS | 90 | `results/stagediff/w3/pair-H5/1` … | unrun ×3–4 |
 | verdict | `scripts/stagediff_verdict.py` | banked JSON | laptop | — | `studies/stagediff/results/` | unrun |
 

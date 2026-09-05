@@ -82,3 +82,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
 - W1/2: bat-C0 and bat-C1 exit 0 in ~4 min each. C0 discovery: B1-beh strict 0.556 (n 63; order-ops 0.71 now),
   first 0.627; B2 0.561; B3 9.43; logit-lens pass@10 0.299, shuffle 0.010. C1 discovery: B1-beh 0.508, B2 0.558,
   B3 9.32 (with BOS), pass@10 0.304, shuffle 0.022; BOS flip on C1 drops B1-beh to 0.397 (B2 unchanged).
+
+## 2026-09-05 · Phase 2 gate passed → FREEZE; W2 launched
+- Preflight /3 PASS: our 64-prompt Qwen3-4B lens vs the released Neuronpedia lens (479 prompts): per-layer
+  cosine 0.78 (L0) → 0.87 (L15) → 0.96 (L21) → 0.999 (L34), median over 8..34 = 0.962; top-1 agreement on 300
+  held-out positions 0.31–0.49 at L0–L21, 0.64–0.95 at L23–L34, mean over 18..34 = 0.715; identity-lens
+  agreement 0.00–0.50 (ours above it at every layer 18..30). Fit 2060 s = 32 s/prompt. S-10 MEASURED.
+- W1/2 discovery so far (B1-beh strict / B2 / B3 ppl / logit-lens pass@10): C0 .556/.561/9.43/.299;
+  C1 .508/.558/9.32/.304; C2 .476/.547/9.89/.288; C3 .444/.523/13.52/.176; C4 .365/.516/15.34/.169.
+  Shuffle 0.010–0.044 (all under the 0.05 ceiling). C5, C6 running.
+- Freeze: tag `stagediff-freeze-1` on this commit. §6 rules unchanged from the draft; the code is what the
+  §15 log says. τ_floor (§6.1) is computed by the verdict from fit-C0a/fit-C0b and bat-C0 and reported there.
+- W2 launched through the quota queue: fit-C0a, fit-C0b (32 prompts each), fit-C1..C6 (64 prompts), dim_batch 32.

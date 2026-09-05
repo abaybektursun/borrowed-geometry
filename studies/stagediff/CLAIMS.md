@@ -14,7 +14,7 @@ A claim contradicted by its own artifact is retagged the day it is found.
 | S-7 | Lens vectors in band rotate less than the head drifts (parent-head reading) | ROT | | PLANNED |
 | S-8 | J-lens hallucination rate is higher on the child than the parent | I3 | | PLANNED |
 | S-9 | H5′ (DROID) reproduces the signs of S-3..S-5 | all | | PLANNED |
-| S-10 | The fitting harness reproduces the released Qwen3-4B lens | preflight 9.1 | | PLANNED |
+| S-10 | The fitting harness reproduces the released Qwen3-4B lens | preflight 9.1 | `results/stagediff/w0/preflight/3/out/metrics.json` gate: cos median(8..34) 0.962, top-1 agreement(18..34) 0.715 on 300 held-out positions, ours above identity at 18..30; 64 prompts, 32 s/prompt | MEASURED (PASS) |
 
 ## Citation checks (a citation enters a document only after this line exists)
 
