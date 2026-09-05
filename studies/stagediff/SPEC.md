@@ -1,4 +1,4 @@
-# STAGEDIFF — pre-registration, DRAFT v0.1 (not frozen)
+# STAGEDIFF — pre-registration, FROZEN (tag `stagediff-freeze-1`)
 
 Post-training stage diff on one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2: **when a
 post-training stage removes plain-text capability, which part of the weight change carries the loss?**
@@ -8,7 +8,7 @@ Read with the Jacobian lens, the logit lens, activation-difference traces, and t
 
 | item | value |
 |---|---|
-| status | DRAFT v0.1. Not frozen. Freeze = tag `stagediff-freeze-1` after the Phase 2 gate; the SHA goes here. |
+| status | FROZEN 2026-09-05 at tag `stagediff-freeze-1` = `8515b32ac4a5a9e9f42123a4e3e75eae8b96e592` after the Phase 2 gate (W0 smokes + preflight §9.1 PASS). Rules §6 as drafted; code as the §15 log says. |
 | repo base | `main` @ `9b9dbbc5745040edebb9f674917ef0f59b05e6d5` |
 | worktree / branch | `../interp_research-stagediff` / `stagediff` (one writer; checkers are read-only) |
 | parent documents | `mats-application/FORM.md`, `mats-application/NEEL_INTERESTS.md`; `PROJECT.md` and `checks/CHECKERS.md` beside this file |
