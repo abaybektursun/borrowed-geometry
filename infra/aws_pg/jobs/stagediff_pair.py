@@ -108,9 +108,10 @@ def swap_records(member, lm, lens, beh_items, int_by_hash, partner, alpha, band,
         alt_t = (alt_beh["target_ids"] or alt_beh["first_ids"])[0]
         with torch.inference_mode():
             lg_clean = fwd.next_token_logits([it["prompt"]])[0, :V_SHARED]
-            with sw.set_pair(best_id, sw.token_dir(alt_id)):
+            with sw.set_pair(best_id, new_id=alt_id):
                 lg_swap = fwd.next_token_logits([it["prompt"]])[0, :V_SHARED]
-            with sw.set_pair(best_id, sw.random_dir(seed * 100003 + k)):
+            cos_on = dict(sw.cos_old_new)
+            with sw.set_pair(best_id, random_seed=seed * 100003 + k):
                 lg_rand = fwd.next_token_logits([it["prompt"]])[0, :V_SHARED]
         d = lambda lg: float(lg[alt_t] - lg[orig_t])   # noqa: E731
         tc, ts, tr = int(lg_clean.argmax()), int(lg_swap.argmax()), int(lg_rand.argmax())
@@ -122,11 +123,12 @@ def swap_records(member, lm, lens, beh_items, int_by_hash, partner, alpha, band,
                     "top_clean": tc, "top_swap": ts, "top_rand": tr,
                     "top_clean_token": lm.tokenizer.decode([tc]), "top_swap_token": lm.tokenizer.decode([ts]),
                     "delta_swap": d(lg_swap) - d(lg_clean), "delta_rand": d(lg_rand) - d(lg_clean),
+                    "cos_old_new_band_mean": sum(cos_on.values()) / len(cos_on),
                     "flip_any_swap": ts != tc, "flip_to_alt_swap": ts == alt_t, "flip_any_rand": tr != tc,
                     "p_top_clean": float(torch.softmax(lg_clean.float(), -1)[tc]),
                     "correct": None})
-    return out, {"inv_err": sw.inv_err, "cond": sw.cond, "pinv_layers": sw.pinv_layers, "band": list(sw.band),
-                 "alpha": alpha, "n_rows": len(rows), "n_skipped_same_key_cycle": len(skipped)}
+    return out, {"cond": sw.cond, "band": list(sw.band), "alpha": alpha, "n_rows": len(rows),
+                 "n_skipped_same_key_cycle": len(skipped), "construction": "residual-space read-out direction swap (§15.19)"}
 
 
 def i3_summary(recs, tau_live, which):
@@ -258,8 +260,6 @@ def run_stage(a, stage: str, stub_seed=None):
         tau = float(np.percentile([r["delta_rand"] for r in right], a.tau_pct)) if right else None
         summ = i3_summary(disc, tau, "parent")
         bank.put("controls", "I3_parent", {**summ, "swap": swmeta, "half": "discovery"})
-        if swmeta["pinv_layers"]:
-            bank.event("FLAG", what="I3 swap used a pseudo-inverse of J at band layers", layers=swmeta["pinv_layers"])
         bank.metrics["sealed"].setdefault("I3", {})["parent"] = i3_summary(conf, tau, "parent")
         bank.write()
         if not summ["positive_control"]["pass"]:

@@ -437,3 +437,13 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     for the hook; a layer that still fails takes a pseudo-inverse (rcond 1e-4) and is listed in
     `swap.pinv_layers` with the per-layer condition numbers banked. The parent stage of pair-H1/1 banked clean
     B1-beh 0.556 / B2 0.561 on C0's discovery half, identical to bat-C0/2 — the pair job reproduces the battery.
+19. **I3 swap construction (§2 I3), from W3 pair-H1/2 — an instrument replaced on its own positive control.**
+    The pull-back through J_ℓ⁻¹ (§15.18) was numerically valid but physically absurd: cond(J_13) = 2.4×10⁸ on
+    the real C0 lens, so a final-basis change of one coordinate pulled back into a residual change orders of
+    magnitude larger than ‖h‖, and on C0's discovery-half correct items the real swap AND the norm-matched
+    random swap each flipped 100 % of answers (flip-to-alternative 0 %) — the control's ceiling clause fired,
+    I3 VOID. The swap now acts in residual space on the token's read-out direction v_t = J_ℓᵀ(γ ⊙ W_U[t]):
+    h' = h + α·(h·v̂_old)·(v̂_new − v̂_old) at every position of every band layer, bounded by ‖h‖; the random
+    control draws an independent unit direction per layer. The Δ, live-rate and τ_live definitions are
+    unchanged. pair-H1/2, pair-H4/1 and pair-H5/1 ran the old swap (their I1/I2/TRACE/ROT arms are unaffected
+    and identical under the new code) and are superseded by reruns; the verdict reads the latest attempt.

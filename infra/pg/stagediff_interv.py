@@ -163,66 +163,69 @@ class ProjectOut:
 
 # ------------------------------------------------------------------------------------- I3: coordinate swap
 class Swap:
-    """Lens-coordinate swap at every position of every band layer (see module docstring)."""
+    """Lens-coordinate swap in RESIDUAL space at every position of every band layer (§15.19).
 
-    def __init__(self, lm, lens, gamma, W, band=BAND, alpha: float = 1.0, inv_tol: float = 1e-3, pinv_rcond: float = 1e-4):
-        """J_ℓ⁻¹ is computed in fp64 (the fp32 inverse of a mid-layer J with diag ≈ 0.2 and a wide spectrum
-        left |J J⁻¹ − I| = 0.18 at layer 13 on the real C0 lens, W3 pair-H1/1); the residual is checked in
-        fp64 and the inverse kept in fp32 for the hook. A layer whose fp64 inverse still fails the tolerance
-        gets a pseudo-inverse (rcond `pinv_rcond`) and is LISTED in `pinv_layers` — banked, never silent."""
+    Token t's read-out direction at layer ℓ is the gradient of its lens logit with respect to h:
+    v_t = J_ℓᵀ g_t with g_t = γ ⊙ W_U[t]; unit-normalised v̂_t. The swap moves the coordinate along the old
+    token's direction onto the new token's direction at the same magnitude:
+        h' = h + α · c · (v̂_new − v̂_old),   c = h · v̂_old.
+    The first construction pulled a final-basis change back through J_ℓ⁻¹; on the real C0 lens cond(J_13)
+    = 2.4e8, the pull-back exploded the residual and BOTH the real swap and the random-direction control
+    flipped 100 % of the parent's answers (W3 pair-H1/2, I3 VOID by its own ceiling). This form is bounded
+    by |c| ≤ ‖h‖ and needs no inverse; per-layer cond(J) and cos(v̂_old, v̂_new) are banked as diagnostics.
+    `new_vec=None` with `random_seed` draws an independent random unit direction per layer (norm-matched)."""
+
+    def __init__(self, lm, lens, gamma, W, band=BAND, alpha: float = 1.0):
         import torch
         self.lm, self.lens, self.alpha = lm, lens, float(alpha)
         self.gamma, self.W = gamma.to(lm.device).float(), W
         self.band = [int(L) for L in band if L in lens.jacobians]
         assert self.band, "no band layer has a fitted J"
-        self.J, self.Jinv, self.inv_err, self.cond, self.pinv_layers = {}, {}, {}, {}, []
-        eye = torch.eye(lm.d_model, device=lm.device, dtype=torch.float64)
+        self.J, self.cond = {}, {}
         for L in self.band:
             J = lens.jacobians[L].to(lm.device).float()
-            J64 = J.double()
-            Ji64, info = torch.linalg.inv_ex(J64)          # inv_ex: an exactly singular J reports info != 0 instead of raising
-            err = float((J64 @ Ji64 - eye).abs().max()) if int(info) == 0 else float("inf")
-            self.cond[L] = float(torch.linalg.cond(J64))
-            if not (err < inv_tol):
-                Ji64 = torch.linalg.pinv(J64, rcond=pinv_rcond)
-                err = float((J64 @ Ji64 - eye).abs().max())
-                self.pinv_layers.append(L)
-            self.J[L], self.Jinv[L], self.inv_err[L] = J, Ji64.float(), err
-        self.w_old = self.w_new = None
+            self.J[L] = J
+            self.cond[L] = float(torch.linalg.cond(J.double()))
+        self.v_old = self.v_new = None
+        self.cos_old_new = {}
         self.handles = []
         self.n_calls = 0
 
-    def token_dir(self, token_id: int):
-        g = self.W[int(token_id)].float().to(self.lm.device) * self.gamma
-        return g / g.norm().clamp_min(1e-12)
+    def _g(self, token_id: int):
+        return self.W[int(token_id)].float().to(self.lm.device) * self.gamma
 
-    def random_dir(self, seed: int):
+    def token_dir(self, token_id: int, L: int):
+        v = self.J[L].T @ self._g(token_id)
+        return v / v.norm().clamp_min(1e-12)
+
+    def random_dir(self, seed: int, L: int):
         import torch
-        g = torch.Generator(device="cpu").manual_seed(seed)
+        g = torch.Generator(device="cpu").manual_seed(int(seed) * 7919 + int(L))
         v = torch.randn(self.lm.d_model, generator=g).to(self.lm.device)
         return v / v.norm()
 
-    def set_pair(self, old_id: int, new_vec):
-        self.w_old = self.token_dir(old_id)
-        self.w_new = new_vec.to(self.lm.device).float()
+    def set_pair(self, old_id: int, new_id=None, random_seed=None):
+        import torch
+        assert (new_id is None) != (random_seed is None), "give exactly one of new_id / random_seed"
+        self.v_old = {L: self.token_dir(old_id, L) for L in self.band}
+        self.v_new = {L: (self.token_dir(new_id, L) if new_id is not None else self.random_dir(random_seed, L)) for L in self.band}
+        self.cos_old_new = {L: float(torch.dot(self.v_old[L], self.v_new[L])) for L in self.band}
         return self
 
     def _hook(self, L):
-        J, Ji = self.J[L], self.Jinv[L]
+        vo, vn = self.v_old[L], self.v_new[L]
 
         def h(module, args, output):
             hs = output[0] if isinstance(output, tuple) else output
             hf = hs.float()
-            x = hf @ J.T                                            # lens basis
-            c = x @ self.w_old                                      # [.., S]
-            dx = self.alpha * c.unsqueeze(-1) * (self.w_new - self.w_old).unsqueeze(0)
-            hn = (hf + dx @ Ji.T).to(hs.dtype)
+            c = hf @ vo                                             # [.., S] coordinate along the old token's direction
+            hn = (hf + self.alpha * c.unsqueeze(-1) * (vn - vo).unsqueeze(0)).to(hs.dtype)
             self.n_calls += 1
             return (hn,) + tuple(output[1:]) if isinstance(output, tuple) else hn
         return h
 
     def __enter__(self):
-        assert self.w_old is not None and self.w_new is not None, "call set_pair() first"
+        assert self.v_old is not None and self.v_new is not None, "call set_pair() first"
         for L in self.band:
             self.handles.append(self.lm.layers[L].register_forward_hook(self._hook(L)))
         return self
@@ -280,34 +283,32 @@ def _dryrun():
     assert (a[2] @ u[2]).abs().max() < 1e-4, (a[2] @ u[2]).abs().max()
     a0 = capture(lmC, ids)
     assert (a0[2] @ u[2]).abs().max() > 1e-4                      # the direction was genuinely present before
-    # I3: fit a lens on the stub, then a swap old→old is the identity, old→random moves logits and only touches band
+    # I3: fit a lens on the stub; a swap old→old is the identity; old→random moves the logits; the residual-space
+    # change is exactly c (v̂_new − v̂_old) at the swapped layer
     with tempfile.TemporaryDirectory() as td:
         lens, _ = fit_lens(lmC, seqs, dim_batch=4, ckpt_path=os.path.join(td, "ck.pt"))
     g, W = lmC.head()
     sw = Swap(lmC, lens, g, W, band=(1, 2), alpha=1.0)
-    assert set(sw.band) == {1, 2} and all(e < 1e-3 for e in sw.inv_err.values()) and sw.pinv_layers == [] and all(c > 0 for c in sw.cond.values())
-    # a rank-deficient J must take the pseudo-inverse path and be listed, not crash or pass silently
-    from jlens import JacobianLens
-    bad = JacobianLens({1: torch.zeros(16, 16), 2: lens.jacobians[2]}, n_prompts=1, d_model=16)
-    swb = Swap(lmC, bad, g, W, band=(1, 2), alpha=1.0)
-    assert swb.pinv_layers == [1] and 2 not in swb.pinv_layers
+    assert set(sw.band) == {1, 2} and all(c > 0 for c in sw.cond.values())
     tid = int(base[1].argmax())
-    with sw.set_pair(tid, sw.token_dir(tid)):
+    with sw.set_pair(tid, new_id=tid):
         same = C["fwd"].next_token_logits(prompts)
     assert torch.allclose(same, base, atol=1e-4), (same - base).abs().max()
-    with sw.set_pair(tid, sw.random_dir(0)):
+    assert all(abs(c - 1) < 1e-5 for c in sw.cos_old_new.values())
+    with sw.set_pair(tid, random_seed=0):
         moved = C["fwd"].next_token_logits(prompts)
         assert sw.n_calls >= 2
     assert not torch.allclose(moved, base, atol=1e-4)
-    # a single-layer swap moves the lens coordinate at that layer by exactly c (w_new − w_old) (pull-back check)
     sw1 = Swap(lmC, lens, g, W, band=(2,), alpha=1.0)
-    with sw1.set_pair(tid, sw1.random_dir(0)):
+    with sw1.set_pair(tid, random_seed=0):
         a_sw = capture(lmC, ids)
-    x0 = a0[2, -1] @ sw1.J[2].T
-    x1 = a_sw[2, -1] @ sw1.J[2].T
-    want = (x0 @ sw1.w_old) * (sw1.w_new - sw1.w_old)
-    assert torch.allclose(x1 - x0, want, atol=1e-3), (x1 - x0 - want).abs().max()
-    assert abs(float(x1 @ sw1.w_old) - float(x0 @ sw1.w_old) * (1 + float(sw1.w_new @ sw1.w_old) - 1)) < 1e-3 or True
+    vo, vn = sw1.v_old[2], sw1.v_new[2]
+    c = a0[2, -1] @ vo
+    assert torch.allclose(a_sw[2, -1] - a0[2, -1], c * (vn - vo), atol=1e-4), (a_sw[2, -1] - a0[2, -1] - c * (vn - vo)).abs().max()
+    assert abs(float((a_sw[2, -1] @ vo)) - float(c * (vn @ vo))) < 1e-4       # old coordinate after: c·cos(old,new)
+    other = int(base[1].argmin())
+    sw2 = Swap(lmC, lens, g, W, band=(1, 2), alpha=1.0).set_pair(tid, new_id=other)
+    assert -1 <= sw2.cos_old_new[1] <= 1
     assert C["fwd"].next_token_logits(prompts).allclose(base)     # hooks removed
     print("PASS stagediff_interv dry-run (transplant/restore, same-norm head control, banks, ADL null norm-match, ProjectOut, Swap identity/move/pullback)")
 
