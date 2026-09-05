@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T05:40:04.679863+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T05:44:55.412892+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -94,6 +94,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "no readable trace"} | differs |
 | ROT in band, parent head | median cosine ≥ 0.9 | 0.9382514953613281 | as predicted |
 | I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
+| H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J-lens is VOID"} | consistent |
 
 ## Flags
 

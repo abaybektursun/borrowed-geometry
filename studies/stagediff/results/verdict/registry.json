@@ -1527,6 +1527,20 @@
   "kind": "FIXED"
  },
  {
+  "name": "H1.TRACE.delta_norm_band",
+  "value": {
+   "band_min": 1188.103515625,
+   "band_max": 1234.331298828125,
+   "L12": 1188.254638671875,
+   "L31": 1213.1212158203125,
+   "L35": 543.6534423828125
+  },
+  "cell": "pair-H1",
+  "source": "metrics.json",
+  "key": "controls.I2_vectors.delta_pooled_norm_by_layer",
+  "kind": "FIXED"
+ },
+ {
   "name": "H4.B1-beh.R[I1]",
   "value": {
    "n": 73,
@@ -2068,6 +2082,20 @@
   "cell": "pair-H4",
   "source": "metrics.json",
   "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H4.TRACE.delta_norm_band",
+  "value": {
+   "band_min": 48.59915542602539,
+   "band_max": 96.25946807861328,
+   "L12": 48.82940673828125,
+   "L31": 87.89635467529297,
+   "L35": 140.5554656982422
+  },
+  "cell": "pair-H4",
+  "source": "metrics.json",
+  "key": "controls.I2_vectors.delta_pooled_norm_by_layer",
   "kind": "FIXED"
  },
  {
@@ -2626,6 +2654,20 @@
   "kind": "FIXED"
  },
  {
+  "name": "H5.TRACE.delta_norm_band",
+  "value": {
+   "band_min": 15.978914260864258,
+   "band_max": 56.870792388916016,
+   "L12": 22.310672760009766,
+   "L31": 56.870792388916016,
+   "L35": 233.11280822753906
+  },
+  "cell": "pair-H5",
+  "source": "metrics.json",
+  "key": "controls.I2_vectors.delta_pooled_norm_by_layer",
+  "kind": "FIXED"
+ },
+ {
   "name": "H5p.B1-beh.R[I1]",
   "value": {
    "n": 73,
@@ -3178,6 +3220,20 @@
   "cell": "pair-H5p",
   "source": "metrics.json",
   "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H5p.TRACE.delta_norm_band",
+  "value": {
+   "band_min": 82.13236999511719,
+   "band_max": 108.8886489868164,
+   "L12": 82.13236999511719,
+   "L31": 105.32695007324219,
+   "L35": 145.78591918945312
+  },
+  "cell": "pair-H5p",
+  "source": "metrics.json",
+  "key": "controls.I2_vectors.delta_pooled_norm_by_layer",
   "kind": "FIXED"
  }
 ]

@@ -1,4 +1,4 @@
-# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded 2026-09-05T05:34Z)
+# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded 2026-09-05)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and at the losing stage is the loss carried by the retuned output head and final norm,
@@ -9,7 +9,7 @@ number in `results/verdict/verdict.json`.
 next-token accuracy on 73 held-out multi-hop, multilingual and arithmetic items falls from 0.301 to 0.178
 (Δ -0.123 [-0.219, -0.027], BH q = 0.10 over six hops). The LIBERO fine-tune loses a similar amount
 (-0.096 [-0.192, -0.014]) but misses the multiplicity cut. Five-shot MMLU cloze barely moves at any hop
-(largest −0.03) while wikitext-2 perplexity climbs from 9.9 to 22.7 across the three MolmoAct2 stages (F1).
+(largest -0.03) while wikitext-2 perplexity climbs from 9.9 to 22.7 across the three MolmoAct2 stages (F1).
 
 At the losing stage none of the three candidates carries the loss under the pre-registered tests, so the pre-registered
 label is **distributed**:
@@ -35,15 +35,15 @@ J-lens — the instrument the design leaned on — fails its own informativeness
 **Limits.** 73 strict items per half give a floor of 0.12 on the phenomenon test, above the pre-registered 0.05; the
 interventions' recovery intervals are correspondingly wide. The J-lens collapse at the discrete-action pretrain is
 either workspace erosion or a web-text fit failing on a robot-shifted stream; this study cannot separate them. I3 counts
-are single digits. Molmo2/MolmoAct2 run with their BOS, Qwen3 without; the ablation moves the results by < 0.03 on Qwen3.
+are 8–13 per side. Molmo2/MolmoAct2 run with their BOS, Qwen3 without; the ablation moves the results by < 0.03 on Qwen3.
 
-**Randomly drawn samples (seed 20260905), confirmation half.**
-- **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; C6 (child): 'O' (p 0.51) ✓; C6 + C4 head (I1): 'O' (p 0.67) ✓; C6 − trace (I2): ' …' (p 0.04) ✗.
-- **multihop / func-filters-count** — prompt `Fact: In humans, the number of organs that filter blood to make urine is ` → target `2` (in-context token ['2']). C4 (parent): '2' (p 0.97) ✓; C6 (child): ' the' (p 0.05) ✗; C6 + C4 head (I1): '4' (p 0.36) ✗; C6 − trace (I2): ' number' (p 0.06) ✗.
-- **I3 on C6** — `Fact: The ocean on the coast of the country where Carnival is most famously celebrated is the`: lens saw `Brazil` at band rank 123; swap 'Brazil' → ' south': top-1 ' Atlantic' → ' south', Δ_swap +9.02 vs Δ_rand +1.32 (τ_live 4.38), flip True.
-- **I3 on C6** — `Fact: The number of players per side in the sport invented in Springfield, Massachusetts is `: lens saw `basketball` at band rank 6220; swap ' basketball' → ' Kansas': top-1 '1' → '1', Δ_swap +1.34 vs Δ_rand +3.09 (τ_live 4.38), flip False.
-- **B2 on C6** — abstract_algebra: `…wer: 0
+**Randomly drawn samples (seed 20260905), confirmation half, cell `w3/pair-H5p/1`.**
+- **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; child: 'O' (p 0.51) ✓; child + parent head (I1): 'O' (p 0.67) ✓; child − trace (I2): ' …' (p 0.04) ✗.
+- **multihop / func-filters-count** — prompt `Fact: In humans, the number of organs that filter blood to make urine is ` → target `2` (in-context token ['2']). C4 (parent): '2' (p 0.97) ✓; child: ' the' (p 0.05) ✗; child + parent head (I1): '4' (p 0.36) ✗; child − trace (I2): ' number' (p 0.06) ✗.
+- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `(2 + 1)**2 = `: lens saw `3` at band rank 10; swap '3' → '6': top-1 '3' → ' ', Δ_swap -2.47 vs Δ_rand +0.78 (τ_live 4.38) → not live.
+- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `((3 * 4) - 5) + 2 = `: lens saw `7` at band rank 1; swap '7' → ' twelve': top-1 '1' → '\n', Δ_swap +1.30 vs Δ_rand -0.06 (τ_live 4.38) → not live.
+- **B2 on the child** — abstract_algebra: `…wer: 0
 
 Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
 Answer:` options ['0', '4', '2', '6'], mean log-probs [-3.97, -1.57, -2.72, -3.44], pred 1, gold 1 ✓.
-- **TRACE at H5′** — top-8 read-out of δ̄ at its best band cell (L12, position 0): [' […', '[…', '…\n', ',...\n', ' \xa0', ' …\n\n', '...\n', ' […]\n\n'].
+- **TRACE at H5p** — top-8 read-out of δ̄ at its best band cell (L12, position 0): [' […', '[…', '…\n', ',...\n', ' \xa0', ' …\n\n', '...\n', ' […]\n\n'].

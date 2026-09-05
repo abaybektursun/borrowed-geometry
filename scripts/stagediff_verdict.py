@@ -324,6 +324,11 @@ def run(root: str, mode: str, out_dir: str):
                            "live_on_wrong_seen": ST.wilson(sum(1 for r in seen if r["delta_swap"] >= tau), len(seen)) if (tau is not None and seen) else None,
                            "cos_old_new_band_mean": float(np.mean([r.get("cos_old_new_band_mean", np.nan) for r in recs])) if recs else None}
             pr["I3"]["exploratory_directional"] = {"tau_live": tau, **ex, "note": "Δ-based reading; the frozen flip-rate control decides the headline"}
+        dn = m["controls"].get("I2_vectors", {}).get("delta_pooled_norm_by_layer")
+        if dn:
+            band_vals = [dn[L] for L in BAND if L < len(dn)]
+            pr["trace_norm"] = {"band_min": float(min(band_vals)), "band_max": float(max(band_vals)), "L12": float(dn[12]), "L31": float(dn[31]), "L35": float(dn[35])}
+            R.add(f"{h}.TRACE.delta_norm_band", pr["trace_norm"], cell, "metrics.json", "controls.I2_vectors.delta_pooled_norm_by_layer", "FIXED")
         bp = m["readouts"].get("B1-int-pair")
         if bp:
             pr["parent_lens_on_child"] = {k: v["discovery"]["pass@10"]["overall"] for k, v in bp.items()} if mode == "discovery" else \
@@ -367,17 +372,22 @@ def run(root: str, mode: str, out_dir: str):
         hc, hp = prim["I3"]["child"]["hallucination"]["hallucination_rate"], prim["I3"]["parent"]["hallucination"]["hallucination_rate"]
         g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
           "VOID" if prim["I3"]["void"] else ("as predicted" if (hc is not None and hp is not None and hc > hp) else "differs"))
-    if ph == "H5" and "H5p" in V["pairs"] and "H5p" in hop_rows and "L" in hop_rows.get("H5p", {}) and "L" in hop_rows["H5"]:
+    other = {"H5": "H5p", "H5p": "H5"}.get(ph)
+    if other and other in V["pairs"] and other in hop_rows and "L" in hop_rows.get(other, {}) and "L" in hop_rows[ph]:
         def _sign(h):
             Lh = hop_rows[h]["L"]
-            if Lh["L_int"][10]["point"] is None or Lh["half_L_beh"] is None:
+            Lk = Lh["L_int_logitlens"].get(10) if Lh["jlens_void_cells"] and Lh.get("L_int_logitlens") else Lh["L_int"][10]
+            if Lk is None or Lk["point"] is None or Lh["half_L_beh"] is None:
                 return 0.0
-            return float(np.sign(Lh["L_int"][10]["point"] - Lh["half_L_beh"]))
-        s5, s5p = _sign("H5"), _sign("H5p")
-        same_part = V["pairs"]["H5p"].get("B1-beh", {}).get("head_carries") == prim["B1-beh"]["head_carries"] and \
-            V["pairs"]["H5p"].get("B1-beh", {}).get("trace_carries") == prim["B1-beh"]["trace_carries"]
-        g("H5′ replication", "same signs", {"sign_H5": float(s5), "sign_H5p": float(s5p), "same_carrying_part": same_part},
-          "consistent" if s5 == s5p and same_part else "inconsistent")
+            return float(np.sign(Lk["point"] - Lh["half_L_beh"]))
+        s_p, s_o = _sign(ph), _sign(other)
+        same_part = V["pairs"][other].get("B1-beh", {}).get("head_carries") == prim["B1-beh"]["head_carries"] and \
+            V["pairs"][other].get("B1-beh", {}).get("trace_carries") == prim["B1-beh"]["trace_carries"]
+        same_loss_sign = np.sign(hop_rows[ph]["dB1"]["point"]) == np.sign(hop_rows[other]["dB1"]["point"])
+        g("H5′ replication", "same signs", {"primary": ph, "other": other, "sign_Lint_minus_half_primary": float(s_p), "sign_Lint_minus_half_other": float(s_o),
+                                            "same_dB1_sign": bool(same_loss_sign), "same_carrying_part": same_part,
+                                            "note": "L_int signs use the logit-lens secondary where the J-lens is VOID" if (hop_rows[ph]["L"]["jlens_void_cells"] or hop_rows[other]["L"]["jlens_void_cells"]) else ""},
+          "consistent" if (s_p == s_o and same_part and same_loss_sign) else "inconsistent")
     os.makedirs(out_dir, exist_ok=True)
     json.dump(V, open(os.path.join(out_dir, "verdict.json"), "w"), indent=1, default=str)
     json.dump(R.rows, open(os.path.join(out_dir, "registry.json"), "w"), indent=1, default=str)

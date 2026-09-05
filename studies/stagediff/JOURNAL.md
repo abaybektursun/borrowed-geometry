@@ -172,3 +172,18 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   the verdict; floors named), CK-6 (pair job now banks lens-arm samples; derived samples for the four W3 cells under
   `samples_derived/`), CK-10 (blind gate extended to every cell the verdict reads; bat-C0/1 listed as a superseded
   pre-PREDICTIONS artifact whose sealed section was never opened). Verdict and figures regenerated after each change.
+
+## 2026-09-05 · LLM use and how it was checked (form Q7 record; CK-11)
+- Executor: Claude Fable 5.1 (Claude Code), one session from 2026-09-04T20:08 CDT, wrote every module, job and document
+  under the frozen spec; the user set the goal, the lane rule (§15.17) and the scout request, and reads the artifacts.
+- Checkers: Explore subagents of the same model family, read-only, one brief each from `checks/CHECKERS.md`, spawned at
+  the pre-freeze, W1, W2, W3 and W4 gates (13 reports in `checks/reports/`; 5 FLAGs, each answered the same hour with a
+  dated code or document change and a regenerated verdict). A scout subagent measured the vast.ai lane (operations note).
+- What was checked and how: every NEW module has a stub dry-run that must fail on a registered bad input; each job ran a
+  `--smoke` cell on real weights before its wave; samples were opened by hand at W0, W1 and W4 (journal entries above);
+  the verdict recomputes every headline from per-item artifacts, and `scripts/stagediff_results_md.py` renders RESULTS.md
+  and EXECUTIVE_SUMMARY.md from `verdict.json` so no prose number is typed; the confirmation half was sealed until one
+  read (blind gate in the verdict). Not yet done: the critic read by a different model (CLAUDE.md Provenance 3), which the
+  user spawns; nothing here is called closed before it.
+- Where a major error would surprise least: the J-lens fit on MolmoAct2 (instrument statement in RESULTS), the I3 swap
+  construction (replaced once on its own positive control, §15.19), and the small-n I3 rates.

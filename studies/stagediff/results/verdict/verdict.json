@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T05:40:04.679863+00:00",
+ "utc": "2026-09-05T05:44:55.412892+00:00",
  "cells": {
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
@@ -2935,6 +2935,13 @@
      "note": "\u0394-based reading; the frozen flip-rate control decides the headline"
     }
    },
+   "trace_norm": {
+    "band_min": 1188.103515625,
+    "band_max": 1234.331298828125,
+    "L12": 1188.254638671875,
+    "L31": 1213.1212158203125,
+    "L35": 543.6534423828125
+   },
    "parent_lens_on_child": {
     "child_lens": 0.3284313725490196,
     "child_lens_parent_head": 0.3284313725490196,
@@ -3927,6 +3934,13 @@
      },
      "note": "\u0394-based reading; the frozen flip-rate control decides the headline"
     }
+   },
+   "trace_norm": {
+    "band_min": 48.59915542602539,
+    "band_max": 96.25946807861328,
+    "L12": 48.82940673828125,
+    "L31": 87.89635467529297,
+    "L35": 140.5554656982422
    },
    "parent_lens_on_child": {
     "child_lens": 0.06801470588235294,
@@ -4929,6 +4943,13 @@
      "note": "\u0394-based reading; the frozen flip-rate control decides the headline"
     }
    },
+   "trace_norm": {
+    "band_min": 15.978914260864258,
+    "band_max": 56.870792388916016,
+    "L12": 22.310672760009766,
+    "L31": 56.870792388916016,
+    "L35": 233.11280822753906
+   },
    "parent_lens_on_child": {
     "child_lens": 0.06893382352941177,
     "child_lens_parent_head": 0.06893382352941177,
@@ -5930,6 +5951,13 @@
      "note": "\u0394-based reading; the frozen flip-rate control decides the headline"
     }
    },
+   "trace_norm": {
+    "band_min": 82.13236999511719,
+    "band_max": 108.8886489868164,
+    "L12": 82.13236999511719,
+    "L31": 105.32695007324219,
+    "L35": 145.78591918945312
+   },
    "parent_lens_on_child": {
     "child_lens": 0.10386029411764706,
     "child_lens_parent_head": 0.08088235294117647,
@@ -6043,6 +6071,20 @@
     "void": false
    },
    "verdict": "differs"
+  },
+  {
+   "readout": "H5\u2032 replication",
+   "prediction": "same signs",
+   "observed": {
+    "primary": "H5p",
+    "other": "H5",
+    "sign_Lint_minus_half_primary": -1.0,
+    "sign_Lint_minus_half_other": -1.0,
+    "same_dB1_sign": true,
+    "same_carrying_part": true,
+    "note": "L_int signs use the logit-lens secondary where the J-lens is VOID"
+   },
+   "verdict": "consistent"
   }
  ],
  "verdicts": {
