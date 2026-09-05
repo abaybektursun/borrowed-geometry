@@ -50,8 +50,10 @@ def score_b1(member: dict, items: list) -> list:
                     "bos_present": member["bos_id"] is not None,
                     "top_id": top, "top_token": tok.decode([top]), "top_p": float(probs[i, top]),
                     "target": it["target"], "target_ids": t_ids, "first_ids": it["first_ids"],
-                    "target_tokens": [tok.decode([t]) for t in t_ids],
+                    "target_ids_in_context": it["target_ids_in_context"],
+                    "target_tokens_in_context": [tok.decode([t]) for t in it["target_ids_in_context"]],
                     "p_target": float(max((probs[i, t] for t in t_ids), default=0.0)),
+                    "p_first": float(max((probs[i, t] for t in it["first_ids"]), default=0.0)),
                     "scorable": bool(t_ids),
                     "correct": (top in t_ids) if t_ids else None,
                     "correct_first": top in it["first_ids"]})

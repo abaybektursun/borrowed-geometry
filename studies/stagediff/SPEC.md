@@ -411,3 +411,14 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     half (discovery in `readouts`, confirmation in `sealed`). Job events print discovery-half counts only.
 14. **W1 before 9.1 (§9.2 order).** The battery does not use a fitted lens, so W1 launches once the three class
     smokes (C0 on 5.9.0, C1 on 4.57.1, C4 on 5.9.0) pass; W2 waits for the preflight gate.
+15. **In-context tokenization of the target sets (§2 B1-beh, B1-int readout position), from W1/1 bat-C0.**
+    Qwen's tokenizer splits digits and puts the preceding space in its own token, so under the draft rule
+    (prompt `rstrip(" ")`, target surfaces {" X", "X"}) every order-ops item scored the bare space token: strict
+    0/14, first-token trivially right. Frozen replacement: tokenize `prompt_raw + target` once; the prompt keeps
+    its trailing space when `ids(prompt_raw)` is a prefix of the joint encoding (digits; the model must emit
+    "2" after the space), else the space merged into the target's first token and the prompt is rstripped
+    (" Atlantic"). `correct` = top-1 equals the target's single in-context token (136 strict items: multihop
+    85, multilingual 19, order-ops 32; discovery 63); `correct_first` = top-1 equals the target's first
+    in-context token (all 255). The B1-int readout position on these sets is the last prompt token so defined.
+    W1/1 (bat-C0 only) ran under the draft rule and is superseded by W1/2 for every cell; its B2, B3 and
+    logit-lens profiles are unaffected but are re-banked with the rest for one code version.

@@ -62,3 +62,11 @@ The §11 grid of SPEC.md, verbatim, as the pre-registered predictions:
 7. H5′ replicates the signs of 2–4.
 Executor's own added expectation (not in the grid): B3 wikitext perplexity rises monotonically C2 → C3 → C5/C6
 (the smoke showed C4 at 19.4 vs C0 11.7 on four windows), and the BOS ablation moves C1..C6 more than C0.
+
+## 2026-09-05 · W1/1 bat-C0 read (discovery only) → item rule defect → W1 relaunched as /2
+- bat-C0/1 exit 0 (readouts 3.5 min; load 48 s). Discovery half: B2 0.561 (285), B3 ppl 9.43 (59 windows,
+  119 941 tokens), logit-lens pass@10 0.245 with shuffle 0.008 (n 266) — the 0.05 ceiling has room; BOS flip
+  moves C0 by < 0.03 on B1/B2. B1-beh strict 0.185 with order-ops 0/14: the digit targets were scored against the
+  bare-space token (§15.15). Fixed by in-context tokenization; every W1 cell reruns as /2 (C0 included) so the
+  seven cells share one code version. Confirmation numbers of bat-C0/1 were not read.
+- All three class smokes are green for battery AND fit (C0 5.9.0; C1 4.57.1 venv; C4 5.9.0). Preflight /3 fitting.

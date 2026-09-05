@@ -10,8 +10,8 @@ operation symbol + word forms) and ranked as the min over single-token synonyms.
 FROZEN ITEM RULES (2026-09-04, before any GPU; counts under the Qwen3 tokenizer in the spec amendment):
   scorable intermediate = has ≥ 1 single-token surface among {" X", "X"} (ids < V_SHARED = 151 669) over its synonyms;
   B1-int item          = has ≥ 1 scorable intermediate (538 of 550 after the one duplicate is dropped);
-  B1-beh item          = has a `target` with ≥ 1 single-token surface (167 of 255); top-1 ∈ those ids is
-                         'correct'. First-token match over all 255 is banked as the secondary `first` readout.
+  B1-beh item          = target is ONE token in its own context (`context_split`, §15.15); top-1 == that token
+                         is 'correct'. First-in-context-token match over all 255 is the secondary `correct_first`.
   split                = 50/50 within set by `random.Random(1337)` over the FILE order (independent of any
                          tokenizer): the first ⌊n/2⌋ of the shuffle are discovery, the rest confirmation.
 Item hash = `matrix_items.item_hash(set, prompt)` (sha1, 16 hex) — the pairing key across checkpoints and arms.
@@ -93,8 +93,34 @@ def load_sets() -> dict:
     return out
 
 
+def context_split(tok, prompt_raw: str, target: str) -> dict:
+    """IN-CONTEXT tokenization of a target set item (frozen 2026-09-05, §15.15). Tokenize `prompt_raw + target`
+    once and cut it where the prompt's own ids end: if `ids(prompt_raw)` is a prefix of the joint encoding the
+    prompt keeps its trailing space (digits: Qwen splits " 20" into " ", "2", "0", so the model must emit "2"
+    after the space); otherwise the trailing space merged into the target's first token (" Atlantic") and the
+    prompt is `prompt_raw.rstrip(" ")`. The readout token is the LAST prompt token either way, and the target's
+    in-context ids are what the model would have to produce next. `strict_id` = that token when the target is
+    ONE token in context (the B1-beh `correct` readout); `first_id` = its first token (the `correct_first`
+    readout, always defined). The earlier rule (rstrip always; target surfaces {" X", "X"}) scored "20" against
+    the bare-space token and made every digit item unscorable or trivially right — W1/1 C0 showed it."""
+    full = ids_of(tok, prompt_raw + target)
+    pre = ids_of(tok, prompt_raw)
+    if full[:len(pre)] == pre and len(full) > len(pre):
+        text, tgt = prompt_raw, full[len(pre):]
+    else:
+        text = prompt_raw.rstrip(" ")
+        pre2 = ids_of(tok, text)
+        assert full[:len(pre2)] == pre2 and len(full) > len(pre2), (prompt_raw, target, full, pre2)
+        tgt = full[len(pre2):]
+    return {"prompt": text, "prompt_ids": ids_of(tok, text), "target_ids_in_context": tgt,
+            "first_id": tgt[0] if tgt[0] < V_SHARED else None,
+            "strict_id": tgt[0] if (len(tgt) == 1 and tgt[0] < V_SHARED) else None}
+
+
 def prompt_text(set_name: str, prompt_raw: str) -> str:
-    return prompt_raw.rstrip(" ") if set_name in SETS_BEH else prompt_raw
+    """Non-target sets: the prompt as given. Target sets go through `context_split` (needs the tokenizer)."""
+    assert set_name not in SETS_BEH, "target sets use context_split(tok, prompt_raw, target)"
+    return prompt_raw
 
 
 # ------------------------------------------------------------------------------------------ tokens
@@ -155,8 +181,10 @@ def _char_to_token(tok, text: str, char_pos: int) -> int:
 
 
 def readout_index(tok, set_name: str, prompt_raw: str) -> int:
-    """Index into the CONTENT ids (BOS excluded) of the readout position for this set."""
-    text = prompt_text(set_name, prompt_raw)
+    """Index into the CONTENT ids (BOS excluded) of the readout position for a NON-target set (poetry: last
+    newline token; association, typo: final token). Target sets take `len(context_split(...)["prompt_ids"]) - 1`."""
+    assert set_name not in SETS_BEH, set_name
+    text = prompt_raw
     n = len(ids_of(tok, text))
     assert n >= 1, prompt_raw
     if set_name == "poetry":
@@ -170,17 +198,19 @@ def readout_index(tok, set_name: str, prompt_raw: str) -> int:
 
 # ------------------------------------------------------------------------------------------ item builders
 def beh_items(tok, sets=None) -> list:
-    """B1-beh rows over the target sets. `scorable` = target has a single-token surface (the frozen strict
-    readout); `first_ids` serves the secondary first-token readout on every item."""
+    """B1-beh rows over the target sets, in-context tokenized (`context_split`). `scorable` = the target is one
+    token in context (strict readout `correct`); `first_ids` = its first in-context token (`correct_first`)."""
     sets = sets or load_sets()
     rows = []
     for s in SETS_BEH:
         for it in sets[s]:
             tgt = it["target"]
             assert tgt, (s, it["name"])
-            t_ids = single_token_ids(tok, tgt)
-            rows.append({**it, "prompt": prompt_text(s, it["prompt_raw"]), "target_ids": t_ids,
-                         "first_ids": first_token_ids(tok, tgt), "scorable": bool(t_ids)})
+            cs = context_split(tok, it["prompt_raw"], tgt)
+            rows.append({**it, "prompt": cs["prompt"], "target_ids_in_context": cs["target_ids_in_context"],
+                         "target_ids": [cs["strict_id"]] if cs["strict_id"] is not None else [],
+                         "first_ids": [cs["first_id"]] if cs["first_id"] is not None else [],
+                         "scorable": cs["strict_id"] is not None})
     return rows
 
 
@@ -194,8 +224,12 @@ def int_items(tok, sets=None) -> list:
             kept = [x for x in ints if x["ids"]]
             if not kept:
                 continue
-            rows.append({**it, "prompt": prompt_text(s, it["prompt_raw"]),
-                         "readout_idx": readout_index(tok, s, it["prompt_raw"]),
+            if s in SETS_BEH:      # same in-context prompt as B1-beh; readout = its last token (the one before the target)
+                cs = context_split(tok, it["prompt_raw"], it["target"])
+                text, idx = cs["prompt"], len(cs["prompt_ids"]) - 1
+            else:
+                text, idx = it["prompt_raw"], readout_index(tok, s, it["prompt_raw"])
+            rows.append({**it, "prompt": text, "readout_idx": idx,
                          "intermediates_scored": kept, "n_dropped": len(ints) - len(kept)})
     return rows
 
@@ -300,7 +334,19 @@ def _dryrun():
     assert synonyms("order-ops", "multiplication")[0] == "*" and synonyms("multihop", "Brazil") == ["Brazil"]
     beh = beh_items(tok, sets)
     assert len(beh) == 93 + 107 + 55
-    assert all(r["prompt"] == r["prompt_raw"].rstrip(" ") for r in beh)
+    # char-level stub: every char is a token, so a trailing space is prefix-stable and stays; the target's
+    # in-context ids are its characters (strict only for one-character targets)
+    for r in beh:      # the invariant of context_split: prompt ids + in-context target ids == the joint encoding
+        assert r["prompt"] in (r["prompt_raw"], r["prompt_raw"].rstrip(" "))
+        assert ids_of(tok, r["prompt"]) + r["target_ids_in_context"] == ids_of(tok, r["prompt_raw"] + r["target"])
+        assert r["first_ids"] == [r["target_ids_in_context"][0]]
+    mh = beh[0]            # "…is the " + "Atlantic": the stub merges " A", so the trailing space is rstripped here
+    assert mh["prompt"] == mh["prompt_raw"].rstrip(" ") and mh["target_ids_in_context"][0] == 10
+    one_char = [r for r in beh if len(r["target"]) == 1]
+    assert one_char and all(r["scorable"] and r["target_ids"] == r["target_ids_in_context"] for r in one_char)
+    assert all(not r["scorable"] for r in beh if len(r["target"]) > 1)
+    cs = context_split(tok, "The answer is ", "5")
+    assert cs["prompt"] == "The answer is " and cs["strict_id"] is not None
     ints = int_items(tok, sets)
     assert len(ints) >= 10          # the char-level stub reads only ' 1'..' 4' as single tokens; real counts are banked on GPU
     # readout positions on the char-level stub (token index == character index)
@@ -308,9 +354,8 @@ def _dryrun():
     assert po[readout_index(tok, "poetry", po)] == "\n" and readout_index(tok, "poetry", po) == po.rfind("\n")
     ty = sets["typo"][0]["prompt_raw"]
     assert readout_index(tok, "typo", ty) == len(ty) - 1
-    mh = sets["multihop"][0]["prompt_raw"]
-    assert mh.endswith(" ") and readout_index(tok, "multihop", mh) == len(ids_of(tok, mh.rstrip(" "))) - 1
     assert all(r["readout_idx"] == len(ids_of(tok, r["prompt"])) - 1 for r in ints if r["set"] != "poetry")
+    assert all(r["prompt"] in (r["prompt_raw"], r["prompt_raw"].rstrip(" ")) for r in ints if r["set"] in SETS_BEH)
     c = counts(beh, ints)
     assert c["beh"]["order-ops"]["n"] == 55 and c["int"]["order-ops"]["n"] >= 1
     p = derangement(7)
