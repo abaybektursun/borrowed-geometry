@@ -225,3 +225,8 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   the robot words in μ_C are not new at H5′. Refuting: δ̄ ⊥ μ_C's loss above the energy-matched control's by a paired CI
   excluding 0 (a residual direction exists). Cells: `w6/i2m-H5/1`, `w6/i2m-H5p/1`.
 - Nothing launched before this line.
+- 14:34Z w6 launch queue started (i2m-H5 first); every AZ returned InsufficientInstanceCapacity for g6e.2xlarge and g6e.4xlarge.
+  14:38Z relaunched with `g5.2xlarge` (A10G 24 GB, a different capacity pool) as the last fallback and budgets sized for it;
+  the launcher retries every 60 s. Reading for D8 done meanwhile; the SEFE id the director quoted (2506.00688) resolves to a
+  different paper — the SEFE paper is 2505.02486 (ICML 2025); CLAIMS rows carry what was read and where.
+- Checkers CK-7 and CK-12 (read-only) spawned on the Phase-0 re-render at 14:45Z; a second CK-7 pass follows the Phase-2 render.

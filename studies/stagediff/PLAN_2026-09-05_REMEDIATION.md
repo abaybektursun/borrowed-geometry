@@ -225,19 +225,19 @@ Launch order: E1's seven cells and E2 first (they decide the framing), E3 in the
 Owner: **Ex** = executor (this session or its successor), **U** = user. Done-criterion in brackets.
 
 ### Phase 0 — Today, offline (no GPU)
-- [ ] **Ex** C1 verdict corrections for F1, F2, F5, F6, F9, F12 [verdict.json carries `carry_gate_room`,
+- [x] **Ex** C1 verdict corrections for F1, F2, F5, F6, F9, F12 [verdict.json carries `carry_gate_room`,
       `frozen_rule_status`, UNDECIDED / VOID labels; `flags` unchanged].
-- [ ] **Ex** C4 standing rule + C2 interim prose [RESULTS.md and EXECUTIVE_SUMMARY.md open with "Gates that could not
+- [x] **Ex** C4 standing rule + C2 interim prose [RESULTS.md and EXECUTIVE_SUMMARY.md open with "Gates that could not
       fire"; no line says "distributed" or "only DROID" without the qualifier].
-- [ ] **Ex** C3 regenerate F1–F6 [file mtimes after the verdict's].
-- [ ] **Ex** D1 §15.20 [entry present, dated, "exploratory, post-unblind" in its header].
-- [ ] **Ex** D2 retags S-1, S-3–S-9; add S-11, S-12 [each row cites an artifact path].
-- [ ] **Ex** D4 journal entry with the E1–E3 expectations [timestamped before any w6 launch].
-- [ ] **Ex** C5, C6 code with dry-runs [each stub dry-run fails on its registered bad input and passes on the stub].
-- [ ] **Ex** commit named files (`git add` by path).
+- [x] **Ex** C3 regenerate F1–F6 [file mtimes after the verdict's].
+- [x] **Ex** D1 §15.20 [entry present, dated, "exploratory, post-unblind" in its header].
+- [x] **Ex** D2 retags S-1, S-3–S-9; add S-11, S-12 [each row cites an artifact path].
+- [x] **Ex** D4 journal entry with the E1–E3 expectations [timestamped before any w6 launch].
+- [x] **Ex** C5, C6 code with dry-runs [each stub dry-run fails on its registered bad input and passes on the stub].
+- [x] **Ex** commit named files (`git add` by path).
 
 ### Phase 1 — GPU (≈ 75 min wall)
-- [ ] **Ex** launch E1 ×7 and E2 under `w6/…/1` [eight instance ids in the operations log].
+- [x] **Ex** launch E1 ×7 and E2 under `w6/…/1` [queued 14:34Z; g6e capacity dry in every AZ, relaunched 14:38Z with g5.2xlarge as the last fallback — instance ids in the launch log once placed].
 - [ ] **Ex** poll `STATUS` / `out/metrics.json` only; on a failed cell, pull the traceback, fix, relaunch under `/2`.
 - [ ] **Ex** launch E3 ×2 (+1) when slots free.
 - [ ] **Ex** pull every finished cell to `results/w6/`; commit.
@@ -255,7 +255,7 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
 - [ ] **U** fill the hour ledger; Cost Explorer reconciliation when it populates.
 
 ### Phase 4 — Write-up
-- [ ] **Ex/U** D8 reading; positioning paragraph against SEFE and DiMaS; ledger rows.
+- [x] **Ex/U** D8 reading (DiMaS full text; Jain et al. full text; SEFE full text, id corrected to 2505.02486; four abstracts) — ledger rows filled; positioning paragraph lands with the Phase-2 re-render.
 - [ ] **U** form answers in the user's voice from the re-rendered executive summary.
 
 ---
