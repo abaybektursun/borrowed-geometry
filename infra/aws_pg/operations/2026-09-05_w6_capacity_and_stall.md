@@ -33,3 +33,8 @@ Scope: infrastructure only (CLAUDE.md Process 6). Science readings are in `studi
   cells so far. Watchdog rule applied by hand: no heartbeat for > 5 min after a 30 s cadence → kill and requeue.
 - The E3b family with a 3-PC control span could not match δ̄ ⊥ μ_C's energy on most band layers at H5 (the job stamped
   itself VOID and kept running its arms); both E3b cells were requeued as `/2` with `--n-pcs 8` at 16:15Z.
+- `i2mb-H5p/2` on g5.xlarge (i-05558063f8a2abb77, launched 16:19Z): after 22 min the S3 prefix held nothing at all — no
+  job.log, no heartbeat — while its twin `i2mb-H5/2` on the same type heartbeated normally; killed 16:42Z and requeued as
+  `i2mb-H5p/3` restricted to g6e types (the two C6 cells that ran clean were both on g6e). Three C6 launches out of five
+  have now failed to produce a job; the two failures with heartbeats stopped right after the model load, this one never
+  reported. Suspect the C6 weight sync / load path on some hosts; not diagnosed from the control plane.
