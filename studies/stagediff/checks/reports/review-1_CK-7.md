@@ -1,0 +1,9 @@
+CHECKER: CK-7 Numbers versus artifacts   WAVE: review-1 (2026-09-05, after the Phase-0 re-render)   VERDICT: FLAG
+EVIDENCE: SPEC.md:475 — "μ_C 0.88 / 0.79"; REVIEW P3 reports μ_C energy only at H5′ (0.88); no 0.79 exists in any artifact or in the review
+EVIDENCE: results/REVIEW_2026-09-05.md:137 — "0.94 for δ̄ … 0.88 for μ_C at H5′, 0.22 (as run) and 0.48 (positions 1..4) at H5"
+EVIDENCE: results/RESULTS.md:166 — "cosine median 0.962, top-1 agreement 0.715 … `results/w0/preflight/3`"; that cell is absent from the worktree (results/w0 holds only smoke-C0_2_out), so neither number resolves
+EVIDENCE: results/EXECUTIVE_SUMMARY.md:45 — "I3 counts are 8–13 per side" vs RESULTS.md:116/176 and SPEC.md:488 "6–13"; artifact min is `pairs.H5.I3.child.hallucination.n` = 6
+EVIDENCE: results/RESULTS.md:104 — "0.83–1.0×" on C0–C2; confirmation-half ratios are 0.83–0.89, the 1.0 comes from the review's discovery ratios (0.85/0.91/1.01/0.91), so the range mixes halves
+FLAG DETAIL: SPEC §15.20 F5 prints an energy fraction (μ_C 0.79 at H5) that appears in no metrics key and in no line of the review document it cites, and two instrument numbers (0.962, 0.715) point at a cell that is not in the worktree — a reader cannot check the two claims that carry the "I2 is a norm ablation" and "the lens harness is validated" arguments.
+FIX: Replace "μ_C 0.88 / 0.79" in SPEC.md:475 with the review's actual pair (H5′ μ_C 0.88; H5 δ̄ 0.22 as run / 0.48 positions 1..4, μ_C not banked), restore or vendor `w0/preflight/3/out/metrics.json` beside the other cells, and make the two I3-count ranges and the C0–C2 lens ratio agree on one half.
+(Full check list — every number in RESULTS.md, EXECUTIVE_SUMMARY.md, SPEC §15.20 and CLAIMS S-1..S-12 resolved to a verdict/registry/metrics key except the five above; kept in the checker transcript.)

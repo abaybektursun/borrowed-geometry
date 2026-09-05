@@ -72,6 +72,15 @@ def results_md(v):
     rot_fl = rv.get("rot_floor")
     ivp = Lp.get("verdict_k10_logitlens_interval(exploratory)") or {}
     ivq = Lq.get("verdict_k10_logitlens_interval(exploratory)") or {}
+    lr = rv.get("lens_ratio_jlens_over_logitlens", {})
+    def _rng(fits, half):
+        xs = [lr[f][half] for f in fits if f in lr and lr[f].get(half) is not None]
+        return (min(xs), max(xs)) if xs else (float("nan"), float("nan"))
+    early, late = ("fit-C0a", "fit-C0b", "fit-C1", "fit-C2"), ("fit-C3", "fit-C4", "fit-C5", "fit-C6")
+    (rlo_a, rhi_a), (rlo_b, rhi_b) = _rng(early, v["split"]), _rng(late, v["split"])
+    (rlo_ad, rhi_ad), (rlo_bd, rhi_bd) = _rng(early, "discovery"), _rng(late, "discovery")
+    i3_n_min = min(pairs[h]["I3"]["child"]["hallucination"]["n"] for h in ("H5", "H5p") if "I3" in pairs[h])
+    i3_n_max = max(pairs[h]["I3"]["child"]["hallucination"]["n"] for h in ("H5", "H5p") if "I3" in pairs[h])
     md = f"""# STAGEDIFF — results (confirmation half, unblinded {v['blind_gate']['predictions_utc'][:10]}; rendered by scripts/stagediff_results_md.py; revised 2026-09-05 after the executor's review, the research director's review and the different-model critic)
 
 Every number below is in `results/verdict/verdict.json` (registry: `results/verdict/registry.json`); item counts are per
@@ -143,8 +152,9 @@ C3..C6; per checkpoint {'/'.join(f'{x:.3f}' for x in jl)} vs {'/'.join(f'{x:.3f}
 The fit is converged, so this is the instrument and not the fit size: pass@10 under lenses of 16 / 32 / 64 prompts vs the logit lens is
 {'; '.join(f"{c} {lsz[c]['lens_16']['pass@10']:.3f} / {lsz[c]['lens_32']['pass@10']:.3f} / {lsz[c]['lens_64']['pass@10']:.3f} vs {lsz[c]['logit_lens']['pass@10']:.3f}" for c in ('C0', 'C4', 'C5', 'C6') if c in lsz)}
 (w5 probes){f"; the released 479-prompt Qwen3-4B base lens scores {lsz['C0']['released_qwen3_4b_base_479']['pass@10']:.3f} on C0" if 'C0' in lsz and 'released_qwen3_4b_base_479' in lsz['C0'] else ''}.
-The J-lens is at 0.83–1.0× the logit lens on C0–C2 and 0.3–0.6× on C3–C6, so "the J-lens collapse at H3" is a change in the
-instrument's power relative to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
+The J-lens is at {rlo_a:.2f}–{rhi_a:.2f}× the logit lens on C0–C2 and {rlo_b:.2f}–{rhi_b:.2f}× on C3–C6 on the confirmation half ({rlo_ad:.2f}–{rhi_ad:.2f}× and {rlo_bd:.2f}–{rhi_bd:.2f}× on the
+discovery half; `review.lens_ratio_jlens_over_logitlens`), so "the J-lens collapse at H3" is a change in the instrument's power relative
+to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
 {ci(Lp['L_int_logitlens']['10'])} at H5′ against ½·L_beh = {Lp['half_L_beh']:.3f} → the frozen §6.3 clause (upper CI of L_int below the *point* ½·L_beh)
 gives **H1 on the secondary lens** by a margin of {ivp.get('point_margin_half_minus_Lint_hi', float('nan')):.3f} (about one item of 22); against the *interval* of ½·L_beh (L_beh = {ci(Lp['L_beh'])})
 the same comparison is **{ivp.get('verdict', 'n/a')}** (D = L_int − ½·L_beh ∈ [{ivp.get('lo', float('nan')):+.3f}, {ivp.get('hi', float('nan')):+.3f}]; CK-12). At H5 L_int = {ci(Lq['L_int_logitlens']['10'])} vs {Lq['half_L_beh']:.3f},
@@ -338,7 +348,7 @@ cannot be repaired; the DROID head repair recovers 5 of 9 lost items on 73.
 **Limits.** {ck['C4']['B1-beh']['n']} strict items per half give a floor of {v['floors']['B1-beh']['tau_floor']:.2f} on the phenomenon test, above the pre-registered 0.05; the
 interventions' recovery intervals are correspondingly wide; the start-token convention moves every MolmoAct2 number by up to
 0.12; the J-lens collapse at the discrete-action pretrain is either workspace erosion or a web-text fit failing on a
-robot-shifted stream, which this study cannot separate; I3 counts are {P['I3']['parent']['hallucination']['n']}–{P['I3']['child']['hallucination']['n']} per side.
+robot-shifted stream, which this study cannot separate; I3 counts are {min(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}–{max(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))} on the child side.
 
 **Randomly drawn samples (seed {seed}), confirmation half, cell `{cell}`.**
 {samples}

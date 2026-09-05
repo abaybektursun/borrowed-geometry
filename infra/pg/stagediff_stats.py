@@ -187,7 +187,8 @@ def _dryrun():
     ic = interval_compare(lfd["draws"], lfd["draws"], scale_b=0.5)               # L − ½·L > 0 on every draw → 'above'
     assert ic["verdict"] == "above" and ic["lo"] > 0, ic
     assert interval_compare(lfd["draws"], lfd["draws"], scale_b=2.0)["verdict"] == "below"
-    assert interval_compare(lfd["draws"], lfd["draws"], scale_b=1.0)["verdict"] == "undecided"   # D ≡ 0: neither side
+    perm = np.random.default_rng(1).permutation(lfd["draws"])               # same distribution, independent order → D straddles 0
+    assert interval_compare(lfd["draws"], perm, scale_b=1.0)["verdict"] == "undecided"
     w = wilson(0, 10)
     assert w["lo"] == 0.0 and w["hi"] > 0.2
     w = wilson(10, 10)

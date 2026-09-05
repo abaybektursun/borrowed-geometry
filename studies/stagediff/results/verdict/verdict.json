@@ -1,8 +1,9 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T14:48:01.641664+00:00",
+ "utc": "2026-09-05T14:49:54.774458+00:00",
  "cells": {
+  "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
   "bat-C2": "results/stagediff/w1/bat-C2/2",
@@ -7179,6 +7180,40 @@
      "pass@10": 0.1948529411764706,
      "n_prompts": null
     }
+   }
+  },
+  "lens_ratio_jlens_over_logitlens": {
+   "fit-C0a": {
+    "discovery": 0.8492146596858638,
+    "confirmation": 0.82744702320888
+   },
+   "fit-C0b": {
+    "discovery": 0.9057591623036649,
+    "confirmation": 0.8486377396569121
+   },
+   "fit-C1": {
+    "discovery": 1.0072239422084623,
+    "confirmation": 0.8948247078464108
+   },
+   "fit-C2": {
+    "discovery": 0.9097826086956521,
+    "confirmation": 0.8416447944006998
+   },
+   "fit-C3": {
+    "discovery": 0.5080213903743316,
+    "confirmation": 0.3953488372093023
+   },
+   "fit-C4": {
+    "discovery": 0.4230055658627087,
+    "confirmation": 0.32727272727272727
+   },
+   "fit-C5": {
+    "discovery": 0.27677100494233936,
+    "confirmation": 0.34937888198757766
+   },
+   "fit-C6": {
+    "discovery": 0.6263736263736264,
+    "confirmation": 0.5330188679245284
    }
   }
  },

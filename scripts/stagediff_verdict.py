@@ -667,6 +667,19 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         if any(k.startswith("fullvocab_argmax") for k in m["controls"]):
             RV.setdefault("fullvocab_argmax", {})[c] = {k.split("bos_")[1]: v["fraction"] for k, v in m["controls"].items() if k.startswith("fullvocab_argmax")}
     RV["probe_i2"], RV["lens_sizes"] = pi2, ls
+    # J-lens / logit-lens pass@10 ratio per checkpoint on BOTH halves (CK-7: a range must not mix halves)
+    ratio = {}
+    for i in range(7):
+        c = f"C{i}"
+        bat = f"bat-{c}"
+        for f in (f"fit-{c}", f"fit-{c}a", f"fit-{c}b"):
+            if C.have(f) and C.have(bat) and "B1-int" in C.metrics(f)["readouts"]:
+                jd = C.metrics(f)["readouts"]["B1-int"]["jlens"]["discovery"]["pass@10"]["overall"]
+                ld = C.metrics(bat)["readouts"]["B1-int"]["logitlens"]["discovery"]["pass@10"]["overall"]
+                jc = V["checkpoints"][c].get(f"B1-int-jlens[{f}]", {}).get("pass@10", {}).get("point")
+                lc = V["checkpoints"][c].get("B1-int-logitlens", {}).get("pass@10", {}).get("point")
+                ratio[f] = {"discovery": (jd / ld) if ld else None, split: (jc / lc) if (jc is not None and lc) else None}
+    RV["lens_ratio_jlens_over_logitlens"] = ratio
     return RV
 
 

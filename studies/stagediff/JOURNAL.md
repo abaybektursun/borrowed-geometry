@@ -238,3 +238,9 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   row reads `ROT.floor.floored` and prints UNFLOORED until E2 lands; (4) carry-gate room flags every pair, and the ΔW = 0 head
   arm at H5 is marked degenerate (achievable R = 0). `verdicts.H0_review` = UNDECIDED after review beside the frozen label.
   Report: `checks/reports/review-1_CK-12.md`.
+- 14:49Z CK-7 (numbers vs artifacts) FLAG on the Phase-0 render — answered the same hour: (1) the H5 μ_C energy fraction 0.79 was
+  computed in the review pass but omitted from the review document; added to P3 with the note, SPEC F5 cites it; (2) the
+  preflight cell `w0/preflight/{1,2,3}/out/metrics.json` pulled into the worktree so 0.962 / 0.715 resolve
+  (`gate/cos_median_8_34` = 0.9624); (3) the summary's I3 range now takes the minimum over both hops (6–13); (4) the J-lens /
+  logit-lens ratio is banked per half (`review.lens_ratio_jlens_over_logitlens`) and printed per half everywhere
+  (confirmation 0.83–0.89 / 0.30–0.53; discovery 0.85–1.01 / 0.28–0.63). Report: `checks/reports/review-1_CK-7.md`.

@@ -42,7 +42,7 @@ cannot be repaired; the DROID head repair recovers 5 of 9 lost items on 73.
 **Limits.** 73 strict items per half give a floor of 0.12 on the phenomenon test, above the pre-registered 0.05; the
 interventions' recovery intervals are correspondingly wide; the start-token convention moves every MolmoAct2 number by up to
 0.12; the J-lens collapse at the discrete-action pretrain is either workspace erosion or a web-text fit failing on a
-robot-shifted stream, which this study cannot separate; I3 counts are 8–13 per side.
+robot-shifted stream, which this study cannot separate; I3 counts are 6–13 on the child side.
 
 **Randomly drawn samples (seed 20260905), confirmation half, cell `w3/pair-H5p/1`.**
 - **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; child: 'O' (p 0.51) ✓; child + parent head (I1): 'O' (p 0.67) ✓; child − δ̄ (I2, a norm ablation): ' …' (p 0.04) ✗.

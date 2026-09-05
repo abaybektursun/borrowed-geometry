@@ -1,0 +1,21 @@
+{
+ "args": {
+  "device": "cuda",
+  "dim_batch": 32,
+  "dryrun": false,
+  "n_seqs": 64,
+  "out": "/work/out",
+  "seq_len": 128,
+  "smoke": false
+ },
+ "controls": {},
+ "job": "stagediff_preflight",
+ "readouts": {},
+ "sealed": {},
+ "started_utc": "2026-09-05T01:53:01Z",
+ "timing_s": {
+  "load": 68.49
+ },
+ "updated_utc": "2026-09-05T01:54:09Z",
+ "void": {}
+}

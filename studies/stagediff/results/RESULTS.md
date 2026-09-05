@@ -104,8 +104,9 @@ C3..C6; per checkpoint 0.089/0.066/0.069/0.104 vs 0.224/0.202/0.197/0.195) and i
 The fit is converged, so this is the instrument and not the fit size: pass@10 under lenses of 16 / 32 / 64 prompts vs the logit lens is
 C0 0.248 / 0.251 / 0.252 vs 0.304; C4 0.064 / 0.070 / 0.068 vs 0.202; C5 0.063 / 0.065 / 0.069 vs 0.197; C6 0.112 / 0.113 / 0.104 vs 0.195
 (w5 probes); the released 479-prompt Qwen3-4B base lens scores 0.197 on C0.
-The J-lens is at 0.83–1.0× the logit lens on C0–C2 and 0.3–0.6× on C3–C6, so "the J-lens collapse at H3" is a change in the
-instrument's power relative to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
+The J-lens is at 0.83–0.89× the logit lens on C0–C2 and 0.33–0.53× on C3–C6 on the confirmation half (0.85–1.01× and 0.28–0.63× on the
+discovery half; `review.lens_ratio_jlens_over_logitlens`), so "the J-lens collapse at H3" is a change in the instrument's power relative
+to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
 0.036 [-0.116, 0.183] at H5′ against ½·L_beh = 0.205 → the frozen §6.3 clause (upper CI of L_int below the *point* ½·L_beh)
 gives **H1 on the secondary lens** by a margin of 0.021 (about one item of 22); against the *interval* of ½·L_beh (L_beh = 0.409 [0.111, 0.643])
 the same comparison is **UNDECIDED** (D = L_int − ½·L_beh ∈ [-0.367, +0.045]; CK-12). At H5 L_int = 0.024 [-0.114, 0.149] vs 0.159,
