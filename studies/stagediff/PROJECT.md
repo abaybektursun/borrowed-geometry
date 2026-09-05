@@ -24,16 +24,18 @@ write-up.
 
 | cell | job | args | lane | budget-min | prefix | state |
 |---|---|---|---|---|---|---|
-| seed | `seed_launch_cpu.sh` with REPOS = C3, C5, C6 | — | AWS CPU | 360 | `seed/` | unrun |
-| smoke-C0 | `stagediff_battery` | `--ckpt C0 --smoke` | AWS | 30 | `results/stagediff/w0/smoke-C0/1` | unrun |
-| preflight | `stagediff_preflight` | `--n-seqs 64` | AWS | 120 | `results/stagediff/w0/preflight/1` | unrun |
+| seed | `SEED_REPOS=C3,C5,C6,P0 SEED_TAG=stagediff seed_launch_cpu.sh` | — | AWS CPU | 360 | `seed/stagediff/` | run 2026-09-05T01:34Z DONE |
+| smoke-C0 | `stagediff_battery` | `--ckpt C0 --smoke` | AWS | 35 | `results/stagediff/w0/smoke-C0/1` | launched 2026-09-05 |
+| smoke-C4 | `pipeline` (battery --smoke, fit --smoke) | `--ckpt C4` | AWS | 50 | `results/stagediff/w0/smoke-C4/1` | launched 2026-09-05 |
+| smoke-C1 | `pipeline` (battery --smoke, fit --smoke; 4.57.1 venv) | `--ckpt C1` | AWS | 55 | `results/stagediff/w0/smoke-C1/1` | launched 2026-09-05 |
+| preflight | `stagediff_preflight` | `--n-seqs 64 --seq-len 128 --dim-batch 32` | AWS | 150 | `results/stagediff/w0/preflight/1` | launched 2026-09-05 |
 | bat-C0..C6 | `stagediff_battery` | `--ckpt Cn` | AWS | 45 | `results/stagediff/w1/bat-Cn/1` | unrun ×7 |
-| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b --n-seqs 32` | AWS | 90 | `results/stagediff/w2/fit-C0a/1` … | unrun ×2 |
+| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b` (32 of the 64; C0 lens = merge) | AWS | 90 | `results/stagediff/w2/fit-C0a/1` … | unrun ×2 |
 | fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --n-seqs 64` | AWS | 120 | `results/stagediff/w2/fit-Cn/1` | unrun ×6 |
-| pair-H5, pair-H5p, pair-H1 (+ primary hop if other) | `stagediff_pair` | `--hop H5` … | AWS | 60 | `results/stagediff/w3/pair-H5/1` … | unrun ×3–4 |
+| pair-H5, pair-H5p, pair-H1 (+ primary hop if other) | `stagediff_pair` | `--hop H5 --parent-fit … --child-fit …` | AWS | 90 | `results/stagediff/w3/pair-H5/1` … | unrun ×3–4 |
 | verdict | `scripts/stagediff_verdict.py` | banked JSON | laptop | — | `studies/stagediff/results/` | unrun |
 
-Status-report headline format: `run/unrun/parked = a/b/c of 22`.
+Status-report headline format: `run/unrun/parked = a/b/c of 24`.
 
 ## 3. Gates (Definition of done, from the research-spec skill)
 
@@ -54,10 +56,10 @@ Status-report headline format: `run/unrun/parked = a/b/c of 22`.
 | launcher | `./infra/aws_pg/pg run <module> --args " …" --budget-min N --weights <dirs> --s3-prefix results/stagediff/… --json` | `pg --help` ran; `pg ps` idle |
 | instance | `g6e.2xlarge` (fallback `g6e.4xlarge`), quota 4 concurrent, on-demand | skill |
 | AMI | `ami-0cee78ee4b1c24614`, torch 2.12, transformers 5.9.0, einops 0.8.2, huggingface_hub 1.16.1 | `bake_env.sh` |
-| weights | `s3://pg-lineage-769063704696/weights/hf/hub/`: C0, C1, C2, C4 present; C3, C5, C6 to seed | `matrix_repo_facts.json:_meta.bucket_dirs`, HF API (ungated, transformers-format) |
-| datasets | S3 cache has `Salesforce/wikitext`, `cais/mmlu`, `trivia_qa` | `aws s3 ls` |
-| pins | C1, C2 → 4.57.1 venv via `ensure_transformers_pin`; MolmoAct2 → 5.9.0 | `matrix_models.py` |
-| lens library | `pip install git+https://github.com/anthropics/jacobian-lens@581d398613e5602a5af361e1c34d3a92ea82ba8e` in-job | GitHub API |
+| weights | `s3://pg-lineage-769063704696/weights/hf/hub/`: C0..C6 and P0 present (C3, C5, C6, P0 seeded 2026-09-05) | `matrix_repo_facts.json:_meta.bucket_dirs` (22 dirs, refreshed 2026-09-04) |
+| datasets | S3 cache has `Salesforce/wikitext` (wikitext-2 only), `cais/mmlu`, `trivia_qa`; wikitext-103 downloads in-job | `aws s3 ls` |
+| pins | C1, C2 → 4.57.1 venv via `stagediff_models.ensure_pin` (same builder); MolmoAct2 → 5.9.0 | `stagediff_models.ROSTER` |
+| lens library | vendored `infra/pg/vendor/jlens` @ 581d3986 (sha256 in `VENDOR.md`); no pip at job time | spec §15.6 |
 | known number | `neuronpedia/jacobian-lens` @ `0731326e`, `qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt` (459 MB) + `config.yaml` | HF API |
 | results | `results/stagediff/<wave>/<cell>/<attempt>/{job.log,out/,STATUS}`; poll `out/metrics.json`, never `job.log` | skill |
 | watch | `pg watch <prefix>`; `pg audit` after launch; `pg reconcile` for the fleet | skill |
@@ -73,7 +75,7 @@ operations item under `infra/aws_pg/operations/`, not this study's.
 |---|---|---|
 | HF token in SSM `/pg-lineage/hf-token` valid for Hub downloads (Molmo repos ungated) | infra | W0 seed |
 | Read 2607.14280 in full (bears on I3) | executor, counted hours | before W3 |
-| `ROBOT_VOCAB` written and hashed | executor | before W2 |
+| `ROBOT_VOCAB` written and hashed (73 words, `stagediff_items.ROBOT_VOCAB_SHA256`) | done 2026-09-04 | before W2 |
 | Critic (a different model) reads W1 samples and W4 artifacts | user spawns | S2, S4 |
 
 ## 6. Deliverable mapping (form questions → artifacts; answers written by the user)

@@ -324,3 +324,61 @@ multimodal fine-tuning"; "model diffing vision-language-action"; "language degra
 | AWS capacity fails > 30 min in W2 | vast rule (§12). |
 | A checker FLAGs a load-bearing readout | Journal entry; re-run that cell with a fresh prefix; if the flag stands, the readout is VOID. |
 | Time budget hits 16 h before W3 | W3 runs H5 only; H5′ and H1 parked and listed as unrun. |
+
+## 15. Amendment log (dated; every entry before the freeze tag, none after unblinding)
+
+Each line: what the draft said → what the code does, and why. Rules in §6 are unchanged unless named here.
+
+**2026-09-04 (S1, before any GPU minute)**
+
+1. **Item counts (§2, §4).** The six files at `581d3986` hold 93/107/55/102/98/96 items (551; poetry has one
+   exact duplicate prompt, dropped after its first occurrence → 550), not 50/54/55/52/96/50. Frozen rules,
+   written before the first forward: *scorable intermediate* = ≥ 1 single-token surface among {" X", "X"}
+   (ids < 151 936) over its synonyms; **B1-int item** = ≥ 1 scorable intermediate (538); **B1-beh item** =
+   `target` with ≥ 1 single-token surface (167: multihop 85, multilingual 50, order-ops 32), top-1 ∈ those
+   ids; the first-token match over all 255 target items is banked as the secondary `correct_first` readout.
+   The 50/50 split is by `Random(1337)` over the FILE order of each set, independent of any tokenizer.
+   Readout positions follow the upstream README (token before `target`; poetry = last newline token;
+   association/typo = final token). Order-ops synonym table and `ROBOT_VOCAB` (73 single-token words; the 11
+   multi-token words of the hand list were dropped BEFORE freezing) are in `stagediff_items.py`, hashed.
+2. **BOS rule (§2 forward condition).** Every tokenizer of the lineage is a Qwen2Tokenizer that adds no
+   special tokens; the Molmo2/MolmoAct2 processors insert `bos_token_id` = 151 645 (`<|im_end|>`) before
+   every input. C1..C6 are run with that id prepended, C0 and P0 without (never trained with one). BOS
+   presence is therefore equal within every adjudicated hop (H3, H4, H5, H5′) and differs at position 0 for
+   H1 only, which is reported, not adjudicated (§6.2). `--bos-ablation` banks B1-beh/B2 under the other
+   setting. TRACE positions are content tokens 0..4 (= "j = 1..5 after BOS" when a BOS is present). B3 runs
+   through `text_eval.shell_text_perplexity` (the shell's own encoder; on Qwen3 the first target of each
+   window is unscorable and dropped, recorded per artifact) rather than `clean_text_perplexity`, which
+   asserts a BOS token Qwen3 does not have.
+3. **I1 control (§6.4).** "Random orthogonal rotation of the parent head" would install garbage and every
+   transplant would beat it. The control is the SAME-NORM random change: W_C + (W_P − W_C) Q and
+   γ_C + (γ_P − γ_C) Q, Q a random orthogonal d×d matrix, 1 draw. R_rand for I2 is the mean over the 8
+   norm-matched random-difference draws with its SE; each draw is banked.
+4. **I3 alternative (§2).** The derangement partner may carry the same intermediate key (order-ops items share
+   "5"); the swap walks the derangement cycle to the first partner with a different key and skips (counts)
+   an item whose whole cycle shares it. Positive control gains an informativeness clause: flip rate under the
+   swap must exceed the flip rate under the norm-matched random-direction swap by 0.05 (else VOID), and
+   n ≥ 20. The swapped token is the intermediate's id with the lowest band rank under the model's own lens;
+   Δ uses the first single-token surface of each target. The parent's swap loop runs on ALL its strict-target
+   items: its correct items give the positive control and τ_live, its wrong-but-seen (rank ≤ 10) items its
+   own hallucination rate.
+5. **Shuffle control and preflight (§5, §9.1).** Both gain the missing side: shuffle pass@10 ≤ 0.05 AND
+   real − shuffle ≥ 0.10 AND n ≥ 20, else the band readout is VOID; the preflight passes only if our lens
+   also agrees with the released one MORE than the identity lens does at layers 18..30 (else the comparison is
+   void: both near identity). Agreement positions = second half of each of 20 held-out 32-token windows.
+6. **NEW/REUSED ledger (§3).** `jlens` is VENDORED verbatim at `581d3986` (`infra/pg/vendor/jlens`, sha256
+   per file in `VENDOR.md`): the package pins `transformers>=5.5`, which a pip install would pull into the
+   4.57.1 venv. `stagediff_models.py` holds its own pinned roster (shas: C3 `a05effca`, C5 `0d24a92b`,
+   C6 `d8c1abd8`, P0 `Qwen/Qwen3-4B@1cfa9a72`) and mirrors `_load_model` instead of adding rows to
+   `matrix_models.KNOWN`, whose facts audit spans every other study on the branch; it reuses `HF_ALLOW`,
+   `shared_prefix`, `vocab_sha256`, `_build_pin_venv`, `PIN_VENV_PROBE`. `stagediff_stats.py` (bootstrap,
+   Wilson, BH) and `stagediff_bank.py` (metrics/per-item/samples/events/manifest) are two more NEW modules.
+   The pair job takes `--parent-fit/--child-fit` S3 prefixes (lens + banks); C0's lens is the exact merge of
+   its two 32-sequence halves (`JacobianLens.merge`), so `fit-C0` is not a separate cell.
+7. **Data (§4).** The S3 dataset cache holds only `wikitext-2-raw-v1`; the fit and trace corpora download
+   `wikitext-103-raw-v1` from the Hub in-job (`hf_online_setup`). The parent-lens reading of child
+   activations is done by transplanting the parent head into the resident child around the readout
+   (exact by construction, no second unembedding formula).
+8. **W0 (§9.2).** Besides smoke-C0 and the preflight, W0 runs two pipeline cells that gate the two untested
+   classes: smoke-C4 (MolmoAct2 on 5.9.0) and smoke-C1 (Molmo2 under the 4.57.1 venv), each `battery --smoke`
+   then `fit --smoke` (2 sequences, dim_batch 32; the per-prompt time sets W2's budget).
