@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T14:49:54.774458+00:00",
+ "utc": "2026-09-05T15:08:31.273897+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -26,7 +26,8 @@
   "probe-C0": "results/stagediff/w5/probe-C0/1",
   "probe-C4": "results/stagediff/w5/probe-C4/1",
   "probe-C5": "results/stagediff/w5/probe-C5/1",
-  "probe-C6": "results/stagediff/w5/probe-C6/1"
+  "probe-C6": "results/stagediff/w5/probe-C6/1",
+  "i2m-H5": "results/stagediff/w6/i2m-H5/1"
  },
  "checkpoints": {
   "C0": {
@@ -5269,7 +5270,8 @@
     "fit-C4",
     "fit-C5"
    ],
-   "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"
+   "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
+   "I2_matched_verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -6977,7 +6979,329 @@
   },
   "quantity": {},
   "rot_floor": null,
-  "i2_matched": {},
+  "i2_matched": {
+   "H5": {
+    "cell": "results/stagediff/w6/i2m-H5/1",
+    "arms": {
+     "I2_asrun": {
+      "acc": 0.03676470588235294,
+      "loss_vs_clean": {
+       "point": 0.1764705882352941,
+       "lo": 0.10294117647058823,
+       "hi": 0.25,
+       "se": 0.03872708002870918,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.21917698518373072,
+      "energy_frac_pos1to4": 0.09672869769856333,
+      "cos_muC": 0.10010107606649399,
+      "cos_delta": 1.0
+     },
+     "I2_em0": {
+      "acc": 0.014705882352941176,
+      "loss_vs_clean": {
+       "point": 0.19852941176470587,
+       "lo": 0.125,
+       "hi": 0.2720588235294118,
+       "se": 0.03733927628520757,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.2191769890487194,
+      "energy_frac_pos1to4": 0.10730310771614313,
+      "cos_muC": 0.4319944381713867,
+      "cos_delta": 0.12345683574676514
+     },
+     "I2_em1": {
+      "acc": 0.007352941176470588,
+      "loss_vs_clean": {
+       "point": 0.20588235294117646,
+       "lo": 0.1323529411764706,
+       "hi": 0.27941176470588236,
+       "se": 0.0362874597163586,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.21917698290199042,
+      "energy_frac_pos1to4": 0.10545469569042325,
+      "cos_muC": 0.43135690689086914,
+      "cos_delta": 0.13002552092075348
+     },
+     "I2_em2": {
+      "acc": 0.03676470588235294,
+      "loss_vs_clean": {
+       "point": 0.1764705882352941,
+       "lo": 0.10294117647058823,
+       "hi": 0.25735294117647056,
+       "se": 0.038809118163383186,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.21917699808254837,
+      "energy_frac_pos1to4": 0.10805501416325569,
+      "cos_muC": 0.43561792373657227,
+      "cos_delta": 0.1260162889957428
+     },
+     "I2_em3": {
+      "acc": 0.022058823529411766,
+      "loss_vs_clean": {
+       "point": 0.19117647058823528,
+       "lo": 0.11764705882352941,
+       "hi": 0.2647058823529412,
+       "se": 0.03833782601365924,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.21917699705809354,
+      "energy_frac_pos1to4": 0.10665631536394357,
+      "cos_muC": 0.43120869994163513,
+      "cos_delta": 0.12334682792425156
+     },
+     "I2_muC_1to4": {
+      "acc": 0.0,
+      "loss_vs_clean": {
+       "point": 0.21323529411764705,
+       "lo": 0.14705882352941177,
+       "hi": 0.2867647058823529,
+       "se": 0.035186794547019576,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.456619281321764,
+      "energy_frac_pos1to4": 0.5748255014419555,
+      "cos_muC": 0.8970115780830383,
+      "cos_delta": 0.07688722759485245
+     },
+     "I2_muC_all": {
+      "acc": 0.058823529411764705,
+      "loss_vs_clean": {
+       "point": 0.15441176470588236,
+       "lo": 0.07352941176470588,
+       "hi": 0.23529411764705882,
+       "se": 0.04043836500903192,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.785190898180008,
+      "energy_frac_pos1to4": 0.6365693584084511,
+      "cos_muC": 1.0,
+      "cos_delta": 0.10010107606649399
+     },
+     "I2_muP_all": {
+      "acc": 0.029411764705882353,
+      "loss_vs_clean": {
+       "point": 0.1838235294117647,
+       "lo": 0.11764705882352941,
+       "hi": 0.25735294117647056,
+       "se": 0.03647550826774536,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.7941418081521988,
+      "energy_frac_pos1to4": 0.658269427716732,
+      "cos_muC": 0.9932343363761902,
+      "cos_delta": -0.0008193254470825195
+     },
+     "I2_pc1": {
+      "acc": 0.03676470588235294,
+      "loss_vs_clean": {
+       "point": 0.1764705882352941,
+       "lo": 0.10294117647058824,
+       "hi": 0.25,
+       "se": 0.03746918305619904,
+       "p_not_below": 1.0,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.7340565406251699,
+      "energy_frac_pos1to4": 0.6865659914910793,
+      "cos_muC": -0.6257408857345581,
+      "cos_delta": 0.277913361787796
+     },
+     "I2_perp_muC": {
+      "acc": 0.16911764705882354,
+      "loss_vs_clean": {
+       "point": 0.04411764705882351,
+       "lo": -0.02941176470588233,
+       "hi": 0.11764705882352938,
+       "se": 0.0357455241093269,
+       "p_not_below": 0.9089,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.03614091429626569,
+      "energy_frac_pos1to4": 0.0467666833428666,
+      "cos_muC": -8.847564458847046e-09,
+      "cos_delta": 0.8686407804489136
+     },
+     "I2rand0": {
+      "acc": 0.20588235294117646,
+      "loss_vs_clean": {
+       "point": 0.00735294117647059,
+       "lo": -0.04411764705882354,
+       "hi": 0.05882352941176469,
+       "se": 0.026560627965116185,
+       "p_not_below": 0.6629,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.0033537973766215147,
+      "energy_frac_pos1to4": 0.0060646178259048614,
+      "cos_muC": -0.09462808072566986,
+      "cos_delta": -0.04488079249858856
+     },
+     "I2rand1": {
+      "acc": 0.19117647058823528,
+      "loss_vs_clean": {
+       "point": 0.02205882352941177,
+       "lo": -0.01470588235294118,
+       "hi": 0.05882352941176472,
+       "se": 0.01947768101576279,
+       "p_not_below": 0.91485,
+       "n": 136
+      },
+      "n": 136,
+      "energy_frac_allpos": 0.0006283926294599951,
+      "energy_frac_pos1to4": 0.0014795317332755077,
+      "cos_muC": -0.011455847881734371,
+      "cos_delta": 0.014850425533950329
+     }
+    },
+    "asrun_vs_energy_matched": {
+     "I2_em0": {
+      "point": -0.022058823529411766,
+      "lo": -0.058823529411764705,
+      "hi": 0.014705882352941176,
+      "se": 0.01938139763229391,
+      "p_not_below": 0.16705,
+      "n": 136,
+      "x_worse": false
+     },
+     "I2_em1": {
+      "point": -0.029411764705882353,
+      "lo": -0.0661764705882353,
+      "hi": 0.0,
+      "se": 0.017754334644264968,
+      "p_not_below": 0.06245,
+      "n": 136,
+      "x_worse": false
+     },
+     "I2_em2": {
+      "point": 0.0,
+      "lo": -0.044117647058823525,
+      "hi": 0.044117647058823525,
+      "se": 0.020822243385183098,
+      "p_not_below": 0.5706,
+      "n": 136,
+      "x_worse": false
+     },
+     "I2_em3": {
+      "point": -0.014705882352941176,
+      "lo": -0.058823529411764705,
+      "hi": 0.022058823529411766,
+      "se": 0.020775238682856773,
+      "p_not_below": 0.2938,
+      "n": 136,
+      "x_worse": false
+     }
+    },
+    "perp_vs_random": {
+     "I2rand0": {
+      "point": 0.03676470588235292,
+      "lo": -0.04411764705882351,
+      "hi": 0.11029411764705885,
+      "se": 0.03940778423665306,
+      "p_not_below": 0.8453,
+      "n": 136,
+      "x_worse": false
+     },
+     "I2rand1": {
+      "point": 0.022058823529411742,
+      "lo": -0.04411764705882354,
+      "hi": 0.08823529411764708,
+      "se": 0.03525989126626521,
+      "p_not_below": 0.7701,
+      "n": 136,
+      "x_worse": false
+     }
+    },
+    "matched_ok": true,
+    "em_unmatched_layers": {
+     "0": [],
+     "1": [],
+     "2": [],
+     "3": []
+    },
+    "void": {},
+    "verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random",
+    "trace_fullvocab": {
+     "best": {
+      "delta": {
+       "full": {
+        "cell": "13,1",
+        "relevance": 0.4
+       },
+       "prefix": {
+        "cell": null,
+        "relevance": 0.0
+       }
+      },
+      "meanC": {
+       "full": {
+        "cell": "19,0",
+        "relevance": 0.92
+       },
+       "prefix": {
+        "cell": "12,1",
+        "relevance": 0.04
+       }
+      },
+      "meanP": {
+       "full": {
+        "cell": "19,0",
+        "relevance": 0.92
+       },
+       "prefix": {
+        "cell": "12,1",
+        "relevance": 0.04
+       }
+      },
+      "null0": {
+       "full": {
+        "cell": "16,0",
+        "relevance": 0.12
+       },
+       "prefix": {
+        "cell": null,
+        "relevance": 0.0
+       }
+      },
+      "perp_muC": {
+       "full": {
+        "cell": "17,0",
+        "relevance": 0.08
+       },
+       "prefix": {
+        "cell": null,
+        "relevance": 0.0
+       }
+      }
+     },
+     "n_added_rows": 2955,
+     "meanC_minus_meanP_prefix_max": 0.0,
+     "meanC_minus_meanP_prefix_argmax": "12,0"
+    }
+   }
+  },
   "fullvocab_argmax": {
    "C0": {
     "endoftext": 0.0,

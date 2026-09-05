@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T14:49:54.774458+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:08:31.273897+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -135,3 +135,20 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | H5p | -0.068 [-0.178, +0.041] lost 11 gained 6 | -0.123 [-0.233, -0.027] lost 12 gained 3 | -0.151 [-0.274, -0.027] lost 16 gained 5 |
 | C0→C4 | -0.137 [-0.260, -0.014] lost 17 gained 7 | -0.219 [-0.342, -0.096] lost 20 gained 4 | -0.041 [-0.164, +0.082] lost 12 gained 9 |
 | C5→C6 | +0.027 [-0.082, +0.137] lost 7 gained 9 | -0.027 [-0.123, +0.068] lost 7 gained 5 | +0.000 [-0.137, +0.137] lost 12 gained 12 |
+
+### E3 — energy-matched I2
+
+- H5: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random; matched_ok True
+    - I2_asrun: acc 0.037, loss vs clean 0.176 [0.103, 0.250] (n=136), removed energy 0.219 (pos 1..4 0.097), cos(μ_C) +0.10
+    - I2_em0: acc 0.015, loss vs clean 0.199 [0.125, 0.272] (n=136), removed energy 0.219 (pos 1..4 0.107), cos(μ_C) +0.43
+    - I2_em1: acc 0.007, loss vs clean 0.206 [0.132, 0.279] (n=136), removed energy 0.219 (pos 1..4 0.105), cos(μ_C) +0.43
+    - I2_em2: acc 0.037, loss vs clean 0.176 [0.103, 0.257] (n=136), removed energy 0.219 (pos 1..4 0.108), cos(μ_C) +0.44
+    - I2_em3: acc 0.022, loss vs clean 0.191 [0.118, 0.265] (n=136), removed energy 0.219 (pos 1..4 0.107), cos(μ_C) +0.43
+    - I2_muC_1to4: acc 0.000, loss vs clean 0.213 [0.147, 0.287] (n=136), removed energy 0.457 (pos 1..4 0.575), cos(μ_C) +0.90
+    - I2_muC_all: acc 0.059, loss vs clean 0.154 [0.074, 0.235] (n=136), removed energy 0.785 (pos 1..4 0.637), cos(μ_C) +1.00
+    - I2_muP_all: acc 0.029, loss vs clean 0.184 [0.118, 0.257] (n=136), removed energy 0.794 (pos 1..4 0.658), cos(μ_C) +0.99
+    - I2_pc1: acc 0.037, loss vs clean 0.176 [0.103, 0.250] (n=136), removed energy 0.734 (pos 1..4 0.687), cos(μ_C) -0.63
+    - I2_perp_muC: acc 0.169, loss vs clean 0.044 [-0.029, 0.118] (n=136), removed energy 0.036 (pos 1..4 0.047), cos(μ_C) -0.00
+    - I2rand0: acc 0.206, loss vs clean 0.007 [-0.044, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.006), cos(μ_C) -0.09
+    - I2rand1: acc 0.191, loss vs clean 0.022 [-0.015, 0.059] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
+    - TRACE full vocab: best {"delta": {"full": {"cell": "13,1", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.04}}, "meanP": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.; μ_C − μ_P prefix relevance max 0.0

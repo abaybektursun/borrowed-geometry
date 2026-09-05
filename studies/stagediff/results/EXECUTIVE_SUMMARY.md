@@ -25,7 +25,7 @@ The label is **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max marg
 - *Trace.* The parent–child activation difference δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the
   child's mean at DROID; position 0 carries 0.96 of its energy). Projecting it out drops accuracy to 3/73, and so does
   projecting the mean itself out (0.014); the random-difference control is orthogonal to that direction and unmatched on
-  removed energy, so the frozen I2 is a norm ablation, not a trace test. E3 (energy-matched controls) decides whether anything in δ̄ survives; until then the trace claim is VOID.
+  removed energy, so the frozen I2 is a norm ablation, not a trace test. E3: H5 — VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random
   The robot-vocabulary read-out had no power (0 for δ̄ and for every null) and reads only the shared prefix.
 - *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads fewer band
   intermediates than the plain logit lens on every MolmoAct2 checkpoint at converged fit size, so the pre-registered J-lens test is

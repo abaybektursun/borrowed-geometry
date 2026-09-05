@@ -244,3 +244,10 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   (`gate/cos_median_8_34` = 0.9624); (3) the summary's I3 range now takes the minimum over both hops (6–13); (4) the J-lens /
   logit-lens ratio is banked per half (`review.lens_ratio_jlens_over_logitlens`) and printed per half everywhere
   (confirmation 0.83–0.89 / 0.30–0.53; discovery 0.85–1.01 / 0.28–0.63). Report: `checks/reports/review-1_CK-7.md`.
+- 15:09Z E3 at H5 landed (`w6/i2m-H5/1`, g6e.2xlarge, 14:47–15:03Z, no VOID; energy match closed on every band layer for all
+  four draws). Reading against the expectation: as expected — δ̄ as run (0.219 of the child's band energy) costs +0.176 of
+  strict accuracy on 136 items and the four energy-matched directions cost +0.176 to +0.206; δ̄ ⊥ μ_C (0.036) costs +0.044
+  against +0.007 / +0.021 for plain random directions with the paired CI including 0. S-5 stays VOID as a trace test at H5;
+  S-13 (H5): no residual direction. Full-vocabulary TRACE: the child's AND the parent's mean read action tokens at 0.92 (a C4
+  property); δ̄'s best cell 0.40 at (13,1) against one null draw's 0.12 — a max over 100 cells, not adjudicated. H5′ cell
+  (g5.4xlarge) still running; E1/E2 cells still queued on capacity.

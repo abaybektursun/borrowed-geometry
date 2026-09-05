@@ -94,7 +94,7 @@ trace test.** From the banks (review P3 and probe `controls.I2_directions`): at 
 0.014; dropping position 0 (δ̄ over positions 1..4) gives 0.000. The random-difference control has cosine
 ≈ 0 with the mean direction (-0.10, -0.01) and is not matched on removed energy — the review's bank
 computation puts δ̄ at 0.94 of the child's band activation energy against 0.0005 for a random direction (`results/REVIEW_2026-09-05.md`,
-P3; banked per direction by E3). E3 (energy-matched controls, μ_P read-out, full-vocabulary relevance) is pending; until it lands S-5 is VOID as a trace test.
+P3; banked per direction by E3). **E3 result.** H5 (MolmoAct2 → MolmoAct2-LIBERO): VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random — δ̄ as run removes 0.219 of the child's band energy and costs +0.176 of accuracy on 136 items; the four energy-matched directions (0.219) cost +0.176 to +0.206; δ̄ ⊥ μ_C (0.036) costs +0.044 against +0.007, +0.022 for plain random directions (0.0034, 0.0006); the child's own mean (0.79) costs +0.154. Full-vocabulary TRACE (top-25, the 2955 added rows counted as robot vocabulary): the child's mean reads action tokens at 0.92 and so does the PARENT's (0.92; prefix-only difference 0.00), so the action-token read-out of the mean is a property of MolmoAct2 itself, not of this hop; δ̄'s best cell reads 0.40 (13,1) against 0.12 for the one banked null draw and 0.08 for δ̄ ⊥ μ_C — a maximum over 100 cells against a single null, reported and not adjudicated.
 The TRACE relevance readout had no power (0 at every cell for δ̄ and for every null draw; verdict flags) and reads only the shared
 prefix, so a trace carried by the 2955 added action/depth rows could not have appeared. HB is VOID, not refuted.
 
@@ -209,7 +209,7 @@ J-lens failed its own informativeness gate on the models that matter.
 ## Figures
 F1 `results/verdict/F1_battery.png` (B1-beh, B2, B3 by checkpoint with the C0 floor), F2 layer profiles (J-lens and logit
 lens, band shaded), F3 recovery fractions with the random controls, F4 trace relevance vs null (no power), F5 ROT by layer under both
-heads, F6 I3 ablation flip rates with the parent's positive control, F7 the start-token grid (F8 renders when E3 lands).
+heads, F6 I3 ablation flip rates with the parent's positive control, F7 the start-token grid, F8 I2 loss against removed energy.
 
 ## What would change the verdict
 A B1-beh set four times larger (n ≈ 300 strict items per half) would put the robot hops and the R_head interval inside the rule's
