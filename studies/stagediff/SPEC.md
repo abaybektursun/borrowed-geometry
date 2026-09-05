@@ -300,7 +300,10 @@ first rent. Until (i) or (ii) happens, vast is not on the path.
 
 ## 13. Literature record (queries and status)
 
-Done: "Jacobian lens" vision-language model / VLA / multimodal (no hits);
+Done: "Jacobian lens" vision-language model / VLA / multimodal (no hits on 2026-09-04; CK-9 on 2026-09-05
+found one prior VLM application — the LessWrong post "Reading into VLM hallucinations using the Jacobian
+lens", LLaVA-1.5-7B, frozen model, no VLA, no capability-loss claim — so the secondary novelty is narrowed to
+"first J-lens reading of a VLA text tower / of a robot-fine-tuned lineage"; §15.10);
 "Activation Difference Lens" narrow finetuning traces (2510.13900 read §3–§5, App. E.2 reaches
 domain-adapted VLMs with weaker traces); MolmoAct2 initialisation and recipe (2605.02881 §2.2, §4.3
 read); depth probes Molmo2-ER → MolmoAct2-LIBERO (2608.08904: floor and cliff, depth only).
@@ -389,3 +392,8 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
    top-k and the I1 transplant slice use `V_SHARED = 151 669`; each job banks `prefix_vocab_sha256` over those
    ids and the verdict asserts it equal across checkpoints. The first W0 attempt (`w0/*/1`) died on exactly
    this assertion at load (`vocab lacks 267 ids below 151936`) before any readout; attempt `/2` is the record.
+10. **Novelty wording (§1, §13), from CK-9 (`checks/reports/prefreeze_CK-9.md`).** No paper makes the primary
+    claim. Adjacent work to position against, all TO READ before citing (rows added to `CLAIMS.md`):
+    2601.18699 and 2605.20296 (text-only forgetting localization / spectral repair), 2605.30117 and 2603.19233
+    (VLA representation diagnostics without a capability-loss attribution), 2412.03467 (merging remedy for
+    post-multimodal language degradation), 2509.22195 (VLM2VLA prevention), and the LLaVA J-lens post above.

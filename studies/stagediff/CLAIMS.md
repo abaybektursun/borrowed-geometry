@@ -26,3 +26,8 @@ A claim contradicted by its own artifact is retagged the day it is found.
 | 2608.08904 (depth probes) | floor and cliff on Molmo2-ER → MolmoAct2-LIBERO | abstract only | TO READ before citing | — |
 | 2311.12786, 2505.16831, 2501.13453 | suppression not deletion | TO READ for the specific claim | | |
 | 2607.14280 | decodable but not steerable | TO READ before W3 | | |
+| 2601.18699 | text-only forgetting localized to early attention / mid-deep FFN (adjacent, not a head/trace/workspace split) | CK-9 abstract | TO READ before citing | — |
+| 2605.20296 (Spectral Unforgetting) | post-hoc repair by SVD-filtering the weight delta (closest "cheap repair" competitor) | CK-9 abstract | TO READ before citing | — |
+| 2605.30117 (VLA-Trace), 2603.19233 | VLA representation drift / feature sensitivity, no capability-loss attribution | CK-9 abstract | TO READ before citing | — |
+| 2412.03467, 2509.22195 (VLM2VLA) | remedies for language degradation after multimodal / VLA tuning, no mechanism | CK-9 abstract | TO READ before citing | — |
+| LessWrong "Reading into VLM hallucinations using the Jacobian lens" (2026-07-10) | prior J-lens on a VLM (LLaVA-1.5-7B), frozen, no VLA | CK-9 | TO READ before citing | — |
