@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""Context gate — source of record.  Install (human shell):  python3 infra/tools/context_gate.py unlock && python3 infra/tools/context_gate.py install
+"""Context gate — source of record. Installed copy: ~/.claude/hooks/context_gate.py
 
 Standing context is read-only for agents: every CLAUDE.md, everything under a `.claude/` directory
 (skills, settings, hooks), and the auto-memory (`~/.claude/projects/*/memory/`).
 
-A blocked Write/Edit/MultiEdit is applied to a SHADOW TREE that mirrors the live paths:
-    ~/.claude/context-staging/tree/<absolute path of the target>
-so the shadow file is always "live + every pending proposal", and the review is `diff live shadow`.
-Every blocked call is appended to ~/.claude/context-staging/log.jsonl. A blocked Bash command has
-no content to mirror; it goes to the log only.
+LOCKED (normal operation)
+  A Write/Edit/MultiEdit to standing context is applied to a SHADOW TREE that mirrors the live paths,
+      ~/.claude/context-staging/tree/<absolute path of the target>
+  so the shadow file is always "live + every pending proposal". The live file is unchanged. A Bash
+  command that would write standing context is refused and logged. The staging tree never enters an
+  agent's context: any tool call touching it is refused.
 
-THE STAGING TREE NEVER ENTERS AN AGENT'S CONTEXT. Agents know it exists; they may not read, list,
-search or modify it. Any tool call that touches `context-staging` is refused. The review below runs
-in a human's own shell.
+REVIEW (unlocked)
+  The user — not an agent — opens a review by writing the phrase  `review context`  in a message; the
+  UserPromptSubmit hook sees it and unlocks live edits for two hours (`lock context` closes early).
+  During a review the agent may read staging and run:
+      context_gate.py list               pending proposals and logged commands
+      context_gate.py review [target]    unified diff, live -> shadow
+      context_gate.py promote <target|all>   copy shadow -> live (refuses a failed memory verdict)
+      context_gate.py discard <target|all>
+      context_gate.py lock
+  Memory writes still pass the quality check (type, size caps, rot markers, text copied from the repo).
 
-Review:
-    context_gate.py list               pending shadow files and logged commands
-    context_gate.py review [target]    unified diff, live -> shadow
-    context_gate.py unlock | lock      allow live edits for 2 h / end the review
-    context_gate.py promote <target|all>   copy shadow -> live (needs unlock; refuses a failed memory verdict)
-    context_gate.py discard <target|all>
-    context_gate.py install            copy this file to ~/.claude/hooks/ and register it (needs unlock)
-Memory proposals carry a quality verdict (type, size caps, rot markers, text copied from the repo).
+  context_gate.py install   copies this file into place and registers PreToolUse, UserPromptSubmit and
+                            SessionStart (needs the review window).
 """
 import json, os, re, sys, glob, pathlib, time, datetime, difflib, shutil
 
@@ -34,6 +36,8 @@ UNLOCK_HOURS = 2
 HOOK_DEST = HOME / ".claude" / "hooks" / "context_gate.py"
 SETTINGS = HOME / ".claude" / "settings.json"
 GATED_TOOLS = ("Write", "Edit", "MultiEdit", "Bash", "Read", "Grep", "Glob")
+REVIEW_OPEN = re.compile(r"\breview context\b", re.I)
+REVIEW_CLOSE = re.compile(r"\block context\b", re.I)
 
 FILE_WORDS, INDEX_WORDS, MAX_FILES = 120, 250, 8
 ALLOWED_TYPES = {"user", "feedback"}
@@ -69,9 +73,9 @@ def is_protected(p: str) -> bool:
     return True
 def is_memory(p: str) -> bool: return "/.claude/" in p and "/projects/" in p and "/memory/" in p
 
-def touches_staging(ti: dict) -> bool:
-    return any(isinstance(v, str) and "context-staging" in v for v in ti.values()) or \
-           any(isinstance(v, list) and any(isinstance(x, str) and "context-staging" in x for x in v) for v in ti.values())
+def mentions(ti: dict, needle: str) -> bool:
+    return any(isinstance(v, str) and needle in v for v in ti.values()) or \
+           any(isinstance(v, list) and any(isinstance(x, str) and needle in x for x in v) for v in ti.values())
 
 def apply(tool, ti, base: str):
     if tool == "Write": return ti.get("content", ""), None
@@ -111,14 +115,14 @@ def log(rec):
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
 def log_records(): return [json.loads(l) for l in LOG.read_text().splitlines() if l.strip()] if LOG.exists() else []
 
-WRITE_TOKENS = re.compile(r"\btee\b|\bsed\s+-i|\bperl\s+-i|\bcp\s|\bmv\s|\brm\s|\brsync\b|\btruncate\b|\bdd\s|\bpatch\b|write_text|open\([^)]*['\"][wa]")
+WRITE_TOKENS = re.compile(r"\btee\b|\bsed\s+-i|\bperl\s+-i|\bcp\s|\bmv\s|\brm\s|\brsync\b|\btruncate\b|\bdd\s|\bpatch\b|\btouch\b|\bln\s|\bchmod\b|write_text|open\([^)]*['\"][wa]")
 PROTECTED_MENTION = re.compile(r"CLAUDE(\.local)?\.md|/\.claude/|(^|[\s\"'=])\.claude/|/memory/|/skills/|/hooks/")
 def bash_writes_protected(cmd: str) -> bool:
     if not PROTECTED_MENTION.search(cmd): return False
     stripped = re.sub(r"\d?>>?\s*(&\d|/dev/null)", "", cmd)
     return bool(WRITE_TOKENS.search(cmd) or ">" in stripped)
 
-# ---------- CLI (human shell) ----------
+# ---------- CLI ----------
 def pending_shadows(): return sorted(p for p in SHADOW.rglob("*") if p.is_file()) if SHADOW.is_dir() else []
 def cli(argv):
     cmd, arg = argv[0], (argv[1] if len(argv) > 1 else "")
@@ -138,10 +142,10 @@ def cli(argv):
             if arg and arg not in str(live): continue
             a = live.read_text().splitlines() if live.exists() else []; b = s.read_text().splitlines()
             print("\n".join(difflib.unified_diff(a, b, fromfile=f"live {live}", tofile=f"shadow {s}", lineterm="")) or f"{live}: shadow identical to live")
-    elif cmd == "unlock": UNLOCK.touch(); print(f"unlocked for {UNLOCK_HOURS} h; run `lock` when the review ends")
+    elif cmd == "unlock": UNLOCK.touch(); print(f"review window open for {UNLOCK_HOURS} h")
     elif cmd == "lock": UNLOCK.unlink(missing_ok=True); print("locked")
     elif cmd == "promote":
-        if not unlocked(): print("refused: run `unlock` first"); return
+        if not unlocked(): print("refused: not in a review window (the user opens one by writing `review context`)"); return
         for s in pending_shadows():
             live = live_of(s)
             if arg != "all" and arg not in str(live): continue
@@ -158,39 +162,46 @@ def cli(argv):
         for d in sorted((p for p in SHADOW.rglob("*") if p.is_dir()), reverse=True) if SHADOW.is_dir() else []:
             if not any(d.iterdir()): d.rmdir()
     elif cmd == "install":
-        if not unlocked(): print("refused: run `unlock` first"); return
+        if not unlocked(): print("refused: not in a review window"); return
         HOOK_DEST.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(__file__, HOOK_DEST)
         d = json.loads(SETTINGS.read_text()); h = d.setdefault("hooks", {})
-        for ev in ("PreToolUse", "SessionStart"):
+        for ev in ("PreToolUse", "SessionStart", "UserPromptSubmit"):
             h[ev] = [e for e in h.get(ev, []) if "context_gate" not in json.dumps(e) and "memory_gate" not in json.dumps(e)]
         gate = {"type": "command", "command": f"python3 {HOOK_DEST}", "timeout": 10}
-        h["PreToolUse"].append({"matcher": "|".join(GATED_TOOLS), "hooks": [gate]}); h["SessionStart"].append({"hooks": [gate]})
-        SETTINGS.write_text(json.dumps(d, indent=2)); print(f"installed {HOOK_DEST}; matcher {'|'.join(GATED_TOOLS)}; now run `lock`")
+        h["PreToolUse"].append({"matcher": "|".join(GATED_TOOLS), "hooks": [gate]})
+        h["SessionStart"].append({"hooks": [gate]}); h["UserPromptSubmit"].append({"hooks": [gate]})
+        SETTINGS.write_text(json.dumps(d, indent=2)); print(f"installed {HOOK_DEST}; PreToolUse({'|'.join(GATED_TOOLS)}), UserPromptSubmit, SessionStart registered")
     else: print(__doc__)
 
 # ---------- hook ----------
 def main():
     if len(sys.argv) > 1: return cli(sys.argv[1:])
     data = json.load(sys.stdin); event = data.get("hook_event_name"); cwd = data.get("cwd") or os.getcwd()
+    if event == "UserPromptSubmit":
+        prompt = data.get("prompt", "") or ""
+        if REVIEW_CLOSE.search(prompt): UNLOCK.unlink(missing_ok=True); print("context gate: locked")
+        elif REVIEW_OPEN.search(prompt):
+            UNLOCK.touch(); print(f"context gate: REVIEW WINDOW OPEN for {UNLOCK_HOURS} h — start with `python3 {HOOK_DEST} list`, then `review`, then promote/discard on the user's decisions, then `lock`")
+        return
     if event == "SessionStart":
         d = memory_dir_for(cwd)
         if d.is_dir():
             files = list(d.glob("*.md")); print(f"memory: {len(files)} files, {sum(words(p.read_text()) for p in files)} words (caps {MAX_FILES} files, index {INDEX_WORDS}w)")
         else: print(f"memory: no memory dir for {cwd}")
         n = len(pending_shadows()) + sum(1 for r in log_records() if r.get("tool") == "Bash" and not r.get("cleared"))
-        print(f"context staging: {n} pending, for human review only" + ("   [UNLOCKED]" if unlocked() else ""))
+        print(f"context staging: {n} pending; the user opens a review by writing `review context`" + ("   [REVIEW WINDOW OPEN]" if unlocked() else ""))
         return
     if event != "PreToolUse": return
     tool = data.get("tool_name"); ti = data.get("tool_input", {})
     if tool not in GATED_TOOLS: return
-    if touches_staging(ti):
-        die("the context staging tree is for human review only and must not enter an agent's context. Do not read, list, search or modify it.")
+    if not unlocked() and (mentions(ti, "context-staging") or mentions(ti, "context-unlock")):
+        die("the context staging tree and the review lock are off limits outside a review window. The user opens one by writing `review context`.")
     if tool == "Bash":
         cmd = ti.get("command", "")
         if bash_writes_protected(cmd) and not unlocked():
             log({"tool": "Bash", "target": "(command)", "session": data.get("session_id", ""), "cwd": cwd, "payload": cmd, "verdict": ""})
-            die("that command writes to standing context (CLAUDE.md / .claude / skills / hooks / memory), which is read-only for agents. "
-                "It is logged for human review. To propose a change, use the Write or Edit tool on the live path: the proposal is captured for review and the live file stays unchanged.")
+            die("that command writes to standing context (CLAUDE.md / .claude / skills / hooks / memory), which is read-only outside a review window. "
+                "It is logged. To propose a change, use the Write or Edit tool on the live path: the proposal is captured for review and the live file stays unchanged.")
         return
     if tool not in ("Write", "Edit", "MultiEdit"): return
     fp = ti.get("file_path")
@@ -206,12 +217,12 @@ def main():
         return
     if err:
         log({"tool": tool, "target": p, "session": data.get("session_id", ""), "cwd": cwd, "payload": json.dumps(ti)[:2000], "verdict": "", "error": err})
-        die(f"{p} is standing context and read-only for agents, and this edit does not apply on top of the pending proposal for it ({err}). "
+        die(f"{p} is standing context and read-only outside a review window, and this edit does not apply on top of the pending proposal for it ({err}). "
             "Propose the whole file with the Write tool instead.")
     shadow.parent.mkdir(parents=True, exist_ok=True); shadow.write_text(new)
     log({"tool": tool, "target": p, "session": data.get("session_id", ""), "cwd": cwd, "payload": f"{len(new)} chars", "verdict": "; ".join(verdict)})
-    die(f"{p} is standing context and read-only for agents. Your change is captured as a proposal for human review; the live file is unchanged. "
-        "Continue the task without it." + (f" Memory quality: {'; '.join(verdict)}." if verdict else ""))
+    die(f"{p} is standing context and read-only outside a review window. Your change is captured as a proposal; the live file is unchanged. "
+        "Continue the task without it. The user promotes proposals in a review (`review context`)." + (f" Memory quality: {'; '.join(verdict)}." if verdict else ""))
 
 if __name__ == "__main__":
     main()
