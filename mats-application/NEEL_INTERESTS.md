@@ -53,29 +53,3 @@ attribution via influence functions.
 
 **Basic science** — reasoning-model internals; why CoT editing causes immediate correction; RL vs
 distilled models; filler-token mechanism; steering fine-tuning; concept-driven generalization.
-
-## Where OUR material fits (REPRICE / interface / pricing line)
-
-DIRECT hits (named problems we can answer with owned material):
-1. **Latent-knowledge elicitation** — REPRICE is exactly this: a fine-tune behaviorally deletes a
-   capability, interp (cloze / probe / patching) recovers the content. His framing is "recover info
-   the model was trained on."
-2. **Model diffing** — the interface autopsy is a diff of intact vs readout-collapsed siblings to
-   find the severed step.
-3. **Stage-specific learning / science of post-training** — the pricing frame (what each training
-   stage buys, priced) is his "which properties come from pretraining vs SFT vs RL," and
-   "narrow-finetuning traces."
-
-ADJACENT: conflicting-information handling; concept representations; out-of-context generalization
-(swept — scooped).
-
-NOT touched by us at all: reasoning models / CoT (the LARGEST part of his current list), model
-character/values, J-Lens/NLA methods. His energy is visibly centered on reasoning + character +
-forensics; our line sits in the quieter "measuring interp / science of post-training" lanes — real
-and listed, not his hottest.
-
-## Positioning takeaway
-Submit the mechanistic knowledge-recovery slice under his own labels **latent-knowledge elicitation
-+ model diffing**, with **science of post-training** as the frame. Do NOT pivot to reasoning/CoT —
-no owned material there; starting cold is a worse bet than playing the REPRICE strength into a
-named lane.
