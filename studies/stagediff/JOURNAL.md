@@ -125,3 +125,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   sweep (lens_16/32/64 banked per cell) and the parent-lens reading in W3 are the two instruments that separate them.
 - W3: pair-H1/1 died in the parent stage on the fp32 J⁻¹ tolerance at band layer 13 (§15.18); relaunched as /2 with
   the fp64 inverse. pair-H4/1 launched from fit-C3 + fit-C4; pair-H5 and pair-H5′ wait for fit-C5/fit-C6.
+
+## 2026-09-05 · W2 complete (8/8 exit 0); first two pairs ran end to end; I3 instrument replaced
+- fit-C5 / fit-C6: J-lens pass@10 (discovery) 0.053 / 0.093 vs logit lens 0.190 / 0.171 — same pattern as C3/C4;
+  both stamped VOID by the informativeness clause. Every MolmoAct2 checkpoint's J-lens B1-int is VOID; the
+  H1/H2 test at the primary hop will read VOID on the J-lens with the logit-lens L_int as the secondary (§6.8).
+- pair-H1/2 (C0→C1) and pair-H4/1 (C3→C4) exit 0 in ~30 min each. pair-H1: R's N/A (H1 does not lose);
+  Molmo2-4B's `lm_head[:151669]` is byte-identical to Qwen3-Instruct's (ΔW = 0; only ln_f moved, rel 0.004);
+  TRACE relevance 0.04 vs null 0.01 (no robot trace at the VLM install; top tokens are chat/Chinese prompt
+  tokens); ROT band median 0.67 under both heads; parent-lens vs child-lens pass@10 on C1 activations 0.295 vs
+  0.306. I3: the J⁻¹ pull-back swap flipped 100 % under BOTH the real and the random direction (cond(J_13)
+  2.4e8) → VOID by its ceiling; replaced by the residual-space read-out-direction swap (§15.19); pairs
+  relaunched: H1/3, H4/2, H5/2 (H5/1 killed before its child stage), H5′/1 launched with the new code.

@@ -1,0 +1,31 @@
+{"utc": "2026-09-05T04:25:43Z", "kind": "start", "job": "stagediff_pair", "args": {"hop": "H4", "out": "/work/out", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C3/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "stage": null, "n_rand": 8, "alpha": 1.0, "tau_pct": 95.0, "n_boot_trace": 2000, "smoke": false, "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-05T04:26:41Z", "kind": "readout", "readout": "B1-beh", "arm": "parent", "n": 255, "discovery_acc": 0.4444444444444444, "discovery_n_right": 28, "discovery_n_wrong": 35}
+{"utc": "2026-09-05T04:27:42Z", "kind": "readout", "readout": "B2", "arm": "parent", "n": 570, "discovery_acc": 0.5228070175438596, "discovery_n_right": 149, "discovery_n_wrong": 136}
+{"utc": "2026-09-05T04:30:02Z", "kind": "VOID", "readout": "I3", "reason": "parent positive control did not fire: {'n': 27, 'flip_any_swap': {'rate': 1.0, 'lo': 0.8754449685379289, 'hi': 1.0, 'k': 27, 'n': 27}, 'flip_to_alt_swap': {'rate': 0.0, 'lo': 0.0, 'hi': 0.12455503146207125, 'k': 0, 'n': 27}, 'flip_any_rand': {'rate': 1.0, 'lo': 0.8754449685379289, 'hi': 1.0, 'k': 27, 'n': 27}, 'pass': False, 'rule': 'n \u2265 20 (else VOID); flip_any(swap) \u2265 0.20 (floor); flip_any(swap) > flip_any(random) + 0.05 (informative)'}"}
+{"utc": "2026-09-05T04:30:04Z", "kind": "stage-done", "stage": "parent"}
+{"utc": "2026-09-05T04:30:04Z", "kind": "resume", "job": "stagediff_pair", "args": {"hop": "H4", "out": "/work/out", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C3/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "stage": null, "n_rand": 8, "alpha": 1.0, "tau_pct": 95.0, "n_boot_trace": 2000, "smoke": false, "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-05T04:30:10Z", "kind": "readout", "readout": "B1-beh", "arm": "child", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-05T04:31:10Z", "kind": "readout", "readout": "B2", "arm": "child", "n": 570, "discovery_acc": 0.5157894736842106, "discovery_n_right": 147, "discovery_n_wrong": 138}
+{"utc": "2026-09-05T04:33:28Z", "kind": "readout", "readout": "B1-beh", "arm": "I1", "n": 255, "discovery_acc": 0.38095238095238093, "discovery_n_right": 24, "discovery_n_wrong": 39}
+{"utc": "2026-09-05T04:34:28Z", "kind": "readout", "readout": "B2", "arm": "I1", "n": 570, "discovery_acc": 0.47719298245614034, "discovery_n_right": 136, "discovery_n_wrong": 149}
+{"utc": "2026-09-05T04:34:46Z", "kind": "readout", "readout": "B1-beh", "arm": "I1rand", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-05T04:35:46Z", "kind": "readout", "readout": "B2", "arm": "I1rand", "n": 570, "discovery_acc": 0.512280701754386, "discovery_n_right": 146, "discovery_n_wrong": 139}
+{"utc": "2026-09-05T04:35:49Z", "kind": "readout", "readout": "B1-beh", "arm": "I2", "n": 255, "discovery_acc": 0.06349206349206349, "discovery_n_right": 4, "discovery_n_wrong": 59}
+{"utc": "2026-09-05T04:36:52Z", "kind": "readout", "readout": "B2", "arm": "I2", "n": 570, "discovery_acc": 0.3508771929824561, "discovery_n_right": 100, "discovery_n_wrong": 185}
+{"utc": "2026-09-05T04:36:54Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand0", "n": 255, "discovery_acc": 0.4126984126984127, "discovery_n_right": 26, "discovery_n_wrong": 37}
+{"utc": "2026-09-05T04:37:58Z", "kind": "readout", "readout": "B2", "arm": "I2rand0", "n": 570, "discovery_acc": 0.512280701754386, "discovery_n_right": 146, "discovery_n_wrong": 139}
+{"utc": "2026-09-05T04:38:00Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand1", "n": 255, "discovery_acc": 0.38095238095238093, "discovery_n_right": 24, "discovery_n_wrong": 39}
+{"utc": "2026-09-05T04:39:04Z", "kind": "readout", "readout": "B2", "arm": "I2rand1", "n": 570, "discovery_acc": 0.5263157894736842, "discovery_n_right": 150, "discovery_n_wrong": 135}
+{"utc": "2026-09-05T04:39:05Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand2", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T04:40:09Z", "kind": "readout", "readout": "B2", "arm": "I2rand2", "n": 570, "discovery_acc": 0.4842105263157895, "discovery_n_right": 138, "discovery_n_wrong": 147}
+{"utc": "2026-09-05T04:40:11Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand3", "n": 255, "discovery_acc": 0.30158730158730157, "discovery_n_right": 19, "discovery_n_wrong": 44}
+{"utc": "2026-09-05T04:41:15Z", "kind": "readout", "readout": "B2", "arm": "I2rand3", "n": 570, "discovery_acc": 0.49473684210526314, "discovery_n_right": 141, "discovery_n_wrong": 144}
+{"utc": "2026-09-05T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand4", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-05T04:42:21Z", "kind": "readout", "readout": "B2", "arm": "I2rand4", "n": 570, "discovery_acc": 0.48771929824561405, "discovery_n_right": 139, "discovery_n_wrong": 146}
+{"utc": "2026-09-05T04:42:23Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand5", "n": 255, "discovery_acc": 0.3333333333333333, "discovery_n_right": 21, "discovery_n_wrong": 42}
+{"utc": "2026-09-05T04:43:27Z", "kind": "readout", "readout": "B2", "arm": "I2rand5", "n": 570, "discovery_acc": 0.48771929824561405, "discovery_n_right": 139, "discovery_n_wrong": 146}
+{"utc": "2026-09-05T04:43:28Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand6", "n": 255, "discovery_acc": 0.3492063492063492, "discovery_n_right": 22, "discovery_n_wrong": 41}
+{"utc": "2026-09-05T04:44:32Z", "kind": "readout", "readout": "B2", "arm": "I2rand6", "n": 570, "discovery_acc": 0.519298245614035, "discovery_n_right": 148, "discovery_n_wrong": 137}
+{"utc": "2026-09-05T04:44:34Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand7", "n": 255, "discovery_acc": 0.3492063492063492, "discovery_n_right": 22, "discovery_n_wrong": 41}
+{"utc": "2026-09-05T04:45:38Z", "kind": "readout", "readout": "B2", "arm": "I2rand7", "n": 570, "discovery_acc": 0.5157894736842106, "discovery_n_right": 147, "discovery_n_wrong": 138}
+{"utc": "2026-09-05T04:47:28Z", "kind": "stage-done", "stage": "child"}
