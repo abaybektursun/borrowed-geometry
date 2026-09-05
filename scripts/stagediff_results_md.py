@@ -149,7 +149,8 @@ convention-dependent; the sign at the robot hops is not. Under no start token C6
 R_head = {Rf(B['I1'])} against the control {Rf(B['I1rand'])}. **The carry clause could not have passed:** it asks for
 R_head − R_control ≥ 2·SE = {room['head']['two_se']:.2f}, and the largest margin complete recovery can produce is 1 − {B['I1rand']['R']:.2f} = {room['head']['max_margin_if_full_recovery']:.2f}
 (for the trace, 2·SE = {room['trace']['two_se']:.2f}). The pre-registered label for this outcome is therefore **{v['verdicts']['which_part_carries(B1-beh)']}**
-(frozen label as computed: "{v['verdicts']['which_part_carries(B1-beh)_frozen_label']}"). On B2 the transplant changes nothing measurable at any hop.
+(frozen label as computed: "{v['verdicts']['which_part_carries(B1-beh)_frozen_label']}"). On B2 no recovery ratio is defined at any hop (no hop's B2 loss has a CI excluding 0);
+the transplant's B2 change at H5′ is {P['B2']['I1']['diff_point']:+.3f} [{P['B2']['I1']['diff_lo']:+.3f}, {P['B2']['I1']['diff_hi']:+.3f}] on {P['B2']['n']} items.
 
 **R3 — Additive trace (H1b / HB).** The pre-registered δ̄ (mean child − parent activation over content positions 0..4 of
 200 wikitext windows) projected out of every band layer lowers B1-beh from {cnt['child_right']} to {cnt['I2_right']} of {B['n']} at H5′

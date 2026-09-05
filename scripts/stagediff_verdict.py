@@ -473,10 +473,20 @@ def run(root: str, mode: str, out_dir: str):
             V["flags"].append(f"{ph}: 'distributed' is a no-power label (carry gate had no room for {no_room}), reported as UNDECIDED")
         else:
             V["verdicts"]["which_part_carries(B1-beh)"] = frozen
-    if prim and "ROT" in prim:      # CK-12: the prediction row reads the floor; an unfloored statistic cannot be 'as predicted'
-        floored = prim["ROT"].get("floor", {}).get("floored")
-        g("ROT in band, parent head", "median cosine ≥ 0.9", {"median": prim["ROT"]["band_median_parent_head"], "floor": prim["ROT"].get("floor")},
-          ("UNFLOORED (no identity-pair value; not a reading)" if not floored else ("as predicted" if prim["ROT"]["band_median_parent_head"] >= 0.9 else "differs")))
+    if prim and "ROT" in prim:      # CK-12 (review-1, review-2): the prediction row reads the floor AND its room
+        fl_r = prim["ROT"].get("floor", {})
+        med = prim["ROT"]["band_median_parent_head"]
+        if not fl_r.get("floored"):
+            rv_ = "UNFLOORED (no identity-pair value; not a reading)"
+        elif fl_r["identity_band_min"] >= 0.9:
+            # the identity pair itself clears 0.9, so "≥ 0.9" cannot fail for an unrotated pair: no room. The reading with room is
+            # whether the hop's median lies below the identity band.
+            rv_ = (f"prediction '≥ 0.9' has no room (identity band {fl_r['identity_band_min']:.3f}–{V['floors']['ROT']['identity_band_max']:.3f} clears it); "
+                   f"measurable reading: {'rotated below the identity band' if fl_r['measurable'] else 'inside the identity band (not measurable)'} ({med:.3f} vs {fl_r['identity_band_min']:.3f})")
+            V["flags"].append(f"{ph}: the ROT prediction '≥ 0.9' has no room — the identity pair scores {fl_r['identity_band_median']:.3f} (band min {fl_r['identity_band_min']:.3f}); the grid row prints the measurable reading instead")
+        else:
+            rv_ = "as predicted" if med >= 0.9 else "differs"
+        g("ROT in band, parent head", "median cosine ≥ 0.9", {"median": med, "floor": fl_r}, rv_)
     if prim and "I3" in prim:
         hc, hp = prim["I3"]["child"]["hallucination"]["hallucination_rate"], prim["I3"]["parent"]["hallucination"]["hallucination_rate"]
         g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
@@ -586,7 +596,15 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
             entropy_up = bool(de["lo"] > 0)
             same = bool(dd and dd["lo"] <= 0 <= dd["hi"])
             ratio = (dc["point"] / ds["point"]) if ds["point"] else None      # share of the strict drop that persists in the candidate rank
-            if not strict_drops:
+            one_item = 1.0 / max(1, len(common))
+            # CK-12 review-2: a clause decided by less than one item has no room; stamp it instead of labelling
+            strict_margin = abs(ds["point"]) - 0.07
+            cand_margin = abs(dc["point"]) - floor_c
+            if strict_drops and strict_margin < one_item:
+                verdict = f"UNDECIDED (strict Δ {ds['point']:+.3f} clears −0.07 by {strict_margin:.3f}, under one item {one_item:.4f}); entropy Δ {de['point']:+.2f} nats"
+            elif strict_drops and (not cand_holds) and abs(cand_margin) < one_item:
+                verdict = f"UNDECIDED (candidate-rank Δ {dc['point']:+.3f} is within one item of its floor {floor_c:.3f}); entropy Δ {de['point']:+.2f} nats; candidate-rank drop = {ratio:.2f} of the strict drop (point)"
+            elif not strict_drops:
                 verdict = "no strict loss ≥ 0.07 under this convention"
             elif cand_holds and same:
                 verdict = (f"UNDECIDED by the rank clauses (both hold at n {len(common)}: candidate-rank Δ inside its floor AND not separable from strict Δ); "
@@ -598,7 +616,7 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
             else:
                 verdict = "UNDECIDED"
             q[h][k] = {"n_strict": int(len(common)), "d_strict": ds, "d_cand": dc, "d_entropy_prefix_nats": de, "cand_minus_strict_delta": dd,
-                       "cand_over_strict_point": ratio, "same_within_2se": same,
+                       "cand_over_strict_point": ratio, "same_within_2se": same, "one_item": one_item, "strict_margin_to_0.07": strict_margin, "cand_margin_to_floor": cand_margin,
                        "cand_floor_2se": floor_c, "strict_drops": strict_drops, "cand_holds": cand_holds, "entropy_up": entropy_up, "verdict": verdict,
                        "parent_entropy": float(ea.mean()), "child_entropy": float(eb.mean()), "cells": [C.cells[rp]["prefix"], C.cells[rc]["prefix"]]}
     RV["quantity"] = q
@@ -707,6 +725,8 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                  "energy": {"asrun": e_asrun, "muC": e_muC, "perp": e_perp, "rand_mean": e_rand},
                  "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
                  "e3b_cell": C.cells[cb]["prefix"] if C.have(cb) else None,
+                 "e3b_void": (mb.get("void", {}) if mb else None), "e3b_n_pcs": (mb["controls"]["I2_matched"].get("n_pcs") if mb else None),
+                 "e3b_matched_ok": (mb["controls"]["I2_matched"]["matched_ok"] if mb else None),
                  "verdict": verdict,
                  "trace_fullvocab": ({"best": tf["best"], "n_added_rows": tf["n_added_rows"],
                                       "meanC_minus_meanP_prefix_max": tf.get("meanC_minus_meanP_prefix", {}).get("max"),

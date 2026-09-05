@@ -303,3 +303,11 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
 - 17:09Z CK-7 review-2 (final render) FLAG: two stale literals — the E3b span printed "top-3 PC" while the landed cells ran 8 PCs
   (now read from the cell's note), and S-14 printed the DROID as-run entropy 5.7 where the both-halves value is 5.6 (fixed in
   S-14 and the handoff). Everything else in scope resolved. Report: `checks/reports/review-2_CK-7.md`.
+- 17:11Z CK-12 review-2 FLAG — answered: (1) the §11 ROT row is now gated on the floor's room: the identity pair itself clears
+  "≥ 0.9" (band 0.951–0.997), so the row prints the reading with room — rotated below the identity band (0.938 < 0.951) —
+  and a flag names the no-room prediction; (2) an E1 clause decided by less than one item (1/136) is stamped UNDECIDED (the
+  H5′/im_end "answer lost" cleared its floor by 0.004); the six-cell tally is now 4× UNDECIDED, 1× answer lost (H5/endoftext,
+  1.6 items beyond the floor), 1× no strict loss; (3) the E3b cells' own VOID stamps, n_pcs and match flag are propagated into
+  `review.i2_matched.*` and the span is printed from the artifact (CK-7 review-2 caught the same literal); (4) the B2 head
+  sentence states that no B2 recovery ratio is defined and prints the H5′ B2 change with its CI instead of "nothing measurable".
+  Reports: `checks/reports/review-2_CK-7.md`, `review-2_CK-12.md`.
