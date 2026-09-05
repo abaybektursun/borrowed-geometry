@@ -109,3 +109,19 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
 - Lane check (user directive: fastest option): scout report `infra/aws_pg/operations/2026-09-05_vast_lane_scout.md` —
   vast.ai has 4 qualifying H100 offers (= the AWS quota), rent is gated on a missing preflight stamp, only C3–C6 are
   movable; best-case saving 25–50 min against a measured 50 % chance of a slow host. W2 stays on AWS.
+
+## 2026-09-05 · W2 gate reading (fits C0a, C0b, C1..C4 exit 0; C5, C6 running)
+- Fits: 33–34 s/prompt on every checkpoint; late diag(J) 1.04–1.14 (L31–L34), all finite; the two C0 halves agree
+  to 0.01 on diag(J) at every layer and to 0.017 on J-lens pass@10 (0.254 vs 0.271, discovery) — the instrument floor.
+- J-lens pass@10 (discovery, child's own lens): C0 .254/.271, C1 .306, C2 .262, **C3 .089, C4 .071**. The logit lens on
+  the same activations (W1): .299/.304/.288/.176/.169. On C3 and C4 the J-lens reads FEWER intermediates than the
+  identity lens (transport hurts), and real − shuffle falls under the 0.10 informativeness clause of §15.5, so the
+  jobs stamped `B1-int/jlens` VOID on fit-C3 and fit-C4 (shuffle 0.003 / 0.000, contamination 0). The frozen rule
+  stands: any hop whose parent or child fit is VOID gets a VOID H1/H2 verdict on the J-lens; the logit-lens L_int
+  is reported beside it as the secondary reading (verdict script reads the stamps; commit below).
+- Reading (discovery): the J-lens collapse happens at H3 (C2→C3, the discrete-action pretrain), where B1-beh moves
+  only −0.03 — a lens-readability drop without a matching behaviour drop. Whether that is erosion of the workspace
+  or the web-text J fit failing on a robot-shifted model is exactly the §8 threat "lens fit on web text"; the fit-size
+  sweep (lens_16/32/64 banked per cell) and the parent-lens reading in W3 are the two instruments that separate them.
+- W3: pair-H1/1 died in the parent stage on the fp32 J⁻¹ tolerance at band layer 13 (§15.18); relaunched as /2 with
+  the fp64 inverse. pair-H4/1 launched from fit-C3 + fit-C4; pair-H5 and pair-H5′ wait for fit-C5/fit-C6.

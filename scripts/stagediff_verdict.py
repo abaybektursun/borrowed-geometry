@@ -134,7 +134,7 @@ def run(root: str, mode: str, out_dir: str):
          "checkpoints": {}, "hops": {}, "floors": {}, "primary_hop": None, "H1_vs_H2": None, "pairs": {}, "grid": [], "verdicts": {}, "flags": []}
 
     # ---- A. per checkpoint ------------------------------------------------------------------
-    beh, b2, ppl, pass10_ll, pass_j = {}, {}, {}, {}, {}
+    beh, b2, ppl, pass10_ll, pass_j, pass_ll, void_j = {}, {}, {}, {}, {}, {}, {}
     for i in range(7):
         c = f"C{i}"
         cell = f"bat-{c}"
@@ -156,13 +156,17 @@ def run(root: str, mode: str, out_dir: str):
             row["shuffle_logitlens"] = C.metrics(cell)["controls"].get("shuffle_logitlens")
             row["void"] = C.metrics(cell).get("void", {})
         fits = [f for f in (f"fit-{c}", f"fit-{c}a", f"fit-{c}b") if C.has_item_file(f, "B1-int_jlens")]
+        if C.have(cell):
+            pass_ll[c] = {k: pass_vec(C.per_item(cell, "B1-int_logitlens"), split, k) for k in (1, 10, 25)}
         for f in fits:
             prof = C.per_item(f, "B1-int_jlens")
             pass_j[f] = {k: pass_vec(prof, split, k) for k in (1, 10, 25)}
+            void_j[f] = C.metrics(f).get("void", {}).get("B1-int/jlens")
             row[f"B1-int-jlens[{f}]"] = {f"pass@{k}": R.add(f"{f}.pass@{k}", ST.boot_mean(list(pass_j[f][k].values())), f, "per_item/B1-int_jlens.json", f"band min rank ≤ {k} [{split}]") for k in (1, 10, 25)}
             row[f"B1-int-jlens[{f}]"]["layer_curve_k10"] = layer_curve(prof, split)
             row[f"B1-int-jlens[{f}]"]["shuffle"] = C.metrics(f)["controls"].get("shuffle_jlens")
             row[f"B1-int-jlens[{f}]"]["fit"] = {k: v for k, v in C.metrics(f)["readouts"]["fit"].items() if k in ("n_prompts", "seconds_per_prompt", "late_diag_ok(0.5-1.5)", "finite")}
+            row[f"B1-int-jlens[{f}]"]["void"] = void_j[f]
         V["checkpoints"][c] = row
 
     # ---- B. floors ----------------------------------------------------------------------------
@@ -224,20 +228,31 @@ def run(root: str, mode: str, out_dir: str):
             continue
         a, b = ST.align(beh[p], beh[c])
         L_beh = ST.boot_loss_fraction(a, b)
-        Ls = {}
+        Ls, Lll = {}, {}
         for k in (1, 10, 25):
             pa, pc = ST.align(pass_j[fp][k], pass_j[fc][k])
             Ls[k] = ST.boot_loss_fraction(pa, pc)
+            if p in pass_ll and c in pass_ll:
+                la, lc = ST.align(pass_ll[p][k], pass_ll[c][k])
+                Lll[k] = ST.boot_loss_fraction(la, lc)
         half = 0.5 * L_beh["point"] if L_beh["point"] is not None else None
-        verdict = "UNDECIDED"
-        if half is not None and Ls[10]["point"] is not None:
-            if Ls[10]["hi"] < half:
-                verdict = "H1 (L_int < ½·L_beh: intermediates stay while the answer goes)"
-            elif Ls[10]["lo"] >= half:
-                verdict = "H2 (L_int ≥ ½·L_beh: intermediates leave the band with the answer)"
+        void_cells = [f for f in (fp, fc) if void_j.get(f)]
+        def _v(L10):
+            if half is None or L10["point"] is None:
+                return "UNDECIDED"
+            if L10["hi"] < half:
+                return "H1 (L_int < ½·L_beh: intermediates stay while the answer goes)"
+            if L10["lo"] >= half:
+                return "H2 (L_int ≥ ½·L_beh: intermediates leave the band with the answer)"
+            return "UNDECIDED"
+        verdict = _v(Ls[10])
+        if void_cells:      # the verdict reads its gate (§6.8): a VOID band readout cannot decide H1 vs H2
+            verdict = f"VOID (J-lens band readout VOID on {','.join(void_cells)}: {void_j[void_cells[0]]['reason'][:80]}…) — J-lens numbers exploratory: {verdict}"
         signs = [np.sign(Ls[k]["point"] - half) if (half is not None and Ls[k]["point"] is not None) else 0 for k in (1, 10, 25)]
         hop_rows[h]["L"] = {"fits": [fp, fc], "L_beh": L_beh, "L_int": {k: Ls[k] for k in Ls}, "half_L_beh": half,
-                            "verdict_k10": verdict, "width_sensitive": len(set(signs)) > 1}
+                            "verdict_k10": verdict, "width_sensitive": len(set(signs)) > 1, "jlens_void_cells": void_cells,
+                            "L_int_logitlens": {k: Lll[k] for k in Lll},
+                            "verdict_k10_logitlens(secondary)": _v(Lll[10]) if 10 in Lll else None}
         R.add(f"{h}.L_int.k10", Ls[10], f"{fp},{fc}", "per_item/B1-int_jlens.json", f"pass@10 band [{split}]")
         R.add(f"{h}.L_beh", L_beh, f"bat-{p},bat-{c}", "per_item/B1-beh_clean.json", f"[{split}]")
     if V["primary_hop"] and "L" in hop_rows[V["primary_hop"]]:
@@ -312,7 +327,11 @@ def run(root: str, mode: str, out_dir: str):
     g("phenomenon per hop", "H5, H5′ lose; H4 does not; H3 small",
       {h: (r["loses"], round(r["dB1"]["point"], 3), round(r["dB2"]["point"], 3)) for h, r in hop_rows.items()},
       "as predicted" if hop_rows and hop_rows.get("H5", {}).get("loses") and hop_rows.get("H5p", {}).get("loses") and not hop_rows.get("H4", {}).get("loses", True) else ("differs" if hop_rows else "UNRUN"))
-    g("L_int vs ½·L_beh at the primary hop", "H1: L_int < ½·L_beh", hop_rows.get(ph, {}).get("L", {}).get("verdict_k10") if ph else None, V["H1_vs_H2"] or "UNRUN")
+    Lp = hop_rows.get(ph, {}).get("L", {}) if ph else {}
+    g("L_int vs ½·L_beh at the primary hop", "H1: L_int < ½·L_beh",
+      {"jlens": Lp.get("verdict_k10"), "logitlens_secondary": Lp.get("verdict_k10_logitlens(secondary)"),
+       "L_int_k10_jlens": Lp.get("L_int", {}).get(10), "L_int_k10_logitlens": Lp.get("L_int_logitlens", {}).get(10), "half_L_beh": Lp.get("half_L_beh")} if Lp else None,
+      V["H1_vs_H2"] or "UNRUN")
     if prim and "B1-beh" in prim:
         b = prim["B1-beh"]
         g("R_head", "≥ 0.5", {"R_head": b["I1"]["R"], "R_head_rand": b["I1rand"]["R"], "carries": b["head_carries"]},
@@ -368,7 +387,7 @@ def write_md(V, out_dir):
     for h, r in V["hops"].items():
         Lr = r.get("L", {})
         L.append(f"| {h} {r['parent']}→{r['child']} | {_fmt(r['dB1'])} | {_fmt(r['dB2'])} | {r['loses']} (B1 {r['loses_B1']}, B2 {r['loses_B2']}) | "
-                 f"{_fmt(Lr.get('L_beh')) if Lr else '—'} | {_fmt(Lr.get('L_int', {}).get(10)) if Lr else '—'} | {Lr.get('verdict_k10', '—')} |")
+                 f"{_fmt(Lr.get('L_beh')) if Lr else '—'} | J: {_fmt(Lr.get('L_int', {}).get(10)) if Lr else '—'}; LL: {_fmt(Lr.get('L_int_logitlens', {}).get(10)) if Lr and Lr.get('L_int_logitlens') else '—'} | {Lr.get('verdict_k10', '—')} (LL secondary: {Lr.get('verdict_k10_logitlens(secondary)', '—')}) |")
     L += ["", "## Floors", "", "```", json.dumps(V["floors"], indent=1), "```"]
     for h, p in V["pairs"].items():
         L += ["", f"## Pair {h} (`{p['prefix']}`)", ""]

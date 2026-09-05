@@ -41,6 +41,90 @@
   "kind": "FIXED"
  },
  {
+  "name": "fit-C0a.pass@1",
+  "value": {
+   "point": 0.08458646616541353,
+   "lo": 0.05982926065162907,
+   "hi": 0.11310307017543855,
+   "se": 0.01352004952672987,
+   "n": 266
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C0a.pass@10",
+  "value": {
+   "point": 0.2540726817042606,
+   "lo": 0.21051848370927317,
+   "hi": 0.3004464285714285,
+   "se": 0.022766284179816423,
+   "n": 266
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C0a.pass@25",
+  "value": {
+   "point": 0.31986215538847124,
+   "lo": 0.27286184210526315,
+   "hi": 0.3706218671679197,
+   "se": 0.02503001556740022,
+   "n": 266
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C0b.pass@1",
+  "value": {
+   "point": 0.09085213032581453,
+   "lo": 0.06484962406015038,
+   "hi": 0.12030075187969924,
+   "se": 0.014256129066549305,
+   "n": 266
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C0b.pass@10",
+  "value": {
+   "point": 0.27098997493734334,
+   "lo": 0.2274436090225564,
+   "hi": 0.32017543859649117,
+   "se": 0.02328777109757788,
+   "n": 266
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C0b.pass@25",
+  "value": {
+   "point": 0.32080200501253137,
+   "lo": 0.2747415413533835,
+   "hi": 0.37155388471177947,
+   "se": 0.02479932121434749,
+   "n": 266
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
   "name": "C1.B1-beh.acc",
   "value": {
    "point": 0.5079365079365079,
@@ -80,6 +164,48 @@
   "source": "per_item/B3_clean.json",
   "key": "per_window",
   "kind": "FIXED"
+ },
+ {
+  "name": "fit-C1.pass@1",
+  "value": {
+   "point": 0.09711779448621555,
+   "lo": 0.07017543859649122,
+   "hi": 0.12593984962406016,
+   "se": 0.013972817684859975,
+   "n": 266
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C1.pass@10",
+  "value": {
+   "point": 0.3057644110275689,
+   "lo": 0.25782424812030075,
+   "hi": 0.3555842731829574,
+   "se": 0.024647599345880192,
+   "n": 266
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C1.pass@25",
+  "value": {
+   "point": 0.375,
+   "lo": 0.32486685463659143,
+   "hi": 0.42606516290726815,
+   "se": 0.026179674680940658,
+   "n": 266
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
  },
  {
   "name": "C2.B1-beh.acc",
@@ -123,6 +249,48 @@
   "kind": "FIXED"
  },
  {
+  "name": "fit-C2.pass@1",
+  "value": {
+   "point": 0.08991228070175439,
+   "lo": 0.06328320802005012,
+   "hi": 0.11842105263157894,
+   "se": 0.013932939532238143,
+   "n": 266
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C2.pass@10",
+  "value": {
+   "point": 0.26221804511278196,
+   "lo": 0.21867167919799502,
+   "hi": 0.30765194235588966,
+   "se": 0.02294520065549588,
+   "n": 266
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C2.pass@25",
+  "value": {
+   "point": 0.35776942355889724,
+   "lo": 0.3070175438596491,
+   "hi": 0.4116697994987468,
+   "se": 0.02633304226790465,
+   "n": 266
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
   "name": "C3.B1-beh.acc",
   "value": {
    "point": 0.4444444444444444,
@@ -164,6 +332,48 @@
   "kind": "FIXED"
  },
  {
+  "name": "fit-C3.pass@1",
+  "value": {
+   "point": 0.016917293233082706,
+   "lo": 0.005639097744360902,
+   "hi": 0.03195488721804511,
+   "se": 0.006850120295166839,
+   "n": 266
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C3.pass@10",
+  "value": {
+   "point": 0.08928571428571429,
+   "lo": 0.06012687969924812,
+   "hi": 0.1231203007518797,
+   "se": 0.016106221344882713,
+   "n": 266
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C3.pass@25",
+  "value": {
+   "point": 0.162593984962406,
+   "lo": 0.12529761904761905,
+   "hi": 0.2033208020050125,
+   "se": 0.01998619431044411,
+   "n": 266
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
   "name": "C4.B1-beh.acc",
   "value": {
    "point": 0.36507936507936506,
@@ -203,6 +413,48 @@
   "source": "per_item/B3_clean.json",
   "key": "per_window",
   "kind": "FIXED"
+ },
+ {
+  "name": "fit-C4.pass@1",
+  "value": {
+   "point": 0.007518796992481203,
+   "lo": 0.0,
+   "hi": 0.018796992481203006,
+   "se": 0.004656524750519219,
+   "n": 266
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C4.pass@10",
+  "value": {
+   "point": 0.07142857142857142,
+   "lo": 0.046052631578947366,
+   "hi": 0.10150375939849623,
+   "se": 0.014058679503093528,
+   "n": 266
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C4.pass@25",
+  "value": {
+   "point": 0.11434837092731828,
+   "lo": 0.08114035087719298,
+   "hi": 0.14974937343358394,
+   "se": 0.016998137796725345,
+   "n": 266
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
  },
  {
   "name": "C5.B1-beh.acc",
@@ -464,6 +716,126 @@
   "cell": "bat-C4,bat-C6",
   "source": "per_item/B2_clean.json",
   "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.L_int.k10",
+  "value": {
+   "point": -0.20345252774352635,
+   "lo": -0.36389395561791527,
+   "hi": -0.060507536534187535,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C0a,fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.L_beh",
+  "value": {
+   "point": 0.08571428571428581,
+   "lo": -0.10724206349206349,
+   "hi": 0.2571658986175115,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H2.L_int.k10",
+  "value": {
+   "point": 0.14241803278688517,
+   "lo": 0.04340923864467358,
+   "hi": 0.23121317162394722,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C1,fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H2.L_beh",
+  "value": {
+   "point": 0.0625,
+   "lo": -0.09375000000000011,
+   "hi": 0.21627956081081054,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H3.L_int.k10",
+  "value": {
+   "point": 0.6594982078853046,
+   "lo": 0.5569239203576357,
+   "hi": 0.760857068634765,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C2,fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H3.L_beh",
+  "value": {
+   "point": 0.06666666666666667,
+   "lo": -0.16142473118279568,
+   "hi": 0.2667307692307689,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.L_int.k10",
+  "value": {
+   "point": 0.20000000000000007,
+   "lo": -0.06522630078403421,
+   "hi": 0.41466433228688704,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C3,fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.L_beh",
+  "value": {
+   "point": 0.17857142857142858,
+   "lo": -0.037072649572649566,
+   "hi": 0.375,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
   "kind": "DISCOVERY"
  }
 ]
