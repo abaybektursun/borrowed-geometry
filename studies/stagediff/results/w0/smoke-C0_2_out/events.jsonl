@@ -1,0 +1,5 @@
+{"utc": "2026-09-05T02:01:09Z", "kind": "start", "job": "stagediff_battery", "args": {"ckpt": "C0", "out": "/work/out", "smoke": true, "bos_ablation": false, "device": "cuda", "batch_size": 8, "dryrun": false}}
+{"utc": "2026-09-05T02:02:10Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 24, "discovery_acc": 0.5, "n_right": 4, "n_wrong": 7}
+{"utc": "2026-09-05T02:02:16Z", "kind": "readout", "readout": "B2", "arm": "clean", "n": 24, "discovery_acc": 0.5833333333333334, "n_right": 12, "n_wrong": 12}
+{"utc": "2026-09-05T02:02:22Z", "kind": "VOID", "readout": "B1-int/logitlens", "reason": "shuffle control: {'shuffle_pass@10_discovery': 0.19230769230769232, 'real_pass@10_discovery': 0.34615384615384615, 'n_items': 13, 'pass': False, 'rule': 'shuffle \u2264 0.05 (ceiling), n \u2265 20 (else VOID), real \u2212 shuffle \u2265 0.10 (informative)'}"}
+{"utc": "2026-09-05T02:02:22Z", "kind": "done", "out": "/work/out"}

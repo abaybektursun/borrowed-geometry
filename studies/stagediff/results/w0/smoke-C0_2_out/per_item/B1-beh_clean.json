@@ -1,0 +1,122 @@
+{
+ "0d9f896d93329cdc": {
+  "correct": true,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "2458f5f118e6a94c": {
+  "correct": true,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "33dcbd9e2cd0fecb": {
+  "correct": null,
+  "correct_first": false,
+  "split": "confirmation"
+ },
+ "3951fb376bc8d976": {
+  "correct": null,
+  "correct_first": true,
+  "split": "confirmation"
+ },
+ "4e0398fea828d917": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "4ecb404a7466a4c9": {
+  "correct": null,
+  "correct_first": false,
+  "split": "discovery"
+ },
+ "549a399b9404a618": {
+  "correct": null,
+  "correct_first": false,
+  "split": "confirmation"
+ },
+ "59f845160a1b5860": {
+  "correct": null,
+  "correct_first": false,
+  "split": "discovery"
+ },
+ "707973054c1ff5e3": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "81ade193c748ad50": {
+  "correct": false,
+  "correct_first": false,
+  "split": "discovery"
+ },
+ "86ca02eab343a90d": {
+  "correct": true,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "8d8085ef20271ede": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "97d0d73f6374727d": {
+  "correct": true,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "a042884fca458d97": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "a5429c16c00c3297": {
+  "correct": false,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "b2981e44bbc470bd": {
+  "correct": false,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "c0a157e4bfd1fd4e": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "c3da24959c0ca744": {
+  "correct": null,
+  "correct_first": false,
+  "split": "confirmation"
+ },
+ "c79ae8dc0daa36fc": {
+  "correct": null,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "d2d558426e231130": {
+  "correct": false,
+  "correct_first": true,
+  "split": "confirmation"
+ },
+ "e1d1fc134b6386eb": {
+  "correct": null,
+  "correct_first": true,
+  "split": "confirmation"
+ },
+ "e7c0f0b4dd02d37e": {
+  "correct": false,
+  "correct_first": true,
+  "split": "discovery"
+ },
+ "f68d625d00c2eadc": {
+  "correct": false,
+  "correct_first": false,
+  "split": "confirmation"
+ },
+ "f95ea6cc9323859e": {
+  "correct": false,
+  "correct_first": false,
+  "split": "confirmation"
+ }
+}

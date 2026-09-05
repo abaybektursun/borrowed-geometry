@@ -1,0 +1,584 @@
+{
+ "args": {
+  "batch_size": 8,
+  "bos_ablation": false,
+  "ckpt": "C0",
+  "device": "cuda",
+  "dryrun": false,
+  "out": "/work/out",
+  "smoke": true
+ },
+ "controls": {
+  "item_counts": {
+   "beh": {
+    "multihop": {
+     "discovery_scorable": 40,
+     "n": 93,
+     "scorable": 85
+    },
+    "multilingual": {
+     "discovery_scorable": 27,
+     "n": 107,
+     "scorable": 50
+    },
+    "order-ops": {
+     "discovery_scorable": 14,
+     "n": 55,
+     "scorable": 32
+    }
+   },
+   "int": {
+    "association": {
+     "dropped_intermediates": 0,
+     "n": 99,
+     "n_intermediates": 99
+    },
+    "multihop": {
+     "dropped_intermediates": 0,
+     "n": 84,
+     "n_intermediates": 94
+    },
+    "multilingual": {
+     "dropped_intermediates": 14,
+     "n": 107,
+     "n_intermediates": 414
+    },
+    "order-ops": {
+     "dropped_intermediates": 1,
+     "n": 55,
+     "n_intermediates": 109
+    },
+    "poetry": {
+     "dropped_intermediates": 0,
+     "n": 97,
+     "n_intermediates": 97
+    },
+    "typo": {
+     "dropped_intermediates": 0,
+     "n": 96,
+     "n_intermediates": 96
+    }
+   }
+  },
+  "robot_vocab": {
+   "ids": [
+    408,
+    835,
+    1311,
+    1633,
+    1643,
+    1700,
+    1750,
+    1787,
+    1917,
+    1992,
+    2007,
+    2178,
+    2309,
+    2504,
+    2508,
+    2524,
+    2865,
+    2900,
+    3019,
+    3265,
+    3271,
+    3383,
+    3397,
+    3487,
+    3735,
+    4020,
+    4034,
+    4484,
+    4574,
+    4842,
+    5545,
+    5552,
+    5611,
+    6109,
+    6168,
+    6171,
+    6249,
+    6461,
+    6763,
+    6773,
+    6815,
+    6863,
+    7152,
+    7354,
+    7693,
+    7990,
+    8202,
+    8285,
+    8872,
+    9077,
+    9234,
+    9520,
+    9544,
+    9780,
+    10284,
+    10525,
+    11313,
+    11379,
+    11715,
+    11893,
+    11968,
+    12305,
+    12695,
+    13538,
+    14024,
+    14640,
+    14781,
+    15435,
+    15914,
+    17040,
+    17561,
+    18247,
+    19038,
+    19210,
+    19212,
+    19309,
+    20876,
+    21921,
+    22483,
+    22606,
+    23441,
+    23739,
+    24080,
+    24676,
+    24910,
+    26482,
+    27645,
+    28707,
+    29245,
+    29716,
+    32171,
+    32850,
+    33003,
+    33377,
+    33686,
+    34258,
+    34682,
+    34790,
+    34969,
+    36665,
+    39291,
+    41031,
+    44015,
+    45411,
+    48397,
+    48875,
+    49007,
+    51489,
+    53950,
+    57988,
+    58001,
+    58312,
+    59764,
+    60115,
+    65176,
+    66738,
+    70839,
+    73606,
+    80127,
+    83772,
+    83778,
+    83787,
+    85548,
+    88222,
+    88471
+   ],
+   "n_words": 73,
+   "sha256": "3f9cb451fd9a1c65f19af140a3e287c9c60f224b7dd9f7b8fe3781cef3c6728c",
+   "words_dropped": [],
+   "words_kept": [
+    "robot",
+    "robots",
+    "robotic",
+    "robotics",
+    "arm",
+    "arms",
+    "action",
+    "actions",
+    "grasp",
+    "pick",
+    "place",
+    "joint",
+    "joints",
+    "trajectory",
+    "trajectories",
+    "camera",
+    "wrist",
+    "torque",
+    "manipulation",
+    "pose",
+    "poses",
+    "motion",
+    "move",
+    "reach",
+    "lift",
+    "drawer",
+    "cabinet",
+    "bowl",
+    "plate",
+    "cup",
+    "mug",
+    "basket",
+    "object",
+    "objects",
+    "block",
+    "cube",
+    "panda",
+    "policy",
+    "control",
+    "controller",
+    "velocity",
+    "position",
+    "rotation",
+    "open",
+    "close",
+    "push",
+    "pull",
+    "stack",
+    "bin",
+    "shelf",
+    "kitchen",
+    "sink",
+    "stove",
+    "demonstration",
+    "episode",
+    "embodiment",
+    "depth",
+    "waypoint",
+    "servo",
+    "end",
+    "tabletop",
+    "suction",
+    "grip",
+    "motor",
+    "navigate",
+    "reward",
+    "task",
+    "scene",
+    "frame",
+    "step",
+    "steps",
+    "sim",
+    "simulation"
+   ]
+  },
+  "shuffle_logitlens": {
+   "n_items": 13,
+   "pass": false,
+   "real_pass@10_discovery": 0.34615384615384615,
+   "rule": "shuffle \u2264 0.05 (ceiling), n \u2265 20 (else VOID), real \u2212 shuffle \u2265 0.10 (informative)",
+   "shuffle_pass@10_discovery": 0.19230769230769232
+  }
+ },
+ "job": "stagediff_battery",
+ "readouts": {
+  "B1-beh": {
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5,
+      "n": 8,
+      "per_set": {
+       "multihop": {
+        "acc": 0.8,
+        "n": 5
+       },
+       "multilingual": {
+        "acc": 0.0,
+        "n": 2
+       },
+       "order-ops": {
+        "acc": 0.0,
+        "n": 1
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.8125,
+      "n": 16,
+      "per_set": {
+       "multihop": {
+        "acc": 0.8333333333333334,
+        "n": 6
+       },
+       "multilingual": {
+        "acc": 0.5,
+        "n": 4
+       },
+       "order-ops": {
+        "acc": 1.0,
+        "n": 6
+       }
+      }
+     }
+    },
+    "n_records": 24
+   }
+  },
+  "B1-int": {
+   "logitlens": {
+    "band": [
+     12,
+     31
+    ],
+    "discovery": {
+     "pass@1": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 1,
+      "n_items": 13,
+      "overall": 0.09615384615384616,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.0,
+       "multilingual": 0.125,
+       "order-ops": 0.0,
+       "poetry": 0.0,
+       "typo": 0.5
+      }
+     },
+     "pass@10": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 10,
+      "n_items": 13,
+      "overall": 0.34615384615384615,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.3333333333333333,
+       "multilingual": 0.5,
+       "order-ops": 0.375,
+       "poetry": 0.0,
+       "typo": 0.5
+      }
+     },
+     "pass@25": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 25,
+      "n_items": 13,
+      "overall": 0.4807692307692308,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.3333333333333333,
+       "multilingual": 0.625,
+       "order-ops": 0.5,
+       "poetry": 0.0,
+       "typo": 1.0
+      }
+     }
+    },
+    "layer_curve_k10_discovery": [
+     0.0,
+     0.0,
+     0.0,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.043478260869565216,
+     0.08695652173913043,
+     0.08695652173913043,
+     0.17391304347826086,
+     0.08695652173913043,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.043478260869565216,
+     0.13043478260869565,
+     0.13043478260869565,
+     0.13043478260869565,
+     0.17391304347826086,
+     0.13043478260869565,
+     0.17391304347826086,
+     0.08695652173913043,
+     0.08695652173913043,
+     0.043478260869565216,
+     0.0
+    ],
+    "lens": "logit"
+   }
+  },
+  "B2": {
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5833333333333334,
+      "n": 12,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.5833333333333334,
+        "n": 12
+       }
+      }
+     }
+    },
+    "n_records": 24
+   }
+  },
+  "B3": {
+   "clean": {
+    "dropped_leading_target": true,
+    "forward": "text shell",
+    "mean_nll": 2.4568376191721115,
+    "metric": "per-token CE perplexity",
+    "n_dropped_leading_targets": 4,
+    "n_tokens": 8188,
+    "n_windows": 4,
+    "note": "shell-framed; NOT comparable to clean_text_perplexity values",
+    "ppl": 11.667854934602104,
+    "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)",
+    "published": null,
+    "task": "wikitext-2-raw perplexity",
+    "window": 2048
+   }
+  }
+ },
+ "sealed": {
+  "B1-beh": {
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.0,
+      "n": 3,
+      "per_set": {
+       "multihop": {
+        "acc": 0.0,
+        "n": 2
+       },
+       "order-ops": {
+        "acc": 0.0,
+        "n": 1
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.375,
+      "n": 8,
+      "per_set": {
+       "multihop": {
+        "acc": 0.5,
+        "n": 2
+       },
+       "multilingual": {
+        "acc": 0.25,
+        "n": 4
+       },
+       "order-ops": {
+        "acc": 0.5,
+        "n": 2
+       }
+      }
+     }
+    }
+   }
+  },
+  "B1-int": {
+   "logitlens": {
+    "confirmation": {
+     "pass@1": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 1,
+      "n_items": 11,
+      "overall": 0.022727272727272728,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.0,
+       "multilingual": 0.125,
+       "poetry": 0.0,
+       "typo": 0.0
+      }
+     },
+     "pass@10": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 10,
+      "n_items": 11,
+      "overall": 0.20454545454545456,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.0,
+       "multilingual": 0.625,
+       "poetry": 0.0,
+       "typo": 0.5
+      }
+     },
+     "pass@25": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 25,
+      "n_items": 11,
+      "overall": 0.3181818181818182,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 1.0,
+       "multilingual": 0.75,
+       "poetry": 0.0,
+       "typo": 0.5
+      }
+     }
+    }
+   }
+  },
+  "B2": {
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.4166666666666667,
+      "n": 12,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.4166666666666667,
+        "n": 12
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "started_utc": "2026-09-05T02:01:09Z",
+ "status": "done",
+ "timing_s": {
+  "B1-beh": 8.04,
+  "B1-int-logitlens": 3.48,
+  "B2": 5.58,
+  "B3": 2.57,
+  "load": 53.23
+ },
+ "updated_utc": "2026-09-05T02:02:22Z",
+ "void": {
+  "B1-int/logitlens": {
+   "reason": "shuffle control: {'shuffle_pass@10_discovery': 0.19230769230769232, 'real_pass@10_discovery': 0.34615384615384615, 'n_items': 13, 'pass': False, 'rule': 'shuffle \u2264 0.05 (ceiling), n \u2265 20 (else VOID), real \u2212 shuffle \u2265 0.10 (informative)'}",
+   "utc": "2026-09-05T02:02:22Z"
+  }
+ }
+}

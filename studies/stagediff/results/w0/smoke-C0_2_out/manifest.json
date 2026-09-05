@@ -1,0 +1,43 @@
+{
+ "attn": "sdpa",
+ "bos_id": null,
+ "ckpt": "C0",
+ "datasets_version": "4.8.5",
+ "dtype": "torch.bfloat16",
+ "forward": "StageForward: text tokenizer, BOS per roster, left pad, content position_ids, logits_to_keep=1, shared-prefix slice",
+ "git_sha": "3650225343f0",
+ "gpu": "NVIDIA L40S, 46068 MiB",
+ "harness_shift": null,
+ "hashes": {
+  "config.json": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+  "local": "/opt/hf-cache/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554",
+  "model.safetensors.index.json": "d6c42883a895dfef5b0080ed2116a1bcd764f558406b98923d675978a1abf29c",
+  "prefix_vocab_sha256": "b10aff50345a9d6f79b33bf4c51bbbe489ffee09222c654b53acbe07d5e0f5eb",
+  "repo": "Qwen/Qwen3-4B-Instruct-2507",
+  "sha": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "tokenizer_config.json": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+  "vocab_sha256": "145980efdfb01c53b3f7ae954c2a305dc6ec9081bcfb3ef844cab642632bd007"
+ },
+ "lens_eval_sha256": {
+  "association": "d1a98cd4911b594282e74168091c77d849dae18ffe2acb5761074853f327d71c",
+  "multihop": "50b7e4c9255291c0ca2a8e94615be9f44531fa57bb1a844e4f9616056d987416",
+  "multilingual": "fa70b9bd89416a6d8d985a80dc628b109ae6fd3b25b9275c0fc5065d7ff4a0ef",
+  "order-ops": "b203206d16ff628152cc86f3838604e06cb54776f3e14fa1c34f150db8bc7560",
+  "poetry": "6aeb3415c5a5c3f3827c9efe63f006de02f5ef39a816bbac68e15e733aba60cc",
+  "typo": "9d05e16b7234a57d0773d120a4e1c4e94fd3bc2235a8125d4200a70e60ab17aa"
+ },
+ "n_lm_head_rows": 151936,
+ "numpy_version": "2.4.6",
+ "platform": "Linux-6.17.0-1015-aws-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "repo": "Qwen/Qwen3-4B-Instruct-2507",
+ "repo_sha": "cdbee75f17c01a7cc42f958dc650907174af0554",
+ "robot_vocab_sha256": "3f9cb451fd9a1c65f19af140a3e287c9c60f224b7dd9f7b8fe3781cef3c6728c",
+ "s3_prefix": "results/stagediff/w0/smoke-C0/2",
+ "stage": "LLM parent (Molmo2-4B model card names it)",
+ "torch_version": "2.12.0",
+ "transformers_in_process": "5.9.0",
+ "transformers_version": "5.9.0",
+ "utc": "2026-09-05T02:02:02Z"
+}

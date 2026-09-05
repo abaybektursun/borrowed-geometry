@@ -1,0 +1,98 @@
+{
+ "015d116de50d2691": {
+  "correct": false,
+  "split": "discovery"
+ },
+ "033bb5305852b0c1": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "0f6751b7cf0d2723": {
+  "correct": false,
+  "split": "discovery"
+ },
+ "1935573baebfb771": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "4a649d5289fb2978": {
+  "correct": false,
+  "split": "discovery"
+ },
+ "4aba48ce1ca6f22b": {
+  "correct": true,
+  "split": "confirmation"
+ },
+ "6beb775c9400b41d": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "7b686bd1fefc17c0": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "7c0bff48aa76d82c": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "83e35a3bddb2730f": {
+  "correct": true,
+  "split": "confirmation"
+ },
+ "83f0cad1778b6e2c": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "9271e88b6433d379": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "a48a94adfaff4490": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "a6cb113a78bd1792": {
+  "correct": false,
+  "split": "discovery"
+ },
+ "a6eca7d41e3e59a8": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "a787b8f7596aee28": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "b0b02d02e8bb83d5": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "b66155450f10f2b6": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "b76ab6bcdfd024de": {
+  "correct": true,
+  "split": "confirmation"
+ },
+ "b80491575644d070": {
+  "correct": true,
+  "split": "confirmation"
+ },
+ "bb25e1be1f6907c3": {
+  "correct": true,
+  "split": "discovery"
+ },
+ "bbb8f11766870a42": {
+  "correct": false,
+  "split": "confirmation"
+ },
+ "ce4d14b1d89f862a": {
+  "correct": false,
+  "split": "discovery"
+ },
+ "e2905483ea2bf9bb": {
+  "correct": true,
+  "split": "confirmation"
+ }
+}
