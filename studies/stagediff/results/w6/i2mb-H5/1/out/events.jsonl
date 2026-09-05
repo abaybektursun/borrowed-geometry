@@ -1,0 +1,21 @@
+{"utc": "2026-09-05T16:11:14Z", "kind": "start", "job": "stagediff_probe", "args": {"ckpt": "C5", "out": "/work/out", "bos": false, "lens_sizes": false, "fit": null, "released": false, "hop": "H5", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C5/1/out", "n_rand": 2, "i2_matched": true, "n_em": 4, "em_target": "perp", "trace_fullvocab": false, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T16:12:39Z", "kind": "VOID", "readout": "I2_matched", "reason": "energy match failed on more than half the band layers: {0: [12, 14, 15, 16, 17, 18, 20, 21, 24, 27, 28], 1: [12, 13, 14, 16, 17, 18, 19, 20, 22, 25, 26, 28, 29], 2: [12, 14, 15, 16, 17, 18, 19, 22], 3: [12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27]}"}
+{"utc": "2026-09-05T16:12:49Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_asrun", "n": 255, "discovery_acc": 0.047619047619047616, "discovery_n_right": 3, "discovery_n_wrong": 60}
+{"utc": "2026-09-05T16:15:50Z", "kind": "readout", "readout": "B2", "arm": "I2_asrun", "n": 570, "discovery_acc": 0.34385964912280703, "discovery_n_right": 98, "discovery_n_wrong": 187}
+{"utc": "2026-09-05T16:15:53Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_perp_muC", "n": 255, "discovery_acc": 0.19047619047619047, "discovery_n_right": 12, "discovery_n_wrong": 51}
+{"utc": "2026-09-05T16:18:54Z", "kind": "readout", "readout": "B2", "arm": "I2_perp_muC", "n": 570, "discovery_acc": 0.43508771929824563, "discovery_n_right": 124, "discovery_n_wrong": 161}
+{"utc": "2026-09-05T16:18:56Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp0", "n": 255, "discovery_acc": 0.031746031746031744, "discovery_n_right": 2, "discovery_n_wrong": 61}
+{"utc": "2026-09-05T16:21:57Z", "kind": "readout", "readout": "B2", "arm": "I2_emp0", "n": 570, "discovery_acc": 0.3473684210526316, "discovery_n_right": 99, "discovery_n_wrong": 186}
+{"utc": "2026-09-05T16:21:59Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp1", "n": 255, "discovery_acc": 0.047619047619047616, "discovery_n_right": 3, "discovery_n_wrong": 60}
+{"utc": "2026-09-05T16:25:00Z", "kind": "readout", "readout": "B2", "arm": "I2_emp1", "n": 570, "discovery_acc": 0.3824561403508772, "discovery_n_right": 109, "discovery_n_wrong": 176}
+{"utc": "2026-09-05T16:25:03Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp2", "n": 255, "discovery_acc": 0.09523809523809523, "discovery_n_right": 6, "discovery_n_wrong": 57}
+{"utc": "2026-09-05T16:28:04Z", "kind": "readout", "readout": "B2", "arm": "I2_emp2", "n": 570, "discovery_acc": 0.4070175438596491, "discovery_n_right": 116, "discovery_n_wrong": 169}
+{"utc": "2026-09-05T16:28:06Z", "kind": "readout", "readout": "B1-beh", "arm": "I2_emp3", "n": 255, "discovery_acc": 0.12698412698412698, "discovery_n_right": 8, "discovery_n_wrong": 55}
+{"utc": "2026-09-05T16:31:07Z", "kind": "readout", "readout": "B2", "arm": "I2_emp3", "n": 570, "discovery_acc": 0.37543859649122807, "discovery_n_right": 107, "discovery_n_wrong": 178}
+{"utc": "2026-09-05T16:31:10Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand0", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T16:34:11Z", "kind": "readout", "readout": "B2", "arm": "I2rand0", "n": 570, "discovery_acc": 0.4666666666666667, "discovery_n_right": 133, "discovery_n_wrong": 152}
+{"utc": "2026-09-05T16:34:13Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand1", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T16:37:14Z", "kind": "readout", "readout": "B2", "arm": "I2rand1", "n": 570, "discovery_acc": 0.5052631578947369, "discovery_n_right": 144, "discovery_n_wrong": 141}
+{"utc": "2026-09-05T16:37:16Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T16:40:14Z", "kind": "readout", "readout": "B2", "arm": "clean", "n": 570, "discovery_acc": 0.5263157894736842, "discovery_n_right": 150, "discovery_n_wrong": 135}
+{"utc": "2026-09-05T16:40:15Z", "kind": "done", "out": "/work/out"}
