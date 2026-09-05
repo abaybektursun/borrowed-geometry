@@ -498,6 +498,48 @@
   "kind": "FIXED"
  },
  {
+  "name": "fit-C5.pass@1",
+  "value": {
+   "point": 0.011278195488721804,
+   "lo": 0.0018796992481203006,
+   "hi": 0.02443609022556391,
+   "se": 0.0059298883286652984,
+   "n": 266
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C5.pass@10",
+  "value": {
+   "point": 0.05263157894736842,
+   "lo": 0.03195488721804511,
+   "hi": 0.07800751879699248,
+   "se": 0.011691399169271513,
+   "n": 266
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C5.pass@25",
+  "value": {
+   "point": 0.13753132832080198,
+   "lo": 0.10181704260651629,
+   "hi": 0.17700501253132833,
+   "se": 0.019165608108967,
+   "n": 266
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
   "name": "C6.B1-beh.acc",
   "value": {
    "point": 0.20634920634920634,
@@ -537,6 +579,48 @@
   "source": "per_item/B3_clean.json",
   "key": "per_window",
   "kind": "FIXED"
+ },
+ {
+  "name": "fit-C6.pass@1",
+  "value": {
+   "point": 0.02819548872180451,
+   "lo": 0.013157894736842105,
+   "hi": 0.045112781954887216,
+   "se": 0.008302628373833661,
+   "n": 266
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C6.pass@10",
+  "value": {
+   "point": 0.10714285714285714,
+   "lo": 0.07518796992481203,
+   "hi": 0.14097744360902256,
+   "se": 0.01672879090975511,
+   "n": 266
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "fit-C6.pass@25",
+  "value": {
+   "point": 0.14880952380952378,
+   "lo": 0.11403508771929825,
+   "hi": 0.18890977443609022,
+   "se": 0.019288747745830698,
+   "n": 266
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [discovery]",
+  "kind": "DISCOVERY"
  },
  {
   "name": "H1.dB1-beh",
@@ -837,5 +921,1153 @@
   "source": "per_item/B1-beh_clean.json",
   "key": "[discovery]",
   "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5.L_int.k10",
+  "value": {
+   "point": 0.2631578947368421,
+   "lo": 0.025625,
+   "hi": 0.4794520547945206,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C4,fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5.L_beh",
+  "value": {
+   "point": 0.391304347826087,
+   "lo": 0.11994117647058823,
+   "hi": 0.6086956521739131,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5p.L_int.k10",
+  "value": {
+   "point": -0.5,
+   "lo": -1.0760914492379228,
+   "hi": -0.1363526037069727,
+   "excluded_draws": 0,
+   "n": 266,
+   "status": "reported"
+  },
+  "cell": "fit-C4,fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5p.L_beh",
+  "value": {
+   "point": 0.43478260869565216,
+   "lo": 0.09988095238095239,
+   "hi": 0.6774838709677415,
+   "excluded_draws": 0,
+   "n": 63,
+   "status": "reported"
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I1]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I1rand]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.42857142857142855,
+   "diff_lo": -0.5555555555555556,
+   "diff_hi": -0.30158730158730157,
+   "diff_se": 0.06698192205392077,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.015873015873015872,
+   "diff_lo": -0.09523809523809529,
+   "diff_hi": 0.06349206349206349,
+   "diff_se": 0.0416401599144047,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.06349206349206349,
+   "diff_lo": -0.1428571428571429,
+   "diff_hi": 0.0,
+   "diff_se": 0.03900868984646094,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.09523809523809523,
+   "diff_lo": -0.19047619047619052,
+   "diff_hi": 0.0,
+   "diff_se": 0.048236894641928166,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.1111111111111111,
+   "diff_lo": -0.22222222222222227,
+   "diff_hi": 0.0,
+   "diff_se": 0.056639729810119596,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": 0.015873015873015928,
+   "diff_lo": -0.04761904761904767,
+   "diff_hi": 0.07936507936507942,
+   "diff_se": 0.03517307785307157,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": 0.0,
+   "diff_lo": -0.07936507936507936,
+   "diff_hi": 0.07936507936507936,
+   "diff_se": 0.03882443982691298,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": 0.015873015873015928,
+   "diff_lo": -0.06349206349206349,
+   "diff_hi": 0.09523809523809529,
+   "diff_se": 0.04152463961722897,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.04761904761904767,
+   "lost_lo": -0.048015873015873047,
+   "lost_hi": 0.15873015873015872,
+   "diff_point": -0.06349206349206349,
+   "diff_lo": -0.12698412698412703,
+   "diff_hi": -0.015873015873015817,
+   "diff_se": 0.03138609806569703,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.010526315789473717,
+   "diff_hi": 0.0,
+   "diff_se": 0.0035702020100402037,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": 0.0035087719298245723,
+   "diff_lo": 0.0,
+   "diff_hi": 0.010526315789473717,
+   "diff_se": 0.0033873076727875444,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.1157894736842105,
+   "diff_lo": -0.17201754385964915,
+   "diff_hi": -0.05964912280701751,
+   "diff_se": 0.02951033384350657,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.024561403508772006,
+   "diff_hi": 0.01754385964912286,
+   "diff_se": 0.011431505154943535,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.024561403508771895,
+   "diff_lo": -0.04912280701754379,
+   "diff_hi": -0.0035087719298245723,
+   "diff_se": 0.011483832446342082,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.05263157894736836,
+   "diff_lo": -0.08771929824561397,
+   "diff_hi": -0.02105263157894738,
+   "diff_se": 0.016930137163688342,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.042105263157894646,
+   "diff_lo": -0.09122807017543866,
+   "diff_hi": 0.007017543859649036,
+   "diff_se": 0.024902896617772452,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.028070175438596467,
+   "diff_lo": -0.05263157894736836,
+   "diff_hi": -0.007017543859649089,
+   "diff_se": 0.011677531341531858,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.038596491228070184,
+   "diff_lo": -0.07719298245614037,
+   "diff_hi": -0.0035087719298245723,
+   "diff_se": 0.01846521770342249,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": -0.007017543859649034,
+   "diff_lo": -0.038596491228070184,
+   "diff_hi": 0.024561403508772006,
+   "diff_se": 0.01643538438689689,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.0035087719298245723,
+   "lost_lo": -0.03508771929824561,
+   "lost_hi": 0.04561403508771933,
+   "diff_point": 0.0,
+   "diff_lo": -0.024561403508772006,
+   "diff_hi": 0.024561403508771895,
+   "diff_se": 0.013025433909576637,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.04,
+   "relevance_null_mean": 0.01,
+   "present": false,
+   "best_cell": {
+    "layer": 23,
+    "position": 1,
+    "top_tokens": [
+     "\uff1a\n",
+     "\uff1f\n",
+     "please",
+     "emoji",
+     "\u8bf7\u95ee",
+     "\uff1a",
+     "\u4f60\u77e5\u9053",
+     "PLEASE",
+     "WITHOUT",
+     "prediction",
+     ":')\n",
+     "GLOBAL",
+     "\u4f60\u7684",
+     "\uff09\n",
+     "\u4f60",
+     "IMPORTANT",
+     " \uff1a",
+     "proposal",
+     ")?\n",
+     "classification",
+     "simulation",
+     "\u5206\u6790",
+     " \uc9c8\ubb38",
+     "\u4eff\u771f",
+     "your"
+    ]
+   },
+   "logitlens_best": 0.0,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.03999999910593033,
+    "lo": 0.0,
+    "mean": 0.024379999455064534,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H1",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H1.ROT.band_median_parent_head",
+  "value": 0.6747733652591705,
+  "cell": "pair-H1",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H4.B1-beh.R[I1]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": 0.015873015873015872,
+   "diff_lo": -0.07936507936507936,
+   "diff_hi": 0.1111111111111111,
+   "diff_se": 0.04861135212023135,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I1rand]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": 0.0,
+   "diff_lo": -0.047619047619047616,
+   "diff_hi": 0.047619047619047616,
+   "diff_se": 0.023092690793981803,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.30158730158730157,
+   "diff_lo": -0.42857142857142855,
+   "diff_hi": -0.1746031746031746,
+   "diff_se": 0.06693960825614037,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": 0.047619047619047616,
+   "diff_lo": 0.0,
+   "diff_hi": 0.1111111111111111,
+   "diff_se": 0.02719218746264126,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": 0.015873015873015872,
+   "diff_lo": -0.031746031746031744,
+   "diff_hi": 0.06349206349206354,
+   "diff_se": 0.02689157847651492,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.12698412698412698,
+   "diff_lo": -0.25396825396825395,
+   "diff_hi": 0.0,
+   "diff_se": 0.06155933360021432,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.06349206349206349,
+   "diff_lo": -0.1746031746031746,
+   "diff_hi": 0.047619047619047616,
+   "diff_se": 0.05948104315539428,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": 0.0,
+   "diff_lo": -0.07936507936507936,
+   "diff_hi": 0.07936507936507936,
+   "diff_se": 0.03972303055031305,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.031746031746031744,
+   "diff_lo": -0.09523809523809523,
+   "diff_hi": 0.031746031746031744,
+   "diff_se": 0.03151090099700641,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.015873015873015872,
+   "diff_lo": -0.09523809523809523,
+   "diff_hi": 0.06349206349206349,
+   "diff_se": 0.04195484060938126,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 63,
+   "lost_point": 0.07936507936507936,
+   "lost_lo": -0.015873015873015872,
+   "lost_hi": 0.1746031746031746,
+   "diff_point": -0.015873015873015872,
+   "diff_lo": -0.09523809523809523,
+   "diff_hi": 0.047619047619047616,
+   "diff_se": 0.03615448305016831,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.03859649122807024,
+   "diff_lo": -0.08421052631578946,
+   "diff_hi": 0.007017543859649145,
+   "diff_se": 0.023055196792708784,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.01754385964912275,
+   "diff_hi": 0.007017543859649145,
+   "diff_se": 0.006300765074583784,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.16491228070175445,
+   "diff_lo": -0.22456140350877196,
+   "diff_hi": -0.10175438596491226,
+   "diff_se": 0.03132095332106416,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.03157894736842104,
+   "diff_hi": 0.024561403508771895,
+   "diff_se": 0.013938763457054186,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": 0.010526315789473606,
+   "diff_lo": -0.014035087719298178,
+   "diff_hi": 0.03508771929824561,
+   "diff_se": 0.011749406773168315,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.031578947368421095,
+   "diff_lo": -0.0736842105263158,
+   "diff_hi": 0.007105263157894279,
+   "diff_se": 0.021496466732330625,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.021052631578947434,
+   "diff_lo": -0.06666666666666665,
+   "diff_hi": 0.021052631578947434,
+   "diff_se": 0.02240362391871274,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.028070175438596523,
+   "diff_lo": -0.05263157894736842,
+   "diff_hi": -0.0035087719298245723,
+   "diff_se": 0.012087150677546751,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": -0.028070175438596523,
+   "diff_lo": -0.05263157894736836,
+   "diff_hi": -0.007017543859649145,
+   "diff_se": 0.010971049106332767,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": 0.0035087719298244613,
+   "diff_lo": -0.021052631578947434,
+   "diff_hi": 0.028070175438596467,
+   "diff_se": 0.012723547119904154,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.007017543859649034,
+   "lost_lo": -0.01754385964912286,
+   "lost_hi": 0.03508771929824561,
+   "diff_point": 0.0,
+   "diff_lo": -0.028070175438596467,
+   "diff_hi": 0.028070175438596467,
+   "diff_se": 0.01395135663217026,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.0,
+   "relevance_null_mean": 0.0,
+   "present": false,
+   "best_cell": {
+    "layer": 12,
+    "position": 0,
+    "top_tokens": [
+     "[\u2026",
+     " [\u2026",
+     ",...\n",
+     "\u2026\n",
+     "...\n",
+     " \u00a0 \u00a0",
+     " [\u2026]\n\n",
+     "[\u2026]",
+     "\u2026\n\n\n",
+     " [\u2026]",
+     " \u00a0",
+     ",\u2026\n\n",
+     "\u00a0",
+     " [...",
+     "...\r\n",
+     " \u2026\n\n",
+     ",...\n\n",
+     " [...]\n\n",
+     "\",[",
+     ".\u2026",
+     "....\n",
+     ").[",
+     " ,[",
+     ",\u2026",
+     "...\n\n\n"
+    ]
+   },
+   "logitlens_best": 0.04,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.0,
+    "lo": 0.0,
+    "mean": 1.9999999552965164e-05,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H4",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H4.ROT.band_median_parent_head",
+  "value": 0.9614915549755096,
+  "cell": "pair-H4",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
  }
 ]
