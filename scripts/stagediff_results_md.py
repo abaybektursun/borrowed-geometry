@@ -285,7 +285,7 @@ survives an energy-matched control; reading the {rows_above} action/depth head r
 
 def summary_md(v, root, seed):
     ck, hops, pairs, rv = v["checkpoints"], v["hops"], v["pairs"], v["review"]
-    ph = v["primary_hop"]; P = pairs[ph]; oth = {"H5": "H5p", "H5p": "H5"}[ph]
+    ph = v["primary_hop"]; P = pairs[ph]; oth = {"H5": "H5p", "H5p": "H5"}[ph]; Q = pairs[oth]
     h5p, h5 = hops[ph], hops[oth]; Lp = h5p["L"]
     B = P["B1-beh"]; cnt = B["counts_of_n"]; room = B["carry_gate_room"]
     hc = rv["convention"]["hop_deltas"]
@@ -320,52 +320,48 @@ def summary_md(v, root, seed):
     samples = "\n".join(lines)
     e1 = ""
     if qb:
-        e1 = "\n**E1 — what is lost.** " + e1_summary(qb) + " Per cell: " + " ".join(f"{HOPNAME[h]} / {k}: strict Δ {ci(x['d_strict'], sign=True)}, candidate-rank Δ {ci(x['d_cand'], sign=True)}, entropy Δ {ci(x['d_entropy_prefix_nats'], sign=True)} nats → {x['verdict'].split(';')[0]}." for h, d in qb.items() if h in ("H5", "H5p") for k, x in d.items()) + "\n"
+        e5 = [x["d_entropy_prefix_nats"]["point"] for x in qb["H5"].values()]; e5p = [x["d_entropy_prefix_nats"]["point"] for x in qb["H5p"].values()]
+        ratios = [x["cand_over_strict_point"] for h in ("H5", "H5p") for x in qb[h].values() if x["cand_over_strict_point"] is not None and x["d_strict"]["point"] < 0]
+        e1 = (f"\n**What is lost (E1, both halves, n {next(iter(qb['H5'].values()))['n_strict']}).** Next-token entropy rises {min(e5):+.1f} to {max(e5):+.1f} nats at LIBERO and "
+              f"{min(e5p):+.1f} to {max(e5p):+.1f} at DROID ({qb['H5p']['im_end']['parent_entropy']:.1f} → {qb['H5p']['im_end']['child_entropy']:.1f} as run); the candidate-rank drop is "
+              f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop. The rank clauses cannot separate flattening from answer loss at this n; both occur.\n")
+    e3 = (("VOID as a trace test at both robot hops (a norm ablation)" if all(d["verdict"].startswith("VOID") for d in im.values()) else "; ".join(f"{h}: {d['verdict'].split(':')[0]}" for h, d in im.items())) if im else "pending")
     body = f"""# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded {v['blind_gate']['predictions_utc'][:10]}; revised 2026-09-05 after review)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
-stage remove plain-text capability, and at the losing stage is the loss carried by the retuned output head and final norm,
-by an additive activation-difference trace, or by the mid-layer workspace itself? Pre-registered rules; every number in
-`results/verdict/verdict.json`; the verdict's own flags are printed at the top of `RESULTS.md`.
+stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
+trace, or by the mid-layer workspace? Pre-registered; every number in `results/verdict/verdict.json`.
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
 multi-hop, multilingual and arithmetic items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
-(Δ {ci(h5['dB1'], sign=True)} and {ci(h5p['dB1'], sign=True)}), and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} and {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start
-tokens; wikitext-2 perplexity climbs from {ck['C2']['B3']['point']:.1f} to {ck['C6']['B3']['point']:.1f} across the three MolmoAct2 stages while five-shot MMLU cloze
-barely moves (largest {max(abs(h['dB2']['point']) for h in hops.values()):.2f}). The frozen rule (BH q = 0.10 over six hops, 2000-draw bootstrap) rejects DROID and not
-LIBERO, but that designation sits inside the bootstrap's noise and inside a floor ({v['floors']['B1-beh']['tau_floor']:.2f} on 73 items) above the pre-registered
-threshold; at 20 000 draws or under the exact test no hop is rejected. The honest sentence is *both robot-only fine-tunes lose
-about 0.1; the rule as frozen picks one, and the pick is not robust.* Under no start token C6 scores {tb['C6']['none']['acc']:.3f} — the value of
-C4 as run — so the start-token choice is as large as the effect it measures.
+({ci(h5['dB1'], sign=True)}, {ci(h5p['dB1'], sign=True)}) and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens;
+wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the three MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
+The frozen rule (BH q = 0.10, 2000-draw bootstrap) rejects DROID and not LIBERO, but the designation sits inside the
+bootstrap's noise and a floor ({v['floors']['B1-beh']['tau_floor']:.2f}) above the pre-registered 0.05; at 20 000 draws or under the
+exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
+robust.* Without a start token C6 equals C4 as run ({tb['C6']['none']['acc']:.3f}): the start-token choice is as large as the effect.
 
-At those hops none of the three candidates can be said to carry the loss, because the pre-registered carry test could not
-have passed: it required R − R_control ≥ 2·SE = {room['head']['two_se']:.2f} for the head while complete recovery yields at most {room['head']['max_margin_if_full_recovery']:.2f}.
-The label is **{v['verdicts']['which_part_carries(B1-beh)']}**:
-- *Head and norm.* The LIBERO checkpoint keeps MolmoAct2's shared-vocabulary `lm_head` rows byte-identical (only `ln_f`
-  moves, 0.45 %), so transplanting the parent head changes no answer there. The DROID head differs by 1.6 %; the parent's head
-  gets {cnt['I1_right']} of {B['n']} right against the child's {cnt['child_right']} and the parent's {cnt['parent_right']} (a same-norm random head: {cnt['I1rand_right']}) — R_head {B['I1']['R']:+.2f}
-  [{B['I1']['R_lo']:+.2f}, {B['I1']['R_hi']:+.2f}], the predicted point value with an interval from 0 to 1.6 (F3).
-- *Trace.* The parent–child activation difference δ̄ is the child's mean/massive-coordinate direction (cosine {rv.get('probe_i2', {}).get('C6', {}).get('cos_with_meanC_band', {}).get('I2_pos0to4_asrun', float('nan')):+.2f} with the
-  child's mean at DROID; position 0 carries {rv.get('probe_i2', {}).get('C6', {}).get('pos0_energy_share_band', float('nan')):.2f} of its energy). Projecting it out drops accuracy to {cnt['I2_right']}/{B['n']}, and so does
-  projecting the mean itself out ({rv.get('probe_i2', {}).get('C6', {}).get('acc', {}).get('I2_meanC', {}).get('acc', float('nan')):.3f}); the random-difference control is orthogonal to that direction and unmatched on
-  removed energy, so the frozen I2 is a norm ablation, not a trace test. {('E3: ' + '; '.join(f'{h} — {d["verdict"]}' for h, d in im.items())) if im else 'E3 (energy-matched controls) decides whether anything in δ̄ survives; until then the trace claim is VOID.'}
-  The robot-vocabulary read-out had no power (0 for δ̄ and for every null) and reads only the shared prefix.
-- *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads fewer band
-  intermediates than the plain logit lens on every MolmoAct2 checkpoint at converged fit size, so the pre-registered J-lens test is
-  VOID there. Under the logit lens the intermediates stay readable while the answer is lost (L_int {Lp['L_int_logitlens']['10']['point']:.2f}
-  [{Lp['L_int_logitlens']['10']['lo']:.2f}, {Lp['L_int_logitlens']['10']['hi']:.2f}] against ½·L_beh {Lp['half_L_beh']:.2f}; F2). ROT {P['ROT']['band_median_parent_head']:.2f} is {('floored (identity ' + f"{rot_fl['identity_band_median']:.3f})") if rot_fl else 'unfloored until E2 lands'}. The read-out-direction
-  ablation moves the parent's answers (flip {P['I3']['parent']['positive_control']['flip_any_swap']['rate']:.2f} vs {P['I3']['parent']['positive_control']['flip_any_rand']['rate']:.2f} random) with n = {P['I3']['child']['hallucination']['n']} on the child side; it decides nothing.
+The carry test could not have passed (it needed R − R_control ≥ 2·SE = {room['head']['two_se']:.2f}; complete recovery yields {room['head']['max_margin_if_full_recovery']:.2f}), so the
+label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:
+- *Head and norm.* LIBERO's shared-vocabulary `lm_head` rows are byte-identical to MolmoAct2's: no repair is possible there. DROID's head differs by 1.6 %; the parent's head gets {cnt['I1_right']} of {B['n']} right against the child's {cnt['child_right']} and the
+  parent's {cnt['parent_right']} (same-norm random head {cnt['I1rand_right']}): R_head {B['I1']['R']:+.2f} [{B['I1']['R_lo']:+.2f}, {B['I1']['R_hi']:+.2f}] (F3).
+- *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine {rv.get('probe_i2', {}).get('C6', {}).get('cos_with_meanC_band', {}).get('I2_pos0to4_asrun', float('nan')):+.2f} with the child's mean at DROID); projecting it
+  out drops accuracy to {cnt['I2_right']}/{B['n']}, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
+  (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — {e3}. The robot-vocabulary read-out had no power (F4, F8).
+- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint (fit converged):
+  VOID there. Under the logit lens L_int {Lp['L_int_logitlens']['10']['point']:.2f} [{Lp['L_int_logitlens']['10']['lo']:.2f}, {Lp['L_int_logitlens']['10']['hi']:.2f}] against ½·L_beh {Lp['half_L_beh']:.2f} (F2): H1-shaped under the frozen
+  point clause by about one item, UNDECIDED against the interval. ROT {P['ROT']['band_median_parent_head']:.2f} / {Q['ROT']['band_median_parent_head']:.2f} (DROID / LIBERO) against an identity floor of
+  {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a small, measurable rotation. I3 (F6): n = {P['I3']['child']['hallucination']['n']}, decides nothing.
 {e1}
-**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: the phenomenon rule had no
-room between τ_phen and its floor, the carry clause asked for more than complete recovery, and the J-lens failed its own
-informativeness gate on the models that matter. What is left is a small, honest result with samples: robot-only fine-tuning
-costs about 0.1 of plain-text next-token accuracy and doubles perplexity while relative-choice MMLU holds; the LIBERO head
-cannot be repaired; the DROID head repair recovers 5 of 9 lost items on 73.
+**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
+the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
+robot-only fine-tuning costs about 0.1 of plain-text next-token accuracy, nearly doubles the next-token entropy at DROID and
+doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be repaired; the DROID head repair recovers 5 of
+9 lost items (F1).
 
-**Limits.** {ck['C4']['B1-beh']['n']} strict items per half give a floor of {v['floors']['B1-beh']['tau_floor']:.2f} on the phenomenon test, above the pre-registered 0.05; the
-interventions' recovery intervals are correspondingly wide; the start-token convention moves every MolmoAct2 number by up to
-0.12; the J-lens collapse at the discrete-action pretrain is either workspace erosion or a web-text fit failing on a
-robot-shifted stream, which this study cannot separate; I3 counts are {min(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}–{max(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))} on the child side.
+**Limits.** Floor {v['floors']['B1-beh']['tau_floor']:.2f} on 73 items; wide recovery intervals; the start token moves every MolmoAct2 number by up to 0.12;
+the J-lens collapse at the discrete-action pretrain is not separable from a web-text fit failing on a robot-shifted stream;
+I3 n {min(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}–{max(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}.
 
 **Randomly drawn samples (seed {seed}), confirmation half, cell `{cell}`.**
 {samples}

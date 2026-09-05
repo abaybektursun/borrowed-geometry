@@ -1,50 +1,41 @@
 # STAGEDIFF — executive summary (pre-registered; confirmation half unblinded 2026-09-05; revised 2026-09-05 after review)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
-stage remove plain-text capability, and at the losing stage is the loss carried by the retuned output head and final norm,
-by an additive activation-difference trace, or by the mid-layer workspace itself? Pre-registered rules; every number in
-`results/verdict/verdict.json`; the verdict's own flags are printed at the top of `RESULTS.md`.
+stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
+trace, or by the mid-layer workspace? Pre-registered; every number in `results/verdict/verdict.json`.
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
 multi-hop, multilingual and arithmetic items by 0.096 and 0.123 under the checkpoints' own start token
-(Δ -0.096 [-0.192, -0.014] and -0.123 [-0.219, -0.027]), and by 0.10–0.15 and 0.07–0.15 across three start
-tokens; wikitext-2 perplexity climbs from 9.9 to 22.7 across the three MolmoAct2 stages while five-shot MMLU cloze
-barely moves (largest 0.03). The frozen rule (BH q = 0.10 over six hops, 2000-draw bootstrap) rejects DROID and not
-LIBERO, but that designation sits inside the bootstrap's noise and inside a floor (0.12 on 73 items) above the pre-registered
-threshold; at 20 000 draws or under the exact test no hop is rejected. The honest sentence is *both robot-only fine-tunes lose
-about 0.1; the rule as frozen picks one, and the pick is not robust.* Under no start token C6 scores 0.301 — the value of
-C4 as run — so the start-token choice is as large as the effect it measures.
+(-0.096 [-0.192, -0.014], -0.123 [-0.219, -0.027]) and by 0.10–0.15 / 0.07–0.15 across three start tokens;
+wikitext-2 perplexity climbs 9.9 → 22.7 over the three MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
+The frozen rule (BH q = 0.10, 2000-draw bootstrap) rejects DROID and not LIBERO, but the designation sits inside the
+bootstrap's noise and a floor (0.12) above the pre-registered 0.05; at 20 000 draws or under the
+exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
+robust.* Without a start token C6 equals C4 as run (0.301): the start-token choice is as large as the effect.
 
-At those hops none of the three candidates can be said to carry the loss, because the pre-registered carry test could not
-have passed: it required R − R_control ≥ 2·SE = 0.96 for the head while complete recovery yields at most 0.89.
-The label is **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max margin 0.89; trace: 2·SE 3.68 > max margin 1.12)**:
-- *Head and norm.* The LIBERO checkpoint keeps MolmoAct2's shared-vocabulary `lm_head` rows byte-identical (only `ln_f`
-  moves, 0.45 %), so transplanting the parent head changes no answer there. The DROID head differs by 1.6 %; the parent's head
-  gets 18 of 73 right against the child's 13 and the parent's 22 (a same-norm random head: 14) — R_head +0.56
-  [+0.00, +1.60], the predicted point value with an interval from 0 to 1.6 (F3).
-- *Trace.* The parent–child activation difference δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the
-  child's mean at DROID; position 0 carries 0.96 of its energy). Projecting it out drops accuracy to 3/73, and so does
-  projecting the mean itself out (0.014); the random-difference control is orthogonal to that direction and unmatched on
-  removed energy, so the frozen I2 is a norm ablation, not a trace test. E3: H5 — VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation); δ̄ ⊥ μ_C costs no more than random; H5p — VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes 0.94 of the child's band energy, the mean direction itself 0.88); δ̄ ⊥ μ_C (0.067) costs more than plain random directions (0.0018) — unmatched on energy; E3b decides
-  The robot-vocabulary read-out had no power (0 for δ̄ and for every null) and reads only the shared prefix.
-- *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads fewer band
-  intermediates than the plain logit lens on every MolmoAct2 checkpoint at converged fit size, so the pre-registered J-lens test is
-  VOID there. Under the logit lens the intermediates stay readable while the answer is lost (L_int 0.04
-  [-0.12, 0.18] against ½·L_beh 0.20; F2). ROT 0.94 is floored (identity 0.984). The read-out-direction
-  ablation moves the parent's answers (flip 0.41 vs 0.14 random) with n = 13 on the child side; it decides nothing.
+The carry test could not have passed (it needed R − R_control ≥ 2·SE = 0.96; complete recovery yields 0.89), so the
+label is **UNDECIDED — carry gate had no room**:
+- *Head and norm.* LIBERO's shared-vocabulary `lm_head` rows are byte-identical to MolmoAct2's: no repair is possible there. DROID's head differs by 1.6 %; the parent's head gets 18 of 73 right against the child's 13 and the
+  parent's 22 (same-norm random head 14): R_head +0.56 [+0.00, +1.60] (F3).
+- *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the child's mean at DROID); projecting it
+  out drops accuracy to 3/73, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
+  (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — VOID as a trace test at both robot hops (a norm ablation). The robot-vocabulary read-out had no power (F4, F8).
+- *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint (fit converged):
+  VOID there. Under the logit lens L_int 0.04 [-0.12, 0.18] against ½·L_beh 0.20 (F2): H1-shaped under the frozen
+  point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
+  0.984 (band min 0.951; F5): a small, measurable rotation. I3 (F6): n = 13, decides nothing.
 
-**E1 — what is lost.** E1 (both halves, n 136, three start tokens): next-token entropy rises by +0.71 to +0.94 nats at LIBERO and +2.30 to +2.73 nats at DROID (as run: 2.91 → 5.65); the candidate-rank drop is 0.50–0.77 of the strict drop in point estimates; the pre-stated rank clauses return 3× UNDECIDED, 2× answer lost, 1× no strict loss ≥ 0.07 under this convention over the six robot-hop cells — the distribution flattens and part of the answer is lost among its candidates; neither pure reading holds, and n 136 cannot separate a difference of 0.05. Per cell: H5 (MolmoAct2 → MolmoAct2-LIBERO) / none: strict Δ -0.096 [-0.176, -0.015], candidate-rank Δ -0.074 [-0.154, +0.007], entropy Δ +0.707 [+0.532, +0.886] nats → UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ). H5 (MolmoAct2 → MolmoAct2-LIBERO) / im_end: strict Δ -0.118 [-0.184, -0.051], candidate-rank Δ -0.066 [-0.140, +0.007], entropy Δ +0.717 [+0.550, +0.891] nats → UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ). H5 (MolmoAct2 → MolmoAct2-LIBERO) / endoftext: strict Δ -0.169 [-0.250, -0.096], candidate-rank Δ -0.096 [-0.169, -0.022], entropy Δ +0.937 [+0.763, +1.117] nats → answer lost (candidate-rank Δ ≈ strict Δ, beyond its floor). H5′ (MolmoAct2 → MolmoAct2-DROID) / none: strict Δ -0.074 [-0.154, +0.007], candidate-rank Δ -0.051 [-0.118, +0.015], entropy Δ +2.298 [+2.125, +2.477] nats → no strict loss ≥ 0.07 under this convention. H5′ (MolmoAct2 → MolmoAct2-DROID) / im_end: strict Δ -0.140 [-0.221, -0.059], candidate-rank Δ -0.088 [-0.162, -0.015], entropy Δ +2.733 [+2.550, +2.914] nats → answer lost (candidate-rank Δ ≈ strict Δ, beyond its floor). H5′ (MolmoAct2 → MolmoAct2-DROID) / endoftext: strict Δ -0.147 [-0.228, -0.066], candidate-rank Δ -0.074 [-0.147, +0.000], entropy Δ +2.429 [+2.251, +2.608] nats → UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ).
+**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run); the candidate-rank drop is 0.50–0.77 of the strict drop. The rank clauses cannot separate flattening from answer loss at this n; both occur.
 
-**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: the phenomenon rule had no
-room between τ_phen and its floor, the carry clause asked for more than complete recovery, and the J-lens failed its own
-informativeness gate on the models that matter. What is left is a small, honest result with samples: robot-only fine-tuning
-costs about 0.1 of plain-text next-token accuracy and doubles perplexity while relative-choice MMLU holds; the LIBERO head
-cannot be repaired; the DROID head repair recovers 5 of 9 lost items on 73.
+**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
+the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
+robot-only fine-tuning costs about 0.1 of plain-text next-token accuracy, nearly doubles the next-token entropy at DROID and
+doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be repaired; the DROID head repair recovers 5 of
+9 lost items (F1).
 
-**Limits.** 73 strict items per half give a floor of 0.12 on the phenomenon test, above the pre-registered 0.05; the
-interventions' recovery intervals are correspondingly wide; the start-token convention moves every MolmoAct2 number by up to
-0.12; the J-lens collapse at the discrete-action pretrain is either workspace erosion or a web-text fit failing on a
-robot-shifted stream, which this study cannot separate; I3 counts are 6–13 on the child side.
+**Limits.** Floor 0.12 on 73 items; wide recovery intervals; the start token moves every MolmoAct2 number by up to 0.12;
+the J-lens collapse at the discrete-action pretrain is not separable from a web-text fit failing on a robot-shifted stream;
+I3 n 6–13.
 
 **Randomly drawn samples (seed 20260905), confirmation half, cell `w3/pair-H5p/1`.**
 - **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; child: 'O' (p 0.51) ✓; child + parent head (I1): 'O' (p 0.67) ✓; child − δ̄ (I2, a norm ablation): ' …' (p 0.04) ✗.
