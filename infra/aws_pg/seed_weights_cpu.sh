@@ -16,12 +16,12 @@
 # InstanceInitiatedShutdownBehavior=terminate; an EventBridge reaper is the AWS-side backstop.
 exec > /var/log/pg-seed.log 2>&1
 B=pg-lineage-769063704696
-up() { aws s3 cp /var/log/pg-seed.log s3://$B/seed/seed.log --region us-east-1; }
+up() { aws s3 cp /var/log/pg-seed.log s3://$B/__LOG_KEY__ --region us-east-1; }
 trap 'up; shutdown -h now' EXIT
 set -ex
 
 # stream the log to S3 every 30s so progress is visible mid-run.
-( while true; do aws s3 cp /var/log/pg-seed.log s3://$B/seed/seed.log --region us-east-1 >/dev/null 2>&1; sleep 30; done ) &
+( while true; do aws s3 cp /var/log/pg-seed.log s3://$B/__LOG_KEY__ --region us-east-1 >/dev/null 2>&1; sleep 30; done ) &
 
 df -h /
 
@@ -70,9 +70,9 @@ PY
 # at 00:49 with ChunkedEncodingError after 4.75 GB. Molmo2-ER + MolmoAct2 are row 3c-Act's pair and
 # are seeded in the same run: the instance-hour is the whole cost, so the marginal price of the
 # other two repos is minutes, not dollars.
-REPOS="allenai/Molmo2-4B
-allenai/Molmo2-ER
-allenai/MolmoAct2"
+# STAGEDIFF (2026-09-04): the launcher (`seed_launch_cpu.sh`) substitutes the repo list and the
+# two S3 keys (DONE marker, log) into the double-underscore placeholders, so one script seeds any roster.
+REPOS="__REPOS__"
 
 for r in $REPOS; do
   /opt/pg/venv/bin/python /opt/pg/fetch.py "$r"
@@ -86,5 +86,5 @@ echo "SEED_OK"
 
 du -sh /opt/pg/hf
 date -u > /tmp/DONE
-aws s3 cp /tmp/DONE s3://$B/seed/DONE --region us-east-1
+aws s3 cp /tmp/DONE s3://$B/__DONE_KEY__ --region us-east-1
 up

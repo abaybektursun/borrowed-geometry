@@ -1,0 +1,326 @@
+# STAGEDIFF — pre-registration, DRAFT v0.1 (not frozen)
+
+Post-training stage diff on one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2: **when a
+post-training stage removes plain-text capability, which part of the weight change carries the loss?**
+Read with the Jacobian lens, the logit lens, activation-difference traces, and three interventions.
+
+## 0. Status and provenance
+
+| item | value |
+|---|---|
+| status | DRAFT v0.1. Not frozen. Freeze = tag `stagediff-freeze-1` after the Phase 2 gate; the SHA goes here. |
+| repo base | `main` @ `9b9dbbc5745040edebb9f674917ef0f59b05e6d5` |
+| worktree / branch | `../interp_research-stagediff` / `stagediff` (one writer; checkers are read-only) |
+| parent documents | `mats-application/FORM.md`, `mats-application/NEEL_INTERESTS.md`; `PROJECT.md` and `checks/CHECKERS.md` beside this file |
+| external sources read in full | J-lens paper (transformer-circuits.pub/2026/workspace); `anthropics/jacobian-lens` @ `581d3986`; Minder et al. 2510.13900 §3–§5; MolmoAct2 paper 2605.02881 §2.2, §4; Nanda's advice doc (tinyurl.com/neel-mats-app) |
+| time budget | 20 h task + 2 h write-up; ledger in `PROJECT.md`. |
+
+Terms used below. **Checkpoint**: one released weight set. **Hop**: parent→child pair of consecutive
+checkpoints. **Band**: the workspace layer range, fixed a priori in §6. **Shared prefix**: vocabulary ids
+0..151,935, identical strings in every tokenizer of the lineage (asserted at load).
+
+## 1. Question, decision, hypotheses
+
+**Question.** For each hop, does plain-text capability fall, and at the losing hop, is the loss carried
+by (a) the retuned output head and final norm, (b) an additive trace direction written into the residual
+stream, or (c) a rotation or erosion of the workspace itself?
+
+**Decision.** (a) → the next fine-tune freezes or transplants the head and norm, a one-line repair, and
+the lens is trusted as a per-stage monitor. (b) → the trace direction is projected out at inference or
+regularised in training; Nanda's open question ("just a bias term, or something deeper?") gets a causal
+answer. (c) → no cheap repair; the result is the layer profile of where the loss sits, reported as a
+well-analysed negative. A null (no hop loses) changes the application's story to the trace arm alone.
+
+**Hypotheses** (mutually exclusive on the primary readout, §2):
+
+| id | claim at the losing hop | refuting observation |
+|---|---|---|
+| H0 boring | No hop loses plain-text capability beyond the floor. | Any hop with Δacc ≤ −τ_phen and 95 % CI excluding 0 (§6.1). |
+| H1a head | Loss is carried by `ln_f` + `lm_head`: transplanting the parent's recovers ≥ 50 % of it. | R_head < 0.25, or R_head − R_rand < 2·SE. |
+| H1b trace | Loss is carried by the additive trace: projecting out δ̄ recovers ≥ 25 % above the random-difference control ("something deeper"). | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE. |
+| H2 erosion | Intermediates leave the band with the accuracy: L_int ≥ ½·L_beh, lens vectors rotate, no intervention recovers ≥ 25 %. | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control. |
+| HB bias-term | A readable trace exists but is inert: relevance above null, R_trace < 0.25. | relevance − relevance_null < 0.2, or R_trace ≥ 0.25. |
+
+H1a and H1b may both hold (two parts each carry a share); the grid in §11 records each separately.
+H2 and H1 are exclusive on L_int. HB is the alternative to H1b for the trace arm.
+
+## 2. The measurement
+
+**Roster** (7 checkpoints, 6 hops). All weights bf16 on one L40S.
+
+| id | repo (HF sha pinned at freeze) | stage | transformers | weights |
+|---|---|---|---|---|
+| C0 | `Qwen/Qwen3-4B-Instruct-2507` | LLM parent; Molmo2-4B model card names it | 5.9.0 (AMI) | S3 |
+| C1 | `allenai/Molmo2-4B` | VLM install (SigLIP2 + connector) | 4.57.1 (pin venv) | S3 |
+| C2 | `allenai/Molmo2-ER` | embodied specialize 20k steps + rehearse 1.5k | 4.57.1 | S3 |
+| C3 | `allenai/MolmoAct2-Pretrain` | discrete-action pretrain, 200K steps, +2,688 vocab rows | 5.9.0 | seed (Hub, ungated, 4 shards) |
+| C4 | `allenai/MolmoAct2` | post-train with action expert, VLM mix, insulation on, 100K | 5.9.0 | S3 |
+| C5 | `allenai/MolmoAct2-LIBERO` | robot-only, insulation off, head + final norm tuned, 50K (best 40K) | 5.9.0 | seed (Hub, 5 shards) |
+| C6 | `allenai/MolmoAct2-DROID` | robot-only, no language annotations, 100K | 5.9.0 | seed (Hub, 5 shards) |
+
+Hops: H1 C0→C1, H2 C1→C2, H3 C2→C3, H4 C3→C4, H5 C4→C5 (primary policy hop), H5′ C4→C6
+(replication condition, principle 10).
+
+**Forward condition (all checkpoints).** Plain text, no image, `TextForward` semantics: tokenizer with
+specials, left padding, content-relative `position_ids`, `logits_to_keep=1` for next-token readouts.
+Logits are sliced to the shared prefix before any argmax or rank. VLM/VLA checkpoints are loaded as
+their HF classes and read through their text tower (`model.transformer.blocks`, `ln_f`, `wte`, `lm_head`).
+
+**Readouts** (per checkpoint unless stated). Every readout banks samples at `out/samples/<readout>__<arm>.jsonl`.
+
+| readout | quantity | items | summary | interval |
+|---|---|---|---|---|
+| B1-beh | top-1 next token ∈ first-token ids of {" "+target, target} at the last prompt token (prompt = `item.prompt.rstrip(" ")`) | lens-eval sets where `target` is the next token: multihop 50, multilingual 54, order-ops 55 (159) | accuracy | item bootstrap, 2000 |
+| B2 | MMLU cloze, 5-shot, per-token-mean log-likelihood argmax over the 4 option texts | `matrix_items.mmlu_eval("discovery")` 285, `("confirmation")` 285 | accuracy | item bootstrap |
+| B3 | wikitext-2 test perplexity, BOS-prefixed non-overlapping 2048 windows, 120k tokens | fixed | ppl | window bootstrap |
+| B1-int | per-layer rank of each intermediate (min over its two surfaces) under a lens; pass@k(band) = fraction of intermediates with min-over-band rank ≤ k | all six sets (357) | pass@10 primary; pass@1, pass@25 reported | item bootstrap |
+| ROT | cosine between parent and child J-lens vectors for the same token, per layer, over the 5,000 most frequent fit-corpus tokens | hop | median per layer | token bootstrap |
+| TRACE | δ̄_{ℓ,j} = mean over 200 held-out wikitext sequences of (h_child − h_parent) at positions j = 1..5 after BOS; J-lens and logit-lens readout of δ̄; relevance = fraction of top-25 tokens in `ROBOT_VOCAB` | hop | relevance at the best (ℓ, j) | sequence bootstrap |
+| I1 | B1-beh, B2 on the child with the parent's `ln_f` and `lm_head[:151936]` | hop | R_head = (acc_I1 − acc_C)/(acc_P − acc_C) | item bootstrap |
+| I2 | B1-beh, B2 on the child with u_ℓ = δ̄_ℓ/‖δ̄_ℓ‖ projected out at every band layer and position (δ̄_ℓ pooled over j = 1..5) | hop | R_trace; R_rand over 8 random-difference vectors | item bootstrap |
+| I3 | on items the child answers wrong while its J-lens ranks the intermediate ≤ 10 in the band: lens-coordinate swap intermediate → alternative at α = 1, all positions, band layers; Δ = (logit of the alternative's target − logit of the original target), swapped minus clean | hop | live rate = fraction with Δ ≥ τ_live; hallucination rate = 1 − live | Wilson 95 % |
+
+Pairing: by item hash across checkpoints and arms. Same instance through every arm.
+Derived: L_beh = (acc_P − acc_C)/acc_P and L_int = (pass_P − pass_C)/pass_P on the confirmation half,
+child's own J-lens with the child's own unembedding. A parent-lens reading of child activations
+(J_parent, W_U parent) is reported beside it.
+
+## 3. Design and instruments
+
+**The decisive experiment** is the pair job on the losing hop: B1/B2 clean, I1, I2 with its control, and
+the band profile. Its four outcomes force different rows of §11. Everything else corroborates.
+
+Order follows Nanda's rule "obvious thing first": prompting (W1) → head transplant (I1, cheapest
+intervention) → logit-lens profile → J-lens only where the logit lens is uninterpretable → trace → swaps.
+
+**NEW / REUSED ledger** (every line verified against the tree at freeze; principle 13).
+
+| module | status | role | binds to |
+|---|---|---|---|
+| `infra/pg/matrix_models.py` `_load_model`, `hf_files`, `shared_prefix`, `_build_pin_venv`, `ensure_transformers_pin` | REUSED | loading, snapshot resolution, vocab prefix, 4.57.1 venv re-exec | `KNOWN` (add C3, C5, C6 rows with Hub shas) |
+| `infra/pg/matrix_forward.py` `TextForward`, `lm_anatomy`, `content_position_ids` | REUSED | the forward condition; anatomy table has `molmo2` and `molmoact2` entries | `Forward.next_token_logits`, `continuation_logprobs` |
+| `infra/pg/text_eval.py` `clean_text_perplexity`; `format_readouts.K` semantics via `matrix_items.mmlu_eval` | REUSED | B3, B2 | signatures re-read at freeze |
+| `jlens` @ `581d3986` (`pip install git+…@sha` in-job) | REUSED (external) | `fit`, `JacobianLens`, `ActivationRecorder` (handles tuple block outputs) | `LensModel` protocol: `n_layers, d_model, layers, encode, forward, unembed` |
+| `infra/pg/stagediff_models.py` | NEW | roster table, `REPO_PIN`, `load_ckpt(id) → member dict` (via `_load_model` + `TextForward`), `assert_shared_prefix` | `matrix_models.assert_member` |
+| `infra/pg/stagediff_lens.py` | NEW | `AnatomyLensModel` (LensModel over `lm_anatomy`; `unembed = lm_head(ln_f(h))[:, :151936]`), corpus builder (hashed), `fit_lens`, `logit_lens`, `rank_profile`, `pass_at_k`, `lens_vector_cosine`, `parent_lens_readout` | `jlens.fitting.fit`, `jlens.lens.JacobianLens` |
+| `infra/pg/stagediff_items.py` | NEW | loads the six `lens-eval-*.json` (sha256 each), surfaces, discovery/confirmation split (`random.Random(1337)`, 50/50 within set), `ROBOT_VOCAB` (hashed), derangement for I3 | `matrix_items.item_hash` recipe |
+| `infra/pg/stagediff_interv.py` | NEW | `transplant_head`, `trace_vectors`, `random_diff_vectors`, `project_out_hook`, `coordinate_swap_hook`; sample capture | `lm_anatomy` paths |
+| `infra/aws_pg/jobs/stagediff_battery.py` | NEW | one checkpoint: B1-beh, B2, B3, logit-lens B1-int; `--smoke` | `--ckpt C0..C6 --out` |
+| `infra/aws_pg/jobs/stagediff_fit.py` | NEW | one checkpoint: J-lens fit, B1-int (J-lens), band stats, TRACE activations bank, `lens.pt` to S3 | `--ckpt --n-seqs 64 --seq-len 128 --dim-batch 8` |
+| `infra/aws_pg/jobs/stagediff_pair.py` | NEW | one hop, parent + child resident: ROT, parent-lens readout, TRACE, I1, I2, I3 | `--hop H5 --parent-lens s3://… --child-lens s3://…` |
+| `infra/aws_pg/jobs/stagediff_preflight.py` | NEW | known-number gate (§9.1) | `--released neuronpedia/jacobian-lens qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt` |
+| `scripts/stagediff_verdict.py` | NEW | offline: frozen rules over banked `metrics.json`, prediction grid, figures, registry | laptop, JSON only |
+
+Every NEW module has `_dryrun()` on stub tensors (a 4-layer stub via `matrix_forward.stub_text_model`)
+that writes one right and one wrong sample and runs the intervention hooks.
+
+## 4. Data
+
+| set | source | n | split | hash |
+|---|---|---|---|---|
+| lens-eval | `anthropics/jacobian-lens` `data/evaluations/*.json` @ `581d3986` | 357 (50/54/55/52/96/50) | 50/50 discovery/confirmation within set, `Random(1337)` | sha256 per file at freeze |
+| MMLU | `cais/mmlu` (S3 cache) via `matrix_items.mmlu_eval` | 285 + 285 | as banked by `matrix_items` | manifest hash |
+| wikitext fit corpus | `Salesforce/wikitext` `wikitext-103-raw-v1` train (S3 cache), 64 sequences × 128 tokens, seed 0, documents ≥ 200 tokens | 64 | fit only | sha256 of token ids |
+| wikitext trace corpus | `wikitext-103-raw-v1` validation, 200 sequences × 32 tokens, seed 0 | 200 | TRACE only; disjoint from fit by split | sha256 |
+| wikitext ppl | `wikitext-2-raw-v1` test | 120k tokens | B3 | as `text_eval` |
+| ROBOT_VOCAB | hand list written before W2 from MolmoAct2 paper §4 vocabulary (robot, gripper, arm, action, grasp, pick, place, joint, trajectory, camera, wrist, LIBERO, DROID, torque, …), single-token in the shared prefix | ≤ 60 | TRACE relevance | sha256 |
+
+Contamination: lens-eval prompts are checked for substring presence in the fit and trace corpora
+(CK-4). Forward-condition parity: identical tokenized ids across checkpoints for every prompt are
+asserted (shared tokenizer prefix); the Molmo processor's `insert_bos` is bypassed by using the text
+tokenizer, and BOS presence is asserted equal across checkpoints.
+
+## 5. Controls, each tied to a claim
+
+| control | type | claim it guards | pass condition |
+|---|---|---|---|
+| Neuronpedia `Qwen3-4B_jacobian_lens.pt` vs our fit on `Qwen/Qwen3-4B` | positive (harness) | the fitting harness is right | §9.1 |
+| swap on the parent, items it answers right | positive | I3 can move an answer at all | top-1 flip rate ≥ 0.20 else I3 VOID |
+| two lens fits on C0 from disjoint 32-sequence halves | seed / instrument floor | pass@k and ROT are stable | sets τ_floor (§6.1) |
+| position-shuffled intermediates (rank of item i's intermediate on item π(i)) | shuffle | pass@k above chance | pass@10_shuffle ≤ 0.05 else band VOID |
+| random-difference vectors, ADL construction (parent activations at two random positions), norm-matched, 8 draws | null | I2 and TRACE relevance | R_rand and relevance_null reported on every panel |
+| random direction swap, norm-matched | null | I3 live rate | τ_live = 95th percentile of Δ on the parent under random swaps |
+| child head vs parent head reading of the same activations | confound | rotation is not unembedding drift | reported side by side, never merged |
+| k ∈ {1, 10, 25} | width | the verdict is not a k artifact | direction of L_int agrees at all three, else "width-sensitive" flag |
+| H5′ (DROID) | replication | H5 verdict generalises across robot-only fine-tunes | same sign of L_int − ½L_beh and same carrying part |
+| Molmo2-VideoPoint-4B (sibling of C1 from an unreleased shared pre-train) | exploratory | narrow non-robot fine-tune trace | reported only, no rule |
+
+## 6. Frozen decision rules
+
+Thresholds marked ⟨set at freeze⟩ are computed on control data in W0/W1 and written here with their
+artifact before any hop past H1 is unblinded.
+
+6.1 **Floor and phenomenon.** τ_floor(readout) = max(2·SE_boot, |Δ| between the two C0 lens fits) ⟨set
+at freeze⟩. τ_phen = 0.05 absolute accuracy. A hop **loses** if Δacc(B1-beh, confirmation) ≤ −τ_phen
+with 95 % CI excluding 0, or ΔB2(confirmation) ≤ −τ_phen with CI excluding 0. If no hop loses → H0;
+H1/H2 are VOID; the trace arm and ROT still run and report.
+
+6.2 **Primary losing hop** = the hop with the largest |Δacc| among H3, H4, H5, H5′ that loses; ties by
+B2. H1 and H2 are pre-registered as install-and-rehearse hops and are reported, not adjudicated.
+
+6.3 **H1 vs H2** on the primary hop, confirmation half, k = 10, child J-lens: H1 if the upper 95 % CI of
+L_int < ½·L_beh; H2 if the lower CI of L_int ≥ ½·L_beh; otherwise UNDECIDED, reported as such.
+
+6.4 **Which part carries.** R_x "carries" if R_x ≥ 0.25 and R_x − R_rand ≥ 2·SE (for I1, R_rand is
+replaced by the transplant of a same-shape random orthogonal rotation of the parent head, 1 draw).
+None carries → "distributed". Reported for B1-beh and B2 separately; the headline is B1-beh.
+
+6.5 **Bias-term verdict.** Trace **present** if relevance − relevance_null ≥ 0.20 at the best (ℓ, j) on
+the child lens. Present and R_trace < 0.25 → HB. Present and R_trace carries → H1b.
+
+6.6 **I3.** Positive control ≥ 0.20 flip rate on the parent, else VOID. Hallucination rate reported with
+Wilson CI for parent and child; no threshold decides anything.
+
+6.7 **Band** = block outputs 12..31 of 36 (33 %–89 %), motor = 32..35, fixed now from the paper's
+L38–L92. If the C0 profile's kurtosis onset differs by more than 4 layers, the a-priori band still
+decides; a re-derived band is reported as a labelled exploratory reading.
+
+6.8 **VOID stamps.** A readout is VOID when its positive control did not fire, its samples are missing,
+or its instrument floor could not be computed. A VOID readout is reported as VOID, never as a null.
+
+## 7. Statistical plan
+
+- Every number: paired item bootstrap, 2000 resamples, 95 % percentile interval; rates with Wilson.
+- Multiplicity: BH at q = 0.10 over the six hop phenomenon tests (6.1). The H1/H2 test is one test on
+  one hop. H5′ is a replication, reported as consistent or inconsistent, not pooled.
+- Effect size against the null: every R_x and relevance is reported beside its matched control.
+- Stability: two lens fits on C0 (disjoint corpora) bound instrument noise; the fit-size sweep
+  (16/32/64 sequences) on C0 is reported as convergence.
+- Discovery half is used only for sample checks and exploratory profiles. Confirmation numbers are the
+  headline. Nobody tunes on confirmation.
+
+## 8. Threats to validity
+
+| threat | effect | mitigation |
+|---|---|---|
+| Text-only forward on Molmo2/MolmoAct2 classes untested (no green cell found in S3) | everything downstream | Phase 2 load-and-forward gate per class; pivot P2 (§14) |
+| Unembedding drift (C5 retunes `ln_f`, `lm_head`; MolmoAct2 vocab 154,624) masquerades as rotation | ROT, B1-int | parent-head reading of the same activations; shared-prefix slicing |
+| Lens fit on web text for a robot-shifted model | J-lens band content | logit lens as J = I baseline on every profile; fit-size sweep |
+| pass@k is a lens artefact | L_int | shuffle control; both lenses; two surfaces |
+| Trace projection removes generic content, not the trace | R_trace | norm-matched random-difference control (8 draws); report R_rand |
+| Head transplant helps because the child head is simply worse-calibrated | R_head | random-rotation head control; B1-int under the transplant reported |
+| "Suppressed not deleted" is published (2311.12786, 2505.16831, 2501.13453) | novelty | claim is localization by layer and by weight component with interventions on one lineage; cite all three |
+| Robot framing reads as a pet interest | reception | headline names the post-training stage; robot named once as the setting |
+| n = 159 for B1-beh | power | B2 (285/285) is the second phenomenon readout; τ_phen = 0.05 needs SE ≈ 0.04 at n = 159, so the CI rule can fail to fire on small losses — reported |
+| Qwen3-4B-Instruct-2507 as C0 | hop H1 | model card names it; `shared_prefix` and per-layer ‖ΔW‖/‖W‖ vs C1 banked as a bind |
+
+Report every headline as value ± statistical (bootstrap) ± systematic (fit-size sweep, head variant).
+
+## 9. Runbook and blind protocol
+
+9.1 **Preflight (principle 12).** `stagediff_preflight`: fit our lens on `Qwen/Qwen3-4B` (Hub, 8 GB,
+in-job download) with 64 × 128 wikitext sequences; load
+`neuronpedia/jacobian-lens/qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt` and its
+`config.yaml`. Gate: median over layers 8..34 of the per-layer cosine between our `J_ℓ` and theirs
+≥ 0.80 AND top-1 readout agreement on 200 held-out wikitext positions ≥ 0.70 at layers ≥ 18. Fail →
+stop, fix the harness, re-run. VOID if the released config names a different base model.
+
+9.2 **Waves** (fresh S3 prefix per attempt: `results/stagediff/<wave>/<cell>/<attempt>`).
+
+| wave | cells | instrument | gate to pass |
+|---|---|---|---|
+| W0 substrate | seed C3, C5, C6 (CPU m7g.medium); dry-runs; `stagediff_battery --smoke` on C0 (24 items); preflight 9.1 | all NEW modules | dry-run green with samples; smoke exit 0; 9.1 passed; samples opened and logged |
+| W1 battery | C0..C6, text-only, full B1/B2/B3 + logit-lens B1-int | `stagediff_battery` | every cell STATUS exit=0; first-batch samples checked; τ_floor set; phenomenon rule evaluated on the **discovery** half only for the journal, confirmation sealed |
+| W2 fits | C0 (two halves), C1..C6 | `stagediff_fit` | `lens.pt` banked; late-layer `diag(J) ≈ 1`; shuffle control ≤ 0.05; band stats |
+| W3 pairs | H5, H5′, primary hop if different, H1 as reference | `stagediff_pair` | positive controls fired; samples per arm and per dose |
+| W4 unblind | `stagediff_verdict` on banked JSON | offline | predictions logged in `JOURNAL.md` before the confirmation half is read; grid filled once |
+
+9.3 **Blind protocol.** Confirmation-half numbers are computed by the jobs but not read until W4.
+`stagediff_verdict` refuses to run unless `JOURNAL.md` contains a `PREDICTIONS` entry recorded before
+any W3 artifact exists.
+
+9.4 **Sessions** (executor context is bounded; a session ends at a wave boundary after writing
+`handoff/S<n>.md`: ledger state, open jobs, exact next action, resume steps). S1 = W0. S2 = W1 + gate.
+S3 = W2. S4 = W3 + W4. S5 = closeout and write-up. The first line of every status report is
+run/unrun/parked over the full cell roster.
+
+9.5 **No questions mid-run.** Every fork is resolved in §14. Anything the run needs and cannot derive is a
+spec defect to fix before freeze.
+
+9.6 **Checker subagents.** Non-blocking, read-only, limited-scope sanity checks run in parallel at every
+gate and after every wave; briefs, spawn points and report format in `checks/CHECKERS.md`. The executor
+reads reports at the next gate; a FLAG on a load-bearing item becomes a journal entry and takes its §14
+response.
+
+## 10. Artifacts
+
+- `out/metrics.json` (incremental, temp + `os.replace`), `out/per_item/<readout>_<arm>.json`,
+  `out/samples/<readout>__<arm>.jsonl` (prompt as tokenized, top-1 token and p, both surfaces, scored
+  candidates, gold, correct flag; ≥ 1 right and 1 wrong per readout × arm; the same item through every
+  intervention arm), `out/controls.json`, `out/manifest.json` (repo shas, config sha256, tokenizer
+  sha256, item hashes, env pins, git SHA, instance type), `out/events.jsonl`, `out/lens.pt` (fp16).
+- Registry `studies/stagediff/registry.json`: every figure and number → script, input hashes,
+  DISCOVERY | CONFIRMATORY.
+- Figures (PNG + PDF, regenerated after any correction): F1 battery by checkpoint with floors; F2 layer
+  profile of intermediate rank, parent vs child, both lenses, band shaded; F3 recovery fractions
+  R_head, R_trace, R_rand with intervals; F4 trace readout with null relevance; F5 ROT by layer under both
+  heads; F6 I3 live rates with the parent's positive control.
+- Journal `JOURNAL.md`: one entry per milestone; predictions before unblinding; never backfilled.
+
+## 11. Prediction grid (filled once, at W4)
+
+| readout | prediction (written before W3) | observed | verdict |
+|---|---|---|---|
+| phenomenon per hop (H1..H5′) | H5, H5′ lose; H4 does not (VLM mix + insulation); H3 small | | |
+| L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | | |
+| R_head | ≥ 0.5 (head and norm retuned at C5) | | |
+| R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | | |
+| ROT in band, parent head | median cosine ≥ 0.9 | | |
+| I3 hallucination, child vs parent | child higher | | |
+| H5′ replication | same signs | | |
+
+## 12. Compute budget
+
+Primary lane: `./infra/aws_pg/pg`, on-demand `g6e.2xlarge` (1× L40S 48 GB), quota 4 concurrent,
+profile `fuelos`, region `us-east-1`, fresh prefix per attempt, `--weights` selective sync, `--budget-min`
+on every run, `pg audit` after every launch. Pins: C1, C2 re-exec under `/opt/pg/venv-tf4.57.1`
+(built in-job once per instance, ≈ 5 min); C0, C3..C6 on the AMI's 5.9.0. `jlens` is pip-installed
+in-job from the pinned commit into whichever venv runs the job.
+
+| stage | cells | GPU-h each (est.) | GPU-h | wall at 4 concurrent |
+|---|---|---|---|---|
+| W0 seed (CPU) | 1 | 1.0 h m7g.medium | 0 | 1 h |
+| W0 smoke + preflight | 2 | 0.3, 1.5 | 1.8 | 1.5 h |
+| W1 battery | 7 | 0.3 (+0.1 sync, +0.1 pin) | 3.0 | 1 h |
+| W2 fits | 8 | 1.2 (64 seq × 128 tok, d = 2560: ≈ 5 PFLOP per sequence, ≈ 45 s on L40S) | 9.6 | 2.5 h |
+| W3 pairs | 4 | 0.6 | 2.4 | 0.6 h |
+| contingency 30 % | | | 5.0 | |
+| **total** | 22 | | **≈ 22 GPU-h** | ≈ 7 h wall, ≈ 1 h human attention per wave |
+
+The fit estimate is derived, not measured; the smoke on C0 measures it and W2's `--budget-min` is set
+from that measurement.
+
+**vast.ai rule.** Used only if it materially shortens the critical path: (i) AWS capacity fails in every
+AZ for > 30 min during W2, or (ii) the W2 roster exceeds 12 cells. If used: existing image
+`shackleton:mdl-v1` with rent-time code tar, `weights_mode: "s3"` naming only the cell's model dir,
+`gpu_query "gpu_ram>=79 num_gpus=1 compute_cap>=800 compute_cap<1000 cuda_vers>=13.0"` (H100 class,
+the fastest single GPU the harness has run), `inet_down>=800`, `max_billed_h: 2`, `load_backstop_min:
+30`, one cell per rental, `program.json` namespaced `stagediff` with its own scoped IAM policy before the
+first rent. Until (i) or (ii) happens, vast is not on the path.
+
+## 13. Literature record (queries and status)
+
+Done: "Jacobian lens" vision-language model / VLA / multimodal (no hits);
+"Activation Difference Lens" narrow finetuning traces (2510.13900 read §3–§5, App. E.2 reaches
+domain-adapted VLMs with weaker traces); MolmoAct2 initialisation and recipe (2605.02881 §2.2, §4.3
+read); depth probes Molmo2-ER → MolmoAct2-LIBERO (2608.08904: floor and cliff, depth only).
+Inherited from the prior audit, to be re-read for the specific claim before citing: 2311.12786,
+2505.16831, 2501.13453 (suppressed not deleted); 2506.00688 (MCQ vs cloze); 2607.14280 ("linearly
+decodable but not linearly steerable" — read in full before W3, it bears on I3).
+To run before freeze, under the field's terms: "logit lens vision-language-action"; "tuned lens VLA";
+"output head drift fine-tuning"; "unembedding change catastrophic forgetting"; "late-layer suppression
+multimodal fine-tuning"; "model diffing vision-language-action"; "language degradation VLA mechanism".
+
+## 14. Pre-mortem and pre-specified responses
+
+| failure | response |
+|---|---|
+| No hop loses (H0) | Report the null with floors. Run W2/W3 trace arm and ROT anyway; the headline becomes the bias-term question. Drop I1. |
+| Text-only forward fails on a Molmo class | P2: read C1..C6 through `Molmo2Forward` with the blank image; C0 stays text; report the shell cost on C0-vs-C1 and never compare across shells. |
+| Pin venv build fails for 4.57.1 | Lineage truncated to C0, C3..C6; H1, H2 parked; state it. |
+| Fit OOM or NaN | dim_batch 4, seq 64, 32 sequences; if still failing, logit-lens-only study; J-lens arms VOID. |
+| Preflight 9.1 fails | Stop. Fix the adapter (anatomy paths, BOS, dtype). No W2 until green. |
+| Swap positive control < 0.20 on the parent | I3 VOID; hallucination rate not quoted; "linearly decodable, not steerable" cited. |
+| AWS capacity fails > 30 min in W2 | vast rule (§12). |
+| A checker FLAGs a load-bearing readout | Journal entry; re-run that cell with a fresh prefix; if the flag stands, the readout is VOID. |
+| Time budget hits 16 h before W3 | W3 runs H5 only; H5′ and H1 parked and listed as unrun. |

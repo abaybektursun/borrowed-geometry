@@ -1,0 +1,91 @@
+# STAGEDIFF — project management
+
+Live file. One line per change of state. The spec (`SPEC.md`) is frozen at the freeze tag;
+this file is not.
+
+## 1. Hour ledger (20 h task + 2 h summary; Toggl, screenshot into the doc)
+
+Counted: coding for the project, reading chosen for it, analysis, planning, the write-up. Not counted:
+generic setup, GPU wait, general learning done before problem choice, the form answers. The pre-existing
+weights cache, launcher, loaders and forward shells are infrastructure and are named as such in the
+write-up.
+
+| session | wave | planned h | actual h | notes |
+|---|---|---|---|---|
+| S1 | W0 substrate: seed, modules, dry-runs, smoke, preflight | 4.0 | | |
+| S2 | W1 battery + phenomenon gate + threshold freeze | 3.0 | | |
+| S3 | W2 fits + profiles | 3.5 | | |
+| S4 | W3 pairs + W4 unblind | 4.0 | | |
+| S5 | closeout: registry, figures, critic, doc | 3.5 | | |
+| S6 | executive summary + form answers | 2.0 (separate) | | user's voice only |
+| **total** | | **18.0 + 2.0** | | |
+
+## 2. Cell roster (fresh S3 prefix per attempt; STATUS is the only liveness source)
+
+| cell | job | args | lane | budget-min | prefix | state |
+|---|---|---|---|---|---|---|
+| seed | `seed_launch_cpu.sh` with REPOS = C3, C5, C6 | — | AWS CPU | 360 | `seed/` | unrun |
+| smoke-C0 | `stagediff_battery` | `--ckpt C0 --smoke` | AWS | 30 | `results/stagediff/w0/smoke-C0/1` | unrun |
+| preflight | `stagediff_preflight` | `--n-seqs 64` | AWS | 120 | `results/stagediff/w0/preflight/1` | unrun |
+| bat-C0..C6 | `stagediff_battery` | `--ckpt Cn` | AWS | 45 | `results/stagediff/w1/bat-Cn/1` | unrun ×7 |
+| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b --n-seqs 32` | AWS | 90 | `results/stagediff/w2/fit-C0a/1` … | unrun ×2 |
+| fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --n-seqs 64` | AWS | 120 | `results/stagediff/w2/fit-Cn/1` | unrun ×6 |
+| pair-H5, pair-H5p, pair-H1 (+ primary hop if other) | `stagediff_pair` | `--hop H5` … | AWS | 60 | `results/stagediff/w3/pair-H5/1` … | unrun ×3–4 |
+| verdict | `scripts/stagediff_verdict.py` | banked JSON | laptop | — | `studies/stagediff/results/` | unrun |
+
+Status-report headline format: `run/unrun/parked = a/b/c of 22`.
+
+## 3. Gates (Definition of done, from the research-spec skill)
+
+- [ ] Literature searched under the field's terms; queries recorded (§13 of spec).
+- [ ] Decision named; hypotheses predict opposite outcomes; decisive experiment is one pair job; pre-mortem responses in §14.
+- [ ] Measurement written with intervals (§2); refutation table (§1); thresholds ⟨set at freeze⟩ filled from W0/W1 control data; empty results template and grid exist (§11).
+- [ ] Each claim has positive control, null, shuffle (§5); split, k = 10, BH q = 0.10 specified (§7).
+- [ ] No baseline from prose; code verified against the tree at freeze; NEW/REUSED ledger verified line by line; dry-runs pass with samples.
+- [ ] Own worktree; pinned env logged (`manifest.json`); seeds logged; infrastructure checklist below; smoke reproduced on a tiny slice; ephemeral compute only.
+- [ ] Runbook: preflight first, sample check second; predictions logged before unblinding; every fork resolved; sessions partitioned with handoff files.
+- [ ] Sample path fixed; registry and figure list specified; citation checks recorded in `CLAIMS.md`.
+- [ ] Closeout rules: no imported thresholds; no rule swap after unblinding; regenerate after critic.
+
+## 4. Infrastructure checklist (filled before the first `pg run`)
+
+| item | value | verified |
+|---|---|---|
+| launcher | `./infra/aws_pg/pg run <module> --args " …" --budget-min N --weights <dirs> --s3-prefix results/stagediff/… --json` | `pg --help` ran; `pg ps` idle |
+| instance | `g6e.2xlarge` (fallback `g6e.4xlarge`), quota 4 concurrent, on-demand | skill |
+| AMI | `ami-0cee78ee4b1c24614`, torch 2.12, transformers 5.9.0, einops 0.8.2, huggingface_hub 1.16.1 | `bake_env.sh` |
+| weights | `s3://pg-lineage-769063704696/weights/hf/hub/`: C0, C1, C2, C4 present; C3, C5, C6 to seed | `matrix_repo_facts.json:_meta.bucket_dirs`, HF API (ungated, transformers-format) |
+| datasets | S3 cache has `Salesforce/wikitext`, `cais/mmlu`, `trivia_qa` | `aws s3 ls` |
+| pins | C1, C2 → 4.57.1 venv via `ensure_transformers_pin`; MolmoAct2 → 5.9.0 | `matrix_models.py` |
+| lens library | `pip install git+https://github.com/anthropics/jacobian-lens@581d398613e5602a5af361e1c34d3a92ea82ba8e` in-job | GitHub API |
+| known number | `neuronpedia/jacobian-lens` @ `0731326e`, `qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt` (459 MB) + `config.yaml` | HF API |
+| results | `results/stagediff/<wave>/<cell>/<attempt>/{job.log,out/,STATUS}`; poll `out/metrics.json`, never `job.log` | skill |
+| watch | `pg watch <prefix>`; `pg audit` after launch; `pg reconcile` for the fleet | skill |
+| kill | `pg kill --job <prefix>` / `--all` | skill |
+| dollars | secondary unit; GPU-hours primary (§12). | — |
+
+Orphan reaper schedules for terminated instances exist (`pg audit`); harmless, an
+operations item under `infra/aws_pg/operations/`, not this study's.
+
+## 5. Open items and external dependencies
+
+| item | owner | needed by |
+|---|---|---|
+| HF token in SSM `/pg-lineage/hf-token` valid for Hub downloads (Molmo repos ungated) | infra | W0 seed |
+| Read 2607.14280 in full (bears on I3) | executor, counted hours | before W3 |
+| `ROBOT_VOCAB` written and hashed | executor | before W2 |
+| Critic (a different model) reads W1 samples and W4 artifacts | user spawns | S2, S4 |
+
+## 6. Deliverable mapping (form questions → artifacts; answers written by the user)
+
+| form question | artifact |
+|---|---|
+| Q1 question | spec §1 |
+| Q2 why interesting | spec §1 decision; Nanda lanes: model diffing, J-Lens limits, post-training stages |
+| Q3 conclusions | prediction grid §11 filled; numbered Results in the closeout |
+| Q4 technical setup | spec §2 (models, items, prompts, metrics), §4 data |
+| Q5 strongest evidence against | refutation table §1 with the observed values; nulls and VOIDs |
+| Q6 limitations | threats §8 with what was and was not mitigated |
+| Q7 LLM use and checks | `checks/` reports, journal sample-check entries, recomputed headline numbers |
+| Q8 prior experience | user |
+| doc executive summary | F1–F6, ≤ 600 words, randomly drawn samples right after it |
