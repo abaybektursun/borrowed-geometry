@@ -489,8 +489,11 @@ def run(root: str, mode: str, out_dir: str):
         g("ROT in band, parent head", "median cosine ≥ 0.9", {"median": med, "floor": fl_r}, rv_)
     if prim and "I3" in prim:
         hc, hp = prim["I3"]["child"]["hallucination"]["hallucination_rate"], prim["I3"]["parent"]["hallucination"]["hallucination_rate"]
-        g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
-          "VOID" if prim["I3"]["void"] else ("as predicted" if (hc is not None and hp is not None and hc > hp) else "differs"))
+        g("I3 hallucination, child vs parent", "child higher",
+          {"child": hc, "parent": hp, "n_child": prim["I3"]["child"]["hallucination"]["n"], "n_parent": prim["I3"]["parent"]["hallucination"]["n"], "void": prim["I3"]["void"],
+           "naming": prim["I3"]["naming"]},
+          ("VOID" if prim["I3"]["void"] else ("as predicted" if (hc is not None and hp is not None and hc > hp) else "differs"))
+          + " — ablation flip rates, n single digits; decides nothing (§6.6)")
     other = {"H5": "H5p", "H5p": "H5"}.get(ph)
     if other and other in V["pairs"] and other in hop_rows and "L" in hop_rows.get(other, {}) and "L" in hop_rows[ph]:
         def _sign(h):

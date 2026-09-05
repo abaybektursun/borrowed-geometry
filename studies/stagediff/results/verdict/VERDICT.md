@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T17:10:57.010338+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T18:07:49.427060+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -101,7 +101,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
 | ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": true, "identity_band_median": 0.9844701290130615, "identity_band_min": 0.9511494636535645, "rotation_beyond_identity": 0.0462186336517334, "measurable": true}} | prediction '≥ 0.9' has no room (identity band 0.951–0.997 clears it); measurable reading: rotated below the identity band (0.938 vs 0.951) |
-| I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
+| I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "n_child": 13, "n_parent": 8, "void": false, "naming": "ablation flip rate (flip-to-alternative stays near 0: the instrument ablates, it does not swap)"} | differs — ablation flip rates, n single digits; decides nothing (§6.6) |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J-lens is VOID"} | consistent |
 
 ## Flags

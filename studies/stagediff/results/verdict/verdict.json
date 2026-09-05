@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T17:10:57.010338+00:00",
+ "utc": "2026-09-05T18:07:49.427060+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -6477,9 +6477,12 @@
    "observed": {
     "child": 0.6923076923076923,
     "parent": 0.875,
-    "void": false
+    "n_child": 13,
+    "n_parent": 8,
+    "void": false,
+    "naming": "ablation flip rate (flip-to-alternative stays near 0: the instrument ablates, it does not swap)"
    },
-   "verdict": "differs"
+   "verdict": "differs \u2014 ablation flip rates, n single digits; decides nothing (\u00a76.6)"
   },
   {
    "readout": "H5\u2032 replication",

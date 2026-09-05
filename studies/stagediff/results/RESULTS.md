@@ -158,7 +158,7 @@ J-lens failed its own informativeness gate on the models that matter.
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
 | ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": true, "identity_band_median": 0.9844701290130615, "identity_band_min": 0.9511494636535645, "rotation_beyond_identity": 0.0462186336517334, "measurable": true}} | prediction '≥ 0.9' has no room (identity band 0.951–0.997 cl |
-| I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
+| I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "n_child": 13, "n_parent": 8, "void": false, "naming": "ablation flip rate (flip-to-alternative stays near 0: the instrument ablates, it does not swap)"} | differs — ablation flip rates, n single digits; decides noth |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J… | consistent |
 
 ## Instrument statements (every headline ± statistical ± systematic)

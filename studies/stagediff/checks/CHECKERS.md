@@ -35,6 +35,7 @@ is journaled and takes the spec's §14 response.
 | after W2 | CK-3, CK-5, CK-6, CK-8 |
 | after W3, before unblinding | CK-4, CK-5, CK-6, CK-7, CK-10 |
 | after W4 and after every figure regeneration | CK-7, CK-11 |
+| after a post-unblind review re-render (added 2026-09-05) | CK-7, CK-12 — once on the interim render, once on the final |
 
 ## Briefs
 
