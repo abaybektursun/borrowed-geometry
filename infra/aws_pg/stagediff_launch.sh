@@ -9,11 +9,13 @@
 set -uo pipefail
 B=pg-lineage-769063704696
 PG=./infra/aws_pg/pg
-declare -A WDIR=( [C0]=models--Qwen--Qwen3-4B-Instruct-2507 [C1]=models--allenai--Molmo2-4B [C2]=models--allenai--Molmo2-ER
-                  [C3]=models--allenai--MolmoAct2-Pretrain [C4]=models--allenai--MolmoAct2 [C5]=models--allenai--MolmoAct2-LIBERO
-                  [C6]=models--allenai--MolmoAct2-DROID [P0]=models--Qwen--Qwen3-4B )
-declare -A HOPP=( [H1]=C0 [H2]=C1 [H3]=C2 [H4]=C3 [H5]=C4 [H5p]=C4 )
-declare -A HOPC=( [H1]=C1 [H2]=C2 [H3]=C3 [H4]=C4 [H5]=C5 [H5p]=C6 )
+# macOS ships bash 3.2 (no associative arrays): plain case functions
+wdir() { case "$1" in
+  C0) echo models--Qwen--Qwen3-4B-Instruct-2507;; C1) echo models--allenai--Molmo2-4B;; C2) echo models--allenai--Molmo2-ER;;
+  C3) echo models--allenai--MolmoAct2-Pretrain;; C4) echo models--allenai--MolmoAct2;; C5) echo models--allenai--MolmoAct2-LIBERO;;
+  C6) echo models--allenai--MolmoAct2-DROID;; P0) echo models--Qwen--Qwen3-4B;; *) echo "unknown ckpt $1" >&2; exit 2;; esac; }
+hopp() { case "$1" in H1) echo C0;; H2) echo C1;; H3) echo C2;; H4) echo C3;; H5|H5p) echo C4;; *) exit 2;; esac; }
+hopc() { case "$1" in H1) echo C1;; H2) echo C2;; H3) echo C3;; H4) echo C4;; H5) echo C5;; H5p) echo C6;; *) exit 2;; esac; }
 
 launch() {   # launch <name> <pg run args...>
   local name="$1"; shift
@@ -32,24 +34,24 @@ case "$cmd" in
     for c in ${W1_CELLS:-C0 C1 C2 C3 C4 C5 C6}; do
       budget=45; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=55
       launch "bat-$c" infra.aws_pg.jobs.stagediff_battery --args " --ckpt $c $extra" --budget-min $budget \
-        --weights "${WDIR[$c]}" --s3-prefix "results/stagediff/w1/bat-$c/$att"
+        --weights "$(wdir $c)" --s3-prefix "results/stagediff/w1/bat-$c/$att"
     done ;;
   w2)
     att="$1"; shift; db="${1:-32}"
     for half in a b; do
       launch "fit-C0$half" infra.aws_pg.jobs.stagediff_fit --args " --ckpt C0 --corpus-half $half --dim-batch $db" --budget-min 100 \
-        --weights "${WDIR[C0]}" --s3-prefix "results/stagediff/w2/fit-C0$half/$att"
+        --weights "$(wdir C0)" --s3-prefix "results/stagediff/w2/fit-C0$half/$att"
     done
     for c in ${W2_CELLS:-C1 C2 C3 C4 C5 C6}; do
       budget=150; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=160
       launch "fit-$c" infra.aws_pg.jobs.stagediff_fit --args " --ckpt $c --dim-batch $db" --budget-min $budget \
-        --weights "${WDIR[$c]}" --s3-prefix "results/stagediff/w2/fit-$c/$att"
+        --weights "$(wdir $c)" --s3-prefix "results/stagediff/w2/fit-$c/$att"
     done ;;
   w3)
     att="$1"; hop="$2"; pf="$3"; cf="$4"
-    p="${HOPP[$hop]}"; c="${HOPC[$hop]}"
+    p="$(hopp $hop)"; c="$(hopc $hop)"
     launch "pair-$hop" infra.aws_pg.jobs.stagediff_pair --args " --hop $hop --parent-fit $pf --child-fit $cf" --budget-min 120 \
-      --weights "${WDIR[$p]},${WDIR[$c]}" --s3-prefix "results/stagediff/w3/pair-$hop/$att" ;;
+      --weights "$(wdir $p),$(wdir $c)" --s3-prefix "results/stagediff/w3/pair-$hop/$att" ;;
   poll)
     wave="$1"; att="$2"; shift 2; cells=("$@")
     for i in $(seq 1 240); do
