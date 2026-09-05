@@ -1,0 +1,2 @@
+{"utc": "2026-09-05T02:59:48Z", "kind": "start", "job": "stagediff_fit", "args": {"ckpt": "C0", "out": "/work/out", "n_seqs": 64, "seq_len": 128, "dim_batch": 32, "corpus_half": "b", "sizes": "16,32", "trace_seqs": 200, "smoke": false, "device": "cuda", "dryrun": false, "stub_seed": 0}}
+{"utc": "2026-09-05T03:19:56Z", "kind": "done", "out": "/work/out"}

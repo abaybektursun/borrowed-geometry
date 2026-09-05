@@ -89,9 +89,13 @@ def main(argv=None):
     diag_ok = all(0.5 <= st[L]["diag_mean"] <= 1.5 for L in last3)
     finite = all(v["finite"] for v in st.values())
     total_s = sum(s["seconds"] for s in info["stages"])
+    from jlens.fitting import SKIP_FIRST_N_POSITIONS
+    used_idx = fc["doc_window_index"][:len(seqs)] if a.corpus_half in (None, "a") else fc["doc_window_index"][len(fc["seqs"]) - len(seqs):]
     bank.put("readouts", "fit", {**info, "seconds_total": total_s, "seconds_per_prompt": total_s / max(1, len(seqs)),
                                  "n_prompts": lens.n_prompts, "source_layers": lens.source_layers, "stats": st,
-                                 "late_diag_ok(0.5-1.5)": diag_ok, "finite": finite})
+                                 "late_diag_ok(0.5-1.5)": diag_ok, "finite": finite,
+                                 "skip_first": SKIP_FIRST_N_POSITIONS, "target_layer": lm.n_layers - 1,   # CK-3: logged numbers, not defaults
+                                 "seq_len": a.seq_len, "doc_window_index_used": used_idx})
     assert finite, "non-finite J — §14: dim_batch 4, seq 64, 32 sequences"
     if not diag_ok:
         bank.event("FLAG", what="late-layer diag(J) outside 0.5–1.5", layers={L: st[L]["diag_mean"] for L in last3})
