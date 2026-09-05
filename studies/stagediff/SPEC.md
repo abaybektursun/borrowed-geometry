@@ -290,13 +290,14 @@ in-job from the pinned commit into whichever venv runs the job.
 The fit estimate is derived, not measured; the smoke on C0 measures it and W2's `--budget-min` is set
 from that measurement.
 
-**vast.ai rule.** Used only if it materially shortens the critical path: (i) AWS capacity fails in every
-AZ for > 30 min during W2, or (ii) the W2 roster exceeds 12 cells. If used: existing image
-`shackleton:mdl-v1` with rent-time code tar, `weights_mode: "s3"` naming only the cell's model dir,
-`gpu_query "gpu_ram>=79 num_gpus=1 compute_cap>=800 compute_cap<1000 cuda_vers>=13.0"` (H100 class,
-the fastest single GPU the harness has run), `inet_down>=800`, `max_billed_h: 2`, `load_backstop_min:
-30`, one cell per rental, `program.json` namespaced `stagediff` with its own scoped IAM policy before the
-first rent. Until (i) or (ii) happens, vast is not on the path.
+**Lane rule (amended 2026-09-05 by the user, replacing the vast.ai gate).** The lane for every cell is the one
+with the shortest expected wall clock for the REMAINING critical path, decided per wave from measured numbers
+(per-prompt fit seconds, per-cell overhead, slots available, setup cost of a lane not yet used) and written in
+the journal with the numbers. The former gate (vast only on a > 30 min AWS capacity failure or a > 12-cell W2)
+is deleted; AWS on-demand and vast.ai (image `shackleton:mdl-v1`, rent-time code tar, `weights_mode: "s3"`
+naming only the cell's model dir, H100-class query, `max_billed_h: 2`, `load_backstop_min: 30`, one cell per
+rental) are both live options. Duplicating a cell on two lanes to take the first finisher is allowed when the
+second lane's cost is minutes; the artifact of record is the first `STATUS exit=0`.
 
 ## 13. Literature record (queries and status)
 
@@ -427,3 +428,6 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
 16. **Contamination control tests every prompt (§4), from CK-4 at W1.** The check had a 24-character floor that
     skipped ~150 short prompts (order-ops, short multilingual) while counting them; now every prompt is tested
     and `n_tested`, `n_short` are banked beside `n_hits`. Re-run on every W2 fit cell.
+17. **§12 lane rule replaced (user directive, 2026-09-05T03:00Z).** "Always select the fastest option": the vast.ai
+    gate is removed; lane choice is by expected remaining wall clock, with the numbers journaled. Compute
+    rules are operations, not decision rules: the freeze (§6) is untouched.
