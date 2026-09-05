@@ -33,7 +33,7 @@ The LIBERO head's shared-vocabulary rows are byte-identical to the parent's, so 
 head transplant gets 18 of 73 items right against the child's 13 and the parent's 22
 (a same-norm random head: 14). Which robot hop loses most, and whether either clears the frozen rule, depends on the
 start token and on the bootstrap seed. Whether the loss is a loss of the answer or a flattening of the output distribution
-is the E1 question (cells pending).
+is the E1 question (answered below).
 
 ## Results, numbered
 
@@ -55,25 +55,25 @@ under three conventions (w5 probes; W1 flips for C1..C3):
 | checkpoint | none | `<|im_end|>` (Molmo convention) | `<|endoftext|>` |
 |---|---|---|---|
 | C0 | 0.507 (as run) | 0.521 | 0.438 |
-| C1 | 0.493 | 0.466 (as run) | — |
-| C2 | 0.507 | 0.425 (as run) | — |
-| C3 | 0.384 | 0.370 (as run) | — |
+| C1 | 0.493 | 0.466 (as run) | 0.521 |
+| C2 | 0.507 | 0.425 (as run) | 0.493 |
+| C3 | 0.384 | 0.370 (as run) | 0.425 |
 | C4 | 0.370 | 0.301 (as run) | 0.397 |
 | C5 | 0.274 | 0.205 (as run) | 0.247 |
 | C6 | 0.301 | 0.178 (as run) | 0.247 |
 
 | hop | none | `<|im_end|>` (Molmo convention) | `<|endoftext|>` |
 |---|---|---|---|
-| H1 (Qwen3 → Molmo2) | -0.014 [-0.123, +0.096] (10/9) | -0.055 [-0.164, +0.055] (10/6) | — |
-| H2 (Molmo2 → Molmo2-ER) | +0.014 [-0.041, +0.068] (2/3) | -0.041 [-0.110, +0.027] (5/2) | — |
-| H3 (Molmo2-ER → MolmoAct2-Pretrain) | -0.123 [-0.247, +0.000] (15/6) | -0.055 [-0.164, +0.055] (10/6) | — |
-| H4 (Pretrain → MolmoAct2) | -0.014 [-0.110, +0.082] (7/6) | -0.068 [-0.137, +0.000] (6/1) | — |
+| H1 (Qwen3 → Molmo2) | -0.014 [-0.123, +0.096] (10/9) | -0.055 [-0.164, +0.055] (10/6) | +0.082 [-0.041, +0.205] (7/13) |
+| H2 (Molmo2 → Molmo2-ER) | +0.014 [-0.041, +0.068] (2/3) | -0.041 [-0.110, +0.027] (5/2) | -0.027 [-0.068, +0.000] (2/0) |
+| H3 (Molmo2-ER → MolmoAct2-Pretrain) | -0.123 [-0.247, +0.000] (15/6) | -0.055 [-0.164, +0.055] (10/6) | -0.068 [-0.164, +0.027] (9/4) |
+| H4 (Pretrain → MolmoAct2) | -0.014 [-0.110, +0.082] (7/6) | -0.068 [-0.137, +0.000] (6/1) | -0.027 [-0.110, +0.041] (5/3) |
 | H5 (MolmoAct2 → MolmoAct2-LIBERO) | -0.096 [-0.219, +0.027] (14/7) | -0.096 [-0.178, -0.014] (9/2) | -0.151 [-0.260, -0.041] (14/3) |
 | H5′ (MolmoAct2 → MolmoAct2-DROID) | -0.068 [-0.178, +0.041] (11/6) | -0.123 [-0.233, -0.027] (12/3) | -0.151 [-0.274, -0.027] (16/5) |
 | C0 → C4 span | -0.137 [-0.260, -0.014] (17/7) | -0.219 [-0.342, -0.096] (20/4) | -0.041 [-0.164, +0.082] (12/9) |
 | C5 vs C6 | +0.027 [-0.082, +0.137] (7/9) | -0.027 [-0.123, +0.068] (7/5) | +0.000 [-0.137, +0.137] (12/12) |
 
-The two robot hops lose under all three conventions (sign-robust hops: ['H5', 'H5p', 'C0→C4']); the Δ-clause of the rule passes
+The two robot hops lose under all three conventions (sign-robust hops: ['H3', 'H4', 'H5', 'H5p', 'C0→C4']); the Δ-clause of the rule passes
 at H5 under ['im_end', 'endoftext'] and at H5′ under ['im_end', 'endoftext'], and the C0 → C4 span moves
 -0.041 [-0.164, +0.082] under `<|endoftext|>` against -0.219 [-0.342, -0.096] under `<|im_end|>`. The size of the loss and its per-hop attribution are
 convention-dependent; the sign at the robot hops is not. Under no start token C6 = 0.301, equal to C4 as run (0.301).
@@ -94,7 +94,7 @@ trace test.** From the banks (review P3 and probe `controls.I2_directions`): at 
 0.014; dropping position 0 (δ̄ over positions 1..4) gives 0.000. The random-difference control has cosine
 ≈ 0 with the mean direction (-0.10, -0.01) and is not matched on removed energy — the review's bank
 computation puts δ̄ at 0.94 of the child's band activation energy against 0.0005 for a random direction (`results/REVIEW_2026-09-05.md`,
-P3; banked per direction by E3). **E3 result.** H5 (MolmoAct2 → MolmoAct2-LIBERO): VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random — δ̄ as run removes 0.219 of the child's band energy and costs +0.176 of accuracy on 136 items; the four energy-matched directions (0.219) cost +0.176 to +0.206; δ̄ ⊥ μ_C (0.036) costs +0.044 against +0.007, +0.022 for plain random directions (0.0034, 0.0006); the child's own mean (0.79) costs +0.154. Full-vocabulary TRACE (top-25, the 2955 added rows counted as robot vocabulary): the child's mean reads action tokens at 0.92 and so does the PARENT's (0.92; prefix-only difference 0.00), so the action-token read-out of the mean is a property of MolmoAct2 itself, not of this hop; δ̄'s best cell reads 0.40 (13,1) against 0.12 for the one banked null draw and 0.08 for δ̄ ⊥ μ_C — a maximum over 100 cells against a single null, reported and not adjudicated.
+P3; banked per direction by E3). **E3 result.** H5 (MolmoAct2 → MolmoAct2-LIBERO): VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random — δ̄ as run removes 0.219 of the child's band energy and costs +0.176 of accuracy on 136 items; the four energy-matched directions (0.219) cost +0.176 to +0.206; δ̄ ⊥ μ_C (0.036) costs +0.044 against +0.007, +0.022 for plain random directions (0.0034, 0.0006); the child's own mean (0.79) costs +0.154. Full-vocabulary TRACE (top-25, the 2955 added rows counted as robot vocabulary): the child's mean reads action tokens at 0.92 and so does the PARENT's (0.92; prefix-only difference 0.00), so the action-token read-out of the mean is a property of MolmoAct2 itself, not of this hop; δ̄'s best cell reads 0.40 (13,1) against 0.12 for the one banked null draw and 0.08 for δ̄ ⊥ μ_C — a maximum over 100 cells against a single null, reported and not adjudicated. H5′ (MolmoAct2 → MolmoAct2-DROID): VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random — δ̄ as run removes 0.942 of the child's band energy and costs +0.147 of accuracy on 136 items; the four energy-matched directions (0.882) cost +0.191 to +0.191; δ̄ ⊥ μ_C (0.067) costs +0.125 against +0.007, -0.007 for plain random directions (0.0031, 0.0006); the child's own mean (0.88) costs +0.191. Full-vocabulary TRACE (top-25, the 2955 added rows counted as robot vocabulary): the child's mean reads action tokens at 1.00 and so does the PARENT's (1.00; prefix-only difference 0.12), so the action-token read-out of the mean is a property of MolmoAct2 itself, not of this hop; δ̄'s best cell reads 0.40 (31,4) against 0.12 for the one banked null draw and 0.32 for δ̄ ⊥ μ_C — a maximum over 100 cells against a single null, reported and not adjudicated.
 The TRACE relevance readout had no power (0 at every cell for δ̄ and for every null draw; verdict flags) and reads only the shared
 prefix, so a trace carried by the 2955 added action/depth rows could not have appeared. HB is VOID, not refuted.
 
@@ -126,7 +126,7 @@ With n = 6–13 per side the Wilson intervals overlap completely; prediction 6 d
 **R6 — The two robot hops together.** Same sign of ΔB1-beh under every start token; C5 and C6 do not differ from each other under
 any convention (none +0.027 [-0.082, +0.137], im_end -0.027 [-0.123, +0.068], endoftext +0.000 [-0.137, +0.137]); same UNDECIDED attribution; same
 secondary-lens H1 reading; they differ on the head (H5: ΔW = 0; H5′: 1.6 %, 18/73 after transplant).
-
+**E1 — what is lost.** H1 (Qwen3 → Molmo2) / none: strict Δ -0.081 [-0.162, +0.000], candidate-rank Δ -0.103 [-0.176, -0.029] (floor 0.076), entropy Δ +0.300 [+0.196, +0.400] nats (1.75 → 2.05) → **no strict loss ≥ 0.07 under this convention**. H1 (Qwen3 → Molmo2) / im_end: strict Δ -0.051 [-0.118, +0.022], candidate-rank Δ -0.059 [-0.125, +0.007] (floor 0.077), entropy Δ +0.652 [+0.532, +0.779] nats (1.63 → 2.28) → **no strict loss ≥ 0.07 under this convention**. H1 (Qwen3 → Molmo2) / endoftext: strict Δ +0.029 [-0.044, +0.103], candidate-rank Δ -0.022 [-0.088, +0.044] (floor 0.079), entropy Δ +0.299 [+0.181, +0.413] nats (1.84 → 2.13) → **no strict loss ≥ 0.07 under this convention**. H2 (Molmo2 → Molmo2-ER) / none: strict Δ +0.022 [-0.022, +0.066], candidate-rank Δ +0.022 [-0.037, +0.081] (floor 0.082), entropy Δ -0.181 [-0.230, -0.132] nats (2.05 → 1.87) → **no strict loss ≥ 0.07 under this convention**. H2 (Molmo2 → Molmo2-ER) / im_end: strict Δ -0.044 [-0.096, +0.000], candidate-rank Δ -0.029 [-0.081, +0.022] (floor 0.082), entropy Δ -0.077 [-0.135, -0.022] nats (2.28 → 2.20) → **no strict loss ≥ 0.07 under this convention**. H2 (Molmo2 → Molmo2-ER) / endoftext: strict Δ -0.029 [-0.066, +0.000], candidate-rank Δ +0.000 [-0.037, +0.037] (floor 0.081), entropy Δ -0.203 [-0.252, -0.156] nats (2.13 → 1.93) → **no strict loss ≥ 0.07 under this convention**. H3 (Molmo2-ER → MolmoAct2-Pretrain) / none: strict Δ -0.074 [-0.147, -0.007], candidate-rank Δ -0.029 [-0.096, +0.037] (floor 0.081), entropy Δ +0.673 [+0.517, +0.841] nats (1.87 → 2.54) → **flattening (candidate rank holds, strict falls, entropy up)**. H3 (Molmo2-ER → MolmoAct2-Pretrain) / im_end: strict Δ -0.037 [-0.110, +0.037], candidate-rank Δ -0.022 [-0.088, +0.044] (floor 0.082), entropy Δ +0.550 [+0.401, +0.708] nats (2.20 → 2.75) → **no strict loss ≥ 0.07 under this convention**. H3 (Molmo2-ER → MolmoAct2-Pretrain) / endoftext: strict Δ -0.044 [-0.110, +0.022], candidate-rank Δ -0.029 [-0.096, +0.037] (floor 0.081), entropy Δ +0.751 [+0.567, +0.944] nats (1.93 → 2.68) → **no strict loss ≥ 0.07 under this convention**. H4 (Pretrain → MolmoAct2) / none: strict Δ -0.037 [-0.103, +0.029], candidate-rank Δ -0.051 [-0.110, +0.000] (floor 0.082), entropy Δ -0.136 [-0.234, -0.042] nats (2.54 → 2.41) → **no strict loss ≥ 0.07 under this convention**. H4 (Pretrain → MolmoAct2) / im_end: strict Δ -0.074 [-0.132, -0.022], candidate-rank Δ -0.044 [-0.096, +0.007] (floor 0.084), entropy Δ +0.162 [+0.065, +0.258] nats (2.75 → 2.91) → **flattening (candidate rank holds, strict falls, entropy up)**. H4 (Pretrain → MolmoAct2) / endoftext: strict Δ -0.037 [-0.088, +0.015], candidate-rank Δ -0.015 [-0.059, +0.029] (floor 0.082), entropy Δ -0.220 [-0.310, -0.131] nats (2.68 → 2.46) → **no strict loss ≥ 0.07 under this convention**.
 
 **Answer to the question.** The frozen rule fires at the DROID hop, but the designation is not robust (R1). The two robot-only
 fine-tunes lower plain-text next-token accuracy by about 0.1 under every start token and double perplexity while MMLU cloze
@@ -140,7 +140,7 @@ VOID; the logit lens gives the H1-shaped reading (suppression rather than erosio
 |---|---|---|---|
 | H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh -0.123 [-0.219, -0.027], BH rejected at 2000 draws / seed 1337 | **UNDECIDED after review** (the frozen rule fired; no room: floor 0.117 > τ_phen; seed-fragile; converged and exact tests reject no hop; the sign of the loss at both robot hops is robust to the start token) |
 | H1a head — transplant recovers ≥ 50 % | R_head < 0.25, or R_head − R_rand < 2·SE | R_head +0.56, control +0.11, margin 0.44 < 2·SE 0.96; max possible margin 0.89 | **UNDECIDED — gate had no room** (18/73 vs 13/73) |
-| H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace -1.11 vs R_rand -0.12; δ̄ ≈ mean direction, control unmatched on energy | **VOID as a trace test** (norm ablation) |
+| H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace -1.11 vs R_rand -0.12; δ̄ ≈ mean direction, control unmatched on energy | **VOID as a trace test** (norm ablation); E3: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random |
 | H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI 0.183 < point ½·L_beh 0.205 by 0.021; against the interval of ½·L_beh: UNDECIDED; ROT 0.94 (floored) | REFUTED on the secondary lens **under the frozen point clause only** (margin one item; UNDECIDED against the interval); VOID on the J-lens |
 | HB bias-term — trace readable but inert | relevance − relevance_null < 0.2, or R_trace ≥ 0.25 | relevance 0 everywhere, null 0 everywhere; prefix-only readout | **VOID (readout had no power; blind to the 2955 added rows)** |
 
@@ -191,7 +191,7 @@ J-lens failed its own informativeness gate on the models that matter.
   whose *style* deviates from the expected format after new tasks and essential forgetting as a correctly formatted but wrong
   answer, on LLaVA-1.5 under sequential LoRA tuning, with exact-match and LLM-judged accuracies; they measure no likelihoods.
   Our pattern — MMLU cloze (a relative choice among four continuations) flat while the argmax and perplexity degrade, and
-  whitespace or "1" on top of the lost items — is the likelihood-level shape of their superficial forgetting. E1 (candidate rank and entropy under three start tokens) is the direct test: candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential. Until it lands, the result is not positioned.
+  whitespace or "1" on top of the lost items — is the likelihood-level shape of their superficial forgetting. E1 read it directly: H1 (Qwen3 → Molmo2) / none → no strict loss ≥ 0.07 under this convention; H1 (Qwen3 → Molmo2) / im_end → no strict loss ≥ 0.07 under this convention; H1 (Qwen3 → Molmo2) / endoftext → no strict loss ≥ 0.07 under this convention; H2 (Molmo2 → Molmo2-ER) / none → no strict loss ≥ 0.07 under this convention; H2 (Molmo2 → Molmo2-ER) / im_end → no strict loss ≥ 0.07 under this convention; H2 (Molmo2 → Molmo2-ER) / endoftext → no strict loss ≥ 0.07 under this convention; H3 (Molmo2-ER → MolmoAct2-Pretrain) / none → flattening (candidate rank holds, strict falls, entropy up); H3 (Molmo2-ER → MolmoAct2-Pretrain) / im_end → no strict loss ≥ 0.07 under this convention; H3 (Molmo2-ER → MolmoAct2-Pretrain) / endoftext → no strict loss ≥ 0.07 under this convention; H4 (Pretrain → MolmoAct2) / none → no strict loss ≥ 0.07 under this convention; H4 (Pretrain → MolmoAct2) / im_end → flattening (candidate rank holds, strict falls, entropy up); H4 (Pretrain → MolmoAct2) / endoftext → no strict loss ≥ 0.07 under this convention. Candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential.
 - **Wrappers, not deletion (Jain et al., 2311.12786).** Fine-tuning learns a minimal wrapper over a capability that pruning
   5–15 neurons or 30–300 reverse-fine-tuning steps revives, and linear probes still read the pretraining quantity (§3, §5).
   The logit-lens H1 reading here (intermediates readable while the answer goes) has the same shape on a 4B VLA; it is a lens

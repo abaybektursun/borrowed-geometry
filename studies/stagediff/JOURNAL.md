@@ -259,3 +259,16 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   "as predicted" now that the floor exists.
 - 15:26Z the H5′ E3 cell (`w6/i2m-H5p/1`) was killed after 31 min without a heartbeat and requeued as `/2`; capacity and the
   stall are in `infra/aws_pg/operations/2026-09-05_w6_capacity_and_stall.md`. No reading was taken from attempt 1.
+- 15:59Z E3 at H5′ landed (`w6/i2m-H5p/2`, g6e.4xlarge, 15:36–15:56Z). Against the expectation: (a) the energy match in the
+  mean family was impossible — δ̄ as run removes 0.94 of the child's band energy, more than the child's own mean direction
+  (0.88), so all four "matched" draws collapsed onto μ̂_C and the job stamped `I2_matched` VOID as its registered failing
+  input requires; δ̄ costs +0.147 on 136 items, μ_C +0.191, μ_P +0.184 — every high-energy direction is a norm ablation;
+  (b) **the expectation that δ̄ ⊥ μ_C costs no more than random is refuted**: δ̄ ⊥ μ_C (0.067 of the energy) costs +0.125
+  [+0.059, +0.191] against +0.007 / +0.021 for plain random directions (0.003 / 0.0006), paired CIs excluding 0 for both
+  draws. That is not yet a trace: 0.067 is twenty times a random direction's energy, and the removed energy runs through the
+  other high-variance axes, not the mean. Before launch of E3b: **expectation** — controls matched to 0.067 inside the span
+  of the top-3 centred PCs (μ̂_C removed) cost as much as δ̄ ⊥ μ_C (a norm effect through the second massive axis); refuting
+  observation — δ̄ ⊥ μ_C exceeds every matched draw with a paired CI excluding 0 (a residual direction beyond the mean shift;
+  S-13 then reads MEASURED and the write-up says so). E3b runs at H5′ and, for symmetry, H5 (where perp cost +0.044 vs
+  random +0.007 with the CI including 0). Full-vocabulary TRACE at H5′: the child's and the parent's means both read
+  action/state tokens at 1.0 (a C4 property); δ̄'s best cell 0.40 (31,4) vs one null draw 0.12 — a max over 100 cells.

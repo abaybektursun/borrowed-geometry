@@ -37,6 +37,7 @@ def parse(argv=None):
     ap.add_argument("--n-rand", type=int, default=2)
     ap.add_argument("--i2-matched", action="store_true", help="plan E3: energy-matched I2 directions instead of the position split")
     ap.add_argument("--n-em", type=int, default=4, help="energy-matched random draws")
+    ap.add_argument("--em-target", choices=["asrun", "perp"], default="asrun", help="E3: match δ̄ as run (mean family); E3b: match δ̄ ⊥ μ_C (top-PC family)")
     ap.add_argument("--trace-fullvocab", action="store_true", help="plan E3: TRACE with μ_P, δ̄ ⊥ μ_C, full-vocabulary relevance")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--smoke", action="store_true")
@@ -146,8 +147,8 @@ def main(argv=None):
         dbar = AC.mean(0) - AP.mean(0)                                     # [L, 5, d]
         muC = AC[:, :, 1:].mean((0, 2))                                    # child mean activation, positions 1..4
         rd = SV.norm_match(SV.random_diffs(nbP["acts"], a.n_rand, seed=0), dbar[:, 1:].mean(1))
-        if a.i2_matched:      # plan E3: energy-matched controls (2026-09-05)
-            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand)
+        if a.i2_matched:      # plan E3 / E3b: energy-matched controls (2026-09-05)
+            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target)
             bank.put("controls", "I2_matched", em)
             if not em["matched_ok"]:
                 bank.stamp_void("I2_matched", f"energy match failed on more than half the band layers: {em['em_unmatched_layers']}")
@@ -218,10 +219,15 @@ def match_theta(H, mu, r, target: float, iters: int = 40):
     return th, abs(f(th) - target) <= 0.05
 
 
-def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0):
+def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0, em_target: str = "asrun", n_pcs: int = 3):
     """Unit directions per layer for the energy-matched I2 (plan E3): δ̄ as run; δ̄ ⊥ μ_C; μ_C (all positions and
-    1..4); μ_P; PC1 of the child's centred activations (positions 1..4); n_em energy-matched random directions
-    v = cos θ·μ̂_C + sin θ·r̂ with θ per layer so the removed energy equals δ̄'s; n_rand plain ADL random differences.
+    1..4); μ_P; PC1 of the child's centred activations (positions 1..4); n_em energy-matched random directions; n_rand
+    plain ADL random differences. Two families (plan E3 / E3b, 2026-09-05):
+      em_target="asrun": v = cos θ·μ̂_C + sin θ·r̂, θ per layer so the removed energy equals δ̄'s (the mean-direction family);
+      em_target="perp":  v = cos φ·p̂ + sin φ·r̂ with p̂ a random unit vector in the span of the top-`n_pcs` centred PCs
+                         (μ̂_C component removed) and r̂ random ⊥ (μ̂_C, p̂), φ per layer so the removed energy equals
+                         δ̄ ⊥ μ_C's — the structured control for a direction that carries energy through the other
+                         high-variance axes rather than through the mean.
     Returns (dirs, meta) with per-direction removed-energy fractions and cosines banked."""
     import torch
     from infra.pg import stagediff_interv as SV
@@ -231,31 +237,43 @@ def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: in
     asrun = SV.unit_rows(dbar.mean(1))
     muC_all, muC_14, muP_all = SV.unit_rows(AC.mean((0, 2))), SV.unit_rows(AC[:, :, 1:].mean((0, 2))), SV.unit_rows(AP.mean((0, 2)))
     perp = SV.unit_rows(asrun - (asrun * muC_all).sum(-1, keepdim=True) * muC_all)
-    pc1 = torch.zeros(L_all, d)
+    pc1, pcs = torch.zeros(L_all, d), {}
     for L in band:
         X = AC[:, L, 1:].reshape(-1, d)
         X = X - X.mean(0, keepdim=True)
-        pc1[L] = torch.linalg.svd(X, full_matrices=False).Vh[0]
-    target = {L: energy_fraction(AC[:, L].reshape(-1, d), asrun[L]) for L in band}
+        Vh = torch.linalg.svd(X, full_matrices=False).Vh
+        pc1[L] = Vh[0]; pcs[L] = Vh[:n_pcs]
+    ref = asrun if em_target == "asrun" else perp
+    target = {L: energy_fraction(AC[:, L].reshape(-1, d), ref[L]) for L in band}
     g = torch.Generator().manual_seed(seed)
     ems, thetas, unmatched = [], {}, {}
     for k in range(n_em):
         v = torch.zeros(L_all, d); thetas[k] = {}; unmatched[k] = []
         for L in band:
             H, mu = AC[:, L].reshape(-1, d), muC_all[L]
-            r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r / r.norm()
-            th, ok = match_theta(H, mu, r, target[L])
-            v[L] = math.cos(th) * mu + math.sin(th) * r; thetas[k][L] = th
+            if em_target == "asrun":
+                base = mu
+            else:      # a random direction inside the top-PC span, with the mean direction removed
+                w = torch.randn(n_pcs, generator=g)
+                base = (w @ pcs[L]); base = base - (base @ mu) * mu; base = base / base.norm()
+            r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r - (r @ base) * base; r = r / r.norm()
+            th, ok = match_theta(H, base, r, target[L])
+            v[L] = math.cos(th) * base + math.sin(th) * r; thetas[k][L] = th
             if not ok:
                 unmatched[k].append(L)
         ems.append(v)
     rd = SV.unit_rows(SV.norm_match(SV.random_diffs(nbP["acts"], n_rand, seed=0), dbar.mean(1)))
-    dirs = {"I2_asrun": asrun, "I2_perp_muC": perp, "I2_muC_all": muC_all, "I2_muC_1to4": muC_14, "I2_muP_all": muP_all, "I2_pc1": pc1}
-    for k in range(n_em):
-        dirs[f"I2_em{k}"] = ems[k]
+    if em_target == "asrun":
+        dirs = {"I2_asrun": asrun, "I2_perp_muC": perp, "I2_muC_all": muC_all, "I2_muC_1to4": muC_14, "I2_muP_all": muP_all, "I2_pc1": pc1}
+        for k in range(n_em):
+            dirs[f"I2_em{k}"] = ems[k]
+    else:
+        dirs = {"I2_asrun": asrun, "I2_perp_muC": perp}
+        for k in range(n_em):
+            dirs[f"I2_emp{k}"] = ems[k]
     for k in range(n_rand):
         dirs[f"I2rand{k}"] = rd[k]
-    meta = {"target_energy_fraction_by_layer_asrun": target, "em_theta_by_layer": thetas, "em_unmatched_layers": unmatched, "per_direction": {}}
+    meta = {"em_target": em_target, "n_pcs": n_pcs, f"target_energy_fraction_by_layer_{em_target}": target, "em_theta_by_layer": thetas, "em_unmatched_layers": unmatched, "per_direction": {}}
     for name, u in dirs.items():
         fa = {L: energy_fraction(AC[:, L].reshape(-1, d), u[L]) for L in band}
         f14 = {L: energy_fraction(AC[:, L, 1:].reshape(-1, d), u[L]) for L in band}

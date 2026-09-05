@@ -632,14 +632,41 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                 d = ST.boot_paired_diff(xa, ya, n_boot=nb)
                 out[y] = {**d, "x_worse": bool(d["lo"] > 0)}
             return out
-        ems, rands = [a for a in arms if a.startswith("I2_em")], [a for a in arms if a.startswith("I2rand")]
+        ems, rands = [a for a in arms if a.startswith("I2_em") and not a.startswith("I2_emp")], [a for a in arms if a.startswith("I2rand")]
         t1, t2 = beats("I2_asrun", ems), beats("I2_perp_muC", rands)
-        trace = bool(t1 and t2 and all(v["x_worse"] for v in t1.values()) and all(v["x_worse"] for v in t2.values()))
+        c1 = (all(v["x_worse"] for v in t1.values()) if (t1 and meta["matched_ok"]) else None)     # None: no matched control exists
+        c2 = bool(t2 and all(v["x_worse"] for v in t2.values()))
+        e_asrun, e_muC, e_perp = rows["I2_asrun"]["energy_frac_allpos"], rows.get("I2_muC_all", {}).get("energy_frac_allpos"), rows["I2_perp_muC"]["energy_frac_allpos"]
+        e_rand = float(np.mean([rows[a]["energy_frac_allpos"] for a in rands])) if rands else None
+        # E3b (i2mb-<hop>): controls matched to δ̄ ⊥ μ_C's energy inside the top-PC span; decides whether c2 is a norm effect
+        cb = f"i2mb-{h}"
+        t3, c3, mb = {}, None, None
+        if C.have(cb):
+            mb = C.metrics(cb)
+            cvb = lambda arm: _vec(C.per_item(cb, f"B1-beh_{arm}"), "correct")     # noqa: E731
+            emps = sorted(f[len("B1-beh_"):-5] for f in os.listdir(os.path.join(C.cells[cb]["dir"], "per_item")) if f.startswith("B1-beh_I2_emp"))
+            for y in emps:
+                xa, ya = ST.align(cvb("I2_perp_muC"), cvb(y))
+                dd_ = ST.boot_paired_diff(xa, ya, n_boot=nb)
+                t3[y] = {**dd_, "x_worse": bool(dd_["lo"] > 0), "energy_frac_allpos": mb["controls"]["I2_matched"]["per_direction"][y]["energy_frac_band_mean_allpos"]}
+            c3 = (all(v["x_worse"] for v in t3.values()) if (t3 and mb["controls"]["I2_matched"]["matched_ok"]) else None)
+        if c1 is None and c3 is None:
+            verdict = (f"VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes {e_asrun:.2f} of the child's band energy, "
+                       f"the mean direction itself {e_muC:.2f}); δ̄ ⊥ μ_C ({e_perp:.3f}) {'costs more' if c2 else 'costs no more'} than plain random directions "
+                       f"({e_rand:.4f}) — {'unmatched on energy; E3b decides' if c2 else 'no residual direction'}")
+        elif c3 is not None:
+            verdict = (f"δ̄ ⊥ μ_C costs more than controls matched to its own removed energy ({e_perp:.3f}) inside the top-PC span: a residual direction exists beyond the mean shift (E3b)"
+                       if c3 else f"VOID as a trace test: δ̄ ⊥ μ_C's cost is matched by top-PC directions of equal removed energy ({e_perp:.3f}); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b)")
+        else:
+            verdict = ("δ̄ costs more than energy-matched controls AND δ̄ ⊥ μ_C costs more than random: a residual direction exists" if (c1 and c2)
+                       else "VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation)" + ("; δ̄ ⊥ μ_C costs more than plain random but is unmatched on energy — E3b decides" if c2 else "; δ̄ ⊥ μ_C costs no more than random"))
         tf = m["readouts"].get("TRACE_fullvocab")
-        im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2,
+        im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2, "perp_vs_pc_matched(E3b)": t3,
+                 "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3},
+                 "energy": {"asrun": e_asrun, "muC": e_muC, "perp": e_perp, "rand_mean": e_rand},
                  "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
-                 "verdict": ("δ̄ costs more than energy-matched controls AND δ̄ ⊥ μ_C costs more than random: a residual direction exists"
-                             if trace else "VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random"),
+                 "e3b_cell": C.cells[cb]["prefix"] if C.have(cb) else None,
+                 "verdict": verdict,
                  "trace_fullvocab": ({"best": tf["best"], "n_added_rows": tf["n_added_rows"],
                                       "meanC_minus_meanP_prefix_max": tf.get("meanC_minus_meanP_prefix", {}).get("max"),
                                       "meanC_minus_meanP_prefix_argmax": tf.get("meanC_minus_meanP_prefix", {}).get("argmax")} if tf else None)}

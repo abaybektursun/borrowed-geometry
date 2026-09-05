@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:24:14.111272+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:57:32.693584+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -125,24 +125,39 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 
 | ckpt | none | im_end | endoftext |
 |---|---|---|---|
-| C0 | 0.507 (n 73, probe-C0) | 0.521 (n 73, probe-C0) | 0.438 (n 73, probe-C0) |
-| C1 | 0.493 (n 73, bat-C1:bosflip) | 0.466 (n 73, bat-C1:clean) | — |
-| C2 | 0.507 (n 73, bat-C2:bosflip) | 0.425 (n 73, bat-C2:clean) | — |
-| C3 | 0.384 (n 73, bat-C3:bosflip) | 0.370 (n 73, bat-C3:clean) | — |
-| C4 | 0.370 (n 73, probe-C4) | 0.301 (n 73, probe-C4) | 0.397 (n 73, probe-C4) |
+| C0 | 0.507 (n 73, rank-C0) | 0.521 (n 73, rank-C0) | 0.438 (n 73, rank-C0) |
+| C1 | 0.493 (n 73, rank-C1) | 0.466 (n 73, rank-C1) | 0.521 (n 73, rank-C1) |
+| C2 | 0.507 (n 73, rank-C2) | 0.425 (n 73, rank-C2) | 0.493 (n 73, rank-C2) |
+| C3 | 0.384 (n 73, rank-C3) | 0.370 (n 73, rank-C3) | 0.425 (n 73, rank-C3) |
+| C4 | 0.370 (n 73, rank-C4) | 0.301 (n 73, rank-C4) | 0.397 (n 73, rank-C4) |
 | C5 | 0.274 (n 73, probe-C5) | 0.205 (n 73, probe-C5) | 0.247 (n 73, probe-C5) |
 | C6 | 0.301 (n 73, probe-C6) | 0.178 (n 73, probe-C6) | 0.247 (n 73, probe-C6) |
 
 | hop | none | im_end | endoftext |
 |---|---|---|---|
-| H1 | -0.014 [-0.123, +0.096] lost 10 gained 9 | -0.055 [-0.164, +0.055] lost 10 gained 6 | — |
-| H2 | +0.014 [-0.041, +0.068] lost 2 gained 3 | -0.041 [-0.110, +0.027] lost 5 gained 2 | — |
-| H3 | -0.123 [-0.247, +0.000] lost 15 gained 6 | -0.055 [-0.164, +0.055] lost 10 gained 6 | — |
-| H4 | -0.014 [-0.110, +0.082] lost 7 gained 6 | -0.068 [-0.137, +0.000] lost 6 gained 1 | — |
+| H1 | -0.014 [-0.123, +0.096] lost 10 gained 9 | -0.055 [-0.164, +0.055] lost 10 gained 6 | +0.082 [-0.041, +0.205] lost 7 gained 13 |
+| H2 | +0.014 [-0.041, +0.068] lost 2 gained 3 | -0.041 [-0.110, +0.027] lost 5 gained 2 | -0.027 [-0.068, +0.000] lost 2 gained 0 |
+| H3 | -0.123 [-0.247, +0.000] lost 15 gained 6 | -0.055 [-0.164, +0.055] lost 10 gained 6 | -0.068 [-0.164, +0.027] lost 9 gained 4 |
+| H4 | -0.014 [-0.110, +0.082] lost 7 gained 6 | -0.068 [-0.137, +0.000] lost 6 gained 1 | -0.027 [-0.110, +0.041] lost 5 gained 3 |
 | H5 | -0.096 [-0.219, +0.027] lost 14 gained 7 | -0.096 [-0.178, -0.014] lost 9 gained 2 | -0.151 [-0.260, -0.041] lost 14 gained 3 |
 | H5p | -0.068 [-0.178, +0.041] lost 11 gained 6 | -0.123 [-0.233, -0.027] lost 12 gained 3 | -0.151 [-0.274, -0.027] lost 16 gained 5 |
 | C0→C4 | -0.137 [-0.260, -0.014] lost 17 gained 7 | -0.219 [-0.342, -0.096] lost 20 gained 4 | -0.041 [-0.164, +0.082] lost 12 gained 9 |
 | C5→C6 | +0.027 [-0.082, +0.137] lost 7 gained 9 | -0.027 [-0.123, +0.068] lost 7 gained 5 | +0.000 [-0.137, +0.137] lost 12 gained 12 |
+
+### E1 — what is lost (both halves)
+
+- H1 / none: strict Δ -0.081 [-0.162, 0.000] (n=136); candidate-rank Δ -0.103 [-0.176, -0.029] (n=136) (floor 0.076); entropy Δ 0.300 [0.196, 0.400] (n=255) nats (1.75 → 2.05) → **no strict loss ≥ 0.07 under this convention**
+- H1 / im_end: strict Δ -0.051 [-0.118, 0.022] (n=136); candidate-rank Δ -0.059 [-0.125, 0.007] (n=136) (floor 0.077); entropy Δ 0.652 [0.532, 0.779] (n=255) nats (1.63 → 2.28) → **no strict loss ≥ 0.07 under this convention**
+- H1 / endoftext: strict Δ 0.029 [-0.044, 0.103] (n=136); candidate-rank Δ -0.022 [-0.088, 0.044] (n=136) (floor 0.079); entropy Δ 0.299 [0.181, 0.413] (n=255) nats (1.84 → 2.13) → **no strict loss ≥ 0.07 under this convention**
+- H2 / none: strict Δ 0.022 [-0.022, 0.066] (n=136); candidate-rank Δ 0.022 [-0.037, 0.081] (n=136) (floor 0.082); entropy Δ -0.181 [-0.230, -0.132] (n=255) nats (2.05 → 1.87) → **no strict loss ≥ 0.07 under this convention**
+- H2 / im_end: strict Δ -0.044 [-0.096, 0.000] (n=136); candidate-rank Δ -0.029 [-0.081, 0.022] (n=136) (floor 0.082); entropy Δ -0.077 [-0.135, -0.022] (n=255) nats (2.28 → 2.20) → **no strict loss ≥ 0.07 under this convention**
+- H2 / endoftext: strict Δ -0.029 [-0.066, 0.000] (n=136); candidate-rank Δ 0.000 [-0.037, 0.037] (n=136) (floor 0.081); entropy Δ -0.203 [-0.252, -0.156] (n=255) nats (2.13 → 1.93) → **no strict loss ≥ 0.07 under this convention**
+- H3 / none: strict Δ -0.074 [-0.147, -0.007] (n=136); candidate-rank Δ -0.029 [-0.096, 0.037] (n=136) (floor 0.081); entropy Δ 0.673 [0.517, 0.841] (n=255) nats (1.87 → 2.54) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H3 / im_end: strict Δ -0.037 [-0.110, 0.037] (n=136); candidate-rank Δ -0.022 [-0.088, 0.044] (n=136) (floor 0.082); entropy Δ 0.550 [0.401, 0.708] (n=255) nats (2.20 → 2.75) → **no strict loss ≥ 0.07 under this convention**
+- H3 / endoftext: strict Δ -0.044 [-0.110, 0.022] (n=136); candidate-rank Δ -0.029 [-0.096, 0.037] (n=136) (floor 0.081); entropy Δ 0.751 [0.567, 0.944] (n=255) nats (1.93 → 2.68) → **no strict loss ≥ 0.07 under this convention**
+- H4 / none: strict Δ -0.037 [-0.103, 0.029] (n=136); candidate-rank Δ -0.051 [-0.110, 0.000] (n=136) (floor 0.082); entropy Δ -0.136 [-0.234, -0.042] (n=255) nats (2.54 → 2.41) → **no strict loss ≥ 0.07 under this convention**
+- H4 / im_end: strict Δ -0.074 [-0.132, -0.022] (n=136); candidate-rank Δ -0.044 [-0.096, 0.007] (n=136) (floor 0.084); entropy Δ 0.162 [0.065, 0.258] (n=255) nats (2.75 → 2.91) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H4 / endoftext: strict Δ -0.037 [-0.088, 0.015] (n=136); candidate-rank Δ -0.015 [-0.059, 0.029] (n=136) (floor 0.082); entropy Δ -0.220 [-0.310, -0.131] (n=255) nats (2.68 → 2.46) → **no strict loss ≥ 0.07 under this convention**
 
 ### E2 — ROT identity floor: band median 0.984 (min 0.951); hops: H1 0.675 measurable=True; H4 0.961 measurable=False; H5 0.923 measurable=True; H5p 0.938 measurable=True
 
@@ -162,3 +177,17 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
     - I2rand0: acc 0.206, loss vs clean 0.007 [-0.044, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.006), cos(μ_C) -0.09
     - I2rand1: acc 0.191, loss vs clean 0.022 [-0.015, 0.059] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
     - TRACE full vocab: best {"delta": {"full": {"cell": "13,1", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.04}}, "meanP": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.; μ_C − μ_P prefix relevance max 0.0
+- H5p: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random; matched_ok False
+    - I2_asrun: acc 0.044, loss vs clean 0.147 [0.081, 0.213] (n=136), removed energy 0.942 (pos 1..4 0.699), cos(μ_C) +0.96
+    - I2_em0: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
+    - I2_em1: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
+    - I2_em2: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
+    - I2_em3: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
+    - I2_muC_1to4: acc 0.007, loss vs clean 0.184 [0.118, 0.250] (n=136), removed energy 0.569 (pos 1..4 0.678), cos(μ_C) +0.88
+    - I2_muC_all: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
+    - I2_muP_all: acc 0.007, loss vs clean 0.184 [0.118, 0.257] (n=136), removed energy 0.794 (pos 1..4 0.698), cos(μ_C) +0.99
+    - I2_pc1: acc 0.059, loss vs clean 0.132 [0.066, 0.199] (n=136), removed energy 0.747 (pos 1..4 0.790), cos(μ_C) -0.69
+    - I2_perp_muC: acc 0.066, loss vs clean 0.125 [0.059, 0.191] (n=136), removed energy 0.067 (pos 1..4 0.087), cos(μ_C) -0.00
+    - I2rand0: acc 0.184, loss vs clean 0.007 [-0.051, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.005), cos(μ_C) -0.08
+    - I2rand1: acc 0.199, loss vs clean -0.007 [-0.044, 0.029] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
+    - TRACE full vocab: best {"delta": {"full": {"cell": "31,4", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "16,3", "relevance": 1.0}, "prefix": {"cell": "23,2", "relevance": 0.16}}, "meanP": {"full": {"cell": "18,2", "relevance": 1.0}, "prefix": {"cell": "27,0", "relevance": 0.16; μ_C − μ_P prefix relevance max 0.12
