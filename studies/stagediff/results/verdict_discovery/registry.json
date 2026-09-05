@@ -1,0 +1,469 @@
+[
+ {
+  "name": "C0.B1-beh.acc",
+  "value": {
+   "point": 0.5555555555555556,
+   "lo": 0.4444444444444444,
+   "hi": 0.6825396825396826,
+   "se": 0.06070372720388333,
+   "n": 63
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C0.B2.acc",
+  "value": {
+   "point": 0.5614035087719298,
+   "lo": 0.5017543859649123,
+   "hi": 0.6175438596491228,
+   "se": 0.029027282176885345,
+   "n": 285
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C0.B3.ppl",
+  "value": {
+   "point": 9.434625867037632,
+   "lo": 8.659161874038626,
+   "hi": 10.328230550411066,
+   "n_windows": 59
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C1.B1-beh.acc",
+  "value": {
+   "point": 0.5079365079365079,
+   "lo": 0.3968253968253968,
+   "hi": 0.6349206349206349,
+   "se": 0.06312195102585626,
+   "n": 63
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C1.B2.acc",
+  "value": {
+   "point": 0.5578947368421052,
+   "lo": 0.4982456140350877,
+   "hi": 0.6105263157894737,
+   "se": 0.029756505287433115,
+   "n": 285
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C1.B3.ppl",
+  "value": {
+   "point": 9.317801639277006,
+   "lo": 8.58890462554736,
+   "hi": 10.146220378470176,
+   "n_windows": 59
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C2.B1-beh.acc",
+  "value": {
+   "point": 0.47619047619047616,
+   "lo": 0.36468253968253966,
+   "hi": 0.6031746031746031,
+   "se": 0.06368727731572127,
+   "n": 63
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C2.B2.acc",
+  "value": {
+   "point": 0.5473684210526316,
+   "lo": 0.49122807017543857,
+   "hi": 0.6035087719298246,
+   "se": 0.029286041362543338,
+   "n": 285
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C2.B3.ppl",
+  "value": {
+   "point": 9.885900780308944,
+   "lo": 9.097447449842937,
+   "hi": 10.775764013076124,
+   "n_windows": 59
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C3.B1-beh.acc",
+  "value": {
+   "point": 0.4444444444444444,
+   "lo": 0.3333333333333333,
+   "hi": 0.5714285714285714,
+   "se": 0.06254654553759563,
+   "n": 63
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C3.B2.acc",
+  "value": {
+   "point": 0.5228070175438596,
+   "lo": 0.4631578947368421,
+   "hi": 0.5789473684210527,
+   "se": 0.029672551460562215,
+   "n": 285
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C3.B3.ppl",
+  "value": {
+   "point": 13.51839841528755,
+   "lo": 12.276946321064582,
+   "hi": 14.921574743065397,
+   "n_windows": 59
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C4.B1-beh.acc",
+  "value": {
+   "point": 0.36507936507936506,
+   "lo": 0.25357142857142856,
+   "hi": 0.49206349206349204,
+   "se": 0.06105429945688854,
+   "n": 63
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C4.B2.acc",
+  "value": {
+   "point": 0.5157894736842106,
+   "lo": 0.45614035087719296,
+   "hi": 0.5719298245614035,
+   "se": 0.029827973647244075,
+   "n": 285
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C4.B3.ppl",
+  "value": {
+   "point": 15.336802471984752,
+   "lo": 13.915308025282226,
+   "hi": 17.005883769629794,
+   "n_windows": 59
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C5.B1-beh.acc",
+  "value": {
+   "point": 0.2222222222222222,
+   "lo": 0.12698412698412698,
+   "hi": 0.3333333333333333,
+   "se": 0.05225096427411489,
+   "n": 63
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C5.B2.acc",
+  "value": {
+   "point": 0.519298245614035,
+   "lo": 0.45964912280701753,
+   "hi": 0.5754385964912281,
+   "se": 0.02968711544916818,
+   "n": 285
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C5.B3.ppl",
+  "value": {
+   "point": 20.375945477397597,
+   "lo": 18.448282900197817,
+   "hi": 22.567083438151244,
+   "n_windows": 59
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "C6.B1-beh.acc",
+  "value": {
+   "point": 0.20634920634920634,
+   "lo": 0.1111111111111111,
+   "hi": 0.31746031746031744,
+   "se": 0.05018372337153451,
+   "n": 63
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C6.B2.acc",
+  "value": {
+   "point": 0.47719298245614034,
+   "lo": 0.41754385964912283,
+   "hi": 0.5333333333333333,
+   "se": 0.029983759107679725,
+   "n": 285
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "C6.B3.ppl",
+  "value": {
+   "point": 22.74373654649661,
+   "lo": 20.878605877394925,
+   "hi": 24.939603452259927,
+   "n_windows": 59
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H1.dB1-beh",
+  "value": {
+   "point": -0.04761904761904767,
+   "lo": -0.15873015873015872,
+   "hi": 0.0480158730158709,
+   "se": 0.051845308917159376,
+   "p_not_below": 0.2275,
+   "n": 63
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H1.dB2",
+  "value": {
+   "point": -0.0035087719298245723,
+   "lo": -0.04561403508771933,
+   "hi": 0.03508771929824561,
+   "se": 0.020773160533275933,
+   "p_not_below": 0.447,
+   "n": 285
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H2.dB1-beh",
+  "value": {
+   "point": -0.031746031746031744,
+   "lo": -0.11111111111111116,
+   "hi": 0.047619047619047616,
+   "se": 0.039502628602093824,
+   "p_not_below": 0.2905,
+   "n": 63
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H2.dB2",
+  "value": {
+   "point": -0.010526315789473606,
+   "lo": -0.03859649122807007,
+   "hi": 0.014122807017543423,
+   "se": 0.013560391577449048,
+   "p_not_below": 0.2745,
+   "n": 285
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H3.dB1-beh",
+  "value": {
+   "point": -0.031746031746031744,
+   "lo": -0.14285714285714285,
+   "hi": 0.06349206349206354,
+   "se": 0.05160346647903701,
+   "p_not_below": 0.3045,
+   "n": 63
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H3.dB2",
+  "value": {
+   "point": -0.024561403508772006,
+   "lo": -0.07017543859649122,
+   "hi": 0.01754385964912286,
+   "se": 0.022241280146727598,
+   "p_not_below": 0.1505,
+   "n": 285
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.dB1-beh",
+  "value": {
+   "point": -0.07936507936507936,
+   "lo": -0.1746031746031746,
+   "hi": 0.015873015873015872,
+   "se": 0.048173793062417355,
+   "p_not_below": 0.0595,
+   "n": 63
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H4.dB2",
+  "value": {
+   "point": -0.007017543859649034,
+   "lo": -0.03508771929824561,
+   "hi": 0.01754385964912286,
+   "se": 0.013959491609731712,
+   "p_not_below": 0.368,
+   "n": 285
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5.dB1-beh",
+  "value": {
+   "point": -0.14285714285714285,
+   "lo": -0.25396825396825395,
+   "hi": -0.031746031746031744,
+   "se": 0.0549758274760953,
+   "p_not_below": 0.0075,
+   "n": 63
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5.dB2",
+  "value": {
+   "point": 0.0035087719298244613,
+   "lo": -0.04210526315789476,
+   "hi": 0.049122807017543846,
+   "se": 0.02263227485106183,
+   "p_not_below": 0.607,
+   "n": 285
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5p.dB1-beh",
+  "value": {
+   "point": -0.15873015873015872,
+   "lo": -0.2857142857142857,
+   "hi": -0.031746031746031744,
+   "se": 0.06441831340879357,
+   "p_not_below": 0.0125,
+   "n": 63
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ },
+ {
+  "name": "H5p.dB2",
+  "value": {
+   "point": -0.03859649122807024,
+   "lo": -0.08421052631578946,
+   "hi": 0.007017543859649145,
+   "se": 0.023393676230309787,
+   "p_not_below": 0.0605,
+   "n": 285
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [discovery]",
+  "kind": "DISCOVERY"
+ }
+]

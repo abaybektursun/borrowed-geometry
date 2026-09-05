@@ -1,0 +1,6 @@
+{"utc": "2026-09-05T02:56:20Z", "kind": "start", "job": "stagediff_battery", "args": {"ckpt": "C6", "out": "/work/out", "smoke": false, "bos_ablation": true, "device": "cuda", "batch_size": 8, "dryrun": false}}
+{"utc": "2026-09-05T02:57:22Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 255, "discovery_acc": 0.20634920634920634, "discovery_n_right": 13, "discovery_n_wrong": 50}
+{"utc": "2026-09-05T02:58:26Z", "kind": "readout", "readout": "B2", "arm": "clean", "n": 570, "discovery_acc": 0.47719298245614034, "discovery_n_right": 136, "discovery_n_wrong": 149}
+{"utc": "2026-09-05T02:59:44Z", "kind": "readout", "readout": "B1-beh", "arm": "bosflip", "n": 255, "discovery_acc": 0.2698412698412698, "discovery_n_right": 17, "discovery_n_wrong": 46}
+{"utc": "2026-09-05T03:00:44Z", "kind": "readout", "readout": "B2", "arm": "bosflip", "n": 570, "discovery_acc": 0.48771929824561405, "discovery_n_right": 139, "discovery_n_wrong": 146}
+{"utc": "2026-09-05T03:00:44Z", "kind": "done", "out": "/work/out"}

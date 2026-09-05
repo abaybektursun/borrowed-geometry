@@ -94,3 +94,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
 - Freeze: tag `stagediff-freeze-1` on this commit. §6 rules unchanged from the draft; the code is what the
   §15 log says. τ_floor (§6.1) is computed by the verdict from fit-C0a/fit-C0b and bat-C0 and reported there.
 - W2 launched through the quota queue: fit-C0a, fit-C0b (32 prompts each), fit-C1..C6 (64 prompts), dim_batch 32.
+
+## 2026-09-05 · W1 gate: seven cells exit 0; discovery-half reading (confirmation sealed)
+- Discovery B1-beh strict (n 63) / B2 (285) / B3 ppl / logit-lens pass@10: C0 .556/.561/9.43/.299; C1 .508/.558/9.32/.304;
+  C2 .476/.547/9.89/.288; C3 .444/.523/13.52/.176; C4 .365/.516/15.34/.169; C5 .222/.519/20.38/.190; C6 .206/.477/22.74/.171.
+- Hops (paired Δ, one BH family of six, discovery only): H5 ΔB1 −0.143 [−0.254, −0.032], p_hop 0.015, BH reject → LOSES;
+  H5′ ΔB1 −0.159 [−0.286, −0.032], p_hop 0.025 → LOSES; H4 ΔB1 −0.079 [−0.175, +0.016], p_hop 0.119 → not; H3 −0.032; H2 −0.032;
+  H1 −0.048. B2 moves little anywhere (largest ΔB2 −0.039 at H5′). B3 rises monotonically from C2 on (+3.6 at H3, +1.8 at H4,
+  +5.0 at H5, +7.4 at H5′). This matches prediction 1 on the discovery half (H5, H5′ lose; H4 does not; H3 small).
+- Floors: 2·SE of C0's B1-beh is 0.121 (n 63) > τ_phen 0.05 — the CI rule is the binding one, as §8 warned; B2 0.058.
+- Primary-hop candidate on discovery: H5′ (|Δ| 0.159 vs 0.143 for H5). W3 runs pairs H5, H5′, H1 (reference) and H4
+  (the next-largest, in case the confirmation half ranks it a loser). The verdict decides the primary on confirmation.
+- W2 running: fit-C0a, fit-C0b started 02:55/02:57Z; fit-C1..C6 queued behind them.

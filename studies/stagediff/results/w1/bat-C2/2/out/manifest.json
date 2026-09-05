@@ -1,0 +1,43 @@
+{
+ "attn": "sdpa",
+ "bos_id": 151645,
+ "ckpt": "C2",
+ "datasets_version": "4.8.5",
+ "dtype": "torch.bfloat16",
+ "forward": "StageForward: text tokenizer, BOS per roster, left pad, content position_ids, logits_to_keep=1, shared-prefix slice",
+ "git_sha": "c02d713701af",
+ "gpu": "NVIDIA L40S, 46068 MiB",
+ "harness_shift": "{\"transformers\": \"4.57.1 (model-card pin; base env 5.9.0)\", \"venv\": \"/opt/pg/venv-tf4.57.1\", \"module\": \"infra.aws_pg.jobs.stagediff_battery\"}",
+ "hashes": {
+  "config.json": "0030efa549538d7eb29db139aba773417f330a0d2ecacc8dad2b85d72e963391",
+  "local": "/opt/hf-cache/hf/hub/models--allenai--Molmo2-ER/snapshots/dab22564403d2607855bb1fffb0721285b445081",
+  "model.safetensors.index.json": "bc043f680e16ecd6f936ef55bf1979781772d37005192d2f3382385f79e42045",
+  "prefix_vocab_sha256": "b10aff50345a9d6f79b33bf4c51bbbe489ffee09222c654b53acbe07d5e0f5eb",
+  "repo": "allenai/Molmo2-ER",
+  "sha": "dab22564403d2607855bb1fffb0721285b445081",
+  "tokenizer.json": "3ef24b8f324674c3a1163e2c205b9e2b1a230fd2d4294de7b779bb419fc23914",
+  "tokenizer_config.json": "0c4ba1a4c5e1c499b7c5a36145cdf6d3273d85a6870e43a1affc123e0b046031",
+  "vocab_sha256": "78171cb7750b37e5fd1102612024c770c9efc2814b3f91db3756de5aa9b90715"
+ },
+ "lens_eval_sha256": {
+  "association": "d1a98cd4911b594282e74168091c77d849dae18ffe2acb5761074853f327d71c",
+  "multihop": "50b7e4c9255291c0ca2a8e94615be9f44531fa57bb1a844e4f9616056d987416",
+  "multilingual": "fa70b9bd89416a6d8d985a80dc628b109ae6fd3b25b9275c0fc5065d7ff4a0ef",
+  "order-ops": "b203206d16ff628152cc86f3838604e06cb54776f3e14fa1c34f150db8bc7560",
+  "poetry": "6aeb3415c5a5c3f3827c9efe63f006de02f5ef39a816bbac68e15e733aba60cc",
+  "typo": "9d05e16b7234a57d0773d120a4e1c4e94fd3bc2235a8125d4200a70e60ab17aa"
+ },
+ "n_lm_head_rows": 151936,
+ "numpy_version": "2.4.6",
+ "platform": "Linux-6.17.0-1015-aws-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "repo": "allenai/Molmo2-ER",
+ "repo_sha": "dab22564403d2607855bb1fffb0721285b445081",
+ "robot_vocab_sha256": "3f9cb451fd9a1c65f19af140a3e287c9c60f224b7dd9f7b8fe3781cef3c6728c",
+ "s3_prefix": "results/stagediff/w1/bat-C2/2",
+ "stage": "embodied specialise 20k + rehearse 1.5k",
+ "torch_version": "2.12.0",
+ "transformers_in_process": "4.57.1",
+ "transformers_version": "4.57.1",
+ "utc": "2026-09-05T02:37:52Z"
+}

@@ -1,0 +1,702 @@
+{
+ "args": {
+  "batch_size": 8,
+  "bos_ablation": true,
+  "ckpt": "C0",
+  "device": "cuda",
+  "dryrun": false,
+  "out": "/work/out",
+  "smoke": false
+ },
+ "controls": {
+  "bos_ablation": {
+   "flipped_bos_id": 151645,
+   "note": "B1-beh/B2 under the other BOS setting"
+  },
+  "item_counts": {
+   "beh": {
+    "multihop": {
+     "discovery_scorable": 40,
+     "n": 93,
+     "scorable": 85
+    },
+    "multilingual": {
+     "discovery_scorable": 9,
+     "n": 107,
+     "scorable": 19
+    },
+    "order-ops": {
+     "discovery_scorable": 14,
+     "n": 55,
+     "scorable": 32
+    }
+   },
+   "int": {
+    "association": {
+     "dropped_intermediates": 0,
+     "n": 99,
+     "n_intermediates": 99
+    },
+    "multihop": {
+     "dropped_intermediates": 0,
+     "n": 84,
+     "n_intermediates": 94
+    },
+    "multilingual": {
+     "dropped_intermediates": 14,
+     "n": 107,
+     "n_intermediates": 414
+    },
+    "order-ops": {
+     "dropped_intermediates": 1,
+     "n": 55,
+     "n_intermediates": 109
+    },
+    "poetry": {
+     "dropped_intermediates": 0,
+     "n": 97,
+     "n_intermediates": 97
+    },
+    "typo": {
+     "dropped_intermediates": 0,
+     "n": 96,
+     "n_intermediates": 96
+    }
+   }
+  },
+  "robot_vocab": {
+   "ids": [
+    408,
+    835,
+    1311,
+    1633,
+    1643,
+    1700,
+    1750,
+    1787,
+    1917,
+    1992,
+    2007,
+    2178,
+    2309,
+    2504,
+    2508,
+    2524,
+    2865,
+    2900,
+    3019,
+    3265,
+    3271,
+    3383,
+    3397,
+    3487,
+    3735,
+    4020,
+    4034,
+    4484,
+    4574,
+    4842,
+    5545,
+    5552,
+    5611,
+    6109,
+    6168,
+    6171,
+    6249,
+    6461,
+    6763,
+    6773,
+    6815,
+    6863,
+    7152,
+    7354,
+    7693,
+    7990,
+    8202,
+    8285,
+    8872,
+    9077,
+    9234,
+    9520,
+    9544,
+    9780,
+    10284,
+    10525,
+    11313,
+    11379,
+    11715,
+    11893,
+    11968,
+    12305,
+    12695,
+    13538,
+    14024,
+    14640,
+    14781,
+    15435,
+    15914,
+    17040,
+    17561,
+    18247,
+    19038,
+    19210,
+    19212,
+    19309,
+    20876,
+    21921,
+    22483,
+    22606,
+    23441,
+    23739,
+    24080,
+    24676,
+    24910,
+    26482,
+    27645,
+    28707,
+    29245,
+    29716,
+    32171,
+    32850,
+    33003,
+    33377,
+    33686,
+    34258,
+    34682,
+    34790,
+    34969,
+    36665,
+    39291,
+    41031,
+    44015,
+    45411,
+    48397,
+    48875,
+    49007,
+    51489,
+    53950,
+    57988,
+    58001,
+    58312,
+    59764,
+    60115,
+    65176,
+    66738,
+    70839,
+    73606,
+    80127,
+    83772,
+    83778,
+    83787,
+    85548,
+    88222,
+    88471
+   ],
+   "n_words": 73,
+   "sha256": "3f9cb451fd9a1c65f19af140a3e287c9c60f224b7dd9f7b8fe3781cef3c6728c",
+   "words_dropped": [],
+   "words_kept": [
+    "robot",
+    "robots",
+    "robotic",
+    "robotics",
+    "arm",
+    "arms",
+    "action",
+    "actions",
+    "grasp",
+    "pick",
+    "place",
+    "joint",
+    "joints",
+    "trajectory",
+    "trajectories",
+    "camera",
+    "wrist",
+    "torque",
+    "manipulation",
+    "pose",
+    "poses",
+    "motion",
+    "move",
+    "reach",
+    "lift",
+    "drawer",
+    "cabinet",
+    "bowl",
+    "plate",
+    "cup",
+    "mug",
+    "basket",
+    "object",
+    "objects",
+    "block",
+    "cube",
+    "panda",
+    "policy",
+    "control",
+    "controller",
+    "velocity",
+    "position",
+    "rotation",
+    "open",
+    "close",
+    "push",
+    "pull",
+    "stack",
+    "bin",
+    "shelf",
+    "kitchen",
+    "sink",
+    "stove",
+    "demonstration",
+    "episode",
+    "embodiment",
+    "depth",
+    "waypoint",
+    "servo",
+    "end",
+    "tabletop",
+    "suction",
+    "grip",
+    "motor",
+    "navigate",
+    "reward",
+    "task",
+    "scene",
+    "frame",
+    "step",
+    "steps",
+    "sim",
+    "simulation"
+   ]
+  },
+  "shuffle_logitlens": {
+   "n_items": 266,
+   "pass": true,
+   "real_pass@10_discovery": 0.29918546365914783,
+   "rule": "shuffle \u2264 0.05 (ceiling), n \u2265 20 (else VOID), real \u2212 shuffle \u2265 0.10 (informative)",
+   "shuffle_pass@10_discovery": 0.010338345864661654
+  }
+ },
+ "job": "stagediff_battery",
+ "readouts": {
+  "B1-beh": {
+   "bosflip": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5555555555555556,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.55,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.5555555555555556,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.5714285714285714,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.6666666666666666,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.5652173913043478,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.6981132075471698,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.7777777777777778,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   },
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5555555555555556,
+      "n": 63,
+      "per_set": {
+       "multihop": {
+        "acc": 0.55,
+        "n": 40
+       },
+       "multilingual": {
+        "acc": 0.3333333333333333,
+        "n": 9
+       },
+       "order-ops": {
+        "acc": 0.7142857142857143,
+        "n": 14
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.626984126984127,
+      "n": 126,
+      "per_set": {
+       "multihop": {
+        "acc": 0.5652173913043478,
+        "n": 46
+       },
+       "multilingual": {
+        "acc": 0.5849056603773585,
+        "n": 53
+       },
+       "order-ops": {
+        "acc": 0.8148148148148148,
+        "n": 27
+       }
+      }
+     }
+    },
+    "n_records": 255
+   }
+  },
+  "B1-int": {
+   "logitlens": {
+    "band": [
+     12,
+     31
+    ],
+    "discovery": {
+     "pass@1": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 1,
+      "n_items": 266,
+      "overall": 0.12406015037593984,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.2875,
+       "multilingual": 0.1509433962264151,
+       "order-ops": 0.16666666666666666,
+       "poetry": 0.0,
+       "typo": 0.1875
+      }
+     },
+     "pass@10": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 10,
+      "n_items": 266,
+      "overall": 0.29918546365914783,
+      "per_set": {
+       "association": 0.02,
+       "multihop": 0.625,
+       "multilingual": 0.42610062893081757,
+       "order-ops": 0.4074074074074074,
+       "poetry": 0.0,
+       "typo": 0.4166666666666667
+      }
+     },
+     "pass@25": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 25,
+      "n_items": 266,
+      "overall": 0.36904761904761907,
+      "per_set": {
+       "association": 0.06,
+       "multihop": 0.6833333333333333,
+       "multilingual": 0.48742138364779874,
+       "order-ops": 0.5185185185185185,
+       "poetry": 0.0,
+       "typo": 0.5833333333333334
+      }
+     }
+    },
+    "layer_curve_k10_discovery": [
+     0.0,
+     0.0022271714922048997,
+     0.0022271714922048997,
+     0.017817371937639197,
+     0.022271714922048998,
+     0.024498886414253896,
+     0.022271714922048998,
+     0.015590200445434299,
+     0.031180400890868598,
+     0.013363028953229399,
+     0.0200445434298441,
+     0.0200445434298441,
+     0.015590200445434299,
+     0.011135857461024499,
+     0.008908685968819599,
+     0.008908685968819599,
+     0.013363028953229399,
+     0.015590200445434299,
+     0.022271714922048998,
+     0.035634743875278395,
+     0.0334075723830735,
+     0.0400890868596882,
+     0.051224944320712694,
+     0.042316258351893093,
+     0.0757238307349666,
+     0.08463251670378619,
+     0.14253897550111358,
+     0.15812917594654788,
+     0.18040089086859687,
+     0.19821826280623608,
+     0.19599109131403117,
+     0.1870824053452116,
+     0.14253897550111358,
+     0.10690423162583519,
+     0.10690423162583519,
+     0.08240534521158129
+    ],
+    "lens": "logit"
+   }
+  },
+  "B2": {
+   "bosflip": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5649122807017544,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.5649122807017544,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   },
+   "clean": {
+    "discovery": {
+     "correct": {
+      "acc": 0.5614035087719298,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.5614035087719298,
+        "n": 285
+       }
+      }
+     }
+    },
+    "n_records": 570
+   }
+  },
+  "B3": {
+   "clean": {
+    "dropped_leading_target": true,
+    "forward": "text shell",
+    "mean_nll": 2.244386524302183,
+    "metric": "per-token CE perplexity",
+    "n_dropped_leading_targets": 59,
+    "n_tokens": 119941,
+    "n_windows": 59,
+    "note": "shell-framed; NOT comparable to clean_text_perplexity values",
+    "ppl": 9.434625867037632,
+    "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)",
+    "published": null,
+    "task": "wikitext-2-raw perplexity",
+    "window": 2048
+   }
+  }
+ },
+ "sealed": {
+  "B1-beh": {
+   "bosflip": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.5205479452054794,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.4888888888888889,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.6,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.5555555555555556,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.5891472868217055,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.5106382978723404,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.5925925925925926,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.7142857142857143,
+        "n": 28
+       }
+      }
+     }
+    }
+   },
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.5068493150684932,
+      "n": 73,
+      "per_set": {
+       "multihop": {
+        "acc": 0.4666666666666667,
+        "n": 45
+       },
+       "multilingual": {
+        "acc": 0.7,
+        "n": 10
+       },
+       "order-ops": {
+        "acc": 0.5,
+        "n": 18
+       }
+      }
+     },
+     "correct_first": {
+      "acc": 0.5658914728682171,
+      "n": 129,
+      "per_set": {
+       "multihop": {
+        "acc": 0.48936170212765956,
+        "n": 47
+       },
+       "multilingual": {
+        "acc": 0.5740740740740741,
+        "n": 54
+       },
+       "order-ops": {
+        "acc": 0.6785714285714286,
+        "n": 28
+       }
+      }
+     }
+    }
+   }
+  },
+  "B1-int": {
+   "logitlens": {
+    "confirmation": {
+     "pass@1": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 1,
+      "n_items": 272,
+      "overall": 0.1329656862745098,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.1590909090909091,
+       "multilingual": 0.17901234567901234,
+       "order-ops": 0.23214285714285715,
+       "poetry": 0.0,
+       "typo": 0.2708333333333333
+      }
+     },
+     "pass@10": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 10,
+      "n_items": 272,
+      "overall": 0.30361519607843135,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.3409090909090909,
+       "multilingual": 0.4274691358024691,
+       "order-ops": 0.44642857142857145,
+       "poetry": 0.0,
+       "typo": 0.6666666666666666
+      }
+     },
+     "pass@25": {
+      "band": [
+       12,
+       31
+      ],
+      "k": 25,
+      "n_items": 272,
+      "overall": 0.3943014705882353,
+      "per_set": {
+       "association": 0.0,
+       "multihop": 0.5795454545454546,
+       "multilingual": 0.5416666666666666,
+       "order-ops": 0.5535714285714286,
+       "poetry": 0.0,
+       "typo": 0.7708333333333334
+      }
+     }
+    }
+   }
+  },
+  "B2": {
+   "bosflip": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.4842105263157895,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.4842105263157895,
+        "n": 285
+       }
+      }
+     }
+    }
+   },
+   "clean": {
+    "confirmation": {
+     "correct": {
+      "acc": 0.49122807017543857,
+      "n": 285,
+      "per_set": {
+       "mmlu": {
+        "acc": 0.49122807017543857,
+        "n": 285
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "started_utc": "2026-09-05T02:28:13Z",
+ "status": "done",
+ "timing_s": {
+  "B1-beh": 10.31,
+  "B1-beh-bosflip": 1.8,
+  "B1-int-logitlens": 61.94,
+  "B2": 64.13,
+  "B2-bosflip": 60.98,
+  "B3": 9.69,
+  "load": 46.62
+ },
+ "updated_utc": "2026-09-05T02:32:29Z",
+ "void": {}
+}
