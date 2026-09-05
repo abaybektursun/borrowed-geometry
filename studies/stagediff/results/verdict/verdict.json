@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T05:35:56.186992+00:00",
+ "utc": "2026-09-05T05:38:51.913826+00:00",
  "cells": {
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
@@ -6055,6 +6055,10 @@
  ],
  "blind_gate": {
   "predictions_utc": "2026-09-05T02:21:21Z",
-  "first_w3_utc": "2026-09-05T03:56:10Z"
+  "first_w3_utc": "2026-09-05T03:56:10Z",
+  "earliest_read_cell_utc": "2026-09-05T02:28:13Z",
+  "superseded_pre_predictions_artifacts_never_read": [
+   "w1/bat-C0/1"
+  ]
  }
 }

@@ -168,3 +168,7 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   vs parent 0.875 (n 8) — not "child higher". Which part carries: DISTRIBUTED. Grid filled in SPEC §11; CLAIMS S-1..S-9
   retagged; `results/RESULTS.md` written (pre-critic).
 - No rule was changed after reading. Exploratory items are labelled (I3 Δ reading; J-lens numbers on VOID cells).
+- W3 checker responses: CK-4 (dated post-freeze header, §15.17–19), CK-5 (fit VOID propagated into the pair readings in
+  the verdict; floors named), CK-6 (pair job now banks lens-arm samples; derived samples for the four W3 cells under
+  `samples_derived/`), CK-10 (blind gate extended to every cell the verdict reads; bat-C0/1 listed as a superseded
+  pre-PREDICTIONS artifact whose sealed section was never opened). Verdict and figures regenerated after each change.

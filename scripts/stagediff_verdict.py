@@ -519,17 +519,30 @@ def blind_gate(root: str, journal: str):
     m = re.search(r"PREDICTIONS recorded (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", txt)
     assert m, "JOURNAL.md has no `PREDICTIONS recorded <UTC>` line — the confirmation half stays sealed (spec §9.3)"
     pred_t = dt.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%SZ")
-    w3 = os.path.join(root, "w3")
-    starts = []
-    if os.path.isdir(w3):
-        for cell in os.listdir(w3):
-            for a in os.listdir(os.path.join(w3, cell)):
-                mp = os.path.join(w3, cell, a, "out", "metrics.json")
-                if os.path.exists(mp):
-                    starts.append(dt.datetime.strptime(json.load(open(mp))["started_utc"], "%Y-%m-%dT%H:%M:%SZ"))
-    assert starts, "no W3 artifacts under results/w3 — nothing to unblind"
-    assert pred_t < min(starts), f"PREDICTIONS ({pred_t}) is not earlier than the first W3 artifact ({min(starts)})"
-    return {"predictions_utc": m.group(1), "first_w3_utc": min(starts).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    def _starts(wave):
+        out = []
+        wd = os.path.join(root, wave)
+        if os.path.isdir(wd):
+            for cell in os.listdir(wd):
+                for a in os.listdir(os.path.join(wd, cell)):
+                    mp = os.path.join(wd, cell, a, "out", "metrics.json")
+                    if os.path.exists(mp):
+                        out.append((dt.datetime.strptime(json.load(open(mp))["started_utc"], "%Y-%m-%dT%H:%M:%SZ"), f"{wave}/{cell}/{a}"))
+        return out
+    w3 = _starts("w3")
+    assert w3, "no W3 artifacts under results/w3 — nothing to unblind"
+    assert pred_t < min(w3)[0], f"PREDICTIONS ({pred_t}) is not earlier than the first W3 artifact ({min(w3)})"
+    # CK-10 W3: the cells the verdict READS (latest done attempt per cell) must also postdate the predictions; any
+    # earlier attempt is superseded, its sealed section was never printed (CK-4), and it is listed here by name
+    C = Cells(root)
+    used = {v["prefix"].split("results/stagediff/")[1] for v in C.cells.values()}
+    late = [(t, p) for w in ("w1", "w2", "w3") for t, p in _starts(w)]
+    pre = sorted(p for t, p in late if t <= pred_t)
+    pre_used = [p for p in pre if p in used]
+    assert not pre_used, f"the verdict would read cells that started before PREDICTIONS: {pre_used}"
+    return {"predictions_utc": m.group(1), "first_w3_utc": min(w3)[0].strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "earliest_read_cell_utc": min(t for t, p in late if p in used).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "superseded_pre_predictions_artifacts_never_read": pre}
 
 
 def main(argv=None):
