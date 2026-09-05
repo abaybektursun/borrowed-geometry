@@ -57,7 +57,8 @@ def fm_type(t):
 def norm(s): return re.sub(r"[^a-z0-9 ]+", " ", s.lower()).split()
 def shingles(tok): return {" ".join(tok[i:i+SHINGLE]) for i in range(max(0, len(tok)-SHINGLE+1))}
 def unlocked(): return UNLOCK.exists() and (time.time() - UNLOCK.stat().st_mtime) < UNLOCK_HOURS * 3600
-def memory_dir_for(cwd): return HOME / ".claude" / "projects" / cwd.replace("/", "-") / "memory"
+def project_key(cwd): return re.sub(r"[/_]", "-", cwd)        # the harness's encoding: slashes and underscores become dashes
+def memory_dir_for(cwd): return HOME / ".claude" / "projects" / project_key(cwd) / "memory"
 def shadow_of(target: str) -> pathlib.Path: return SHADOW / target.lstrip("/")
 def live_of(shadow: pathlib.Path) -> pathlib.Path: return pathlib.Path("/") / shadow.relative_to(SHADOW)
 

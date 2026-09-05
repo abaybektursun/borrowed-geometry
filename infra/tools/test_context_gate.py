@@ -4,7 +4,8 @@ GATE = pathlib.Path(__file__).with_name("context_gate.py")
 tmp = pathlib.Path(tempfile.mkdtemp()); env = dict(os.environ, HOME=str(tmp))
 repo = pathlib.Path(__file__).resolve().parents[2]
 claude = tmp / ".claude"; (claude / "skills" / "s").mkdir(parents=True); (claude / "skills" / "s" / "SKILL.md").write_text("line one\nline two\n")
-mem = claude / "projects" / str(repo).replace("/", "-") / "memory"; mem.mkdir(parents=True); (mem / "MEMORY.md").write_text("# m\n- a pointer\n")
+import re
+mem = claude / "projects" / re.sub(r"[/_]", "-", str(repo)) / "memory"; mem.mkdir(parents=True); (mem / "MEMORY.md").write_text("# m\n- a pointer\n")
 live_claude = tmp / "proj" / "CLAUDE.md"; live_claude.parent.mkdir(); live_claude.write_text("# rules\nkeep this\n")
 staging = tmp / ".claude" / "context-staging"
 
