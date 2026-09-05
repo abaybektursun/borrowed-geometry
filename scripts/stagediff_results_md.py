@@ -216,6 +216,27 @@ J-lens failed its own informativeness gate on the models that matter.
 - **ROT** {("is floored by E2 (identity pair " + f"{rot_fl['identity_band_median']:.3f})") if rot_fl else "has no instrument floor until E2 lands; 0.94 is not a reading"}.
 - **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`).
 
+## Positioning against prior work (reading recorded in `CLAIMS.md`, citation-check table)
+
+- **Superficial vs essential forgetting (SEFE, 2505.02486; ICML 2025).** Chen et al. define superficial forgetting as a response
+  whose *style* deviates from the expected format after new tasks and essential forgetting as a correctly formatted but wrong
+  answer, on LLaVA-1.5 under sequential LoRA tuning, with exact-match and LLM-judged accuracies; they measure no likelihoods.
+  Our pattern — MMLU cloze (a relative choice among four continuations) flat while the argmax and perplexity degrade, and
+  whitespace or "1" on top of the lost items — is the likelihood-level shape of their superficial forgetting. {("E1 read it directly: " + "; ".join(f"{HOPNAME[h]} / {k} → {x['verdict']}" for h, d in qb.items() for k, x in d.items()) + ". Candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential.") if qb else "E1 (candidate rank and entropy under three start tokens) is the direct test: candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential. Until it lands, the result is not positioned."}
+- **Wrappers, not deletion (Jain et al., 2311.12786).** Fine-tuning learns a minimal wrapper over a capability that pruning
+  5–15 neurons or 30–300 reverse-fine-tuning steps revives, and linear probes still read the pretraining quantity (§3, §5).
+  The logit-lens H1 reading here (intermediates readable while the answer goes) has the same shape on a 4B VLA; it is a lens
+  reading, not a revival experiment, so it rhymes with their result and does not reproduce it. The unlearning-reversibility and
+  spurious-forgetting papers (2505.16831, 2501.13453) make the adjacent point for unlearning and continual learning.
+- **Decodable but not steerable (DiMaS, 2607.14280).** In flow-matching VLAs a linear probe separates a behavioural feature
+  at near 100 % in the action expert while mean-difference and regression steering move it inconsistently and a linear shift
+  cannot match the source and target distributions (§5, Fig. 6; SmolVLA and π0.5). Our I3 is the language-stream analogue:
+  the read-out direction of an intermediate is decodable (rank ≤ 10 in the band) and its swap installs the alternative on at
+  most {fta_max:.0%} of items.
+- **Remedies without mechanism.** VLM2VLA (2509.22195) and LinguDistill (2604.00829) measure the degradation and repair it
+  (actions as text + LoRA; selective distillation) without an internal account; the present study measures where the loss is
+  not (head, additive trace, at the power available) and what the instruments can and cannot see.
+
 ## Figures
 F1 `results/verdict/F1_battery.png` (B1-beh, B2, B3 by checkpoint with the C0 floor), F2 layer profiles (J-lens and logit
 lens, band shaded), F3 recovery fractions with the random controls, F4 trace relevance vs null (no power), F5 ROT by layer under both
