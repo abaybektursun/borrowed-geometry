@@ -47,3 +47,18 @@ Predictions are written before unblinding under a `PREDICTIONS` heading. Never b
   46 s second); late diag(J) 1.05–1.07, identity distance 2.95 (L0) → 0.38 (L34); contamination 0 hits over 793
   prompts; trace corpus = 200 windows from 50 validation articles (sha 2ca99dba…). W2 budget from this: 64 prompts
   ≈ 45 min fit → `--budget-min 150` (full), 100 (C0 halves).
+
+## PREDICTIONS recorded 2026-09-05T02:21:21Z (before any W1 full-battery number was read; before any W3 artifact exists)
+The §11 grid of SPEC.md, verbatim, as the pre-registered predictions:
+1. Phenomenon per hop: H5 (C4→C5) and H5′ (C4→C6) lose plain-text capability (B1-beh or B2, confirmation half,
+   Δ ≤ −0.05 with CI excluding 0, BH q = 0.10 over the six hops); H4 (C3→C4) does not; H3 (C2→C3) small.
+2. At the primary losing hop: L_int < ½·L_beh at k = 10 under the child's J-lens (H1: intermediates stay in the
+   band while the answer goes).
+3. R_head ≥ 0.5 on B1-beh at the primary hop (C5 retunes head + final norm); the same-norm random head control
+   recovers nothing.
+4. TRACE present at H5 (relevance − null ≥ 0.20) and inert: R_trace < 0.25 (HB, "just a bias term").
+5. ROT in band under the parent head: median cosine ≥ 0.9.
+6. I3 hallucination rate higher on the child than on the parent (parent positive control fires).
+7. H5′ replicates the signs of 2–4.
+Executor's own added expectation (not in the grid): B3 wikitext perplexity rises monotonically C2 → C3 → C5/C6
+(the smoke showed C4 at 19.4 vs C0 11.7 on four windows), and the BOS ablation moves C1..C6 more than C0.
