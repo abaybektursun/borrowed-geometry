@@ -169,8 +169,10 @@ def _text_forward_cls():
             return {"input_ids": ids.to(self.device), "attention_mask": am.to(self.device)}
 
         def _call_kwargs(self, enc):
+            # use_cache=False explicitly: MolmoAct2's remote code (config 5.3.0) resolves a None to
+            # `self.config.use_cache`, which its config lacks under transformers 5.9.0 (W0 smoke-C4/2 died there).
             return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"],
-                    "position_ids": content_position_ids(enc["attention_mask"])}
+                    "position_ids": content_position_ids(enc["attention_mask"]), "use_cache": False}
 
     return StageForward
 

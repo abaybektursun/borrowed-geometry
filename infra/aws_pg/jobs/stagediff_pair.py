@@ -250,15 +250,19 @@ def run_stage(a, stage: str, stub_seed=None):
         if r:
             bank.sample("I3", stage, {**r, "correct": r["flip_any_swap"]})
     state_path = os.path.join(a.out, "pair_state.json")
+    disc = [r for r in recs if r["split"] == "discovery"]
+    conf = [r for r in recs if r["split"] == "confirmation"]
     if stage == "parent":
         import numpy as np
-        right = [r for r in recs if r["clean_correct"]]
+        right = [r for r in disc if r["clean_correct"]]          # τ_live is control data: parent, DISCOVERY half
         tau = float(np.percentile([r["delta_rand"] for r in right], a.tau_pct)) if right else None
-        summ = i3_summary(recs, tau, "parent")
-        bank.put("controls", "I3_parent", {**summ, "swap": swmeta})
+        summ = i3_summary(disc, tau, "parent")
+        bank.put("controls", "I3_parent", {**summ, "swap": swmeta, "half": "discovery"})
+        bank.metrics["sealed"].setdefault("I3", {})["parent"] = i3_summary(conf, tau, "parent")
+        bank.write()
         if not summ["positive_control"]["pass"]:
             bank.stamp_void("I3", f"parent positive control did not fire: {summ['positive_control']}")
-        json.dump({"tau_live": tau, "tau_pct": a.tau_pct, "n_tau": len(right)}, open(state_path, "w"))
+        json.dump({"tau_live": tau, "tau_pct": a.tau_pct, "n_tau": len(right), "half": "discovery"}, open(state_path, "w"))
         torch.save(SV.head_snapshot(member), os.path.join(a.out, "parent_head.pt"))
         bank.put("controls", "parent_head", {"n_rows": SM.V_SHARED, "ln_f_norm": float(SV.head_snapshot(member)["ln_f"].norm())})
         bank.top("status", "parent-done")
@@ -267,8 +271,10 @@ def run_stage(a, stage: str, stub_seed=None):
 
     # ---------------------------------------------------------------- child stage ------------------
     st = json.load(open(state_path))
-    summ = i3_summary(recs, st["tau_live"], "child")
-    bank.put("readouts", "I3", {"child": {**summ, "swap": swmeta}, "parent": bank.metrics["controls"]["I3_parent"]})
+    summ = i3_summary(disc, st["tau_live"], "child")
+    bank.put("readouts", "I3", {"child": {**summ, "swap": swmeta, "half": "discovery"}, "parent": bank.metrics["controls"]["I3_parent"]})
+    bank.metrics["sealed"].setdefault("I3", {})["child"] = i3_summary(conf, st["tau_live"], "child")
+    bank.write()
     snap = torch.load(os.path.join(a.out, "parent_head.pt"), map_location="cpu", weights_only=True)
     own = SV.head_snapshot(member)
     # ---- I1 ----

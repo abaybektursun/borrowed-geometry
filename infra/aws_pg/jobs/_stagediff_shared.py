@@ -113,13 +113,15 @@ def bank_records(bank, readout: str, arm: str, records: list, tracked: set, samp
     for i in picks:
         bank.sample(readout, arm, {**records[i], "selection": "all" if sample_all else
                                    ("tracked" if records[i]["hash"] in tracked else "first-right/first-wrong")})
-    n_right = sum(1 for r in records if r[keys[0]] is True)
-    n_wrong = sum(1 for r in records if r[keys[0]] is False)
+    # counts over the DISCOVERY half only: a both-half count beside the discovery n would let the sealed
+    # accuracy be recovered by subtraction (CK-10 pre-freeze FLAG)
+    n_right = sum(1 for r in records if r["split"] == "discovery" and r[keys[0]] is True)
+    n_wrong = sum(1 for r in records if r["split"] == "discovery" and r[keys[0]] is False)
     bank.event("readout", readout=readout, arm=arm, n=len(records),
-               discovery_acc=disc[keys[0]]["acc"], n_right=n_right, n_wrong=n_wrong)
+               discovery_acc=disc[keys[0]]["acc"], discovery_n_right=n_right, discovery_n_wrong=n_wrong)
     if not (n_right and n_wrong):
         bank.event("sample-gap", readout=readout, arm=arm,
-                   note="fewer than one right AND one wrong record — §6.8 sample rule not met by the data itself")
+                   note="discovery half has fewer than one right AND one wrong record — §6.8 sample rule not met by the data itself")
     return per_item
 
 

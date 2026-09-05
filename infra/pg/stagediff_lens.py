@@ -100,26 +100,36 @@ def wikitext_docs(split: str) -> list:
             cur.append(line)
     if cur:
         docs.append("".join(cur))
-    assert len(docs) > 100, len(docs)
+    assert len(docs) >= 50, len(docs)      # train 28 k articles; validation and test hold 60 each
     return docs
 
 
-def build_corpus(tok, docs: list, n_seqs: int, seq_len: int, seed: int, min_doc_tokens: int) -> dict:
+def build_corpus(tok, docs: list, n_seqs: int, seq_len: int, seed: int, min_doc_tokens: int,
+                 windows_per_doc: int = 1, max_chars: int = 8000) -> dict:
     """`n_seqs` token windows of exactly `seq_len` ids (no BOS): documents shuffled by `Random(seed)`, a
-    document qualifies when its first 8000 chars hold ≥ `min_doc_tokens` tokens; the window is its first
-    `seq_len` tokens. Returns ids + doc indices + sha256 over the ids."""
+    document qualifies when its first `max_chars` chars hold ≥ `min_doc_tokens` tokens; up to
+    `windows_per_doc` consecutive NON-OVERLAPPING windows are taken from its start. Returns ids + (doc, window)
+    indices + sha256 over the ids."""
     order = list(range(len(docs)))
     random.Random(seed).shuffle(order)
     seqs, used = [], []
     for i in order:
-        ids = [int(x) for x in tok.encode(docs[i][:8000], add_special_tokens=False)]
-        if len(ids) >= min_doc_tokens:
-            seqs.append(ids[:seq_len]); used.append(i)
+        ids = [int(x) for x in tok.encode(docs[i][:max_chars], add_special_tokens=False)]
+        if len(ids) < min_doc_tokens:
+            continue
+        for w in range(windows_per_doc):
+            chunk = ids[w * seq_len:(w + 1) * seq_len]
+            if len(chunk) < seq_len:
+                break
+            seqs.append(chunk); used.append((i, w))
+            if len(seqs) == n_seqs:
+                break
         if len(seqs) == n_seqs:
             break
-    assert len(seqs) == n_seqs, f"only {len(seqs)} of {n_seqs} documents qualified"
-    return {"seqs": seqs, "doc_index": used, "n_seqs": n_seqs, "seq_len": seq_len, "seed": seed,
-            "min_doc_tokens": min_doc_tokens, "sha256": corpus_sha256(seqs)}
+    assert len(seqs) == n_seqs, f"only {len(seqs)} of {n_seqs} windows available ({len(docs)} documents)"
+    return {"seqs": seqs, "doc_window_index": used, "n_docs_used": len({i for i, _ in used}), "n_seqs": n_seqs,
+            "seq_len": seq_len, "seed": seed, "min_doc_tokens": min_doc_tokens, "windows_per_doc": windows_per_doc,
+            "sha256": corpus_sha256(seqs)}
 
 
 def corpus_sha256(seqs) -> str:
@@ -133,7 +143,10 @@ def fit_corpus(tok, n_seqs=FIT_SEQS, seq_len=FIT_LEN, seed=CORPUS_SEED, docs=Non
 
 
 def trace_corpus(tok, n_seqs=TRACE_SEQS, seq_len=TRACE_LEN, seed=CORPUS_SEED, docs=None) -> dict:
-    c = build_corpus(tok, docs if docs is not None else wikitext_docs("validation"), n_seqs, seq_len, seed, seq_len + 8)
+    """Validation split: 60 articles, so 200 × 32-token windows are 4 consecutive non-overlapping windows per
+    article from the shuffled article order (spec §15.11); every window starts at a 32-token boundary."""
+    c = build_corpus(tok, docs if docs is not None else wikitext_docs("validation"), n_seqs, seq_len, seed,
+                     min_doc_tokens=4 * seq_len, windows_per_doc=4, max_chars=20000)
     c["split"] = "validation"
     return c
 
@@ -369,7 +382,10 @@ def _dryrun():
     fc = fit_corpus(lm.tokenizer, n_seqs=3, seq_len=40, seed=0, docs=docs)
     tc = trace_corpus(lm.tokenizer, n_seqs=4, seq_len=24, seed=0, docs=docs)
     assert all(len(s) == 40 for s in fc["seqs"]) and all(len(s) == 24 for s in tc["seqs"])
-    assert fc["sha256"] == corpus_sha256(fc["seqs"]) and len(fc["doc_index"]) == 3
+    assert fc["sha256"] == corpus_sha256(fc["seqs"]) and len(fc["doc_window_index"]) == 3 and fc["n_docs_used"] == 3
+    tc2 = trace_corpus(lm.tokenizer, n_seqs=8, seq_len=24, seed=0, docs=docs[:3])          # 3 docs → 4 windows each
+    assert tc2["n_docs_used"] == 2 and tc2["doc_window_index"][:4] == [(tc2["doc_window_index"][0][0], w) for w in range(4)]
+    assert tc2["seqs"][0] != tc2["seqs"][1]                                                  # consecutive, not repeated
     assert fit_corpus(lm.tokenizer, n_seqs=3, seq_len=40, seed=0, docs=docs)["sha256"] == fc["sha256"]   # deterministic
     tt = top_tokens(fc["seqs"], k=5)
     assert len(tt) == 5

@@ -25,3 +25,20 @@ Predictions are written before unblinding under a `PREDICTIONS` heading. Never b
   `shell_text_perplexity` (no BOS on Qwen3 → first target dropped per window, recorded).
 - W0 launched (fresh prefixes `results/stagediff/w0/*/1`): smoke-C0 (battery), smoke-C4 and smoke-C1 (pipeline:
   battery --smoke then fit --smoke, the MolmoAct2-on-5.9.0 and the Molmo2-on-4.57.1 class gates), preflight §9.1.
+
+## 2026-09-05 · W0/2 read; three defects found by the smokes; CK-9 PASS, CK-10 FLAG → fixed
+- W0/1 (all four cells) died at load on `prefix_vocab_sha256`: the string-identical tokenizer prefix is 151 669,
+  not the 151 936 embedding rows (§15.9). Killed, relaunched as /2.
+- W0/2 smoke-C0: exit 0 in 73 s of readouts (load 53 s). Samples opened: carnival-ocean → " Atlantic" p=0.88
+  (right); mars-color → " green" p=0.34 vs target "red" p=0.21 (wrong); multilingual "pequeño" shows the
+  strict/first-token split (top "pe" p=0.96: correct_first, not correct). B3 ppl 11.67 on 4 windows (no BOS,
+  first target dropped); logit-lens profile: "Brazil" rank 4 in band on carnival-ocean. Shuffle control on 13
+  smoke items: 0.19 vs real 0.35 → the 0.05 ceiling is to be revisited on C0's full W1 discovery half (§6.1
+  thresholds are set on W0/W1 control data); VOID stamped on the smoke as the rule says.
+- W0/2 smoke-C1: battery step exit 0 UNDER THE 4.57.1 VENV (harness_shift banked), BOS 151645 present, prefix sha
+  identical to C0 (b10aff50…), B3 ppl 10.77; fit step died on the validation-document count (§15.11).
+- W0/2 smoke-C4: MolmoAct2 LOADS on 5.9.0; the first forward died on `config.use_cache` (§15.12).
+- W0/2 preflight: Qwen3-4B loaded (59 s), wikitext-103 downloaded (29 s), died on the same document count.
+- CK-9 PASS (novelty narrowed, §15.10). CK-10 FLAG: two BH families, an event-count leak, I3 over both halves —
+  all fixed (§15.13). Relaunch as /3: smoke-C4 (battery+fit), smoke-C1 (fit only), preflight; W1 bat-C0 starts
+  in the fourth slot (§15.14).

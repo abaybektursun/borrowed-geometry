@@ -397,3 +397,17 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     2601.18699 and 2605.20296 (text-only forgetting localization / spectral repair), 2605.30117 and 2603.19233
     (VLA representation diagnostics without a capability-loss attribution), 2412.03467 (merging remedy for
     post-multimodal language degradation), 2509.22195 (VLM2VLA prevention), and the LLaVA J-lens post above.
+11. **Trace corpus windows (§4), from W0/2.** `wikitext-103-raw-v1` validation holds 60 articles (the fit job and
+    the preflight died on the ≥ 100-document assertion). The 200 × 32-token trace windows are 4 consecutive
+    non-overlapping windows per article (articles ≥ 128 tokens, shuffled with seed 0); the fit corpus stays one
+    128-token window per train article (28 k articles). Both hashed; `n_docs_used` banked.
+12. **`use_cache=False` on every behaviour forward (§2), from W0/2 smoke-C4.** MolmoAct2's remote code resolves
+    `use_cache=None` to `config.use_cache`, absent under transformers 5.9.0. The class otherwise loads and runs
+    text-only on 5.9.0 (the load succeeded); Molmo2-4B under the 4.57.1 venv passed the whole battery smoke.
+13. **Statistics and seal (§7, §9.3), from CK-10 (`checks/reports/prefreeze_CK-10.md`).** One BH family over the
+    six hops: p_hop = min(1, 2·min(p_B1-beh, p_B2)), BH at q = 0.10, m asserted (flagged if < 6); a hop LOSES iff
+    BH rejects it AND one of its two readouts has Δ ≤ −τ_phen with the 95 % CI excluding 0. τ_live (I3) is the
+    95th percentile of the parent's random-swap Δ on its DISCOVERY-half correct items; I3 rates are banked per
+    half (discovery in `readouts`, confirmation in `sealed`). Job events print discovery-half counts only.
+14. **W1 before 9.1 (§9.2 order).** The battery does not use a fitted lens, so W1 launches once the three class
+    smokes (C0 on 5.9.0, C1 on 4.57.1, C4 on 5.9.0) pass; W2 waits for the preflight gate.

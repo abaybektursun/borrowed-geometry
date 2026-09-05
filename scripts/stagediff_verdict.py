@@ -195,14 +195,17 @@ def run(root: str, mode: str, out_dir: str):
                        "dB3_ppl": (ppl[c]["point"] - ppl[p]["point"]) if p in ppl and c in ppl else None}
     if hop_rows:
         hs = list(hop_rows)
-        rej1 = dict(zip(hs, ST.bh_reject([pv_beh[h] for h in hs], 0.10)))
-        rej2 = dict(zip(hs, ST.bh_reject([pv_b2[h] for h in hs], 0.10)))
+        if len(hs) != 6:
+            V["flags"].append(f"BH family incomplete: {len(hs)} of 6 hops have both battery cells (m={len(hs)})")
+        # ONE family of six tests (spec §7): per hop p = Bonferroni-of-2 over its two readouts, BH at q = 0.10
+        p_hop = {h: min(1.0, 2 * min(pv_beh[h], pv_b2[h])) for h in hs}
+        rej = dict(zip(hs, ST.bh_reject([p_hop[h] for h in hs], 0.10)))
         for h in hs:
             r = hop_rows[h]
-            r["loses_B1"] = bool(r["dB1"]["point"] <= -TAU_PHEN and r["dB1"]["hi"] < 0 and rej1[h])
-            r["loses_B2"] = bool(r["dB2"]["point"] <= -TAU_PHEN and r["dB2"]["hi"] < 0 and rej2[h])
-            r["loses"] = r["loses_B1"] or r["loses_B2"]
-            r["bh_reject_B1"], r["bh_reject_B2"] = rej1[h], rej2[h]
+            r["loses_B1"] = bool(r["dB1"]["point"] <= -TAU_PHEN and r["dB1"]["hi"] < 0)
+            r["loses_B2"] = bool(r["dB2"]["point"] <= -TAU_PHEN and r["dB2"]["hi"] < 0)
+            r["p_hop_bonf2"], r["bh_reject"] = p_hop[h], rej[h]
+            r["loses"] = bool(rej[h] and (r["loses_B1"] or r["loses_B2"]))
             r["adjudicated"] = h in ADJUDICATED
     V["hops"] = hop_rows
     losing = [h for h in ADJUDICATED if h in hop_rows and hop_rows[h]["loses"]]
@@ -285,9 +288,10 @@ def run(root: str, mode: str, out_dir: str):
             R.add(f"{h}.ROT.band_median_parent_head", rot["band_median_parent_head"], cell, "metrics.json", "readouts.ROT", "FIXED")
         i3 = m["readouts"].get("I3")
         if i3:
-            pr["I3"] = {"parent": {"positive_control": i3["parent"]["positive_control"], "hallucination": i3["parent"]["hallucination"]},
-                        "child": {"hallucination": i3["child"]["hallucination"], "positive_control": i3["child"]["positive_control"]},
-                        "void": "I3" in m.get("void", {})}
+            src = i3 if mode == "discovery" else m["sealed"]["I3"]        # rates from the half being read; τ_live is discovery control data
+            pr["I3"] = {"parent": {"positive_control": i3["parent"]["positive_control"], "hallucination": src["parent"]["hallucination"]},
+                        "child": {"hallucination": src["child"]["hallucination"], "positive_control": src["child"]["positive_control"]},
+                        "void": "I3" in m.get("void", {}), "tau_live_from": "parent discovery half"}
         bp = m["readouts"].get("B1-int-pair")
         if bp:
             pr["parent_lens_on_child"] = {k: v["discovery"]["pass@10"]["overall"] for k, v in bp.items()} if mode == "discovery" else \
