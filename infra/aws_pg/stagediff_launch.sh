@@ -17,7 +17,7 @@ declare -A HOPC=( [H1]=C1 [H2]=C2 [H3]=C3 [H4]=C4 [H5]=C5 [H5p]=C6 )
 
 launch() {   # launch <name> <pg run args...>
   local name="$1"; shift
-  for t in $(seq 1 40); do
+  for t in $(seq 1 120); do
     out=$($PG run "$@" --json --detach 2>&1 | tail -1)
     if echo "$out" | grep -q instance_id; then echo "$(date -u +%H:%M:%SZ) launched $name: $out"; return 0; fi
     echo "$(date -u +%H:%M:%SZ) $name waiting for a slot ($t): $(echo "$out" | tail -c 120)"; sleep 60
@@ -29,7 +29,7 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   w1)
     att="$1"; shift; extra="${1:-}"
-    for c in C0 C1 C2 C3 C4 C5 C6; do
+    for c in ${W1_CELLS:-C0 C1 C2 C3 C4 C5 C6}; do
       budget=45; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=55
       launch "bat-$c" infra.aws_pg.jobs.stagediff_battery --args " --ckpt $c $extra" --budget-min $budget \
         --weights "${WDIR[$c]}" --s3-prefix "results/stagediff/w1/bat-$c/$att"
@@ -40,7 +40,7 @@ case "$cmd" in
       launch "fit-C0$half" infra.aws_pg.jobs.stagediff_fit --args " --ckpt C0 --corpus-half $half --dim-batch $db" --budget-min 100 \
         --weights "${WDIR[C0]}" --s3-prefix "results/stagediff/w2/fit-C0$half/$att"
     done
-    for c in C1 C2 C3 C4 C5 C6; do
+    for c in ${W2_CELLS:-C1 C2 C3 C4 C5 C6}; do
       budget=150; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=160
       launch "fit-$c" infra.aws_pg.jobs.stagediff_fit --args " --ckpt $c --dim-batch $db" --budget-min $budget \
         --weights "${WDIR[$c]}" --s3-prefix "results/stagediff/w2/fit-$c/$att"
