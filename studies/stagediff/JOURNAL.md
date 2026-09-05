@@ -300,3 +300,6 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   stated — the matched control does not exist; the refuting observation (δ̄ ⊥ μ_C exceeds every matched draw) therefore did
   not occur either. S-13 VOID as a trace test with that wording; S-5 stays VOID. The remaining fact is a norm/energy
   structure: the DROID fine-tune's mean shift lies along the first and second massive axes of the residual stream.
+- 17:09Z CK-7 review-2 (final render) FLAG: two stale literals — the E3b span printed "top-3 PC" while the landed cells ran 8 PCs
+  (now read from the cell's note), and S-14 printed the DROID as-run entropy 5.7 where the both-halves value is 5.6 (fixed in
+  S-14 and the handoff). Everything else in scope resolved. Report: `checks/reports/review-2_CK-7.md`.
