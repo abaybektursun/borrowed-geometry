@@ -106,3 +106,6 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
 - Primary-hop candidate on discovery: H5′ (|Δ| 0.159 vs 0.143 for H5). W3 runs pairs H5, H5′, H1 (reference) and H4
   (the next-largest, in case the confirmation half ranks it a loser). The verdict decides the primary on confirmation.
 - W2 running: fit-C0a, fit-C0b started 02:55/02:57Z; fit-C1..C6 queued behind them.
+- Lane check (user directive: fastest option): scout report `infra/aws_pg/operations/2026-09-05_vast_lane_scout.md` —
+  vast.ai has 4 qualifying H100 offers (= the AWS quota), rent is gated on a missing preflight stamp, only C3–C6 are
+  movable; best-case saving 25–50 min against a measured 50 % chance of a slow host. W2 stays on AWS.
