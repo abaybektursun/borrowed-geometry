@@ -1,0 +1,30 @@
+{"utc": "2026-09-05T04:58:53Z", "kind": "start", "job": "stagediff_pair", "args": {"hop": "H5p", "out": "/work/out", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C6/1/out", "stage": null, "n_rand": 8, "alpha": 1.0, "tau_pct": 95.0, "n_boot_trace": 2000, "smoke": false, "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-05T04:59:57Z", "kind": "readout", "readout": "B1-beh", "arm": "parent", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-05T05:00:58Z", "kind": "readout", "readout": "B2", "arm": "parent", "n": 570, "discovery_acc": 0.5157894736842106, "discovery_n_right": 147, "discovery_n_wrong": 138}
+{"utc": "2026-09-05T05:03:17Z", "kind": "stage-done", "stage": "parent"}
+{"utc": "2026-09-05T05:03:17Z", "kind": "resume", "job": "stagediff_pair", "args": {"hop": "H5p", "out": "/work/out", "parent_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C4/1/out", "child_fit": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C6/1/out", "stage": null, "n_rand": 8, "alpha": 1.0, "tau_pct": 95.0, "n_boot_trace": 2000, "smoke": false, "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-05T05:03:23Z", "kind": "readout", "readout": "B1-beh", "arm": "child", "n": 255, "discovery_acc": 0.20634920634920634, "discovery_n_right": 13, "discovery_n_wrong": 50}
+{"utc": "2026-09-05T05:04:24Z", "kind": "readout", "readout": "B2", "arm": "child", "n": 570, "discovery_acc": 0.47719298245614034, "discovery_n_right": 136, "discovery_n_wrong": 149}
+{"utc": "2026-09-05T05:06:42Z", "kind": "readout", "readout": "B1-beh", "arm": "I1", "n": 255, "discovery_acc": 0.15873015873015872, "discovery_n_right": 10, "discovery_n_wrong": 53}
+{"utc": "2026-09-05T05:07:42Z", "kind": "readout", "readout": "B2", "arm": "I1", "n": 570, "discovery_acc": 0.5052631578947369, "discovery_n_right": 144, "discovery_n_wrong": 141}
+{"utc": "2026-09-05T05:08:01Z", "kind": "readout", "readout": "B1-beh", "arm": "I1rand", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T05:09:00Z", "kind": "readout", "readout": "B2", "arm": "I1rand", "n": 570, "discovery_acc": 0.4807017543859649, "discovery_n_right": 137, "discovery_n_wrong": 148}
+{"utc": "2026-09-05T05:09:03Z", "kind": "readout", "readout": "B1-beh", "arm": "I2", "n": 255, "discovery_acc": 0.047619047619047616, "discovery_n_right": 3, "discovery_n_wrong": 60}
+{"utc": "2026-09-05T05:10:07Z", "kind": "readout", "readout": "B2", "arm": "I2", "n": 570, "discovery_acc": 0.34035087719298246, "discovery_n_right": 97, "discovery_n_wrong": 188}
+{"utc": "2026-09-05T05:10:09Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand0", "n": 255, "discovery_acc": 0.20634920634920634, "discovery_n_right": 13, "discovery_n_wrong": 50}
+{"utc": "2026-09-05T05:11:14Z", "kind": "readout", "readout": "B2", "arm": "I2rand0", "n": 570, "discovery_acc": 0.43508771929824563, "discovery_n_right": 124, "discovery_n_wrong": 161}
+{"utc": "2026-09-05T05:11:15Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand1", "n": 255, "discovery_acc": 0.25396825396825395, "discovery_n_right": 16, "discovery_n_wrong": 47}
+{"utc": "2026-09-05T05:12:19Z", "kind": "readout", "readout": "B2", "arm": "I2rand1", "n": 570, "discovery_acc": 0.4631578947368421, "discovery_n_right": 132, "discovery_n_wrong": 153}
+{"utc": "2026-09-05T05:12:21Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand2", "n": 255, "discovery_acc": 0.14285714285714285, "discovery_n_right": 9, "discovery_n_wrong": 54}
+{"utc": "2026-09-05T05:13:24Z", "kind": "readout", "readout": "B2", "arm": "I2rand2", "n": 570, "discovery_acc": 0.45614035087719296, "discovery_n_right": 130, "discovery_n_wrong": 155}
+{"utc": "2026-09-05T05:13:26Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand3", "n": 255, "discovery_acc": 0.19047619047619047, "discovery_n_right": 12, "discovery_n_wrong": 51}
+{"utc": "2026-09-05T05:14:30Z", "kind": "readout", "readout": "B2", "arm": "I2rand3", "n": 570, "discovery_acc": 0.4456140350877193, "discovery_n_right": 127, "discovery_n_wrong": 158}
+{"utc": "2026-09-05T05:14:32Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand4", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-05T05:15:36Z", "kind": "readout", "readout": "B2", "arm": "I2rand4", "n": 570, "discovery_acc": 0.49122807017543857, "discovery_n_right": 140, "discovery_n_wrong": 145}
+{"utc": "2026-09-05T05:15:38Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand5", "n": 255, "discovery_acc": 0.20634920634920634, "discovery_n_right": 13, "discovery_n_wrong": 50}
+{"utc": "2026-09-05T05:16:43Z", "kind": "readout", "readout": "B2", "arm": "I2rand5", "n": 570, "discovery_acc": 0.4807017543859649, "discovery_n_right": 137, "discovery_n_wrong": 148}
+{"utc": "2026-09-05T05:16:44Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand6", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-05T05:17:48Z", "kind": "readout", "readout": "B2", "arm": "I2rand6", "n": 570, "discovery_acc": 0.48771929824561405, "discovery_n_right": 139, "discovery_n_wrong": 146}
+{"utc": "2026-09-05T05:17:50Z", "kind": "readout", "readout": "B1-beh", "arm": "I2rand7", "n": 255, "discovery_acc": 0.15873015873015872, "discovery_n_right": 10, "discovery_n_wrong": 53}
+{"utc": "2026-09-05T05:18:54Z", "kind": "readout", "readout": "B2", "arm": "I2rand7", "n": 570, "discovery_acc": 0.47368421052631576, "discovery_n_right": 135, "discovery_n_wrong": 150}
+{"utc": "2026-09-05T05:20:46Z", "kind": "stage-done", "stage": "child"}
