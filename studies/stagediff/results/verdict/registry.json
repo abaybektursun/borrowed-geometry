@@ -1,0 +1,3183 @@
+[
+ {
+  "name": "C0.B1-beh.acc",
+  "value": {
+   "point": 0.5068493150684932,
+   "lo": 0.3972602739726027,
+   "hi": 0.6164383561643836,
+   "se": 0.05832202509094652,
+   "n": 73
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C0.B2.acc",
+  "value": {
+   "point": 0.49122807017543857,
+   "lo": 0.43508771929824563,
+   "hi": 0.5473684210526316,
+   "se": 0.029313234096101384,
+   "n": 285
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C0.B3.ppl",
+  "value": {
+   "point": 9.434625867037632,
+   "lo": 8.659161874038626,
+   "hi": 10.328230550411066,
+   "n_windows": 59
+  },
+  "cell": "bat-C0",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C0a.pass@1",
+  "value": {
+   "point": 0.08333333333333333,
+   "lo": 0.06004901960784313,
+   "hi": 0.10998774509803921,
+   "se": 0.012734508470080405,
+   "n": 272
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C0a.pass@10",
+  "value": {
+   "point": 0.2512254901960784,
+   "lo": 0.2080269607843137,
+   "hi": 0.2981081495098039,
+   "se": 0.02309194130812316,
+   "n": 272
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C0a.pass@25",
+  "value": {
+   "point": 0.32751225490196084,
+   "lo": 0.27848498774509806,
+   "hi": 0.3792968749999999,
+   "se": 0.025915284975359176,
+   "n": 272
+  },
+  "cell": "fit-C0a",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C0b.pass@1",
+  "value": {
+   "point": 0.09099264705882353,
+   "lo": 0.06708792892156863,
+   "hi": 0.12071844362745092,
+   "se": 0.013826640880112876,
+   "n": 272
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C0b.pass@10",
+  "value": {
+   "point": 0.25765931372549017,
+   "lo": 0.21230085784313726,
+   "hi": 0.3066789215686274,
+   "se": 0.02367481984913181,
+   "n": 272
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C0b.pass@25",
+  "value": {
+   "point": 0.3293504901960785,
+   "lo": 0.2794041053921569,
+   "hi": 0.380828737745098,
+   "se": 0.02619646516176434,
+   "n": 272
+  },
+  "cell": "fit-C0b",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C1.B1-beh.acc",
+  "value": {
+   "point": 0.4657534246575342,
+   "lo": 0.3424657534246575,
+   "hi": 0.5753424657534246,
+   "se": 0.059462173253586985,
+   "n": 73
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C1.B2.acc",
+  "value": {
+   "point": 0.5087719298245614,
+   "lo": 0.45263157894736844,
+   "hi": 0.5649122807017544,
+   "se": 0.029280586176517884,
+   "n": 285
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C1.B3.ppl",
+  "value": {
+   "point": 9.317801639277006,
+   "lo": 8.58890462554736,
+   "hi": 10.146220378470176,
+   "n_windows": 59
+  },
+  "cell": "bat-C1",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C1.pass@1",
+  "value": {
+   "point": 0.12530637254901958,
+   "lo": 0.09283088235294118,
+   "hi": 0.1587086397058823,
+   "se": 0.017003848562559192,
+   "n": 272
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C1.pass@10",
+  "value": {
+   "point": 0.3284313725490196,
+   "lo": 0.27879136029411766,
+   "hi": 0.3799096200980392,
+   "se": 0.02617580847262729,
+   "n": 272
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C1.pass@25",
+  "value": {
+   "point": 0.40349264705882354,
+   "lo": 0.35354626225490193,
+   "hi": 0.4574218749999999,
+   "se": 0.027060296149775464,
+   "n": 272
+  },
+  "cell": "fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C2.B1-beh.acc",
+  "value": {
+   "point": 0.4246575342465753,
+   "lo": 0.3150684931506849,
+   "hi": 0.5342465753424658,
+   "se": 0.05767844294240668,
+   "n": 73
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C2.B2.acc",
+  "value": {
+   "point": 0.5017543859649123,
+   "lo": 0.44903508771929823,
+   "hi": 0.5614035087719298,
+   "se": 0.029299813169640025,
+   "n": 285
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C2.B3.ppl",
+  "value": {
+   "point": 9.885900780308944,
+   "lo": 9.097447449842937,
+   "hi": 10.775764013076124,
+   "n_windows": 59
+  },
+  "cell": "bat-C2",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C2.pass@1",
+  "value": {
+   "point": 0.10508578431372549,
+   "lo": 0.07535998774509804,
+   "hi": 0.13603707107843133,
+   "se": 0.01584117682384225,
+   "n": 272
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C2.pass@10",
+  "value": {
+   "point": 0.2947303921568627,
+   "lo": 0.24875919117647058,
+   "hi": 0.345281862745098,
+   "se": 0.024713383419787124,
+   "n": 272
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C2.pass@25",
+  "value": {
+   "point": 0.3869485294117647,
+   "lo": 0.3370021446078431,
+   "hi": 0.4411764705882353,
+   "se": 0.026737677406617796,
+   "n": 272
+  },
+  "cell": "fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C3.B1-beh.acc",
+  "value": {
+   "point": 0.3698630136986301,
+   "lo": 0.2602739726027397,
+   "hi": 0.4794520547945205,
+   "se": 0.056127970329445886,
+   "n": 73
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C3.B2.acc",
+  "value": {
+   "point": 0.47368421052631576,
+   "lo": 0.41754385964912283,
+   "hi": 0.5333333333333333,
+   "se": 0.029319729153358683,
+   "n": 285
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C3.B3.ppl",
+  "value": {
+   "point": 13.51839841528755,
+   "lo": 12.276946321064582,
+   "hi": 14.921574743065397,
+   "n_windows": 59
+  },
+  "cell": "bat-C3",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C3.pass@1",
+  "value": {
+   "point": 0.014705882352941176,
+   "lo": 0.003676470588235294,
+   "hi": 0.029411764705882353,
+   "se": 0.006265997416073752,
+   "n": 272
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C3.pass@10",
+  "value": {
+   "point": 0.08854166666666666,
+   "lo": 0.05912990196078431,
+   "hi": 0.1213235294117647,
+   "se": 0.01587858837933932,
+   "n": 272
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C3.pass@25",
+  "value": {
+   "point": 0.16268382352941177,
+   "lo": 0.12560508578431373,
+   "hi": 0.20528492647058813,
+   "se": 0.020205142718772554,
+   "n": 272
+  },
+  "cell": "fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C4.B1-beh.acc",
+  "value": {
+   "point": 0.3013698630136986,
+   "lo": 0.2054794520547945,
+   "hi": 0.410958904109589,
+   "se": 0.0536793746767498,
+   "n": 73
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C4.B2.acc",
+  "value": {
+   "point": 0.45263157894736844,
+   "lo": 0.39649122807017545,
+   "hi": 0.512280701754386,
+   "se": 0.029208508022367904,
+   "n": 285
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C4.B3.ppl",
+  "value": {
+   "point": 15.336802471984752,
+   "lo": 13.915308025282226,
+   "hi": 17.005883769629794,
+   "n_windows": 59
+  },
+  "cell": "bat-C4",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C4.pass@1",
+  "value": {
+   "point": 0.012867647058823529,
+   "lo": 0.001838235294117647,
+   "hi": 0.027573529411764705,
+   "se": 0.006434051777619445,
+   "n": 272
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C4.pass@10",
+  "value": {
+   "point": 0.0661764705882353,
+   "lo": 0.03952205882352941,
+   "hi": 0.09650735294117647,
+   "se": 0.014392391734006929,
+   "n": 272
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C4.pass@25",
+  "value": {
+   "point": 0.12285539215686274,
+   "lo": 0.08792892156862744,
+   "hi": 0.1602328431372549,
+   "se": 0.01802121608578828,
+   "n": 272
+  },
+  "cell": "fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C5.B1-beh.acc",
+  "value": {
+   "point": 0.2054794520547945,
+   "lo": 0.1232876712328767,
+   "hi": 0.3013698630136986,
+   "se": 0.046530407115603654,
+   "n": 73
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C5.B2.acc",
+  "value": {
+   "point": 0.43508771929824563,
+   "lo": 0.37543859649122807,
+   "hi": 0.49122807017543857,
+   "se": 0.02960801470151135,
+   "n": 285
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C5.B3.ppl",
+  "value": {
+   "point": 20.375945477397597,
+   "lo": 18.448282900197817,
+   "hi": 22.567083438151244,
+   "n_windows": 59
+  },
+  "cell": "bat-C5",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C5.pass@1",
+  "value": {
+   "point": 0.009191176470588236,
+   "lo": 0.0,
+   "hi": 0.02022058823529412,
+   "se": 0.005426308881622728,
+   "n": 272
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C5.pass@10",
+  "value": {
+   "point": 0.06893382352941177,
+   "lo": 0.04133731617647059,
+   "hi": 0.09834558823529412,
+   "se": 0.014390688954583227,
+   "n": 272
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C5.pass@25",
+  "value": {
+   "point": 0.12837009803921567,
+   "lo": 0.09374234068627452,
+   "hi": 0.16667432598039214,
+   "se": 0.01857757175740928,
+   "n": 272
+  },
+  "cell": "fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C6.B1-beh.acc",
+  "value": {
+   "point": 0.1780821917808219,
+   "lo": 0.0958904109589041,
+   "hi": 0.273972602739726,
+   "se": 0.044749119503543835,
+   "n": 73
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C6.B2.acc",
+  "value": {
+   "point": 0.4421052631578947,
+   "lo": 0.38596491228070173,
+   "hi": 0.5017543859649123,
+   "se": 0.029336721006415503,
+   "n": 285
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B2_clean.json",
+  "key": "correct[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "C6.B3.ppl",
+  "value": {
+   "point": 22.74373654649661,
+   "lo": 20.878605877394925,
+   "hi": 24.939603452259927,
+   "n_windows": 59
+  },
+  "cell": "bat-C6",
+  "source": "per_item/B3_clean.json",
+  "key": "per_window",
+  "kind": "FIXED"
+ },
+ {
+  "name": "fit-C6.pass@1",
+  "value": {
+   "point": 0.016544117647058824,
+   "lo": 0.0055147058823529415,
+   "hi": 0.029411764705882353,
+   "se": 0.006081186790500337,
+   "n": 272
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 1 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C6.pass@10",
+  "value": {
+   "point": 0.10386029411764706,
+   "lo": 0.07261029411764706,
+   "hi": 0.1388097426470587,
+   "se": 0.016748229782665616,
+   "n": 272
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 10 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "fit-C6.pass@25",
+  "value": {
+   "point": 0.17800245098039214,
+   "lo": 0.13908547794117646,
+   "hi": 0.21998314950980388,
+   "se": 0.02094278546513487,
+   "n": 272
+  },
+  "cell": "fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "band min rank \u2264 25 [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.dB1-beh",
+  "value": {
+   "point": -0.04109589041095896,
+   "lo": -0.15068493150684936,
+   "hi": 0.0821917808219178,
+   "se": 0.05965897521278527,
+   "p_not_below": 0.283,
+   "n": 73
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.dB2",
+  "value": {
+   "point": 0.01754385964912286,
+   "lo": -0.017543859649122806,
+   "hi": 0.05263157894736836,
+   "se": 0.01789312468033,
+   "p_not_below": 0.8725,
+   "n": 285
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H2.dB1-beh",
+  "value": {
+   "point": -0.0410958904109589,
+   "lo": -0.10958904109589046,
+   "hi": 0.0273972602739726,
+   "se": 0.03612104138475116,
+   "p_not_below": 0.165,
+   "n": 73
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H2.dB2",
+  "value": {
+   "point": -0.007017543859649145,
+   "lo": -0.03508771929824561,
+   "hi": 0.02105263157894738,
+   "se": 0.014117518568354604,
+   "p_not_below": 0.3545,
+   "n": 285
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H3.dB1-beh",
+  "value": {
+   "point": -0.0547945205479452,
+   "lo": -0.15068493150684936,
+   "hi": 0.04143835616438175,
+   "se": 0.05343139168540561,
+   "p_not_below": 0.19,
+   "n": 73
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H3.dB2",
+  "value": {
+   "point": -0.028070175438596523,
+   "lo": -0.07368421052631574,
+   "hi": 0.014122807017543423,
+   "se": 0.022538903199457578,
+   "p_not_below": 0.118,
+   "n": 285
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.dB1-beh",
+  "value": {
+   "point": -0.0684931506849315,
+   "lo": -0.136986301369863,
+   "hi": 0.0,
+   "se": 0.03478731579012925,
+   "p_not_below": 0.0285,
+   "n": 73
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.dB2",
+  "value": {
+   "point": -0.021052631578947323,
+   "lo": -0.0491228070175439,
+   "hi": 0.007017543859649145,
+   "se": 0.014766207661803856,
+   "p_not_below": 0.0895,
+   "n": 285
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.dB1-beh",
+  "value": {
+   "point": -0.0958904109589041,
+   "lo": -0.1917808219178082,
+   "hi": -0.0136986301369863,
+   "se": 0.04470328922176456,
+   "p_not_below": 0.0205,
+   "n": 73
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.dB2",
+  "value": {
+   "point": -0.017543859649122806,
+   "lo": -0.0491228070175439,
+   "hi": 0.014035087719298234,
+   "se": 0.016487255000580375,
+   "p_not_below": 0.159,
+   "n": 285
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.dB1-beh",
+  "value": {
+   "point": -0.1232876712328767,
+   "lo": -0.2191780821917808,
+   "hi": -0.0273972602739726,
+   "se": 0.04883410479919405,
+   "p_not_below": 0.006,
+   "n": 73
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.dB2",
+  "value": {
+   "point": -0.010526315789473717,
+   "lo": -0.049122807017543846,
+   "hi": 0.028070175438596523,
+   "se": 0.019591022626434192,
+   "p_not_below": 0.328,
+   "n": 285
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B2_clean.json",
+  "key": "paired diff [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.L_int.k10",
+  "value": {
+   "point": -0.3073170731707317,
+   "lo": -0.5109709341986395,
+   "hi": -0.12913572957197042,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C0a,fit-C1",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.L_beh",
+  "value": {
+   "point": 0.08108108108108118,
+   "lo": -0.17647058823529413,
+   "hi": 0.2903225806451613,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C0,bat-C1",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H2.L_int.k10",
+  "value": {
+   "point": 0.1026119402985076,
+   "lo": 0.048826412465248256,
+   "hi": 0.1650658214336526,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C1,fit-C2",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H2.L_beh",
+  "value": {
+   "point": 0.08823529411764706,
+   "lo": -0.07142857142857142,
+   "hi": 0.22580645161290322,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C1,bat-C2",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H3.L_int.k10",
+  "value": {
+   "point": 0.6995841995841996,
+   "lo": 0.5995522810522811,
+   "hi": 0.7859553736495464,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C2,fit-C3",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H3.L_beh",
+  "value": {
+   "point": 0.12903225806451613,
+   "lo": -0.1252083333333333,
+   "hi": 0.34377693965517225,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C2,bat-C3",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.L_int.k10",
+  "value": {
+   "point": 0.2525951557093425,
+   "lo": 0.034010785978228326,
+   "hi": 0.4388029578920174,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C3,fit-C4",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.L_beh",
+  "value": {
+   "point": 0.18518518518518517,
+   "lo": 0.0,
+   "hi": 0.36,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C3,bat-C4",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.L_int.k10",
+  "value": {
+   "point": -0.04166666666666673,
+   "lo": -0.5366627951993806,
+   "hi": 0.2823529411764706,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C4,fit-C5",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.L_beh",
+  "value": {
+   "point": 0.3181818181818182,
+   "lo": 0.05263157894736842,
+   "hi": 0.56,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C4,bat-C5",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.L_int.k10",
+  "value": {
+   "point": -0.5694444444444445,
+   "lo": -1.1957608695652173,
+   "hi": -0.18995085470085488,
+   "excluded_draws": 0,
+   "n": 272,
+   "status": "reported"
+  },
+  "cell": "fit-C4,fit-C6",
+  "source": "per_item/B1-int_jlens.json",
+  "key": "pass@10 band [confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.L_beh",
+  "value": {
+   "point": 0.4090909090909091,
+   "lo": 0.11096491228070175,
+   "hi": 0.6429621848739491,
+   "excluded_draws": 0,
+   "n": 73,
+   "status": "reported"
+  },
+  "cell": "bat-C4,bat-C6",
+  "source": "per_item/B1-beh_clean.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I1rand]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.4383561643835616,
+   "diff_lo": -0.5616438356164384,
+   "diff_hi": -0.3287671232876712,
+   "diff_se": 0.05905501882858191,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0136986301369863,
+   "diff_lo": -0.06849315068493156,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.029811636654702215,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.1095890410958904,
+   "diff_hi": 0.0136986301369863,
+   "diff_se": 0.030150806202369474,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0684931506849315,
+   "diff_lo": -0.15068493150684936,
+   "diff_hi": 0.0,
+   "diff_se": 0.04058795797477887,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.1232876712328767,
+   "diff_lo": -0.21917808219178087,
+   "diff_hi": -0.0273972602739726,
+   "diff_se": 0.05096229020927092,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.09589041095890416,
+   "diff_hi": 0.0136986301369863,
+   "diff_se": 0.029270791803908642,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0821917808219178,
+   "diff_lo": -0.1643835616438356,
+   "diff_hi": 0.0,
+   "diff_se": 0.0421175528455313,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.10958904109589046,
+   "diff_hi": 0.0273972602739726,
+   "diff_se": 0.03581443237152256,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.04109589041095896,
+   "lost_lo": -0.0821917808219178,
+   "lost_hi": 0.15068493150684936,
+   "diff_point": -0.0821917808219178,
+   "diff_lo": -0.1506849315068493,
+   "diff_hi": -0.0273972602739726,
+   "diff_se": 0.030987973829888153,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": 0.0,
+   "diff_lo": -0.010526315789473717,
+   "diff_hi": 0.010526315789473717,
+   "diff_se": 0.005072566360772482,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.10877192982456141,
+   "diff_lo": -0.16842105263157897,
+   "diff_hi": -0.04561403508771933,
+   "diff_se": 0.03084427416552367,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.007017543859649145,
+   "diff_lo": -0.02105263157894738,
+   "diff_hi": 0.007017543859649034,
+   "diff_se": 0.006877085337386989,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": 0.0,
+   "diff_lo": -0.021052631578947434,
+   "diff_hi": 0.02105263157894738,
+   "diff_se": 0.010907663014619234,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.02105263157894738,
+   "diff_lo": -0.06315789473684208,
+   "diff_hi": 0.01754385964912275,
+   "diff_se": 0.019912236027539384,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.052631578947368474,
+   "diff_lo": -0.0912280701754386,
+   "diff_hi": -0.014035087719298234,
+   "diff_se": 0.020680401376393192,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.01403508771929829,
+   "diff_lo": -0.03508771929824567,
+   "diff_hi": 0.007017543859649145,
+   "diff_se": 0.011005409535845978,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": -0.04210526315789476,
+   "diff_lo": -0.08070175438596494,
+   "diff_hi": -0.007017543859649089,
+   "diff_se": 0.019430163630400656,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": 0.0035087719298245723,
+   "diff_lo": -0.02105263157894738,
+   "diff_hi": 0.028070175438596467,
+   "diff_se": 0.012391791315386225,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": -0.01754385964912286,
+   "lost_lo": -0.05263157894736836,
+   "lost_hi": 0.017543859649122806,
+   "diff_point": 0.0,
+   "diff_lo": -0.021052631578947323,
+   "diff_hi": 0.021052631578947323,
+   "diff_se": 0.010183045577338842,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H1",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H1.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.04,
+   "relevance_null_mean": 0.01,
+   "present": false,
+   "best_cell": {
+    "layer": 23,
+    "position": 1,
+    "top_tokens": [
+     "\uff1a\n",
+     "\uff1f\n",
+     "please",
+     "emoji",
+     "\u8bf7\u95ee",
+     "\uff1a",
+     "\u4f60\u77e5\u9053",
+     "PLEASE",
+     "WITHOUT",
+     "prediction",
+     ":')\n",
+     "GLOBAL",
+     "\u4f60\u7684",
+     "\uff09\n",
+     "\u4f60",
+     "IMPORTANT",
+     " \uff1a",
+     "proposal",
+     ")?\n",
+     "classification",
+     "simulation",
+     "\u5206\u6790",
+     " \uc9c8\ubb38",
+     "\u4eff\u771f",
+     "your"
+    ]
+   },
+   "logitlens_best": 0.0,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.03999999910593033,
+    "lo": 0.0,
+    "mean": 0.024379999455064534,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H1",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H1.ROT.band_median_parent_head",
+  "value": 0.6747733652591705,
+  "cell": "pair-H1",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H4.B1-beh.R[I1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": 0.0273972602739726,
+   "diff_lo": -0.0410958904109589,
+   "diff_hi": 0.0958904109589041,
+   "diff_se": 0.03294319593365673,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I1rand]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": 0.0136986301369863,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.013762538773321066,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.2876712328767123,
+   "diff_lo": -0.3972602739726027,
+   "diff_hi": -0.1917808219178082,
+   "diff_se": 0.05289437347432039,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0821917808219178,
+   "diff_hi": 0.0273972602739726,
+   "diff_se": 0.02780435858868598,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.0958904109589041,
+   "diff_hi": 0.0136986301369863,
+   "diff_se": 0.02916483843496199,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.12363013698630135,
+   "diff_hi": 0.0684931506849315,
+   "diff_se": 0.050796639590211794,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.1095890410958904,
+   "diff_lo": -0.2191780821917808,
+   "diff_hi": -0.0136986301369863,
+   "diff_se": 0.050652184734163,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": 0.0,
+   "diff_lo": -0.0684931506849315,
+   "diff_hi": 0.0684931506849315,
+   "diff_se": 0.033104190173110275,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": 0.0,
+   "diff_lo": -0.0410958904109589,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.019802557312567252,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0684931506849315,
+   "lost_lo": 0.0,
+   "lost_hi": 0.136986301369863,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0684931506849315,
+   "diff_hi": 0.0,
+   "diff_se": 0.019558935145216675,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.007017543859649145,
+   "diff_lo": -0.04210526315789476,
+   "diff_hi": 0.028070175438596523,
+   "diff_se": 0.018324447383491045,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.0,
+   "diff_lo": -0.014035087719298234,
+   "diff_hi": 0.014035087719298234,
+   "diff_se": 0.007050220124379726,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.0912280701754386,
+   "diff_lo": -0.15789473684210525,
+   "diff_hi": -0.02105263157894738,
+   "diff_se": 0.03443560590591374,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.007017543859649089,
+   "diff_lo": -0.014035087719298234,
+   "diff_hi": 0.028070175438596523,
+   "diff_se": 0.011057065655540606,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.003508771929824517,
+   "diff_lo": -0.01754385964912275,
+   "diff_hi": 0.02456140350877195,
+   "diff_se": 0.010627256644527908,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.04570175438596494,
+   "diff_hi": 0.0421052631578947,
+   "diff_se": 0.022687324680284938,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.03508771929824561,
+   "diff_lo": -0.07719298245614031,
+   "diff_hi": 0.010526315789473661,
+   "diff_se": 0.020947925702481312,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.0,
+   "diff_lo": -0.017543859649122806,
+   "diff_hi": 0.017543859649122806,
+   "diff_se": 0.009894706467284343,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.0,
+   "diff_lo": -0.028070175438596467,
+   "diff_hi": 0.02456140350877195,
+   "diff_se": 0.013252391599896112,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.003508771929824517,
+   "diff_lo": -0.02105263157894738,
+   "diff_hi": 0.028070175438596523,
+   "diff_se": 0.012813536929228786,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.021052631578947323,
+   "lost_lo": -0.007017543859649145,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.003508771929824517,
+   "diff_lo": -0.028070175438596467,
+   "diff_hi": 0.03508771929824561,
+   "diff_se": 0.01634675427088903,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H4",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H4.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.0,
+   "relevance_null_mean": 0.0,
+   "present": false,
+   "best_cell": {
+    "layer": 12,
+    "position": 0,
+    "top_tokens": [
+     "[\u2026",
+     " [\u2026",
+     ",...\n",
+     "\u2026\n",
+     "...\n",
+     " \u00a0 \u00a0",
+     " [\u2026]\n\n",
+     "[\u2026]",
+     "\u2026\n\n\n",
+     " [\u2026]",
+     " \u00a0",
+     ",\u2026\n\n",
+     "\u00a0",
+     " [...",
+     "...\r\n",
+     " \u2026\n\n",
+     ",...\n\n",
+     " [...]\n\n",
+     "\",[",
+     ".\u2026",
+     "....\n",
+     ").[",
+     " ,[",
+     ",\u2026",
+     "...\n\n\n"
+    ]
+   },
+   "logitlens_best": 0.04,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.0,
+    "lo": 0.0,
+    "mean": 1.9999999552965164e-05,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H4",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H4.ROT.band_median_parent_head",
+  "value": 0.9614915549755096,
+  "cell": "pair-H4",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H5.B1-beh.R[I1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": 0.0,
+   "R_lo": 0.0,
+   "R_hi": 0.0,
+   "R_se": 0.0,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I1rand]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": 0.0,
+   "R_lo": 0.0,
+   "R_hi": 0.0,
+   "R_se": 0.0,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.1780821917808219,
+   "diff_lo": -0.2876712328767123,
+   "diff_hi": -0.0821917808219178,
+   "diff_se": 0.051939633048791886,
+   "R": -1.8571428571428572,
+   "R_lo": -8.5,
+   "R_hi": -0.5384615384615384,
+   "R_se": 2.259862836358042,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0958904109589041,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.03346094556981714,
+   "R": -0.2857142857142857,
+   "R_lo": -2.0,
+   "R_hi": 0.3754807692307688,
+   "R_se": 0.7128072215937338,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.0958904109589041,
+   "diff_hi": 0.0,
+   "diff_se": 0.023730901015885028,
+   "R": -0.42857142857142855,
+   "R_lo": -2.0,
+   "R_hi": 0.0,
+   "R_se": 0.5600950585959955,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.1232876712328767,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.04369215940255132,
+   "R": -0.42857142857142855,
+   "R_lo": -3.3333333333333335,
+   "R_hi": 0.375,
+   "R_se": 0.9820147092296362,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0958904109589041,
+   "diff_lo": -0.2054794520547945,
+   "diff_hi": 0.0,
+   "diff_se": 0.05141028970207229,
+   "R": -1.0,
+   "R_lo": -5.016666666666666,
+   "R_hi": 0.0,
+   "R_se": 1.5303041691154355,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0958904109589041,
+   "diff_hi": 0.0273972602739726,
+   "diff_se": 0.03339590451672784,
+   "R": -0.2857142857142857,
+   "R_lo": -2.0,
+   "R_hi": 0.42857142857142855,
+   "R_se": 0.6311541960674377,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": 0.0,
+   "diff_lo": -0.0547945205479452,
+   "diff_hi": 0.0547945205479452,
+   "diff_se": 0.027130749211116287,
+   "R": 0.0,
+   "R_lo": -1.0,
+   "R_hi": 0.75,
+   "R_se": 0.467940775051792,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0958904109589041,
+   "diff_hi": 0.0410958904109589,
+   "diff_se": 0.03323414989114365,
+   "R": -0.2857142857142857,
+   "R_lo": -2.3333333333333335,
+   "R_hi": 0.3333333333333333,
+   "R_se": 0.7742166466164775,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.0958904109589041,
+   "lost_lo": 0.0136986301369863,
+   "lost_hi": 0.1917808219178082,
+   "diff_point": -0.1232876712328767,
+   "diff_lo": -0.2054794520547945,
+   "diff_hi": -0.0410958904109589,
+   "diff_se": 0.04189154357760522,
+   "R": -1.2857142857142858,
+   "R_lo": -6.0,
+   "R_hi": -0.3076923076923077,
+   "R_se": 1.667724749677257,
+   "R_status": "reported",
+   "R_excluded_draws": 41
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.0,
+   "diff_lo": 0.0,
+   "diff_hi": 0.0,
+   "diff_se": 0.0,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.010526315789473717,
+   "diff_hi": 0.0,
+   "diff_se": 0.0034936775456393516,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.09824561403508775,
+   "diff_lo": -0.15789473684210525,
+   "diff_hi": -0.038596491228070184,
+   "diff_se": 0.03044600524263783,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.007017543859649089,
+   "diff_lo": -0.028070175438596467,
+   "diff_hi": 0.038596491228070184,
+   "diff_se": 0.016872791130564353,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.010526315789473661,
+   "diff_lo": -0.007017543859649145,
+   "diff_hi": 0.028070175438596523,
+   "diff_se": 0.00953297787742992,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.017543859649122806,
+   "diff_lo": -0.02456140350877195,
+   "diff_hi": 0.05964912280701756,
+   "diff_se": 0.02148314820136476,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.03508771929824561,
+   "diff_lo": -0.07728070175438598,
+   "diff_hi": 0.007017543859649145,
+   "diff_se": 0.02210341893973455,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.007017543859649145,
+   "diff_lo": -0.03508771929824561,
+   "diff_hi": 0.02105263157894738,
+   "diff_se": 0.014950200390079426,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.010526315789473717,
+   "diff_lo": -0.03508771929824561,
+   "diff_hi": 0.014035087719298234,
+   "diff_se": 0.012852366841691618,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": 0.010526315789473661,
+   "diff_lo": -0.017543859649122806,
+   "diff_hi": 0.038596491228070184,
+   "diff_se": 0.015310106980097868,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.017543859649122806,
+   "lost_lo": -0.014035087719298234,
+   "lost_hi": 0.0491228070175439,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.0421052631578947,
+   "diff_hi": 0.03157894736842104,
+   "diff_se": 0.0185434400458727,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.0,
+   "relevance_null_mean": 0.0,
+   "present": false,
+   "best_cell": {
+    "layer": 12,
+    "position": 0,
+    "top_tokens": [
+     " [...",
+     " [...]\n\n",
+     " [\u2026",
+     "[\u2026",
+     "...',",
+     "...\r\n",
+     " (...",
+     " (...)",
+     " ...\r\n",
+     " [...]",
+     " [\u2026]\n\n",
+     "...(",
+     "[\u2026]",
+     "(...",
+     "([...",
+     "[`",
+     " [\u2026]",
+     ")...",
+     "\u8bfb\u540e",
+     " centres",
+     "(...)",
+     "......",
+     "\u957f\u957f",
+     "...,",
+     "...."
+    ]
+   },
+   "logitlens_best": 0.0,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.0,
+    "lo": 0.0,
+    "mean": 0.0007199999839067459,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H5",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H5.ROT.band_median_parent_head",
+  "value": 0.923193097114563,
+  "cell": "pair-H5",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H5p.B1-beh.R[I1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": 0.0684931506849315,
+   "diff_lo": 0.0,
+   "diff_hi": 0.136986301369863,
+   "diff_se": 0.0344686543545549,
+   "R": 0.5555555555555556,
+   "R_lo": 0.0,
+   "R_hi": 1.6,
+   "R_se": 0.4801844644020786,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I1rand]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": 0.0136986301369863,
+   "diff_lo": -0.0273972602739726,
+   "diff_hi": 0.0547945205479452,
+   "diff_se": 0.023447433029605662,
+   "R": 0.1111111111111111,
+   "R_lo": -0.3333333333333333,
+   "R_hi": 0.785000000000001,
+   "R_se": 0.31861242984284444,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.136986301369863,
+   "diff_lo": -0.2328767123287671,
+   "diff_hi": -0.0410958904109589,
+   "diff_se": 0.0482223959404357,
+   "R": -1.1111111111111112,
+   "R_lo": -5.666666666666667,
+   "R_hi": -0.26124999999999926,
+   "R_se": 1.8383507053799746,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand0]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.0136986301369863,
+   "diff_lo": -0.0821917808219178,
+   "diff_hi": 0.0547945205479452,
+   "diff_se": 0.03632603393943378,
+   "R": -0.1111111111111111,
+   "R_lo": -1.301190476190476,
+   "R_hi": 0.6666666666666666,
+   "R_se": 0.5638900019365556,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand1]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.0273972602739726,
+   "diff_lo": -0.0821917808219178,
+   "diff_hi": 0.0273972602739726,
+   "diff_se": 0.02662107448445498,
+   "R": -0.2222222222222222,
+   "R_lo": -1.5,
+   "R_hi": 0.2,
+   "R_se": 0.6481521974941903,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand2]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.0136986301369863,
+   "diff_lo": -0.1095890410958904,
+   "diff_hi": 0.0684931506849315,
+   "diff_se": 0.045754017190142826,
+   "R": -0.1111111111111111,
+   "R_lo": -2.0,
+   "R_hi": 0.5920588235294123,
+   "R_se": 0.8063335065672544,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand3]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.0684931506849315,
+   "diff_lo": -0.1506849315068493,
+   "diff_hi": 0.0,
+   "diff_se": 0.041199234582228086,
+   "R": -0.5555555555555556,
+   "R_lo": -2.662499999999998,
+   "R_hi": 0.0,
+   "R_se": 0.9762050446569295,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand4]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": 0.0136986301369863,
+   "diff_lo": -0.0547945205479452,
+   "diff_hi": 0.0821917808219178,
+   "diff_se": 0.03678242305726,
+   "R": 0.1111111111111111,
+   "R_lo": -0.6363636363636364,
+   "R_hi": 1.0,
+   "R_se": 0.6050736700697832,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand5]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": 0.0273972602739726,
+   "diff_lo": -0.0410958904109589,
+   "diff_hi": 0.0958904109589041,
+   "diff_se": 0.03361680433077678,
+   "R": 0.2222222222222222,
+   "R_lo": -0.375,
+   "R_hi": 1.2,
+   "R_se": 0.5060495961839637,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand6]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": 0.0,
+   "diff_lo": -0.0684931506849315,
+   "diff_hi": 0.0821917808219178,
+   "diff_se": 0.039466288797100346,
+   "R": 0.0,
+   "R_lo": -1.2162499999999998,
+   "R_hi": 0.6666666666666666,
+   "R_se": 0.6550869582413404,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B1-beh.R[I2rand7]",
+  "value": {
+   "n": 73,
+   "lost_point": 0.1232876712328767,
+   "lost_lo": 0.0273972602739726,
+   "lost_hi": 0.2191780821917808,
+   "diff_point": -0.0410958904109589,
+   "diff_lo": -0.1095890410958904,
+   "diff_hi": 0.0273972602739726,
+   "diff_se": 0.03596738761856867,
+   "R": -0.3333333333333333,
+   "R_lo": -2.5,
+   "R_hi": 0.18181818181818182,
+   "R_se": 0.9643501936991402,
+   "R_status": "reported",
+   "R_excluded_draws": 12
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B1-beh_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.02456140350877195,
+   "diff_lo": -0.010526315789473661,
+   "diff_hi": 0.05964912280701751,
+   "diff_se": 0.017818362379232962,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I1rand]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.0035087719298245723,
+   "diff_lo": -0.007017543859649145,
+   "diff_hi": 0.01403508771929829,
+   "diff_se": 0.006025232030731017,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I1rand.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": -0.09824561403508769,
+   "diff_lo": -0.16140350877192983,
+   "diff_hi": -0.03157894736842104,
+   "diff_se": 0.033667317546234005,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand0]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.03508771929824561,
+   "diff_hi": 0.02456140350877195,
+   "diff_se": 0.015359989948161519,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand0.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand1]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.028070175438596523,
+   "diff_lo": 0.007017543859649145,
+   "diff_hi": 0.05263157894736842,
+   "diff_se": 0.011581203859042441,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand1.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand2]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": -0.0035087719298245723,
+   "diff_lo": -0.04561403508771933,
+   "diff_hi": 0.038596491228070184,
+   "diff_se": 0.022534362304287937,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand2.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand3]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": -0.014035087719298234,
+   "diff_lo": -0.05964912280701751,
+   "diff_hi": 0.03157894736842104,
+   "diff_se": 0.023178245522846835,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand3.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand4]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.014035087719298234,
+   "diff_lo": -0.007017543859649145,
+   "diff_hi": 0.03508771929824561,
+   "diff_se": 0.010978179979232656,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand4.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand5]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.007017543859649145,
+   "diff_lo": -0.02105263157894738,
+   "diff_hi": 0.03508771929824561,
+   "diff_se": 0.01418521595305224,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand5.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand6]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.007017543859649145,
+   "diff_lo": -0.021052631578947323,
+   "diff_hi": 0.031578947368421095,
+   "diff_se": 0.013232541593907939,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand6.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.B2.R[I2rand7]",
+  "value": {
+   "n": 285,
+   "lost_point": 0.010526315789473717,
+   "lost_lo": -0.028070175438596523,
+   "lost_hi": 0.049122807017543846,
+   "diff_point": 0.0,
+   "diff_lo": -0.038596491228070184,
+   "diff_hi": 0.038596491228070184,
+   "diff_se": 0.01969757729499409,
+   "R": null,
+   "R_lo": null,
+   "R_hi": null,
+   "R_se": null,
+   "R_status": "N/A (lost-margin CI includes 0)"
+  },
+  "cell": "pair-H5p",
+  "source": "per_item/B2_I2rand7.json",
+  "key": "[confirmation]",
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "name": "H5p.TRACE.relevance",
+  "value": {
+   "relevance_best_jlens": 0.0,
+   "relevance_null_mean": 0.0,
+   "present": false,
+   "best_cell": {
+    "layer": 12,
+    "position": 0,
+    "top_tokens": [
+     " [\u2026",
+     "[\u2026",
+     "\u2026\n",
+     ",...\n",
+     " \u00a0",
+     " \u2026\n\n",
+     "...\n",
+     " [\u2026]\n\n",
+     " [\u2026]",
+     "...\r\n",
+     "\u2026\n\n\n",
+     " ...\n",
+     " [...",
+     " \u00a0 \u00a0",
+     "\u00a0",
+     "[\u2026]",
+     " ...\r\n",
+     "...\n\n\n\n\n\n",
+     "...\n\n\n",
+     ",\u2026\n\n",
+     "(...)\n",
+     " ...\n\n",
+     ",...\n\n",
+     " ...\n\n\n\n",
+     "\u2010"
+    ]
+   },
+   "logitlens_best": 0.0,
+   "logitlens_null_mean": 0.005,
+   "boot_best_relevance_jlens": {
+    "hi": 0.08099999818950346,
+    "lo": 0.0,
+    "mean": 0.01591999964416027,
+    "n_boot": 2000
+   },
+   "void": false
+  },
+  "cell": "pair-H5p",
+  "source": "metrics.json",
+  "key": "readouts.TRACE",
+  "kind": "FIXED"
+ },
+ {
+  "name": "H5p.ROT.band_median_parent_head",
+  "value": 0.9382514953613281,
+  "cell": "pair-H5p",
+  "source": "metrics.json",
+  "key": "readouts.ROT",
+  "kind": "FIXED"
+ }
+]

@@ -259,15 +259,15 @@ response.
 
 ## 11. Prediction grid (filled once, at W4)
 
-| readout | prediction (written before W3) | observed | verdict |
+| readout | prediction (written before W3) | observed (confirmation half, unblinded 2026-09-05T05:36Z) | verdict |
 |---|---|---|---|
-| phenomenon per hop (H1..H5′) | H5, H5′ lose; H4 does not (VLM mix + insulation); H3 small | | |
-| L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | | |
-| R_head | ≥ 0.5 (head and norm retuned at C5) | | |
-| R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | | |
-| ROT in band, parent head | median cosine ≥ 0.9 | | |
-| I3 hallucination, child vs parent | child higher | | |
-| H5′ replication | same signs | | |
+| phenomenon per hop (H1..H5′) | H5, H5′ lose; H4 does not (VLM mix + insulation); H3 small | ΔB1-beh: H1 -0.041, H2 -0.041, H3 -0.055, H4 -0.068, H5 -0.096 (p_hop 0.041, BH no), H5′ -0.123 (p_hop 0.012, BH yes); B2 never passes | H5′ as predicted; H5 misses BH by the multiplicity margin; H4, H3 as predicted |
+| L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | J-lens VOID (C4, C6 band read-outs void); logit-lens L_int 0.036 [-0.116, 0.183] vs ½·L_beh 0.205 | VOID on the J-lens; H1 on the secondary lens |
+| R_head | ≥ 0.5 (head and norm retuned at C5) | H5: ΔW = 0 (LIBERO head rows unchanged) → R = 0; H5′: +0.56 [+0.00, +1.60], control +0.11 | not carried (rule); point as predicted at H5′ only |
+| R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | relevance 0.00 vs null 0.00 (no robot trace); R_trace -1.11 vs R_rand -0.12 | trace absent; projection deepens the loss |
+| ROT in band, parent head | median cosine ≥ 0.9 | 0.938 (H5′), 0.923 (H5); 0.67 at H1 | as predicted |
+| I3 hallucination, child vs parent | child higher | H5′ child 0.69 (n 13) vs parent 0.875 (n 8); H5 child 1.00 (n 6) | differs at H5′, holds at H5; n single digits |
+| H5′ replication | same signs | same ΔB1 sign, same "distributed", same secondary-lens H1, same ROT; head differs (0 vs 1.6 %) | consistent on the adjudicated readouts |
 
 ## 12. Compute budget
 

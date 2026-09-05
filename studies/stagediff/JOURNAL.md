@@ -155,3 +155,16 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   bracket tokens "[…", "…\n" at every MolmoAct2 hop, chat/Chinese prompt tokens at H1); ROT band median 0.93 (both heads);
   parent-lens pass@10 on C6 activations 0.061 vs child lens 0.107. C6's head moved 1.6 % (rel), ln_f 0.3 %.
 - Checkers CK-4, CK-5, CK-6, CK-10 spawned on the W3 artifacts (discovery only); the unblind follows their reports.
+
+## 2026-09-05T05:36Z · W4 UNBLIND (confirmation half read once; rules as frozen)
+- Blind gate: PREDICTIONS 02:21:21Z < first W3 artifact 03:56:10Z. `results/verdict/{verdict.json,VERDICT.md,registry.json,F1..F6}`.
+- One hop loses under the frozen rule: H5′ (C4→C6) ΔB1-beh −0.123 [−0.219, −0.027], p_hop 0.012, BH rejected. H5 −0.096
+  [−0.192, −0.014], p_hop 0.041 — not rejected (needs ≤ 0.033). H4 −0.068, H3 −0.055, H2/H1 −0.041. B2 never moves > 0.03.
+- Primary hop H5′: J-lens H1/H2 VOID (C4, C6 band read-outs void); logit-lens secondary L_int 0.036 [−0.116, 0.183] <
+  ½·L_beh 0.204 → H1-shaped. R_head +0.56 [0.00, 1.60] vs control +0.11 (does not carry: margin 0.44 < 2·SE 0.96);
+  at H5 the LIBERO head rows are IDENTICAL to MolmoAct2's (ΔW = 0) → R_head = 0. R_trace −1.11 [−5.67, −0.26] vs
+  R_rand −0.13: projection deepens the loss. TRACE relevance 0.00 (null 0.00): no robot trace; δ̄ reads as "[…"/"…\n".
+  ROT 0.938 (parent head) — as predicted. I3: parent control fires on C4 (0.41 vs 0.14); child hallucination 0.69 (n 13)
+  vs parent 0.875 (n 8) — not "child higher". Which part carries: DISTRIBUTED. Grid filled in SPEC §11; CLAIMS S-1..S-9
+  retagged; `results/RESULTS.md` written (pre-critic).
+- No rule was changed after reading. Exploratory items are labelled (I3 Δ reading; J-lens numbers on VOID cells).
