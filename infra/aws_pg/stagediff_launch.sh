@@ -53,17 +53,19 @@ case "$cmd" in
     launch "pair-$hop" infra.aws_pg.jobs.stagediff_pair --args " --hop $hop --parent-fit $pf --child-fit $cf" --budget-min 120 \
       --weights "$(wdir $p),$(wdir $c)" --s3-prefix "results/stagediff/w3/pair-$hop/$att" ;;
   w6)   # review plan 2026-09-05: E3 (i2m-H5, i2m-H5p) first (longest), then E2 (rot-floor-C0), then E1 (rank-C0..C6)
-    att="$1"; F="s3://$B/results/stagediff/w2"
+    # 14:34Z: g6e.2xlarge/4xlarge InsufficientInstanceCapacity in every AZ → g5.2xlarge (A10G 24 GB, a different pool) as
+    # the last fallback; these jobs only run forwards on a 4B bf16 model, no lens fit; budgets sized for the slower GPU.
+    att="$1"; F="s3://$B/results/stagediff/w2"; TYPES="${W6_TYPES:-g6e.2xlarge,g6e.4xlarge,g5.2xlarge}"
     for hop in ${W6_I2M:-H5 H5p}; do
       c="$(hopc $hop)"; p="$(hopp $hop)"
       launch "i2m-$hop" infra.aws_pg.jobs.stagediff_probe --args " --ckpt $c --hop $hop --parent-fit $F/fit-$p/1/out --child-fit $F/fit-$c/1/out --i2-matched --trace-fullvocab" \
-        --budget-min 45 --weights "$(wdir $c)" --s3-prefix "results/stagediff/w6/i2m-$hop/$att"
+        --budget-min 70 --type "$TYPES" --weights "$(wdir $c)" --s3-prefix "results/stagediff/w6/i2m-$hop/$att"
     done
     launch "rot-floor-C0" infra.aws_pg.jobs.stagediff_rotfloor --args " --ckpt C0 --fit-a $F/fit-C0a/1/out --fit-b $F/fit-C0b/1/out" \
-      --budget-min 20 --weights "$(wdir C0)" --s3-prefix "results/stagediff/w6/rot-floor-C0/$att"
+      --budget-min 25 --type "$TYPES" --weights "$(wdir C0)" --s3-prefix "results/stagediff/w6/rot-floor-C0/$att"
     for c in ${W6_RANK:-C0 C1 C2 C3 C4 C5 C6}; do
-      budget=20; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=30
-      launch "rank-$c" infra.aws_pg.jobs.stagediff_rank --args " --ckpt $c" --budget-min $budget \
+      budget=25; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=35
+      launch "rank-$c" infra.aws_pg.jobs.stagediff_rank --args " --ckpt $c" --budget-min $budget --type "$TYPES" \
         --weights "$(wdir $c)" --s3-prefix "results/stagediff/w6/rank-$c/$att"
     done ;;
   poll)

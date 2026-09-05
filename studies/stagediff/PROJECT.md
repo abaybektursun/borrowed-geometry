@@ -37,6 +37,30 @@ write-up.
 
 Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0** (plus superseded attempts w0/*/1–2, w1/*/1, w3/pair-H1/1–2, pair-H4/1, pair-H5/1).
 
+## 2b. Post-unblind cells (review 2026-09-05; exploratory, SPEC §15.20)
+
+| cell | job | args | budget-min | prefix | state |
+|---|---|---|---|---|---|
+| probe-C0 | `stagediff_probe` | `--ckpt C0 --bos --lens-sizes --released --fit fit-C0a,fit-C0b` | 60 | `results/stagediff/w5/probe-C0/1` | 2026-09-05 13:36–13:49Z exit 0 |
+| probe-C4 | `stagediff_probe` | `--ckpt C4 --bos --lens-sizes --fit fit-C4` | 60 | `results/stagediff/w5/probe-C4/1` | exit 0 |
+| probe-C5 | `stagediff_probe` | `--ckpt C5 --bos --lens-sizes --hop H5 …` | 75 | `results/stagediff/w5/probe-C5/1` | exit 0 |
+| probe-C6 | `stagediff_probe` | `--ckpt C6 --bos --lens-sizes --hop H5p …` | 75 | `results/stagediff/w5/probe-C6/1` | exit 0 |
+| i2m-H5, i2m-H5p | `stagediff_probe --i2-matched --trace-fullvocab` | E3 | 45 | `results/stagediff/w6/i2m-<hop>/1` | queued 14:34Z (InsufficientInstanceCapacity on g6e, launcher retrying) |
+| rot-floor-C0 | `stagediff_rotfloor` | E2: fit-C0a vs fit-C0b | 20 | `results/stagediff/w6/rot-floor-C0/1` | queued |
+| rank-C0..C6 | `stagediff_rank` | E1: three start tokens | 20 (30 for C1, C2) | `results/stagediff/w6/rank-<C>/1` | queued |
+
+## 2c. Compute reconciliation (review defect F10; from artifacts, 2026-09-05 14:50Z)
+
+- S3 holds 39 attempts over 27 cells before w6: w0 11 (preflight ×3, smoke-C0 ×2, smoke-C1 ×3, smoke-C4 ×3), w1 8, w2 8, w3 8, w5 4.
+  Superseded attempts = 39 − 27 = 12 (the earlier note said 8).
+- In-job spans (`started_utc` → `updated_utc` of each attempt's `metrics.json`): w0 0.68 h (5 of 11 attempts wrote metrics),
+  w1 0.56 h, w2 4.54 h, w3 2.27 h, w5 0.49 h → 8.5 h inside jobs. Boot + weight sync + teardown is not inside the span; at
+  4–6 min per attempt over 39 attempts that is 2.6–3.9 h more, so the study's GPU time before w6 is 11–12.5 GPU-hours on
+  g6e.2xlarge (the earlier "about 20 GPU-hours" counted budgets, not use). w6 adds about 3 GPU-hours of budget.
+- Cost Explorer (`aws ce get-cost-and-usage`, profile fuelos) returned no EC2 usage rows for 2026-09-04/05 at query time; the
+  reconciliation against dollars is redone when it populates.
+- Hour ledger (§1): the user's; not filled by the executor.
+
 ## 3. Gates (Definition of done, from the research-spec skill)
 
 - [ ] Literature searched under the field's terms; queries recorded (§13 of spec).
