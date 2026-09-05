@@ -225,14 +225,14 @@ def run(root: str, mode: str, out_dir: str):
         for k in (1, 10, 25):
             pa, pc = ST.align(pass_j[fp][k], pass_j[fc][k])
             Ls[k] = ST.boot_loss_fraction(pa, pc)
-        half = 0.5 * L_beh["point"] if np.isfinite(L_beh["point"]) else None
+        half = 0.5 * L_beh["point"] if L_beh["point"] is not None else None
         verdict = "UNDECIDED"
-        if half is not None:
+        if half is not None and Ls[10]["point"] is not None:
             if Ls[10]["hi"] < half:
                 verdict = "H1 (L_int < ½·L_beh: intermediates stay while the answer goes)"
             elif Ls[10]["lo"] >= half:
                 verdict = "H2 (L_int ≥ ½·L_beh: intermediates leave the band with the answer)"
-        signs = [np.sign(Ls[k]["point"] - half) if half is not None else 0 for k in (1, 10, 25)]
+        signs = [np.sign(Ls[k]["point"] - half) if (half is not None and Ls[k]["point"] is not None) else 0 for k in (1, 10, 25)]
         hop_rows[h]["L"] = {"fits": [fp, fc], "L_beh": L_beh, "L_int": {k: Ls[k] for k in Ls}, "half_L_beh": half,
                             "verdict_k10": verdict, "width_sensitive": len(set(signs)) > 1}
         R.add(f"{h}.L_int.k10", Ls[10], f"{fp},{fc}", "per_item/B1-int_jlens.json", f"pass@10 band [{split}]")
@@ -323,8 +323,12 @@ def run(root: str, mode: str, out_dir: str):
         g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
           "VOID" if prim["I3"]["void"] else ("as predicted" if (hc is not None and hp is not None and hc > hp) else "differs"))
     if ph == "H5" and "H5p" in V["pairs"] and "H5p" in hop_rows and "L" in hop_rows.get("H5p", {}) and "L" in hop_rows["H5"]:
-        s5 = np.sign(hop_rows["H5"]["L"]["L_int"][10]["point"] - hop_rows["H5"]["L"]["half_L_beh"])
-        s5p = np.sign(hop_rows["H5p"]["L"]["L_int"][10]["point"] - hop_rows["H5p"]["L"]["half_L_beh"])
+        def _sign(h):
+            Lh = hop_rows[h]["L"]
+            if Lh["L_int"][10]["point"] is None or Lh["half_L_beh"] is None:
+                return 0.0
+            return float(np.sign(Lh["L_int"][10]["point"] - Lh["half_L_beh"]))
+        s5, s5p = _sign("H5"), _sign("H5p")
         same_part = V["pairs"]["H5p"].get("B1-beh", {}).get("head_carries") == prim["B1-beh"]["head_carries"] and \
             V["pairs"]["H5p"].get("B1-beh", {}).get("trace_carries") == prim["B1-beh"]["trace_carries"]
         g("H5′ replication", "same signs", {"sign_H5": float(s5), "sign_H5p": float(s5p), "same_carrying_part": same_part},
@@ -340,6 +344,8 @@ def run(root: str, mode: str, out_dir: str):
 # ------------------------------------------------------------------------------------- report + figures
 def _fmt(x):
     if isinstance(x, dict) and "point" in x:
+        if x["point"] is None:
+            return f"undefined ({x.get('status', '')})"
         return f"{x['point']:.3f} [{x['lo']:.3f}, {x['hi']:.3f}] (n={x.get('n', '?')})"
     if isinstance(x, dict) and "R" in x:
         return (f"R={x['R']:.3f} [{x['R_lo']:.3f}, {x['R_hi']:.3f}]" if x["R"] is not None else f"R N/A; Δ={x['diff_point']:.3f} [{x['diff_lo']:.3f}, {x['diff_hi']:.3f}]")

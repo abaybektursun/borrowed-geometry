@@ -174,6 +174,14 @@ def load_lens(path: str):
     return JacobianLens.load(path)
 
 
+def lens_to(lens, device):
+    """Move every J_ℓ to `device` ONCE. `JacobianLens.transport` calls `.to(residual.device)` per call, which
+    on a CPU-resident lens would stream 26 MB per layer per readout (538 items × 35 layers ≈ 0.5 TB over
+    PCIe for one profile). Do this after `save()` (which is written from wherever the tensors live)."""
+    lens.jacobians = {L: J.to(device) for L, J in lens.jacobians.items()}
+    return lens
+
+
 def merge_lenses(paths: list):
     from jlens import JacobianLens
     return JacobianLens.merge([JacobianLens.load(p) for p in paths])

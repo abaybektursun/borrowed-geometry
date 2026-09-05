@@ -128,6 +128,7 @@ def main(argv=None):
         bank.stamp_void("preflight", f"released lens is for {meta['hf_model_name']}, not {member['repo']}")
         bank.top("gate", {"verdict": "VOID"}); bank.top("status", "done")
         sys.exit(4)
+    SL.lens_to(ours, lm.device); SL.lens_to(theirs, lm.device)
     with SH.Timer(bank, "compare"):
         cmp = compare(lm, ours, theirs, held, gate=gate, layers_all=list(range(lm.n_layers - 1)))
     verdict = "PASS" if (cmp["floor_pass"] and cmp["ceiling_ours_above_identity_18_30"]) else "FAIL"

@@ -69,9 +69,12 @@ def boot_loss_fraction(parent, child, n_boot=N_BOOT, seed=SEED) -> dict:
     ap, ac = p[idx].mean(1), c[idx].mean(1)
     ok = ap > 0
     L = (ap[ok] - ac[ok]) / ap[ok]
-    point = float((p.mean() - c.mean()) / p.mean()) if p.mean() > 0 else float("nan")
+    point = float((p.mean() - c.mean()) / p.mean()) if p.mean() > 0 else None
+    if ok.sum() == 0:            # the parent scores 0 on every draw: the fraction is undefined, said so
+        return {"point": None, "lo": None, "hi": None, "excluded_draws": int(n_boot), "n": int(p.size),
+                "status": "undefined (parent accuracy 0)"}
     return {"point": point, "lo": float(np.percentile(L, 2.5)), "hi": float(np.percentile(L, 97.5)),
-            "excluded_draws": int((~ok).sum()), "n": int(p.size)}
+            "excluded_draws": int((~ok).sum()), "n": int(p.size), "status": "reported"}
 
 
 def boot_recovery(parent, child, arm, n_boot=N_BOOT, seed=SEED) -> dict:
@@ -149,6 +152,7 @@ def _dryrun():
     assert d["point"] < 0 and d["hi"] < 0 and d["p_not_below"] < 0.01, d
     lf = boot_loss_fraction(p, c)
     assert 0.2 < lf["point"] < 0.5 and lf["lo"] < lf["point"] < lf["hi"], lf
+    assert boot_loss_fraction(np.zeros(30), np.zeros(30))["point"] is None       # undefined, not a number
     w = wilson(0, 10)
     assert w["lo"] == 0.0 and w["hi"] > 0.2
     w = wilson(10, 10)

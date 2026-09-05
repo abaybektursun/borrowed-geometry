@@ -84,6 +84,7 @@ def main(argv=None):
     lens.save(os.path.join(a.out, "lens.pt"), dtype=torch.float16)
     os.remove(os.path.join(a.out, "fit_ckpt.pt"))
     st = SL.lens_stats(lens)
+    SL.lens_to(lens, lm.device)
     last3 = sorted(st)[-3:]
     diag_ok = all(0.5 <= st[L]["diag_mean"] <= 1.5 for L in last3)
     finite = all(v["finite"] for v in st.values())

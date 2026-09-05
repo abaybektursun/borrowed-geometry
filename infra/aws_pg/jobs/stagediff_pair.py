@@ -210,6 +210,7 @@ def run_stage(a, stage: str, stub_seed=None):
                                              "hashes": member["hashes"], "bos_id": member["bos_id"], "transformers": member["transformers"]})
     lens_P, tbP, nbP, metP = load_side(a.out, "parent")
     lens_C, tbC, nbC, metC = load_side(a.out, "child")
+    SL.lens_to(lens_P, lm.device); SL.lens_to(lens_C, lm.device)
     assert tbP["corpus_sha256"] == tbC["corpus_sha256"], "parent and child trace banks come from different corpora"
     sets = SI.load_sets()
     beh, ints = SI.beh_items(tok, sets), SI.int_items(tok, sets)
