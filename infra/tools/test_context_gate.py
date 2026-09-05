@@ -16,7 +16,8 @@ ok = True
 def check(name, cond, detail=""):
     global ok; ok &= bool(cond); print(f"  {'pass' if cond else 'FAIL'}  {name}" + (f"   [{detail[:110]}]" if not cond else ""))
 
-shadow = staging / "tree" / str(live_claude).lstrip("/")
+shadow = staging / "tree" / str(live_claude.resolve()).lstrip("/")   # the gate resolves symlinks (/var -> /private/var on macOS)
+sk_shadow = lambda p: staging / "tree" / str(p.resolve()).lstrip("/")
 rc, msg = call("Edit", {"file_path": str(live_claude), "old_string": "keep this", "new_string": "keep this\nadded one"})
 check("Edit CLAUDE.md blocked and mirrored", rc == 2 and shadow.read_text() == "# rules\nkeep this\nadded one\n", msg)
 check("block message does not name the staging tree", "context-staging" not in msg, msg)
@@ -26,7 +27,7 @@ check("live file untouched", live_claude.read_text() == "# rules\nkeep this\n")
 rc, msg = call("Edit", {"file_path": str(live_claude), "old_string": "not there", "new_string": "x"})
 check("Edit whose old_string is absent: blocked with the reason", rc == 2 and "does not apply" in msg, msg)
 sk = claude / "skills" / "s" / "SKILL.md"; rc, msg = call("Write", {"file_path": str(sk), "content": "new skill\n"})
-check("Write skill mirrored", rc == 2 and (staging / "tree" / str(sk).lstrip("/")).read_text() == "new skill\n", msg)
+check("Write skill mirrored", rc == 2 and sk_shadow(sk).read_text() == "new skill\n", msg)
 rc, msg = call("Write", {"file_path": str(mem / "feedback_x.md"), "content": "---\nname: x\ntype: feedback\n---\nacc 0.42\n**Why:** y\n"})
 check("memory proposal carries its verdict", rc == 2 and "0.42" in msg, msg)
 rc, msg = call("Bash", {"command": "sed -i '' 's/a/b/' .claude/skills/aws-pg/SKILL.md"}); check("Bash sed -i on a skill blocked", rc == 2, msg)
