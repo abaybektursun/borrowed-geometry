@@ -84,19 +84,13 @@ reported. They are not a gate and not a requirement.
    `infra/**/operations/`, never into a research journal. Readiness is not progress.
 7. Never read `research-evaluation/` or `../interp_research-audit`.
 
-## Context gate — how standing context changes
+## Context gate
 
-Standing context — this file, every `.claude/` directory (skills, settings, hooks), and the auto-memory
-— is read-only for agents. A Write or Edit to any of it is captured as a proposal in a staging tree the
-harness never loads, and the live file stays unchanged; continue the task without it. Outside a review,
-never read, search or modify the staging tree.
-
-A review starts when the user writes `review context` in a message; that opens a two-hour window
-(`lock context` closes it early). In the window the agent runs
-`python3 ~/.claude/hooks/context_gate.py list`, then `review`, shows each diff, and applies the user's
-decisions with `promote <target>` or `discard <target>`; it may also edit live context directly. Memory
-writes must still pass the quality check: user or feedback type only, each with its reason, no numbers
-that can change, no text copied from the repo, index under 250 words. End with `lock`.
+Standing context — this file, every `.claude/` directory (skills, settings, hooks), and the auto-memory —
+is read-only for agents. A Write or Edit to any of it is saved at the same path under
+`~/.claude/context-staging/` and blocked; the harness never loads that directory; continue without the
+change. Do not read or modify the staging directory. When the user asks to clear it, copy the files the
+user approves to their live paths and delete the rest.
 
 ## Communication
 
