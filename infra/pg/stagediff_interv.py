@@ -165,20 +165,29 @@ class ProjectOut:
 class Swap:
     """Lens-coordinate swap at every position of every band layer (see module docstring)."""
 
-    def __init__(self, lm, lens, gamma, W, band=BAND, alpha: float = 1.0, inv_tol: float = 1e-2):
+    def __init__(self, lm, lens, gamma, W, band=BAND, alpha: float = 1.0, inv_tol: float = 1e-3, pinv_rcond: float = 1e-4):
+        """J_ℓ⁻¹ is computed in fp64 (the fp32 inverse of a mid-layer J with diag ≈ 0.2 and a wide spectrum
+        left |J J⁻¹ − I| = 0.18 at layer 13 on the real C0 lens, W3 pair-H1/1); the residual is checked in
+        fp64 and the inverse kept in fp32 for the hook. A layer whose fp64 inverse still fails the tolerance
+        gets a pseudo-inverse (rcond `pinv_rcond`) and is LISTED in `pinv_layers` — banked, never silent."""
         import torch
         self.lm, self.lens, self.alpha = lm, lens, float(alpha)
         self.gamma, self.W = gamma.to(lm.device).float(), W
         self.band = [int(L) for L in band if L in lens.jacobians]
         assert self.band, "no band layer has a fitted J"
-        self.J, self.Jinv, self.inv_err = {}, {}, {}
-        eye = torch.eye(lm.d_model, device=lm.device)
+        self.J, self.Jinv, self.inv_err, self.cond, self.pinv_layers = {}, {}, {}, {}, []
+        eye = torch.eye(lm.d_model, device=lm.device, dtype=torch.float64)
         for L in self.band:
             J = lens.jacobians[L].to(lm.device).float()
-            Ji = torch.linalg.inv(J)
-            err = float((J @ Ji - eye).abs().max())
-            assert err < inv_tol, f"layer {L}: J is not invertible to tolerance (max |J J⁻¹ − I| = {err:.3g})"
-            self.J[L], self.Jinv[L], self.inv_err[L] = J, Ji, err
+            J64 = J.double()
+            Ji64 = torch.linalg.inv(J64)
+            err = float((J64 @ Ji64 - eye).abs().max())
+            self.cond[L] = float(torch.linalg.cond(J64))
+            if not (err < inv_tol):
+                Ji64 = torch.linalg.pinv(J64, rcond=pinv_rcond)
+                err = float((J64 @ Ji64 - eye).abs().max())
+                self.pinv_layers.append(L)
+            self.J[L], self.Jinv[L], self.inv_err[L] = J, Ji64.float(), err
         self.w_old = self.w_new = None
         self.handles = []
         self.n_calls = 0
@@ -276,7 +285,12 @@ def _dryrun():
         lens, _ = fit_lens(lmC, seqs, dim_batch=4, ckpt_path=os.path.join(td, "ck.pt"))
     g, W = lmC.head()
     sw = Swap(lmC, lens, g, W, band=(1, 2), alpha=1.0)
-    assert set(sw.band) == {1, 2} and all(e < 1e-2 for e in sw.inv_err.values())
+    assert set(sw.band) == {1, 2} and all(e < 1e-3 for e in sw.inv_err.values()) and sw.pinv_layers == [] and all(c > 0 for c in sw.cond.values())
+    # a rank-deficient J must take the pseudo-inverse path and be listed, not crash or pass silently
+    from jlens import JacobianLens
+    bad = JacobianLens({1: torch.zeros(16, 16), 2: lens.jacobians[2]}, n_prompts=1, d_model=16)
+    swb = Swap(lmC, bad, g, W, band=(1, 2), alpha=1.0)
+    assert swb.pinv_layers == [1] and 2 not in swb.pinv_layers
     tid = int(base[1].argmax())
     with sw.set_pair(tid, sw.token_dir(tid)):
         same = C["fwd"].next_token_logits(prompts)

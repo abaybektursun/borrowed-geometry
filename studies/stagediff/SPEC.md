@@ -431,3 +431,9 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
 17. **§12 lane rule replaced (user directive, 2026-09-05T03:00Z).** "Always select the fastest option": the vast.ai
     gate is removed; lane choice is by expected remaining wall clock, with the numbers journaled. Compute
     rules are operations, not decision rules: the freeze (§6) is untouched.
+18. **I3 pull-back inverse in fp64 (§2 I3), from W3 pair-H1/1.** The fp32 inverse of the real C0 lens left
+    |J J⁻¹ − I| = 0.18 at band layer 13 (mid-layer J has diag ≈ 0.2 and a wide spectrum) and the job stopped on
+    its own tolerance check. The inverse is now computed and checked in fp64 (tolerance 1e-3) and kept in fp32
+    for the hook; a layer that still fails takes a pseudo-inverse (rcond 1e-4) and is listed in
+    `swap.pinv_layers` with the per-layer condition numbers banked. The parent stage of pair-H1/1 banked clean
+    B1-beh 0.556 / B2 0.561 on C0's discovery half, identical to bat-C0/2 — the pair job reproduces the battery.
