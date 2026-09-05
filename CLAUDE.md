@@ -86,11 +86,11 @@ reported. They are not a gate and not a requirement.
 
 ## Context gate
 
-Standing context — this file, every `.claude/` directory (skills, settings, hooks), and the auto-memory —
-is read-only for agents. A Write or Edit to any of it is saved at the same path under
-`~/.claude/context-staging/` and blocked; the harness never loads that directory; continue without the
-change. Do not read or modify the staging directory. When the user asks to clear it, copy the files the
-user approves to their live paths and delete the rest.
+Persistent context — this file, every `.claude/` directory (skills, settings, hooks), and the auto-memory —
+is read-only for agents; an edit to it is blocked. If the change should survive, write your version to
+the same path under `~/.claude/context-staging/`, which the harness never loads, and continue. Do not
+read that directory otherwise. When the user asks to review staging, go through it together; approved
+files are copied to their live paths and the rest deleted.
 
 ## Communication
 
