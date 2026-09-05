@@ -29,13 +29,13 @@ write-up.
 | smoke-C4 | `pipeline` (battery --smoke, fit --smoke) | `--ckpt C4` | AWS | 50 | `results/stagediff/w0/smoke-C4/3` | run 2026-09-05 exit 0 (both steps) |
 | smoke-C1 | `pipeline` (battery --smoke, fit --smoke; 4.57.1 venv) | `--ckpt C1` | AWS | 55 | `results/stagediff/w0/smoke-C1/2` (battery), `/3` (fit) | run 2026-09-05 exit 0 |
 | preflight | `stagediff_preflight` | `--n-seqs 64 --seq-len 128 --dim-batch 32` | AWS | 150 | `results/stagediff/w0/preflight/3` (/1 and /2 died at load, §15.9, §15.11) | run 2026-09-05 PASS |
-| bat-C0..C6 | `stagediff_battery` | `--ckpt Cn --bos-ablation` | AWS | 45/55 | `results/stagediff/w1/bat-Cn/2` (/1 superseded, §15.15) | C0..C4 exit 0; C5, C6 running 2026-09-05 |
-| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b --dim-batch 32` (C0 lens = merge) | AWS | 100 | `results/stagediff/w2/fit-C0a/1` … | queued 2026-09-05 |
-| fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --dim-batch 32` | AWS | 150/160 | `results/stagediff/w2/fit-Cn/1` | queued 2026-09-05 |
-| pair-H5, pair-H5p, pair-H1 (+ primary hop if other) | `stagediff_pair` | `--hop H5 --parent-fit … --child-fit …` | AWS | 90 | `results/stagediff/w3/pair-H5/1` … | unrun ×3–4 |
-| verdict | `scripts/stagediff_verdict.py` | banked JSON | laptop | — | `studies/stagediff/results/` | unrun |
+| bat-C0..C6 | `stagediff_battery` | `--ckpt Cn --bos-ablation` | AWS | 45/55 | `results/stagediff/w1/bat-Cn/2` (/1 superseded, §15.15) | run ×7, exit 0 |
+| fit-C0a, fit-C0b | `stagediff_fit` | `--ckpt C0 --corpus-half a|b --dim-batch 32` (C0 lens = merge) | AWS | 100 | `results/stagediff/w2/fit-C0a/1` … | run ×2, exit 0 |
+| fit-C1..C6 | `stagediff_fit` | `--ckpt Cn --dim-batch 32` | AWS | 150/160 | `results/stagediff/w2/fit-Cn/1` | run ×6, exit 0 (J-lens band VOID on C3..C6) |
+| pair-H5, pair-H5p, pair-H1, pair-H4 | `stagediff_pair` | `--hop … --parent-fit … --child-fit …` | AWS | 120 | `w3/pair-H5/2`, `pair-H5p/1`, `pair-H1/3`, `pair-H4/2` (earlier attempts superseded, §15.18–19) | run ×4, exit 0 |
+| verdict | `scripts/stagediff_verdict.py` | banked JSON | laptop | — | `studies/stagediff/results/verdict/` | run 2026-09-05T05:34Z (unblind) |
 
-Status-report headline format: `run/unrun/parked = a/b/c of 24`.
+Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0** (plus superseded attempts w0/*/1–2, w1/*/1, w3/pair-H1/1–2, pair-H4/1, pair-H5/1).
 
 ## 3. Gates (Definition of done, from the research-spec skill)
 
