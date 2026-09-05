@@ -271,15 +271,35 @@ def run(root: str, mode: str, out_dir: str):
         if not (fp and fc):
             continue
         a, b = ST.align(beh[p], beh[c])
-        L_beh = ST.boot_loss_fraction(a, b)
-        Ls, Lll = {}, {}
+        L_beh_d = ST.boot_loss_fraction(a, b, return_draws=True)
+        L_beh = {k: v for k, v in L_beh_d.items() if k != "draws"}
+        Ls, Lll, Lll_draws = {}, {}, None
         for k in (1, 10, 25):
             pa, pc = ST.align(pass_j[fp][k], pass_j[fc][k])
             Ls[k] = ST.boot_loss_fraction(pa, pc)
             if p in pass_ll and c in pass_ll:
                 la, lc = ST.align(pass_ll[p][k], pass_ll[c][k])
-                Lll[k] = ST.boot_loss_fraction(la, lc)
+                d_ = ST.boot_loss_fraction(la, lc, return_draws=(k == 10))
+                Lll[k] = {kk: v for kk, v in d_.items() if kk != "draws"}
+                if k == 10:
+                    Lll_draws = d_["draws"]
         half = 0.5 * L_beh["point"] if L_beh["point"] is not None else None
+        # review CK-12 (2026-09-05): the frozen §6.3 clause compares L_int's upper CI with the POINT ½·L_beh; L_beh has its
+        # own interval ([0.11, 0.64] at H5′), so the same comparison against the interval is banked beside it (exploratory)
+        interval_ll = (ST.interval_compare(Lll_draws, L_beh_d["draws"], 0.5) if (Lll_draws is not None and len(Lll_draws) >= 100 and len(L_beh_d["draws"]) >= 100) else None)
+        if interval_ll:
+            interval_ll["verdict"] = {"below": "H1", "above": "H2", "undecided": "UNDECIDED"}[interval_ll["verdict"]]
+            interval_ll["point_margin_half_minus_Lint_hi"] = (half - Lll[10]["hi"]) if (half is not None and 10 in Lll and Lll[10]["hi"] is not None) else None
+        # the logit lens's informativeness: shuffle ceiling (≤ 0.05) and the real − shuffle gap (≥ 0.10), per side, with the
+        # pass@10 instrument floor beside them (the ceiling is passed inside that floor on C3..C5)
+        ll_inf = {}
+        for side in (p, c):
+            sh = V["checkpoints"].get(side, {}).get("shuffle_logitlens") or {}
+            s_, r_ = sh.get("shuffle_pass@10_discovery"), sh.get("real_pass@10_discovery")
+            ll_inf[side] = {"shuffle_pass@10_discovery": s_, "real_pass@10_discovery": r_,
+                            "ceiling_margin_0.05_minus_shuffle": (0.05 - s_) if s_ is not None else None,
+                            "gap_real_minus_shuffle": (r_ - s_) if (s_ is not None and r_ is not None) else None,
+                            "pass@10_floor_2se": fl.get("pass@10", {}).get("two_se")}
         void_cells = [f for f in (fp, fc) if void_j.get(f)]
         def _v(L10):
             if half is None or L10["point"] is None:
@@ -296,7 +316,9 @@ def run(root: str, mode: str, out_dir: str):
         hop_rows[h]["L"] = {"fits": [fp, fc], "L_beh": L_beh, "L_int": {k: Ls[k] for k in Ls}, "half_L_beh": half,
                             "verdict_k10": verdict, "width_sensitive": len(set(signs)) > 1, "jlens_void_cells": void_cells,
                             "L_int_logitlens": {k: Lll[k] for k in Lll},
-                            "verdict_k10_logitlens(secondary)": _v(Lll[10]) if 10 in Lll else None}
+                            "verdict_k10_logitlens(secondary)": _v(Lll[10]) if 10 in Lll else None,
+                            "verdict_k10_logitlens_interval(exploratory)": interval_ll,
+                            "logitlens_informativeness": ll_inf}
         R.add(f"{h}.L_int.k10", Ls[10], f"{fp},{fc}", "per_item/B1-int_jlens.json", f"pass@10 band [{split}]")
         R.add(f"{h}.L_beh", L_beh, f"bat-{p},bat-{c}", "per_item/B1-beh_clean.json", f"[{split}]")
     if V["primary_hop"] and "L" in hop_rows[V["primary_hop"]]:
@@ -334,12 +356,20 @@ def run(root: str, mode: str, out_dir: str):
             row["trace_carries"] = carries(row["I2"], row["R_rand_mean"])
             # review 2026-09-05 (F1): could the carry clause have passed at all? The margin cannot exceed 1 − R_ctrl
             # (complete recovery), so a 2·SE above that is a gate with no room.
-            def room(x, ctrl):
+            def room(x, ctrl, degenerate=False):
                 if x["R"] is None or ctrl is None or x["R_se"] is None:
                     return None
-                return {"R_se": x["R_se"], "two_se": 2 * x["R_se"], "max_margin_if_full_recovery": 1.0 - ctrl,
-                        "could_pass": bool(1.0 - ctrl >= 2 * x["R_se"])}
-            row["carry_gate_room"] = {"head": room(row["I1"], row["I1rand"]["R"]), "trace": room(row["I2"], row["R_rand_mean"])}
+                out = {"R_se": x["R_se"], "two_se": 2 * x["R_se"], "max_margin_if_full_recovery": 1.0 - ctrl,
+                       "could_pass": bool(1.0 - ctrl >= 2 * x["R_se"])}
+                if degenerate:      # CK-12: an arm identical to the child (ΔW = 0 head) has an achievable R of exactly 0
+                    out.update({"could_pass": False, "degenerate": "arm is a no-op on this pair (identical head): achievable R = 0"})
+                return out
+            head_noop = bool(counts.get("I1_right") == counts["child_right"] and row["I1"]["diff_point"] == 0 and (row["I1"]["R_se"] or 0) == 0)
+            row["carry_gate_room"] = {"head": room(row["I1"], row["I1rand"]["R"], degenerate=head_noop), "trace": room(row["I2"], row["R_rand_mean"])}
+            no_room = [k for k, r_ in row["carry_gate_room"].items() if r_ and not r_["could_pass"]]
+            if no_room and readout == "B1-beh":      # CK-12: flag every pair, not only the primary hop
+                V["flags"].append(f"{h}: carry gate had no room for {no_room} on B1-beh (" + "; ".join(
+                    f"{k}: " + (row["carry_gate_room"][k].get("degenerate") or f"2·SE {row['carry_gate_room'][k]['two_se']:.2f} > max margin {row['carry_gate_room'][k]['max_margin_if_full_recovery']:.2f}") for k in no_room) + ")")
             pr[readout] = row
         tr = m["readouts"].get("TRACE", {})
         if tr:
@@ -412,6 +442,8 @@ def run(root: str, mode: str, out_dir: str):
                                        "HB (trace present, inert)" if present and tc is False else
                                        "no readable trace" if not present else "UNDECIDED")
 
+    # ---- review addendum (2026-09-05) runs BEFORE the grid so the grid can read the E2 floor stamps ----
+    V["review"] = review_section(C, V, beh, split, fl)
     # ---- F. grid + verdict per hypothesis ------------------------------------------------------
     ph = V["primary_hop"]
     prim = V["pairs"].get(ph) if ph else None
@@ -438,11 +470,13 @@ def run(root: str, mode: str, out_dir: str):
         if frozen == "distributed" and no_room:       # review 2026-09-05 (F1): a label from a gate that could not pass is no finding
             V["verdicts"]["which_part_carries(B1-beh)"] = "UNDECIDED — carry gate had no room (" + "; ".join(
                 f"{k}: 2·SE {room[k]['two_se']:.2f} > max margin {room[k]['max_margin_if_full_recovery']:.2f}" for k in no_room) + ")"
-            V["flags"].append(f"{ph}: carry gate had no room for {no_room} — 'distributed' is a no-power label, reported as UNDECIDED")
+            V["flags"].append(f"{ph}: 'distributed' is a no-power label (carry gate had no room for {no_room}), reported as UNDECIDED")
         else:
             V["verdicts"]["which_part_carries(B1-beh)"] = frozen
-    if prim and "ROT" in prim:
-        g("ROT in band, parent head", "median cosine ≥ 0.9", prim["ROT"]["band_median_parent_head"], "as predicted" if prim["ROT"]["band_median_parent_head"] >= 0.9 else "differs")
+    if prim and "ROT" in prim:      # CK-12: the prediction row reads the floor; an unfloored statistic cannot be 'as predicted'
+        floored = prim["ROT"].get("floor", {}).get("floored")
+        g("ROT in band, parent head", "median cosine ≥ 0.9", {"median": prim["ROT"]["band_median_parent_head"], "floor": prim["ROT"].get("floor")},
+          ("UNFLOORED (no identity-pair value; not a reading)" if not floored else ("as predicted" if prim["ROT"]["band_median_parent_head"] >= 0.9 else "differs")))
     if prim and "I3" in prim:
         hc, hp = prim["I3"]["child"]["hallucination"]["hallucination_rate"], prim["I3"]["parent"]["hallucination"]["hallucination_rate"]
         g("I3 hallucination, child vs parent", "child higher", {"child": hc, "parent": hp, "void": prim["I3"]["void"]},
@@ -463,7 +497,16 @@ def run(root: str, mode: str, out_dir: str):
                                             "same_dB1_sign": bool(same_loss_sign), "same_carrying_part": same_part,
                                             "note": "L_int signs use the logit-lens secondary where the J-lens is VOID" if (hop_rows[ph]["L"]["jlens_void_cells"] or hop_rows[other]["L"]["jlens_void_cells"]) else ""},
           "consistent" if (s_p == s_o and same_part and same_loss_sign) else "inconsistent")
-    V["review"] = review_section(C, V, beh, split, fl)
+    # review-side labels for the two frozen verdicts (CK-12: a label from a rule with no room is printed as UNDECIDED)
+    V["verdicts"]["H0_review"] = ("UNDECIDED after review — the frozen rule fired but had no room (floor > τ_phen) and is seed-fragile; the sign of the loss at H5 and H5′ is robust to the start token, its size and the hop ordering are not"
+                                  if losing and V["verdicts"].get("primary_hop_status", "").startswith("designated by the frozen rule; not reproduced") else V["verdicts"]["H0"])
+    if ph and "L" in hop_rows.get(ph, {}):
+        Lp_ = hop_rows[ph]["L"]
+        iv = Lp_.get("verdict_k10_logitlens_interval(exploratory)") or {}
+        V["verdicts"]["H1_vs_H2_secondary_review"] = (f"{Lp_.get('verdict_k10_logitlens(secondary)')} under the frozen point comparison; "
+                                                     f"{iv.get('verdict', 'n/a')} against the interval of ½·L_beh (D = L_int − ½·L_beh ∈ [{iv.get('lo', float('nan')):+.3f}, {iv.get('hi', float('nan')):+.3f}]; point margin {iv.get('point_margin_half_minus_Lint_hi', float('nan')):.3f})")
+        if iv.get("verdict") == "UNDECIDED":
+            V["flags"].append(f"{ph}: the secondary-lens H1 reading holds against the POINT ½·L_beh by {iv.get('point_margin_half_minus_Lint_hi', float('nan')):.3f} (about one item) and is UNDECIDED against its interval — reported with both")
     os.makedirs(out_dir, exist_ok=True)
     json.dump(V, open(os.path.join(out_dir, "verdict.json"), "w"), indent=1, default=str)
     json.dump(R.rows, open(os.path.join(out_dir, "registry.json"), "w"), indent=1, default=str)

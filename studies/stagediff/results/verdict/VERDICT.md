@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T14:29:57.396759+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T14:48:01.641664+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -92,7 +92,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | {"jlens": "VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.\u2026) \u2014 J-lens numbers exploratory: H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)", "logitlens_secondary": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)", "L_int_k10_jlens": {"point": -0.5694444444444445, "lo": -1.1957608695652173, "hi": -0.18995085470085488, "excluded_draws": 0, "n": 272, "status": "reported"}, "L_int_k10_logitlens": {"point": 0.03636363636363637, "lo": -0.11597045269720781, "hi": 0.18344821005601622, "excluded_draws": 0, "n": 272, "status": "reported"}, "half_L_beh": 0.20454545454545456} | VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes) |
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
-| ROT in band, parent head | median cosine ≥ 0.9 | 0.9382514953613281 | as predicted |
+| ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": false, "note": "UNFLOORED: no identity-pair cell yet (plan E2)"}} | UNFLOORED (no identity-pair value; not a reading) |
 | I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J-lens is VOID"} | consistent |
 
@@ -102,9 +102,12 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 - floor for B2 (0.059) ≥ τ_phen: the phenomenon rule has no room to fire
 - phenomenon rule is seed-fragile at 2000 draws for ['H5', 'H5p']: BH decision differs across bootstrap seeds; converged (20000) BH: []; exact McNemar BH: []
 - H4: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
+- H5: carry gate had no room for ['head', 'trace'] on B1-beh (head: arm is a no-op on this pair (identical head): achievable R = 0; trace: 2·SE 4.52 > max margin 1.50)
 - H5: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
+- H5p: carry gate had no room for ['head', 'trace'] on B1-beh (head: 2·SE 0.96 > max margin 0.89; trace: 2·SE 3.68 > max margin 1.12)
 - H5p: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
-- H5p: carry gate had no room for ['head', 'trace'] — 'distributed' is a no-power label, reported as UNDECIDED
+- H5p: 'distributed' is a no-power label (carry gate had no room for ['head', 'trace']), reported as UNDECIDED
+- H5p: the secondary-lens H1 reading holds against the POINT ½·L_beh by 0.021 (about one item) and is UNDECIDED against its interval — reported with both
 
 ## Review addendum (2026-09-05; exploratory, post-unblind)
 

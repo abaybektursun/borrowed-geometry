@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T14:29:57.396759+00:00",
+ "utc": "2026-09-05T14:48:01.641664+00:00",
  "cells": {
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
@@ -1437,7 +1437,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)"
+    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": -0.4282282012933122,
+     "hi": -0.07325835215821791,
+     "n_draws": 2000,
+     "verdict": "H1",
+     "point_margin_half_minus_Lint_hi": 0.12452580467399765
+    },
+    "logitlens_informativeness": {
+     "C0": {
+      "shuffle_pass@10_discovery": 0.010338345864661654,
+      "real_pass@10_discovery": 0.29918546365914783,
+      "ceiling_margin_0.05_minus_shuffle": 0.03966165413533835,
+      "gap_real_minus_shuffle": 0.2888471177944862,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C1": {
+      "shuffle_pass@10_discovery": 0.021616541353383457,
+      "real_pass@10_discovery": 0.30357142857142855,
+      "ceiling_margin_0.05_minus_shuffle": 0.028383458646616545,
+      "gap_real_minus_shuffle": 0.28195488721804507,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   },
   "H2": {
@@ -1535,7 +1558,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "UNDECIDED"
+    "verdict_k10_logitlens(secondary)": "UNDECIDED",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": -0.10031494258736738,
+     "hi": 0.10705819891040969,
+     "n_draws": 2000,
+     "verdict": "UNDECIDED",
+     "point_margin_half_minus_Lint_hi": -0.07482440783653868
+    },
+    "logitlens_informativeness": {
+     "C1": {
+      "shuffle_pass@10_discovery": 0.021616541353383457,
+      "real_pass@10_discovery": 0.30357142857142855,
+      "ceiling_margin_0.05_minus_shuffle": 0.028383458646616545,
+      "gap_real_minus_shuffle": 0.28195488721804507,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C2": {
+      "shuffle_pass@10_discovery": 0.012218045112781954,
+      "real_pass@10_discovery": 0.28822055137844615,
+      "ceiling_margin_0.05_minus_shuffle": 0.03778195488721805,
+      "gap_real_minus_shuffle": 0.2760025062656642,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   },
   "H3": {
@@ -1635,7 +1681,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "H2 (L_int \u2265 \u00bd\u00b7L_beh: intermediates leave the band with the answer)"
+    "verdict_k10_logitlens(secondary)": "H2 (L_int \u2265 \u00bd\u00b7L_beh: intermediates leave the band with the answer)",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": 0.14787514218273495,
+     "hi": 0.46304321673341686,
+     "n_draws": 2000,
+     "verdict": "H2",
+     "point_margin_half_minus_Lint_hi": -0.3967095152724612
+    },
+    "logitlens_informativeness": {
+     "C2": {
+      "shuffle_pass@10_discovery": 0.012218045112781954,
+      "real_pass@10_discovery": 0.28822055137844615,
+      "ceiling_margin_0.05_minus_shuffle": 0.03778195488721805,
+      "gap_real_minus_shuffle": 0.2760025062656642,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C3": {
+      "shuffle_pass@10_discovery": 0.04354636591478697,
+      "real_pass@10_discovery": 0.17575187969924813,
+      "ceiling_margin_0.05_minus_shuffle": 0.006453634085213031,
+      "gap_real_minus_shuffle": 0.13220551378446116,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   },
   "H4": {
@@ -1736,7 +1805,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "UNDECIDED"
+    "verdict_k10_logitlens(secondary)": "UNDECIDED",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": -0.11700368614455521,
+     "hi": 0.12368487619989284,
+     "n_draws": 2000,
+     "verdict": "UNDECIDED",
+     "point_margin_half_minus_Lint_hi": -0.08778754866208133
+    },
+    "logitlens_informativeness": {
+     "C3": {
+      "shuffle_pass@10_discovery": 0.04354636591478697,
+      "real_pass@10_discovery": 0.17575187969924813,
+      "ceiling_margin_0.05_minus_shuffle": 0.006453634085213031,
+      "gap_real_minus_shuffle": 0.13220551378446116,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C4": {
+      "shuffle_pass@10_discovery": 0.04072681704260652,
+      "real_pass@10_discovery": 0.16885964912280702,
+      "ceiling_margin_0.05_minus_shuffle": 0.009273182957393482,
+      "gap_real_minus_shuffle": 0.1281328320802005,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   },
   "H5": {
@@ -1837,7 +1929,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)"
+    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": -0.319217186762138,
+     "hi": 0.03952497917613204,
+     "n_draws": 2000,
+     "verdict": "UNDECIDED",
+     "point_margin_half_minus_Lint_hi": 0.010092944518348773
+    },
+    "logitlens_informativeness": {
+     "C4": {
+      "shuffle_pass@10_discovery": 0.04072681704260652,
+      "real_pass@10_discovery": 0.16885964912280702,
+      "ceiling_margin_0.05_minus_shuffle": 0.009273182957393482,
+      "gap_real_minus_shuffle": 0.1281328320802005,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C5": {
+      "shuffle_pass@10_discovery": 0.040413533834586464,
+      "real_pass@10_discovery": 0.19016290726817042,
+      "ceiling_margin_0.05_minus_shuffle": 0.009586466165413539,
+      "gap_real_minus_shuffle": 0.14974937343358397,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   },
   "H5p": {
@@ -1938,7 +2053,30 @@
       "status": "reported"
      }
     },
-    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)"
+    "verdict_k10_logitlens(secondary)": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)",
+    "verdict_k10_logitlens_interval(exploratory)": {
+     "lo": -0.3669010048496479,
+     "hi": 0.044923249263858336,
+     "n_draws": 2000,
+     "verdict": "UNDECIDED",
+     "point_margin_half_minus_Lint_hi": 0.021097244489438338
+    },
+    "logitlens_informativeness": {
+     "C4": {
+      "shuffle_pass@10_discovery": 0.04072681704260652,
+      "real_pass@10_discovery": 0.16885964912280702,
+      "ceiling_margin_0.05_minus_shuffle": 0.009273182957393482,
+      "gap_real_minus_shuffle": 0.1281328320802005,
+      "pass@10_floor_2se": 0.0452800632244678
+     },
+     "C6": {
+      "shuffle_pass@10_discovery": 0.018796992481203006,
+      "real_pass@10_discovery": 0.17105263157894737,
+      "ceiling_margin_0.05_minus_shuffle": 0.031203007518796996,
+      "gap_real_minus_shuffle": 0.15225563909774437,
+      "pass@10_floor_2se": 0.0452800632244678
+     }
+    }
    }
   }
  },
@@ -4273,7 +4411,8 @@
       "R_se": 0.0,
       "two_se": 0.0,
       "max_margin_if_full_recovery": 1.0,
-      "could_pass": true
+      "could_pass": false,
+      "degenerate": "arm is a no-op on this pair (identical head): achievable R = 0"
      },
      "trace": {
       "R_se": 2.259862836358042,
@@ -6285,8 +6424,14 @@
   {
    "readout": "ROT in band, parent head",
    "prediction": "median cosine \u2265 0.9",
-   "observed": 0.9382514953613281,
-   "verdict": "as predicted"
+   "observed": {
+    "median": 0.9382514953613281,
+    "floor": {
+     "floored": false,
+     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+    }
+   },
+   "verdict": "UNFLOORED (no identity-pair value; not a reading)"
   },
   {
    "readout": "I3 hallucination, child vs parent",
@@ -6318,16 +6463,21 @@
   "H0_status": "frozen rule (2000-draw seed-1337 bootstrap, BH q 0.10) fired at ['H5p']; floor for B1-beh 0.117 > \u03c4_phen 0.05 (no room between \u03c4_phen and the floor); seed-fragile hops ['H5', 'H5p']; converged 20000-draw BH rejects []; exact McNemar BH rejects []",
   "primary_hop_status": "designated by the frozen rule; not reproduced by the converged or exact test (exploratory readings at this hop are labelled so)",
   "which_part_carries(B1-beh)_frozen_label": "distributed",
-  "which_part_carries(B1-beh)": "UNDECIDED \u2014 carry gate had no room (head: 2\u00b7SE 0.96 > max margin 0.89; trace: 2\u00b7SE 3.68 > max margin 1.12)"
+  "which_part_carries(B1-beh)": "UNDECIDED \u2014 carry gate had no room (head: 2\u00b7SE 0.96 > max margin 0.89; trace: 2\u00b7SE 3.68 > max margin 1.12)",
+  "H0_review": "UNDECIDED after review \u2014 the frozen rule fired but had no room (floor > \u03c4_phen) and is seed-fragile; the sign of the loss at H5 and H5\u2032 is robust to the start token, its size and the hop ordering are not",
+  "H1_vs_H2_secondary_review": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes) under the frozen point comparison; UNDECIDED against the interval of \u00bd\u00b7L_beh (D = L_int \u2212 \u00bd\u00b7L_beh \u2208 [-0.367, +0.045]; point margin 0.021)"
  },
  "flags": [
   "floor for B1-beh (0.117) \u2265 \u03c4_phen: the phenomenon rule has no room to fire",
   "floor for B2 (0.059) \u2265 \u03c4_phen: the phenomenon rule has no room to fire",
   "phenomenon rule is seed-fragile at 2000 draws for ['H5', 'H5p']: BH decision differs across bootstrap seeds; converged (20000) BH: []; exact McNemar BH: []",
   "H4: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)",
+  "H5: carry gate had no room for ['head', 'trace'] on B1-beh (head: arm is a no-op on this pair (identical head): achievable R = 0; trace: 2\u00b7SE 4.52 > max margin 1.50)",
   "H5: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)",
+  "H5p: carry gate had no room for ['head', 'trace'] on B1-beh (head: 2\u00b7SE 0.96 > max margin 0.89; trace: 2\u00b7SE 3.68 > max margin 1.12)",
   "H5p: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)",
-  "H5p: carry gate had no room for ['head', 'trace'] \u2014 'distributed' is a no-power label, reported as UNDECIDED"
+  "H5p: 'distributed' is a no-power label (carry gate had no room for ['head', 'trace']), reported as UNDECIDED",
+  "H5p: the secondary-lens H1 reading holds against the POINT \u00bd\u00b7L_beh by 0.021 (about one item) and is UNDECIDED against its interval \u2014 reported with both"
  ],
  "phenomenon_robustness": {
   "H1": {

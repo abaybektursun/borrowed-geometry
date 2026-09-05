@@ -230,3 +230,11 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   the launcher retries every 60 s. Reading for D8 done meanwhile; the SEFE id the director quoted (2506.00688) resolves to a
   different paper — the SEFE paper is 2505.02486 (ICML 2025); CLAIMS rows carry what was read and where.
 - Checkers CK-7 and CK-12 (read-only) spawned on the Phase-0 re-render at 14:45Z; a second CK-7 pass follows the Phase-2 render.
+- 14:48Z CK-12 (gate room) FLAG on the Phase-0 render — answered the same hour: (1) the §6.3 secondary-lens reading compared
+  L_int's upper CI with the POINT ½·L_beh (margin 0.021 at H5′ ≈ one item); the verdict now banks the comparison against the
+  interval of ½·L_beh too (`verdict_k10_logitlens_interval(exploratory)`, independent bootstraps) and prints both, the frozen
+  clause deciding as written; (2) the logit lens's shuffle ceiling (≤ 0.05) is passed by 0.006–0.010, inside the pass@10 floor
+  0.045 — margins now printed beside the secondary reading with the real − shuffle gap (0.13–0.18 vs 0.10); (3) the ROT grid
+  row reads `ROT.floor.floored` and prints UNFLOORED until E2 lands; (4) carry-gate room flags every pair, and the ΔW = 0 head
+  arm at H5 is marked degenerate (achievable R = 0). `verdicts.H0_review` = UNDECIDED after review beside the frozen label.
+  Report: `checks/reports/review-1_CK-12.md`.

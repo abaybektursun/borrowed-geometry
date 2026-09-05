@@ -70,6 +70,8 @@ def results_md(v):
     qb = rv.get("quantity", {})
     im = rv.get("i2_matched", {})
     rot_fl = rv.get("rot_floor")
+    ivp = Lp.get("verdict_k10_logitlens_interval(exploratory)") or {}
+    ivq = Lq.get("verdict_k10_logitlens_interval(exploratory)") or {}
     md = f"""# STAGEDIFF — results (confirmation half, unblinded {v['blind_gate']['predictions_utc'][:10]}; rendered by scripts/stagediff_results_md.py; revised 2026-09-05 after the executor's review, the research director's review and the different-model critic)
 
 Every number below is in `results/verdict/verdict.json` (registry: `results/verdict/registry.json`); item counts are per
@@ -143,8 +145,12 @@ The fit is converged, so this is the instrument and not the fit size: pass@10 un
 (w5 probes){f"; the released 479-prompt Qwen3-4B base lens scores {lsz['C0']['released_qwen3_4b_base_479']['pass@10']:.3f} on C0" if 'C0' in lsz and 'released_qwen3_4b_base_479' in lsz['C0'] else ''}.
 The J-lens is at 0.83–1.0× the logit lens on C0–C2 and 0.3–0.6× on C3–C6, so "the J-lens collapse at H3" is a change in the
 instrument's power relative to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
-{ci(Lp['L_int_logitlens']['10'])} at H5′ against ½·L_beh = {Lp['half_L_beh']:.3f} → **H1 on the secondary lens** (intermediates stay readable while
-the answer goes); at H5 L_int = {ci(Lq['L_int_logitlens']['10'])} vs {Lq['half_L_beh']:.3f}, same sign. ROT band median cosine {P['ROT']['band_median_parent_head']:.3f} (H5′) and
+{ci(Lp['L_int_logitlens']['10'])} at H5′ against ½·L_beh = {Lp['half_L_beh']:.3f} → the frozen §6.3 clause (upper CI of L_int below the *point* ½·L_beh)
+gives **H1 on the secondary lens** by a margin of {ivp.get('point_margin_half_minus_Lint_hi', float('nan')):.3f} (about one item of 22); against the *interval* of ½·L_beh (L_beh = {ci(Lp['L_beh'])})
+the same comparison is **{ivp.get('verdict', 'n/a')}** (D = L_int − ½·L_beh ∈ [{ivp.get('lo', float('nan')):+.3f}, {ivp.get('hi', float('nan')):+.3f}]; CK-12). At H5 L_int = {ci(Lq['L_int_logitlens']['10'])} vs {Lq['half_L_beh']:.3f},
+same sign, interval verdict {ivq.get('verdict', 'n/a')}. The logit lens is licensed by its shuffle control: shuffle pass@10 {', '.join(f"{c} {x['shuffle_pass@10_discovery']:.3f}" for c, x in Lp['logitlens_informativeness'].items() if x['shuffle_pass@10_discovery'] is not None)}
+against the 0.05 ceiling (margins {', '.join(f"{x['ceiling_margin_0.05_minus_shuffle']:.3f}" for x in Lp['logitlens_informativeness'].values() if x['ceiling_margin_0.05_minus_shuffle'] is not None)}, inside the pass@10 floor of {v['floors']['pass@10']['two_se']:.3f}), while the real − shuffle gap is
+{', '.join(f"{x['gap_real_minus_shuffle']:.3f}" for x in Lp['logitlens_informativeness'].values() if x['gap_real_minus_shuffle'] is not None)} against the 0.10 margin of §15.5 (room on that clause). ROT band median cosine {P['ROT']['band_median_parent_head']:.3f} (H5′) and
 {Q['ROT']['band_median_parent_head']:.3f} (H5) under the parent head, {pairs['H1']['ROT']['band_median_parent_head']:.3f} at H1 and {pairs['H4']['ROT']['band_median_parent_head']:.3f} at H4 — {("floored by E2: identity pair " + f"{rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}); rotation at H5′ measurable = {P['ROT']['floor']['measurable']}") if rot_fl else "**unfloored**: no identity-pair reading exists yet (E2 pending), so 'rotates little' is not a reading"}.
 
 **R5 — I3 (read-out-direction ablation).** The residual-space swap (§15.19) moves the parent's answers at H5/H5′ (C4: top-1 flip
@@ -170,10 +176,10 @@ VOID; the logit lens gives the H1-shaped reading (suppression rather than erosio
 
 | hypothesis | frozen refuting observation (§1) | observed at {ph} | status after review |
 |---|---|---|---|
-| H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh {ci(hd, sign=True)}, BH rejected at 2000 draws / seed 1337 | REFUTED by the frozen rule; **not reproduced** (no room: floor {v['floors']['B1-beh']['tau_floor']:.3f}; seed-fragile; converged and exact tests reject no hop) |
+| H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh {ci(hd, sign=True)}, BH rejected at 2000 draws / seed 1337 | **UNDECIDED after review** (the frozen rule fired; no room: floor {v['floors']['B1-beh']['tau_floor']:.3f} > τ_phen; seed-fragile; converged and exact tests reject no hop; the sign of the loss at both robot hops is robust to the start token) |
 | H1a head — transplant recovers ≥ 50 % | R_head < 0.25, or R_head − R_rand < 2·SE | R_head {B['I1']['R']:+.2f}, control {B['I1rand']['R']:+.2f}, margin {B['I1']['R'] - B['I1rand']['R']:.2f} < 2·SE {room['head']['two_se']:.2f}; max possible margin {room['head']['max_margin_if_full_recovery']:.2f} | **UNDECIDED — gate had no room** ({cnt['I1_right']}/{B['n']} vs {cnt['child_right']}/{B['n']}) |
 | H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace {B['I2']['R']:+.2f} vs R_rand {B['R_rand_mean']:+.2f}; δ̄ ≈ mean direction, control unmatched on energy | **VOID as a trace test** (norm ablation){'; E3: ' + im[ph]['verdict'] if ph in im else ''} |
-| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI {Lp['L_int_logitlens']['10']['hi']:.3f} < ½·L_beh {Lp['half_L_beh']:.3f}; ROT {P['ROT']['band_median_parent_head']:.2f} ({'floored' if rot_fl else 'unfloored'}) | REFUTED on the secondary lens; VOID on the J-lens |
+| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI {Lp['L_int_logitlens']['10']['hi']:.3f} < point ½·L_beh {Lp['half_L_beh']:.3f} by {ivp.get('point_margin_half_minus_Lint_hi', float('nan')):.3f}; against the interval of ½·L_beh: {ivp.get('verdict', 'n/a')}; ROT {P['ROT']['band_median_parent_head']:.2f} ({'floored' if rot_fl else 'unfloored'}) | REFUTED on the secondary lens **under the frozen point clause only** (margin one item; UNDECIDED against the interval); VOID on the J-lens |
 | HB bias-term — trace readable but inert | relevance − relevance_null < 0.2, or R_trace ≥ 0.25 | relevance 0 everywhere, null 0 everywhere; prefix-only readout | **VOID (readout had no power; blind to the {rows_above} added rows)** |
 
 The strongest evidence against the pre-registered story is that its three decisive gates could not fire: the phenomenon rule

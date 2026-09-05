@@ -60,8 +60,9 @@ def boot_paired_diff(a, b, n_boot=N_BOOT, seed=SEED) -> dict:
             "p_not_below": float((d >= 0).mean()), "n": int(va.size)}
 
 
-def boot_loss_fraction(parent, child, n_boot=N_BOOT, seed=SEED) -> dict:
-    """L = (acc_P − acc_C) / acc_P with a paired bootstrap; draws with acc_P = 0 are excluded and counted."""
+def boot_loss_fraction(parent, child, n_boot=N_BOOT, seed=SEED, return_draws=False) -> dict:
+    """L = (acc_P − acc_C) / acc_P with a paired bootstrap; draws with acc_P = 0 are excluded and counted.
+    `return_draws` adds the kept draws (for an interval comparison of two L's; review CK-12, 2026-09-05)."""
     p, c = _vec(parent, "parent"), _vec(child, "child")
     assert p.size == c.size
     rng = np.random.default_rng(seed)
@@ -72,9 +73,23 @@ def boot_loss_fraction(parent, child, n_boot=N_BOOT, seed=SEED) -> dict:
     point = float((p.mean() - c.mean()) / p.mean()) if p.mean() > 0 else None
     if ok.sum() == 0:            # the parent scores 0 on every draw: the fraction is undefined, said so
         return {"point": None, "lo": None, "hi": None, "excluded_draws": int(n_boot), "n": int(p.size),
-                "status": "undefined (parent accuracy 0)"}
-    return {"point": point, "lo": float(np.percentile(L, 2.5)), "hi": float(np.percentile(L, 97.5)),
-            "excluded_draws": int((~ok).sum()), "n": int(p.size), "status": "reported"}
+                "status": "undefined (parent accuracy 0)", **({"draws": []} if return_draws else {})}
+    out = {"point": point, "lo": float(np.percentile(L, 2.5)), "hi": float(np.percentile(L, 97.5)),
+           "excluded_draws": int((~ok).sum()), "n": int(p.size), "status": "reported"}
+    if return_draws:
+        out["draws"] = L
+    return out
+
+
+def interval_compare(draws_a, draws_b, scale_b: float = 0.5) -> dict:
+    """CI of D = A − scale_b·B from two INDEPENDENT bootstrap draw vectors (different item populations, so no pairing):
+    'below' when the 97.5th percentile of D is < 0, 'above' when the 2.5th is ≥ 0, else 'undecided'."""
+    a, b = np.asarray(draws_a, float), np.asarray(draws_b, float)
+    n = min(a.size, b.size)
+    assert n >= 100, f"too few draws for an interval comparison ({n})"
+    D = a[:n] - scale_b * b[:n]
+    lo, hi = float(np.percentile(D, 2.5)), float(np.percentile(D, 97.5))
+    return {"lo": lo, "hi": hi, "n_draws": int(n), "verdict": "below" if hi < 0 else ("above" if lo >= 0 else "undecided")}
 
 
 def boot_recovery(parent, child, arm, n_boot=N_BOOT, seed=SEED) -> dict:
@@ -167,6 +182,12 @@ def _dryrun():
     lf = boot_loss_fraction(p, c)
     assert 0.2 < lf["point"] < 0.5 and lf["lo"] < lf["point"] < lf["hi"], lf
     assert boot_loss_fraction(np.zeros(30), np.zeros(30))["point"] is None       # undefined, not a number
+    lfd = boot_loss_fraction(p, c, return_draws=True)
+    assert len(lfd["draws"]) == N_BOOT - lfd["excluded_draws"]
+    ic = interval_compare(lfd["draws"], lfd["draws"], scale_b=0.5)               # L − ½·L > 0 on every draw → 'above'
+    assert ic["verdict"] == "above" and ic["lo"] > 0, ic
+    assert interval_compare(lfd["draws"], lfd["draws"], scale_b=2.0)["verdict"] == "below"
+    assert interval_compare(lfd["draws"], lfd["draws"], scale_b=1.0)["verdict"] == "undecided"   # D ≡ 0: neither side
     w = wilson(0, 10)
     assert w["lo"] == 0.0 and w["hi"] > 0.2
     w = wilson(10, 10)
