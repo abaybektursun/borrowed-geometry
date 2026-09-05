@@ -145,3 +145,13 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   logit(orig) — Δ_swap vs Δ_rand on the same items, and the fraction of Δ_swap above τ_live — is computed by the
   verdict from the banked per-item records and reported beside the VOID, never in its place. τ_live = 10.7 logits
   at H1 (95th pct of Δ_rand); parent wrong-but-seen items 8, live 3.
+
+## 2026-09-05 · W3 complete (pair-H1/3, pair-H4/2, pair-H5/2, pair-H5′/1 exit 0, ~30 min each); fleet idle
+- I3 positive control under the residual-space swap (parent's discovery-half correct items): C4 flip 0.409 vs random
+  0.136 (n 22) → fires for H5 and H5′; C3 0.481 vs 0.185 (n 27) → fires for H4; C0 0.364 vs 0.364 (n 33) → VOID for H1.
+  Flip-to-alternative is 0 everywhere (the alternative's target belongs to another question, as expected).
+- Discovery glimpses, H5′ (C4→C6, n 63): B1-beh 0.365 → 0.206; R_head −0.30 (SE 0.68), R_head-control +0.20; R_trace
+  −1.0 (SE 1.5), eight random R's in [−0.4, 0.3]; TRACE best relevance 0.00 (null 0.00; the δ̄ readout is ellipsis and
+  bracket tokens "[…", "…\n" at every MolmoAct2 hop, chat/Chinese prompt tokens at H1); ROT band median 0.93 (both heads);
+  parent-lens pass@10 on C6 activations 0.061 vs child lens 0.107. C6's head moved 1.6 % (rel), ln_f 0.3 %.
+- Checkers CK-4, CK-5, CK-6, CK-10 spawned on the W3 artifacts (discovery only); the unblind follows their reports.
