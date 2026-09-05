@@ -216,7 +216,8 @@ def match_theta(H, mu, r, target: float, iters: int = 40):
         else:
             hi = mid
     th = (lo + hi) / 2
-    return th, abs(f(th) - target) <= 0.05
+    tol = min(0.05, max(0.01, 0.25 * target))      # absolute 0.05 for large targets; 25 % relative for small ones (E3b, target ≈ 0.07)
+    return th, abs(f(th) - target) <= tol
 
 
 def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0, em_target: str = "asrun", n_pcs: int = 3):
