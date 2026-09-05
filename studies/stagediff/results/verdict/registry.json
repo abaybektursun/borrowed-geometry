@@ -1472,6 +1472,9 @@
    "relevance_best_jlens": 0.04,
    "relevance_null_mean": 0.01,
    "present": false,
+   "no_power": false,
+   "grid_max_jlens": 0.04,
+   "null_max_jlens": 0.04,
    "best_cell": {
     "layer": 23,
     "position": 1,
@@ -2030,6 +2033,9 @@
    "relevance_best_jlens": 0.0,
    "relevance_null_mean": 0.0,
    "present": false,
+   "no_power": true,
+   "grid_max_jlens": 0.0,
+   "null_max_jlens": 0.0,
    "best_cell": {
     "layer": 12,
     "position": 0,
@@ -2599,6 +2605,9 @@
    "relevance_best_jlens": 0.0,
    "relevance_null_mean": 0.0,
    "present": false,
+   "no_power": true,
+   "grid_max_jlens": 0.0,
+   "null_max_jlens": 0.0,
    "best_cell": {
     "layer": 12,
     "position": 0,
@@ -3168,6 +3177,9 @@
    "relevance_best_jlens": 0.0,
    "relevance_null_mean": 0.0,
    "present": false,
+   "no_power": true,
+   "grid_max_jlens": 0.0,
+   "null_max_jlens": 0.0,
    "best_cell": {
     "layer": 12,
     "position": 0,

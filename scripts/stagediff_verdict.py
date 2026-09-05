@@ -217,6 +217,34 @@ def run(root: str, mode: str, out_dir: str):
             r["loses"] = bool(rej[h] and (r["loses_B1"] or r["loses_B2"]))
             r["adjudicated"] = h in ADJUDICATED
     V["hops"] = hop_rows
+    # ROBUSTNESS (review 2026-09-05, exploratory; the frozen 2000-draw seed-1337 rule above decides the headline):
+    # the same estimator at 20 000 draws over several seeds, and the exact McNemar test on discordant pairs.
+    if hop_rows:
+        from scipy.stats import binomtest
+        rob = {}
+        for h in hs:
+            p_, c_ = HOPS[h]
+            a, b = ST.align(beh[p_], beh[c_]); a2, b2v = ST.align(b2[p_], b2[c_])
+            lost, gained = int(((a == 1) & (b == 0)).sum()), int(((a == 0) & (b == 1)).sum())
+            rob[h] = {"mcnemar_lost": lost, "mcnemar_gained": gained,
+                      "mcnemar_one_sided_p": float(binomtest(gained, lost + gained, 0.5, alternative="less").pvalue) if lost + gained else None,
+                      "p_hop_20000_by_seed": [min(1.0, 2 * min(ST.boot_paired_diff(a, b, n_boot=20000, seed=sd)["p_not_below"],
+                                                              ST.boot_paired_diff(a2, b2v, n_boot=20000, seed=sd)["p_not_below"])) for sd in (1337, 0, 1, 2, 3)]}
+        for label, key in (("bh_reject_20000_seed1337", 0), ):
+            rej = dict(zip(hs, ST.bh_reject([rob[h]["p_hop_20000_by_seed"][key] for h in hs], 0.10)))
+            for h in hs:
+                rob[h][label] = rej[h]
+        p_mc = {h: (min(1.0, 2 * rob[h]["mcnemar_one_sided_p"]) if rob[h]["mcnemar_one_sided_p"] is not None else 1.0) for h in hs}
+        rej_mc = dict(zip(hs, ST.bh_reject([p_mc[h] for h in hs], 0.10)))
+        for h in hs:
+            rob[h]["p_hop_mcnemar_bonf2"] = p_mc[h]; rob[h]["bh_reject_mcnemar"] = rej_mc[h]
+            rob[h]["seed_fragile"] = bool(len({ST.bh_reject([min(1.0, 2 * min(ST.boot_paired_diff(*ST.align(beh[HOPS[k][0]], beh[HOPS[k][1]]), n_boot=2000, seed=sd)["p_not_below"],
+                                                                                ST.boot_paired_diff(*ST.align(b2[HOPS[k][0]], b2[HOPS[k][1]]), n_boot=2000, seed=sd)["p_not_below"])) for k in hs], 0.10)[hs.index(h)] for sd in (1337, 0, 1, 2, 3, 4, 5)}) > 1)
+        V["phenomenon_robustness"] = rob
+        frag = [h for h in hs if rob[h]["seed_fragile"]]
+        if frag:
+            V["flags"].append(f"phenomenon rule is seed-fragile at 2000 draws for {frag}: BH decision differs across bootstrap seeds; converged (20000) BH: "
+                              f"{[h for h in hs if rob[h]['bh_reject_20000_seed1337']]}; exact McNemar BH: {[h for h in hs if rob[h]['bh_reject_mcnemar']]}")
     losing = [h for h in ADJUDICATED if h in hop_rows and hop_rows[h]["loses"]]
     if losing:
         V["primary_hop"] = max(losing, key=lambda h: (abs(hop_rows[h]["dB1"]["point"]), abs(hop_rows[h]["dB2"]["point"])))
@@ -295,7 +323,13 @@ def run(root: str, mode: str, out_dir: str):
         if tr:
             best = tr["jlens"]["best"]["relevance"]
             null = tr["jlens"]["null_best_relevance"]["mean"]
+            grid_max = max(tr["jlens"]["grid"].values()) if tr["jlens"].get("grid") else best
+            null_max = max(tr["jlens"]["null_best_relevance"]["draws"]) if tr["jlens"]["null_best_relevance"].get("draws") else null
+            no_power = bool(grid_max == 0 and null_max == 0)
+            if no_power:
+                V["flags"].append(f"{h}: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)")
             pr["TRACE"] = {"relevance_best_jlens": best, "relevance_null_mean": null, "present": bool(best - null >= 0.20),
+                           "no_power": no_power, "grid_max_jlens": grid_max, "null_max_jlens": null_max,
                            "best_cell": {k: tr["jlens"]["best"][k] for k in ("layer", "position", "top_tokens")},
                            "logitlens_best": tr["logitlens"]["best"]["relevance"], "logitlens_null_mean": tr["logitlens"]["null_best_relevance"]["mean"],
                            "boot_best_relevance_jlens": tr.get("boot_best_relevance_jlens"), "void": "TRACE" in m.get("void", {})}
@@ -347,7 +381,8 @@ def run(root: str, mode: str, out_dir: str):
         # HB / H1b on this pair
         if "TRACE" in pr and "B1-beh" in pr:
             present, tc = pr["TRACE"]["present"], pr["B1-beh"]["trace_carries"]
-            pr["bias_term_verdict"] = ("H1b (trace present and carries)" if present and tc else
+            pr["bias_term_verdict"] = ("VOID (relevance readout has no power: 0 for δ̄ and 0 for every null draw)" if pr["TRACE"].get("no_power") else
+                                       "H1b (trace present and carries)" if present and tc else
                                        "HB (trace present, inert)" if present and tc is False else
                                        "no readable trace" if not present else "UNDECIDED")
 

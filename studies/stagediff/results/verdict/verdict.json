@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T05:48:04.502671+00:00",
+ "utc": "2026-09-05T13:39:27.224897+00:00",
  "cells": {
   "bat-C0": "results/stagediff/w1/bat-C0/2",
   "bat-C1": "results/stagediff/w1/bat-C1/2",
@@ -2319,6 +2319,9 @@
     "relevance_best_jlens": 0.04,
     "relevance_null_mean": 0.01,
     "present": false,
+    "no_power": false,
+    "grid_max_jlens": 0.04,
+    "null_max_jlens": 0.04,
     "best_cell": {
      "layer": 23,
      "position": 1,
@@ -3319,6 +3322,9 @@
     "relevance_best_jlens": 0.0,
     "relevance_null_mean": 0.0,
     "present": false,
+    "no_power": true,
+    "grid_max_jlens": 0.0,
+    "null_max_jlens": 0.0,
     "best_cell": {
      "layer": 12,
      "position": 0,
@@ -3966,7 +3972,7 @@
     "fit-C3",
     "fit-C4"
    ],
-   "bias_term_verdict": "no readable trace"
+   "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"
   },
   "H5": {
    "prefix": "results/stagediff/w3/pair-H5/2",
@@ -4334,6 +4340,9 @@
     "relevance_best_jlens": 0.0,
     "relevance_null_mean": 0.0,
     "present": false,
+    "no_power": true,
+    "grid_max_jlens": 0.0,
+    "null_max_jlens": 0.0,
     "best_cell": {
      "layer": 12,
      "position": 0,
@@ -4974,7 +4983,7 @@
     "fit-C4",
     "fit-C5"
    ],
-   "bias_term_verdict": "no readable trace"
+   "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -5342,6 +5351,9 @@
     "relevance_best_jlens": 0.0,
     "relevance_null_mean": 0.0,
     "present": false,
+    "no_power": true,
+    "grid_max_jlens": 0.0,
+    "null_max_jlens": 0.0,
     "best_cell": {
      "layer": 12,
      "position": 0,
@@ -5982,7 +5994,7 @@
     "fit-C4",
     "fit-C6"
    ],
-   "bias_term_verdict": "no readable trace"
+   "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"
   }
  },
  "grid": [
@@ -6066,7 +6078,7 @@
     "R_trace": -1.1111111111111112,
     "R_rand_mean": -0.125,
     "trace_carries": false,
-    "verdict": "no readable trace"
+    "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"
    },
    "verdict": "differs"
   },
@@ -6107,8 +6119,110 @@
  },
  "flags": [
   "floor for B1-beh (0.117) \u2265 \u03c4_phen: the phenomenon rule has no room to fire",
-  "floor for B2 (0.059) \u2265 \u03c4_phen: the phenomenon rule has no room to fire"
+  "floor for B2 (0.059) \u2265 \u03c4_phen: the phenomenon rule has no room to fire",
+  "phenomenon rule is seed-fragile at 2000 draws for ['H5', 'H5p']: BH decision differs across bootstrap seeds; converged (20000) BH: []; exact McNemar BH: []",
+  "H4: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)",
+  "H5: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)",
+  "H5p: TRACE relevance is 0 at every (layer, position) for \u03b4\u0304 AND for every null draw \u2014 the readout has no room to fire (VOID as a test of HB, reported as such)"
  ],
+ "phenomenon_robustness": {
+  "H1": {
+   "mcnemar_lost": 11,
+   "mcnemar_gained": 8,
+   "mcnemar_one_sided_p": 0.3238029479980469,
+   "p_hop_20000_by_seed": [
+    0.558,
+    0.5655,
+    0.564,
+    0.5713,
+    0.5689
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.6476058959960938,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": false
+  },
+  "H2": {
+   "mcnemar_lost": 5,
+   "mcnemar_gained": 2,
+   "mcnemar_one_sided_p": 0.2265625,
+   "p_hop_20000_by_seed": [
+    0.3377,
+    0.332,
+    0.3392,
+    0.3348,
+    0.3341
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.453125,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": false
+  },
+  "H3": {
+   "mcnemar_lost": 10,
+   "mcnemar_gained": 6,
+   "mcnemar_one_sided_p": 0.2272491455078125,
+   "p_hop_20000_by_seed": [
+    0.2424,
+    0.2448,
+    0.2464,
+    0.2377,
+    0.2389
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.454498291015625,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": false
+  },
+  "H4": {
+   "mcnemar_lost": 6,
+   "mcnemar_gained": 1,
+   "mcnemar_one_sided_p": 0.0625,
+   "p_hop_20000_by_seed": [
+    0.0667,
+    0.0689,
+    0.0649,
+    0.0635,
+    0.0679
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.125,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": false
+  },
+  "H5": {
+   "mcnemar_lost": 9,
+   "mcnemar_gained": 2,
+   "mcnemar_one_sided_p": 0.03271484375,
+   "p_hop_20000_by_seed": [
+    0.0367,
+    0.0331,
+    0.0348,
+    0.0365,
+    0.039
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.0654296875,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": true
+  },
+  "H5p": {
+   "mcnemar_lost": 12,
+   "mcnemar_gained": 3,
+   "mcnemar_one_sided_p": 0.017578125,
+   "p_hop_20000_by_seed": [
+    0.0172,
+    0.0191,
+    0.0191,
+    0.0187,
+    0.0195
+   ],
+   "bh_reject_20000_seed1337": false,
+   "p_hop_mcnemar_bonf2": 0.03515625,
+   "bh_reject_mcnemar": false,
+   "seed_fragile": true
+  }
+ },
  "blind_gate": {
   "predictions_utc": "2026-09-05T02:21:21Z",
   "first_w3_utc": "2026-09-05T03:56:10Z",
