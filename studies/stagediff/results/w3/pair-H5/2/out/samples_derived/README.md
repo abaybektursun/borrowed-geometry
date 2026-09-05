@@ -1,0 +1,1 @@
+Derived offline from per_item/B1-int_*.json and the frozen item builder (CK-6 W3 FLAG): the pair job banked profiles but no sample lines for the three lens arms; `stagediff_pair.py` now writes them in-job. Content is what the job would have written.

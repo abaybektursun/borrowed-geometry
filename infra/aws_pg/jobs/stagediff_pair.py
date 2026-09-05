@@ -319,6 +319,15 @@ def run_stage(a, stage: str, stub_seed=None):
     bank.per_item("B1-int_child_lens_parent_head", prof_ph_only)
     out = {}
     for name, prof in (("child_lens", prof_c), ("parent_lens_parent_head", prof_p), ("child_lens_parent_head", prof_ph_only)):
+        for want in (True, False):          # CK-6 W3: one hit and one miss sample per lens arm (§6.8)
+            for pp, it in zip(prof, ints):
+                hit = min(pp["ranks"][0][L] for L in band) <= 10
+                if hit == want:
+                    bank.sample("B1-int-pair", name, {"hash": pp["hash"], "set": pp["set"], "split": pp["split"], "prompt": it["prompt"],
+                                                     "readout_idx": it["readout_idx"], "intermediate": it["intermediates_scored"][0]["key"],
+                                                     "ids": it["intermediates_scored"][0]["ids"], "ranks_by_layer": pp["ranks"][0],
+                                                     "band_min_rank": min(pp["ranks"][0][L] for L in band), "hit_k10": hit, "correct": hit})
+                    break
         d = {f"pass@{k}": {kk: v for kk, v in SL.pass_at_k(prof, band, k, "discovery").items() if kk != "per_item"} for k in (1, 10, 25)}
         s = {f"pass@{k}": {kk: v for kk, v in SL.pass_at_k(prof, band, k, "confirmation").items() if kk != "per_item"} for k in (1, 10, 25)}
         out[name] = {"discovery": d, "layer_curve_k10_discovery": SL.layer_curve(prof, 10, "discovery")}
