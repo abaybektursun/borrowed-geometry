@@ -152,7 +152,10 @@ random unit vector in the span of the top-3 centred PCs of the child's band acti
 and orthogonal, φ per layer so the removed energy equals δ̄ ⊥ μ_C's (tolerance 25 % of the target); arms δ̄ as run, δ̄ ⊥ μ_C,
 emp0..3, two plain random, clean; B1-beh and B2. **Rule.** δ̄ ⊥ μ_C is a residual direction only if its loss exceeds every
 matched draw's with a paired CI excluding 0 (136 items). **Expectation (journal, before launch):** the matched controls cost
-as much. **Cells.** `w6/i2mb-H5p/1`, `w6/i2mb-H5/1`, 60 min budget each.
+as much. **Cells.** `w6/i2mb-H5p/1`, `w6/i2mb-H5/1`, 60 min budget each. *Outcome (17:15Z):* the 3-PC and 8-PC spans both fell
+short of the target energy on most band layers (the match tolerance stamped VOID as designed; cells `i2mb-H5/{1,2}`,
+`i2mb-H5p/3`); the reading is by inequality (H5: lower-energy controls cost more → no residual direction) and by the bank
+axis analysis (H5′: δ̄ ⊥ μ_C is the maximum off-mean energy axis, |cos| 0.74–0.95 → no equal-energy control exists).
 
 ### Budget
 

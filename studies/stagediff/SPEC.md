@@ -475,7 +475,12 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       projecting unit δ̄ out removes 0.94 (H5′) / 0.22 (H5) of the child's band activation energy, μ_C 0.88 (H5′) / 0.79 (H5;
       added to the review's P3 on CK-7's flag, 15:00Z), a random direction 0.0005; cos(δ̄, μ_C) 0.75 at H5′; coordinate 4 = 257 of ‖μ_C‖ 266 at layer 20. Probe: projecting μ_C itself out
       → 0.000 / 0.014; every δ̄ variant → 0.00–0.055. S-5 is VOID as a trace test; E3 (w6 `i2m-*`) runs energy-matched controls,
-      δ̄ ⊥ μ_C, μ_P, PC1, and banks removed energy per direction.
+      δ̄ ⊥ μ_C, μ_P, PC1, and banks removed energy per direction. *Outcome (17:15Z, w6 `i2m-*`, `i2mb-*`,
+      `results/review/perp_axis_*.json`):* at H5 the mean-family controls matched to δ̄'s energy cost the same and δ̄ ⊥ μ_C
+      costs no more than random; at H5′ no mean-family match exists (δ̄ 0.94 > μ_C 0.88) and δ̄ ⊥ μ_C is the stream's
+      maximum-energy axis orthogonal to the mean (|cos| 0.74–0.95), so no equal-energy control other than that axis exists
+      — VOID as a trace test at both hops (S-13). The E3b top-PC control family could not reach the target energy once the
+      mean direction is removed (the job stamped itself VOID as designed) and the reading is by inequality.
     - **F6 J-lens power (§6.8, §15.5).** Fit converged at 16 prompts (pass@10 16/32/64: C0 0.248/0.251/0.252 vs logit 0.304; C4
       0.064/0.070/0.068 vs 0.202; C5 0.063/0.065/0.069 vs 0.197; C6 0.112/0.113/0.104 vs 0.195); the released 479-prompt base
       lens scores 0.197 on C0. The J-lens is 0.83–0.89× the logit lens on C0–C2 and 0.33–0.53× on C3–C6 on the confirmation half
