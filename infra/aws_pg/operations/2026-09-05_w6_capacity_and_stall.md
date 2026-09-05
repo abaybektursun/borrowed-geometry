@@ -24,3 +24,12 @@ Scope: infrastructure only (CLAUDE.md Process 6). Science readings are in `studi
 ## Cost note
 - Budgets: i2m 100 min, rot-floor 35, rank 35 (45 for C1/C2) — sized for the slowest fallback GPU (L4); actual use on g6e
   is a third of that. The stalled cell burned ~0.6 h of g5.4xlarge.
+
+## Second stall (same signature, different instance type)
+- `i2mb-H5p/1` on g6e.2xlarge (i-0fbc8ea60f76732f0, launched 16:03Z): job start 16:07Z, model loaded by 16:08:09Z, heartbeat
+  and `out/` sync stopped at 16:08:19Z; at 16:14Z (6 min silent, sibling `i2mb-H5/1` on g5.4xlarge heartbeating normally)
+  killed with `pg kill <id> --force` and requeued as `i2mb-H5p/2`. Both stalls hit a C6 (MolmoAct2-DROID) cell right after
+  the model load, during the input fetch; `i2m-H5p/2` (C6, g6e.4xlarge) ran clean, so it is not deterministic. Two of five E3
+  cells so far. Watchdog rule applied by hand: no heartbeat for > 5 min after a 30 s cadence → kill and requeue.
+- The E3b family with a 3-PC control span could not match δ̄ ⊥ μ_C's energy on most band layers at H5 (the job stamped
+  itself VOID and kept running its arms); both E3b cells were requeued as `/2` with `--n-pcs 8` at 16:15Z.
