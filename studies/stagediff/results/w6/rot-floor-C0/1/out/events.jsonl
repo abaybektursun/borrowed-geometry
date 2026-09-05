@@ -1,0 +1,2 @@
+{"utc": "2026-09-05T15:14:30Z", "kind": "start", "job": "stagediff_rotfloor", "args": {"ckpt": "C0", "out": "/work/out", "fit_a": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C0a/1/out", "fit_b": "s3://pg-lineage-769063704696/results/stagediff/w2/fit-C0b/1/out", "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-05T15:16:27Z", "kind": "done", "out": "/work/out", "band_median": 0.9844701290130615}

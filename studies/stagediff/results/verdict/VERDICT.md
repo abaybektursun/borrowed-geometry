@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:08:31.273897+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:24:14.111272+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -44,6 +44,14 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
   "two_se": 0.05862646819220277,
   "tau_floor": 0.05862646819220277,
   "n": 285
+ },
+ "ROT": {
+  "identity_band_median": 0.9844701290130615,
+  "identity_band_min": 0.9511494636535645,
+  "identity_band_max": 0.9973784685134888,
+  "n_tokens": 2332,
+  "floor_one_minus_median": 0.015529870986938477,
+  "cell": "results/stagediff/w6/rot-floor-C0/1"
  }
 }
 ```
@@ -92,7 +100,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | {"jlens": "VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.\u2026) \u2014 J-lens numbers exploratory: H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)", "logitlens_secondary": "H1 (L_int < \u00bd\u00b7L_beh: intermediates stay while the answer goes)", "L_int_k10_jlens": {"point": -0.5694444444444445, "lo": -1.1957608695652173, "hi": -0.18995085470085488, "excluded_draws": 0, "n": 272, "status": "reported"}, "L_int_k10_logitlens": {"point": 0.03636363636363637, "lo": -0.11597045269720781, "hi": 0.18344821005601622, "excluded_draws": 0, "n": 272, "status": "reported"}, "half_L_beh": 0.20454545454545456} | VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes) |
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
-| ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": false, "note": "UNFLOORED: no identity-pair cell yet (plan E2)"}} | UNFLOORED (no identity-pair value; not a reading) |
+| ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": true, "identity_band_median": 0.9844701290130615, "identity_band_min": 0.9511494636535645, "rotation_beyond_identity": 0.0462186336517334, "measurable": true}} | as predicted |
 | I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J-lens is VOID"} | consistent |
 
@@ -135,6 +143,8 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | H5p | -0.068 [-0.178, +0.041] lost 11 gained 6 | -0.123 [-0.233, -0.027] lost 12 gained 3 | -0.151 [-0.274, -0.027] lost 16 gained 5 |
 | C0→C4 | -0.137 [-0.260, -0.014] lost 17 gained 7 | -0.219 [-0.342, -0.096] lost 20 gained 4 | -0.041 [-0.164, +0.082] lost 12 gained 9 |
 | C5→C6 | +0.027 [-0.082, +0.137] lost 7 gained 9 | -0.027 [-0.123, +0.068] lost 7 gained 5 | +0.000 [-0.137, +0.137] lost 12 gained 12 |
+
+### E2 — ROT identity floor: band median 0.984 (min 0.951); hops: H1 0.675 measurable=True; H4 0.961 measurable=False; H5 0.923 measurable=True; H5p 0.938 measurable=True
 
 ### E3 — energy-matched I2
 

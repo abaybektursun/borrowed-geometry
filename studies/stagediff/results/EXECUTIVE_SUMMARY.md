@@ -30,7 +30,7 @@ The label is **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max marg
 - *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads fewer band
   intermediates than the plain logit lens on every MolmoAct2 checkpoint at converged fit size, so the pre-registered J-lens test is
   VOID there. Under the logit lens the intermediates stay readable while the answer is lost (L_int 0.04
-  [-0.12, 0.18] against ½·L_beh 0.20; F2). ROT 0.94 is unfloored until E2 lands. The read-out-direction
+  [-0.12, 0.18] against ½·L_beh 0.20; F2). ROT 0.94 is floored (identity 0.984). The read-out-direction
   ablation moves the parent's answers (flip 0.41 vs 0.14 random) with n = 13 on the child side; it decides nothing.
 
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: the phenomenon rule had no

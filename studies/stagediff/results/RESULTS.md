@@ -113,7 +113,7 @@ the same comparison is **UNDECIDED** (D = L_int − ½·L_beh ∈ [-0.367, +0.04
 same sign, interval verdict UNDECIDED. The logit lens is licensed by its shuffle control: shuffle pass@10 C4 0.041, C6 0.019
 against the 0.05 ceiling (margins 0.009, 0.031, inside the pass@10 floor of 0.045), while the real − shuffle gap is
 0.128, 0.152 against the 0.10 margin of §15.5 (room on that clause). ROT band median cosine 0.938 (H5′) and
-0.923 (H5) under the parent head, 0.675 at H1 and 0.961 at H4 — **unfloored**: no identity-pair reading exists yet (E2 pending), so 'rotates little' is not a reading.
+0.923 (H5) under the parent head, 0.675 at H1 and 0.961 at H4 — floored by E2: identity pair 0.984 (band min 0.951); rotation at H5′ measurable = True.
 
 **R5 — I3 (read-out-direction ablation).** The residual-space swap (§15.19) moves the parent's answers at H5/H5′ (C4: top-1 flip
 0.41 vs 0.14 under a norm-matched random direction, n = 22) and at H4 (C3:
@@ -141,7 +141,7 @@ VOID; the logit lens gives the H1-shaped reading (suppression rather than erosio
 | H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh -0.123 [-0.219, -0.027], BH rejected at 2000 draws / seed 1337 | **UNDECIDED after review** (the frozen rule fired; no room: floor 0.117 > τ_phen; seed-fragile; converged and exact tests reject no hop; the sign of the loss at both robot hops is robust to the start token) |
 | H1a head — transplant recovers ≥ 50 % | R_head < 0.25, or R_head − R_rand < 2·SE | R_head +0.56, control +0.11, margin 0.44 < 2·SE 0.96; max possible margin 0.89 | **UNDECIDED — gate had no room** (18/73 vs 13/73) |
 | H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace -1.11 vs R_rand -0.12; δ̄ ≈ mean direction, control unmatched on energy | **VOID as a trace test** (norm ablation) |
-| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI 0.183 < point ½·L_beh 0.205 by 0.021; against the interval of ½·L_beh: UNDECIDED; ROT 0.94 (unfloored) | REFUTED on the secondary lens **under the frozen point clause only** (margin one item; UNDECIDED against the interval); VOID on the J-lens |
+| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI 0.183 < point ½·L_beh 0.205 by 0.021; against the interval of ½·L_beh: UNDECIDED; ROT 0.94 (floored) | REFUTED on the secondary lens **under the frozen point clause only** (margin one item; UNDECIDED against the interval); VOID on the J-lens |
 | HB bias-term — trace readable but inert | relevance − relevance_null < 0.2, or R_trace ≥ 0.25 | relevance 0 everywhere, null 0 everywhere; prefix-only readout | **VOID (readout had no power; blind to the 2955 added rows)** |
 
 The strongest evidence against the pre-registered story is that its three decisive gates could not fire: the phenomenon rule
@@ -156,7 +156,7 @@ J-lens failed its own informativeness gate on the models that matter.
 | L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | {"jlens": "VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.\u2026) \u2014 J-lens numbers exploratory: H1 (L_int < \u00bd\u00b7L_beh: interm… | VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle con |
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
-| ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": false, "note": "UNFLOORED: no identity-pair cell yet (plan E2)"}} | UNFLOORED (no identity-pair value; not a reading) |
+| ROT in band, parent head | median cosine ≥ 0.9 | {"median": 0.9382514953613281, "floor": {"floored": true, "identity_band_median": 0.9844701290130615, "identity_band_min": 0.9511494636535645, "rotation_beyond_identity": 0.0462186336517334, "measurable": true}} | as predicted |
 | I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J… | consistent |
 
@@ -182,7 +182,7 @@ J-lens failed its own informativeness gate on the models that matter.
 - **TRACE reach.** Relevance is measured over the shared prefix with a 73-word list; it had no power here (0 for δ̄ and for every null)
   and cannot see the added rows. E3 adds μ_P beside μ_C and full-vocabulary relevance.
 - **I3** is an ablation of the old read-out direction (flip-to-alternative ≤ 0.08); counts are 6–13 on the child side and decide nothing (§6.6).
-- **ROT** has no instrument floor until E2 lands; 0.94 is not a reading.
+- **ROT** is floored by E2 (identity pair 0.984).
 - **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`).
 
 ## Positioning against prior work (reading recorded in `CLAIMS.md`, citation-check table)

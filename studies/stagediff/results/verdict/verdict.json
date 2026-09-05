@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T15:08:31.273897+00:00",
+ "utc": "2026-09-05T15:24:14.111272+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -27,7 +27,8 @@
   "probe-C4": "results/stagediff/w5/probe-C4/1",
   "probe-C5": "results/stagediff/w5/probe-C5/1",
   "probe-C6": "results/stagediff/w5/probe-C6/1",
-  "i2m-H5": "results/stagediff/w6/i2m-H5/1"
+  "i2m-H5": "results/stagediff/w6/i2m-H5/1",
+  "rot-floor-C0": "results/stagediff/w6/rot-floor-C0/1"
  },
  "checkpoints": {
   "C0": {
@@ -2098,6 +2099,14 @@
    "two_se": 0.05862646819220277,
    "tau_floor": 0.05862646819220277,
    "n": 285
+  },
+  "ROT": {
+   "identity_band_median": 0.9844701290130615,
+   "identity_band_min": 0.9511494636535645,
+   "identity_band_max": 0.9973784685134888,
+   "n_tokens": 2332,
+   "floor_one_minus_median": 0.015529870986938477,
+   "cell": "results/stagediff/w6/rot-floor-C0/1"
   }
  },
  "primary_hop": "H5p",
@@ -2986,8 +2995,11 @@
     },
     "n_tokens": 2332,
     "floor": {
-     "floored": false,
-     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+     "floored": true,
+     "identity_band_median": 0.9844701290130615,
+     "identity_band_min": 0.9511494636535645,
+     "rotation_beyond_identity": 0.309696763753891,
+     "measurable": true
     }
    },
    "I3": {
@@ -4033,8 +4045,11 @@
     },
     "n_tokens": 2332,
     "floor": {
-     "floored": false,
-     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+     "floored": true,
+     "identity_band_median": 0.9844701290130615,
+     "identity_band_min": 0.9511494636535645,
+     "rotation_beyond_identity": 0.02297857403755188,
+     "measurable": false
     }
    },
    "I3": {
@@ -5106,8 +5121,11 @@
     },
     "n_tokens": 2332,
     "floor": {
-     "floored": false,
-     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+     "floored": true,
+     "identity_band_median": 0.9844701290130615,
+     "identity_band_min": 0.9511494636535645,
+     "rotation_beyond_identity": 0.061277031898498535,
+     "measurable": true
     }
    },
    "I3": {
@@ -6172,8 +6190,11 @@
     },
     "n_tokens": 2332,
     "floor": {
-     "floored": false,
-     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+     "floored": true,
+     "identity_band_median": 0.9844701290130615,
+     "identity_band_min": 0.9511494636535645,
+     "rotation_beyond_identity": 0.0462186336517334,
+     "measurable": true
     }
    },
    "I3": {
@@ -6430,11 +6451,14 @@
    "observed": {
     "median": 0.9382514953613281,
     "floor": {
-     "floored": false,
-     "note": "UNFLOORED: no identity-pair cell yet (plan E2)"
+     "floored": true,
+     "identity_band_median": 0.9844701290130615,
+     "identity_band_min": 0.9511494636535645,
+     "rotation_beyond_identity": 0.0462186336517334,
+     "measurable": true
     }
    },
-   "verdict": "UNFLOORED (no identity-pair value; not a reading)"
+   "verdict": "as predicted"
   },
   {
    "readout": "I3 hallucination, child vs parent",
@@ -6978,7 +7002,14 @@
    }
   },
   "quantity": {},
-  "rot_floor": null,
+  "rot_floor": {
+   "identity_band_median": 0.9844701290130615,
+   "identity_band_min": 0.9511494636535645,
+   "identity_band_max": 0.9973784685134888,
+   "n_tokens": 2332,
+   "floor_one_minus_median": 0.015529870986938477,
+   "cell": "results/stagediff/w6/rot-floor-C0/1"
+  },
   "i2_matched": {
    "H5": {
     "cell": "results/stagediff/w6/i2m-H5/1",

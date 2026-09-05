@@ -251,3 +251,9 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   S-13 (H5): no residual direction. Full-vocabulary TRACE: the child's AND the parent's mean read action tokens at 0.92 (a C4
   property); δ̄'s best cell 0.40 at (13,1) against one null draw's 0.12 — a max over 100 cells, not adjudicated. H5′ cell
   (g5.4xlarge) still running; E1/E2 cells still queued on capacity.
+- 15:24Z E2 landed (`w6/rot-floor-C0/1`, g6e.4xlarge, 15:11–15:22Z, no VOID; self-pair ceiling asserted at 1.000). Reading against
+  the expectation (identity ROT ≥ 0.97): met — band median 0.984, band min 0.951 over 2 332 tokens. Consequence: the hops'
+  ROT under the parent head (H5′ 0.938, H5 0.923) is below the identity band's minimum, so the robot hops rotate the band's
+  read-out vectors measurably more than fit noise (0.046 / 0.061 beyond identity) while still satisfying the frozen "≥ 0.9"
+  prediction; H4 (0.961) is inside the identity band and not measurable. S-7 retagged MEASURED with floor; the grid row reads
+  "as predicted" now that the floor exists.

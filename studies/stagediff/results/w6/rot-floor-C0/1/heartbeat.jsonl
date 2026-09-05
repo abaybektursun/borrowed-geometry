@@ -1,0 +1,10 @@
+{"utc":"2026-09-05T15:12:13Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":8840808,"net_tx_bytes":106386,"log_bytes":107}
+{"utc":"2026-09-05T15:12:46Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":7519490995,"net_tx_bytes":25411915,"log_bytes":1841025}
+{"utc":"2026-09-05T15:13:19Z","pid":"2114","cpu_seconds":0,"rss_kb":39868,"read_bytes":22372352,"write_bytes":208896,"net_rx_bytes":8781055274,"net_tx_bytes":31630306,"log_bytes":2190681}
+{"utc":"2026-09-05T15:13:51Z","pid":"2114","cpu_seconds":0,"rss_kb":232004,"read_bytes":150405120,"write_bytes":208896,"net_rx_bytes":8781092186,"net_tx_bytes":33866802,"log_bytes":2190681}
+{"utc":"2026-09-05T15:14:23Z","pid":"2114","cpu_seconds":2,"rss_kb":444104,"read_bytes":293240832,"write_bytes":212992,"net_rx_bytes":8781130372,"net_tx_bytes":36104212,"log_bytes":2190681}
+{"utc":"2026-09-05T15:14:55Z","pid":"2114","cpu_seconds":5,"rss_kb":511164,"read_bytes":365256704,"write_bytes":274432,"net_rx_bytes":8781179014,"net_tx_bytes":38405619,"log_bytes":2190939}
+{"utc":"2026-09-05T15:15:28Z","pid":"2114","cpu_seconds":6,"rss_kb":661164,"read_bytes":484601856,"write_bytes":274432,"net_rx_bytes":8783312093,"net_tx_bytes":40729560,"log_bytes":2190939}
+{"utc":"2026-09-05T15:16:00Z","pid":"2114","cpu_seconds":9,"rss_kb":773548,"read_bytes":586969088,"write_bytes":274432,"net_rx_bytes":8783349613,"net_tx_bytes":42967264,"log_bytes":2190939}
+{"utc":"2026-09-05T15:16:32Z","pid":"2114","cpu_seconds":20,"rss_kb":1216540,"read_bytes":686477312,"write_bytes":918081536,"net_rx_bytes":9713427653,"net_tx_bytes":48375679,"log_bytes":2433033}
+{"utc":"2026-09-05T15:16:56Z","pid":"none","cpu_seconds":0,"rss_kb":0,"read_bytes":0,"write_bytes":0,"net_rx_bytes":9746635387,"net_tx_bytes":994782862,"log_bytes":2433033}
