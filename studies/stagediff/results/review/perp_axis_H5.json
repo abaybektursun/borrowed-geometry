@@ -1,0 +1,438 @@
+{
+ "hop": "H5",
+ "parent_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C4.pt",
+ "child_bank": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/e1806c2f-37b0-4d9d-8f8d-2892b7716b4e/scratchpad/banks/trace_C5.pt",
+ "corpus_sha256": "2ca99dba67e9e04a79bc41c325cbf3eadeaaae3c26fcec89df63410c2d0f24f7",
+ "band": [
+  12,
+  31
+ ],
+ "abs_cos_perp_maxaxis_band_min": 0.0350039005279541,
+ "abs_cos_perp_maxaxis_band_median": 0.4635147750377655,
+ "abs_cos_perp_maxaxis_band_max": 0.590366005897522,
+ "layers_where_perp_energy_exceeds_pc1_offmean": [],
+ "perp_energy_band_mean": 0.0361409729346633,
+ "max_axis_energy_band_mean": 0.1971907440572977,
+ "by_layer": {
+  "12": {
+   "perp_energy": 0.03988675773143768,
+   "pc1_offmean_energy": 0.06642010062932968,
+   "max_offmean_axis_energy": 0.18551859259605408,
+   "abs_cos_perp_maxaxis": 0.4635147750377655,
+   "abs_cos_perp_pc1": 0.2853110730648041,
+   "perp_top_coords": [
+    [
+     3,
+     -0.281
+    ],
+    [
+     4,
+     0.224
+    ],
+    [
+     107,
+     -0.173
+    ]
+   ]
+  },
+  "13": {
+   "perp_energy": 0.03274165093898773,
+   "pc1_offmean_energy": 0.05965706333518028,
+   "max_offmean_axis_energy": 0.18103644251823425,
+   "abs_cos_perp_maxaxis": 0.4251619577407837,
+   "abs_cos_perp_pc1": 0.13908185064792633,
+   "perp_top_coords": [
+    [
+     3,
+     -0.32
+    ],
+    [
+     24,
+     -0.205
+    ],
+    [
+     4,
+     0.202
+    ]
+   ]
+  },
+  "14": {
+   "perp_energy": 0.041596341878175735,
+   "pc1_offmean_energy": 0.07241744548082352,
+   "max_offmean_axis_energy": 0.20274828374385834,
+   "abs_cos_perp_maxaxis": 0.4522712230682373,
+   "abs_cos_perp_pc1": 0.362909734249115,
+   "perp_top_coords": [
+    [
+     3,
+     -0.316
+    ],
+    [
+     4,
+     0.239
+    ],
+    [
+     24,
+     -0.186
+    ]
+   ]
+  },
+  "15": {
+   "perp_energy": 0.032732971012592316,
+   "pc1_offmean_energy": 0.08742345869541168,
+   "max_offmean_axis_energy": 0.22099725902080536,
+   "abs_cos_perp_maxaxis": 0.38445818424224854,
+   "abs_cos_perp_pc1": 0.22491127252578735,
+   "perp_top_coords": [
+    [
+     3,
+     -0.322
+    ],
+    [
+     4,
+     0.218
+    ],
+    [
+     0,
+     0.207
+    ]
+   ]
+  },
+  "16": {
+   "perp_energy": 0.03623773902654648,
+   "pc1_offmean_energy": 0.0857253447175026,
+   "max_offmean_axis_energy": 0.12245656549930573,
+   "abs_cos_perp_maxaxis": 0.5388756990432739,
+   "abs_cos_perp_pc1": 0.6670833826065063,
+   "perp_top_coords": [
+    [
+     0,
+     0.679
+    ],
+    [
+     396,
+     -0.308
+    ],
+    [
+     4,
+     -0.229
+    ]
+   ]
+  },
+  "17": {
+   "perp_energy": 0.034651339054107666,
+   "pc1_offmean_energy": 0.08577726781368256,
+   "max_offmean_axis_energy": 0.12267238646745682,
+   "abs_cos_perp_maxaxis": 0.5261306166648865,
+   "abs_cos_perp_pc1": 0.649583637714386,
+   "perp_top_coords": [
+    [
+     0,
+     0.654
+    ],
+    [
+     396,
+     -0.302
+    ],
+    [
+     4,
+     -0.224
+    ]
+   ]
+  },
+  "18": {
+   "perp_energy": 0.0421827957034111,
+   "pc1_offmean_energy": 0.09069682657718658,
+   "max_offmean_axis_energy": 0.12916891276836395,
+   "abs_cos_perp_maxaxis": 0.5664816498756409,
+   "abs_cos_perp_pc1": 0.6699536442756653,
+   "perp_top_coords": [
+    [
+     0,
+     0.637
+    ],
+    [
+     396,
+     -0.252
+    ],
+    [
+     4,
+     -0.232
+    ]
+   ]
+  },
+  "19": {
+   "perp_energy": 0.05218939110636711,
+   "pc1_offmean_energy": 0.10813410580158234,
+   "max_offmean_axis_energy": 0.14788714051246643,
+   "abs_cos_perp_maxaxis": 0.590366005897522,
+   "abs_cos_perp_pc1": 0.6730677485466003,
+   "perp_top_coords": [
+    [
+     0,
+     0.656
+    ],
+    [
+     4,
+     -0.244
+    ],
+    [
+     396,
+     -0.203
+    ]
+   ]
+  },
+  "20": {
+   "perp_energy": 0.04988254979252815,
+   "pc1_offmean_energy": 0.10740837454795837,
+   "max_offmean_axis_energy": 0.14733026921749115,
+   "abs_cos_perp_maxaxis": 0.5781335830688477,
+   "abs_cos_perp_pc1": 0.6603726148605347,
+   "perp_top_coords": [
+    [
+     0,
+     0.658
+    ],
+    [
+     4,
+     -0.236
+    ],
+    [
+     396,
+     -0.193
+    ]
+   ]
+  },
+  "21": {
+   "perp_energy": 0.052381131798028946,
+   "pc1_offmean_energy": 0.11924325674772263,
+   "max_offmean_axis_energy": 0.15962210297584534,
+   "abs_cos_perp_maxaxis": 0.5692048072814941,
+   "abs_cos_perp_pc1": 0.646892786026001,
+   "perp_top_coords": [
+    [
+     0,
+     0.627
+    ],
+    [
+     4,
+     -0.24
+    ],
+    [
+     396,
+     -0.181
+    ]
+   ]
+  },
+  "22": {
+   "perp_energy": 0.05392639711499214,
+   "pc1_offmean_energy": 0.13209599256515503,
+   "max_offmean_axis_energy": 0.17316533625125885,
+   "abs_cos_perp_maxaxis": 0.5544278025627136,
+   "abs_cos_perp_pc1": 0.6259394288063049,
+   "perp_top_coords": [
+    [
+     0,
+     0.613
+    ],
+    [
+     4,
+     -0.24
+    ],
+    [
+     8,
+     -0.163
+    ]
+   ]
+  },
+  "23": {
+   "perp_energy": 0.054431889206171036,
+   "pc1_offmean_energy": 0.14987030625343323,
+   "max_offmean_axis_energy": 0.19156019389629364,
+   "abs_cos_perp_maxaxis": 0.5293871164321899,
+   "abs_cos_perp_pc1": 0.5961684584617615,
+   "perp_top_coords": [
+    [
+     0,
+     0.564
+    ],
+    [
+     4,
+     -0.242
+    ],
+    [
+     8,
+     -0.167
+    ]
+   ]
+  },
+  "24": {
+   "perp_energy": 0.04706191271543503,
+   "pc1_offmean_energy": 0.15815392136573792,
+   "max_offmean_axis_energy": 0.19983144104480743,
+   "abs_cos_perp_maxaxis": 0.48115047812461853,
+   "abs_cos_perp_pc1": 0.5469248294830322,
+   "perp_top_coords": [
+    [
+     0,
+     0.541
+    ],
+    [
+     4,
+     -0.226
+    ],
+    [
+     8,
+     -0.179
+    ]
+   ]
+  },
+  "25": {
+   "perp_energy": 0.04462376981973648,
+   "pc1_offmean_energy": 0.17084772884845734,
+   "max_offmean_axis_energy": 0.2124069333076477,
+   "abs_cos_perp_maxaxis": 0.45397061109542847,
+   "abs_cos_perp_pc1": 0.5153824687004089,
+   "perp_top_coords": [
+    [
+     0,
+     0.518
+    ],
+    [
+     4,
+     -0.221
+    ],
+    [
+     8,
+     -0.179
+    ]
+   ]
+  },
+  "26": {
+   "perp_energy": 0.03733820840716362,
+   "pc1_offmean_energy": 0.18565581738948822,
+   "max_offmean_axis_energy": 0.22692497074604034,
+   "abs_cos_perp_maxaxis": 0.4000810980796814,
+   "abs_cos_perp_pc1": 0.4542965292930603,
+   "perp_top_coords": [
+    [
+     0,
+     0.469
+    ],
+    [
+     4,
+     -0.205
+    ],
+    [
+     56,
+     0.191
+    ]
+   ]
+  },
+  "27": {
+   "perp_energy": 0.0297298151999712,
+   "pc1_offmean_energy": 0.1996891051530838,
+   "max_offmean_axis_energy": 0.2405213564634323,
+   "abs_cos_perp_maxaxis": 0.3446955680847168,
+   "abs_cos_perp_pc1": 0.3929344117641449,
+   "perp_top_coords": [
+    [
+     0,
+     0.403
+    ],
+    [
+     56,
+     0.205
+    ],
+    [
+     8,
+     -0.193
+    ]
+   ]
+  },
+  "28": {
+   "perp_energy": 0.02006891556084156,
+   "pc1_offmean_energy": 0.21134403347969055,
+   "max_offmean_axis_energy": 0.2515738308429718,
+   "abs_cos_perp_maxaxis": 0.2731563448905945,
+   "abs_cos_perp_pc1": 0.3115796148777008,
+   "perp_top_coords": [
+    [
+     0,
+     0.31
+    ],
+    [
+     56,
+     0.209
+    ],
+    [
+     3,
+     -0.191
+    ]
+   ]
+  },
+  "29": {
+   "perp_energy": 0.012365289032459259,
+   "pc1_offmean_energy": 0.2257770448923111,
+   "max_offmean_axis_energy": 0.2653273046016693,
+   "abs_cos_perp_maxaxis": 0.20136046409606934,
+   "abs_cos_perp_pc1": 0.23443731665611267,
+   "perp_top_coords": [
+    [
+     56,
+     0.212
+    ],
+    [
+     0,
+     0.209
+    ],
+    [
+     3,
+     -0.179
+    ]
+   ]
+  },
+  "30": {
+   "perp_energy": 0.006180601194500923,
+   "pc1_offmean_energy": 0.24015960097312927,
+   "max_offmean_axis_energy": 0.2786564230918884,
+   "abs_cos_perp_maxaxis": 0.12252714484930038,
+   "abs_cos_perp_pc1": 0.1480143666267395,
+   "perp_top_coords": [
+    [
+     56,
+     0.204
+    ],
+    [
+     9,
+     -0.189
+    ],
+    [
+     3,
+     -0.162
+    ]
+   ]
+  },
+  "31": {
+   "perp_energy": 0.0026099923998117447,
+   "pc1_offmean_energy": 0.24741363525390625,
+   "max_offmean_axis_energy": 0.28440913558006287,
+   "abs_cos_perp_maxaxis": 0.0350039005279541,
+   "abs_cos_perp_pc1": 0.06258448958396912,
+   "perp_top_coords": [
+    [
+     9,
+     -0.214
+    ],
+    [
+     56,
+     0.185
+    ],
+    [
+     396,
+     -0.169
+    ]
+   ]
+  }
+ }
+}
