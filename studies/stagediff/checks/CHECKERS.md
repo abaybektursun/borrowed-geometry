@@ -110,3 +110,12 @@ Checks: (1) every Result sentence maps to a grid row; (2) each of Nanda's nine q
 artifact behind its answer; (3) every citation has a `CLAIMS.md` check line; (4) the executive summary
 is ≤ 600 words and contains F1–F6 references and randomly drawn samples; (5) no sentence claims more
 than its interval supports. Report the first five violations.
+
+### CK-12 Gate room (added 2026-09-05 after the reviews)
+Inputs: `results/verdict/verdict.json` (`floors`, `hops`, `pairs.*.carry_gate_room`, `pairs.*.ROT.floor`, `flags`), `SPEC.md` §6.
+Checks: for every gate the verdict reads (phenomenon Δ-clause and BH, carry clause per arm, J-lens informativeness,
+TRACE relevance vs null, I3 positive control, ROT), state the floor, the ceiling, the achievable range of the statistic,
+and whether the observed value could have fallen on either side of the threshold. A gate whose threshold lies outside
+the achievable range, or inside the statistic's own noise (bootstrap seed, draw count), is a FLAG naming the label it
+produced. Confirm that every such label is printed as UNDECIDED or VOID in `results/RESULTS.md` and
+`results/EXECUTIVE_SUMMARY.md`, never as a finding.

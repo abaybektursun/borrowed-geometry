@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -34,6 +35,9 @@ def parse(argv=None):
     ap.add_argument("--parent-fit", default=None)
     ap.add_argument("--child-fit", default=None)
     ap.add_argument("--n-rand", type=int, default=2)
+    ap.add_argument("--i2-matched", action="store_true", help="plan E3: energy-matched I2 directions instead of the position split")
+    ap.add_argument("--n-em", type=int, default=4, help="energy-matched random draws")
+    ap.add_argument("--trace-fullvocab", action="store_true", help="plan E3: TRACE with μ_P, δ̄ ⊥ μ_C, full-vocabulary relevance")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dryrun", action="store_true")
@@ -141,15 +145,21 @@ def main(argv=None):
         AP, AC = tbP["acts"].float(), tbC["acts"].float()                 # [n, L, 5, d]
         dbar = AC.mean(0) - AP.mean(0)                                     # [L, 5, d]
         muC = AC[:, :, 1:].mean((0, 2))                                    # child mean activation, positions 1..4
-        dirs = {"I2_pos1to4": SV.unit_rows(dbar[:, 1:].mean(1)), "I2_pos0only": SV.unit_rows(dbar[:, 0]),
-                "I2_meanC": SV.unit_rows(muC), "I2_pos0to4_asrun": SV.unit_rows(dbar.mean(1))}
         rd = SV.norm_match(SV.random_diffs(nbP["acts"], a.n_rand, seed=0), dbar[:, 1:].mean(1))
-        for k in range(a.n_rand):
-            dirs[f"I2rand{k}"] = SV.unit_rows(rd)[k]
-        cosm = {n: float(torch.nn.functional.cosine_similarity(u[list(band)], dirs["I2_meanC"][list(band)], dim=-1).mean()) for n, u in dirs.items()}
-        bank.put("controls", "I2_directions", {"cos_with_meanC_band": cosm,
-                                               "delta_norm_by_pos_L20": dbar[20 if not a.dryrun else 1].norm(dim=-1).tolist(),
-                                               "pos0_energy_share_band": float(sum((dbar[L, 0].norm() ** 2) / (dbar[L].norm(dim=-1) ** 2).sum() for L in band) / len(band))})
+        if a.i2_matched:      # plan E3: energy-matched controls (2026-09-05)
+            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand)
+            bank.put("controls", "I2_matched", em)
+            if not em["matched_ok"]:
+                bank.stamp_void("I2_matched", f"energy match failed on more than half the band layers: {em['em_unmatched_layers']}")
+        else:
+            dirs = {"I2_pos1to4": SV.unit_rows(dbar[:, 1:].mean(1)), "I2_pos0only": SV.unit_rows(dbar[:, 0]),
+                    "I2_meanC": SV.unit_rows(muC), "I2_pos0to4_asrun": SV.unit_rows(dbar.mean(1))}
+            for k in range(a.n_rand):
+                dirs[f"I2rand{k}"] = SV.unit_rows(rd)[k]
+            cosm = {n: float(torch.nn.functional.cosine_similarity(u[list(band)], dirs["I2_meanC"][list(band)], dim=-1).mean()) for n, u in dirs.items()}
+            bank.put("controls", "I2_directions", {"cos_with_meanC_band": cosm,
+                                                   "delta_norm_by_pos_L20": dbar[20 if not a.dryrun else 1].norm(dim=-1).tolist(),
+                                                   "pos0_energy_share_band": float(sum((dbar[L, 0].norm() ** 2) / (dbar[L].norm(dim=-1) ** 2).sum() for L in band) / len(band))})
         for name, u in dirs.items():
             with SV.ProjectOut(lm.layers, {L: u[L] for L in band}):
                 with SH.Timer(bank, f"B1-beh_{name}"):
@@ -160,23 +170,135 @@ def main(argv=None):
             SH.bank_records(bank, "B1-beh", "clean", SH.score_b1(member, beh), tracked, sample_all=True, keys=("correct", "correct_first"))
         with SH.Timer(bank, "B2_clean"):
             SH.bank_records(bank, "B2", "clean", SH.score_b2(member, mm), tracked_mm)
-        # TRACE tokens per (layer, position) under both lenses, for δ̄, μ_C and one null draw
         robot = set(SI.robot_vocab_ids(tok)["ids"])
-        layers = [L for L in (12, 16, 20, 24, 28, 31) if L in lens_C.jacobians] if not a.dryrun else [1, 2]
-        tr = {}
-        for vname, V in (("delta", dbar), ("meanC", muC.unsqueeze(1).expand(-1, 5, -1)), ("null0", rd[0].unsqueeze(1).expand(-1, 5, -1))):
-            for lname, ln in (("jlens", lens_C), ("logitlens", None)):
-                cells = {}
-                for L in layers:
-                    for j in range(5):
-                        lg = SL.lens_logits(lm, V[L, j].to(lm.device), L, ln)
-                        ids = SL.topk_ids(lg, 10)
-                        cells[f"{L},{j}"] = {"tokens": [tok.decode([i]) for i in ids], "relevance": SL.relevance(ids, robot)}
-                tr[f"{vname}_{lname}"] = cells
-        best14 = {ln: max((c["relevance"], k) for k, c in tr[f"delta_{ln}"].items() if int(k.split(",")[1]) >= 1) for ln in ("jlens", "logitlens")}
-        bank.put("readouts", "TRACE_probe", {"cells": tr, "best_relevance_positions1to4": {ln: {"relevance": v[0], "cell": v[1]} for ln, v in best14.items()}})
+        if a.trace_fullvocab:     # plan E3: μ_P beside μ_C, δ̄ ⊥ μ_C, relevance over the full vocabulary with the added rows counted
+            perp = dirs["I2_perp_muC"] if a.i2_matched else SV.unit_rows(dbar.mean(1))
+            vecs = {"delta": dbar, "perp_muC": perp.unsqueeze(1).expand(-1, 5, -1), "meanC": AC.mean(0), "meanP": AP.mean(0),
+                    "null0": rd[0].unsqueeze(1).expand(-1, 5, -1)}
+            bank.put("readouts", "TRACE_fullvocab", trace_fullvocab(lm, tok, vecs, robot, band, member["n_lm_head_rows"]))
+        else:
+            # TRACE tokens per (layer, position) under both lenses, for δ̄, μ_C and one null draw
+            layers = [L for L in (12, 16, 20, 24, 28, 31) if L in lens_C.jacobians] if not a.dryrun else [1, 2]
+            tr = {}
+            for vname, V in (("delta", dbar), ("meanC", muC.unsqueeze(1).expand(-1, 5, -1)), ("null0", rd[0].unsqueeze(1).expand(-1, 5, -1))):
+                for lname, ln in (("jlens", lens_C), ("logitlens", None)):
+                    cells = {}
+                    for L in layers:
+                        for j in range(5):
+                            lg = SL.lens_logits(lm, V[L, j].to(lm.device), L, ln)
+                            ids = SL.topk_ids(lg, 10)
+                            cells[f"{L},{j}"] = {"tokens": [tok.decode([i]) for i in ids], "relevance": SL.relevance(ids, robot)}
+                    tr[f"{vname}_{lname}"] = cells
+            best14 = {ln: max((c["relevance"], k) for k, c in tr[f"delta_{ln}"].items() if int(k.split(",")[1]) >= 1) for ln in ("jlens", "logitlens")}
+            bank.put("readouts", "TRACE_probe", {"cells": tr, "best_relevance_positions1to4": {ln: {"relevance": v[0], "cell": v[1]} for ln, v in best14.items()}})
     bank.top("status", "done")
     bank.event("done", out=a.out)
+
+
+# ------------------------------------------------------------------------------------- E3 helpers
+def energy_fraction(H, u) -> float:
+    """Share of Σ‖h‖² that projecting the unit direction u out of every row of H [m, d] removes."""
+    return float(((H @ u) ** 2).mean() / (H.norm(dim=-1) ** 2).mean())
+
+
+def match_theta(H, mu, r, target: float, iters: int = 40):
+    """θ ∈ [0, π/2] with energy_fraction(H, cos θ·mu + sin θ·r) = target (mu, r orthonormal). The fraction falls from
+    f(mu) to f(r) as θ grows; a target above f(mu) has no solution → (0.0, False): the registered failing input."""
+    f = lambda th: energy_fraction(H, math.cos(th) * mu + math.sin(th) * r)   # noqa: E731
+    if f(0.0) < target:
+        return 0.0, False
+    lo, hi = 0.0, math.pi / 2
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if f(mid) > target:
+            lo = mid
+        else:
+            hi = mid
+    th = (lo + hi) / 2
+    return th, abs(f(th) - target) <= 0.05
+
+
+def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0):
+    """Unit directions per layer for the energy-matched I2 (plan E3): δ̄ as run; δ̄ ⊥ μ_C; μ_C (all positions and
+    1..4); μ_P; PC1 of the child's centred activations (positions 1..4); n_em energy-matched random directions
+    v = cos θ·μ̂_C + sin θ·r̂ with θ per layer so the removed energy equals δ̄'s; n_rand plain ADL random differences.
+    Returns (dirs, meta) with per-direction removed-energy fractions and cosines banked."""
+    import torch
+    from infra.pg import stagediff_interv as SV
+    cos = torch.nn.functional.cosine_similarity
+    band = list(band)
+    L_all, d = dbar.shape[0], dbar.shape[-1]
+    asrun = SV.unit_rows(dbar.mean(1))
+    muC_all, muC_14, muP_all = SV.unit_rows(AC.mean((0, 2))), SV.unit_rows(AC[:, :, 1:].mean((0, 2))), SV.unit_rows(AP.mean((0, 2)))
+    perp = SV.unit_rows(asrun - (asrun * muC_all).sum(-1, keepdim=True) * muC_all)
+    pc1 = torch.zeros(L_all, d)
+    for L in band:
+        X = AC[:, L, 1:].reshape(-1, d)
+        X = X - X.mean(0, keepdim=True)
+        pc1[L] = torch.linalg.svd(X, full_matrices=False).Vh[0]
+    target = {L: energy_fraction(AC[:, L].reshape(-1, d), asrun[L]) for L in band}
+    g = torch.Generator().manual_seed(seed)
+    ems, thetas, unmatched = [], {}, {}
+    for k in range(n_em):
+        v = torch.zeros(L_all, d); thetas[k] = {}; unmatched[k] = []
+        for L in band:
+            H, mu = AC[:, L].reshape(-1, d), muC_all[L]
+            r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r / r.norm()
+            th, ok = match_theta(H, mu, r, target[L])
+            v[L] = math.cos(th) * mu + math.sin(th) * r; thetas[k][L] = th
+            if not ok:
+                unmatched[k].append(L)
+        ems.append(v)
+    rd = SV.unit_rows(SV.norm_match(SV.random_diffs(nbP["acts"], n_rand, seed=0), dbar.mean(1)))
+    dirs = {"I2_asrun": asrun, "I2_perp_muC": perp, "I2_muC_all": muC_all, "I2_muC_1to4": muC_14, "I2_muP_all": muP_all, "I2_pc1": pc1}
+    for k in range(n_em):
+        dirs[f"I2_em{k}"] = ems[k]
+    for k in range(n_rand):
+        dirs[f"I2rand{k}"] = rd[k]
+    meta = {"target_energy_fraction_by_layer_asrun": target, "em_theta_by_layer": thetas, "em_unmatched_layers": unmatched, "per_direction": {}}
+    for name, u in dirs.items():
+        fa = {L: energy_fraction(AC[:, L].reshape(-1, d), u[L]) for L in band}
+        f14 = {L: energy_fraction(AC[:, L, 1:].reshape(-1, d), u[L]) for L in band}
+        meta["per_direction"][name] = {"energy_frac_band_mean_allpos": sum(fa.values()) / len(fa), "energy_frac_band_mean_pos1to4": sum(f14.values()) / len(f14),
+                                       "energy_frac_by_layer_allpos": fa,
+                                       "cos_muC_all_band": float(cos(u[band], muC_all[band], dim=-1).mean()),
+                                       "cos_delta_band": float(cos(u[band], asrun[band], dim=-1).mean())}
+    meta["matched_ok"] = all(len(unmatched[k]) <= len(band) // 2 for k in range(n_em))
+    return dirs, meta
+
+
+def trace_fullvocab(lm, tok, vectors: dict, robot_prefix: set, band, n_rows: int, k: int = 25) -> dict:
+    """Logit-lens read-out (top-k) of each [L, 5, d] vector at every band (layer, position): relevance over the shared
+    prefix (ROBOT_VOCAB) and over the FULL vocabulary with every row above the shared prefix counted as robot/added
+    vocabulary; μ_C − μ_P relevance per cell so a robot word in the child's mean counts only if absent from the parent's."""
+    import torch
+    an = lm.an
+    W = an["lm_head"].weight
+    from infra.pg.stagediff_models import V_SHARED
+    added = set(range(V_SHARED, n_rows))
+    out = {"n_added_rows": len(added), "k": k, "cells": {}, "best": {}}
+    for vname, V in vectors.items():
+        cells, best_p, best_f = {}, (0.0, None), (0.0, None)
+        for L in band:
+            for j in range(V.shape[1]):
+                with torch.inference_mode():
+                    lg = an["lm_head"](an["norm"](V[L, j].to(W.device, W.dtype))).float()
+                top_full = lg.topk(k).indices.tolist()
+                top_pref = lg[:V_SHARED].topk(k).indices.tolist()
+                rel_p = sum(1 for i in top_pref if i in robot_prefix) / k
+                rel_f = sum(1 for i in top_full if (i in robot_prefix or i in added)) / k
+                cells[f"{L},{j}"] = {"relevance_prefix": rel_p, "relevance_full": rel_f, "n_added_in_top": sum(1 for i in top_full if i in added),
+                                     "tokens_full": [tok.decode([i]) for i in top_full[:10]]}
+                if rel_p > best_p[0]:
+                    best_p = (rel_p, f"{L},{j}")
+                if rel_f > best_f[0]:
+                    best_f = (rel_f, f"{L},{j}")
+        out["cells"][vname] = cells
+        out["best"][vname] = {"prefix": {"relevance": best_p[0], "cell": best_p[1]}, "full": {"relevance": best_f[0], "cell": best_f[1]}}
+    if "meanC" in out["cells"] and "meanP" in out["cells"]:
+        diff = {c: out["cells"]["meanC"][c]["relevance_prefix"] - out["cells"]["meanP"][c]["relevance_prefix"] for c in out["cells"]["meanC"]}
+        out["meanC_minus_meanP_prefix"] = {"cells": diff, "max": max(diff.values()), "argmax": max(diff, key=diff.get)}
+    return out
 
 
 if __name__ == "__main__":

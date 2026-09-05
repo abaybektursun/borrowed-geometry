@@ -1,78 +1,144 @@
-# STAGEDIFF — results (confirmation half, unblinded 2026-09-05; rendered by scripts/stagediff_results_md.py; before the critic's read)
+# STAGEDIFF — results (confirmation half, unblinded 2026-09-05; rendered by scripts/stagediff_results_md.py; revised 2026-09-05 after the executor's review, the research director's review and the different-model critic)
 
 Every number below is in `results/verdict/verdict.json` (registry: `results/verdict/registry.json`); item counts are per
 checkpoint on the confirmation half: B1-beh n = 73 strict items, B2 n = 285, B1-int n = 272 items (J-lens, logit lens),
-B3 = 59 windows of 2048 tokens. Intervals are paired item bootstraps (2000), rates Wilson 95 %. Predictions were recorded at
-2026-09-05T02:21:21Z; the first W3 artifact is dated 2026-09-05T03:56:10Z; the earliest cell the verdict reads started 2026-09-05T02:28:13Z.
+B3 = 59 windows of 2048 tokens. Frozen intervals are paired item bootstraps (2000), rates Wilson 95 %; the review's
+exploratory re-estimates use 20 000 draws and are labelled. Predictions were recorded at 2026-09-05T02:21:21Z; the earliest
+cell the frozen verdict reads started 2026-09-05T02:28:13Z. Cells under `w5/` and `w6/` are post-unblind probes (SPEC §15.20).
+
+## Gates that could not fire, and rules that did not hold up (read first)
+
+These are the verdict's own flags (`verdict.json → flags`), unedited. A label produced by a gate with no room is reported
+below as UNDECIDED or VOID, never as a finding.
+
+- floor for B1-beh (0.117) ≥ τ_phen: the phenomenon rule has no room to fire
+- floor for B2 (0.059) ≥ τ_phen: the phenomenon rule has no room to fire
+- phenomenon rule is seed-fragile at 2000 draws for ['H5', 'H5p']: BH decision differs across bootstrap seeds; converged (20000) BH: []; exact McNemar BH: []
+- H4: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
+- H5: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
+- H5p: TRACE relevance is 0 at every (layer, position) for δ̄ AND for every null draw — the readout has no room to fire (VOID as a test of HB, reported as such)
+- H5p: carry gate had no room for ['head', 'trace'] — 'distributed' is a no-power label, reported as UNDECIDED
+
+## What survives (the result, stated plainly)
+
+Two robot-only fine-tunes of MolmoAct2 lower next-token accuracy on the 73 held-out plain-text items by
+0.123 (DROID) and 0.096 (LIBERO) under the checkpoints' own start token, and by 0.068–0.151 (DROID) and
+0.096–0.151 (LIBERO) across three start tokens, while wikitext-2 perplexity goes 9.9 → 22.7 over the three
+MolmoAct2 stages, five-shot MMLU cloze moves at most 0.028 at any hop, and the logit lens still ranks the
+intermediate in the band's top 10 at the parent's rate (L_int 0.036 [-0.116, 0.183] against ½·L_beh 0.205 at H5′).
+The LIBERO head's shared-vocabulary rows are byte-identical to the parent's, so no head repair is possible there; at DROID a
+head transplant gets 18 of 73 items right against the child's 13 and the parent's 22
+(a same-norm random head: 14). Which robot hop loses most, and whether either clears the frozen rule, depends on the
+start token and on the bootstrap seed. Whether the loss is a loss of the answer or a flattening of the output distribution
+is the E1 question (cells pending).
 
 ## Results, numbered
 
 **R1 — Which hop loses plain-text capability.** Under the frozen rule (§6.1, §15.13: one BH family over the six hops at
-q = 0.10; a hop loses if it is rejected and one readout's Δ ≤ −0.05 with the CI excluding 0) exactly one hop loses:
-**H5′ (MolmoAct2 → MolmoAct2-DROID)**, ΔB1-beh = -0.123 [-0.219, -0.027], p_hop = 0.012. H5 (MolmoAct2 → MolmoAct2-LIBERO) shows
-ΔB1-beh = -0.096 [-0.192, -0.014], p_hop = 0.041, which BH at q = 0.10 does not reject (the second-ranked p needs ≤ 0.033).
-H4 (C3 → C4): -0.068 [-0.137, +0.000], p_hop 0.057; H3: -0.055; H2: -0.041; H1: -0.041.
-B2 (5-shot MMLU cloze) moves by at most -0.028 at any hop and never passes the rule. B3 wikitext-2 perplexity rises
-monotonically from C2 on: 9.89 → 13.52 → 15.34 → 20.38 / 22.74 (C2 → C3 → C4 → C5 / C6). Over the lineage B1-beh goes
-0.507 (C0) → 0.178 (C6). Prediction 1 (H5 and H5′ lose, H4 does not, H3 small) holds for H5′, H4 and H3 and misses on H5 by
-the multiplicity margin. **Primary hop = H5p.**
+q = 0.10; a hop loses if it is rejected and one readout's Δ ≤ −0.05 with the CI excluding 0) the rule as frozen fires at one hop,
+**H5′ (MolmoAct2 → MolmoAct2-DROID)**, ΔB1-beh = -0.123 [-0.219, -0.027], p_hop = 0.012; H5 (MolmoAct2 → MolmoAct2-LIBERO) shows
+ΔB1-beh = -0.096 [-0.192, -0.014], p_hop = 0.041, not rejected. **That designation does not hold up:**
+(i) the rule had no room — the 2·SE floor of B1-beh on 73 items is 0.117, above τ_phen = 0.05, so only a Δ beyond
+about 0.12 could ever have passed; (ii) the decision sits inside the bootstrap's Monte-Carlo noise — across seeds at 2000 draws
+BH rejects H5′ in some seeds and not in others (`phenomenon_robustness`), at 20 000 draws it rejects no hop,
+and the exact McNemar test on the discordant pairs (12 lost, 3 gained; one-sided p 0.0176, ×2 = 0.035)
+rejects no hop. The defensible sentence is: *the two robot-only fine-tunes lose 0.10–0.12; the rule as
+frozen rejects one of them, and that choice is not robust.* H4 (C3 → C4): -0.068 [-0.137, +0.000], p_hop 0.057; H3: -0.055;
+H2: -0.041; H1: -0.041. B2 never passes the rule. B3 perplexity rises from C2 on: 9.89 → 13.52 → 15.34 → 20.38 / 22.74.
 
-**R2 — Head or norm (H1a).** MolmoAct2-LIBERO's `lm_head` rows for the shared vocabulary are **identical** to MolmoAct2's
-(‖ΔW‖ = 0; only `ln_f` moved, relative 0.0045), so the transplant is a no-op on every B1-beh and B2 item at H5 (R_head = 0
-by construction). At H5′ the DROID head differs by 1.6 % (relative Frobenius) and the transplant recovers
-R_head = +0.56 [+0.00, +1.60] (SE 0.48) against the same-norm random head control +0.11 [-0.33, +0.79] (SE 0.32): the point estimate is
-the predicted ≥ 0.5, the interval spans 0 to 1.6, and R_head − R_control = 0.44 < 2·SE = 0.96 → the frozen rule says
-**the head does not carry** (underpowered: the lost margin is 9 of 73 items). Molmo2-4B also kept Qwen3-Instruct's head
-byte-identical (H1). On B2 the transplant changes nothing measurable at any hop.
+*Start token (review F3).* C1..C6 were run with `<|im_end|>` prepended, as their processors do, and C0 without. The same items
+under three conventions (w5 probes; W1 flips for C1..C3):
 
-**R3 — Additive trace (H1b / HB).** No robot-vocabulary trace exists at any MolmoAct2 hop: the best J-lens relevance of
-δ̄ over the band is 0.00 at H5′ and 0.00 at H5 (null 0.00); the top-25 read-out of δ̄ is elision and formatting tokens
-("[…", "…\n", "(...") at H3, H4, H5 and H5′, and chat/Chinese prompt tokens at H1. HB ("trace present, inert") therefore does
-not apply. Projecting δ̄ out of every band layer does not recover the loss — it deepens it: R_trace = -1.11 [-5.67, -0.26] (SE 1.84) at H5′
-and -1.86 [-8.50, -0.54] (SE 2.26) at H5, against the eight norm-matched random-difference controls (mean R_rand -0.12 at H5′,
--0.50 at H5). The parent–child mean difference is a load-bearing direction of the child's own computation, roughly 10×
-more damaging to remove than a random difference of the same norm; its band norm is 82–109 at H5′, 16–57 at H5, and
-1188–1234 at the VLM install (H1).
-
-**R4 — Workspace (H2) and the lens instrument.** The child's own J-lens cannot decide H1 vs H2 at the primary hop: on
-every MolmoAct2 checkpoint the J-lens reads FEWER band intermediates than the identity (logit) lens (pass@10
-0.07–0.10 vs 0.19–0.22 over C3..C6; per checkpoint 0.089/0.066/0.069/0.104 vs 0.224/0.202/0.197/0.195) and its band read-out is VOID by the frozen informativeness
-clause (§15.5). Under the logit lens (secondary reading): L_int = 0.036 [-0.116, 0.183] at H5′ against ½·L_beh = 0.205 →
-**H1 on the secondary lens** (intermediates stay readable while the answer goes); at H5 L_int = 0.024 [-0.114, 0.149] vs 0.159, same
-sign. Lens vectors rotate little at the robot hops: ROT band median cosine 0.938 (H5′) and 0.923 (H5) under the parent
-head, 0.934 / 0.923 under the children's own heads — prediction 5 holds — versus 0.675 at the VLM install (H1) and 0.961 at H4.
-The J-lens collapse happens at H3 (C2 → C3, discrete-action pretrain): J-lens pass@10 0.295 → 0.089 while B1-beh moves -0.055.
-
-**R5 — I3 (steerability of the lens read-out).** The residual-space read-out-direction swap (§15.19) moves the parent's
-answers at H5/H5′ (C4: top-1 flip 0.41 vs 0.14 under a norm-matched random direction, n = 22) and at H4 (C3:
-0.48 vs 0.19), but not at H1 (C0: 0.36 vs 0.36 → VOID). The child's hallucination rate (lens sees the intermediate at rank ≤ 10, swap
-does not move Δ above τ_live) is 0.69 (n = 13) at H5′ against the parent's 0.875 (n = 8); at H5 1.00 (n = 6).
-Prediction 6 (child higher) fails at H5′ and holds at H5; n = 13 and n = 6 on the child side, 8 on the parent side, and the Wilson intervals
-overlap completely. Flip-to-the-alternative's-target is 0.04 at most on any parent side (H1 0.00, H4 0.04, H5 0.00, H5p 0.00) and 0.08 at most on any child side (H1 0.03, H4 0.04, H5 0.07, H5p 0.08).
-
-**R6 — Replication (H5 against the primary H5p).** Same sign of ΔB1-beh, same "distributed" attribution (no part passes
-the carry rule), same secondary-lens H1 reading (grid row "H5′ replication": consistent), same absent trace, same ROT ≥ 0.9; they differ on the head
-(H5: ΔW = 0; H5′: 1.6 %, R_head point +0.56) and on I3's child rate.
-
-**Answer to the question.** At the one hop that loses plain-text capability under the frozen rule, the loss is carried
-neither by the retuned head and norm (R2) nor by an additive robot trace (R3: none is readable, and the mean shift is
-load-bearing rather than inert). The band still reads the intermediates under the logit lens while the answer is lost
-(R4, secondary lens), and the lens vectors barely rotate (ROT 0.94). The pre-registered label for this outcome is
-**"distributed"**, with the H1-shaped secondary reading (suppression rather than erosion) carried by the logit lens only.
-
-## Strongest evidence against each pre-registered hypothesis (the §1 refutation table, filled)
-
-| hypothesis | frozen refuting observation (§1) | observed at the primary hop H5p | status |
+| checkpoint | none | `<|im_end|>` (Molmo convention) | `<|endoftext|>` |
 |---|---|---|---|
-| H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh -0.123 [-0.219, -0.027], BH rejected | REFUTED |
-| H1a head — transplant recovers ≥ 50 % | R_head < 0.25, or R_head − R_rand < 2·SE | R_head +0.56, control +0.11, margin 0.44 < 2·SE 0.96; at H5 ΔW = 0 | REFUTED by the SE clause (point consistent at H5′ only) |
-| H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace -1.11 vs R_rand -0.12 | REFUTED (projection deepens the loss) |
-| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI 0.183 < ½·L_beh 0.205; ROT 0.94 | REFUTED on the secondary lens; VOID on the J-lens |
-| HB bias-term — trace readable but inert | relevance − relevance_null < 0.2, or R_trace ≥ 0.25 | relevance 0.00 − null 0.00 = 0.00 | REFUTED (no readable trace) |
+| C0 | 0.507 (as run) | 0.521 | 0.438 |
+| C1 | 0.493 | 0.466 (as run) | — |
+| C2 | 0.507 | 0.425 (as run) | — |
+| C3 | 0.384 | 0.370 (as run) | — |
+| C4 | 0.370 | 0.301 (as run) | 0.397 |
+| C5 | 0.274 | 0.205 (as run) | 0.247 |
+| C6 | 0.301 | 0.178 (as run) | 0.247 |
 
-The strongest single piece of evidence against the pre-registered story: the instrument the design leaned on (the child's
-own J-lens) fails its own informativeness gate on every MolmoAct2 checkpoint, so the H1-vs-H2 test — the decisive
-comparison of §3 — is VOID on the lens it was written for and survives only on the logit lens.
+| hop | none | `<|im_end|>` (Molmo convention) | `<|endoftext|>` |
+|---|---|---|---|
+| H1 (Qwen3 → Molmo2) | -0.014 [-0.123, +0.096] (10/9) | -0.055 [-0.164, +0.055] (10/6) | — |
+| H2 (Molmo2 → Molmo2-ER) | +0.014 [-0.041, +0.068] (2/3) | -0.041 [-0.110, +0.027] (5/2) | — |
+| H3 (Molmo2-ER → MolmoAct2-Pretrain) | -0.123 [-0.247, +0.000] (15/6) | -0.055 [-0.164, +0.055] (10/6) | — |
+| H4 (Pretrain → MolmoAct2) | -0.014 [-0.110, +0.082] (7/6) | -0.068 [-0.137, +0.000] (6/1) | — |
+| H5 (MolmoAct2 → MolmoAct2-LIBERO) | -0.096 [-0.219, +0.027] (14/7) | -0.096 [-0.178, -0.014] (9/2) | -0.151 [-0.260, -0.041] (14/3) |
+| H5′ (MolmoAct2 → MolmoAct2-DROID) | -0.068 [-0.178, +0.041] (11/6) | -0.123 [-0.233, -0.027] (12/3) | -0.151 [-0.274, -0.027] (16/5) |
+| C0 → C4 span | -0.137 [-0.260, -0.014] (17/7) | -0.219 [-0.342, -0.096] (20/4) | -0.041 [-0.164, +0.082] (12/9) |
+| C5 vs C6 | +0.027 [-0.082, +0.137] (7/9) | -0.027 [-0.123, +0.068] (7/5) | +0.000 [-0.137, +0.137] (12/12) |
+
+The two robot hops lose under all three conventions (sign-robust hops: ['H5', 'H5p', 'C0→C4']); the Δ-clause of the rule passes
+at H5 under ['im_end', 'endoftext'] and at H5′ under ['im_end', 'endoftext'], and the C0 → C4 span moves
+-0.041 [-0.164, +0.082] under `<|endoftext|>` against -0.219 [-0.342, -0.096] under `<|im_end|>`. The size of the loss and its per-hop attribution are
+convention-dependent; the sign at the robot hops is not. Under no start token C6 = 0.301, equal to C4 as run (0.301).
+
+**R2 — Head or norm (H1a).** MolmoAct2-LIBERO's `lm_head` rows for the shared vocabulary are identical to MolmoAct2's
+(‖ΔW‖ = 0; only `ln_f` moved, relative 0.0045), so the transplant is a no-op at H5. At H5′ the DROID head differs by 1.6 %
+(relative Frobenius) and the transplant gets 18 of 73 right (child 13, parent 22, same-norm random head 14):
+R_head = +0.56 [+0.00, +1.60] (SE 0.48) against the control +0.11 [-0.33, +0.79] (SE 0.32). **The carry clause could not have passed:** it asks for
+R_head − R_control ≥ 2·SE = 0.96, and the largest margin complete recovery can produce is 1 − 0.11 = 0.89
+(for the trace, 2·SE = 3.68). The pre-registered label for this outcome is therefore **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max margin 0.89; trace: 2·SE 3.68 > max margin 1.12)**
+(frozen label as computed: "distributed"). On B2 the transplant changes nothing measurable at any hop.
+
+**R3 — Additive trace (H1b / HB).** The pre-registered δ̄ (mean child − parent activation over content positions 0..4 of
+200 wikitext windows) projected out of every band layer lowers B1-beh from 13 to 3 of 73 at H5′
+(R_trace = -1.11 [-5.67, -0.26] (SE 1.84); eight random differences of the same norm: mean R -0.12). **This is a norm ablation, not a
+trace test.** From the banks (review P3 and probe `controls.I2_directions`): at H5′ the position-0 term carries 0.96 of Σ‖δ̄‖²,
+δ̄ as run has cosine +0.75 with the child's own mean activation, and projecting the child's mean itself out gives
+0.014; dropping position 0 (δ̄ over positions 1..4) gives 0.000. The random-difference control has cosine
+≈ 0 with the mean direction (-0.10, -0.01) and is not matched on removed energy — the review's bank
+computation puts δ̄ at 0.94 of the child's band activation energy against 0.0005 for a random direction (`results/REVIEW_2026-09-05.md`,
+P3; banked per direction by E3). E3 (energy-matched controls, μ_P read-out, full-vocabulary relevance) is pending; until it lands S-5 is VOID as a trace test.
+The TRACE relevance readout had no power (0 at every cell for δ̄ and for every null draw; verdict flags) and reads only the shared
+prefix, so a trace carried by the 2955 added action/depth rows could not have appeared. HB is VOID, not refuted.
+
+**R4 — Workspace (H2) and the lens instrument.** The child's own J-lens cannot decide H1 vs H2 at the robot hops: on every
+MolmoAct2 checkpoint it reads fewer band intermediates than the identity (logit) lens (pass@10 0.07–0.10 vs 0.19–0.22 over
+C3..C6; per checkpoint 0.089/0.066/0.069/0.104 vs 0.224/0.202/0.197/0.195) and its band read-out is VOID by the frozen informativeness clause (§15.5).
+The fit is converged, so this is the instrument and not the fit size: pass@10 under lenses of 16 / 32 / 64 prompts vs the logit lens is
+C0 0.248 / 0.251 / 0.252 vs 0.304; C4 0.064 / 0.070 / 0.068 vs 0.202; C5 0.063 / 0.065 / 0.069 vs 0.197; C6 0.112 / 0.113 / 0.104 vs 0.195
+(w5 probes); the released 479-prompt Qwen3-4B base lens scores 0.197 on C0.
+The J-lens is at 0.83–1.0× the logit lens on C0–C2 and 0.3–0.6× on C3–C6, so "the J-lens collapse at H3" is a change in the
+instrument's power relative to the identity lens, at converged fit size. Under the logit lens (secondary reading): L_int =
+0.036 [-0.116, 0.183] at H5′ against ½·L_beh = 0.205 → **H1 on the secondary lens** (intermediates stay readable while
+the answer goes); at H5 L_int = 0.024 [-0.114, 0.149] vs 0.159, same sign. ROT band median cosine 0.938 (H5′) and
+0.923 (H5) under the parent head, 0.675 at H1 and 0.961 at H4 — **unfloored**: no identity-pair reading exists yet (E2 pending), so 'rotates little' is not a reading.
+
+**R5 — I3 (read-out-direction ablation).** The residual-space swap (§15.19) moves the parent's answers at H5/H5′ (C4: top-1 flip
+0.41 vs 0.14 under a norm-matched random direction, n = 22) and at H4 (C3:
+0.48 vs 0.19), but not at H1 (C0: 0.36 vs 0.36 → VOID). Flip-to-the-alternative's-target
+is at most 0.08 on any side, so the instrument removes the old read-out direction and does not install the new one: the
+rates below are **ablation flip rates**, not swap or "hallucination" rates. On the child's wrong-but-seen items the live rate
+(Δ above τ_live) is 0.31 (n = 13) at H5′ against the parent's 0.125 (n = 8); at H5 0.00 (n = 6).
+With n = 6–13 per side the Wilson intervals overlap completely; prediction 6 decides nothing.
+
+**R6 — The two robot hops together.** Same sign of ΔB1-beh under every start token; C5 and C6 do not differ from each other under
+any convention (none +0.027 [-0.082, +0.137], im_end -0.027 [-0.123, +0.068], endoftext +0.000 [-0.137, +0.137]); same UNDECIDED attribution; same
+secondary-lens H1 reading; they differ on the head (H5: ΔW = 0; H5′: 1.6 %, 18/73 after transplant).
+
+
+**Answer to the question.** The frozen rule fires at the DROID hop, but the designation is not robust (R1). The two robot-only
+fine-tunes lower plain-text next-token accuracy by about 0.1 under every start token and double perplexity while MMLU cloze
+holds and the intermediates stay readable under the logit lens. At those hops the head-versus-trace-versus-workspace question
+is **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max margin 0.89; trace: 2·SE 3.68 > max margin 1.12)**; the trace test is a norm ablation until E3 says otherwise; the J-lens test is
+VOID; the logit lens gives the H1-shaped reading (suppression rather than erosion).
+
+## Strongest evidence against each pre-registered hypothesis (the §1 refutation table, filled and revised)
+
+| hypothesis | frozen refuting observation (§1) | observed at H5p | status after review |
+|---|---|---|---|
+| H0 boring — no hop loses | any hop with Δacc ≤ −τ_phen and CI excluding 0 | H5′ ΔB1-beh -0.123 [-0.219, -0.027], BH rejected at 2000 draws / seed 1337 | REFUTED by the frozen rule; **not reproduced** (no room: floor 0.117; seed-fragile; converged and exact tests reject no hop) |
+| H1a head — transplant recovers ≥ 50 % | R_head < 0.25, or R_head − R_rand < 2·SE | R_head +0.56, control +0.11, margin 0.44 < 2·SE 0.96; max possible margin 0.89 | **UNDECIDED — gate had no room** (18/73 vs 13/73) |
+| H1b trace — projection recovers ≥ 25 % above control | R_trace < 0.25 or R_trace ≤ R_rand + 2·SE | R_trace -1.11 vs R_rand -0.12; δ̄ ≈ mean direction, control unmatched on energy | **VOID as a trace test** (norm ablation) |
+| H2 erosion — L_int ≥ ½·L_beh, rotation, no recovery | L_int upper CI < ½·L_beh, or any R_x ≥ 0.25 above control | J-lens VOID; logit-lens L_int upper CI 0.183 < ½·L_beh 0.205; ROT 0.94 (unfloored) | REFUTED on the secondary lens; VOID on the J-lens |
+| HB bias-term — trace readable but inert | relevance − relevance_null < 0.2, or R_trace ≥ 0.25 | relevance 0 everywhere, null 0 everywhere; prefix-only readout | **VOID (readout had no power; blind to the 2955 added rows)** |
+
+The strongest evidence against the pre-registered story is that its three decisive gates could not fire: the phenomenon rule
+had no room between τ_phen and its floor, the carry clause asked for a margin larger than complete recovery, and the
+J-lens failed its own informativeness gate on the models that matter.
 
 ## Prediction grid (§11, filled once)
 
@@ -81,7 +147,7 @@ comparison of §3 — is VOID on the lens it was written for and survives only o
 | phenomenon per hop | H5, H5′ lose; H4 does not; H3 small | {"H1": [false, -0.041, 0.018], "H2": [false, -0.041, -0.007], "H3": [false, -0.055, -0.028], "H4": [false, -0.068, -0.021], "H5": [false, -0.096, -0.018], "H5p": [true, -0.123, -0.011]} | differs |
 | L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | {"jlens": "VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.\u2026) \u2014 J-lens numbers exploratory: H1 (L_int < \u00bd\u00b7L_beh: interm… | VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle con |
 | R_head | ≥ 0.5 | {"R_head": 0.5555555555555556, "R_head_rand": 0.1111111111111111, "carries": false} | differs |
-| R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "no readable trace"} | differs |
+| R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | {"R_trace": -1.1111111111111112, "R_rand_mean": -0.125, "trace_carries": false, "verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)"} | differs |
 | ROT in band, parent head | median cosine ≥ 0.9 | 0.9382514953613281 | as predicted |
 | I3 hallucination, child vs parent | child higher | {"child": 0.6923076923076923, "parent": 0.875, "void": false} | differs |
 | H5′ replication | same signs | {"primary": "H5p", "other": "H5", "sign_Lint_minus_half_primary": -1.0, "sign_Lint_minus_half_other": -1.0, "same_dB1_sign": true, "same_carrying_part": true, "note": "L_int signs use the logit-lens secondary where the J… | consistent |
@@ -89,33 +155,34 @@ comparison of §3 — is VOID on the lens it was written for and survives only o
 ## Instrument statements (every headline ± statistical ± systematic)
 
 - **Power.** 2·SE of C0's B1-beh on the confirmation half is 0.117 (n 73) > τ_phen = 0.05: the CI clause of §6.1 binds, as §8
-  warned; hops with |Δ| below about 0.10 cannot pass. B2's floor is 0.059. The J-lens instrument floor (two disjoint C0 fits)
-  is 0.045 on pass@10.
+  warned; hops with |Δ| below about 0.12 cannot pass. B2's floor is 0.059. The J-lens instrument floor (two disjoint C0 fits)
+  is 0.045 on pass@10. The carry clause's 2·SE (0.96 head, 3.68 trace) exceeds the largest achievable margin.
+- **Bootstrap draws.** The frozen rule fixed 2000 resamples and one seed, which put the H5′ decision inside Monte-Carlo noise; the
+  review's re-estimates use 20 000 draws and the exact McNemar test (`phenomenon_robustness`).
+- **Start token.** C1..C6 run with `<|im_end|>` prepended (the processors' BOS), C0 without. Under two other conventions every
+  MolmoAct2 checkpoint scores higher and the per-hop attribution moves (R1 table); the Molmo convention is the worst of the three
+  for the robot-tuned checkpoints. The forward condition is defensible; the sensitivity is part of the result.
 - **J-lens on MolmoAct2.** Fit harness validated against the released Qwen3-4B lens (cosine median 0.962, top-1 agreement
-  0.715 at layers 18–34; `results/w0/preflight/3`); the same harness on C3..C6 yields lenses that read fewer intermediates
-  than the identity lens. Two readings are possible — the web-text J fit fails on a robot-shifted residual stream, or the
-  workspace content itself is gone — and the parent-lens reading of child activations (0.061 vs child lens 0.104 pass@10
-  at H5′, both VOID-stamped) does not separate them. This is the §8 threat "lens fit on web text for a robot-shifted model", now measured.
-- **Heads.** Molmo2-4B and MolmoAct2-LIBERO keep their parents' shared-vocabulary `lm_head` rows exactly; the "head + final
-  norm tuned" description of the LIBERO stage touches `ln_f` (0.45 %) and, presumably, the 2955 action/depth rows above
-  the shared prefix (`lm_head` rows 151 669.. of 154624, banked in each battery manifest as n_lm_head_rows), which this study does not read.
-- **I2 damage is generic.** Projecting the trace out also lowers B2 by ≈ 0.10 at every hop, including H1 where nothing was
-  lost; the random-difference controls lower B1-beh less. The comparison R_trace vs R_rand is the matched statement. The
-  ADL null's mean vector has cosine +0.23 with δ̄ at H5 (a conservative null for relevance).
-- **I3 counts are small** (6–13 wrong-but-seen items on the child side); the rates are reported with Wilson intervals and decide nothing
-  (§6.6). The frozen flip-rate positive control fails on C0; the child's own flip statistics are informational (n < 20); the
-  exploratory Δ-based reading (journal, 2026-09-05T05:05Z) is in `verdict.json → pairs → I3 → exploratory_directional`.
-- **BOS.** C1..C6 run with `<|im_end|>` prepended as their processors do, C0 without; the BOS ablation moves C0 by < 0.03 and
-  C1 by −0.11 on B1-beh (bank: `results/w1/bat-C1/2/out/metrics.json`).
-- **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`); the pair
-  cells' own metrics carry the numbers without the stamp (CK-5 W3).
+  0.715 at layers 18–34; `results/w0/preflight/3`); the fit is converged at 16 prompts (w5 sweep) and the lens still reads fewer
+  intermediates than the identity lens on C3..C6. This is the §8 threat "lens fit on web text for a robot-shifted model", now measured
+  and not a fit-size artefact.
+- **Heads.** Molmo2-4B and MolmoAct2-LIBERO keep their parents' shared-vocabulary `lm_head` rows exactly; the 2955 rows above
+  the shared prefix (`lm_head` rows 151 669.. of 154624) are not read by any behaviour readout. The full-vocabulary argmax lands on an
+  added `<action_N>` row for C0 0.0%, C4 0.0%, C5 0.4%, C6 3.1% of prompts (w5), so the prefix slice hides at most 3 % of items at C6.
+- **I2 is a norm ablation.** δ̄ loads on the child's mean/massive-coordinate direction; the random-difference control is orthogonal to
+  it and unmatched on removed energy. Projecting the mean itself out gives 0.014 at C6. The matched comparison is E3's.
+- **TRACE reach.** Relevance is measured over the shared prefix with a 73-word list; it had no power here (0 for δ̄ and for every null)
+  and cannot see the added rows. E3 adds μ_P beside μ_C and full-vocabulary relevance.
+- **I3** is an ablation of the old read-out direction (flip-to-alternative ≤ 0.08); counts are 6–13 on the child side and decide nothing (§6.6).
+- **ROT** has no instrument floor until E2 lands; 0.94 is not a reading.
+- **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`).
 
 ## Figures
 F1 `results/verdict/F1_battery.png` (B1-beh, B2, B3 by checkpoint with the C0 floor), F2 layer profiles (J-lens and logit
-lens, band shaded), F3 recovery fractions with the random controls, F4 trace relevance vs null, F5 ROT by layer under both
-heads, F6 I3 rates with the parent's positive control.
+lens, band shaded), F3 recovery fractions with the random controls, F4 trace relevance vs null (no power), F5 ROT by layer under both
+heads, F6 I3 ablation flip rates with the parent's positive control, F7 the start-token grid (F8 renders when E3 lands).
 
 ## What would change the verdict
-A B1-beh set four times larger (n ≈ 300 strict items per half) would put the H5 hop and the R_head interval inside the rule's
-range; a J-lens fitted on the child's own text distribution (or on the paper's 479-prompt corpus) would test whether the
-MolmoAct2 J-lens collapse is an instrument effect; reading the 2955 action/depth head rows would complete R2.
+A B1-beh set four times larger (n ≈ 300 strict items per half) would put the robot hops and the R_head interval inside the rule's
+range; E1 decides whether the measured quantity is a lost answer or a flattened distribution; E3 decides whether anything in δ̄
+survives an energy-matched control; reading the 2955 action/depth head rows would complete R2.

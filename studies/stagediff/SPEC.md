@@ -329,7 +329,7 @@ multimodal fine-tuning"; "model diffing vision-language-action"; "language degra
 | A checker FLAGs a load-bearing readout | Journal entry; re-run that cell with a fresh prefix; if the flag stands, the readout is VOID. |
 | Time budget hits 16 h before W3 | W3 runs H5 only; H5′ and H1 parked and listed as unrun. |
 
-## 15. Amendment log (dated; entries 1–16 before the freeze tag; 17–19 after the tag and before the unblind, each stamped; none after the unblind)
+## 15. Amendment log (dated; entries 1–16 before the freeze tag; 17–19 after the tag and before the unblind, each stamped; entry 20 after the unblind — a review addendum, exploratory, no rule changed)
 
 Each line: what the draft said → what the code does, and why. Rules in §6 are unchanged unless named here.
 
@@ -449,3 +449,46 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     control draws an independent unit direction per layer. The Δ, live-rate and τ_live definitions are
     unchanged. pair-H1/2, pair-H4/1 and pair-H5/1 ran the old swap (their I1/I2/TRACE/ROT arms are unaffected
     and identical under the new code) and are superseded by reruns; the verdict reads the latest attempt.
+
+**2026-09-05 (after the unblind at 05:34Z; written 14:40Z after the executor's review, the research director's review and the different-model critic — exploratory; the rules of §6 and the headline they produced are unchanged and are reported with the statements below beside them)**
+
+20. **Review addendum (plan `PLAN_2026-09-05_REMEDIATION.md`, review `results/REVIEW_2026-09-05.md`).** Findings F1–F14, each with
+    its artifact; nothing here edits a rule above.
+    - **F1 carry clause had no room (§6.4).** SE(R_head) = 0.480 at H5′ (`pairs.H5p.B1-beh.I1.R_se`), so the clause asked for
+      R − R_ctrl ≥ 0.96 while complete recovery yields at most 1 − 0.11 = 0.89; for the trace 2·SE = 3.68. The frozen label
+      "distributed" is computed and kept as `which_part_carries(B1-beh)_frozen_label`; the reported label is UNDECIDED.
+      Absolute counts now sit beside every R (`counts_of_n`: parent 22, child 13, I1 18, I1rand 14, I2 3 of 73).
+    - **F2 phenomenon rule: no room and seed-fragile (§6.1, §7).** Floor 0.117 > τ_phen 0.05 (the verdict flagged it; the prose
+      had not printed it). At 2000 draws BH's decision at H5′ (p_hop 0.012 vs cut 0.0167) changes with the seed; at 20 000
+      draws p_hop converges to 0.019 and no hop is rejected; the exact McNemar test (12 lost / 3 gained, one-sided 0.0176,
+      ×2 = 0.035) rejects no hop. `phenomenon_robustness` and `verdicts.H0_status` carry this; the frozen label stands with it.
+      The renderer now prints every verdict flag above R1 (standing rule, plan C4).
+    - **F3 start-token dependence (§2 forward condition, §15.2).** w5 probes: confirmation strict B1-beh under none / `<|im_end|>` /
+      `<|endoftext|>`: C0 0.507 / 0.521 / 0.438, C4 0.370 / 0.301 / 0.397, C5 0.274 / 0.205 / 0.247, C6 0.301 / 0.178 / 0.247;
+      hop deltas H5 −0.096 / −0.096 / −0.151, H5′ −0.068 / −0.123 / −0.151, C0→C4 −0.137 / −0.219 / −0.041. The forward
+      condition (the processors' token) stands; the sensitivity is an instrument statement and the E1 cells (w6) complete the grid.
+    - **F4 the measured quantity may be output-prior flattening.** Mean top-1 probability on the 73 items 0.562 → 0.480 → 0.374 →
+      0.217 (C0, C4, C5, C6); share below 0.2: 0.082 → 0.137 → 0.288 → 0.411; lost items go from p_target 0.93–1.00 at C4 to
+      0.01–0.11 at C6 with whitespace on top. E1 (w6 `rank-C*`) scores candidate rank and entropy under three start tokens;
+      its expectation and refuting observations are in the JOURNAL entry that precedes its launch.
+    - **F5 I2's δ̄ is the mean/massive-coordinate direction; the control was not energy-matched (§2 I2, §5).** From the banks:
+      projecting unit δ̄ out removes 0.94 (H5′) / 0.22 (H5) of the child's band activation energy, μ_C 0.88 / 0.79, a random
+      direction 0.0005; cos(δ̄, μ_C) 0.75 at H5′; coordinate 4 = 257 of ‖μ_C‖ 266 at layer 20. Probe: projecting μ_C itself out
+      → 0.000 / 0.014; every δ̄ variant → 0.00–0.055. S-5 is VOID as a trace test; E3 (w6 `i2m-*`) runs energy-matched controls,
+      δ̄ ⊥ μ_C, μ_P, PC1, and banks removed energy per direction.
+    - **F6 J-lens power (§6.8, §15.5).** Fit converged at 16 prompts (pass@10 16/32/64: C0 0.248/0.251/0.252 vs logit 0.304; C4
+      0.064/0.070/0.068 vs 0.202; C5 0.063/0.065/0.069 vs 0.197; C6 0.112/0.113/0.104 vs 0.195); the released 479-prompt base
+      lens scores 0.197 on C0. The J-lens is 0.83–1.0× the logit lens on C0–C2 and 0.3–0.6× on C3–C6. L_int stays VOID on the
+      J-lens; the logit-lens reading is secondary, as frozen.
+    - **F7 ROT unfloored (§2 ROT).** No identity-pair value existed; E2 (w6 `rot-floor-C0`) computes the frozen statistic between
+      fit-C0a and fit-C0b on C0. Until it lands ROT readings are stamped UNFLOORED.
+    - **F8 TRACE: no power and prefix-only (§2 TRACE, §5).** Relevance 0 at every cell for δ̄ and for every null draw (flags); the
+      readout cannot see the added rows above 151 669. HB is VOID. E3 adds μ_P beside μ_C and full-vocabulary relevance.
+    - **F9 I3 naming (§2 I3).** Flip-to-alternative ≤ 0.08 on every side: the swap ablates the old read-out direction and does not
+      install the new one. Rates are reported as ablation flip rates; n 6–13 decides nothing (§6.6 unchanged).
+    - **F12 prose did not print the verdict's flags** — fixed by the standing rule (plan C4). **F13** full-vocabulary argmax lands on an
+      `<action_N>` row for ≤ 3 % of prompts at C6, 0 % at C0/C4 (w5). **F10/F11** (hour ledger, reading) are the user's and the
+      write-up's, tracked in the plan.
+    - **Item count correction for E1** (14:30Z, before launch): only the three target sets carry a next-token target, so E1 runs
+      on 255 items (136 strict), not 674 as the plan's first draft said.
+

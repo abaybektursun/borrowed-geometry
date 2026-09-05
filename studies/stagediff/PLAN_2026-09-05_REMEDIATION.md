@@ -73,8 +73,11 @@ Common: launcher `./infra/aws_pg/pg run <job> --args "…" --budget-min N --weig
   in that set, e.g. the digits for order-ops; defined per set, fixed before the run, banked); (c) target rank in the
   shared-prefix distribution; (d) next-token entropy over the shared prefix and over the full vocabulary (nats);
   (e) p_target, top-1 p, top-1 token.
-- **Items.** All 136 strict items (both halves) and the 538 B1-int items (their targets are single tokens by
-  construction). n = 674 gives a paired 2·SE of about 0.04 on a rate: room exists.
+- **Items.** All 255 target-set items over both halves: 136 strict (candidate-rank and strict readouts) and all 255 for
+  the first-token variants. *Correction 2026-09-05 14:30Z, before any launch:* the plan's first draft counted the 538
+  B1-int items as target-bearing; only the three target sets carry a next-token target (association, poetry and typo
+  score intermediates, not targets), so n is 136 / 255, with a paired 2·SE of about 0.085 / 0.06 on a rate. The
+  entropy readout is continuous and carries the power; the candidate-rank rule below is read with its own floor.
 - **Checkpoints.** C0, C1, C2, C3, C4, C5, C6 (the full lineage; W1's bosflip covers only none / im_end).
 - **Pairing and summary.** Same item, parent vs child per hop; paired item bootstrap 20 000 draws (seed 1337) for each
   of (a), (b); paired mean difference with CI for (d).
@@ -103,7 +106,9 @@ Common: launcher `./infra/aws_pg/pg run <job> --args "…" --budget-min N --weig
   "rotates little" only if 1 − 0.938 = 0.062 exceeds the floor by a margin the two C0 fits' spread supports; else
   ROT is stamped UNFLOORED → VOID as a reading and S-7 is retagged.
 - **Pre-stated expectation.** Identity ROT ≥ 0.97 (floor ≤ 0.03). **Refuting observation:** identity ROT ≤ 0.94.
-- **Cost.** One cell, budget 20 min (`stagediff_pair.py --identity C0 --parent-fit fit-C0a --child-fit fit-C0b --rot-only`).
+- **Cost.** One cell, budget 20 min. *Implementation note (14:40Z):* a dedicated job `infra/aws_pg/jobs/stagediff_rotfloor.py`
+  (`--fit-a … --fit-b …`) instead of new flags on the pair job — smaller and it asserts the self-pair ceiling (a lens against
+  itself = 1) before reading the identity pair.
 - **Prefix.** `results/stagediff/w6/rot-floor-C0/1`.
 
 ### E3 — I2 with energy-matched controls; TRACE with the parent mean and the full vocabulary (decides F5, F8, F14)

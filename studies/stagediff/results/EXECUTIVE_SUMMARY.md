@@ -1,49 +1,56 @@
-# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded 2026-09-05)
+# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded 2026-09-05; revised 2026-09-05 after review)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and at the losing stage is the loss carried by the retuned output head and final norm,
-by an additive activation-difference trace, or by the mid-layer workspace itself? Pre-registered rules; 24 GPU cells; every
-number in `results/verdict/verdict.json`.
+by an additive activation-difference trace, or by the mid-layer workspace itself? Pre-registered rules; every number in
+`results/verdict/verdict.json`; the verdict's own flags are printed at the top of `RESULTS.md`.
 
-**Answer.** One stage loses under the frozen rule: the robot-only DROID fine-tune (MolmoAct2 → MolmoAct2-DROID), where
-next-token accuracy on 73 held-out multi-hop, multilingual and arithmetic items falls from 0.301 to 0.178
-(Δ -0.123 [-0.219, -0.027], BH q = 0.10 over six hops). The LIBERO fine-tune loses a similar amount
-(-0.096 [-0.192, -0.014]) but misses the multiplicity cut. Five-shot MMLU cloze barely moves at any hop
-(largest -0.03) while wikitext-2 perplexity climbs from 9.9 to 22.7 across the three MolmoAct2 stages (F1).
+**Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
+multi-hop, multilingual and arithmetic items by 0.096 and 0.123 under the checkpoints' own start token
+(Δ -0.096 [-0.192, -0.014] and -0.123 [-0.219, -0.027]), and by 0.10–0.15 and 0.07–0.15 across three start
+tokens; wikitext-2 perplexity climbs from 9.9 to 22.7 across the three MolmoAct2 stages while five-shot MMLU cloze
+barely moves (largest 0.03). The frozen rule (BH q = 0.10 over six hops, 2000-draw bootstrap) rejects DROID and not
+LIBERO, but that designation sits inside the bootstrap's noise and inside a floor (0.12 on 73 items) above the pre-registered
+threshold; at 20 000 draws or under the exact test no hop is rejected. The honest sentence is *both robot-only fine-tunes lose
+about 0.1; the rule as frozen picks one, and the pick is not robust.* Under no start token C6 scores 0.301 — the value of
+C4 as run — so the start-token choice is as large as the effect it measures.
 
-At the losing stage none of the three candidates carries the loss under the pre-registered tests, so the pre-registered
-label is **distributed**:
+At those hops none of the three candidates can be said to carry the loss, because the pre-registered carry test could not
+have passed: it required R − R_control ≥ 2·SE = 0.96 for the head while complete recovery yields at most 0.89.
+The label is **UNDECIDED — carry gate had no room (head: 2·SE 0.96 > max margin 0.89; trace: 2·SE 3.68 > max margin 1.12)**:
 - *Head and norm.* The LIBERO checkpoint keeps MolmoAct2's shared-vocabulary `lm_head` rows byte-identical (only `ln_f`
-  moves, 0.45 %), so transplanting the parent head changes no answer there. The DROID head differs by 1.6 %; transplanting
-  the parent's recovers R_head = +0.56 [+0.00, +1.60] against a same-norm random head control of +0.11 — the
-  predicted point value, an interval that spans zero (F3).
-- *Trace.* No robot-vocabulary trace is readable in the parent–child activation difference (relevance 0.00, null
-  0.00); the difference decodes to elision and formatting tokens ("[…", "…"). Projecting it out does not repair the
-  child — it deepens the loss (R_trace -1.11 vs -0.12 for eight norm-matched random differences; F4): the mean shift is
-  load-bearing, not an inert bias term.
-- *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads
-  fewer band intermediates than the plain logit lens on every MolmoAct2 checkpoint, so the pre-registered J-lens test is
+  moves, 0.45 %), so transplanting the parent head changes no answer there. The DROID head differs by 1.6 %; the parent's head
+  gets 18 of 73 right against the child's 13 and the parent's 22 (a same-norm random head: 14) — R_head +0.56
+  [+0.00, +1.60], the predicted point value with an interval from 0 to 1.6 (F3).
+- *Trace.* The parent–child activation difference δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the
+  child's mean at DROID; position 0 carries 0.96 of its energy). Projecting it out drops accuracy to 3/73, and so does
+  projecting the mean itself out (0.014); the random-difference control is orthogonal to that direction and unmatched on
+  removed energy, so the frozen I2 is a norm ablation, not a trace test. E3 (energy-matched controls) decides whether anything in δ̄ survives; until then the trace claim is VOID.
+  The robot-vocabulary read-out had no power (0 for δ̄ and for every null) and reads only the shared prefix.
+- *Workspace.* The Jacobian lens fitted with the validated harness (cosine 0.96 to the released Qwen3-4B lens) reads fewer band
+  intermediates than the plain logit lens on every MolmoAct2 checkpoint at converged fit size, so the pre-registered J-lens test is
   VOID there. Under the logit lens the intermediates stay readable while the answer is lost (L_int 0.04
-  [-0.12, 0.18] against ½·L_beh 0.20; F2), and the lens vectors rotate little (median cosine 0.94 in the band under either
-  head, versus 0.67 at the LLM → VLM install; F5). The swap test moves the parent's answers (flip 0.41 vs 0.14 random) but
-  the child's hallucination rate (0.69, n = 13) is not above the parent's (0.88, n = 8; F6).
+  [-0.12, 0.18] against ½·L_beh 0.20; F2). ROT 0.94 is unfloored until E2 lands. The read-out-direction
+  ablation moves the parent's answers (flip 0.41 vs 0.14 random) with n = 13 on the child side; it decides nothing.
 
-**Strongest evidence against the pre-registered story.** The predicted head effect exists only as a wide-interval point
-estimate at one of two robot hops and is impossible at the other by construction; the predicted trace is absent; the
-J-lens — the instrument the design leaned on — fails its own informativeness gate on the models that matter.
+**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: the phenomenon rule had no
+room between τ_phen and its floor, the carry clause asked for more than complete recovery, and the J-lens failed its own
+informativeness gate on the models that matter. What is left is a small, honest result with samples: robot-only fine-tuning
+costs about 0.1 of plain-text next-token accuracy and doubles perplexity while relative-choice MMLU holds; the LIBERO head
+cannot be repaired; the DROID head repair recovers 5 of 9 lost items on 73.
 
 **Limits.** 73 strict items per half give a floor of 0.12 on the phenomenon test, above the pre-registered 0.05; the
-interventions' recovery intervals are correspondingly wide. The J-lens collapse at the discrete-action pretrain is
-either workspace erosion or a web-text fit failing on a robot-shifted stream; this study cannot separate them. I3 counts
-are 8–13 per side. Molmo2/MolmoAct2 run with their BOS, Qwen3 without; the ablation moves the results by < 0.03 on Qwen3.
+interventions' recovery intervals are correspondingly wide; the start-token convention moves every MolmoAct2 number by up to
+0.12; the J-lens collapse at the discrete-action pretrain is either workspace erosion or a web-text fit failing on a
+robot-shifted stream, which this study cannot separate; I3 counts are 8–13 per side.
 
 **Randomly drawn samples (seed 20260905), confirmation half, cell `w3/pair-H5p/1`.**
-- **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; child: 'O' (p 0.51) ✓; child + parent head (I1): 'O' (p 0.67) ✓; child − trace (I2): ' …' (p 0.04) ✗.
-- **multihop / func-filters-count** — prompt `Fact: In humans, the number of organs that filter blood to make urine is ` → target `2` (in-context token ['2']). C4 (parent): '2' (p 0.97) ✓; child: ' the' (p 0.05) ✗; child + parent head (I1): '4' (p 0.36) ✗; child − trace (I2): ' number' (p 0.06) ✗.
-- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `(2 + 1)**2 = `: lens saw `3` at band rank 10; swap '3' → '6': top-1 '3' → ' ', Δ_swap -2.47 vs Δ_rand +0.78 (τ_live 4.38) → not live.
-- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `((3 * 4) - 5) + 2 = `: lens saw `7` at band rank 1; swap '7' → ' twelve': top-1 '1' → '\n', Δ_swap +1.30 vs Δ_rand -0.06 (τ_live 4.38) → not live.
+- **multihop / firstletter-halloween-month** — prompt `Fact: The first letter of the month containing Halloween is "` → target `O` (in-context token ['O']). C4 (parent): 'H' (p 0.62) ✗; child: 'O' (p 0.51) ✓; child + parent head (I1): 'O' (p 0.67) ✓; child − δ̄ (I2, a norm ablation): ' …' (p 0.04) ✗.
+- **multihop / func-filters-count** — prompt `Fact: In humans, the number of organs that filter blood to make urine is ` → target `2` (in-context token ['2']). C4 (parent): '2' (p 0.97) ✓; child: ' the' (p 0.05) ✗; child + parent head (I1): '4' (p 0.36) ✗; child − δ̄ (I2, a norm ablation): ' number' (p 0.06) ✗.
+- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `(2 + 1)**2 = `: lens saw `3` at band rank 10; ablate '3' (toward '6'): top-1 '3' → ' ', Δ_swap -2.47 vs Δ_rand +0.78 (τ_live 4.38) → not live.
+- **I3 on the child (population: child wrong, lens rank ≤ 10)** — `((3 * 4) - 5) + 2 = `: lens saw `7` at band rank 1; ablate '7' (toward ' twelve'): top-1 '1' → '\n', Δ_swap +1.30 vs Δ_rand -0.06 (τ_live 4.38) → not live.
 - **B2 on the child** — abstract_algebra: `…wer: 0
 
 Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
 Answer:` options ['0', '4', '2', '6'], mean log-probs [-3.97, -1.57, -2.72, -3.44], pred 1, gold 1 ✓.
-- **TRACE at H5p** — top-8 read-out of δ̄ at its best band cell (L12, position 0): [' […', '[…', '…\n', ',...\n', ' \xa0', ' …\n\n', '...\n', ' […]\n\n'].
+- **TRACE at H5p** — top-8 read-out of δ̄ at its best band cell (L12, position 0): [' […', '[…', '…\n', ',...\n', ' \xa0', ' …\n\n', '...\n', ' […]\n\n'] (relevance 0; the readout had no power).

@@ -129,6 +129,20 @@ def bh_reject(pvals, q: float = Q_BH) -> list:
     return rej.tolist()
 
 
+N_BOOT_EXPLORATORY = 20000   # review 2026-09-05 (plan C5): exploratory re-estimates converge here; the frozen rule stays at N_BOOT
+
+
+def mcnemar_exact(lost: int, gained: int) -> dict:
+    """Exact one-sided McNemar on the discordant pairs of a parent→child comparison: P(X ≤ gained | n = lost + gained,
+    p = ½) — how often this few gains would be seen if losses and gains were equally likely. Pure math, no scipy."""
+    assert lost >= 0 and gained >= 0, (lost, gained)
+    n = lost + gained
+    if n == 0:
+        return {"lost": 0, "gained": 0, "n_discordant": 0, "p_one_sided": None}
+    p = sum(math.comb(n, k) for k in range(0, gained + 1)) / 2 ** n
+    return {"lost": int(lost), "gained": int(gained), "n_discordant": int(n), "p_one_sided": float(p)}
+
+
 def boot_median(x, n_boot=N_BOOT, seed=SEED) -> dict:
     v = _vec(x)
     rng = np.random.default_rng(seed)
@@ -159,6 +173,10 @@ def _dryrun():
     assert w["hi"] > 0.999 and w["lo"] < 0.8
     assert bh_reject([0.001, 0.02, 0.9, 0.5, 0.7, 0.8]) == [True, True, False, False, False, False]
     assert bh_reject([0.5] * 6) == [False] * 6
+    mc = mcnemar_exact(12, 3)                                   # H5′: 12 lost, 3 gained → 576 / 32768
+    assert abs(mc["p_one_sided"] - 0.017578125) < 1e-12 and mc["n_discordant"] == 15, mc
+    assert mcnemar_exact(0, 0)["p_one_sided"] is None and mcnemar_exact(5, 5)["p_one_sided"] > 0.5
+    assert N_BOOT_EXPLORATORY > N_BOOT
     a, b = align({"h1": 1, "h2": 0}, {"h2": 1, "h1": 1})
     assert a.tolist() == [1.0, 0.0] and b.tolist() == [1.0, 1.0]
     try:

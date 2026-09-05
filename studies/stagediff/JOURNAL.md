@@ -205,3 +205,23 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   start tokens, seven checkpoints), E2 (ROT identity floor from the two C0 fits), E3 (energy-matched I2 controls, μ_P
   TRACE, full-vocabulary relevance), code C1–C6, documents D1–D8, phased to-do lists. Expectations for E1–E3 are written
   in the plan §3 and will be copied here, timestamped, before any w6 launch. Nothing launched yet.
+
+## 2026-09-05T14:31:29Z · Plan Phase 0 landed; E1–E3 expectations recorded BEFORE any w6 launch
+- Code: `scripts/stagediff_verdict.py` now carries `verdicts.H0_status`, `primary_hop_status`, `which_part_carries(B1-beh)` =
+  UNDECIDED with the frozen label kept beside it, `carry_gate_room`, `counts_of_n`, `I3.naming`, and a `review` section
+  (start-token table and hop deltas at 20 000 draws, E1/E2/E3 readers, w5 probe diagnostics); `scripts/stagediff_results_md.py`
+  prints every verdict flag above R1 (standing rule) and renders the revised R1–R6; `infra/pg/stagediff_stats.py` gains
+  `mcnemar_exact`; new jobs `stagediff_rank.py` (E1), `stagediff_rotfloor.py` (E2), `stagediff_probe.py --i2-matched
+  --trace-fullvocab` (E3), each with a stub dry-run and a registered failing input (candidate floor; impossible energy match;
+  self-pair ceiling). SPEC §15.20 appended; CLAIMS S-1..S-9 retagged, S-11..S-14 added; RESULTS/EXECUTIVE_SUMMARY re-rendered.
+- **E1 expectation (executor, before launch).** Candidate-rank accuracy drops at H5 and H5′ by less than strict accuracy
+  (partial flattening); next-token entropy rises monotonically C4 → C5 → C6 under all three start tokens. Refuting: candidate-rank
+  Δ within its floor at both robot hops while strict Δ ≤ −0.07 (→ flattening); or candidate-rank Δ equal to strict Δ within 2·SE
+  (→ the answer itself is lost). Cells: `results/stagediff/w6/rank-C{0..6}/1`, 255 items, three start tokens.
+- **E2 expectation.** Identity-pair ROT (fit-C0a vs fit-C0b on C0) band median ≥ 0.97. Refuting: ≤ 0.94, which makes the hops'
+  0.92–0.94 uninformative (S-7 VOID). Cell: `w6/rot-floor-C0/1`.
+- **E3 expectation.** At H5′ δ̄ ⊥ μ_C costs no more than a plain random direction (the trace is the mean shift); at H5 it costs
+  more than random but not more than the energy-matched control; μ_P already reads "left / right / task" at layer 20 on C4, so
+  the robot words in μ_C are not new at H5′. Refuting: δ̄ ⊥ μ_C's loss above the energy-matched control's by a paired CI
+  excluding 0 (a residual direction exists). Cells: `w6/i2m-H5/1`, `w6/i2m-H5p/1`.
+- Nothing launched before this line.

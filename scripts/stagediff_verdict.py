@@ -249,6 +249,17 @@ def run(root: str, mode: str, out_dir: str):
     if losing:
         V["primary_hop"] = max(losing, key=lambda h: (abs(hop_rows[h]["dB1"]["point"]), abs(hop_rows[h]["dB2"]["point"])))
     V["verdicts"]["H0"] = "REFUTED (a hop loses)" if losing else ("HOLDS (no adjudicated hop loses)" if hop_rows else "UNRUN")
+    if hop_rows:      # review 2026-09-05 (F2): the frozen label with its room and robustness beside it
+        rob = V.get("phenomenon_robustness", {})
+        V["verdicts"]["H0_status"] = (
+            f"frozen rule ({ST.N_BOOT}-draw seed-{ST.SEED} bootstrap, BH q 0.10) fired at {losing or 'no hop'}; "
+            f"floor for B1-beh {fl.get('B1-beh', {}).get('tau_floor', float('nan')):.3f} > τ_phen {TAU_PHEN} (no room between τ_phen and the floor); "
+            f"seed-fragile hops {[h for h in hs if rob.get(h, {}).get('seed_fragile')]}; "
+            f"converged {ST.N_BOOT_EXPLORATORY}-draw BH rejects {[h for h in hs if rob.get(h, {}).get('bh_reject_20000_seed1337')]}; "
+            f"exact McNemar BH rejects {[h for h in hs if rob.get(h, {}).get('bh_reject_mcnemar')]}")
+        V["verdicts"]["primary_hop_status"] = ("designated by the frozen rule; not reproduced by the converged or exact test (exploratory readings at this hop are labelled so)"
+                                               if losing and not any(rob.get(h, {}).get("bh_reject_20000_seed1337") or rob.get(h, {}).get("bh_reject_mcnemar") for h in losing)
+                                               else ("designated by the frozen rule and reproduced" if losing else "none"))
 
     # ---- D. L_beh / L_int at every hop with fits (adjudicated on the primary) ----------------
     def fit_cell_for(c):
@@ -305,10 +316,13 @@ def run(root: str, mode: str, out_dir: str):
             Pv, Cv = ST.align({k: P[k] for k in keys}, {k: Cc[k] for k in keys})
             row = {"n": len(keys), "acc_parent": float(Pv.mean()), "acc_child": float(Cv.mean())}
             arms = ["I1", "I1rand", "I2"] + [f"I2rand{k}" for k in range(8) if C.has_item_file(cell, f"{readout}_I2rand{k}")]
+            counts = {"parent_right": int(Pv.sum()), "child_right": int(Cv.sum())}
             for arm in arms:
                 X = correct_vec(C.per_item(cell, f"{readout}_{arm}"), split)
                 Xv = ST.align({k: P[k] for k in keys}, {k: X[k] for k in keys})[1]
                 row[arm] = R.add(f"{h}.{readout}.R[{arm}]", ST.boot_recovery(Pv, Cv, Xv), cell, f"per_item/{readout}_{arm}.json", f"[{split}]")
+                counts[f"{arm}_right"] = int(Xv.sum())
+            row["counts_of_n"] = counts                       # review 2026-09-05 (F1): absolute counts beside every R
             rr = [row[a]["R"] for a in arms if a.startswith("I2rand") and row[a]["R"] is not None]
             row["R_rand_mean"] = float(np.mean(rr)) if rr else None
             row["R_rand_se_draws"] = float(np.std(rr, ddof=1) / math.sqrt(len(rr))) if len(rr) > 1 else None
@@ -318,6 +332,14 @@ def run(root: str, mode: str, out_dir: str):
                 return bool(x["R"] >= 0.25 and (x["R"] - ctrl) >= 2 * (x["R_se"] or 0))
             row["head_carries"] = carries(row["I1"], row["I1rand"]["R"])
             row["trace_carries"] = carries(row["I2"], row["R_rand_mean"])
+            # review 2026-09-05 (F1): could the carry clause have passed at all? The margin cannot exceed 1 − R_ctrl
+            # (complete recovery), so a 2·SE above that is a gate with no room.
+            def room(x, ctrl):
+                if x["R"] is None or ctrl is None or x["R_se"] is None:
+                    return None
+                return {"R_se": x["R_se"], "two_se": 2 * x["R_se"], "max_margin_if_full_recovery": 1.0 - ctrl,
+                        "could_pass": bool(1.0 - ctrl >= 2 * x["R_se"])}
+            row["carry_gate_room"] = {"head": room(row["I1"], row["I1rand"]["R"]), "trace": room(row["I2"], row["R_rand_mean"])}
             pr[readout] = row
         tr = m["readouts"].get("TRACE", {})
         if tr:
@@ -345,7 +367,11 @@ def run(root: str, mode: str, out_dir: str):
             src = i3 if mode == "discovery" else m["sealed"]["I3"]        # rates from the half being read; τ_live is discovery control data
             pr["I3"] = {"parent": {"positive_control": i3["parent"]["positive_control"], "hallucination": src["parent"]["hallucination"]},
                         "child": {"hallucination": src["child"]["hallucination"], "positive_control": src["child"]["positive_control"]},
-                        "void": "I3" in m.get("void", {}), "tau_live_from": "parent discovery half"}
+                        "void": "I3" in m.get("void", {}), "tau_live_from": "parent discovery half",
+                        # review 2026-09-05 (F9): the swap removes the old read-out direction and rarely installs the new one
+                        "naming": "ablation flip rate (flip-to-alternative stays near 0: the instrument ablates, it does not swap)",
+                        "flip_to_alt_max": max(i3["parent"]["positive_control"]["flip_to_alt_swap"]["rate"] or 0,
+                                               src["child"]["positive_control"]["flip_to_alt_swap"]["rate"] or 0)}
             # EXPLORATORY (dated deviation, JOURNAL 2026-09-05): the frozen positive control compares top-1 FLIP rates,
             # which the swap and the norm-matched random direction share (both remove the old component); the
             # directional statistic is Δ = logit(alt) − logit(orig). Reported beside the frozen verdict, never in its place.
@@ -405,7 +431,16 @@ def run(root: str, mode: str, out_dir: str):
           "as predicted" if (b["I1"]["R"] or -1) >= 0.5 and b["head_carries"] else "differs")
         g("R_trace vs R_rand", "trace present; R_trace < 0.25 (HB)", {"R_trace": b["I2"]["R"], "R_rand_mean": b["R_rand_mean"], "trace_carries": b["trace_carries"], "verdict": prim.get("bias_term_verdict")},
           "as predicted" if prim.get("bias_term_verdict", "").startswith("HB") else "differs")
-        V["verdicts"]["which_part_carries(B1-beh)"] = ("head" if b["head_carries"] else "") + ("+trace" if b["trace_carries"] else "") or "distributed"
+        frozen = ("head" if b["head_carries"] else "") + ("+trace" if b["trace_carries"] else "") or "distributed"
+        V["verdicts"]["which_part_carries(B1-beh)_frozen_label"] = frozen
+        room = b.get("carry_gate_room", {})
+        no_room = [k for k, r_ in room.items() if r_ and not r_["could_pass"]]
+        if frozen == "distributed" and no_room:       # review 2026-09-05 (F1): a label from a gate that could not pass is no finding
+            V["verdicts"]["which_part_carries(B1-beh)"] = "UNDECIDED — carry gate had no room (" + "; ".join(
+                f"{k}: 2·SE {room[k]['two_se']:.2f} > max margin {room[k]['max_margin_if_full_recovery']:.2f}" for k in no_room) + ")"
+            V["flags"].append(f"{ph}: carry gate had no room for {no_room} — 'distributed' is a no-power label, reported as UNDECIDED")
+        else:
+            V["verdicts"]["which_part_carries(B1-beh)"] = frozen
     if prim and "ROT" in prim:
         g("ROT in band, parent head", "median cosine ≥ 0.9", prim["ROT"]["band_median_parent_head"], "as predicted" if prim["ROT"]["band_median_parent_head"] >= 0.9 else "differs")
     if prim and "I3" in prim:
@@ -428,12 +463,168 @@ def run(root: str, mode: str, out_dir: str):
                                             "same_dB1_sign": bool(same_loss_sign), "same_carrying_part": same_part,
                                             "note": "L_int signs use the logit-lens secondary where the J-lens is VOID" if (hop_rows[ph]["L"]["jlens_void_cells"] or hop_rows[other]["L"]["jlens_void_cells"]) else ""},
           "consistent" if (s_p == s_o and same_part and same_loss_sign) else "inconsistent")
+    V["review"] = review_section(C, V, beh, split, fl)
     os.makedirs(out_dir, exist_ok=True)
     json.dump(V, open(os.path.join(out_dir, "verdict.json"), "w"), indent=1, default=str)
     json.dump(R.rows, open(os.path.join(out_dir, "registry.json"), "w"), indent=1, default=str)
     write_md(V, out_dir)
     figures(V, out_dir)
     return V
+
+
+# ------------------------------------------------------------------------------------- review addendum (2026-09-05)
+CONVENTIONS = ("none", "im_end", "endoftext")
+ROSTER_BOS = {"C0": None, **{f"C{i}": 151645 for i in range(1, 7)}}
+
+
+def _vec(per_item: dict, key: str, split=None) -> dict:
+    return {h: float(v[key]) for h, v in per_item.items() if v.get(key) is not None and (split is None or v["split"] == split)}
+
+
+def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
+    """Exploratory, post-unblind readings from the review of 2026-09-05 (SPEC §15.20; plan E1–E3). Nothing here
+    changes a frozen section; every block names its cells. Start-token table: W1 clean/bosflip (none / im_end by the
+    roster), w5 probes (three conventions), w6 rank cells (three conventions, plus candidate rank and entropy)."""
+    RV = {"note": "exploratory, post-unblind (SPEC §15.20); the frozen sections decide the headline", "conventions": list(CONVENTIONS)}
+    nb = ST.N_BOOT_EXPLORATORY
+    # ---- start-token table (F3) ----
+    conv = {}
+    for i in range(7):
+        c, got = f"C{i}", {}
+        bat = f"bat-{c}"
+        if C.have(bat):
+            own = "none" if ROSTER_BOS[c] is None else "im_end"
+            other = "im_end" if own == "none" else "none"
+            got[own] = (correct_vec(C.per_item(bat, "B1-beh_clean"), split), f"{bat}:clean")
+            if C.has_item_file(bat, "B1-beh_bosflip"):
+                got[other] = (correct_vec(C.per_item(bat, "B1-beh_bosflip"), split), f"{bat}:bosflip")
+        for cell, pat in ((f"probe-{c}", "B1-beh_bos_{}"), (f"rank-{c}", "E1_{}")):
+            if C.have(cell):
+                for k in CONVENTIONS:
+                    if C.has_item_file(cell, pat.format(k)):
+                        got[k] = (correct_vec(C.per_item(cell, pat.format(k)), split), cell)
+        conv[c] = got
+    table = {c: {k: {"acc": float(np.mean(list(v.values()))), "n": len(v), "source": src} for k, (v, src) in got.items()} for c, got in conv.items()}
+    spans = {**HOPS, "C0→C4": ("C0", "C4"), "C5→C6": ("C5", "C6")}
+    hop_conv = {}
+    for h, (p, c) in spans.items():
+        hop_conv[h] = {}
+        for k in CONVENTIONS:
+            if k in conv.get(p, {}) and k in conv.get(c, {}):
+                a, b = ST.align(conv[p][k][0], conv[c][k][0])
+                d = ST.boot_paired_diff(a, b, n_boot=nb)
+                hop_conv[h][k] = {**d, "lost": int(((a == 1) & (b == 0)).sum()), "gained": int(((a == 0) & (b == 1)).sum()),
+                                  "ci_excludes_0": bool(d["hi"] < 0 or d["lo"] > 0), "passes_delta_clause": bool(d["point"] <= -TAU_PHEN and d["hi"] < 0)}
+    RV["convention"] = {"table": table, "hop_deltas": hop_conv,
+                        "sign_robust_hops": [h for h, d in hop_conv.items() if len(d) == 3 and all(x["point"] < 0 for x in d.values())],
+                        "delta_clause_by_convention": {h: [k for k, x in d.items() if x["passes_delta_clause"]] for h, d in hop_conv.items()}}
+    # ---- E1: what is lost (candidate rank, entropy) ----
+    q = {}
+    for h, (p, c) in HOPS.items():
+        rp, rc = f"rank-{p}", f"rank-{c}"
+        if not (C.have(rp) and C.have(rc)):
+            continue
+        q[h] = {}
+        for k in CONVENTIONS:
+            if not (C.has_item_file(rp, f"E1_{k}") and C.has_item_file(rc, f"E1_{k}")):
+                continue
+            P_, C_ = C.per_item(rp, f"E1_{k}"), C.per_item(rc, f"E1_{k}")            # both halves: exploratory
+            sa, sb = ST.align(_vec(P_, "correct"), _vec(C_, "correct"))
+            ca, cb = ST.align(_vec(P_, "cand_correct"), _vec(C_, "cand_correct"))
+            ea, eb = ST.align(_vec(P_, "entropy_prefix"), _vec(C_, "entropy_prefix"))
+            ds, dc, de = (ST.boot_paired_diff(x, y, n_boot=nb) for x, y in ((sa, sb), (ca, cb), (ea, eb)))
+            common = sorted(set(_vec(P_, "correct")) & set(_vec(P_, "cand_correct")) & set(_vec(C_, "correct")) & set(_vec(C_, "cand_correct")))
+            sd = np.asarray([C_[hh]["correct"] - P_[hh]["correct"] for hh in common], float)
+            cd = np.asarray([C_[hh]["cand_correct"] - P_[hh]["cand_correct"] for hh in common], float)
+            dd = ST.boot_paired_diff(sd, cd, n_boot=nb) if len(common) >= 2 else None       # mean(cand Δ) − mean(strict Δ)
+            floor_c = 2 * ST.boot_mean(ca)["se"]
+            strict_drops = bool(ds["point"] <= -0.07 and ds["hi"] < 0)
+            cand_holds = bool(abs(dc["point"]) < floor_c and dc["lo"] <= 0 <= dc["hi"])
+            entropy_up = bool(de["lo"] > 0)
+            same = bool(dd and dd["lo"] <= 0 <= dd["hi"])
+            verdict = ("flattening (candidate rank holds, strict falls, entropy up)" if strict_drops and cand_holds and entropy_up else
+                       "answer lost (candidate-rank Δ ≈ strict Δ)" if strict_drops and same and not cand_holds else
+                       "no strict loss ≥ 0.07 under this convention" if not strict_drops else "UNDECIDED")
+            q[h][k] = {"n_strict": int(len(common)), "d_strict": ds, "d_cand": dc, "d_entropy_prefix_nats": de, "cand_minus_strict_delta": dd,
+                       "cand_floor_2se": floor_c, "strict_drops": strict_drops, "cand_holds": cand_holds, "entropy_up": entropy_up, "verdict": verdict,
+                       "parent_entropy": float(ea.mean()), "child_entropy": float(eb.mean()), "cells": [C.cells[rp]["prefix"], C.cells[rc]["prefix"]]}
+    RV["quantity"] = q
+    # ---- E2: ROT floor ----
+    if C.have("rot-floor-C0"):
+        ri = C.metrics("rot-floor-C0")["readouts"]["ROT_identity"]
+        fl["ROT"] = {"identity_band_median": ri["band_median"], "identity_band_min": ri["band_min"], "identity_band_max": ri["band_max"],
+                     "n_tokens": ri["n_tokens"], "floor_one_minus_median": ri["floor_one_minus_median"], "cell": C.cells["rot-floor-C0"]["prefix"]}
+        for h, pr in V["pairs"].items():
+            if "ROT" in pr:
+                m_ = pr["ROT"]["band_median_parent_head"]
+                pr["ROT"]["floor"] = {"floored": True, "identity_band_median": ri["band_median"], "identity_band_min": ri["band_min"],
+                                      "rotation_beyond_identity": ri["band_median"] - m_, "measurable": bool(m_ < ri["band_min"])}
+    else:
+        for pr in V["pairs"].values():
+            if "ROT" in pr:
+                pr["ROT"]["floor"] = {"floored": False, "note": "UNFLOORED: no identity-pair cell yet (plan E2)"}
+    RV["rot_floor"] = fl.get("ROT")
+    # ---- E3: energy-matched I2 + TRACE over the full vocabulary ----
+    im = {}
+    for h in HOPS:
+        cell = f"i2m-{h}"
+        if not C.have(cell):
+            continue
+        m = C.metrics(cell)
+        meta = m["controls"]["I2_matched"]
+        cv = lambda arm: _vec(C.per_item(cell, f"B1-beh_{arm}"), "correct")     # noqa: E731  both halves (n 136)
+        clean = cv("clean")
+        arms = sorted(f[len("B1-beh_"):-5] for f in os.listdir(os.path.join(C.cells[cell]["dir"], "per_item")) if f.startswith("B1-beh_I2"))
+        rows = {}
+        for arm in arms:
+            a_, b_ = ST.align(clean, cv(arm))
+            rows[arm] = {"acc": float(b_.mean()), "loss_vs_clean": ST.boot_paired_diff(b_, a_, n_boot=nb), "n": int(len(a_)),
+                         "energy_frac_allpos": meta["per_direction"][arm]["energy_frac_band_mean_allpos"],
+                         "energy_frac_pos1to4": meta["per_direction"][arm]["energy_frac_band_mean_pos1to4"],
+                         "cos_muC": meta["per_direction"][arm]["cos_muC_all_band"], "cos_delta": meta["per_direction"][arm]["cos_delta_band"]}
+        def beats(x, ys):      # x's loss exceeds y's with the paired CI excluding 0 (positive = x worse)
+            out = {}
+            for y in ys:
+                xa, ya = ST.align(cv(x), cv(y))
+                d = ST.boot_paired_diff(xa, ya, n_boot=nb)
+                out[y] = {**d, "x_worse": bool(d["lo"] > 0)}
+            return out
+        ems, rands = [a for a in arms if a.startswith("I2_em")], [a for a in arms if a.startswith("I2rand")]
+        t1, t2 = beats("I2_asrun", ems), beats("I2_perp_muC", rands)
+        trace = bool(t1 and t2 and all(v["x_worse"] for v in t1.values()) and all(v["x_worse"] for v in t2.values()))
+        tf = m["readouts"].get("TRACE_fullvocab")
+        im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2,
+                 "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
+                 "verdict": ("δ̄ costs more than energy-matched controls AND δ̄ ⊥ μ_C costs more than random: a residual direction exists"
+                             if trace else "VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random"),
+                 "trace_fullvocab": ({"best": tf["best"], "n_added_rows": tf["n_added_rows"],
+                                      "meanC_minus_meanP_prefix_max": tf.get("meanC_minus_meanP_prefix", {}).get("max"),
+                                      "meanC_minus_meanP_prefix_argmax": tf.get("meanC_minus_meanP_prefix", {}).get("argmax")} if tf else None)}
+        if h in V["pairs"]:
+            V["pairs"][h]["I2_matched_verdict"] = im[h]["verdict"]
+    RV["i2_matched"] = im
+    # ---- w5 probes: I2 direction diagnostics and the lens-size sweep (read for the prose until E3 lands) ----
+    pi2, ls = {}, {}
+    for i in range(7):
+        c = f"C{i}"
+        cell = f"probe-{c}"
+        if not C.have(cell):
+            continue
+        m = C.metrics(cell)
+        if "I2_directions" in m["controls"]:
+            accs = {}
+            for f in os.listdir(os.path.join(C.cells[cell]["dir"], "per_item")):
+                if f.startswith("B1-beh_I2") or f == "B1-beh_clean.json":
+                    arm = f[len("B1-beh_"):-5]
+                    vv = correct_vec(C.per_item(cell, arm if False else f"B1-beh_{arm}"), split)
+                    accs[arm] = {"acc": float(np.mean(list(vv.values()))), "n": len(vv)}
+            pi2[c] = {"cell": C.cells[cell]["prefix"], **m["controls"]["I2_directions"], "acc": accs}
+        if "lens_sizes" in m["readouts"]:
+            ls[c] = {"cell": C.cells[cell]["prefix"], **{k: {"pass@10": x[split]["pass@10"], "n_prompts": x.get("n_prompts")} for k, x in m["readouts"]["lens_sizes"].items()}}
+        if any(k.startswith("fullvocab_argmax") for k in m["controls"]):
+            RV.setdefault("fullvocab_argmax", {})[c] = {k.split("bos_")[1]: v["fraction"] for k, v in m["controls"].items() if k.startswith("fullvocab_argmax")}
+    RV["probe_i2"], RV["lens_sizes"] = pi2, ls
+    return RV
 
 
 # ------------------------------------------------------------------------------------- report + figures
@@ -481,6 +672,35 @@ def write_md(V, out_dir):
         L.append(f"| {g['readout']} | {g['prediction']} | {json.dumps(g['observed'], default=str)} | {g['verdict']} |")
     if V["flags"]:
         L += ["", "## Flags", ""] + [f"- {f}" for f in V["flags"]]
+    rv = V.get("review", {})
+    if rv:
+        L += ["", "## Review addendum (2026-09-05; exploratory, post-unblind)", "",
+              f"- verdict labels: H0 `{V['verdicts'].get('H0')}` — {V['verdicts'].get('H0_status')}; which part carries: `{V['verdicts'].get('which_part_carries(B1-beh)')}` (frozen label `{V['verdicts'].get('which_part_carries(B1-beh)_frozen_label')}`)", ""]
+        tb = rv["convention"]["table"]
+        L += ["### Start-token table (strict B1-beh accuracy)", "", "| ckpt | " + " | ".join(CONVENTIONS) + " |", "|---|---|---|---|"]
+        for c, row in tb.items():
+            L.append(f"| {c} | " + " | ".join((f"{row[k]['acc']:.3f} (n {row[k]['n']}, {row[k]['source']})" if k in row else "—") for k in CONVENTIONS) + " |")
+        L += ["", "| hop | " + " | ".join(CONVENTIONS) + " |", "|---|---|---|---|"]
+        for h, d in rv["convention"]["hop_deltas"].items():
+            L.append(f"| {h} | " + " | ".join((f"{d[k]['point']:+.3f} [{d[k]['lo']:+.3f}, {d[k]['hi']:+.3f}] lost {d[k]['lost']} gained {d[k]['gained']}" if k in d else "—") for k in CONVENTIONS) + " |")
+        if rv.get("quantity"):
+            L += ["", "### E1 — what is lost (both halves)", ""]
+            for h, d in rv["quantity"].items():
+                for k, x in d.items():
+                    L.append(f"- {h} / {k}: strict Δ {_fmt(x['d_strict'])}; candidate-rank Δ {_fmt(x['d_cand'])} (floor {x['cand_floor_2se']:.3f}); "
+                             f"entropy Δ {_fmt(x['d_entropy_prefix_nats'])} nats ({x['parent_entropy']:.2f} → {x['child_entropy']:.2f}) → **{x['verdict']}**")
+        if rv.get("rot_floor"):
+            r = rv["rot_floor"]
+            L += ["", f"### E2 — ROT identity floor: band median {r['identity_band_median']:.3f} (min {r['identity_band_min']:.3f}); hops: " +
+                  "; ".join(f"{h} {p['ROT']['band_median_parent_head']:.3f} measurable={p['ROT']['floor'].get('measurable')}" for h, p in V["pairs"].items() if "ROT" in p)]
+        if rv.get("i2_matched"):
+            L += ["", "### E3 — energy-matched I2", ""]
+            for h, d in rv["i2_matched"].items():
+                L.append(f"- {h}: {d['verdict']}; matched_ok {d['matched_ok']}")
+                for arm, r in d["arms"].items():
+                    L.append(f"    - {arm}: acc {r['acc']:.3f}, loss vs clean {_fmt(r['loss_vs_clean'])}, removed energy {r['energy_frac_allpos']:.3f} (pos 1..4 {r['energy_frac_pos1to4']:.3f}), cos(μ_C) {r['cos_muC']:+.2f}")
+                if d.get("trace_fullvocab"):
+                    L.append(f"    - TRACE full vocab: best {json.dumps(d['trace_fullvocab']['best'])[:300]}; μ_C − μ_P prefix relevance max {d['trace_fullvocab']['meanC_minus_meanP_prefix_max']}")
     open(os.path.join(out_dir, "VERDICT.md"), "w").write("\n".join(L) + "\n")
 
 
@@ -574,7 +794,32 @@ def figures(V, out_dir):
             if p["I3"]["void"]:
                 ax.annotate("VOID", (i, 0.02), ha="center", fontsize=7, color="gray")
         ax.set_xticks(range(len(hs))); ax.set_xticklabels(hs); ax.set_ylabel("rate (Wilson 95 % CI)"); ax.set_ylim(-0.05, 1.05)
-        ax.legend(fontsize=6, loc="upper right"); ax.set_title("F6 — I3: parent positive control and live rates", fontsize=8); save(fig, "F6_i3")
+        ax.legend(fontsize=6, loc="upper right"); ax.set_title("F6 — I3: parent positive control and ablation flip rates (n per point)", fontsize=8); save(fig, "F6_i3")
+    # F7 start-token grid, F8 I2 loss vs removed energy (review 2026-09-05)
+    rv = V.get("review", {})
+    tb = rv.get("convention", {}).get("table", {})
+    if tb:
+        fig, ax = plt.subplots(figsize=(7, 3.4))
+        cks7 = [c for c in tb if tb[c]]
+        for k, mk in zip(CONVENTIONS, ("o-", "s--", "^:")):
+            xs = [i for i, c in enumerate(cks7) if k in tb[c]]
+            ax.plot(xs, [tb[cks7[i]][k]["acc"] for i in xs], mk, label=f"start token: {k}")
+        ax.set_xticks(range(len(cks7))); ax.set_xticklabels(cks7); ax.set_ylabel("B1-beh strict accuracy")
+        ax.set_title("F7 — the same 73 items under three start tokens (C1..C6 were run with <|im_end|>, C0 with none)", fontsize=7)
+        ax.legend(fontsize=7); save(fig, "F7_convention")
+    im = rv.get("i2_matched", {})
+    if im:
+        fig, ax = plt.subplots(figsize=(7, 3.6))
+        for h, d in im.items():
+            for arm, r in d["arms"].items():
+                col = "C3" if arm == "I2_asrun" else "C2" if arm == "I2_perp_muC" else "C0" if arm.startswith("I2_em") else "C7" if arm.startswith("I2rand") else "C1"
+                ax.errorbar([max(r["energy_frac_allpos"], 1e-4)], [r["loss_vs_clean"]["point"]],
+                            yerr=[[r["loss_vs_clean"]["point"] - r["loss_vs_clean"]["lo"]], [r["loss_vs_clean"]["hi"] - r["loss_vs_clean"]["point"]]],
+                            fmt="o" if h.endswith("p") else "s", color=col, capsize=2, ms=4)
+                ax.annotate(f"{h}:{arm.replace('I2_', '')}", (max(r["energy_frac_allpos"], 1e-4), r["loss_vs_clean"]["point"]), fontsize=5, textcoords="offset points", xytext=(3, 2))
+        ax.set_xscale("log"); ax.set_xlabel("removed fraction of the child's band activation energy (log)"); ax.set_ylabel("B1-beh loss vs clean (136 items)")
+        ax.set_title("F8 — I2: accuracy loss against removed energy; red δ̄ as run, green δ̄ ⊥ μ_C, blue energy-matched, grey random", fontsize=7)
+        save(fig, "F8_i2_energy")
 
 
 # ------------------------------------------------------------------------------------- blind gate
