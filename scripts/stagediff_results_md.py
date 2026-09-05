@@ -51,6 +51,23 @@ def convention_tables(v):
     return "\n".join(out) + "\n"
 
 
+def e1_summary(qb):
+    """One sentence from review.quantity for the two robot hops (both halves, three start tokens)."""
+    if not qb or not all(h in qb for h in ("H5", "H5p")):
+        return ""
+    def rng(h, key):
+        xs = [x[key]["point"] if isinstance(x[key], dict) else x[key] for x in qb[h].values()]
+        return min(xs), max(xs)
+    e5, e5p = rng("H5", "d_entropy_prefix_nats"), rng("H5p", "d_entropy_prefix_nats")
+    ratios = [x["cand_over_strict_point"] for h in ("H5", "H5p") for x in qb[h].values() if x["cand_over_strict_point"] is not None and x["d_strict"]["point"] < 0]
+    labels = [x["verdict"].split(" (")[0].split(" by ")[0] for h in ("H5", "H5p") for x in qb[h].values()]
+    counts = {k: labels.count(k) for k in dict.fromkeys(labels)}
+    n = next(iter(qb["H5"].values()))["n_strict"]
+    return (f"E1 (both halves, n {n}, three start tokens): next-token entropy rises by {e5[0]:+.2f} to {e5[1]:+.2f} nats at LIBERO and {e5p[0]:+.2f} to {e5p[1]:+.2f} nats at DROID "
+            f"(as run: {qb['H5p']['im_end']['parent_entropy']:.2f} → {qb['H5p']['im_end']['child_entropy']:.2f}); the candidate-rank drop is {min(ratios):.2f}–{max(ratios):.2f} of the strict drop in point estimates; "
+            f"the pre-stated rank clauses return {', '.join(f'{v_}× {k}' for k, v_ in counts.items())} over the six robot-hop cells — the distribution flattens and part of the answer is lost among its candidates; neither pure reading holds, and n {n} cannot separate a difference of 0.05.")
+
+
 def results_md(v):
     ck, hops, pairs, rv = v["checkpoints"], v["hops"], v["pairs"], v["review"]
     ph = v["primary_hop"]; P = pairs[ph]; oth = {"H5": "H5p", "H5p": "H5"}[ph]; Q = pairs[oth]
@@ -81,6 +98,7 @@ def results_md(v):
     (rlo_ad, rhi_ad), (rlo_bd, rhi_bd) = _rng(early, "discovery"), _rng(late, "discovery")
     i3_n_min = min(pairs[h]["I3"]["child"]["hallucination"]["n"] for h in ("H5", "H5p") if "I3" in pairs[h])
     i3_n_max = max(pairs[h]["I3"]["child"]["hallucination"]["n"] for h in ("H5", "H5p") if "I3" in pairs[h])
+    e1 = e1_summary(qb)
     md = f"""# STAGEDIFF — results (confirmation half, unblinded {v['blind_gate']['predictions_utc'][:10]}; rendered by scripts/stagediff_results_md.py; revised 2026-09-05 after the executor's review, the research director's review and the different-model critic)
 
 Every number below is in `results/verdict/verdict.json` (registry: `results/verdict/registry.json`); item counts are per
@@ -100,8 +118,7 @@ intermediate in the band's top 10 at the parent's rate (L_int {ci(Lp['L_int_logi
 The LIBERO head's shared-vocabulary rows are byte-identical to the parent's, so no head repair is possible there; at DROID a
 head transplant gets {cnt['I1_right']} of {B['n']} items right against the child's {cnt['child_right']} and the parent's {cnt['parent_right']}
 (a same-norm random head: {cnt['I1rand_right']}). Which robot hop loses most, and whether either clears the frozen rule, depends on the
-start token and on the bootstrap seed. Whether the loss is a loss of the answer or a flattening of the output distribution
-is the E1 question{' (answered below)' if qb else ' (cells pending)'}.
+start token and on the bootstrap seed. {e1 if e1 else 'Whether the loss is a loss of the answer or a flattening of the output distribution is the E1 question (cells pending).'}
 
 ## Results, numbered
 
@@ -238,7 +255,7 @@ J-lens failed its own informativeness gate on the models that matter.
   whose *style* deviates from the expected format after new tasks and essential forgetting as a correctly formatted but wrong
   answer, on LLaVA-1.5 under sequential LoRA tuning, with exact-match and LLM-judged accuracies; they measure no likelihoods.
   Our pattern — MMLU cloze (a relative choice among four continuations) flat while the argmax and perplexity degrade, and
-  whitespace or "1" on top of the lost items — is the likelihood-level shape of their superficial forgetting. {("E1 read it directly: " + "; ".join(f"{HOPNAME[h]} / {k} → {x['verdict']}" for h, d in qb.items() for k, x in d.items()) + ". Candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential.") if qb else "E1 (candidate rank and entropy under three start tokens) is the direct test: candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential. Until it lands, the result is not positioned."}
+  whitespace or "1" on top of the lost items — is the likelihood-level shape of their superficial forgetting. {(e1 + " In their terms the robot hops sit between superficial and essential forgetting: the entropy side (format/prior flattening) is unambiguous, and about half of the strict drop persists in the candidate rank.") if e1 else "E1 (candidate rank and entropy under three start tokens) is the direct test: candidate rank holding while the strict answer falls is superficial forgetting in their sense; candidate rank falling with it is essential. Until it lands, the result is not positioned."}
 - **Wrappers, not deletion (Jain et al., 2311.12786).** Fine-tuning learns a minimal wrapper over a capability that pruning
   5–15 neurons or 30–300 reverse-fine-tuning steps revives, and linear probes still read the pretraining quantity (§3, §5).
   The logit-lens H1 reading here (intermediates readable while the answer goes) has the same shape on a 4B VLA; it is a lens
@@ -303,7 +320,7 @@ def summary_md(v, root, seed):
     samples = "\n".join(lines)
     e1 = ""
     if qb:
-        e1 = "\n**E1 — what is lost.** " + " ".join(f"{HOPNAME[h]} / {k}: strict Δ {ci(x['d_strict'], sign=True)}, candidate-rank Δ {ci(x['d_cand'], sign=True)}, entropy Δ {ci(x['d_entropy_prefix_nats'], sign=True)} nats → **{x['verdict']}**." for h, d in qb.items() for k, x in d.items()) + "\n"
+        e1 = "\n**E1 — what is lost.** " + e1_summary(qb) + " Per cell: " + " ".join(f"{HOPNAME[h]} / {k}: strict Δ {ci(x['d_strict'], sign=True)}, candidate-rank Δ {ci(x['d_cand'], sign=True)}, entropy Δ {ci(x['d_entropy_prefix_nats'], sign=True)} nats → {x['verdict'].split(';')[0]}." for h, d in qb.items() if h in ("H5", "H5p") for k, x in d.items()) + "\n"
     body = f"""# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded {v['blind_gate']['predictions_utc'][:10]}; revised 2026-09-05 after review)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
