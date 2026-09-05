@@ -470,22 +470,27 @@ def figures(V, out_dir):
     ax.legend(fontsize=6, ncol=2); save(fig, "F2_layer_profile")
     # F3 recovery fractions
     if V["pairs"]:
-        fig, ax = plt.subplots(figsize=(7, 3.4))
-        x = 0
+        fig, ax = plt.subplots(figsize=(8, 3.6))
+        x, ticks, labels = 0, [], []
         for h, p in V["pairs"].items():
             for ro in ("B1-beh", "B2"):
                 if ro not in p:
                     continue
                 b = p[ro]
-                for arm in ("I1", "I1rand", "I2"):
+                if all(b[a]["R"] is None for a in ("I1", "I1rand", "I2")) and b["R_rand_mean"] is None:
+                    continue          # hop without a lost margin: nothing to plot
+                for arm, col in (("I1", "C0"), ("I1rand", "C1"), ("I2", "C2")):
                     r = b[arm]
                     if r["R"] is not None:
-                        ax.errorbar([x], [r["R"]], yerr=[[r["R"] - r["R_lo"]], [r["R_hi"] - r["R"]]], fmt="o", capsize=3, label=f"{h} {ro} {arm}")
-                    x += 1
+                        ax.errorbar([x], [r["R"]], yerr=[[r["R"] - r["R_lo"]], [r["R_hi"] - r["R"]]], fmt="o", color=col, capsize=3)
+                    ticks.append(x); labels.append(f"{h}\n{ro}\n{arm}"); x += 1
                 if b["R_rand_mean"] is not None:
-                    ax.plot([x], [b["R_rand_mean"]], "x", label=f"{h} {ro} R_rand")
-                x += 2
-        ax.axhline(0.25, ls=":", c="k"); ax.set_ylabel("recovered fraction R"); ax.legend(fontsize=5, ncol=3); save(fig, "F3_recovery")
+                    ax.plot([x], [b["R_rand_mean"]], "x", color="C3"); ticks.append(x); labels.append(f"{h}\n{ro}\nR_rand"); x += 1
+                x += 1
+        ax.axhline(0.25, ls=":", c="k", label="carry threshold 0.25"); ax.axhline(0, c="k", lw=0.5)
+        ax.set_xticks(ticks); ax.set_xticklabels(labels, fontsize=6); ax.set_ylabel("recovered fraction R (95 % CI)")
+        ax.set_title("F3 — I1 head transplant (blue), same-norm head control (orange), I2 trace projection (green), random-difference mean (red x)", fontsize=7)
+        ax.legend(fontsize=6, loc="lower left"); save(fig, "F3_recovery")
         # F4 trace relevance, F5 ROT, F6 I3
         fig, ax = plt.subplots(figsize=(6, 3.2))
         for i, (h, p) in enumerate(V["pairs"].items()):
@@ -500,17 +505,26 @@ def figures(V, out_dir):
                 ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_parent_head"][L]["point"] for L in Ls], label=f"{h} parent head")
                 ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_own_heads"][L]["point"] for L in Ls], "--", label=f"{h} own heads")
         ax.axvspan(BAND[0], BAND[-1], alpha=0.1); ax.set_ylabel("median cosine of lens vectors"); ax.legend(fontsize=6); save(fig, "F5_rot")
-        fig, ax = plt.subplots(figsize=(6, 3.2))
-        for i, (h, p) in enumerate(V["pairs"].items()):
-            if "I3" in p:
-                for j, who in enumerate(("parent", "child")):
-                    w = p["I3"][who]["hallucination"]["live"]
-                    if w and w["rate"] is not None:
-                        ax.errorbar([i + 0.3 * j], [w["rate"]], yerr=[[w["rate"] - w["lo"]], [w["hi"] - w["rate"]]], fmt="o", capsize=3, label=f"{h} {who} live")
-                pc = p["I3"]["parent"]["positive_control"]["flip_any_swap"]
-                if pc["rate"] is not None:
-                    ax.plot([i - 0.3], [pc["rate"]], "s", label=f"{h} parent flip (pos. control)")
-        ax.set_ylabel("rate"); ax.legend(fontsize=6); save(fig, "F6_i3")
+        fig, ax = plt.subplots(figsize=(8, 3.6))
+        hs = list(V["pairs"])
+        for i, h in enumerate(hs):
+            p = V["pairs"][h]
+            if "I3" not in p:
+                continue
+            for j, (who, col) in enumerate((("parent", "C0"), ("child", "C1"))):
+                w = p["I3"][who]["hallucination"]["live"]
+                if w and w["rate"] is not None:
+                    ax.errorbar([i + 0.15 + 0.3 * j], [w["rate"]], yerr=[[w["rate"] - w["lo"]], [w["hi"] - w["rate"]]], fmt="o", color=col, capsize=3,
+                                label=f"{who} live rate (n = wrong-but-seen)" if i == 0 else None)
+                    ax.annotate(f"n={w['n']}", (i + 0.15 + 0.3 * j, w["rate"]), textcoords="offset points", xytext=(4, 4), fontsize=6)
+            pc, pr = p["I3"]["parent"]["positive_control"]["flip_any_swap"], p["I3"]["parent"]["positive_control"]["flip_any_rand"]
+            if pc["rate"] is not None:
+                ax.plot([i - 0.2], [pc["rate"]], "s", color="C2", label="parent flip rate, swap (pos. control)" if i == 0 else None)
+                ax.plot([i - 0.2], [pr["rate"]], "s", color="C3", label="parent flip rate, random direction" if i == 0 else None)
+            if p["I3"]["void"]:
+                ax.annotate("VOID", (i, 0.02), ha="center", fontsize=7, color="gray")
+        ax.set_xticks(range(len(hs))); ax.set_xticklabels(hs); ax.set_ylabel("rate (Wilson 95 % CI)"); ax.set_ylim(-0.05, 1.05)
+        ax.legend(fontsize=6, loc="upper right"); ax.set_title("F6 — I3: parent positive control and live rates", fontsize=8); save(fig, "F6_i3")
 
 
 # ------------------------------------------------------------------------------------- blind gate
