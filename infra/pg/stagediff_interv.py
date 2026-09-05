@@ -180,8 +180,8 @@ class Swap:
         for L in self.band:
             J = lens.jacobians[L].to(lm.device).float()
             J64 = J.double()
-            Ji64 = torch.linalg.inv(J64)
-            err = float((J64 @ Ji64 - eye).abs().max())
+            Ji64, info = torch.linalg.inv_ex(J64)          # inv_ex: an exactly singular J reports info != 0 instead of raising
+            err = float((J64 @ Ji64 - eye).abs().max()) if int(info) == 0 else float("inf")
             self.cond[L] = float(torch.linalg.cond(J64))
             if not (err < inv_tol):
                 Ji64 = torch.linalg.pinv(J64, rcond=pinv_rcond)
