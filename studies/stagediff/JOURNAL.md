@@ -70,3 +70,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   bare-space token (§15.15). Fixed by in-context tokenization; every W1 cell reruns as /2 (C0 included) so the
   seven cells share one code version. Confirmation numbers of bat-C0/1 were not read.
 - All three class smokes are green for battery AND fit (C0 5.9.0; C1 4.57.1 venv; C4 5.9.0). Preflight /3 fitting.
+
+## 2026-09-05 · W1 first-batch checkers: CK-1, CK-2, CK-6, CK-8 PASS; CK-4 FLAG (three points, answered)
+- Correction to the PREDICTIONS entry above (not a backfill; the entry stands as written): bat-C0/1's
+  metrics.json landed at 02:20:15Z and its DISCOVERY-half summary was printed to this session about 40 s
+  before the entry's 02:21:21Z stamp, so "before any W1 full-battery number was read" is wrong by that
+  margin. The predictions are the §11 grid written on 2026-09-04 before any run; a single checkpoint's
+  discovery numbers carry no hop information; no confirmation number has been read.
+- CK-4 point 2: the contamination check skipped prompts under 24 chars — fixed (§15.16), re-run in W2.
+- CK-4 point 3: §15 entries 11–15 now sit under a 2026-09-05 heading.
+- W1/2: bat-C0 and bat-C1 exit 0 in ~4 min each. C0 discovery: B1-beh strict 0.556 (n 63; order-ops 0.71 now),
+  first 0.627; B2 0.561; B3 9.43; logit-lens pass@10 0.299, shuffle 0.010. C1 discovery: B1-beh 0.508, B2 0.558,
+  B3 9.32 (with BOS), pass@10 0.304, shuffle 0.022; BOS flip on C1 drops B1-beh to 0.397 (B2 unchanged).

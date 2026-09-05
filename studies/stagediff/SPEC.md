@@ -397,6 +397,8 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     2601.18699 and 2605.20296 (text-only forgetting localization / spectral repair), 2605.30117 and 2603.19233
     (VLA representation diagnostics without a capability-loss attribution), 2412.03467 (merging remedy for
     post-multimodal language degradation), 2509.22195 (VLM2VLA prevention), and the LLaVA J-lens post above.
+**2026-09-05 (S1/S2, W0/2, W0/3 and W1/1 responses; still before the freeze tag)**
+
 11. **Trace corpus windows (§4), from W0/2.** `wikitext-103-raw-v1` validation holds 60 articles (the fit job and
     the preflight died on the ≥ 100-document assertion). The 200 × 32-token trace windows are 4 consecutive
     non-overlapping windows per article (articles ≥ 128 tokens, shuffled with seed 0); the fit corpus stays one
@@ -422,3 +424,6 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
     in-context token (all 255). The B1-int readout position on these sets is the last prompt token so defined.
     W1/1 (bat-C0 only) ran under the draft rule and is superseded by W1/2 for every cell; its B2, B3 and
     logit-lens profiles are unaffected but are re-banked with the rest for one code version.
+16. **Contamination control tests every prompt (§4), from CK-4 at W1.** The check had a 24-character floor that
+    skipped ~150 short prompts (order-ops, short multilingual) while counting them; now every prompt is tested
+    and `n_tested`, `n_short` are banked beside `n_hits`. Re-run on every W2 fit cell.

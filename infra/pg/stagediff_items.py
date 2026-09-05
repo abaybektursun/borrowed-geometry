@@ -3,8 +3,8 @@
 Lens-eval sets: the six `lens-eval-*.json` of `anthropics/jacobian-lens` @ 581d3986 (`data/evaluations/`),
 vendored under `stagediff_data/lens_eval/` and sha256-asserted at load. Readout position per set follows the
 upstream README (`UPSTREAM_README.md` beside the data): the token before `target` (multihop, multilingual,
-order-ops; prompt = `prompt.rstrip(" ")`), the LAST NEWLINE token (poetry), the final prompt token
-(association, typo). Order-ops intermediates are keys expanded to synonym sets (digit + number word;
+order-ops; the prompt is IN-CONTEXT tokenized by `context_split`, §15.15), the LAST NEWLINE token (poetry),
+the final prompt token (association, typo). Order-ops intermediates are keys expanded to synonym sets (digit + number word;
 operation symbol + word forms) and ranked as the min over single-token synonyms.
 
 FROZEN ITEM RULES (2026-09-04, before any GPU; counts under the Qwen3 tokenizer in the spec amendment):
@@ -303,15 +303,18 @@ def smoke_subset(items: list, per_set: int) -> list:
     return out
 
 
-def contamination(prompts: list, texts: list, min_chars: int = 24) -> dict:
-    """CK-4: count prompts (their first `min_chars`.. full text) appearing verbatim inside any corpus text."""
+def contamination(prompts: list, texts: list) -> dict:
+    """CK-4: count prompts appearing verbatim inside any corpus text. EVERY prompt is tested whatever its length
+    (a W1 CK-4 FLAG found a 24-char floor silently skipping ~150 short order-ops / multilingual prompts);
+    `n_short` counts prompts under 24 chars so a hit there can be read as the near-certain coincidence it is."""
     hits = []
     blob = "\n".join(texts)
     for p in prompts:
         probe = p.strip()
-        if len(probe) >= min_chars and probe in blob:
+        if probe and probe in blob:
             hits.append(probe[:60])
-    return {"n_prompts": len(prompts), "n_hits": len(hits), "hits": hits[:5]}
+    return {"n_prompts": len(prompts), "n_tested": sum(1 for p in prompts if p.strip()), "n_hits": len(hits),
+            "n_short": sum(1 for p in prompts if len(p.strip()) < 24), "hits": hits[:5]}
 
 
 # ------------------------------------------------------------------------------------------ dry-run
@@ -367,8 +370,8 @@ def _dryrun():
     assert rv["sha256"] == ROBOT_VOCAB_SHA256 and rv["n_words"] == len(ROBOT_VOCAB) == 73
     sm = smoke_subset(beh, 2)
     assert len(sm) == 6
-    ct = contamination(["The quick brown fox jumps over the lazy dog"], ["xx The quick brown fox jumps over the lazy dog yy", "zz"])
-    assert ct["n_hits"] == 1
+    ct = contamination(["The quick brown fox jumps over the lazy dog", "1 + 1 ="], ["xx The quick brown fox jumps over the lazy dog yy", "zz 1 + 1 = 2"])
+    assert ct["n_hits"] == 2 and ct["n_tested"] == 2 and ct["n_short"] == 1
     assert contamination(["The quick brown fox jumps over the lazy dog"], ["nothing"])["n_hits"] == 0
     print("PASS stagediff_items dry-run (sha256, split 50/50 by file order, readout index, derangement, robot vocab, smoke, contamination)")
 
