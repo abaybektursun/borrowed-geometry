@@ -42,3 +42,8 @@ Predictions are written before unblinding under a `PREDICTIONS` heading. Never b
 - CK-9 PASS (novelty narrowed, §15.10). CK-10 FLAG: two BH families, an event-count leak, I3 over both halves —
   all fixed (§15.13). Relaunch as /3: smoke-C4 (battery+fit), smoke-C1 (fit only), preflight; W1 bat-C0 starts
   in the fourth slot (§15.14).
+- W0/3 smoke-C4 (MolmoAct2 on 5.9.0): battery exit 0 (B3 ppl 19.4 on 4 windows vs 11.7 C0 / 10.8 C1), fit exit 0 —
+  J-lens backward through the remote-code blocks works; 39 s per 129-token prompt at dim_batch 32 (32 s first,
+  46 s second); late diag(J) 1.05–1.07, identity distance 2.95 (L0) → 0.38 (L34); contamination 0 hits over 793
+  prompts; trace corpus = 200 windows from 50 validation articles (sha 2ca99dba…). W2 budget from this: 64 prompts
+  ≈ 45 min fit → `--budget-min 150` (full), 100 (C0 halves).
