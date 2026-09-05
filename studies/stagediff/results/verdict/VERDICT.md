@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T15:57:32.693584+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:01:35.225116+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -130,7 +130,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | C2 | 0.507 (n 73, rank-C2) | 0.425 (n 73, rank-C2) | 0.493 (n 73, rank-C2) |
 | C3 | 0.384 (n 73, rank-C3) | 0.370 (n 73, rank-C3) | 0.425 (n 73, rank-C3) |
 | C4 | 0.370 (n 73, rank-C4) | 0.301 (n 73, rank-C4) | 0.397 (n 73, rank-C4) |
-| C5 | 0.274 (n 73, probe-C5) | 0.205 (n 73, probe-C5) | 0.247 (n 73, probe-C5) |
+| C5 | 0.274 (n 73, rank-C5) | 0.205 (n 73, rank-C5) | 0.247 (n 73, rank-C5) |
 | C6 | 0.301 (n 73, probe-C6) | 0.178 (n 73, probe-C6) | 0.247 (n 73, probe-C6) |
 
 | hop | none | im_end | endoftext |
@@ -158,12 +158,15 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 - H4 / none: strict Δ -0.037 [-0.103, 0.029] (n=136); candidate-rank Δ -0.051 [-0.110, 0.000] (n=136) (floor 0.082); entropy Δ -0.136 [-0.234, -0.042] (n=255) nats (2.54 → 2.41) → **no strict loss ≥ 0.07 under this convention**
 - H4 / im_end: strict Δ -0.074 [-0.132, -0.022] (n=136); candidate-rank Δ -0.044 [-0.096, 0.007] (n=136) (floor 0.084); entropy Δ 0.162 [0.065, 0.258] (n=255) nats (2.75 → 2.91) → **flattening (candidate rank holds, strict falls, entropy up)**
 - H4 / endoftext: strict Δ -0.037 [-0.088, 0.015] (n=136); candidate-rank Δ -0.015 [-0.059, 0.029] (n=136) (floor 0.082); entropy Δ -0.220 [-0.310, -0.131] (n=255) nats (2.68 → 2.46) → **no strict loss ≥ 0.07 under this convention**
+- H5 / none: strict Δ -0.096 [-0.176, -0.015] (n=136); candidate-rank Δ -0.074 [-0.154, 0.007] (n=136) (floor 0.084); entropy Δ 0.707 [0.532, 0.886] (n=255) nats (2.41 → 3.12) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H5 / im_end: strict Δ -0.118 [-0.184, -0.051] (n=136); candidate-rank Δ -0.066 [-0.140, 0.007] (n=136) (floor 0.084); entropy Δ 0.717 [0.550, 0.891] (n=255) nats (2.91 → 3.63) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H5 / endoftext: strict Δ -0.169 [-0.250, -0.096] (n=136); candidate-rank Δ -0.096 [-0.169, -0.022] (n=136) (floor 0.084); entropy Δ 0.937 [0.763, 1.117] (n=255) nats (2.46 → 3.40) → **answer lost (candidate-rank Δ ≈ strict Δ)**
 
 ### E2 — ROT identity floor: band median 0.984 (min 0.951); hops: H1 0.675 measurable=True; H4 0.961 measurable=False; H5 0.923 measurable=True; H5p 0.938 measurable=True
 
 ### E3 — energy-matched I2
 
-- H5: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random; matched_ok True
+- H5: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation); δ̄ ⊥ μ_C costs no more than random; matched_ok True
     - I2_asrun: acc 0.037, loss vs clean 0.176 [0.103, 0.250] (n=136), removed energy 0.219 (pos 1..4 0.097), cos(μ_C) +0.10
     - I2_em0: acc 0.015, loss vs clean 0.199 [0.125, 0.272] (n=136), removed energy 0.219 (pos 1..4 0.107), cos(μ_C) +0.43
     - I2_em1: acc 0.007, loss vs clean 0.206 [0.132, 0.279] (n=136), removed energy 0.219 (pos 1..4 0.105), cos(μ_C) +0.43
@@ -177,7 +180,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
     - I2rand0: acc 0.206, loss vs clean 0.007 [-0.044, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.006), cos(μ_C) -0.09
     - I2rand1: acc 0.191, loss vs clean 0.022 [-0.015, 0.059] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
     - TRACE full vocab: best {"delta": {"full": {"cell": "13,1", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.04}}, "meanP": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.; μ_C − μ_P prefix relevance max 0.0
-- H5p: VOID as a trace test: δ̄'s cost is matched by directions of equal removed energy (a norm ablation), or δ̄ ⊥ μ_C costs no more than random; matched_ok False
+- H5p: VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes 0.94 of the child's band energy, the mean direction itself 0.88); δ̄ ⊥ μ_C (0.067) costs more than plain random directions (0.0018) — unmatched on energy; E3b decides; matched_ok False
     - I2_asrun: acc 0.044, loss vs clean 0.147 [0.081, 0.213] (n=136), removed energy 0.942 (pos 1..4 0.699), cos(μ_C) +0.96
     - I2_em0: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
     - I2_em1: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00

@@ -142,6 +142,18 @@ Common: launcher `./infra/aws_pg/pg run <job> --args "…" --budget-min N --weig
   `--trace-fullvocab`; stub dry-run must fail when the energy match is off by > 0.05.
 - **Prefix.** `results/stagediff/w6/i2m-H5/1`, `w6/i2m-H5p/1` (`w6/i2m-H4/1` optional).
 
+### E3b — control matched to δ̄ ⊥ μ_C's own removed energy (added 16:00Z after E3 landed)
+
+E3 at H5′ found that no mean-family direction can match δ̄'s removed energy (δ̄ 0.94 > μ_C 0.88; the cell stamped itself
+VOID as designed) and that δ̄ ⊥ μ_C (0.067 of the energy) costs +0.125 of accuracy against +0.007 for random directions
+(0.003). Whether that residual is a direction or a norm effect through the other high-variance axes needs a control matched
+at 0.067. **Design.** `stagediff_probe.py --i2-matched --em-target perp`: four directions v = cos φ·p̂ + sin φ·r̂ with p̂ a
+random unit vector in the span of the top-3 centred PCs of the child's band activations (μ̂_C component removed), r̂ random
+and orthogonal, φ per layer so the removed energy equals δ̄ ⊥ μ_C's (tolerance 25 % of the target); arms δ̄ as run, δ̄ ⊥ μ_C,
+emp0..3, two plain random, clean; B1-beh and B2. **Rule.** δ̄ ⊥ μ_C is a residual direction only if its loss exceeds every
+matched draw's with a paired CI excluding 0 (136 items). **Expectation (journal, before launch):** the matched controls cost
+as much. **Cells.** `w6/i2mb-H5p/1`, `w6/i2mb-H5/1`, 60 min budget each.
+
 ### Budget
 
 | item | cells | GPU-min (budget) | wall at 4 concurrent |
@@ -238,8 +250,8 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
 
 ### Phase 1 — GPU (≈ 75 min wall)
 - [x] **Ex** launch E1 ×7 and E2 under `w6/…/1` [queued 14:34Z; g6e capacity dry in every AZ, relaunched 14:38Z with g5.2xlarge as the last fallback — instance ids in the launch log once placed].
-- [ ] **Ex** poll `STATUS` / `out/metrics.json` only; on a failed cell, pull the traceback, fix, relaunch under `/2`.
-- [ ] **Ex** launch E3 ×2 (+1) when slots free.
+- [x] **Ex** poll `STATUS` / `out/metrics.json` only; on a failed cell, pull the traceback, fix, relaunch under `/2` [i2m-H5p/1 stalled on a g5.4xlarge (no heartbeat 31 min), killed and rerun as /2; operations note].
+- [x] **Ex** launch E3 ×2 (+1) when slots free [i2m-H5 14:43Z, i2m-H5p/2 15:36Z; E3b ×2 queued 16:00Z].
 - [ ] **Ex** pull every finished cell to `results/w6/`; commit.
 
 ### Phase 2 — Offline read-in

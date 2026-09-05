@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T15:57:32.693584+00:00",
+ "utc": "2026-09-05T16:01:35.225116+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -34,6 +34,7 @@
   "rank-C2": "results/stagediff/w6/rank-C2/1",
   "rank-C3": "results/stagediff/w6/rank-C3/1",
   "rank-C4": "results/stagediff/w6/rank-C4/1",
+  "rank-C5": "results/stagediff/w6/rank-C5/1",
   "rot-floor-C0": "results/stagediff/w6/rot-floor-C0/1"
  },
  "checkpoints": {
@@ -5295,7 +5296,7 @@
     "fit-C5"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random"
+   "I2_matched_verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation); \u03b4\u0304 \u22a5 \u03bc_C costs no more than random"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -6364,7 +6365,7 @@
     "fit-C6"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random"
+   "I2_matched_verdict": "VOID as a trace test: no energy-matched control exists in the mean family (\u03b4\u0304 removes 0.94 of the child's band energy, the mean direction itself 0.88); \u03b4\u0304 \u22a5 \u03bc_C (0.067) costs more than plain random directions (0.0018) \u2014 unmatched on energy; E3b decides"
   }
  },
  "grid": [
@@ -6709,17 +6710,17 @@
      "im_end": {
       "acc": 0.2054794520547945,
       "n": 73,
-      "source": "probe-C5"
+      "source": "rank-C5"
      },
      "none": {
       "acc": 0.273972602739726,
       "n": 73,
-      "source": "probe-C5"
+      "source": "rank-C5"
      },
      "endoftext": {
       "acc": 0.2465753424657534,
       "n": 73,
-      "source": "probe-C5"
+      "source": "rank-C5"
      }
     },
     "C6": {
@@ -7633,6 +7634,146 @@
       "results/stagediff/w6/rank-C4/1"
      ]
     }
+   },
+   "H5": {
+    "none": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.09558823529411764,
+      "lo": -0.17647058823529416,
+      "hi": -0.01470588235294118,
+      "se": 0.04261160488426736,
+      "p_not_below": 0.0159,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.07352941176470584,
+      "lo": -0.1544117647058823,
+      "hi": 0.007352941176470562,
+      "se": 0.04093703334309578,
+      "p_not_below": 0.04535,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 0.7069931096634736,
+      "lo": 0.5315923070582542,
+      "hi": 0.8861578585737037,
+      "se": 0.08919821379888407,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.022058823529411756,
+      "lo": -0.04411764705882354,
+      "hi": 0.09558823529411764,
+      "se": 0.03652652273198007,
+      "p_not_below": 0.7615,
+      "n": 136
+     },
+     "cand_floor_2se": 0.08387957714882444,
+     "strict_drops": true,
+     "cand_holds": true,
+     "entropy_up": true,
+     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "parent_entropy": 2.4083808143312733,
+     "child_entropy": 3.115373923994747,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C5/1"
+     ]
+    },
+    "im_end": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.11764705882352941,
+      "lo": -0.18382352941176472,
+      "hi": -0.0514705882352941,
+      "se": 0.03480418572380955,
+      "p_not_below": 0.0003,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.06617647058823528,
+      "lo": -0.13970588235294112,
+      "hi": 0.007352941176470562,
+      "se": 0.03659018669608955,
+      "p_not_below": 0.04395,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 0.7171198992423862,
+      "lo": 0.549994651412445,
+      "hi": 0.8913023414667333,
+      "se": 0.08629493927890038,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.051470588235294115,
+      "lo": -0.029411764705882346,
+      "hi": 0.1323529411764706,
+      "se": 0.040804009918602314,
+      "p_not_below": 0.9127,
+      "n": 136
+     },
+     "cand_floor_2se": 0.08419914156190314,
+     "strict_drops": true,
+     "cand_holds": true,
+     "entropy_up": true,
+     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "parent_entropy": 2.9136936302899437,
+     "child_entropy": 3.63081352953233,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C5/1"
+     ]
+    },
+    "endoftext": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.1691176470588235,
+      "lo": -0.25,
+      "hi": -0.09558823529411764,
+      "se": 0.039800812560447964,
+      "p_not_below": 0.0,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.09558823529411764,
+      "lo": -0.1691176470588236,
+      "hi": -0.022058823529411686,
+      "se": 0.03893013456882994,
+      "p_not_below": 0.00825,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 0.9369978532487271,
+      "lo": 0.763086965937058,
+      "hi": 1.1168228203061896,
+      "se": 0.09020440872356925,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.0735294117647059,
+      "lo": 0.0,
+      "hi": 0.15441176470588233,
+      "se": 0.039813476029958744,
+      "p_not_below": 0.97575,
+      "n": 136
+     },
+     "cand_floor_2se": 0.0835444020574207,
+     "strict_drops": true,
+     "cand_holds": false,
+     "entropy_up": true,
+     "verdict": "answer lost (candidate-rank \u0394 \u2248 strict \u0394)",
+     "parent_entropy": 2.462480352775139,
+     "child_entropy": 3.399478206023866,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C5/1"
+     ]
+    }
    }
   },
   "rot_floor": {
@@ -7898,6 +8039,18 @@
       "x_worse": false
      }
     },
+    "perp_vs_pc_matched(E3b)": {},
+    "clauses": {
+     "asrun_worse_than_matched": false,
+     "perp_worse_than_random": false,
+     "perp_worse_than_pc_matched": null
+    },
+    "energy": {
+     "asrun": 0.21917698518373072,
+     "muC": 0.785190898180008,
+     "perp": 0.03614091429626569,
+     "rand_mean": 0.0019910950030407547
+    },
     "matched_ok": true,
     "em_unmatched_layers": {
      "0": [],
@@ -7906,7 +8059,8 @@
      "3": []
     },
     "void": {},
-    "verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random",
+    "e3b_cell": null,
+    "verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation); \u03b4\u0304 \u22a5 \u03bc_C costs no more than random",
     "trace_fullvocab": {
      "best": {
       "delta": {
@@ -8219,6 +8373,18 @@
       "x_worse": true
      }
     },
+    "perp_vs_pc_matched(E3b)": {},
+    "clauses": {
+     "asrun_worse_than_matched": null,
+     "perp_worse_than_random": true,
+     "perp_worse_than_pc_matched": null
+    },
+    "energy": {
+     "asrun": 0.9419884324073792,
+     "muC": 0.8823990732431412,
+     "perp": 0.06684084497392177,
+     "rand_mean": 0.0018171562888710468
+    },
     "matched_ok": false,
     "em_unmatched_layers": {
      "0": [
@@ -8316,7 +8482,8 @@
       "utc": "2026-09-05T15:42:29Z"
      }
     },
-    "verdict": "VOID as a trace test: \u03b4\u0304's cost is matched by directions of equal removed energy (a norm ablation), or \u03b4\u0304 \u22a5 \u03bc_C costs no more than random",
+    "e3b_cell": null,
+    "verdict": "VOID as a trace test: no energy-matched control exists in the mean family (\u03b4\u0304 removes 0.94 of the child's band energy, the mean direction itself 0.88); \u03b4\u0304 \u22a5 \u03bc_C (0.067) costs more than plain random directions (0.0018) \u2014 unmatched on energy; E3b decides",
     "trace_fullvocab": {
      "best": {
       "delta": {
