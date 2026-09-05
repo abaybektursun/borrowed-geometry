@@ -262,7 +262,7 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
 - [x] **Ex** commit.
 
 ### Phase 3 — Checks
-- [ ] **Ex** spawn CK-7 and CK-12 (read-only) on the re-rendered documents; answer FLAGs the same hour with a dated change.
+- [x] **Ex** spawn CK-7 and CK-12 (read-only) on the re-rendered documents; answer FLAGs the same hour with a dated change [review-1 pass at 14:45Z: both FLAG, both answered (reports in `checks/reports/review-1_*`); review-2 pass spawned 17:03Z on the final render].
 - [ ] **U** spawn the different-model critic on the corrected artifacts (CLAUDE.md Provenance 3).
 - [ ] **U** fill the hour ledger; Cost Explorer reconciliation when it populates.
 

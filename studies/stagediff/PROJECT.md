@@ -60,6 +60,9 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
   g6e.2xlarge (the earlier "about 20 GPU-hours" counted budgets, not use). w6 adds about 3 GPU-hours of budget.
 - Cost Explorer (`aws ce get-cost-and-usage`, profile fuelos, 14:50Z): only "EC2 - Other" rows so far ($3.31 on 09-03, $4.57 on 09-04,
   $0.69 on 09-05: EBS and transfer), no compute rows yet; the reconciliation against dollars is redone when it populates.
+- w6 (17:00Z): 16 attempts over 12 cells in S3 (i2m ×3 attempts, rot-floor ×1, rank ×7, i2mb ×5 attempts); 13 produced
+  metrics with 3.1 h in-job (the two killed stalls and the silent g5.xlarge launch produced none); with boot + sync the
+  review's cells add about 4–5 GPU-hours, so the study total is roughly 15–17 GPU-hours on g6e/g5-class instances.
 - Hour ledger (§1): the user's; not filled by the executor.
 
 ## 3. Gates (Definition of done, from the research-spec skill)
