@@ -265,8 +265,8 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
 - [x] **Ex** commit.
 
 ### Phase 3 — Checks
-- [x] **Ex** spawn CK-7 and CK-12 (read-only) on the re-rendered documents; answer FLAGs the same hour with a dated change [review-1 pass at 14:45Z: both FLAG, both answered (reports in `checks/reports/review-1_*`); review-2 pass spawned 17:03Z on the final render].
-- [ ] **U** spawn the different-model critic on the corrected artifacts (CLAUDE.md Provenance 3).
+- [x] **Ex** spawn CK-7 and CK-12 (read-only) on the re-rendered documents; answer FLAGs the same hour with a dated change [review-1 pass at 14:45Z: both FLAG, both answered (reports in `checks/reports/review-1_*`); review-2 pass on the final render: CK-7 FLAG (two stale literals) and CK-12 FLAG (ROT row room, one-item E1 clause, E3b void propagation, B2 sentence), both answered by 17:25Z; reports `checks/reports/review-2_*`].
+- [ ] **U** spawn the different-model critic on the corrected artifacts (CLAUDE.md Provenance 3). *Ready: final render committed.*
 - [ ] **U** fill the hour ledger; Cost Explorer reconciliation when it populates.
 
 ### Phase 4 — Write-up
