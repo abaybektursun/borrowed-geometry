@@ -1,0 +1,5 @@
+{"utc": "2026-09-05T15:28:26Z", "kind": "start", "job": "stagediff_rank", "args": {"ckpt": "C1", "out": "/work/out", "conventions": "none,im_end,endoftext", "min_candidates": 4, "device": "cuda", "smoke": false, "dryrun": false}}
+{"utc": "2026-09-05T15:28:52Z", "kind": "readout", "readout": "E1", "arm": "none", "discovery_acc_strict": 0.3968253968253968, "discovery_acc_cand": 0.6190476190476191, "discovery_entropy_prefix": 2.1279264564906795}
+{"utc": "2026-09-05T15:28:55Z", "kind": "readout", "readout": "E1", "arm": "im_end", "discovery_acc_strict": 0.5079365079365079, "discovery_acc_cand": 0.6984126984126984, "discovery_entropy_prefix": 2.3440986380040174}
+{"utc": "2026-09-05T15:28:57Z", "kind": "readout", "readout": "E1", "arm": "endoftext", "discovery_acc_strict": 0.49206349206349204, "discovery_acc_cand": 0.6666666666666666, "discovery_entropy_prefix": 2.2247915120706674}
+{"utc": "2026-09-05T15:28:57Z", "kind": "done", "out": "/work/out"}
