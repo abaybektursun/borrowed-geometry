@@ -1,0 +1,272 @@
+{
+ "args": {
+  "ckpt": "C5",
+  "conventions": "none,im_end,endoftext",
+  "device": "cuda",
+  "dryrun": false,
+  "min_candidates": 4,
+  "out": "/work/out",
+  "smoke": false
+ },
+ "controls": {
+  "candidate_sets": {
+   "multihop": {
+    "n_first_candidates": 65,
+    "n_strict_candidates": 63,
+    "void": null
+   },
+   "multilingual": {
+    "n_first_candidates": 94,
+    "n_strict_candidates": 18,
+    "void": null
+   },
+   "order-ops": {
+    "n_first_candidates": 15,
+    "n_strict_candidates": 15,
+    "void": null
+   }
+  }
+ },
+ "job": "stagediff_rank",
+ "readouts": {
+  "E1_endoftext": {
+   "discovery": {
+    "acc_cand": 0.49206349206349204,
+    "acc_cand_first": 0.5317460317460317,
+    "acc_first": 0.2857142857142857,
+    "acc_strict": 0.20634920634920634,
+    "entropy_full": 3.47349337483978,
+    "entropy_prefix": 3.441284266936164,
+    "full_argmax_above_prefix": 0.0,
+    "n": 126,
+    "n_strict": 63,
+    "p_target": 0.17499387259369312,
+    "per_set": {
+     "multihop": {
+      "acc_cand": 0.5,
+      "acc_strict": 0.175,
+      "entropy_prefix": 3.0620819120465415,
+      "n_strict": 40
+     },
+     "multilingual": {
+      "acc_cand": 0.7777777777777778,
+      "acc_strict": 0.2222222222222222,
+      "entropy_prefix": 4.757967721178846,
+      "n_strict": 9
+     },
+     "order-ops": {
+      "acc_cand": 0.2857142857142857,
+      "acc_strict": 0.2857142857142857,
+      "entropy_prefix": 1.5027318687902556,
+      "n_strict": 14
+     }
+    },
+    "share_top_p_below_0.2": 0.2857142857142857,
+    "target_rank_median": 3,
+    "top_p": 0.38534523969486595
+   },
+   "n_records": 255
+  },
+  "E1_im_end": {
+   "discovery": {
+    "acc_cand": 0.47619047619047616,
+    "acc_cand_first": 0.4523809523809524,
+    "acc_first": 0.23809523809523808,
+    "acc_strict": 0.2222222222222222,
+    "entropy_full": 3.702073702026927,
+    "entropy_prefix": 3.6681370946859557,
+    "full_argmax_above_prefix": 0.0,
+    "n": 126,
+    "n_strict": 63,
+    "p_target": 0.1410010403559436,
+    "per_set": {
+     "multihop": {
+      "acc_cand": 0.525,
+      "acc_strict": 0.2,
+      "entropy_prefix": 3.1502364932195,
+      "n_strict": 40
+     },
+     "multilingual": {
+      "acc_cand": 0.6666666666666666,
+      "acc_strict": 0.3333333333333333,
+      "entropy_prefix": 5.226228228155172,
+      "n_strict": 9
+     },
+     "order-ops": {
+      "acc_cand": 0.21428571428571427,
+      "acc_strict": 0.21428571428571427,
+      "entropy_prefix": 1.4920110796336774,
+      "n_strict": 14
+     }
+    },
+    "share_top_p_below_0.2": 0.2857142857142857,
+    "target_rank_median": 5,
+    "top_p": 0.34320727367663667
+   },
+   "n_records": 255
+  },
+  "E1_none": {
+   "discovery": {
+    "acc_cand": 0.47619047619047616,
+    "acc_cand_first": 0.5317460317460317,
+    "acc_first": 0.3412698412698413,
+    "acc_strict": 0.25396825396825395,
+    "entropy_full": 3.0676488726887676,
+    "entropy_prefix": 3.039681606024267,
+    "full_argmax_above_prefix": 0.0,
+    "n": 126,
+    "n_strict": 63,
+    "p_target": 0.19150342432203782,
+    "per_set": {
+     "multihop": {
+      "acc_cand": 0.5,
+      "acc_strict": 0.25,
+      "entropy_prefix": 2.5480496219318844,
+      "n_strict": 40
+     },
+     "multilingual": {
+      "acc_cand": 0.7777777777777778,
+      "acc_strict": 0.3333333333333333,
+      "entropy_prefix": 4.23586882285352,
+      "n_strict": 9
+     },
+     "order-ops": {
+      "acc_cand": 0.21428571428571427,
+      "acc_strict": 0.21428571428571427,
+      "entropy_prefix": 1.529205634776089,
+      "n_strict": 14
+     }
+    },
+    "share_top_p_below_0.2": 0.20634920634920634,
+    "target_rank_median": 4,
+    "top_p": 0.43050213396135306
+   },
+   "n_records": 255
+  }
+ },
+ "sealed": {
+  "E1": {
+   "endoftext": {
+    "confirmation": {
+     "acc_cand": 0.547945205479452,
+     "acc_cand_first": 0.5426356589147286,
+     "acc_first": 0.3178294573643411,
+     "acc_strict": 0.2465753424657534,
+     "entropy_full": 3.3977824598550797,
+     "entropy_prefix": 3.3586443790862726,
+     "full_argmax_above_prefix": 0.007751937984496124,
+     "n": 129,
+     "n_strict": 73,
+     "p_target": 0.17887289398662692,
+     "per_set": {
+      "multihop": {
+       "acc_cand": 0.5555555555555556,
+       "acc_strict": 0.2,
+       "entropy_prefix": 3.134226279372865,
+       "n_strict": 45
+      },
+      "multilingual": {
+       "acc_cand": 0.9,
+       "acc_strict": 0.4,
+       "entropy_prefix": 4.386545924124895,
+       "n_strict": 10
+      },
+      "order-ops": {
+       "acc_cand": 0.3333333333333333,
+       "acc_strict": 0.2777777777777778,
+       "entropy_prefix": 1.7529646381735802,
+       "n_strict": 18
+      }
+     },
+     "share_top_p_below_0.2": 0.2328767123287671,
+     "target_rank_median": 3,
+     "top_p": 0.39462281873290855
+    }
+   },
+   "im_end": {
+    "confirmation": {
+     "acc_cand": 0.5205479452054794,
+     "acc_cand_first": 0.4883720930232558,
+     "acc_first": 0.2558139534883721,
+     "acc_strict": 0.2054794520547945,
+     "entropy_full": 3.635824387676494,
+     "entropy_prefix": 3.5943579542659974,
+     "full_argmax_above_prefix": 0.007751937984496124,
+     "n": 129,
+     "n_strict": 73,
+     "p_target": 0.13832417427646404,
+     "per_set": {
+      "multihop": {
+       "acc_cand": 0.5777777777777777,
+       "acc_strict": 0.24444444444444444,
+       "entropy_prefix": 3.0400386137214115,
+       "n_strict": 45
+      },
+      "multilingual": {
+       "acc_cand": 0.8,
+       "acc_strict": 0.2,
+       "entropy_prefix": 4.944386074388468,
+       "n_strict": 10
+      },
+      "order-ops": {
+       "acc_cand": 0.2222222222222222,
+       "acc_strict": 0.1111111111111111,
+       "entropy_prefix": 1.9211969013725008,
+       "n_strict": 18
+      }
+     },
+     "share_top_p_below_0.2": 0.2876712328767123,
+     "target_rank_median": 5,
+     "top_p": 0.35672130834224614
+    }
+   },
+   "none": {
+    "confirmation": {
+     "acc_cand": 0.5205479452054794,
+     "acc_cand_first": 0.5348837209302325,
+     "acc_first": 0.32558139534883723,
+     "acc_strict": 0.273972602739726,
+     "entropy_full": 3.224282290959774,
+     "entropy_prefix": 3.1893059555007968,
+     "full_argmax_above_prefix": 0.007751937984496124,
+     "n": 129,
+     "n_strict": 73,
+     "p_target": 0.18489009730312508,
+     "per_set": {
+      "multihop": {
+       "acc_cand": 0.5777777777777777,
+       "acc_strict": 0.3333333333333333,
+       "entropy_prefix": 2.7715479247272015,
+       "n_strict": 45
+      },
+      "multilingual": {
+       "acc_cand": 0.9,
+       "acc_strict": 0.3,
+       "entropy_prefix": 4.275627178174478,
+       "n_strict": 10
+      },
+      "order-ops": {
+       "acc_cand": 0.16666666666666666,
+       "acc_strict": 0.1111111111111111,
+       "entropy_prefix": 1.7954945777143752,
+       "n_strict": 18
+      }
+     },
+     "share_top_p_below_0.2": 0.2191780821917808,
+     "target_rank_median": 4,
+     "top_p": 0.4173211811702381
+    }
+   }
+  }
+ },
+ "started_utc": "2026-09-05T15:55:20Z",
+ "status": "done",
+ "timing_s": {
+  "E1_endoftext": 1.88,
+  "E1_im_end": 1.88,
+  "E1_none": 7.12,
+  "load": 101.18
+ },
+ "updated_utc": "2026-09-05T15:57:12Z",
+ "void": {}
+}
