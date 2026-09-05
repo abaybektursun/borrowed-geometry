@@ -1,0 +1,3 @@
+{"utc": "2026-09-05T03:30:48Z", "kind": "start", "job": "stagediff_fit", "args": {"ckpt": "C4", "out": "/work/out", "n_seqs": 64, "seq_len": 128, "dim_batch": 32, "corpus_half": null, "sizes": "16,32", "trace_seqs": 200, "smoke": false, "device": "cuda", "dryrun": false, "stub_seed": 0}}
+{"utc": "2026-09-05T04:09:32Z", "kind": "VOID", "readout": "B1-int/jlens", "reason": "shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.07142857142857142, 'n_items': 266, 'pass': False, 'rule': 'shuffle \u2264 0.05 (ceiling), n \u2265 20 (else VOID), real \u2212 shuffle \u2265 0.10 (informative)'}"}
+{"utc": "2026-09-05T04:09:42Z", "kind": "done", "out": "/work/out"}
