@@ -257,3 +257,5 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   read-out vectors measurably more than fit noise (0.046 / 0.061 beyond identity) while still satisfying the frozen "≥ 0.9"
   prediction; H4 (0.961) is inside the identity band and not measurable. S-7 retagged MEASURED with floor; the grid row reads
   "as predicted" now that the floor exists.
+- 15:26Z the H5′ E3 cell (`w6/i2m-H5p/1`) was killed after 31 min without a heartbeat and requeued as `/2`; capacity and the
+  stall are in `infra/aws_pg/operations/2026-09-05_w6_capacity_and_stall.md`. No reading was taken from attempt 1.
