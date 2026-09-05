@@ -478,7 +478,7 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       δ̄ ⊥ μ_C, μ_P, PC1, and banks removed energy per direction.
     - **F6 J-lens power (§6.8, §15.5).** Fit converged at 16 prompts (pass@10 16/32/64: C0 0.248/0.251/0.252 vs logit 0.304; C4
       0.064/0.070/0.068 vs 0.202; C5 0.063/0.065/0.069 vs 0.197; C6 0.112/0.113/0.104 vs 0.195); the released 479-prompt base
-      lens scores 0.197 on C0. The J-lens is 0.83–0.89× the logit lens on C0–C2 and 0.30–0.53× on C3–C6 on the confirmation half
+      lens scores 0.197 on C0. The J-lens is 0.83–0.89× the logit lens on C0–C2 and 0.33–0.53× on C3–C6 on the confirmation half
       (0.85–1.01× and 0.28–0.63× on the discovery half; `review.lens_ratio_jlens_over_logitlens`; CK-7 15:00Z: the first print mixed halves). L_int stays VOID on the
       J-lens; the logit-lens reading is secondary, as frozen.
     - **F7 ROT unfloored (§2 ROT).** No identity-pair value existed; E2 (w6 `rot-floor-C0`) computes the frozen statistic between
