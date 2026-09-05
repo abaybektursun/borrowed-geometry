@@ -585,10 +585,20 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
             cand_holds = bool(abs(dc["point"]) < floor_c and dc["lo"] <= 0 <= dc["hi"])
             entropy_up = bool(de["lo"] > 0)
             same = bool(dd and dd["lo"] <= 0 <= dd["hi"])
-            verdict = ("flattening (candidate rank holds, strict falls, entropy up)" if strict_drops and cand_holds and entropy_up else
-                       "answer lost (candidate-rank Δ ≈ strict Δ)" if strict_drops and same and not cand_holds else
-                       "no strict loss ≥ 0.07 under this convention" if not strict_drops else "UNDECIDED")
+            ratio = (dc["point"] / ds["point"]) if ds["point"] else None      # share of the strict drop that persists in the candidate rank
+            if not strict_drops:
+                verdict = "no strict loss ≥ 0.07 under this convention"
+            elif cand_holds and same:
+                verdict = (f"UNDECIDED by the rank clauses (both hold at n {len(common)}: candidate-rank Δ inside its floor AND not separable from strict Δ); "
+                           f"entropy {'rises' if entropy_up else 'does not rise'} by {de['point']:+.2f} nats; candidate-rank drop = {ratio:.2f} of the strict drop (point)")
+            elif cand_holds and entropy_up:
+                verdict = "flattening (candidate rank holds, strict falls, entropy up)"
+            elif same and not cand_holds:
+                verdict = "answer lost (candidate-rank Δ ≈ strict Δ, beyond its floor)"
+            else:
+                verdict = "UNDECIDED"
             q[h][k] = {"n_strict": int(len(common)), "d_strict": ds, "d_cand": dc, "d_entropy_prefix_nats": de, "cand_minus_strict_delta": dd,
+                       "cand_over_strict_point": ratio, "same_within_2se": same,
                        "cand_floor_2se": floor_c, "strict_drops": strict_drops, "cand_holds": cand_holds, "entropy_up": entropy_up, "verdict": verdict,
                        "parent_entropy": float(ea.mean()), "child_entropy": float(eb.mean()), "cells": [C.cells[rp]["prefix"], C.cells[rc]["prefix"]]}
     RV["quantity"] = q

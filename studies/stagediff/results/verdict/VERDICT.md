@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:01:35.225116+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-05T16:03:47.004242+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -131,7 +131,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 | C3 | 0.384 (n 73, rank-C3) | 0.370 (n 73, rank-C3) | 0.425 (n 73, rank-C3) |
 | C4 | 0.370 (n 73, rank-C4) | 0.301 (n 73, rank-C4) | 0.397 (n 73, rank-C4) |
 | C5 | 0.274 (n 73, rank-C5) | 0.205 (n 73, rank-C5) | 0.247 (n 73, rank-C5) |
-| C6 | 0.301 (n 73, probe-C6) | 0.178 (n 73, probe-C6) | 0.247 (n 73, probe-C6) |
+| C6 | 0.301 (n 73, rank-C6) | 0.178 (n 73, rank-C6) | 0.247 (n 73, rank-C6) |
 
 | hop | none | im_end | endoftext |
 |---|---|---|---|
@@ -152,15 +152,18 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 - H2 / none: strict Δ 0.022 [-0.022, 0.066] (n=136); candidate-rank Δ 0.022 [-0.037, 0.081] (n=136) (floor 0.082); entropy Δ -0.181 [-0.230, -0.132] (n=255) nats (2.05 → 1.87) → **no strict loss ≥ 0.07 under this convention**
 - H2 / im_end: strict Δ -0.044 [-0.096, 0.000] (n=136); candidate-rank Δ -0.029 [-0.081, 0.022] (n=136) (floor 0.082); entropy Δ -0.077 [-0.135, -0.022] (n=255) nats (2.28 → 2.20) → **no strict loss ≥ 0.07 under this convention**
 - H2 / endoftext: strict Δ -0.029 [-0.066, 0.000] (n=136); candidate-rank Δ 0.000 [-0.037, 0.037] (n=136) (floor 0.081); entropy Δ -0.203 [-0.252, -0.156] (n=255) nats (2.13 → 1.93) → **no strict loss ≥ 0.07 under this convention**
-- H3 / none: strict Δ -0.074 [-0.147, -0.007] (n=136); candidate-rank Δ -0.029 [-0.096, 0.037] (n=136) (floor 0.081); entropy Δ 0.673 [0.517, 0.841] (n=255) nats (1.87 → 2.54) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H3 / none: strict Δ -0.074 [-0.147, -0.007] (n=136); candidate-rank Δ -0.029 [-0.096, 0.037] (n=136) (floor 0.081); entropy Δ 0.673 [0.517, 0.841] (n=255) nats (1.87 → 2.54) → **UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ); entropy rises by +0.67 nats; candidate-rank drop = 0.40 of the strict drop (point)**
 - H3 / im_end: strict Δ -0.037 [-0.110, 0.037] (n=136); candidate-rank Δ -0.022 [-0.088, 0.044] (n=136) (floor 0.082); entropy Δ 0.550 [0.401, 0.708] (n=255) nats (2.20 → 2.75) → **no strict loss ≥ 0.07 under this convention**
 - H3 / endoftext: strict Δ -0.044 [-0.110, 0.022] (n=136); candidate-rank Δ -0.029 [-0.096, 0.037] (n=136) (floor 0.081); entropy Δ 0.751 [0.567, 0.944] (n=255) nats (1.93 → 2.68) → **no strict loss ≥ 0.07 under this convention**
 - H4 / none: strict Δ -0.037 [-0.103, 0.029] (n=136); candidate-rank Δ -0.051 [-0.110, 0.000] (n=136) (floor 0.082); entropy Δ -0.136 [-0.234, -0.042] (n=255) nats (2.54 → 2.41) → **no strict loss ≥ 0.07 under this convention**
-- H4 / im_end: strict Δ -0.074 [-0.132, -0.022] (n=136); candidate-rank Δ -0.044 [-0.096, 0.007] (n=136) (floor 0.084); entropy Δ 0.162 [0.065, 0.258] (n=255) nats (2.75 → 2.91) → **flattening (candidate rank holds, strict falls, entropy up)**
+- H4 / im_end: strict Δ -0.074 [-0.132, -0.022] (n=136); candidate-rank Δ -0.044 [-0.096, 0.007] (n=136) (floor 0.084); entropy Δ 0.162 [0.065, 0.258] (n=255) nats (2.75 → 2.91) → **UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ); entropy rises by +0.16 nats; candidate-rank drop = 0.60 of the strict drop (point)**
 - H4 / endoftext: strict Δ -0.037 [-0.088, 0.015] (n=136); candidate-rank Δ -0.015 [-0.059, 0.029] (n=136) (floor 0.082); entropy Δ -0.220 [-0.310, -0.131] (n=255) nats (2.68 → 2.46) → **no strict loss ≥ 0.07 under this convention**
-- H5 / none: strict Δ -0.096 [-0.176, -0.015] (n=136); candidate-rank Δ -0.074 [-0.154, 0.007] (n=136) (floor 0.084); entropy Δ 0.707 [0.532, 0.886] (n=255) nats (2.41 → 3.12) → **flattening (candidate rank holds, strict falls, entropy up)**
-- H5 / im_end: strict Δ -0.118 [-0.184, -0.051] (n=136); candidate-rank Δ -0.066 [-0.140, 0.007] (n=136) (floor 0.084); entropy Δ 0.717 [0.550, 0.891] (n=255) nats (2.91 → 3.63) → **flattening (candidate rank holds, strict falls, entropy up)**
-- H5 / endoftext: strict Δ -0.169 [-0.250, -0.096] (n=136); candidate-rank Δ -0.096 [-0.169, -0.022] (n=136) (floor 0.084); entropy Δ 0.937 [0.763, 1.117] (n=255) nats (2.46 → 3.40) → **answer lost (candidate-rank Δ ≈ strict Δ)**
+- H5 / none: strict Δ -0.096 [-0.176, -0.015] (n=136); candidate-rank Δ -0.074 [-0.154, 0.007] (n=136) (floor 0.084); entropy Δ 0.707 [0.532, 0.886] (n=255) nats (2.41 → 3.12) → **UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ); entropy rises by +0.71 nats; candidate-rank drop = 0.77 of the strict drop (point)**
+- H5 / im_end: strict Δ -0.118 [-0.184, -0.051] (n=136); candidate-rank Δ -0.066 [-0.140, 0.007] (n=136) (floor 0.084); entropy Δ 0.717 [0.550, 0.891] (n=255) nats (2.91 → 3.63) → **UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ); entropy rises by +0.72 nats; candidate-rank drop = 0.56 of the strict drop (point)**
+- H5 / endoftext: strict Δ -0.169 [-0.250, -0.096] (n=136); candidate-rank Δ -0.096 [-0.169, -0.022] (n=136) (floor 0.084); entropy Δ 0.937 [0.763, 1.117] (n=255) nats (2.46 → 3.40) → **answer lost (candidate-rank Δ ≈ strict Δ, beyond its floor)**
+- H5p / none: strict Δ -0.074 [-0.154, 0.007] (n=136); candidate-rank Δ -0.051 [-0.118, 0.015] (n=136) (floor 0.084); entropy Δ 2.298 [2.125, 2.477] (n=255) nats (2.41 → 4.71) → **no strict loss ≥ 0.07 under this convention**
+- H5p / im_end: strict Δ -0.140 [-0.221, -0.059] (n=136); candidate-rank Δ -0.088 [-0.162, -0.015] (n=136) (floor 0.084); entropy Δ 2.733 [2.550, 2.914] (n=255) nats (2.91 → 5.65) → **answer lost (candidate-rank Δ ≈ strict Δ, beyond its floor)**
+- H5p / endoftext: strict Δ -0.147 [-0.228, -0.066] (n=136); candidate-rank Δ -0.074 [-0.147, 0.000] (n=136) (floor 0.084); entropy Δ 2.429 [2.251, 2.608] (n=255) nats (2.46 → 4.89) → **UNDECIDED by the rank clauses (both hold at n 136: candidate-rank Δ inside its floor AND not separable from strict Δ); entropy rises by +2.43 nats; candidate-rank drop = 0.50 of the strict drop (point)**
 
 ### E2 — ROT identity floor: band median 0.984 (min 0.951); hops: H1 0.675 measurable=True; H4 0.961 measurable=False; H5 0.923 measurable=True; H5p 0.938 measurable=True
 

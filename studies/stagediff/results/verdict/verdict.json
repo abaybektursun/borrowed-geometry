@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-05T16:01:35.225116+00:00",
+ "utc": "2026-09-05T16:03:47.004242+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -35,6 +35,7 @@
   "rank-C3": "results/stagediff/w6/rank-C3/1",
   "rank-C4": "results/stagediff/w6/rank-C4/1",
   "rank-C5": "results/stagediff/w6/rank-C5/1",
+  "rank-C6": "results/stagediff/w6/rank-C6/1",
   "rot-floor-C0": "results/stagediff/w6/rot-floor-C0/1"
  },
  "checkpoints": {
@@ -6727,17 +6728,17 @@
      "im_end": {
       "acc": 0.1780821917808219,
       "n": 73,
-      "source": "probe-C6"
+      "source": "rank-C6"
      },
      "none": {
       "acc": 0.3013698630136986,
       "n": 73,
-      "source": "probe-C6"
+      "source": "rank-C6"
      },
      "endoftext": {
       "acc": 0.2465753424657534,
       "n": 73,
-      "source": "probe-C6"
+      "source": "rank-C6"
      }
     }
    },
@@ -7110,6 +7111,8 @@
       "p_not_below": 0.2617,
       "n": 136
      },
+     "cand_over_strict_point": 1.2727272727272738,
+     "same_within_2se": true,
      "cand_floor_2se": 0.07644182268701231,
      "strict_drops": false,
      "cand_holds": false,
@@ -7156,6 +7159,8 @@
       "p_not_below": 0.45035,
       "n": 136
      },
+     "cand_over_strict_point": 1.1428571428571435,
+     "same_within_2se": true,
      "cand_floor_2se": 0.07732077907008877,
      "strict_drops": false,
      "cand_holds": true,
@@ -7202,6 +7207,8 @@
       "p_not_below": 0.0517,
       "n": 136
      },
+     "cand_over_strict_point": -0.7500000000000023,
+     "same_within_2se": true,
      "cand_floor_2se": 0.0788486896327633,
      "strict_drops": false,
      "cand_holds": true,
@@ -7250,6 +7257,8 @@
       "p_not_below": 0.565,
       "n": 136
      },
+     "cand_over_strict_point": 1.0000000000000024,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08222033348415354,
      "strict_drops": false,
      "cand_holds": true,
@@ -7296,6 +7305,8 @@
       "p_not_below": 0.79255,
       "n": 136
      },
+     "cand_over_strict_point": 0.6666666666666666,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08157611632857413,
      "strict_drops": false,
      "cand_holds": true,
@@ -7342,6 +7353,8 @@
       "p_not_below": 0.97745,
       "n": 136
      },
+     "cand_over_strict_point": -0.0,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08077378866954323,
      "strict_drops": false,
      "cand_holds": true,
@@ -7390,11 +7403,13 @@
       "p_not_below": 0.9407,
       "n": 136
      },
+     "cand_over_strict_point": 0.4,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08116833951721207,
      "strict_drops": true,
      "cand_holds": true,
      "entropy_up": true,
-     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "verdict": "UNDECIDED by the rank clauses (both hold at n 136: candidate-rank \u0394 inside its floor AND not separable from strict \u0394); entropy rises by +0.67 nats; candidate-rank drop = 0.40 of the strict drop (point)",
      "parent_entropy": 1.8711892867424325,
      "child_entropy": 2.5443695166896956,
      "cells": [
@@ -7436,6 +7451,8 @@
       "p_not_below": 0.69765,
       "n": 136
      },
+     "cand_over_strict_point": 0.5999999999999982,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08194906952661767,
      "strict_drops": false,
      "cand_holds": true,
@@ -7482,6 +7499,8 @@
       "p_not_below": 0.7201,
       "n": 136
      },
+     "cand_over_strict_point": 0.6666666666666666,
+     "same_within_2se": true,
      "cand_floor_2se": 0.0814217726652439,
      "strict_drops": false,
      "cand_holds": true,
@@ -7530,6 +7549,8 @@
       "p_not_below": 0.34745,
       "n": 136
      },
+     "cand_over_strict_point": 1.400000000000002,
+     "same_within_2se": true,
      "cand_floor_2se": 0.0820704613903508,
      "strict_drops": false,
      "cand_holds": true,
@@ -7576,11 +7597,13 @@
       "p_not_below": 0.90435,
       "n": 136
      },
+     "cand_over_strict_point": 0.6000000000000008,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08421080101774793,
      "strict_drops": true,
      "cand_holds": true,
      "entropy_up": true,
-     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "verdict": "UNDECIDED by the rank clauses (both hold at n 136: candidate-rank \u0394 inside its floor AND not separable from strict \u0394); entropy rises by +0.16 nats; candidate-rank drop = 0.60 of the strict drop (point)",
      "parent_entropy": 2.751958808741149,
      "child_entropy": 2.9136936302899437,
      "cells": [
@@ -7622,6 +7645,8 @@
       "p_not_below": 0.8839,
       "n": 136
      },
+     "cand_over_strict_point": 0.3999999999999982,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08170783478384021,
      "strict_drops": false,
      "cand_holds": true,
@@ -7670,11 +7695,13 @@
       "p_not_below": 0.7615,
       "n": 136
      },
+     "cand_over_strict_point": 0.7692307692307688,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08387957714882444,
      "strict_drops": true,
      "cand_holds": true,
      "entropy_up": true,
-     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "verdict": "UNDECIDED by the rank clauses (both hold at n 136: candidate-rank \u0394 inside its floor AND not separable from strict \u0394); entropy rises by +0.71 nats; candidate-rank drop = 0.77 of the strict drop (point)",
      "parent_entropy": 2.4083808143312733,
      "child_entropy": 3.115373923994747,
      "cells": [
@@ -7716,11 +7743,13 @@
       "p_not_below": 0.9127,
       "n": 136
      },
+     "cand_over_strict_point": 0.5624999999999999,
+     "same_within_2se": true,
      "cand_floor_2se": 0.08419914156190314,
      "strict_drops": true,
      "cand_holds": true,
      "entropy_up": true,
-     "verdict": "flattening (candidate rank holds, strict falls, entropy up)",
+     "verdict": "UNDECIDED by the rank clauses (both hold at n 136: candidate-rank \u0394 inside its floor AND not separable from strict \u0394); entropy rises by +0.72 nats; candidate-rank drop = 0.56 of the strict drop (point)",
      "parent_entropy": 2.9136936302899437,
      "child_entropy": 3.63081352953233,
      "cells": [
@@ -7762,16 +7791,164 @@
       "p_not_below": 0.97575,
       "n": 136
      },
+     "cand_over_strict_point": 0.5652173913043479,
+     "same_within_2se": true,
      "cand_floor_2se": 0.0835444020574207,
      "strict_drops": true,
      "cand_holds": false,
      "entropy_up": true,
-     "verdict": "answer lost (candidate-rank \u0394 \u2248 strict \u0394)",
+     "verdict": "answer lost (candidate-rank \u0394 \u2248 strict \u0394, beyond its floor)",
      "parent_entropy": 2.462480352775139,
      "child_entropy": 3.399478206023866,
      "cells": [
       "results/stagediff/w6/rank-C4/1",
       "results/stagediff/w6/rank-C5/1"
+     ]
+    }
+   },
+   "H5p": {
+    "none": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.0735294117647059,
+      "lo": -0.15441176470588236,
+      "hi": 0.007352941176470562,
+      "se": 0.03991576591961343,
+      "p_not_below": 0.04065,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.051470588235294046,
+      "lo": -0.11764705882352944,
+      "hi": 0.014705882352941124,
+      "se": 0.033440442405056746,
+      "p_not_below": 0.07455,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 2.298234367987835,
+      "lo": 2.124590590572916,
+      "hi": 2.477004304692952,
+      "se": 0.09060961411745715,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.02205882352941177,
+      "lo": -0.044117647058823525,
+      "hi": 0.08823529411764706,
+      "se": 0.03354590799756927,
+      "p_not_below": 0.78205,
+      "n": 136
+     },
+     "cand_over_strict_point": 0.6999999999999988,
+     "same_within_2se": true,
+     "cand_floor_2se": 0.08387957714882444,
+     "strict_drops": false,
+     "cand_holds": true,
+     "entropy_up": true,
+     "verdict": "no strict loss \u2265 0.07 under this convention",
+     "parent_entropy": 2.4083808143312733,
+     "child_entropy": 4.7066151823191085,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C6/1"
+     ]
+    },
+    "im_end": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.13970588235294118,
+      "lo": -0.22058823529411764,
+      "hi": -0.05882352941176472,
+      "se": 0.040430750472723403,
+      "p_not_below": 0.00015,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.08823529411764702,
+      "lo": -0.16176470588235292,
+      "hi": -0.01470588235294118,
+      "se": 0.03672932531785002,
+      "p_not_below": 0.01055,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 2.733347048358444,
+      "lo": 2.5495909986871426,
+      "hi": 2.9142668980021282,
+      "se": 0.09299398466229768,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.051470588235294115,
+      "lo": -0.02205882352941177,
+      "hi": 0.125,
+      "se": 0.03772824308623758,
+      "p_not_below": 0.93165,
+      "n": 136
+     },
+     "cand_over_strict_point": 0.6315789473684208,
+     "same_within_2se": true,
+     "cand_floor_2se": 0.08419914156190314,
+     "strict_drops": true,
+     "cand_holds": false,
+     "entropy_up": true,
+     "verdict": "answer lost (candidate-rank \u0394 \u2248 strict \u0394, beyond its floor)",
+     "parent_entropy": 2.9136936302899437,
+     "child_entropy": 5.647040678648388,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C6/1"
+     ]
+    },
+    "endoftext": {
+     "n_strict": 136,
+     "d_strict": {
+      "point": -0.14705882352941174,
+      "lo": -0.22794117647058823,
+      "hi": -0.06617647058823534,
+      "se": 0.03986658859563768,
+      "p_not_below": 5e-05,
+      "n": 136
+     },
+     "d_cand": {
+      "point": -0.07352941176470595,
+      "lo": -0.14705882352941174,
+      "hi": 0.0,
+      "se": 0.03687388705203032,
+      "p_not_below": 0.02945,
+      "n": 136
+     },
+     "d_entropy_prefix_nats": {
+      "point": 2.4287657454171603,
+      "lo": 2.2508805708918613,
+      "hi": 2.6082518047149126,
+      "se": 0.09106368013409195,
+      "p_not_below": 1.0,
+      "n": 255
+     },
+     "cand_minus_strict_delta": {
+      "point": 0.07352941176470588,
+      "lo": 0.0,
+      "hi": 0.14705882352941177,
+      "se": 0.03856666489736602,
+      "p_not_below": 0.97955,
+      "n": 136
+     },
+     "cand_over_strict_point": 0.5000000000000006,
+     "same_within_2se": true,
+     "cand_floor_2se": 0.0835444020574207,
+     "strict_drops": true,
+     "cand_holds": true,
+     "entropy_up": true,
+     "verdict": "UNDECIDED by the rank clauses (both hold at n 136: candidate-rank \u0394 inside its floor AND not separable from strict \u0394); entropy rises by +2.43 nats; candidate-rank drop = 0.50 of the strict drop (point)",
+     "parent_entropy": 2.462480352775139,
+     "child_entropy": 4.891246098192299,
+     "cells": [
+      "results/stagediff/w6/rank-C4/1",
+      "results/stagediff/w6/rank-C6/1"
      ]
     }
    }

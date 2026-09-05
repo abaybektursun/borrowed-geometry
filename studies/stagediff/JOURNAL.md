@@ -272,3 +272,15 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   S-13 then reads MEASURED and the write-up says so). E3b runs at H5′ and, for symmetry, H5 (where perp cost +0.044 vs
   random +0.007 with the CI including 0). Full-vocabulary TRACE at H5′: the child's and the parent's means both read
   action/state tokens at 1.0 (a C4 property); δ̄'s best cell 0.40 (31,4) vs one null draw 0.12 — a max over 100 cells.
+- 16:03Z E1 landed (`w6/rank-C0..C6/1`, 15:23–16:01Z, no VOID; strict readouts reproduce W1/W5 item for item; candidate sets 63 /
+  18 / 15 strict tokens for multihop / multilingual / order-ops). Reading against the expectation ("candidate-rank accuracy
+  drops by less than strict; entropy rises monotonically C4 → C5 → C6 under all three start tokens"): the second part holds
+  exactly (entropy as run 2.87 → 3.59 → 5.59 nats; 2.42 → 3.19 → 4.79 without a start token; 2.43 → 3.36 → 4.91 with
+  `<|endoftext|>`); the first holds in point estimates (candidate-rank Δ about half of strict Δ at both robot hops under
+  every start token) but the pre-stated rank clauses cannot separate "flattening" from "answer lost" at n 136 — the
+  candidate-rank Δ sits inside its own floor (0.084) and within 2·SE of strict Δ at the same time in most cells, so the
+  verdict block prints UNDECIDED-by-the-rank-clauses with the entropy change and the ratio beside it. Neither refuting
+  observation occurred cleanly. What is established: the robot-only fine-tunes flatten the next-token distribution on plain
+  text (DROID nearly doubles the entropy) AND lose part of the answer among its candidates. Positioning against SEFE: between
+  superficial and essential forgetting, with the entropy side unambiguous. S-14 MEASURED with that wording; the write-up's
+  headline sentence carries both halves.
