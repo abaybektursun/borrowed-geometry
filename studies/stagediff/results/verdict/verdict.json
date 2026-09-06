@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-06T17:55:25.115912+00:00",
+ "utc": "2026-09-06T18:17:23.672208+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -33,6 +33,8 @@
   "i2mb-H5p": "results/stagediff/w6/i2mb-H5p/3",
   "i2mc-H5": "results/stagediff/w6/i2mc-H5/1",
   "i2mc-H5p": "results/stagediff/w6/i2mc-H5p/1",
+  "i2md-H5": "results/stagediff/w6/i2md-H5/1",
+  "i2md-H5p": "results/stagediff/w6/i2md-H5p/1",
   "rank-C0": "results/stagediff/w6/rank-C0/1",
   "rank-C1": "results/stagediff/w6/rank-C1/1",
   "rank-C2": "results/stagediff/w6/rank-C2/1",
@@ -5367,7 +5369,7 @@
     "fit-C5"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059])"
+   "I2_matched_verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059]; muL[E3d]: base mu (\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 3 distinct draws, paired \u0394 -0.162 [-0.228, -0.103], -0.125 [-0.199, -0.059], -0.154 [-0.221, -0.088]; orthL[E3d]: base orth (\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.206, -0.066], -0.132 [-0.199, -0.074], -0.147 [-0.221, -0.081])"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -6458,7 +6460,7 @@
     "fit-C6"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "UNDECIDED: energy-matched structured controls exist and their paired intervals against \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125) include 0 or disagree (pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]"
+   "I2_matched_verdict": "UNDECIDED by the interval rule (null favoured: 6 of 6 matched draws cost at least as much as \u03b4\u0304 \u22a5 \u03bc_C in point estimate, 1 significantly more, 0 significantly less): \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125 [+0.059, +0.191]) against matched controls pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]; muL[E3d]: base mu (\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C), layer-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 3 distinct draws, paired \u0394 -0.051 [-0.096, -0.007], -0.007 [-0.044, +0.029], -0.037 [-0.081, +0.007]; unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]; orthL[E3d]: base orth (\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]"
   }
  },
  "grid": [
@@ -8509,7 +8511,8 @@
     },
     "e3c": {
      "cells": {
-      "E3c": "results/stagediff/w6/i2mc-H5/1"
+      "E3c": "results/stagediff/w6/i2mc-H5/1",
+      "E3d": "results/stagediff/w6/i2md-H5/1"
      },
      "perp_energy": 0.03614091429626569,
      "perp_loss_vs_clean": {
@@ -8749,6 +8752,120 @@
        },
        "perp_worse_all_ci": false,
        "control_worse_all_ci": true
+      },
+      "muL[E3d]": {
+       "cell": "E3d",
+       "base": "mu",
+       "constraint": "\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C",
+       "match": "layer",
+       "matched": true,
+       "unmatched_layers_by_draw": {
+        "0": 0,
+        "1": 0,
+        "2": 0
+       },
+       "max_abs_layer_deviation": 1.1175870895385742e-08,
+       "n_distinct_draws": 3,
+       "band_energy_mean": 0.036140915704891086,
+       "cos_base_perp_band": 2.2863969206809998e-07,
+       "cos_perp_asrun_mean": 3.6696049458366055e-08,
+       "draws": {
+        "I2_emp_muL0": {
+         "point": -0.16176470588235295,
+         "lo": -0.22794117647058823,
+         "hi": -0.10294117647058823,
+         "se": 0.03320752141184268,
+         "p_not_below": 0.0,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.036140915122814476,
+         "cos_perp_asrun": 3.519235036719692e-08
+        },
+        "I2_emp_muL1": {
+         "point": -0.125,
+         "lo": -0.19852941176470587,
+         "hi": -0.058823529411764705,
+         "se": 0.035151217796622065,
+         "p_not_below": 5e-05,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.03614091685740277,
+         "cos_perp_asrun": 3.71015644873296e-08
+        },
+        "I2_emp_muL2": {
+         "point": -0.15441176470588236,
+         "lo": -0.22058823529411764,
+         "hi": -0.08823529411764705,
+         "se": 0.03418814764491399,
+         "p_not_below": 0.0,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.03614091513445601,
+         "cos_perp_asrun": 3.779423352057165e-08
+        }
+       },
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
+      },
+      "orthL[E3d]": {
+       "cell": "E3d",
+       "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
+       "match": "layer",
+       "matched": true,
+       "unmatched_layers_by_draw": {
+        "0": 0,
+        "1": 0,
+        "2": 0
+       },
+       "max_abs_layer_deviation": 1.1175870895385742e-08,
+       "n_distinct_draws": 3,
+       "band_energy_mean": 0.03614091482401515,
+       "cos_base_perp_band": 4.970468580722809e-07,
+       "cos_perp_asrun_mean": 0.011874096468091011,
+       "draws": {
+        "I2_emp_orthL0": {
+         "point": -0.1323529411764706,
+         "lo": -0.20588235294117646,
+         "hi": -0.06617647058823528,
+         "se": 0.03560984299578303,
+         "p_not_below": 0.0002,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.036140915064606816,
+         "cos_perp_asrun": 0.011254895478487015
+        },
+        "I2_emp_orthL1": {
+         "point": -0.1323529411764706,
+         "lo": -0.19852941176470587,
+         "hi": -0.07352941176470587,
+         "se": 0.032495666996432436,
+         "p_not_below": 0.0,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.03614091345807537,
+         "cos_perp_asrun": 0.010877367109060287
+        },
+        "I2_emp_orthL2": {
+         "point": -0.14705882352941177,
+         "lo": -0.22058823529411764,
+         "hi": -0.08088235294117646,
+         "se": 0.03531329139841245,
+         "p_not_below": 0.0,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.036140915949363264,
+         "cos_perp_asrun": 0.013490026816725731
+        }
+       },
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
       }
      },
      "void": {},
@@ -8756,7 +8873,9 @@
       "orthB[E3c]",
       "orthL[E3c]",
       "pc1B[E3c]",
-      "pc1L[E3c]"
+      "pc1L[E3c]",
+      "muL[E3d]",
+      "orthL[E3d]"
      ]
     },
     "energy": {
@@ -8782,7 +8901,7 @@
     },
     "e3b_n_pcs": 8,
     "e3b_matched_ok": false,
-    "verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059])",
+    "verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059]; muL[E3d]: base mu (\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 3 distinct draws, paired \u0394 -0.162 [-0.228, -0.103], -0.125 [-0.199, -0.059], -0.154 [-0.221, -0.088]; orthL[E3d]: base orth (\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.206, -0.066], -0.132 [-0.199, -0.074], -0.147 [-0.221, -0.081])",
     "trace_fullvocab": {
      "best": {
       "delta": {
@@ -9196,7 +9315,8 @@
     },
     "e3c": {
      "cells": {
-      "E3c": "results/stagediff/w6/i2mc-H5p/1"
+      "E3c": "results/stagediff/w6/i2mc-H5p/1",
+      "E3d": "results/stagediff/w6/i2md-H5p/1"
      },
      "perp_energy": 0.06684084497392177,
      "perp_loss_vs_clean": {
@@ -9436,12 +9556,138 @@
        },
        "perp_worse_all_ci": false,
        "control_worse_all_ci": false
+      },
+      "muL[E3d]": {
+       "cell": "E3d",
+       "base": "mu",
+       "constraint": "\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C",
+       "match": "layer",
+       "matched": true,
+       "unmatched_layers_by_draw": {
+        "0": 0,
+        "1": 0,
+        "2": 0
+       },
+       "max_abs_layer_deviation": 2.9802322387695312e-08,
+       "n_distinct_draws": 3,
+       "band_energy_mean": 0.06684084913382927,
+       "cos_base_perp_band": 1.1472031474113464e-06,
+       "cos_perp_asrun_mean": 3.0154769585048297e-07,
+       "draws": {
+        "I2_emp_muL0": {
+         "point": -0.051470588235294115,
+         "lo": -0.09558823529411764,
+         "hi": -0.007352941176470586,
+         "se": 0.023768449005004882,
+         "p_not_below": 0.0189,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": true,
+         "energy": 0.0668408477678895,
+         "cos_perp_asrun": 3.040069600501738e-07
+        },
+        "I2_emp_muL1": {
+         "point": -0.00735294117647059,
+         "lo": -0.04411764705882353,
+         "hi": 0.029411764705882353,
+         "se": 0.019281197904590625,
+         "p_not_below": 0.4372,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": false,
+         "energy": 0.06684084869921207,
+         "cos_perp_asrun": 2.998625916461606e-07
+        },
+        "I2_emp_muL2": {
+         "point": -0.03676470588235294,
+         "lo": -0.08088235294117646,
+         "hi": 0.007352941176470583,
+         "se": 0.02161768728938906,
+         "p_not_below": 0.0584,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": false,
+         "energy": 0.06684085093438626,
+         "cos_perp_asrun": 3.0077353585511446e-07
+        }
+       },
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
+      },
+      "orthL[E3d]": {
+       "cell": "E3d",
+       "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
+       "match": "layer",
+       "matched": false,
+       "unmatched_layers_by_draw": {
+        "0": 20,
+        "1": 20,
+        "2": 20
+       },
+       "max_abs_layer_deviation": 0.06926858145743608,
+       "n_distinct_draws": 1,
+       "band_energy_mean": 0.03868377774488181,
+       "cos_base_perp_band": 7.4069947004318236e-06,
+       "cos_perp_asrun_mean": 7.39833330953843e-06,
+       "draws": {
+        "I2_emp_orthL0": {
+         "point": 0.036764705882352935,
+         "lo": -0.01470588235294118,
+         "hi": 0.08823529411764706,
+         "se": 0.026299642295122837,
+         "p_not_below": 0.94345,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": false,
+         "energy": 0.03868377774488181,
+         "cos_perp_asrun": 7.39833330953843e-06
+        },
+        "I2_emp_orthL1": {
+         "point": 0.036764705882352935,
+         "lo": -0.01470588235294118,
+         "hi": 0.08823529411764706,
+         "se": 0.026299642295122837,
+         "p_not_below": 0.94345,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": false,
+         "energy": 0.03868377774488181,
+         "cos_perp_asrun": 7.39833330953843e-06
+        },
+        "I2_emp_orthL2": {
+         "point": 0.036764705882352935,
+         "lo": -0.01470588235294118,
+         "hi": 0.08823529411764706,
+         "se": 0.026299642295122837,
+         "p_not_below": 0.94345,
+         "n": 136,
+         "perp_worse": false,
+         "control_worse": false,
+         "energy": 0.03868377774488181,
+         "cos_perp_asrun": 7.39833330953843e-06
+        }
+       },
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
       }
      },
-     "void": {},
+     "void": {
+      "E3d:I2_matched:orthL": {
+       "reason": "energy match failed on more than half the band layers: {0: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], 1: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], 2: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}",
+       "utc": "2026-09-06T18:01:14Z"
+      }
+     },
      "matched_families": [
-      "pc1B[E3c]"
-     ]
+      "pc1B[E3c]",
+      "muL[E3d]"
+     ],
+     "matched_draw_tally": {
+      "n": 6,
+      "control_costs_at_least_point": 6,
+      "control_significantly_more": 1,
+      "perp_significantly_more": 0
+     }
     },
     "energy": {
      "asrun": 0.9419884324073792,
@@ -9555,7 +9801,7 @@
     },
     "e3b_n_pcs": 8,
     "e3b_matched_ok": false,
-    "verdict": "UNDECIDED: energy-matched structured controls exist and their paired intervals against \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125) include 0 or disagree (pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]",
+    "verdict": "UNDECIDED by the interval rule (null favoured: 6 of 6 matched draws cost at least as much as \u03b4\u0304 \u22a5 \u03bc_C in point estimate, 1 significantly more, 0 significantly less): \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125 [+0.059, +0.191]) against matched controls pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]; muL[E3d]: base mu (\u03bc\u0302_C itself; r\u0302 \u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C), layer-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 3 distinct draws, paired \u0394 -0.051 [-0.096, -0.007], -0.007 [-0.044, +0.029], -0.037 [-0.081, +0.007]; unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]; orthL[E3d]: base orth (\u22a5 \u03bc\u0302_C and \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]",
     "trace_fullvocab": {
      "best": {
       "delta": {

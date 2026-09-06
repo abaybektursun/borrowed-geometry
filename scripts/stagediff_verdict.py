@@ -796,7 +796,12 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                        f"{e3c['perp_loss_vs_clean']['point']:+.3f} [{e3c['perp_loss_vs_clean']['lo']:+.3f}, {e3c['perp_loss_vs_clean']['hi']:+.3f}]), intervals excluding 0 ({fam_txt(e3c['matched_families'])})"
                        + (f"; unmatched families: {fam_txt([f for f in e3c['families'] if f not in e3c['matched_families']])}" if len(e3c['matched_families']) < len(e3c['families']) else ""))
         elif e3c is not None and e3c["matched_families"]:
-            verdict = (f"UNDECIDED: energy-matched structured controls exist and their paired intervals against δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; own cost {e3c['perp_loss_vs_clean']['point']:+.3f}) include 0 or disagree ({fam_txt(e3c['matched_families'])})"
+            md_ = [d_ for f in e3c["matched_families"] for d_ in e3c["families"][f]["draws"].values()]
+            n_ge = sum(1 for d_ in md_ if d_["point"] <= 0); n_sig_more = sum(1 for d_ in md_ if d_["control_worse"]); n_sig_less = sum(1 for d_ in md_ if d_["perp_worse"])
+            e3c["matched_draw_tally"] = {"n": len(md_), "control_costs_at_least_point": n_ge, "control_significantly_more": n_sig_more, "perp_significantly_more": n_sig_less}
+            direction = ("null favoured: " if n_sig_less == 0 and n_ge == len(md_) else "mixed: ") + f"{n_ge} of {len(md_)} matched draws cost at least as much as δ̄ ⊥ μ_C in point estimate, {n_sig_more} significantly more, {n_sig_less} significantly less"
+            verdict = (f"UNDECIDED by the interval rule ({direction}): δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; own cost {e3c['perp_loss_vs_clean']['point']:+.3f} "
+                       f"[{e3c['perp_loss_vs_clean']['lo']:+.3f}, {e3c['perp_loss_vs_clean']['hi']:+.3f}]) against matched controls {fam_txt(e3c['matched_families'])}"
                        + (f"; unmatched families: {fam_txt([f for f in e3c['families'] if f not in e3c['matched_families']])}" if len(e3c['matched_families']) < len(e3c['families']) else ""))
         elif e3c is not None:
             verdict = f"VOID: matched control not achievable — no family reached δ̄ ⊥ μ_C's energy ({fam_txt(list(e3c['families']))})"

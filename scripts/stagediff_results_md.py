@@ -369,7 +369,9 @@ def summary_md(v, root, seed):
         if vv.startswith("MEASURED: a residual"):
             return "a residual direction exists"
         if vv.startswith("UNDECIDED"):
-            return "UNDECIDED (matched controls' intervals include 0; E3d decides)"
+            t_ = (d.get("e3c") or {}).get("matched_draw_tally")
+            return (f"UNDECIDED by the interval rule, null favoured ({t_['control_costs_at_least_point']} of {t_['n']} matched draws cost at least as much, {t_['control_significantly_more']} significantly more, {t_['perp_significantly_more']} significantly less)"
+                    if t_ and t_["perp_significantly_more"] == 0 and t_["control_costs_at_least_point"] == t_["n"] else "UNDECIDED by the interval rule (mixed)")
         if "not run" in vv:
             return "VOID: matched control not run"
         return vv.split(" — ")[0].split(":")[0]

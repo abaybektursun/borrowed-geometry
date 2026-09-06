@@ -357,3 +357,12 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   every interval above 0 (a residual direction). Rule (symmetric, review-4 D3): residual direction if all draws' CIs exclude 0
   with δ̄ ⊥ μ_C worse; refuted if all draws' CIs exclude 0 with the control worse; UNDECIDED otherwise. Cells:
   `w6/i2md-H5p/1`, `w6/i2md-H5/1` (also the orth family for continuity), g6e only, 60 min budget.
+- 18:17Z E3d landed (`w6/i2md-H5/1`, `w6/i2md-H5p/1`; 17:54–18:15Z; both g6e.2xlarge, clean). Against the expectation written at 17:53Z:
+  the μ̂_C-based family matched δ̄ ⊥ μ_C's energy at every layer on both hops (deviation 0.000; as-run |cos| with δ̄ ⊥ μ_C 0.00;
+  three distinct draws). LIBERO: it costs more (paired Δ −0.162 / −0.125 / −0.154, intervals excluding 0), like every other
+  family — refuted stands. DROID: it costs at least as much in every draw (Δ −0.051 [−0.096, −0.007], −0.007 [−0.044, +0.029],
+  −0.037 [−0.081, +0.007]); one interval excludes 0 with the control worse, two include 0. By the symmetric interval rule
+  pre-stated in the same entry the label is UNDECIDED; the direction is the null (six of six matched draws across E3c and E3d
+  cost at least as much as δ̄ ⊥ μ_C, one significantly more, none less). Neither refuting observation occurred. The orth family
+  stayed unmatched at DROID (0.039; one draw), as expected. S-13 final: LIBERO measured, residual-direction reading refuted;
+  DROID UNDECIDED by the rule, null favoured; a residual direction is not supported at either hop; S-5 stays VOID.
