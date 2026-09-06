@@ -330,8 +330,8 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   against the probes.
 - 01:55Z E3c landed (`w6/i2mc-H5/1` 01:19–01:44Z, `w6/i2mc-H5p/1` 01:19–01:46Z; both g6e.2xlarge, no stall). Reading against the
   expectation recorded at 01:31Z: **met at both hops.** H5: all four families (PC1 and the orthogonal axis, per-layer and band)
-  matched δ̄ ⊥ μ_C's energy 0.036 exactly at every layer and cost 0.15–0.19 of strict accuracy against δ̄ ⊥ μ_C's 0.05 (paired
-  Δ −0.10 to −0.14, CIs excluding 0). H5′: the PC1 family band-matched at 0.067 (|cos| 0.51 with δ̄ ⊥ μ_C) and cost the same
+  matched δ̄ ⊥ μ_C's energy 0.036 exactly at every layer and cost 0.15–0.19 of strict accuracy against δ̄ ⊥ μ_C's 0.05 on the
+  confirmation half (n 73; paired Δ −0.10 to −0.14 over both halves, n 136, CIs excluding 0; n stated on CK-7's review-3 flag). H5′: the PC1 family band-matched at 0.067 (|cos| 0.51 with δ̄ ⊥ μ_C) and cost the same
   (paired Δ −0.015 / −0.007 / +0.000, CIs including 0); the per-layer PC1 family matched only from layer 23 (0.056 band mean);
   the orthogonal family could not reach the energy (0.039 at θ = 0 — its three draws are therefore identical, an instrument
   note: an unmatched band family collapses onto its base) and at 58 % of the energy cost less than δ̄ ⊥ μ_C (+0.037
@@ -339,3 +339,7 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   **S-13: VOID as a trace test at both robot hops, matched control run.** Caveat printed with it: at DROID the only family
   that reaches δ̄ ⊥ μ_C's energy shares half its direction with it; a control orthogonal to δ̄ ⊥ μ_C cannot carry that much
   energy in this stream, which is the position-0 structure stated under D3. The frozen S-5 stays VOID.
+- 02:04Z CK-7 review-3 (render after E3c) FLAG — answered: the summary's random-direction energy now comes from the key
+  (`review.i2_matched.H5p.energy.rand_mean` = 0.0018) instead of a truncated literal; §11 grid cells render the full verdict
+  and observed strings; the E3c journal sentence states its n (73 confirmation for the accuracies, 136 for the paired Δ).
+  Every other number in scope resolved. Report: `checks/reports/review-3_CK-7.md`.

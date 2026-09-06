@@ -67,7 +67,7 @@ def fmt_obs(o, depth=0):
                 parts.append(f"{k} {fmt_obs(x[kk])}")
             elif isinstance(x, (str, int, float, bool)) or x is None:
                 s = fmt_obs(x, depth + 1) if isinstance(x, float) else str(x)
-                parts.append(f"{k} {s[:60]}")
+                parts.append(f"{k} {s[:220]}")
             elif isinstance(x, list):
                 parts.append(f"{k} {[fmt_obs(e, depth + 1) if isinstance(e, float) else e for e in x][:6]}")
             else:
@@ -248,7 +248,7 @@ J-lens failed its own informativeness gate on the models that matter.
 |---|---|---|---|
 """
     for g in v["grid"]:
-        md += f"| {g['readout']} | {g['prediction']} | {fmt_obs(g['observed'])} | {g['verdict'][:160].replace('|', '/')} |\n"
+        md += f"| {g['readout']} | {g['prediction']} | {fmt_obs(g['observed'])} | {g['verdict'].replace('|', '/')} |\n"
     fl = v["floors"]
     fv = rv.get("fullvocab_argmax", {})
     md += f"""
@@ -376,7 +376,7 @@ label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:
   parent's {cnt['parent_right']} (same-norm random head {cnt['I1rand_right']}): R_head {B['I1']['R']:+.2f} [{B['I1']['R_lo']:+.2f}, {B['I1']['R_hi']:+.2f}] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine {rv.get('probe_i2', {}).get('C6', {}).get('cos_with_meanC_band', {}).get('I2_pos0to4_asrun', float('nan')):+.2f} with the child's mean at DROID); projecting it
   out drops accuracy to {cnt['I2_right']}/{B['n']}, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
-  (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — {e3}. The robot-vocabulary read-out had no power (F4, F8).
+  (δ̄ {im[ph]['energy']['asrun']:.2f} vs {im[ph]['energy']['rand_mean']:.4f} for a random difference, `review.i2_matched.H5p.energy`), so the frozen I2 is a norm ablation. E3 — {e3}. The robot-vocabulary read-out had no power (F4, F8).
 - *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int {Lp['L_int_logitlens']['10']['point']:.2f} [{Lp['L_int_logitlens']['10']['lo']:.2f}, {Lp['L_int_logitlens']['10']['hi']:.2f}] against ½·L_beh {Lp['half_L_beh']:.2f} (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT {P['ROT']['band_median_parent_head']:.2f} / {Q['ROT']['band_median_parent_head']:.2f} (DROID / LIBERO) against an identity floor of
