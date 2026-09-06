@@ -39,7 +39,7 @@ def parse(argv=None):
     ap.add_argument("--n-em", type=int, default=4, help="energy-matched random draws")
     ap.add_argument("--em-target", choices=["asrun", "perp"], default="asrun", help="E3: match δ̄ as run (mean family); E3b: match δ̄ ⊥ μ_C (top-PC family)")
     ap.add_argument("--n-pcs", type=int, default=3, help="E3b: number of centred PCs spanning the control's base direction")
-    ap.add_argument("--em-base", default="span", help="E3b/E3c control bases, comma list of span|pc1|orth")
+    ap.add_argument("--em-base", default="span", help="E3b/E3c/E3d control bases, comma list of span|pc1|orth|mu")
     ap.add_argument("--em-match", default="layer", help="E3b/E3c matching, comma list of layer|band")
     ap.add_argument("--trace-fullvocab", action="store_true", help="plan E3: TRACE with μ_P, δ̄ ⊥ μ_C, full-vocabulary relevance")
     ap.add_argument("--device", default="cuda")
@@ -154,7 +154,11 @@ def main(argv=None):
             dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target, n_pcs=a.n_pcs,
                                           em_bases=tuple(a.em_base.split(",")), em_matches=tuple(a.em_match.split(",")))
             bank.put("controls", "I2_matched", em)
-            if not em["matched_ok"]:
+            if "families" in em:      # review-4 D4: stamp VOID per family, so a cell with one matched and one failed family says both
+                for fam, info in em["families"].items():
+                    if not info["matched"]:
+                        bank.stamp_void(f"I2_matched:{fam}", f"energy match failed on more than half the band layers: {info['unmatched_layers']}")
+            elif not em["matched_ok"]:
                 bank.stamp_void("I2_matched", f"energy match failed on more than half the band layers: {em['em_unmatched_layers']}")
         else:
             dirs = {"I2_pos1to4": SV.unit_rows(dbar[:, 1:].mean(1)), "I2_pos0only": SV.unit_rows(dbar[:, 0]),
@@ -278,6 +282,9 @@ def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: in
         # Match per layer (θ_L so the removed energy equals the target where the base carries ≥ it) or per band (one θ so
         # the band-mean removed energy equals the band-mean target). A family whose base cannot reach the target is banked
         # as unmatched, never silently interpolated.
+        #   mu   — μ̂_C itself (energy 0.8–0.9 everywhere), with r̂ ⊥ (μ̂_C, δ̄ ⊥ μ_C): the control is orthogonal to δ̄ ⊥ μ_C by
+        #          construction and the downward interpolation reaches any target                        [review-4, E3d]
+        # NOTE the "orth" base is constrained orthogonal to BOTH μ̂_C and δ̄ ⊥ μ_C (review-4 D2: a design choice, stated here).
         families = {}
         target_band = sum(target.values()) / len(target)
         bases = {}
@@ -290,19 +297,26 @@ def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: in
             Q = torch.eye(d) - torch.outer(mu, mu) - torch.outer(p, p)
             HP = H @ Q
             b["orth"] = torch.linalg.eigh(HP.T @ HP / H.shape[0]).eigenvectors[:, -1]
+            b["mu"] = mu
             bases[L] = b
         dirs = {"I2_asrun": asrun, "I2_perp_muC": perp}
         for bname in em_bases:
             for match in em_matches:
                 fam = f"{bname}{'L' if match == 'layer' else 'B'}"
                 info = {"base": bname, "match": match, "base_energy_by_layer": {L: energy_fraction(AC[:, L].reshape(-1, d), bases[L][bname]) for L in band},
-                        "cos_base_perp_by_layer": {L: float(abs(bases[L][bname] @ perp[L])) for L in band}, "theta": {}, "unmatched_layers": {}, "band_target": target_band}
+                        "cos_base_perp_by_layer": {L: float(abs(bases[L][bname] @ perp[L])) for L in band}, "theta": {}, "unmatched_layers": {},
+                        "band_target": target_band, "max_abs_layer_deviation": {}, "r_orthogonal_to_perp": bname == "mu",
+                        "constraints": {"span": "⊥ μ̂_C", "pc1": "⊥ μ̂_C", "orth": "⊥ μ̂_C and ⊥ δ̄ ⊥ μ_C (top eigenvector after projecting both out)", "mu": "μ̂_C itself; r̂ ⊥ μ̂_C and ⊥ δ̄ ⊥ μ_C"}[bname]}
+                vs = []
                 for k in range(n_em):
                     v = torch.zeros(L_all, d)
                     rs = {}
                     for L in band:
-                        mu, base = muC_all[L], bases[L][bname]
-                        r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r - (r @ base) * base; r = r / r.norm(); rs[L] = r
+                        mu, base, p = muC_all[L], bases[L][bname], perp[L]
+                        r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r - (r @ base) * base
+                        if bname == "mu":
+                            r = r - (r @ p) * p
+                        r = r / r.norm(); rs[L] = r
                     if match == "layer":
                         info["theta"][k], info["unmatched_layers"][k] = {}, []
                         for L in band:
@@ -315,8 +329,12 @@ def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: in
                         for L in band:
                             v[L] = math.cos(th) * bases[L][bname] + math.sin(th) * rs[L]
                         info["theta"][k] = th; info["unmatched_layers"][k] = [] if ok else list(band)
+                    info["max_abs_layer_deviation"][k] = max(abs(energy_fraction(AC[:, L].reshape(-1, d), v[L]) - target[L]) for L in band)
                     dirs[f"I2_emp_{fam}{k}"] = v
+                    vs.append(v)
                 info["matched"] = all(len(info["unmatched_layers"][k]) <= len(band) // 2 for k in range(n_em))
+                # an unmatched family sits at θ = 0 on every draw and its draws coincide: count the distinct ones (review-4 D6)
+                info["n_distinct_draws"] = len({tuple(torch.round(vv[list(band)[0]][:8] * 1e4).tolist()) for vv in vs})
                 families[fam] = info
         meta["families"] = families
         meta["em_unmatched_layers"] = {fam: f_["unmatched_layers"] for fam, f_ in families.items()}
