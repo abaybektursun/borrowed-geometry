@@ -5,7 +5,7 @@ stage remove plain-text capability, and is the loss carried by the retuned head 
 trace, or by the mid-layer workspace?
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
-plain-text items by 0.096 and 0.123 under the checkpoints' own start token
+items by 0.096 and 0.123 under the checkpoints' own start token
 and by 0.10–0.15 / 0.07–0.15 across three start tokens;
 wikitext-2 perplexity climbs 9.9 → 22.7 over the three MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
@@ -18,13 +18,13 @@ label is **UNDECIDED — carry gate had no room**:
   parent's 22 (same-norm random head 14): R_head +0.56 [+0.00, +1.60] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the child's mean at DROID); projecting it
   out drops accuracy to 3/73, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
-  (δ̄ 0.94 vs 0.0018 for a random difference, `review.i2_matched.H5p.energy`), so the frozen I2 is a norm ablation. E3 — LIBERO: residual-direction reading refuted (orthogonal energy-matched controls cost more); DROID: UNDECIDED by the interval rule, null favoured (6/6 matched draws cost ≥ δ̄ ⊥ μ_C; 1 significantly more, 0 less). The robot-vocabulary read-out had no power (F4, F8).
+  (δ̄ 0.94 vs 0.0018 for a random difference, `review.i2_matched.H5p.energy`), so the frozen I2 is a norm ablation. E3 — LIBERO: residual-direction reading refuted (orthogonal matched controls cost more); DROID: UNDECIDED by the interval rule, null favoured (6/6 matched draws cost ≥ δ̄ ⊥ μ_C; 1 significantly more, 0 less). The robot-vocabulary read-out had no power (F4, F8).
 - *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int 0.04 [-0.12, 0.18] against ½·L_beh 0.20 (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
-  0.984 (band min 0.951; F5): a measurable rotation. I3 (F6): n = 13, decides nothing.
+  0.984 (band min 0.951; F5): a measurable rotation. I3 (F6): n 13, decides nothing.
 
-**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; CIs exclude 0 in every cell); the candidate-rank drop is 0.50–0.77 of the strict drop (points). The rank clauses decide 'answer lost' in 1 of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.
+**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; every CI excludes 0); the candidate-rank drop is 0.50–0.77 of the strict drop. The rank clauses decide 'answer lost' in 1 of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.
 
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:

@@ -359,13 +359,13 @@ def summary_md(v, root, seed):
         e5 = [x["d_entropy_prefix_nats"]["point"] for x in qb["H5"].values()]; e5p = [x["d_entropy_prefix_nats"]["point"] for x in qb["H5p"].values()]
         ratios = [x["cand_over_strict_point"] for h in ("H5", "H5p") for x in qb[h].values() if x["cand_over_strict_point"] is not None and x["d_strict"]["point"] < 0]
         e1 = (f"\n**What is lost (E1, both halves, n {next(iter(qb['H5'].values()))['n_strict']}).** Next-token entropy rises {min(e5):+.1f} to {max(e5):+.1f} nats at LIBERO and "
-              f"{min(e5p):+.1f} to {max(e5p):+.1f} at DROID ({qb['H5p']['im_end']['parent_entropy']:.1f} → {qb['H5p']['im_end']['child_entropy']:.1f} as run; CIs exclude 0 in every cell); the candidate-rank drop is "
-              f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop (points). The rank clauses decide 'answer lost' in "
+              f"{min(e5p):+.1f} to {max(e5p):+.1f} at DROID ({qb['H5p']['im_end']['parent_entropy']:.1f} → {qb['H5p']['im_end']['child_entropy']:.1f} as run; every CI excludes 0); the candidate-rank drop is "
+              f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop. The rank clauses decide 'answer lost' in "
               f"{sum(1 for h in ('H5', 'H5p') for x in qb[h].values() if x['verdict'].startswith('answer lost'))} of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.\n")
     def e3_label(d):
         vv = d["verdict"]
         if vv.startswith("MEASURED, residual-direction reading refuted"):
-            return "residual-direction reading refuted (orthogonal energy-matched controls cost more)"
+            return "residual-direction reading refuted (orthogonal matched controls cost more)"
         if vv.startswith("MEASURED: a residual"):
             return "a residual direction exists"
         if vv.startswith("UNDECIDED"):
@@ -383,7 +383,7 @@ stage remove plain-text capability, and is the loss carried by the retuned head 
 trace, or by the mid-layer workspace?
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
-plain-text items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
+items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
 and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens;
 wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the three MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
@@ -400,7 +400,7 @@ label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:
 - *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int {Lp['L_int_logitlens']['10']['point']:.2f} [{Lp['L_int_logitlens']['10']['lo']:.2f}, {Lp['L_int_logitlens']['10']['hi']:.2f}] against ½·L_beh {Lp['half_L_beh']:.2f} (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT {P['ROT']['band_median_parent_head']:.2f} / {Q['ROT']['band_median_parent_head']:.2f} (DROID / LIBERO) against an identity floor of
-  {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a measurable rotation. I3 (F6): n = {P['I3']['child']['hallucination']['n']}, decides nothing.
+  {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a measurable rotation. I3 (F6): n {P['I3']['child']['hallucination']['n']}, decides nothing.
 {e1}
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
