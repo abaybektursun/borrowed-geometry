@@ -1050,8 +1050,17 @@ def figures(V, out_dir):
                             yerr=[[r["loss_vs_clean"]["point"] - r["loss_vs_clean"]["lo"]], [r["loss_vs_clean"]["hi"] - r["loss_vs_clean"]["point"]]],
                             fmt="o" if h.endswith("p") else "s", color=col, capsize=2, ms=4)
                 ax.annotate(f"{h}:{arm.replace('I2_', '')}", (max(r["energy_frac_allpos"], 1e-4), r["loss_vs_clean"]["point"]), fontsize=5, textcoords="offset points", xytext=(3, 2))
+            e3c = d.get("e3c")
+            if e3c:      # E3c structured controls: loss = δ̄ ⊥ μ_C's loss − paired Δ(control − δ̄ ⊥ μ_C)
+                for fam, fd in e3c["families"].items():
+                    for y, dr in fd["draws"].items():
+                        ax.plot([max(dr["energy"], 1e-4)], [e3c["perp_loss_vs_clean"]["point"] - dr["point"]], "D" if fd["matched"] else "x",
+                                color="C4" if fd["base"] == "pc1" else "C5", ms=4 if fd["matched"] else 3, alpha=0.9 if fd["matched"] else 0.5)
+                    ax.annotate(f"{h}:{fam}{'' if fd['matched'] else ' (unmatched)'}", (max(fd["band_energy_mean"], 1e-4), e3c["perp_loss_vs_clean"]["point"] - list(fd["draws"].values())[0]["point"]),
+                                fontsize=5, textcoords="offset points", xytext=(3, -6))
         ax.set_xscale("log"); ax.set_xlabel("removed fraction of the child's band activation energy (log)"); ax.set_ylabel("B1-beh loss vs clean (136 items)")
-        ax.set_title("F8 — I2: accuracy loss against removed energy; red δ̄ as run, green δ̄ ⊥ μ_C, blue energy-matched, grey random", fontsize=7)
+        ax.set_title("F8 — I2: accuracy loss against removed energy; red δ̄ as run, green δ̄ ⊥ μ_C, blue mean-family matched, grey random;\n"
+                     "E3c structured controls: purple = mean-removed PC1 family, brown = axis orthogonal to μ̂_C and δ̄ ⊥ μ_C (◆ matched, × unmatched)", fontsize=6)
         save(fig, "F8_i2_energy")
 
 
