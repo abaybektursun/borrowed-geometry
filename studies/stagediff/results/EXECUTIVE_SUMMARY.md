@@ -7,7 +7,7 @@ trace, or by the mid-layer workspace?
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
 items by 0.096 and 0.123 under the checkpoints' own start token
 and by 0.10–0.15 / 0.07–0.15 across three start tokens;
-wikitext-2 perplexity climbs 9.9 → 22.7 over the three MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
+wikitext-2 perplexity climbs 9.9 → 22.7 over the MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
 floor (0.12) above the pre-registered 0.05, and 20 000 draws or the exact test reject no hop. *Both robot-only
 fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not robust.* Without a start token C6 equals C4 as run (0.301).
@@ -26,7 +26,7 @@ label is **UNDECIDED — carry gate had no room**:
 
 **What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; every CI excludes 0); the candidate-rank drop is 0.50–0.77 of the strict drop. The rank clauses decide 'answer lost' in 1 of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.
 
-**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
+**Strongest evidence against the pre-registered story.** Three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
 robot-only fine-tuning costs about 0.1 of plain-text next-token accuracy, nearly doubles the next-token entropy at DROID and
 doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be repaired; the DROID head repair recovers 5 of

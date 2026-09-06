@@ -385,7 +385,7 @@ trace, or by the mid-layer workspace?
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
 items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
 and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens;
-wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the three MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
+wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
 floor ({v['floors']['B1-beh']['tau_floor']:.2f}) above the pre-registered 0.05, and 20 000 draws or the exact test reject no hop. *Both robot-only
 fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not robust.* Without a start token C6 equals C4 as run ({tb['C6']['none']['acc']:.3f}).
@@ -402,7 +402,7 @@ label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:
   point clause by about one item, UNDECIDED against the interval. ROT {P['ROT']['band_median_parent_head']:.2f} / {Q['ROT']['band_median_parent_head']:.2f} (DROID / LIBERO) against an identity floor of
   {rot_fl['identity_band_median']:.3f} (band min {rot_fl['identity_band_min']:.3f}; F5): a measurable rotation. I3 (F6): n {P['I3']['child']['hallucination']['n']}, decides nothing.
 {e1}
-**Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
+**Strongest evidence against the pre-registered story.** Three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
 robot-only fine-tuning costs about 0.1 of plain-text next-token accuracy, nearly doubles the next-token entropy at DROID and
 doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be repaired; the DROID head repair recovers 5 of
