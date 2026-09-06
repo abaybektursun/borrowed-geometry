@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-06T01:25:26.292529+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-06T01:45:46.151912+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -170,7 +170,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
 
 ### E3 — energy-matched I2
 
-- H5: VOID as a trace test: top-PC directions of equal or lower removed energy (E3b controls (top-8-PC span) removed 0.013 of the energy against δ̄ ⊥ μ_C's 0.036 — undermatched) cost as much as or more than δ̄ ⊥ μ_C (0.036); the I2 effect is a norm ablation through the mean and the other high-variance axes (E3b); matched_ok True
+- H5: VOID as a trace test: energy-matched structured controls cost as much as or more than δ̄ ⊥ μ_C (0.036; E3c: orthB: base orth, band-matched, energy 0.036, |cos| with δ̄ ⊥ μ_C 0.00, paired Δ -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL: base orth, layer-matched, energy 0.036, |cos| with δ̄ ⊥ μ_C 0.00, paired Δ -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B: base pc1, band-matched, energy 0.036, |cos| with δ̄ ⊥ μ_C 0.44, paired Δ -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L: base pc1, layer-matched, energy 0.036, |cos| with δ̄ ⊥ μ_C 0.44, paired Δ -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059]); the I2 effect is a norm ablation; matched_ok True
     - I2_asrun: acc 0.037, loss vs clean 0.176 [0.103, 0.250] (n=136), removed energy 0.219 (pos 1..4 0.097), cos(μ_C) +0.10
     - I2_em0: acc 0.015, loss vs clean 0.199 [0.125, 0.272] (n=136), removed energy 0.219 (pos 1..4 0.107), cos(μ_C) +0.43
     - I2_em1: acc 0.007, loss vs clean 0.206 [0.132, 0.279] (n=136), removed energy 0.219 (pos 1..4 0.105), cos(μ_C) +0.43
