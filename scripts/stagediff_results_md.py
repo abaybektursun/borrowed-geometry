@@ -381,7 +381,7 @@ stage remove plain-text capability, and is the loss carried by the retuned head 
 trace, or by the mid-layer workspace? (Numbers: `results/verdict/verdict.json`.)
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
-multi-hop, multilingual and arithmetic items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
+plain-text items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
 and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens;
 wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the three MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
@@ -406,7 +406,7 @@ robot-only fine-tuning costs about 0.1 of plain-text next-token accuracy, nearly
 doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be repaired; the DROID head repair recovers 5 of
 9 lost items (F1).
 
-**Limits.** Floor {v['floors']['B1-beh']['tau_floor']:.2f} on 73 items; wide recovery intervals; the start token moves every MolmoAct2 number by up to 0.12;
+**Limits.** Floor {v['floors']['B1-beh']['tau_floor']:.2f} on 73 items; the start token moves every MolmoAct2 number by up to 0.12;
 the J-lens collapse at the discrete-action pretrain is not separable from a web-text fit failing on a robot-shifted stream;
 I3 n {min(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}–{max(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}.
 
