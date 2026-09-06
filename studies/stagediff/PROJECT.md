@@ -47,6 +47,7 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
 | probe-C6 | `stagediff_probe` | `--ckpt C6 --bos --lens-sizes --hop H5p …` | 75 | `results/stagediff/w5/probe-C6/1` | exit 0 |
 | i2m-H5, i2m-H5p | `stagediff_probe --i2-matched --trace-fullvocab` | E3 | 100 | `results/stagediff/w6/i2m-H5/1`, `…/i2m-H5p/2` (attempt 1 stalled, killed) | 14:47–15:03Z exit 0; 15:36–15:56Z exit 0 |
 | i2mb-H5, i2mb-H5p | `stagediff_probe --i2-matched --em-target perp [--n-pcs 8]` | E3b (added 16:00Z) | 60 | `w6/i2mb-H5/1` (3-PC), `/2` (8-PC); `w6/i2mb-H5p/3` (8-PC; attempts 1 and 2 stalled/silent, killed) | 16:07–16:40Z, 16:19–16:56Z, 16:43–16:59Z, all exit 0; the energy match failed by design on most layers (the job stamps VOID and keeps its arms) |
+| i2mc-H5p, i2mc-H5 | `stagediff_probe --i2-matched --em-target perp --em-base pc1,orth --em-match layer,band --n-em 3` | E3c (review-3, 2026-09-06) | 60 | `w6/i2mc-H5p/1`, `w6/i2mc-H5/1` | 01:19–01:46Z, both exit 0 on g6e.2xlarge, no stall; H5: all four families matched; H5′: PC1 band-matched, orthogonal unmatched |
 | rot-floor-C0 | `stagediff_rotfloor` | E2: fit-C0a vs fit-C0b | 35 | `results/stagediff/w6/rot-floor-C0/1` | 15:11–15:22Z exit 0 |
 | rank-C0..C6 | `stagediff_rank` | E1: three start tokens | 35 (45 for C1, C2) | `results/stagediff/w6/rank-<C>/1` | 15:23–16:01Z, all exit 0 (C2 on g5.4xlarge, the rest g6e.2xlarge) |
 
@@ -60,10 +61,11 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
   g6e.2xlarge (the earlier "about 20 GPU-hours" counted budgets, not use). w6 adds about 3 GPU-hours of budget.
 - Cost Explorer (`aws ce get-cost-and-usage`, profile fuelos, 14:50Z): only "EC2 - Other" rows so far ($3.31 on 09-03, $4.57 on 09-04,
   $0.69 on 09-05: EBS and transfer), no compute rows yet; the reconciliation against dollars is redone when it populates.
-- w6 (17:00Z): 16 attempts over 12 cells in S3 (i2m ×3 attempts, rot-floor ×1, rank ×7, i2mb ×5 attempts); 13 produced
+- w6 (17:00Z, before E3c): 16 attempts over 12 cells in S3 (i2m ×3 attempts, rot-floor ×1, rank ×7, i2mb ×5 attempts); 13 produced
   metrics with 2.0 h in-job (the two killed stalls and the silent g5.xlarge launch produced none; the three lost about 1.2 h of
   instance time); with boot + sync the review's cells add about 3.5–4.5 GPU-hours, so the study total is roughly 15–17
   GPU-hours on g6e/g5-class instances.
+- E3c (2026-09-06 01:19–01:46Z): two more attempts, both clean, about 0.5 h in-job; study total roughly 16–18 GPU-hours.
 - Hour ledger (§1): the user's; not filled by the executor.
 
 ## 3. Gates (Definition of done, from the research-spec skill)

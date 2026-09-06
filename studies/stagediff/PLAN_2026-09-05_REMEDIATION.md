@@ -324,4 +324,4 @@ Register (D = director's numbering), each with its fix and where it lands.
 
 Order: E3c code → dry-run → launch both cells (GPU first) → offline fixes 3–9 while they run → read E3c → S-13 final label → CK-7 on the changed prose → commit.
 
-Status 01:40Z: code, dry-runs, launch (01:19Z, both on g6e.2xlarge), fixes D3–D9 and the header disclosure are committed (731e621a); E3c cells running; S-13 final label, CK-7 pass and the summary trim follow the cells.
+Status 01:50Z: all of Phase 5 executed — E3c landed at both hops (`w6/i2mc-H5/1`, `w6/i2mc-H5p/1`, both clean on g6e.2xlarge), S-13 carries the final label (VOID as a trace test with the matched control run), D3–D9 and the header disclosure committed; CK-7 review-3 pass spawned on the final render.

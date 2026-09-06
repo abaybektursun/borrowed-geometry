@@ -1,4 +1,4 @@
-# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-06T01:45:46.151912+00:00
+# STAGEDIFF verdict — confirmatory (confirmation half), 2026-09-06T01:53:54.304458+00:00
 
 Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C4,fit-C6: shuffle control: {'shuffle_pass@10_discovery': 0.0, 'real_pass@10_discovery': 0.…) — J-lens numbers exploratory: H1 (L_int < ½·L_beh: intermediates stay while the answer goes)**. H0: REFUTED (a hop loses).
 
@@ -184,7 +184,7 @@ Primary losing hop: **H5p**. H1 vs H2: **VOID (J-lens band readout VOID on fit-C
     - I2rand0: acc 0.206, loss vs clean 0.007 [-0.044, 0.059] (n=136), removed energy 0.003 (pos 1..4 0.006), cos(μ_C) -0.09
     - I2rand1: acc 0.191, loss vs clean 0.022 [-0.015, 0.059] (n=136), removed energy 0.001 (pos 1..4 0.001), cos(μ_C) -0.01
     - TRACE full vocab: best {"delta": {"full": {"cell": "13,1", "relevance": 0.4}, "prefix": {"cell": null, "relevance": 0.0}}, "meanC": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.04}}, "meanP": {"full": {"cell": "19,0", "relevance": 0.92}, "prefix": {"cell": "12,1", "relevance": 0.; μ_C − μ_P prefix relevance max 0.0
-- H5p: VOID: matched control not run — δ̄ ⊥ μ_C (0.067) costs more than plain random (0.0018) and the E3b family could not reach its energy (E3b controls (top-8-PC span) removed 0.009 of the energy against δ̄ ⊥ μ_C's 0.067 — undermatched); δ̄ ⊥ μ_C is a position-0 shift (position-0 share of Σ_j(δ̄_j·v)²: median 0.99, min 0.95 over the band; leading coordinates [0, 3, 4, 396]); the mean-removed PC1 carries 0.067 of the energy (δ̄ ⊥ μ_C 0.067) and reaches it at layers [23, 24, 25, 26, 27, 28, 29, 30, 31]; the most energetic axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C carries 0.039 and reaches it at layers []; E3c (pc1 / orth bases) decides; matched_ok False
+- H5p: VOID as a trace test: energy-matched structured controls cost as much as or more than δ̄ ⊥ μ_C (0.067; E3c: pc1B: base pc1, band-matched, energy 0.067, |cos| with δ̄ ⊥ μ_C 0.51, paired Δ -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); the I2 effect is a norm ablation; matched_ok False
     - I2_asrun: acc 0.044, loss vs clean 0.147 [0.081, 0.213] (n=136), removed energy 0.942 (pos 1..4 0.699), cos(μ_C) +0.96
     - I2_em0: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00
     - I2_em1: acc 0.000, loss vs clean 0.191 [0.125, 0.257] (n=136), removed energy 0.882 (pos 1..4 0.713), cos(μ_C) +1.00

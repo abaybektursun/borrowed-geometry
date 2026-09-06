@@ -38,3 +38,5 @@ Scope: infrastructure only (CLAUDE.md Process 6). Science readings are in `studi
   `i2mb-H5p/3` restricted to g6e types (the two C6 cells that ran clean were both on g6e). Three C6 launches out of five
   have now failed to produce a job; the two failures with heartbeats stopped right after the model load, this one never
   reported. Suspect the C6 weight sync / load path on some hosts; not diagnosed from the control plane.
+- 2026-09-06 01:19–01:46Z: the two E3c cells (`i2mc-H5p/1`, `i2mc-H5/1`) placed on g6e.2xlarge on the first attempt and ran clean
+  (heartbeats continuous; 25 min each). The C6 stall of the afternoon did not recur; still undiagnosed.
