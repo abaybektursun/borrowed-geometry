@@ -311,3 +311,20 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   `review.i2_matched.*` and the span is printed from the artifact (CK-7 review-2 caught the same literal); (4) the B2 head
   sentence states that no B2 recovery ratio is defined and prints the H5′ B2 change with its CI instead of "nothing measurable".
   Reports: `checks/reports/review-2_CK-7.md`, `review-2_CK-12.md`.
+
+## 2026-09-06 · Third review (director, 20:14 CDT = 01:14Z): E3c queued; labels corrected
+- Findings taken (D1–D9 in the plan §9). The H5′ E3 label "VOID by construction" is retracted: it rested on a 0.7 cosine
+  threshold I put in the verdict, and the E3b matcher could not reach the target by design. Offline check at 01:16Z
+  (`scripts/stagediff_bank_axis.py`): at H5′ the mean-removed PC1 carries 0.0674 of the energy (δ̄ ⊥ μ_C 0.0668) and reaches
+  it at layers 23–31; the most energetic axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C carries 0.039 and reaches it nowhere; δ̄ ⊥ μ_C
+  is a first-position shift (position-0 share median 0.99). At H5 both bases exceed δ̄ ⊥ μ_C's energy at every layer.
+- **E3c expectation** (written 01:31Z; the cells `w6/i2mc-H5p/1`, `w6/i2mc-H5/1` were queued at 01:19Z and this line follows
+  them — recorded as such): at H5′ the pc1 family band-matches (|cos| with δ̄ ⊥ μ_C 0.4–0.66) and costs as much as δ̄ ⊥ μ_C
+  (+0.125); the orth family stays unmatched (0.039 vs 0.067); at H5 both families match at every layer and cost more than
+  δ̄ ⊥ μ_C (as E3b's undermatched controls already did). **Refuting observation:** every matched draw at H5′ costs less than
+  δ̄ ⊥ μ_C with a paired CI excluding 0 — a residual direction beyond the mean shift; S-13 then reads MEASURED.
+- Labels now printed: S-13 at H5′ "VOID: matched control not run"; ROT with three readings and §6.1's floor deciding
+  (measurable at H4, H5, H5′ under the frozen definition); the H5′/none E1 cell UNDECIDED (misses the CI clause by 0.007,
+  under one item); the two cosines with μ_C defined and keyed; the E1 sample writer fixed and strict pairs derived offline.
+- Reproducibility of the E1 cells against W1 (strict, per item): C1 0/136, C3 0/136, C2 1/136 (near tie), C0/C4/C5/C6 0/73
+  against the probes.

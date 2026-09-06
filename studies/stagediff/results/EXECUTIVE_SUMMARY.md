@@ -19,13 +19,13 @@ label is **UNDECIDED — carry gate had no room**:
   parent's 22 (same-norm random head 14): R_head +0.56 [+0.00, +1.60] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the child's mean at DROID); projecting it
   out drops accuracy to 3/73, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
-  (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — VOID as a trace test at both robot hops (a norm ablation). The robot-vocabulary read-out had no power (F4, F8).
+  (δ̄ 0.94 vs 0.0005 for a random direction), so the frozen I2 is a norm ablation. E3 — H5: VOID as a trace test; H5p: VOID: matched control not run. The robot-vocabulary read-out had no power (F4, F8).
 - *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int 0.04 [-0.12, 0.18] against ½·L_beh 0.20 (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
   0.984 (band min 0.951; F5): a measurable rotation. I3 (F6): n = 13, decides nothing.
 
-**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run); the candidate-rank drop is 0.50–0.77 of the strict drop. The rank clauses cannot separate flattening from answer loss at this n; both occur.
+**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; CIs exclude 0 in every cell); the candidate-rank drop is 0.50–0.77 of the strict drop in point estimates. The pre-stated rank clauses decide in 1 of the six robot-hop cells (answer lost) and are UNDECIDED in the rest: the entropy rise is established; the split between lost answers and a flattened distribution is not resolvable at this n.
 
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:

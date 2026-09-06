@@ -265,7 +265,7 @@ response.
 | L_int vs ½·L_beh at the primary hop | H1: L_int < ½·L_beh | J-lens VOID (C4, C6 band read-outs void); logit-lens L_int 0.036 [-0.116, 0.183] vs ½·L_beh 0.205 | VOID on the J-lens; H1 on the secondary lens |
 | R_head | ≥ 0.5 (head and norm retuned at C5) | H5: ΔW = 0 (LIBERO head rows unchanged) → R = 0; H5′: +0.56 [+0.00, +1.60], control +0.11 | not carried (rule); point as predicted at H5′ only |
 | R_trace vs R_rand | trace present; R_trace < 0.25 (HB) | relevance 0.00 vs null 0.00 (no robot trace); R_trace -1.11 vs R_rand -0.12 | trace absent; projection deepens the loss |
-| ROT in band, parent head | median cosine ≥ 0.9 | 0.938 (H5′), 0.923 (H5); 0.67 at H1 | as predicted |
+| ROT in band, parent head | median cosine ≥ 0.9 | 0.938 (H5′), 0.923 (H5); 0.67 at H1 | as predicted at the freeze; *corrected 2026-09-06 (§15.20 D4/D5): the prediction has no room — the identity pair (E2) scores 0.984, band 0.951–0.997 — the reading with room is the rotation 1 − median against §6.1's floor 0.0155: measurable at H4, H5, H5′* |
 | I3 hallucination, child vs parent | child higher | H5′ child 0.69 (n 13) vs parent 0.875 (n 8); H5 child 1.00 (n 6) | differs at H5′, holds at H5; n single digits |
 | H5′ replication | same signs | same ΔB1 sign, same "distributed", same secondary-lens H1, same ROT; head differs (0 vs 1.6 %) | consistent on the adjudicated readouts |
 
@@ -497,4 +497,25 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       write-up's, tracked in the plan.
     - **Item count correction for E1** (14:30Z, before launch): only the three target sets carry a next-token target, so E1 runs
       on 255 items (136 strict), not 674 as the plan's first draft said.
+    - **Third review (director, 2026-09-05 20:14 CDT; entries written 2026-09-06 01:30Z).** (D1–D3) The H5′ E3 label "VOID by
+      construction" rested on a 0.7 cosine threshold in the verdict script, not on a rule of §6; `results/review/perp_axis_H5p.json`
+      shows a mean-removed PC1 with equal band-mean energy (0.0674 vs 0.0668, reaching it at layers 23–31), and the E3b matcher
+      interpolated downward from a random base, so it could not reach the target. The label is now "VOID: matched control not run"
+      until E3c (`w6/i2mc-H5p/1`, `w6/i2mc-H5/1`: control families = the mean-removed PC1 and the most energetic axis orthogonal to
+      both μ̂_C and δ̄ ⊥ μ_C, matched per layer or per band) lands; the cosine branch is removed. The bank analysis also shows that at
+      H5′ δ̄ ⊥ μ_C is a first-position shift (position 0 carries a median 0.99 of Σ_j(δ̄_j·v̂)² over the band, on coordinates 0, 3 and
+      396); the "max off-mean axis" (uncentred, all positions) and the centred PC1 of positions 1–4 are different objects and are named
+      as such. (D4) The "measurable rotation" rule (hop median below the identity band's minimum) was the script's, not §6.1's; the
+      verdict now banks three readings and §6.1's floor — max(2·SE, 1 − identity median) = 0.0155 — decides: measurable at H4, H5 and
+      H5′; the script's and the band-minimum readings say H5 and H5′ only. (D5) The §11 ROT cell above is corrected with a dated note;
+      grid cells render numbers. (D6) A strict-loss clause decided by less than one item in EITHER direction is UNDECIDED (H5′ without
+      a start token: −0.074 [−0.154, +0.007]). (D7) The summary's E1 sentence names the clause that decides (one cell of six) and the
+      one that does not. (D8) `review.definitions` names the two cosines with μ_C (positions 1..4, probe: +0.75; positions 0..4, E3:
+      +0.96) and the removed-energy keys; the prose cites `review.i2_matched.H5p.energy`. (D9) The E1 sample writer kept the strict
+      `correct` field but selected on the candidate readout without saying so; the job now names the selection key and banks a strict
+      pair; for the landed cells strict pairs are derived offline into `samples_derived/` from per-item vectors and prompts banked
+      under the same start token (available for every checkpoint and convention except C1–C3 under `<|endoftext|>`, where no cell
+      banked a prompt). (Header) The sentence of this section's header that said "none after the unblind" was rewritten on
+      2026-09-05 to admit entry 20; that edit touched frozen text and is recorded here. Reproducibility: the E1 cells reproduce W1
+      item for item on C1 and C3 and differ on one order-ops item at C2 (a near tie, top-1 probability 0.31 vs 0.29).
 

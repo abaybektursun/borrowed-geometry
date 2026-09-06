@@ -479,10 +479,13 @@ def run(root: str, mode: str, out_dir: str):
         if not fl_r.get("floored"):
             rv_ = "UNFLOORED (no identity-pair value; not a reading)"
         elif fl_r["identity_band_min"] >= 0.9:
-            # the identity pair itself clears 0.9, so "≥ 0.9" cannot fail for an unrotated pair: no room. The reading with room is
-            # whether the hop's median lies below the identity band.
-            rv_ = (f"prediction '≥ 0.9' has no room (identity band {fl_r['identity_band_min']:.3f}–{V['floors']['ROT']['identity_band_max']:.3f} clears it); "
-                   f"measurable reading: {'rotated below the identity band' if fl_r['measurable'] else 'inside the identity band (not measurable)'} ({med:.3f} vs {fl_r['identity_band_min']:.3f})")
+            # the identity pair itself clears 0.9, so "≥ 0.9" cannot fail for an unrotated pair: no room. Three readings with room
+            # are printed; §6.1's floor is the frozen one (review-3, D4).
+            rd_ = fl_r["readings"]
+            rv_ = (f"prediction '≥ 0.9' has no room (identity band {fl_r['identity_band_min']:.3f}–{V['floors']['ROT']['identity_band_max']:.3f} clears it); rotation 1 − {med:.3f} = {1 - med:.3f}: "
+                   f"§6.1 floor {rd_['6.1_floor']['floor']:.4f} → {'measurable' if rd_['6.1_floor']['measurable'] else 'not measurable'} (frozen definition); "
+                   f"below band minimum {rd_['below_band_min']['threshold']:.3f} → {rd_['below_band_min']['measurable']}; "
+                   f"band-minimum difference {rd_['band_min_difference']['floor']:.3f} → {rd_['band_min_difference']['measurable']}")
             V["flags"].append(f"{ph}: the ROT prediction '≥ 0.9' has no room — the identity pair scores {fl_r['identity_band_median']:.3f} (band min {fl_r['identity_band_min']:.3f}); the grid row prints the measurable reading instead")
         else:
             rv_ = "as predicted" if med >= 0.9 else "differs"
@@ -603,8 +606,12 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
             # CK-12 review-2: a clause decided by less than one item has no room; stamp it instead of labelling
             strict_margin = abs(ds["point"]) - 0.07
             cand_margin = abs(dc["point"]) - floor_c
+            near_threshold = (abs(ds["point"] + 0.07) < one_item) or (ds["point"] <= -0.07 + one_item and 0 <= ds["hi"] < one_item)   # symmetric (review-3, D6)
             if strict_drops and strict_margin < one_item:
                 verdict = f"UNDECIDED (strict Δ {ds['point']:+.3f} clears −0.07 by {strict_margin:.3f}, under one item {one_item:.4f}); entropy Δ {de['point']:+.2f} nats"
+            elif (not strict_drops) and near_threshold:
+                verdict = (f"UNDECIDED (strict Δ {ds['point']:+.3f} [{ds['lo']:+.3f}, {ds['hi']:+.3f}] misses the size or the CI clause by less than one item {one_item:.4f}); "
+                           f"entropy Δ {de['point']:+.2f} nats; candidate-rank drop = {ratio:.2f} of the strict drop (point)")
             elif strict_drops and (not cand_holds) and abs(cand_margin) < one_item:
                 verdict = f"UNDECIDED (candidate-rank Δ {dc['point']:+.3f} is within one item of its floor {floor_c:.3f}); entropy Δ {de['point']:+.2f} nats; candidate-rank drop = {ratio:.2f} of the strict drop (point)"
             elif not strict_drops:
@@ -631,8 +638,22 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         for h, pr in V["pairs"].items():
             if "ROT" in pr:
                 m_ = pr["ROT"]["band_median_parent_head"]
+                # three readings (review-3, D4). §6.1's floor is the frozen definition: the larger of 2·SE and the difference between
+                # the two C0 fits, here 1 − identity median; 2·SE is the token-bootstrap half-width of the median band layer.
+                Ls = sorted(pr["ROT"]["by_layer_parent_head"], key=int)
+                mid = Ls[len(Ls) // 2]
+                two_se = float(pr["ROT"]["by_layer_parent_head"][mid]["hi"] - pr["ROT"]["by_layer_parent_head"][mid]["lo"])
+                floor_61 = max(1.0 - ri["band_median"], two_se)
+                rot_hop = 1.0 - m_
                 pr["ROT"]["floor"] = {"floored": True, "identity_band_median": ri["band_median"], "identity_band_min": ri["band_min"],
-                                      "rotation_beyond_identity": ri["band_median"] - m_, "measurable": bool(m_ < ri["band_min"])}
+                                      "rotation_beyond_identity": ri["band_median"] - m_,
+                                      "readings": {"6.1_floor": {"floor": floor_61, "rotation": rot_hop, "measurable": bool(rot_hop > floor_61), "frozen": True,
+                                                                 "rule": "§6.1: rotation (1 − median) exceeds max(2·SE, 1 − identity median)"},
+                                                   "below_band_min": {"threshold": ri["band_min"], "measurable": bool(m_ < ri["band_min"]), "frozen": False,
+                                                                      "rule": "review script: hop median below the identity band's minimum"},
+                                                   "band_min_difference": {"floor": 1.0 - ri["band_min"], "rotation": rot_hop, "measurable": bool(rot_hop > 1.0 - ri["band_min"]), "frozen": False,
+                                                                           "rule": "rotation exceeds 1 − identity band minimum"}},
+                                      "measurable": bool(rot_hop > floor_61)}       # the frozen §6.1 reading decides
     else:
         for pr in V["pairs"].values():
             if "ROT" in pr:
@@ -699,15 +720,67 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                         + (" — undermatched" if undermatched else " — matched")) if t3 else None
         else:
             e3b_note, undermatched = None, None
-        # where δ̄ ⊥ μ_C points (laptop bank analysis, scripts/stagediff_bank_axis.py → results/review/perp_axis_<hop>.json)
+        # where δ̄ ⊥ μ_C points (laptop bank analysis, scripts/stagediff_bank_axis.py → results/review/perp_axis_<hop>.json).
+        # Review-3 (D1–D3): no cosine threshold decides anything here; the file only says which positions and axes carry δ̄ ⊥ μ_C
+        # and which control bases can reach its energy. The decision comes from a run control (E3c) or is "not run".
         axis_path = os.path.join(C.root, "review", f"perp_axis_{h}.json")
         axis = json.load(open(axis_path)) if os.path.exists(axis_path) else None
-        axis_note = (f"δ̄ ⊥ μ_C lies along the stream's maximum-energy axis orthogonal to the mean (|cos| median {axis['abs_cos_perp_maxaxis_band_median']:.2f}, "
-                     f"min {axis['abs_cos_perp_maxaxis_band_min']:.2f} over the band; its energy {axis['perp_energy_band_mean']:.3f} vs that axis's {axis['max_axis_energy_band_mean']:.3f})") if axis else None
-        perp_is_axis = bool(axis and axis["abs_cos_perp_maxaxis_band_min"] >= 0.7)
-        if t3 and c3 is None and perp_is_axis:
-            verdict = (f"VOID as a trace test by construction: {axis_note}; every direction with δ̄ ⊥ μ_C's removed energy is that axis itself, so no equal-energy "
-                       f"control exists that is not δ̄ ⊥ μ_C ({e3b_note}); its cost ({rows['I2_perp_muC']['loss_vs_clean']['point']:+.3f}) is the cost of removing the second massive axis, not a robot trace")
+        axis_note = None
+        if axis:
+            top_coords = sorted({c_ for L_, r_ in axis["by_layer"].items() for c_, _ in r_["perp_top_coords"][:2]})
+            axis_note = (f"δ̄ ⊥ μ_C is a position-{'0' if axis['perp_position0_share_band_median'] > 0.5 else '1..4'} shift (position-0 share of Σ_j(δ̄_j·v)²: median "
+                         f"{axis['perp_position0_share_band_median']:.2f}, min {axis['perp_position0_share_band_min']:.2f} over the band; leading coordinates {top_coords[:4]}); "
+                         f"the mean-removed PC1 carries {axis['pc1_offmean_energy_band_mean']:.3f} of the energy (δ̄ ⊥ μ_C {axis['perp_energy_band_mean']:.3f}) and reaches it at layers "
+                         f"{axis['layers_where_pc1_offmean_reaches_perp']}; the most energetic axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C carries {axis['orth_axis_energy_band_mean']:.3f} "
+                         f"and reaches it at layers {axis['layers_where_orth_axis_reaches_perp']}")
+        # E3c (i2mc-<hop>): control families pc1L / pc1B / orthL / orthB matched to δ̄ ⊥ μ_C's energy per layer (L) or per band (B)
+        cc = f"i2mc-{h}"
+        e3c, c4 = None, None
+        if C.have(cc):
+            mc = C.metrics(cc)
+            fams = mc["controls"]["I2_matched"]["families"]
+            pdc = mc["controls"]["I2_matched"]["per_direction"]
+            cvc = lambda arm: _vec(C.per_item(cc, f"B1-beh_{arm}"), "correct")     # noqa: E731
+            perp_c, clean_c = cvc("I2_perp_muC"), cvc("clean")
+            pa, ca_ = ST.align(clean_c, perp_c)
+            e3c = {"cell": C.cells[cc]["prefix"], "perp_energy": pdc["I2_perp_muC"]["energy_frac_band_mean_allpos"],
+                   "perp_loss_vs_clean": ST.boot_paired_diff(ca_, pa, n_boot=nb), "n": int(len(pa)), "families": {}, "void": mc.get("void", {})}
+            arm_files = {f[len("B1-beh_"):-5] for f in os.listdir(os.path.join(C.cells[cc]["dir"], "per_item")) if f.startswith("B1-beh_I2_emp_")}
+            for fam, info in fams.items():
+                draws = {}
+                for y in sorted(a_ for a_ in arm_files if a_.startswith(f"I2_emp_{fam}") and a_[len(f"I2_emp_{fam}"):].isdigit()):
+                    xa, ya = ST.align(perp_c, cvc(y))
+                    dd_ = ST.boot_paired_diff(xa, ya, n_boot=nb)                # mean(control) − mean(perp): positive → δ̄ ⊥ μ_C worse
+                    draws[y] = {**dd_, "x_worse": bool(dd_["lo"] > 0), "energy": pdc[y]["energy_frac_band_mean_allpos"], "cos_perp": pdc[y]["cos_perp_band"]}
+                e3c["families"][fam] = {"base": info["base"], "match": info["match"], "matched": info["matched"],
+                                        "unmatched_layers_by_draw": {k: len(v_) for k, v_ in info["unmatched_layers"].items()},
+                                        "band_energy_mean": float(np.mean([v_["energy"] for v_ in draws.values()])) if draws else None,
+                                        "cos_base_perp_band": float(np.mean(list(info["cos_base_perp_by_layer"].values()))), "draws": draws,
+                                        "perp_worse_than_all": bool(draws and all(v_["x_worse"] for v_ in draws.values())),
+                                        "controls_cost_at_least": bool(draws and all(v_["point"] <= 0 for v_ in draws.values()))}
+            matched = [f for f, v_ in e3c["families"].items() if v_["matched"]]
+            e3c["matched_families"] = matched
+            if matched and all(e3c["families"][f]["perp_worse_than_all"] for f in matched):
+                c4 = True
+            elif matched and any(e3c["families"][f]["controls_cost_at_least"] for f in matched):
+                c4 = False
+            else:
+                c4 = None
+        def fam_txt(names):
+            return "; ".join(f"{f}: base {e3c['families'][f]['base']}, {e3c['families'][f]['match']}-matched, energy {e3c['families'][f]['band_energy_mean']:.3f}, "
+                             f"|cos| with δ̄ ⊥ μ_C {e3c['families'][f]['cos_base_perp_band']:.2f}, paired Δ " + ", ".join(f"{d_['point']:+.3f} [{d_['lo']:+.3f}, {d_['hi']:+.3f}]" for d_ in e3c['families'][f]['draws'].values())
+                             for f in names)
+        if e3c is not None and c4 is True:
+            verdict = f"a residual direction exists at this hop: δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f} of the energy) costs more than every energy-matched structured control (E3c: {fam_txt(e3c['matched_families'])})"
+        elif e3c is not None and c4 is False:
+            verdict = f"VOID as a trace test: energy-matched structured controls cost as much as or more than δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; E3c: {fam_txt(e3c['matched_families'])}); the I2 effect is a norm ablation"
+        elif e3c is not None and e3c["matched_families"]:
+            verdict = f"UNDECIDED: energy-matched structured controls exist and the paired differences against δ̄ ⊥ μ_C are mixed (E3c: {fam_txt(e3c['matched_families'])})"
+        elif e3c is not None:
+            verdict = f"VOID: matched control not achievable — no E3c family reached δ̄ ⊥ μ_C's energy ({fam_txt(list(e3c['families']))})"
+        elif c2 and (c1 is None or c3 is None):
+            verdict = (f"VOID: matched control not run — δ̄ ⊥ μ_C ({e_perp:.3f}) costs more than plain random ({e_rand:.4f}) and the E3b family could not reach its energy "
+                       f"({e3b_note}); " + (axis_note or "") + "; E3c (pc1 / orth bases) decides")
         elif c1 is None and c3 is None:
             verdict = (f"VOID as a trace test: no energy-matched control exists in the mean family (δ̄ removes {e_asrun:.2f} of the child's band energy, "
                        f"the mean direction itself {e_muC:.2f}); δ̄ ⊥ μ_C ({e_perp:.3f}) {'costs more' if c2 else 'costs no more'} than plain random directions "
@@ -723,8 +796,9 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         tf = m["readouts"].get("TRACE_fullvocab")
         im[h] = {"cell": C.cells[cell]["prefix"], "arms": rows, "asrun_vs_energy_matched": t1, "perp_vs_random": t2, "perp_vs_pc_matched(E3b)": t3,
                  "clauses": {"asrun_worse_than_matched": c1, "perp_worse_than_random": c2, "perp_worse_than_pc_matched": c3, "e3b_undermatched": undermatched, "e3b_note": e3b_note,
-                             "perp_is_max_offmean_axis": perp_is_axis, "perp_axis_note": axis_note},
+                             "perp_worse_than_e3c_matched": c4, "perp_axis_note": axis_note},
                  "perp_axis": ({k: axis[k] for k in axis if k != "by_layer"} if axis else None),
+                 "e3c": e3c,
                  "energy": {"asrun": e_asrun, "muC": e_muC, "perp": e_perp, "rand_mean": e_rand},
                  "matched_ok": meta["matched_ok"], "em_unmatched_layers": meta["em_unmatched_layers"], "void": m.get("void", {}),
                  "e3b_cell": C.cells[cb]["prefix"] if C.have(cb) else None,
@@ -758,6 +832,12 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         if any(k.startswith("fullvocab_argmax") for k in m["controls"]):
             RV.setdefault("fullvocab_argmax", {})[c] = {k.split("bos_")[1]: v["fraction"] for k, v in m["controls"].items() if k.startswith("fullvocab_argmax")}
     RV["probe_i2"], RV["lens_sizes"] = pi2, ls
+    # two quantities share the name "cosine with μ_C" (review-3, D8); both are defined and keyed here
+    RV["definitions"] = {
+        "cos(δ̄, μ_C[1..4])": {"key": "review.probe_i2.<ckpt>.cos_with_meanC_band.I2_pos0to4_asrun", "meaning": "cosine between δ̄ (pooled content positions 0..4) and the child's mean activation over content positions 1..4, band mean (w5 probe)"},
+        "cos(δ̄, μ_C[0..4])": {"key": "review.i2_matched.<hop>.arms.I2_asrun.cos_muC", "meaning": "cosine between δ̄ and the child's mean activation over content positions 0..4 — the population the projection acts on (E3)"},
+        "removed energy fraction": {"key": "review.i2_matched.<hop>.energy / arms.*.energy_frac_allpos", "meaning": "E[(h·v̂)²] / E[‖h‖²] over the child's banked band activations at content positions 0..4"},
+    }
     # J-lens / logit-lens pass@10 ratio per checkpoint on BOTH halves (CK-7: a range must not mix halves)
     ratio = {}
     for i in range(7):
