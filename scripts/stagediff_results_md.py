@@ -380,7 +380,7 @@ def summary_md(v, root, seed):
             return "a residual direction exists"
         if vv.startswith("UNDECIDED"):
             t_ = (d.get("e3c") or {}).get("matched_draw_tally"); r_ = (d.get("e3c") or {}).get("resolution")
-            return (f"not resolvable at this n (clean accuracy {r_['clean_accuracy_both_halves']:.2f} leaves ~{r_['distinguishable_levels']:.0f} cost levels); {t_['control_costs_at_least_point']}/{t_['n']} matched draws cost ≥ δ̄ ⊥ μ_C, none significantly less"
+            return (f"not resolvable at this n (clean accuracy {r_['clean_accuracy_both_halves']:.2f}, ~{r_['distinguishable_levels']:.0f} cost levels; {t_['control_costs_at_least_point']}/{t_['n']} matched draws cost ≥ δ̄ ⊥ μ_C)"
                     if t_ and r_ else "UNDECIDED by the interval rule")
         if "not run" in vv:
             return "VOID: matched control not run"
