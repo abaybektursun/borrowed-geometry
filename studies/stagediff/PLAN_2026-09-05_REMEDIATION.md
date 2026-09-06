@@ -343,3 +343,20 @@ Status 01:50Z: all of Phase 5 executed — E3c landed at both hops (`w6/i2mc-H5/
 
 Order: code + dry-run → journal expectation (17:53Z) → launch (17:54Z, both on g6e.2xlarge) → verdict/renderer/docs while running → read E3d → final S-13 → CK-7 → commit.
 
+---
+
+## 11. Director's fifth pass (2026-09-06): ten questions — dispositions
+
+| Q | disposition | done / owner |
+|---|---|---|
+| 1 format vs forgetting | agreed the decisive remaining check: one battery cell per robot checkpoint (and C4) under the child's own prompt template, text-only chat format and with a blank image; never on the roster; ~10 min per cell | optional GPU (user's call) |
+| 2 primary readout resolution | agreed; the write-up leads with perplexity (9.9 → 22.7) and entropy (+0.7 / +2.5 nats), next-token accuracy as the confirmation detail | write-up (user) |
+| 3 trace arm testable | agreed; line added in R3: blind to the 2 955 added rows by construction since amendment 9; full-vocabulary read-out reported, not adjudicated | done |
+| 4 energy as equivalence class; DROID range | agreed; label changed to "not resolvable at this n" (clean 0.21 → ~3 levels); banked as `e3c.resolution` | done |
+| 5 LIBERO mechanism in one sentence | added to R3 and the summary | done |
+| 6 identical LIBERO head | line added in R2; the added rows were never compared (five-minute cell if wanted) | done; optional check |
+| 7 J-lens: models or fits | fit-size sweep flat 16 → 64 (converged); the child's-own-distribution fit is the untested arm | write-up caveat; optional cell |
+| 8 hook point across classes | code read: one anatomy table, block output[0] for every class; logit-lens continuity across the class boundary; the last-layer identity was asserted on the stub only | write-up caveat; a five-line assertion in any next cell |
+| 9 six hops a family | agreed; design choice of the frozen spec; the hop answer was expected, the mechanism is the contribution | write-up |
+| 10 stop polishing, write | adopted: E3 line closed; ledger from the S3 list (54 attempts, in-job 11.6 h); write-up | user |
+

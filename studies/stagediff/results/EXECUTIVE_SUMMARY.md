@@ -18,7 +18,7 @@ label is **UNDECIDED — carry gate had no room**:
   parent's 22 (same-norm random head 14): R_head +0.56 [+0.00, +1.60] (F3).
 - *Trace.* δ̄ is the child's mean/massive-coordinate direction (cosine +0.75 with the child's mean at DROID); projecting it
   out drops accuracy to 3/73, and so does projecting the mean itself out. The frozen control was unmatched on removed energy
-  (δ̄ 0.94 vs 0.0018 for a random difference, `review.i2_matched.H5p.energy`), so the frozen I2 is a norm ablation. E3 — LIBERO: residual-direction reading refuted (orthogonal matched controls cost more); DROID: UNDECIDED by the interval rule, null favoured (6/6 matched draws cost ≥ δ̄ ⊥ μ_C; 1 significantly more, 0 less). The robot-vocabulary read-out had no power (F4, F8).
+  (δ̄ 0.94 vs 0.0018 for a random difference, `review.i2_matched.H5p.energy`), so the frozen I2 is a norm ablation. E3 — LIBERO: residual-direction reading refuted (orthogonal matched controls cost more); DROID: not resolvable at this n (clean accuracy 0.19 leaves ~3 cost levels); 6/6 matched draws cost ≥ δ̄ ⊥ μ_C, none significantly less. The robot-vocabulary read-out had no power (F4, F8).
 - *Workspace.* The J-lens reads fewer band intermediates than the logit lens on every MolmoAct2 checkpoint:
   VOID there. Under the logit lens L_int 0.04 [-0.12, 0.18] against ½·L_beh 0.20 (F2): H1-shaped under the frozen
   point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
