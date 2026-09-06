@@ -275,6 +275,14 @@ J-lens failed its own informativeness gate on the models that matter.
   and cannot see the added rows. E3 adds μ_P beside μ_C and full-vocabulary relevance.
 - **I3** is an ablation of the old read-out direction (flip-to-alternative ≤ {fta_max:.2f}); counts are {Q['I3']['child']['hallucination']['n']}–{P['I3']['child']['hallucination']['n']} on the child side and decide nothing (§6.6).
 - **ROT** {("is floored by E2 (identity pair " + f"{rot_fl['identity_band_median']:.3f})") if rot_fl else "has no instrument floor until E2 lands; 0.94 is not a reading"}.
+- **E1 samples.** The rank cells' own sample files select on the candidate readout (the job's `correct` field stayed the strict
+  readout; the selection is now named). Strict right/wrong pairs per set and start token are derived offline from the per-item
+  vectors with prompts and top tokens from a cell that banked them under the same start token: {sum(x['rows'] for x in rv.get('e1_strict_samples_derived', {}).values())} rows in
+  {len(rv.get('e1_strict_samples_derived', {}))} files under `results/w6/rank-C*/1/out/samples_derived/` ({sum(x['with_prompt'] for x in rv.get('e1_strict_samples_derived', {}).values())} with a banked prompt; C1–C3 under `<|endoftext|>` have none), keyed in `review.e1_strict_samples_derived`.
+- **E3c/E3d control families.** The "orth" base is constrained orthogonal to BOTH μ̂_C and δ̄ ⊥ μ_C; the "mu" base (E3d) is μ̂_C
+  itself with a random component orthogonal to both, so it is orthogonal to δ̄ ⊥ μ_C by construction and reaches any target energy.
+  Band-matched families deviate per layer (banked as `max_abs_layer_deviation`); an unmatched family sits at θ = 0 and its draws
+  coincide (banked as `n_distinct_draws`); the cosine printed is the as-run direction's, not the base's.
 - **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`).
 
 ## Positioning against prior work (reading recorded in `CLAIMS.md`, citation-check table)
@@ -354,8 +362,18 @@ def summary_md(v, root, seed):
               f"{min(e5p):+.1f} to {max(e5p):+.1f} at DROID ({qb['H5p']['im_end']['parent_entropy']:.1f} → {qb['H5p']['im_end']['child_entropy']:.1f} as run; CIs exclude 0 in every cell); the candidate-rank drop is "
               f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop (points). The rank clauses decide 'answer lost' in "
               f"{sum(1 for h in ('H5', 'H5p') for x in qb[h].values() if x['verdict'].startswith('answer lost'))} of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.\n")
-    e3 = (("VOID as a trace test at both robot hops (a norm ablation)" if all(d["verdict"].startswith("VOID as a trace test") for d in im.values())
-           else "; ".join(f"{h}: {d['verdict'].split(' — ')[0].split(':')[0] + (': matched control not run' if 'not run' in d['verdict'] else '')}" for h, d in im.items())) if im else "pending")
+    def e3_label(d):
+        vv = d["verdict"]
+        if vv.startswith("MEASURED, residual-direction reading refuted"):
+            return "residual-direction reading refuted (matched controls, orthogonal ones included, cost more)"
+        if vv.startswith("MEASURED: a residual"):
+            return "a residual direction exists"
+        if vv.startswith("UNDECIDED"):
+            return "UNDECIDED (matched controls' intervals include 0)"
+        if "not run" in vv:
+            return "VOID: matched control not run"
+        return vv.split(" — ")[0].split(":")[0]
+    e3 = ("; ".join(f"{'LIBERO' if h == 'H5' else 'DROID'}: {e3_label(d)}" for h, d in im.items()) if im else "pending")
     body = f"""# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded {v['blind_gate']['predictions_utc'][:10]}; revised 2026-09-05 after review)
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training

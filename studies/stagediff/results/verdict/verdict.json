@@ -1,7 +1,7 @@
 {
  "mode": "confirmatory",
  "split": "confirmation",
- "utc": "2026-09-06T01:55:55.358272+00:00",
+ "utc": "2026-09-06T17:55:25.115912+00:00",
  "cells": {
   "preflight": "results/stagediff/w0/preflight/3",
   "bat-C0": "results/stagediff/w1/bat-C0/2",
@@ -5367,7 +5367,7 @@
     "fit-C5"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: energy-matched structured controls cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; E3c: orthB: base orth, band-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL: base orth, layer-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B: base pc1, band-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.44, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L: base pc1, layer-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.44, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059]); the I2 effect is a norm ablation"
+   "I2_matched_verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059])"
   },
   "H5p": {
    "prefix": "results/stagediff/w3/pair-H5p/1",
@@ -6458,7 +6458,7 @@
     "fit-C6"
    ],
    "bias_term_verdict": "VOID (relevance readout has no power: 0 for \u03b4\u0304 and 0 for every null draw)",
-   "I2_matched_verdict": "VOID as a trace test: energy-matched structured controls cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.067; E3c: pc1B: base pc1, band-matched, energy 0.067, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); the I2 effect is a norm ablation"
+   "I2_matched_verdict": "UNDECIDED: energy-matched structured controls exist and their paired intervals against \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125) include 0 or disagree (pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]"
   }
  },
  "grid": [
@@ -8508,7 +8508,9 @@
      "perp_position0_share_band_median": 0.016629252582788467
     },
     "e3c": {
-     "cell": "results/stagediff/w6/i2mc-H5/1",
+     "cells": {
+      "E3c": "results/stagediff/w6/i2mc-H5/1"
+     },
      "perp_energy": 0.03614091429626569,
      "perp_loss_vs_clean": {
       "point": 0.04411764705882351,
@@ -8520,8 +8522,10 @@
      },
      "n": 136,
      "families": {
-      "orthB": {
+      "orthB[E3c]": {
+       "cell": "E3c",
        "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
        "match": "band",
        "matched": true,
        "unmatched_layers_by_draw": {
@@ -8529,8 +8533,11 @@
         "1": 0,
         "2": 0
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 3,
        "band_energy_mean": 0.036140914913266896,
        "cos_base_perp_band": 4.970468580722809e-07,
+       "cos_perp_asrun_mean": 0.014224400433401266,
        "draws": {
         "I2_emp_orthB0": {
          "point": -0.1323529411764706,
@@ -8539,9 +8546,10 @@
          "se": 0.030856884373637195,
          "p_not_below": 0.0,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.0361409142613411,
-         "cos_perp": 0.01324133388698101
+         "cos_perp_asrun": 0.01324133388698101
         },
         "I2_emp_orthB1": {
          "point": -0.125,
@@ -8550,9 +8558,10 @@
          "se": 0.03351726783355873,
          "p_not_below": 0.0,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091565832496,
-         "cos_perp": 0.01382563728839159
+         "cos_perp_asrun": 0.01382563728839159
         },
         "I2_emp_orthB2": {
          "point": -0.10294117647058824,
@@ -8561,16 +8570,19 @@
          "se": 0.03643201682542039,
          "p_not_below": 0.00205,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091482013464,
-         "cos_perp": 0.0156062301248312
+         "cos_perp_asrun": 0.0156062301248312
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
       },
-      "orthL": {
+      "orthL[E3c]": {
+       "cell": "E3c",
        "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
        "match": "layer",
        "matched": true,
        "unmatched_layers_by_draw": {
@@ -8578,8 +8590,11 @@
         "1": 0,
         "2": 0
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 3,
        "band_energy_mean": 0.036140916632333146,
        "cos_base_perp_band": 4.970468580722809e-07,
+       "cos_perp_asrun_mean": 0.011915237953265509,
        "draws": {
         "I2_emp_orthL0": {
          "point": -0.13970588235294118,
@@ -8588,9 +8603,10 @@
          "se": 0.03147799307174795,
          "p_not_below": 0.0,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091632189229,
-         "cos_perp": 0.011156344786286354
+         "cos_perp_asrun": 0.011156344786286354
         },
         "I2_emp_orthL1": {
          "point": -0.125,
@@ -8599,9 +8615,10 @@
          "se": 0.03500607430819756,
          "p_not_below": 0.00015,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.036140916717704384,
-         "cos_perp": 0.013049669563770294
+         "cos_perp_asrun": 0.013049669563770294
         },
         "I2_emp_orthL2": {
          "point": -0.11764705882352942,
@@ -8610,16 +8627,19 @@
          "se": 0.036270632796509134,
          "p_not_below": 0.0004,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091685740277,
-         "cos_perp": 0.011539699509739876
+         "cos_perp_asrun": 0.011539699509739876
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
       },
-      "pc1B": {
+      "pc1B[E3c]": {
+       "cell": "E3c",
        "base": "pc1",
+       "constraint": "\u22a5 \u03bc\u0302_C (mean-removed PC1)",
        "match": "band",
        "matched": true,
        "unmatched_layers_by_draw": {
@@ -8627,8 +8647,11 @@
         "1": 0,
         "2": 0
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 3,
        "band_energy_mean": 0.03614092019076148,
        "cos_base_perp_band": 0.4433714158833027,
+       "cos_perp_asrun_mean": 0.22450782358646393,
        "draws": {
         "I2_emp_pc1B0": {
          "point": -0.10294117647058824,
@@ -8637,9 +8660,10 @@
          "se": 0.0349555626382261,
          "p_not_below": 0.0016,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091966301203,
-         "cos_perp": 0.2252093255519867
+         "cos_perp_asrun": 0.2252093255519867
         },
         "I2_emp_pc1B1": {
          "point": -0.11764705882352942,
@@ -8648,9 +8672,10 @@
          "se": 0.03463362491730212,
          "p_not_below": 5e-05,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614092208445072,
-         "cos_perp": 0.2216092348098755
+         "cos_perp_asrun": 0.2216092348098755
         },
         "I2_emp_pc1B2": {
          "point": -0.10294117647058824,
@@ -8659,16 +8684,19 @@
          "se": 0.033351021092424465,
          "p_not_below": 0.00045,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091882482171,
-         "cos_perp": 0.2267049103975296
+         "cos_perp_asrun": 0.2267049103975296
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
       },
-      "pc1L": {
+      "pc1L[E3c]": {
+       "cell": "E3c",
        "base": "pc1",
+       "constraint": "\u22a5 \u03bc\u0302_C (mean-removed PC1)",
        "match": "layer",
        "matched": true,
        "unmatched_layers_by_draw": {
@@ -8676,8 +8704,11 @@
         "1": 0,
         "2": 0
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 3,
        "band_energy_mean": 0.03614091587951407,
        "cos_base_perp_band": 0.4433714158833027,
+       "cos_perp_asrun_mean": 0.26480844616889954,
        "draws": {
         "I2_emp_pc1L0": {
          "point": -0.1323529411764706,
@@ -8686,9 +8717,10 @@
          "se": 0.03090933803471831,
          "p_not_below": 0.0,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091709023341,
-         "cos_perp": 0.2662569284439087
+         "cos_perp_asrun": 0.2662569284439087
         },
         "I2_emp_pc1L1": {
          "point": -0.10294117647058824,
@@ -8697,9 +8729,10 @@
          "se": 0.03328689998240957,
          "p_not_below": 0.00065,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.03614091431954876,
-         "cos_perp": 0.2650969326496124
+         "cos_perp_asrun": 0.2650969326496124
         },
         "I2_emp_pc1L2": {
          "point": -0.11764705882352942,
@@ -8708,21 +8741,22 @@
          "se": 0.03297929234695737,
          "p_not_below": 0.0,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": true,
          "energy": 0.036140916228760034,
-         "cos_perp": 0.2630714774131775
+         "cos_perp_asrun": 0.2630714774131775
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": true
       }
      },
      "void": {},
      "matched_families": [
-      "orthB",
-      "orthL",
-      "pc1B",
-      "pc1L"
+      "orthB[E3c]",
+      "orthL[E3c]",
+      "pc1B[E3c]",
+      "pc1L[E3c]"
      ]
     },
     "energy": {
@@ -8748,7 +8782,7 @@
     },
     "e3b_n_pcs": 8,
     "e3b_matched_ok": false,
-    "verdict": "VOID as a trace test: energy-matched structured controls cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; E3c: orthB: base orth, band-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL: base orth, layer-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B: base pc1, band-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.44, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L: base pc1, layer-matched, energy 0.036, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.44, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059]); the I2 effect is a norm ablation",
+    "verdict": "MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than \u03b4\u0304 \u22a5 \u03bc_C (0.036; its own cost +0.044 [-0.029, +0.118]), intervals excluding 0 (orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.132 [-0.191, -0.074], -0.125 [-0.191, -0.059], -0.103 [-0.176, -0.037]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.01, 3 distinct draws, paired \u0394 -0.140 [-0.206, -0.081], -0.125 [-0.199, -0.059], -0.118 [-0.191, -0.044]; pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.22, 3 distinct draws, paired \u0394 -0.103 [-0.176, -0.037], -0.118 [-0.191, -0.051], -0.103 [-0.169, -0.037]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched, energy 0.036, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.26, 3 distinct draws, paired \u0394 -0.132 [-0.199, -0.074], -0.103 [-0.169, -0.037], -0.118 [-0.184, -0.059])",
     "trace_fullvocab": {
      "best": {
       "delta": {
@@ -9113,7 +9147,7 @@
      "perp_worse_than_pc_matched": null,
      "e3b_undermatched": true,
      "e3b_note": "E3b controls (top-8-PC span) removed 0.009 of the energy against \u03b4\u0304 \u22a5 \u03bc_C's 0.067 \u2014 undermatched",
-     "perp_worse_than_e3c_matched": false,
+     "perp_worse_than_e3c_matched": null,
      "perp_axis_note": "\u03b4\u0304 \u22a5 \u03bc_C is a position-0 shift (position-0 share of \u03a3_j(\u03b4\u0304_j\u00b7v)\u00b2: median 0.99, min 0.95 over the band; leading coordinates [0, 3, 4, 396]); the mean-removed PC1 carries 0.067 of the energy (\u03b4\u0304 \u22a5 \u03bc_C 0.067) and reaches it at layers [23, 24, 25, 26, 27, 28, 29, 30, 31]; the most energetic axis orthogonal to both \u03bc\u0302_C and \u03b4\u0304 \u22a5 \u03bc_C carries 0.039 and reaches it at layers []"
     },
     "perp_axis": {
@@ -9161,7 +9195,9 @@
      "perp_position0_share_band_median": 0.986850380897522
     },
     "e3c": {
-     "cell": "results/stagediff/w6/i2mc-H5p/1",
+     "cells": {
+      "E3c": "results/stagediff/w6/i2mc-H5p/1"
+     },
      "perp_energy": 0.06684084497392177,
      "perp_loss_vs_clean": {
       "point": 0.12499999999999999,
@@ -9173,8 +9209,10 @@
      },
      "n": 136,
      "families": {
-      "orthB": {
+      "orthB[E3c]": {
+       "cell": "E3c",
        "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
        "match": "band",
        "matched": false,
        "unmatched_layers_by_draw": {
@@ -9182,8 +9220,11 @@
         "1": 20,
         "2": 20
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 1,
        "band_energy_mean": 0.03868377774488181,
        "cos_base_perp_band": 7.4069947004318236e-06,
+       "cos_perp_asrun_mean": 7.39833330953843e-06,
        "draws": {
         "I2_emp_orthB0": {
          "point": 0.036764705882352935,
@@ -9192,9 +9233,10 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         },
         "I2_emp_orthB1": {
          "point": 0.036764705882352935,
@@ -9203,9 +9245,10 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         },
         "I2_emp_orthB2": {
          "point": 0.036764705882352935,
@@ -9214,16 +9257,19 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": false
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
       },
-      "orthL": {
+      "orthL[E3c]": {
+       "cell": "E3c",
        "base": "orth",
+       "constraint": "\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)",
        "match": "layer",
        "matched": false,
        "unmatched_layers_by_draw": {
@@ -9231,8 +9277,11 @@
         "1": 20,
         "2": 20
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 1,
        "band_energy_mean": 0.03868377774488181,
        "cos_base_perp_band": 7.4069947004318236e-06,
+       "cos_perp_asrun_mean": 7.39833330953843e-06,
        "draws": {
         "I2_emp_orthL0": {
          "point": 0.036764705882352935,
@@ -9241,9 +9290,10 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         },
         "I2_emp_orthL1": {
          "point": 0.036764705882352935,
@@ -9252,9 +9302,10 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         },
         "I2_emp_orthL2": {
          "point": 0.036764705882352935,
@@ -9263,16 +9314,19 @@
          "se": 0.026299642295122837,
          "p_not_below": 0.94345,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.03868377774488181,
-         "cos_perp": 7.39833330953843e-06
+         "cos_perp_asrun": 7.39833330953843e-06
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": false
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
       },
-      "pc1B": {
+      "pc1B[E3c]": {
+       "cell": "E3c",
        "base": "pc1",
+       "constraint": "\u22a5 \u03bc\u0302_C (mean-removed PC1)",
        "match": "band",
        "matched": true,
        "unmatched_layers_by_draw": {
@@ -9280,8 +9334,11 @@
         "1": 0,
         "2": 0
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 3,
        "band_energy_mean": 0.06684084466348092,
        "cos_base_perp_band": 0.5144617959856987,
+       "cos_perp_asrun_mean": 0.5123763879140218,
        "draws": {
         "I2_emp_pc1B0": {
          "point": -0.01470588235294118,
@@ -9290,9 +9347,10 @@
          "se": 0.017923967226619042,
          "p_not_below": 0.2708,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.06684084488078952,
-         "cos_perp": 0.5120149850845337
+         "cos_perp_asrun": 0.5120149850845337
         },
         "I2_emp_pc1B1": {
          "point": -0.00735294117647059,
@@ -9301,9 +9359,10 @@
          "se": 0.019420439170790504,
          "p_not_below": 0.4342,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.06684084627777338,
-         "cos_perp": 0.5127348303794861
+         "cos_perp_asrun": 0.5127348303794861
         },
         "I2_emp_pc1B2": {
          "point": 0.0,
@@ -9312,16 +9371,19 @@
          "se": 0.02082100019339723,
          "p_not_below": 0.58135,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.06684084283187985,
-         "cos_perp": 0.5123793482780457
+         "cos_perp_asrun": 0.5123793482780457
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
       },
-      "pc1L": {
+      "pc1L[E3c]": {
+       "cell": "E3c",
        "base": "pc1",
+       "constraint": "\u22a5 \u03bc\u0302_C (mean-removed PC1)",
        "match": "layer",
        "matched": false,
        "unmatched_layers_by_draw": {
@@ -9329,8 +9391,11 @@
         "1": 11,
         "2": 11
        },
+       "max_abs_layer_deviation": null,
+       "n_distinct_draws": 1,
        "band_energy_mean": 0.05591318951919675,
        "cos_base_perp_band": 0.5144617959856987,
+       "cos_perp_asrun_mean": 0.4871262510617574,
        "draws": {
         "I2_emp_pc1L0": {
          "point": -0.00735294117647059,
@@ -9339,9 +9404,10 @@
          "se": 0.019420439170790504,
          "p_not_below": 0.4342,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.05591318933293223,
-         "cos_perp": 0.4860534071922302
+         "cos_perp_asrun": 0.4860534071922302
         },
         "I2_emp_pc1L1": {
          "point": -0.00735294117647059,
@@ -9350,9 +9416,10 @@
          "se": 0.019420439170790504,
          "p_not_below": 0.4342,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.05591318951919675,
-         "cos_perp": 0.48757511377334595
+         "cos_perp_asrun": 0.48757511377334595
         },
         "I2_emp_pc1L2": {
          "point": -0.00735294117647059,
@@ -9361,18 +9428,19 @@
          "se": 0.019420439170790504,
          "p_not_below": 0.4342,
          "n": 136,
-         "x_worse": false,
+         "perp_worse": false,
+         "control_worse": false,
          "energy": 0.05591318970546126,
-         "cos_perp": 0.48775023221969604
+         "cos_perp_asrun": 0.48775023221969604
         }
        },
-       "perp_worse_than_all": false,
-       "controls_cost_at_least": true
+       "perp_worse_all_ci": false,
+       "control_worse_all_ci": false
       }
      },
      "void": {},
      "matched_families": [
-      "pc1B"
+      "pc1B[E3c]"
      ]
     },
     "energy": {
@@ -9487,7 +9555,7 @@
     },
     "e3b_n_pcs": 8,
     "e3b_matched_ok": false,
-    "verdict": "VOID as a trace test: energy-matched structured controls cost as much as or more than \u03b4\u0304 \u22a5 \u03bc_C (0.067; E3c: pc1B: base pc1, band-matched, energy 0.067, |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); the I2 effect is a norm ablation",
+    "verdict": "UNDECIDED: energy-matched structured controls exist and their paired intervals against \u03b4\u0304 \u22a5 \u03bc_C (0.067; own cost +0.125) include 0 or disagree (pc1B[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), band-matched, energy 0.067, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.51, 3 distinct draws, paired \u0394 -0.015 [-0.051, +0.022], -0.007 [-0.044, +0.029], +0.000 [-0.037, +0.044]); unmatched families: orthB[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), band-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; orthL[E3c]: base orth (\u22a5 \u03bc\u0302_C AND \u22a5 \u03b4\u0304 \u22a5 \u03bc_C (top eigenvector after projecting both out)), layer-matched \u2014 UNMATCHED, energy 0.039, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.00, 1 distinct draw, paired \u0394 +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088], +0.037 [-0.015, +0.088]; pc1L[E3c]: base pc1 (\u22a5 \u03bc\u0302_C (mean-removed PC1)), layer-matched \u2014 UNMATCHED, energy 0.056, as-run |cos| with \u03b4\u0304 \u22a5 \u03bc_C 0.49, 1 distinct draw, paired \u0394 -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029], -0.007 [-0.044, +0.029]",
     "trace_fullvocab": {
      "best": {
       "delta": {
@@ -9749,6 +9817,155 @@
      "pass@10": 0.1948529411764706,
      "n_prompts": null
     }
+   }
+  },
+  "e1_strict_samples_derived": {
+   "C0/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C0/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C0/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C0/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C0/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C0/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C1/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 0,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C1/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C1/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C1/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C1/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C1/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C2/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 0,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C2/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C2/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C2/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C2/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C2/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C3/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 0,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C3/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C3/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C3/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C3/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C3/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C4/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C4/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C4/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C4/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C4/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C4/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C5/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C5/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C5/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C5/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C5/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C5/1/out/samples_derived/E1__none_strict.jsonl"
+   },
+   "C6/E1__endoftext_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C6/1/out/samples_derived/E1__endoftext_strict.jsonl"
+   },
+   "C6/E1__im_end_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C6/1/out/samples_derived/E1__im_end_strict.jsonl"
+   },
+   "C6/E1__none_strict.jsonl": {
+    "rows": 6,
+    "with_prompt": 6,
+    "strict_right": 3,
+    "strict_wrong": 3,
+    "path": "w6/rank-C6/1/out/samples_derived/E1__none_strict.jsonl"
    }
   },
   "definitions": {

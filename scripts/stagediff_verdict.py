@@ -733,51 +733,73 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                          f"the mean-removed PC1 carries {axis['pc1_offmean_energy_band_mean']:.3f} of the energy (δ̄ ⊥ μ_C {axis['perp_energy_band_mean']:.3f}) and reaches it at layers "
                          f"{axis['layers_where_pc1_offmean_reaches_perp']}; the most energetic axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C carries {axis['orth_axis_energy_band_mean']:.3f} "
                          f"and reaches it at layers {axis['layers_where_orth_axis_reaches_perp']}")
-        # E3c (i2mc-<hop>): control families pc1L / pc1B / orthL / orthB matched to δ̄ ⊥ μ_C's energy per layer (L) or per band (B)
-        cc = f"i2mc-{h}"
+        # E3c / E3d (i2mc-<hop>, i2md-<hop>): structured control families matched to δ̄ ⊥ μ_C's energy per layer (L) or per band (B).
+        # Review-4: the rule is symmetric and interval-based on both branches; a family's constraint, its as-run cosine with
+        # δ̄ ⊥ μ_C, its per-layer deviation and its number of distinct draws are all banked; an unmatched family is one draw.
         e3c, c4 = None, None
-        if C.have(cc):
+        CONSTRAINT = {"span": "⊥ μ̂_C (random top-PC direction)", "pc1": "⊥ μ̂_C (mean-removed PC1)", "orth": "⊥ μ̂_C AND ⊥ δ̄ ⊥ μ_C (top eigenvector after projecting both out)", "mu": "μ̂_C itself with r̂ ⊥ μ̂_C and ⊥ δ̄ ⊥ μ_C (orthogonal to δ̄ ⊥ μ_C by construction)"}
+        for cell_tag, cc in (("E3c", f"i2mc-{h}"), ("E3d", f"i2md-{h}")):
+            if not C.have(cc):
+                continue
             mc = C.metrics(cc)
             fams = mc["controls"]["I2_matched"]["families"]
             pdc = mc["controls"]["I2_matched"]["per_direction"]
-            cvc = lambda arm: _vec(C.per_item(cc, f"B1-beh_{arm}"), "correct")     # noqa: E731
+            cvc = lambda arm, cc=cc: _vec(C.per_item(cc, f"B1-beh_{arm}"), "correct")     # noqa: E731
             perp_c, clean_c = cvc("I2_perp_muC"), cvc("clean")
             pa, ca_ = ST.align(clean_c, perp_c)
-            e3c = {"cell": C.cells[cc]["prefix"], "perp_energy": pdc["I2_perp_muC"]["energy_frac_band_mean_allpos"],
-                   "perp_loss_vs_clean": ST.boot_paired_diff(ca_, pa, n_boot=nb), "n": int(len(pa)), "families": {}, "void": mc.get("void", {})}
+            if e3c is None:
+                e3c = {"cells": {}, "perp_energy": pdc["I2_perp_muC"]["energy_frac_band_mean_allpos"], "perp_loss_vs_clean": ST.boot_paired_diff(ca_, pa, n_boot=nb),
+                       "n": int(len(pa)), "families": {}, "void": {}}
+            e3c["cells"][cell_tag] = C.cells[cc]["prefix"]
+            e3c["void"].update({f"{cell_tag}:{k}": v_ for k, v_ in mc.get("void", {}).items()})
             arm_files = {f[len("B1-beh_"):-5] for f in os.listdir(os.path.join(C.cells[cc]["dir"], "per_item")) if f.startswith("B1-beh_I2_emp_")}
             for fam, info in fams.items():
                 draws = {}
                 for y in sorted(a_ for a_ in arm_files if a_.startswith(f"I2_emp_{fam}") and a_[len(f"I2_emp_{fam}"):].isdigit()):
                     xa, ya = ST.align(perp_c, cvc(y))
                     dd_ = ST.boot_paired_diff(xa, ya, n_boot=nb)                # mean(control) − mean(perp): positive → δ̄ ⊥ μ_C worse
-                    draws[y] = {**dd_, "x_worse": bool(dd_["lo"] > 0), "energy": pdc[y]["energy_frac_band_mean_allpos"], "cos_perp": pdc[y]["cos_perp_band"]}
-                e3c["families"][fam] = {"base": info["base"], "match": info["match"], "matched": info["matched"],
+                    draws[y] = {**dd_, "perp_worse": bool(dd_["lo"] > 0), "control_worse": bool(dd_["hi"] < 0),
+                                "energy": pdc[y]["energy_frac_band_mean_allpos"], "cos_perp_asrun": pdc[y]["cos_perp_band"]}
+                key = f"{fam}[{cell_tag}]"
+                e3c["families"][key] = {"cell": cell_tag, "base": info["base"], "constraint": info.get("constraints") or CONSTRAINT[info["base"]], "match": info["match"], "matched": info["matched"],
                                         "unmatched_layers_by_draw": {k: len(v_) for k, v_ in info["unmatched_layers"].items()},
+                                        "max_abs_layer_deviation": (max(info["max_abs_layer_deviation"].values()) if info.get("max_abs_layer_deviation") else None),
+                                        "n_distinct_draws": info.get("n_distinct_draws", (1 if not info["matched"] else len(draws))),
                                         "band_energy_mean": float(np.mean([v_["energy"] for v_ in draws.values()])) if draws else None,
-                                        "cos_base_perp_band": float(np.mean(list(info["cos_base_perp_by_layer"].values()))), "draws": draws,
-                                        "perp_worse_than_all": bool(draws and all(v_["x_worse"] for v_ in draws.values())),
-                                        "controls_cost_at_least": bool(draws and all(v_["point"] <= 0 for v_ in draws.values()))}
+                                        "cos_base_perp_band": float(np.mean(list(info["cos_base_perp_by_layer"].values()))),
+                                        "cos_perp_asrun_mean": float(np.mean([v_["cos_perp_asrun"] for v_ in draws.values()])) if draws else None,
+                                        "draws": draws,
+                                        "perp_worse_all_ci": bool(draws and all(v_["perp_worse"] for v_ in draws.values())),
+                                        "control_worse_all_ci": bool(draws and all(v_["control_worse"] for v_ in draws.values()))}
+        if e3c is not None:
             matched = [f for f, v_ in e3c["families"].items() if v_["matched"]]
             e3c["matched_families"] = matched
-            if matched and all(e3c["families"][f]["perp_worse_than_all"] for f in matched):
-                c4 = True
-            elif matched and any(e3c["families"][f]["controls_cost_at_least"] for f in matched):
-                c4 = False
+            if matched and all(e3c["families"][f]["perp_worse_all_ci"] for f in matched):
+                c4 = True                       # residual direction: every matched control costs less, intervals excluding 0
+            elif matched and all(e3c["families"][f]["control_worse_all_ci"] for f in matched):
+                c4 = False                      # refuted: every matched control costs more, intervals excluding 0
             else:
-                c4 = None
+                c4 = None                       # mixed or intervals including 0
         def fam_txt(names):
-            return "; ".join(f"{f}: base {e3c['families'][f]['base']}, {e3c['families'][f]['match']}-matched, energy {e3c['families'][f]['band_energy_mean']:.3f}, "
-                             f"|cos| with δ̄ ⊥ μ_C {e3c['families'][f]['cos_base_perp_band']:.2f}, paired Δ " + ", ".join(f"{d_['point']:+.3f} [{d_['lo']:+.3f}, {d_['hi']:+.3f}]" for d_ in e3c['families'][f]['draws'].values())
-                             for f in names)
+            out_ = []
+            for f in names:
+                F = e3c["families"][f]
+                out_.append(f"{f}: base {F['base']} ({F['constraint']}), {F['match']}-matched" + ("" if F["matched"] else " — UNMATCHED")
+                            + f", energy {F['band_energy_mean']:.3f}" + (f", per-layer deviation up to {F['max_abs_layer_deviation']:.3f}" if F["match"] == "band" and F.get("max_abs_layer_deviation") is not None else "")
+                            + f", as-run |cos| with δ̄ ⊥ μ_C {F['cos_perp_asrun_mean']:.2f}, {F['n_distinct_draws']} distinct draw{'s' if F['n_distinct_draws'] != 1 else ''}, paired Δ "
+                            + ", ".join(f"{d_['point']:+.3f} [{d_['lo']:+.3f}, {d_['hi']:+.3f}]" for d_ in F["draws"].values()))
+            return "; ".join(out_)
         if e3c is not None and c4 is True:
-            verdict = f"a residual direction exists at this hop: δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f} of the energy) costs more than every energy-matched structured control (E3c: {fam_txt(e3c['matched_families'])})"
+            verdict = f"MEASURED: a residual direction exists at this hop — δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f} of the energy) costs more than every energy-matched structured control, intervals excluding 0 ({fam_txt(e3c['matched_families'])})"
         elif e3c is not None and c4 is False:
-            verdict = f"VOID as a trace test: energy-matched structured controls cost as much as or more than δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; E3c: {fam_txt(e3c['matched_families'])}); the I2 effect is a norm ablation"
+            verdict = (f"MEASURED, residual-direction reading refuted at this hop: every energy-matched structured control costs more than δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; its own cost "
+                       f"{e3c['perp_loss_vs_clean']['point']:+.3f} [{e3c['perp_loss_vs_clean']['lo']:+.3f}, {e3c['perp_loss_vs_clean']['hi']:+.3f}]), intervals excluding 0 ({fam_txt(e3c['matched_families'])})"
+                       + (f"; unmatched families: {fam_txt([f for f in e3c['families'] if f not in e3c['matched_families']])}" if len(e3c['matched_families']) < len(e3c['families']) else ""))
         elif e3c is not None and e3c["matched_families"]:
-            verdict = f"UNDECIDED: energy-matched structured controls exist and the paired differences against δ̄ ⊥ μ_C are mixed (E3c: {fam_txt(e3c['matched_families'])})"
+            verdict = (f"UNDECIDED: energy-matched structured controls exist and their paired intervals against δ̄ ⊥ μ_C ({e3c['perp_energy']:.3f}; own cost {e3c['perp_loss_vs_clean']['point']:+.3f}) include 0 or disagree ({fam_txt(e3c['matched_families'])})"
+                       + (f"; unmatched families: {fam_txt([f for f in e3c['families'] if f not in e3c['matched_families']])}" if len(e3c['matched_families']) < len(e3c['families']) else ""))
         elif e3c is not None:
-            verdict = f"VOID: matched control not achievable — no E3c family reached δ̄ ⊥ μ_C's energy ({fam_txt(list(e3c['families']))})"
+            verdict = f"VOID: matched control not achievable — no family reached δ̄ ⊥ μ_C's energy ({fam_txt(list(e3c['families']))})"
         elif c2 and (c1 is None or c3 is None):
             verdict = (f"VOID: matched control not run — δ̄ ⊥ μ_C ({e_perp:.3f}) costs more than plain random ({e_rand:.4f}) and the E3b family could not reach its energy "
                        f"({e3b_note}); " + (axis_note or "") + "; E3c (pc1 / orth bases) decides")
@@ -832,6 +854,18 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         if any(k.startswith("fullvocab_argmax") for k in m["controls"]):
             RV.setdefault("fullvocab_argmax", {})[c] = {k.split("bos_")[1]: v["fraction"] for k, v in m["controls"].items() if k.startswith("fullvocab_argmax")}
     RV["probe_i2"], RV["lens_sizes"] = pi2, ls
+    # derived strict E1 samples (review-3 D9 / review-4 D7): one strict-right and one strict-wrong item per set and convention,
+    # with prompt and top token from a cell that banked them under the same start token; the files are the artifact
+    e1s = {}
+    for i in range(7):
+        c = f"C{i}"
+        d_ = os.path.join(C.root, "w6", f"rank-{c}", "1", "out", "samples_derived")
+        if os.path.isdir(d_):
+            for f in sorted(os.listdir(d_)):
+                rows_ = [json.loads(l) for l in open(os.path.join(d_, f))]
+                e1s[f"{c}/{f}"] = {"rows": len(rows_), "with_prompt": sum(1 for r in rows_ if r.get("prompt")), "strict_right": sum(1 for r in rows_ if r.get("strict_correct") is True),
+                                   "strict_wrong": sum(1 for r in rows_ if r.get("strict_correct") is False), "path": os.path.relpath(os.path.join(d_, f), C.root)}
+    RV["e1_strict_samples_derived"] = e1s
     # two quantities share the name "cosine with μ_C" (review-3, D8); both are defined and keyed here
     RV["definitions"] = {
         "cos(δ̄, μ_C[1..4])": {"key": "review.probe_i2.<ckpt>.cos_with_meanC_band.I2_pos0to4_asrun", "meaning": "cosine between δ̄ (pooled content positions 0..4) and the child's mean activation over content positions 1..4, band mean (w5 probe)"},

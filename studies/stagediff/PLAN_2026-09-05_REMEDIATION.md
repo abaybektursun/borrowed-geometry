@@ -325,3 +325,21 @@ Register (D = director's numbering), each with its fix and where it lands.
 Order: E3c code → dry-run → launch both cells (GPU first) → offline fixes 3–9 while they run → read E3c → S-13 final label → CK-7 on the changed prose → commit.
 
 Status 01:50Z: all of Phase 5 executed — E3c landed at both hops (`w6/i2mc-H5/1`, `w6/i2mc-H5p/1`, both clean on g6e.2xlarge), S-13 carries the final label (VOID as a trace test with the matched control run), D3–D9 and the header disclosure committed; CK-7 review-3 pass spawned on the final render.
+
+---
+
+## 10. Phase 6 — fourth review (director, 2026-09-06 11:30 CDT)
+
+| D | defect | fix | home |
+|---|---|---|---|
+| 1 | LIBERO E3c is a measured negative (orthogonal matched controls, twelve intervals excluding 0), filed as VOID | relabel "MEASURED, residual-direction reading refuted"; S-5 stays VOID | verdict, S-13, RESULTS, summary |
+| 2, 8 | the DROID caveat rested on the orth family's extra constraint (⊥ μ̂_C), unstated; the orth family's 0.039 / +0.037 not in RESULTS | state every family's constraint; print the orth family beside the PC1 control; **E3d**: μ̂_C-based control with r̂ ⊥ (μ̂_C, δ̄ ⊥ μ_C), per-layer matched, three draws, both hops | probe `--em-base mu`; cells `w6/i2md-H5p/1`, `w6/i2md-H5/1`; verdict, RESULTS |
+| 3 | asymmetric clause rule (positive branch by CI, negative by points) | symmetric interval rule on both branches; DROID reads UNDECIDED until E3d | verdict |
+| 4 | cells stamp no VOID when one family fails | per-family VOID stamps; verdict merges them | probe, verdict |
+| 5 | "matched at every layer" false for band families (deviation up to 0.06) | per-layer deviation banked and printed; sentence corrected | probe, verdict, S-13 |
+| 6 | unmatched families' draws coincide | `n_distinct_draws` banked; printed as one draw | probe, verdict |
+| 7 | strict E1 pairs "have no artifact" | they exist (`results/w6/rank-C*/1/out/samples_derived/`, 21 files, tracked since 731e621a); now keyed in `review.e1_strict_samples_derived` and named in RESULTS | verdict, RESULTS |
+| 9 | printed cosine is the base's | as-run cosine (`cos_perp_band` of the rotated direction) printed | verdict |
+
+Order: code + dry-run → journal expectation (17:53Z) → launch (17:54Z, both on g6e.2xlarge) → verdict/renderer/docs while running → read E3d → final S-13 → CK-7 → commit.
+
