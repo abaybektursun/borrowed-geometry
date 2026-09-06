@@ -323,3 +323,5 @@ Register (D = director's numbering), each with its fix and where it lands.
 | — | unmined: dose curve saturates (μ_C's cost equals clean accuracy), coordinates 3 and 56 | REVIEW addendum; no GPU | REVIEW_2026-09-05.md |
 
 Order: E3c code → dry-run → launch both cells (GPU first) → offline fixes 3–9 while they run → read E3c → S-13 final label → CK-7 on the changed prose → commit.
+
+Status 01:40Z: code, dry-runs, launch (01:19Z, both on g6e.2xlarge), fixes D3–D9 and the header disclosure are committed (731e621a); E3c cells running; S-13 final label, CK-7 pass and the summary trim follow the cells.

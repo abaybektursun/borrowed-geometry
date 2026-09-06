@@ -352,9 +352,8 @@ def summary_md(v, root, seed):
         ratios = [x["cand_over_strict_point"] for h in ("H5", "H5p") for x in qb[h].values() if x["cand_over_strict_point"] is not None and x["d_strict"]["point"] < 0]
         e1 = (f"\n**What is lost (E1, both halves, n {next(iter(qb['H5'].values()))['n_strict']}).** Next-token entropy rises {min(e5):+.1f} to {max(e5):+.1f} nats at LIBERO and "
               f"{min(e5p):+.1f} to {max(e5p):+.1f} at DROID ({qb['H5p']['im_end']['parent_entropy']:.1f} → {qb['H5p']['im_end']['child_entropy']:.1f} as run; CIs exclude 0 in every cell); the candidate-rank drop is "
-              f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop in point estimates. The pre-stated rank clauses decide in "
-              f"{sum(1 for h in ('H5', 'H5p') for x in qb[h].values() if x['verdict'].startswith('answer lost'))} of the six robot-hop cells (answer lost) and are UNDECIDED in the rest: "
-              f"the entropy rise is established; the split between lost answers and a flattened distribution is not resolvable at this n.\n")
+              f"{min(ratios):.2f}–{max(ratios):.2f} of the strict drop (points). The rank clauses decide 'answer lost' in "
+              f"{sum(1 for h in ('H5', 'H5p') for x in qb[h].values() if x['verdict'].startswith('answer lost'))} of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.\n")
     e3 = (("VOID as a trace test at both robot hops (a norm ablation)" if all(d["verdict"].startswith("VOID as a trace test") for d in im.values())
            else "; ".join(f"{h}: {d['verdict'].split(' — ')[0].split(':')[0] + (': matched control not run' if 'not run' in d['verdict'] else '')}" for h, d in im.items())) if im else "pending")
     body = f"""# STAGEDIFF — executive summary (pre-registered; confirmation half unblinded {v['blind_gate']['predictions_utc'][:10]}; revised 2026-09-05 after review)
@@ -365,12 +364,11 @@ trace, or by the mid-layer workspace? Every number is in `results/verdict/verdic
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
 multi-hop, multilingual and arithmetic items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
-({ci(h5['dB1'], sign=True)}, {ci(h5p['dB1'], sign=True)}) and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens;
+and by {-max(x['point'] for x in hc['H5'].values()):.2f}–{-min(x['point'] for x in hc['H5'].values()):.2f} / {-max(x['point'] for x in hc['H5p'].values()):.2f}–{-min(x['point'] for x in hc['H5p'].values()):.2f} across three start tokens (intervals in RESULTS R1);
 wikitext-2 perplexity climbs {ck['C2']['B3']['point']:.1f} → {ck['C6']['B3']['point']:.1f} over the three MolmoAct2 stages while five-shot MMLU cloze moves at most {max(abs(h['dB2']['point']) for h in hops.values()):.2f}.
-The frozen rule (BH q = 0.10, 2000-draw bootstrap) rejects DROID and not LIBERO, but the designation sits inside the
-bootstrap's noise and a floor ({v['floors']['B1-beh']['tau_floor']:.2f}) above the pre-registered 0.05; at 20 000 draws or under the
-exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
-robust.* Without a start token C6 equals C4 as run ({tb['C6']['none']['acc']:.3f}): the start-token choice is as large as the effect.
+The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
+floor ({v['floors']['B1-beh']['tau_floor']:.2f}) above the pre-registered 0.05, and 20 000 draws or the exact test reject no hop. *Both robot-only
+fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not robust.* Without a start token C6 equals C4 as run ({tb['C6']['none']['acc']:.3f}).
 
 The carry test could not have passed (2·SE = {room['head']['two_se']:.2f} against a maximum margin of {room['head']['max_margin_if_full_recovery']:.2f}), so the
 label is **{v['verdicts']['which_part_carries(B1-beh)'].split(' (')[0]}**:

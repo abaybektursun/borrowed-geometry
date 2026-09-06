@@ -1001,7 +1001,13 @@ def figures(V, out_dir):
                 Ls = sorted(p["ROT"]["by_layer_parent_head"], key=int)
                 ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_parent_head"][L]["point"] for L in Ls], label=f"{h} parent head")
                 ax.plot([int(L) for L in Ls], [p["ROT"]["by_layer_own_heads"][L]["point"] for L in Ls], "--", label=f"{h} own heads")
-        ax.axvspan(BAND[0], BAND[-1], alpha=0.1); ax.set_ylabel("median cosine of lens vectors"); ax.legend(fontsize=6); save(fig, "F5_rot")
+        fr_ = V["floors"].get("ROT")
+        if fr_:
+            ax.axhspan(fr_["identity_band_min"], fr_["identity_band_max"], alpha=0.12, color="gray", label=f"identity pair (fit-C0a vs fit-C0b): band {fr_['identity_band_min']:.3f}–{fr_['identity_band_max']:.3f}, median {fr_['identity_band_median']:.3f}")
+            ax.axhline(0.9, ls=":", c="k", lw=0.6, label="frozen prediction ≥ 0.9 (no room: the identity pair clears it)")
+        ax.axvspan(BAND[0], BAND[-1], alpha=0.1); ax.set_ylabel("median cosine of lens vectors"); ax.legend(fontsize=5)
+        ax.set_title("F5 — ROT by layer; 'measurable' under §6.1's floor (1 − identity median = 0.0155): H4, H5, H5′; under the band minimum: H5, H5′", fontsize=7)
+        save(fig, "F5_rot")
         fig, ax = plt.subplots(figsize=(8, 3.6))
         hs = list(V["pairs"])
         for i, h in enumerate(hs):

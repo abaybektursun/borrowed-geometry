@@ -6,12 +6,11 @@ trace, or by the mid-layer workspace? Every number is in `results/verdict/verdic
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
 multi-hop, multilingual and arithmetic items by 0.096 and 0.123 under the checkpoints' own start token
-(-0.096 [-0.192, -0.014], -0.123 [-0.219, -0.027]) and by 0.10–0.15 / 0.07–0.15 across three start tokens;
+and by 0.10–0.15 / 0.07–0.15 across three start tokens (intervals in RESULTS R1);
 wikitext-2 perplexity climbs 9.9 → 22.7 over the three MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
-The frozen rule (BH q = 0.10, 2000-draw bootstrap) rejects DROID and not LIBERO, but the designation sits inside the
-bootstrap's noise and a floor (0.12) above the pre-registered 0.05; at 20 000 draws or under the
-exact test no hop is rejected. *Both robot-only fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not
-robust.* Without a start token C6 equals C4 as run (0.301): the start-token choice is as large as the effect.
+The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
+floor (0.12) above the pre-registered 0.05, and 20 000 draws or the exact test reject no hop. *Both robot-only
+fine-tunes lose about 0.1; the rule as frozen picks one, and the pick is not robust.* Without a start token C6 equals C4 as run (0.301).
 
 The carry test could not have passed (2·SE = 0.96 against a maximum margin of 0.89), so the
 label is **UNDECIDED — carry gate had no room**:
@@ -25,7 +24,7 @@ label is **UNDECIDED — carry gate had no room**:
   point clause by about one item, UNDECIDED against the interval. ROT 0.94 / 0.92 (DROID / LIBERO) against an identity floor of
   0.984 (band min 0.951; F5): a measurable rotation. I3 (F6): n = 13, decides nothing.
 
-**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; CIs exclude 0 in every cell); the candidate-rank drop is 0.50–0.77 of the strict drop in point estimates. The pre-stated rank clauses decide in 1 of the six robot-hop cells (answer lost) and are UNDECIDED in the rest: the entropy rise is established; the split between lost answers and a flattened distribution is not resolvable at this n.
+**What is lost (E1, both halves, n 136).** Next-token entropy rises +0.7 to +0.9 nats at LIBERO and +2.3 to +2.7 at DROID (2.9 → 5.6 as run; CIs exclude 0 in every cell); the candidate-rank drop is 0.50–0.77 of the strict drop (points). The rank clauses decide 'answer lost' in 1 of six robot-hop cells and are UNDECIDED in the rest: the entropy rise is established, the split is not.
 
 **Strongest evidence against the pre-registered story.** Its three decisive gates could not fire: no room between τ_phen and
 the floor, a carry margin larger than complete recovery, and a lens that failed its own informativeness gate. What survives:
