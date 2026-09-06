@@ -48,6 +48,7 @@ Status-report headline format: `run/unrun/parked = a/b/c of 24`. **Final: 24/0/0
 | i2m-H5, i2m-H5p | `stagediff_probe --i2-matched --trace-fullvocab` | E3 | 100 | `results/stagediff/w6/i2m-H5/1`, `…/i2m-H5p/2` (attempt 1 stalled, killed) | 14:47–15:03Z exit 0; 15:36–15:56Z exit 0 |
 | i2mb-H5, i2mb-H5p | `stagediff_probe --i2-matched --em-target perp [--n-pcs 8]` | E3b (added 16:00Z) | 60 | `w6/i2mb-H5/1` (3-PC), `/2` (8-PC); `w6/i2mb-H5p/3` (8-PC; attempts 1 and 2 stalled/silent, killed) | 16:07–16:40Z, 16:19–16:56Z, 16:43–16:59Z, all exit 0; the energy match failed by design on most layers (the job stamps VOID and keeps its arms) |
 | i2mc-H5p, i2mc-H5 | `stagediff_probe --i2-matched --em-target perp --em-base pc1,orth --em-match layer,band --n-em 3` | E3c (review-3, 2026-09-06) | 60 | `w6/i2mc-H5p/1`, `w6/i2mc-H5/1` | 01:19–01:46Z, both exit 0 on g6e.2xlarge, no stall; H5: all four families matched; H5′: PC1 band-matched, orthogonal unmatched |
+| i2md-H5p, i2md-H5 | `stagediff_probe --i2-matched --em-target perp --em-base mu,orth --em-match layer --n-em 3` | E3d (review-4, 2026-09-06) | 60 | `w6/i2md-H5p/1`, `w6/i2md-H5/1` | launched 17:54Z on g6e.2xlarge |
 | rot-floor-C0 | `stagediff_rotfloor` | E2: fit-C0a vs fit-C0b | 35 | `results/stagediff/w6/rot-floor-C0/1` | 15:11–15:22Z exit 0 |
 | rank-C0..C6 | `stagediff_rank` | E1: three start tokens | 35 (45 for C1, C2) | `results/stagediff/w6/rank-<C>/1` | 15:23–16:01Z, all exit 0 (C2 on g5.4xlarge, the rest g6e.2xlarge) |
 
