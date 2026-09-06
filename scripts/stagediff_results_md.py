@@ -281,8 +281,10 @@ J-lens failed its own informativeness gate on the models that matter.
   {len(rv.get('e1_strict_samples_derived', {}))} files under `results/w6/rank-C*/1/out/samples_derived/` ({sum(x['with_prompt'] for x in rv.get('e1_strict_samples_derived', {}).values())} with a banked prompt; C1–C3 under `<|endoftext|>` have none), keyed in `review.e1_strict_samples_derived`.
 - **E3c/E3d control families.** The "orth" base is constrained orthogonal to BOTH μ̂_C and δ̄ ⊥ μ_C; the "mu" base (E3d) is μ̂_C
   itself with a random component orthogonal to both, so it is orthogonal to δ̄ ⊥ μ_C by construction and reaches any target energy.
-  Band-matched families deviate per layer (banked as `max_abs_layer_deviation`); an unmatched family sits at θ = 0 and its draws
-  coincide (banked as `n_distinct_draws`); the cosine printed is the as-run direction's, not the base's.
+  Band-matched families deviate per layer — the verdict derives each family's maximum deviation from the arms' banked per-layer
+  energies (`review.i2_matched.<hop>.e3c.families.<family>.max_abs_layer_deviation`): {', '.join(f"{'LIBERO' if h == 'H5' else 'DROID'} {max((f['max_abs_layer_deviation'] or 0) for f in im[h]['e3c']['families'].values() if f['match'] == 'band' and f['matched']):.2f}" for h in ('H5', 'H5p') if h in im and im[h].get('e3c') and any(f['match'] == 'band' and f['matched'] for f in im[h]['e3c']['families'].values()))} for the matched band families,
+  0.00 for layer-matched ones; an unmatched family sits at θ = 0 and its draws coincide (banked as `n_distinct_draws`); the cosine
+  printed is the as-run direction's, not the base's.
 - **Fit-cell VOID stamps** are propagated into the pair readings by the verdict (`parent_lens_on_child_jlens_void`).
 
 ## Positioning against prior work (reading recorded in `CLAIMS.md`, citation-check table)

@@ -761,9 +761,12 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
                     draws[y] = {**dd_, "perp_worse": bool(dd_["lo"] > 0), "control_worse": bool(dd_["hi"] < 0),
                                 "energy": pdc[y]["energy_frac_band_mean_allpos"], "cos_perp_asrun": pdc[y]["cos_perp_band"]}
                 key = f"{fam}[{cell_tag}]"
+                # per-layer deviation from the target, derived for EVERY family from the arms' banked per-layer energies (CK-7 review-4)
+                tgt_by_layer = mc["controls"]["I2_matched"].get("target_energy_fraction_by_layer_perp", {})
+                dev = max((abs(pdc[y]["energy_frac_by_layer_allpos"][L] - tgt_by_layer[L]) for y in draws for L in tgt_by_layer if L in pdc[y]["energy_frac_by_layer_allpos"]), default=None)
                 e3c["families"][key] = {"cell": cell_tag, "base": info["base"], "constraint": info.get("constraints") or CONSTRAINT[info["base"]], "match": info["match"], "matched": info["matched"],
                                         "unmatched_layers_by_draw": {k: len(v_) for k, v_ in info["unmatched_layers"].items()},
-                                        "max_abs_layer_deviation": (max(info["max_abs_layer_deviation"].values()) if info.get("max_abs_layer_deviation") else None),
+                                        "max_abs_layer_deviation": dev, "max_abs_layer_deviation_source": "derived in the verdict from per_direction.*.energy_frac_by_layer_allpos against target_energy_fraction_by_layer_perp",
                                         "n_distinct_draws": info.get("n_distinct_draws", (1 if not info["matched"] else len(draws))),
                                         "band_energy_mean": float(np.mean([v_["energy"] for v_ in draws.values()])) if draws else None,
                                         "cos_base_perp_band": float(np.mean(list(info["cos_base_perp_by_layer"].values()))),

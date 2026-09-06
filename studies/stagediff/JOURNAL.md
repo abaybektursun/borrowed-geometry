@@ -366,3 +366,7 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   cost at least as much as δ̄ ⊥ μ_C, one significantly more, none less). Neither refuting observation occurred. The orth family
   stayed unmatched at DROID (0.039; one draw), as expected. S-13 final: LIBERO measured, residual-direction reading refuted;
   DROID UNDECIDED by the rule, null favoured; a residual direction is not supported at either hop; S-5 stays VOID.
+- 18:28Z CK-7 review-4 (render after E3d) FLAG — answered: the per-layer deviation is now derived in the verdict for every family
+  from the arms' banked per-layer energies and cited by that key (band-matched: LIBERO 0.06, DROID 0.07; layer-matched 0.00);
+  S-13's LIBERO clause counts the six matched families and eighteen intervals (the E3d-era row had not been written to disk —
+  found on re-read); SPEC D5 corrected with the per-hop figures. Report: `checks/reports/review-4_CK-7.md`.

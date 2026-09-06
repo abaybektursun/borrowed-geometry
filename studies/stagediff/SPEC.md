@@ -527,8 +527,9 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       ⊥ δ̄ ⊥ μ_C, per-layer matched, three draws; expectation in the JOURNAL before launch) decides between a null and a residual
       direction at DROID; until then DROID reads UNDECIDED, and the orth family's 0.039 / +0.037 [−0.015, +0.088] is printed beside
       the PC1 control. (D3) The clause rule is symmetric and interval-based on both branches. (D4) The probe stamps VOID per family.
-      (D5) "Matched at every layer" holds for the layer-matched families only; band-matched ones deviate per layer by up to 0.06,
-      banked. (D6) An unmatched family sits at θ = 0 and its draws coincide; the number of distinct draws is banked and printed.
+      (D5) "Matched at every layer" holds for the layer-matched families only; band-matched ones deviate per layer by up to 0.06
+      at LIBERO and 0.07 at DROID — derived in the verdict from the arms' banked per-layer energies (`max_abs_layer_deviation`;
+      the E3c cells did not bank it themselves — CK-7 review-4, 18:35Z). (D6) An unmatched family sits at θ = 0 and its draws coincide; the number of distinct draws is banked and printed.
       (D7) The derived strict E1 pairs exist (`results/w6/rank-C*/1/out/samples_derived/`, 21 files, tracked since 731e621a) and are
       now keyed in `review.e1_strict_samples_derived` and named in RESULTS. (D9) The cosine printed for a control is the as-run
       direction's (LIBERO PC1 family 0.22–0.27, not the base's 0.44).
