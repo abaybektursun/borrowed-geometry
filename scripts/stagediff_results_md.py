@@ -365,11 +365,11 @@ def summary_md(v, root, seed):
     def e3_label(d):
         vv = d["verdict"]
         if vv.startswith("MEASURED, residual-direction reading refuted"):
-            return "residual-direction reading refuted (matched controls, orthogonal ones included, cost more)"
+            return "residual-direction reading refuted (orthogonal energy-matched controls cost more)"
         if vv.startswith("MEASURED: a residual"):
             return "a residual direction exists"
         if vv.startswith("UNDECIDED"):
-            return "UNDECIDED (matched controls' intervals include 0)"
+            return "UNDECIDED (matched controls' intervals include 0; E3d decides)"
         if "not run" in vv:
             return "VOID: matched control not run"
         return vv.split(" — ")[0].split(":")[0]

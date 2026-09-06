@@ -518,4 +518,18 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       banked a prompt). (Header) The sentence of this section's header that said "none after the unblind" was rewritten on
       2026-09-05 to admit entry 20; that edit touched frozen text and is recorded here. Reproducibility: the E1 cells reproduce W1
       item for item on C1 and C3 and differ on one order-ops item at C2 (a near tie, top-1 probability 0.31 vs 0.29).
+    - **Fourth review (director, 2026-09-06 11:30 CDT; written 18:05Z, E3d cells running).** (D1) The LIBERO E3c reading is a
+      measured negative, not a VOID: four structured control families matched δ̄ ⊥ μ_C's energy (0.036), two of them orthogonal to
+      δ̄ ⊥ μ_C by construction (as-run |cos| 0.01), and all twelve paired intervals exclude 0 with the controls costing more; the
+      residual-direction reading is refuted at LIBERO. (D2/D8) The DROID sentence "no orthogonal control can reach that energy" held
+      only because the orth family was also constrained orthogonal to μ̂_C — a design choice now stated with every family; μ̂_C itself
+      is orthogonal to δ̄ ⊥ μ_C and reaches any target, so E3d (`w6/i2md-H5p/1`, `w6/i2md-H5/1`; base μ̂_C with r̂ ⊥ μ̂_C and
+      ⊥ δ̄ ⊥ μ_C, per-layer matched, three draws; expectation in the JOURNAL before launch) decides between a null and a residual
+      direction at DROID; until then DROID reads UNDECIDED, and the orth family's 0.039 / +0.037 [−0.015, +0.088] is printed beside
+      the PC1 control. (D3) The clause rule is symmetric and interval-based on both branches. (D4) The probe stamps VOID per family.
+      (D5) "Matched at every layer" holds for the layer-matched families only; band-matched ones deviate per layer by up to 0.06,
+      banked. (D6) An unmatched family sits at θ = 0 and its draws coincide; the number of distinct draws is banked and printed.
+      (D7) The derived strict E1 pairs exist (`results/w6/rank-C*/1/out/samples_derived/`, 21 files, tracked since 731e621a) and are
+      now keyed in `review.e1_strict_samples_derived` and named in RESULTS. (D9) The cosine printed for a control is the as-run
+      direction's (LIBERO PC1 family 0.22–0.27, not the base's 0.44).
 
