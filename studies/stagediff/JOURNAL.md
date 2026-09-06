@@ -343,3 +343,17 @@ Executor's own added expectation (not in the grid): B3 wikitext perplexity rises
   (`review.i2_matched.H5p.energy.rand_mean` = 0.0018) instead of a truncated literal; §11 grid cells render the full verdict
   and observed strings; the E3c journal sentence states its n (73 confirmation for the accuracies, 136 for the paired Δ).
   Every other number in scope resolved. Report: `checks/reports/review-3_CK-7.md`.
+
+## 2026-09-06 · Fourth review (director, 11:30 CDT): E3d — the mean-direction control at DROID
+- Findings taken (D1–D9; plan §10). Labels to change: LIBERO E3c is a measured negative (four matched families, two orthogonal
+  to δ̄ ⊥ μ_C, all twelve paired intervals exclude 0), not VOID; DROID is inconclusive by an interval rule (CIs include 0),
+  and the "no orthogonal control can reach that energy" sentence held only because the orth family was also constrained
+  orthogonal to μ̂_C — a design choice now stated.
+- **E3d expectation (written 2026-09-06T17:53Z, BEFORE the launch that follows this line).** Family `muL`: v = cos θ·μ̂_C + sin θ·r̂ with
+  r̂ ⊥ μ̂_C and ⊥ δ̄ ⊥ μ_C, θ per layer to δ̄ ⊥ μ_C's energy (0.067 at DROID, 0.036 at LIBERO), three draws — orthogonal to
+  δ̄ ⊥ μ_C by construction and matched at every layer (μ̂_C carries 0.8–0.9). Expectation: at DROID the family costs about as
+  much as δ̄ ⊥ μ_C (+0.125), a null like LIBERO; at LIBERO it costs more, like the other families. Refuting observations:
+  every draw's paired interval below 0 (the control costs more; δ̄ ⊥ μ_C is less damaging than its energy predicts) or
+  every interval above 0 (a residual direction). Rule (symmetric, review-4 D3): residual direction if all draws' CIs exclude 0
+  with δ̄ ⊥ μ_C worse; refuted if all draws' CIs exclude 0 with the control worse; UNDECIDED otherwise. Cells:
+  `w6/i2md-H5p/1`, `w6/i2md-H5/1` (also the orth family for continuity), g6e only, 60 min budget.
