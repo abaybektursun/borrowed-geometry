@@ -2,11 +2,11 @@
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
-trace, or by the mid-layer workspace? Every number is in `results/verdict/verdict.json`.
+trace, or by the mid-layer workspace? (Numbers: `results/verdict/verdict.json`.)
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on 73 held-out
 multi-hop, multilingual and arithmetic items by 0.096 and 0.123 under the checkpoints' own start token
-and by 0.10–0.15 / 0.07–0.15 across three start tokens (intervals in RESULTS R1);
+and by 0.10–0.15 / 0.07–0.15 across three start tokens;
 wikitext-2 perplexity climbs 9.9 → 22.7 over the three MolmoAct2 stages while five-shot MMLU cloze moves at most 0.03.
 The frozen rule (BH q = 0.10, 2000 draws) rejects DROID and not LIBERO; the pick sits inside the bootstrap's noise and a
 floor (0.12) above the pre-registered 0.05, and 20 000 draws or the exact test reject no hop. *Both robot-only
