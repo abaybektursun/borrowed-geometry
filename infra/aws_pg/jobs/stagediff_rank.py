@@ -157,8 +157,12 @@ def main(argv=None):
         for s in cands:                                   # one candidate-right and one candidate-wrong sample per set per convention
             for want in (True, False):
                 r = next((x for x in recs if x["set"] == s and x["split"] == "discovery" and x["cand_correct"] == want), None)
+                if r:      # `correct` stays the STRICT readout; the selection key is named (CK review-3, D9)
+                    bank.sample("E1", name, {**r, "sample_key": "cand_correct", "sample_key_value": r["cand_correct"], "selection": f"first cand_correct={want} in {s}"})
+            for want in (True, False):     # and one strict-right / strict-wrong pair per set
+                r = next((x for x in recs if x["set"] == s and x["split"] == "discovery" and x["correct"] == want), None)
                 if r:
-                    bank.sample("E1", name, {**r, "correct": r["cand_correct"], "selection": f"first cand_correct={want} in {s}"})
+                    bank.sample("E1", name, {**r, "sample_key": "correct", "sample_key_value": r["correct"], "selection": f"first strict correct={want} in {s}"})
         d = summarize(recs, "discovery")
         bank.event("readout", readout="E1", arm=name, discovery_acc_strict=d["acc_strict"], discovery_acc_cand=d["acc_cand"],
                    discovery_entropy_prefix=d["entropy_prefix"])

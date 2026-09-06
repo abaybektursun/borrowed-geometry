@@ -49,16 +49,31 @@ def main(argv=None):
         ev, evec = torch.linalg.eigh(M)
         q = evec[:, -1]
         top = torch.topk(perp[L].abs(), 3)
+        # the most energetic direction orthogonal to BOTH μ̂_C and δ̄ ⊥ μ_C: the control that is not δ̄ ⊥ μ_C (review-3, D1/D2)
+        Q2 = torch.eye(d) - torch.outer(mu, mu) - torch.outer(perp[L], perp[L])
+        HQ = H @ Q2
+        q2 = torch.linalg.eigh(HQ.T @ HQ / H.shape[0]).eigenvectors[:, -1]
+        # which content positions carry δ̄ ⊥ μ_C: shares of Σ_j (δ̄_j · perp)² over positions 0..4 (review-3, D3)
+        dpos = AC.mean(0)[L] - AP.mean(0)[L]
+        contrib = (dpos @ perp[L]) ** 2
         rows[int(L)] = {"perp_energy": energy_fraction(H, perp[L]), "pc1_offmean_energy": energy_fraction(H, pc1),
                         "max_offmean_axis_energy": energy_fraction(H, q), "abs_cos_perp_maxaxis": float(abs(q @ perp[L])),
                         "abs_cos_perp_pc1": float(abs(pc1 @ perp[L])),
+                        "orth_axis_energy": energy_fraction(H, q2), "abs_cos_perp_orth": float(abs(q2 @ perp[L])),
+                        "perp_position_shares": (contrib / contrib.sum()).tolist(),
                         "perp_top_coords": [(int(i), round(float(perp[L][i]), 3)) for i in top.indices]}
     cos = [r["abs_cos_perp_maxaxis"] for r in rows.values()]
     summary = {"hop": a.hop, "parent_bank": a.parent, "child_bank": a.child, "corpus_sha256": bC["corpus_sha256"], "band": [BAND[0], BAND[-1]],
                "abs_cos_perp_maxaxis_band_min": min(cos), "abs_cos_perp_maxaxis_band_median": sorted(cos)[len(cos) // 2], "abs_cos_perp_maxaxis_band_max": max(cos),
                "layers_where_perp_energy_exceeds_pc1_offmean": [L for L, r in rows.items() if r["perp_energy"] > r["pc1_offmean_energy"]],
+               "layers_where_pc1_offmean_reaches_perp": [L for L, r in rows.items() if r["pc1_offmean_energy"] >= r["perp_energy"]],
+               "layers_where_orth_axis_reaches_perp": [L for L, r in rows.items() if r["orth_axis_energy"] >= r["perp_energy"]],
                "perp_energy_band_mean": sum(r["perp_energy"] for r in rows.values()) / len(rows),
+               "pc1_offmean_energy_band_mean": sum(r["pc1_offmean_energy"] for r in rows.values()) / len(rows),
+               "orth_axis_energy_band_mean": sum(r["orth_axis_energy"] for r in rows.values()) / len(rows),
                "max_axis_energy_band_mean": sum(r["max_offmean_axis_energy"] for r in rows.values()) / len(rows),
+               "perp_position0_share_band_min": min(r["perp_position_shares"][0] for r in rows.values()),
+               "perp_position0_share_band_median": sorted(r["perp_position_shares"][0] for r in rows.values())[len(rows) // 2],
                "by_layer": rows}
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     json.dump(summary, open(a.out, "w"), indent=1)

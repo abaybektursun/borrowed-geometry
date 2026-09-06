@@ -39,6 +39,8 @@ def parse(argv=None):
     ap.add_argument("--n-em", type=int, default=4, help="energy-matched random draws")
     ap.add_argument("--em-target", choices=["asrun", "perp"], default="asrun", help="E3: match δ̄ as run (mean family); E3b: match δ̄ ⊥ μ_C (top-PC family)")
     ap.add_argument("--n-pcs", type=int, default=3, help="E3b: number of centred PCs spanning the control's base direction")
+    ap.add_argument("--em-base", default="span", help="E3b/E3c control bases, comma list of span|pc1|orth")
+    ap.add_argument("--em-match", default="layer", help="E3b/E3c matching, comma list of layer|band")
     ap.add_argument("--trace-fullvocab", action="store_true", help="plan E3: TRACE with μ_P, δ̄ ⊥ μ_C, full-vocabulary relevance")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--smoke", action="store_true")
@@ -149,7 +151,8 @@ def main(argv=None):
         muC = AC[:, :, 1:].mean((0, 2))                                    # child mean activation, positions 1..4
         rd = SV.norm_match(SV.random_diffs(nbP["acts"], a.n_rand, seed=0), dbar[:, 1:].mean(1))
         if a.i2_matched:      # plan E3 / E3b: energy-matched controls (2026-09-05)
-            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target, n_pcs=a.n_pcs)
+            dirs, em = matched_directions(AP, AC, dbar, nbP, band, a.n_em, a.n_rand, em_target=a.em_target, n_pcs=a.n_pcs,
+                                          em_bases=tuple(a.em_base.split(",")), em_matches=tuple(a.em_match.split(",")))
             bank.put("controls", "I2_matched", em)
             if not em["matched_ok"]:
                 bank.stamp_void("I2_matched", f"energy match failed on more than half the band layers: {em['em_unmatched_layers']}")
@@ -221,7 +224,8 @@ def match_theta(H, mu, r, target: float, iters: int = 40):
     return th, abs(f(th) - target) <= tol
 
 
-def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0, em_target: str = "asrun", n_pcs: int = 3):
+def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: int = 0, em_target: str = "asrun", n_pcs: int = 3,
+                       em_bases=("span",), em_matches=("layer",)):
     """Unit directions per layer for the energy-matched I2 (plan E3): δ̄ as run; δ̄ ⊥ μ_C; μ_C (all positions and
     1..4); μ_P; PC1 of the child's centred activations (positions 1..4); n_em energy-matched random directions; n_rand
     plain ADL random differences. Two families (plan E3 / E3b, 2026-09-05):
@@ -248,43 +252,108 @@ def matched_directions(AP, AC, dbar, nbP, band, n_em: int, n_rand: int, seed: in
     ref = asrun if em_target == "asrun" else perp
     target = {L: energy_fraction(AC[:, L].reshape(-1, d), ref[L]) for L in band}
     g = torch.Generator().manual_seed(seed)
-    ems, thetas, unmatched = [], {}, {}
-    for k in range(n_em):
-        v = torch.zeros(L_all, d); thetas[k] = {}; unmatched[k] = []
-        for L in band:
-            H, mu = AC[:, L].reshape(-1, d), muC_all[L]
-            if em_target == "asrun":
-                base = mu
-            else:      # a random direction inside the top-PC span, with the mean direction removed
-                w = torch.randn(n_pcs, generator=g)
-                base = (w @ pcs[L]); base = base - (base @ mu) * mu; base = base / base.norm()
-            r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r - (r @ base) * base; r = r / r.norm()
-            th, ok = match_theta(H, base, r, target[L])
-            v[L] = math.cos(th) * base + math.sin(th) * r; thetas[k][L] = th
-            if not ok:
-                unmatched[k].append(L)
-        ems.append(v)
     rd = SV.unit_rows(SV.norm_match(SV.random_diffs(nbP["acts"], n_rand, seed=0), dbar.mean(1)))
+    meta = {"em_target": em_target, "n_pcs": n_pcs, f"target_energy_fraction_by_layer_{em_target}": target, "per_direction": {}}
     if em_target == "asrun":
+        ems, thetas, unmatched = [], {}, {}
+        for k in range(n_em):
+            v = torch.zeros(L_all, d); thetas[k] = {}; unmatched[k] = []
+            for L in band:
+                H, mu = AC[:, L].reshape(-1, d), muC_all[L]
+                r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r / r.norm()
+                th, ok = match_theta(H, mu, r, target[L])
+                v[L] = math.cos(th) * mu + math.sin(th) * r; thetas[k][L] = th
+                if not ok:
+                    unmatched[k].append(L)
+            ems.append(v)
         dirs = {"I2_asrun": asrun, "I2_perp_muC": perp, "I2_muC_all": muC_all, "I2_muC_1to4": muC_14, "I2_muP_all": muP_all, "I2_pc1": pc1}
         for k in range(n_em):
             dirs[f"I2_em{k}"] = ems[k]
+        meta.update({"em_theta_by_layer": thetas, "em_unmatched_layers": unmatched})
     else:
+        # E3b/E3c (2026-09-05): control families for δ̄ ⊥ μ_C. Base per layer:
+        #   span — a random direction in the top-n_pcs centred-PC span (μ̂_C removed)           [E3b; could not reach the target]
+        #   pc1  — the mean-removed PC1 of the centred positions 1..4                             [director's suggestion]
+        #   orth — the maximum-energy axis orthogonal to BOTH μ̂_C and δ̄ ⊥ μ_C (all positions)     [a control that is not δ̄ ⊥ μ_C]
+        # Match per layer (θ_L so the removed energy equals the target where the base carries ≥ it) or per band (one θ so
+        # the band-mean removed energy equals the band-mean target). A family whose base cannot reach the target is banked
+        # as unmatched, never silently interpolated.
+        families = {}
+        target_band = sum(target.values()) / len(target)
+        bases = {}
+        for L in band:
+            H, mu, p = AC[:, L].reshape(-1, d), muC_all[L], perp[L]
+            b = {}
+            w = torch.randn(n_pcs, generator=g)
+            s_ = (w @ pcs[L]); s_ = s_ - (s_ @ mu) * mu; b["span"] = s_ / s_.norm()
+            p1 = pcs[L][0] - (pcs[L][0] @ mu) * mu; b["pc1"] = p1 / p1.norm()
+            Q = torch.eye(d) - torch.outer(mu, mu) - torch.outer(p, p)
+            HP = H @ Q
+            b["orth"] = torch.linalg.eigh(HP.T @ HP / H.shape[0]).eigenvectors[:, -1]
+            bases[L] = b
         dirs = {"I2_asrun": asrun, "I2_perp_muC": perp}
-        for k in range(n_em):
-            dirs[f"I2_emp{k}"] = ems[k]
+        for bname in em_bases:
+            for match in em_matches:
+                fam = f"{bname}{'L' if match == 'layer' else 'B'}"
+                info = {"base": bname, "match": match, "base_energy_by_layer": {L: energy_fraction(AC[:, L].reshape(-1, d), bases[L][bname]) for L in band},
+                        "cos_base_perp_by_layer": {L: float(abs(bases[L][bname] @ perp[L])) for L in band}, "theta": {}, "unmatched_layers": {}, "band_target": target_band}
+                for k in range(n_em):
+                    v = torch.zeros(L_all, d)
+                    rs = {}
+                    for L in band:
+                        mu, base = muC_all[L], bases[L][bname]
+                        r = torch.randn(d, generator=g); r = r - (r @ mu) * mu; r = r - (r @ base) * base; r = r / r.norm(); rs[L] = r
+                    if match == "layer":
+                        info["theta"][k], info["unmatched_layers"][k] = {}, []
+                        for L in band:
+                            th, ok = match_theta(AC[:, L].reshape(-1, d), bases[L][bname], rs[L], target[L])
+                            v[L] = math.cos(th) * bases[L][bname] + math.sin(th) * rs[L]; info["theta"][k][L] = th
+                            if not ok:
+                                info["unmatched_layers"][k].append(L)
+                    else:
+                        th, ok = match_theta_band({L: AC[:, L].reshape(-1, d) for L in band}, {L: bases[L][bname] for L in band}, rs, target_band)
+                        for L in band:
+                            v[L] = math.cos(th) * bases[L][bname] + math.sin(th) * rs[L]
+                        info["theta"][k] = th; info["unmatched_layers"][k] = [] if ok else list(band)
+                    dirs[f"I2_emp_{fam}{k}"] = v
+                info["matched"] = all(len(info["unmatched_layers"][k]) <= len(band) // 2 for k in range(n_em))
+                families[fam] = info
+        meta["families"] = families
+        meta["em_unmatched_layers"] = {fam: f_["unmatched_layers"] for fam, f_ in families.items()}
     for k in range(n_rand):
         dirs[f"I2rand{k}"] = rd[k]
-    meta = {"em_target": em_target, "n_pcs": n_pcs, f"target_energy_fraction_by_layer_{em_target}": target, "em_theta_by_layer": thetas, "em_unmatched_layers": unmatched, "per_direction": {}}
     for name, u in dirs.items():
         fa = {L: energy_fraction(AC[:, L].reshape(-1, d), u[L]) for L in band}
         f14 = {L: energy_fraction(AC[:, L, 1:].reshape(-1, d), u[L]) for L in band}
         meta["per_direction"][name] = {"energy_frac_band_mean_allpos": sum(fa.values()) / len(fa), "energy_frac_band_mean_pos1to4": sum(f14.values()) / len(f14),
                                        "energy_frac_by_layer_allpos": fa,
                                        "cos_muC_all_band": float(cos(u[band], muC_all[band], dim=-1).mean()),
-                                       "cos_delta_band": float(cos(u[band], asrun[band], dim=-1).mean())}
-    meta["matched_ok"] = all(len(unmatched[k]) <= len(band) // 2 for k in range(n_em))
+                                       "cos_delta_band": float(cos(u[band], asrun[band], dim=-1).mean()),
+                                       "cos_perp_band": float(cos(u[band], perp[band], dim=-1).abs().mean())}
+    if em_target == "asrun":
+        meta["matched_ok"] = all(len(meta["em_unmatched_layers"][k]) <= len(band) // 2 for k in range(n_em))
+    else:
+        meta["matched_ok"] = any(f_["matched"] for f_ in meta["families"].values())
     return dirs, meta
+
+
+def match_theta_band(Hs: dict, bases: dict, rs: dict, target_band: float, iters: int = 40):
+    """One θ for the whole band so that the band-mean removed energy of cos θ·base_L + sin θ·r_L equals `target_band`.
+    (0.0, False) when even θ = 0 (the bases themselves) falls short — the registered failing input of the band match."""
+    def f(th):
+        return sum(energy_fraction(Hs[L], math.cos(th) * bases[L] + math.sin(th) * rs[L]) for L in Hs) / len(Hs)
+    if f(0.0) < target_band:
+        return 0.0, False
+    lo, hi = 0.0, math.pi / 2
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if f(mid) > target_band:
+            lo = mid
+        else:
+            hi = mid
+    th = (lo + hi) / 2
+    tol = min(0.05, max(0.01, 0.25 * target_band))
+    return th, abs(f(th) - target_band) <= tol
 
 
 def trace_fullvocab(lm, tok, vectors: dict, robot_prefix: set, band, n_rows: int, k: int = 25) -> dict:
