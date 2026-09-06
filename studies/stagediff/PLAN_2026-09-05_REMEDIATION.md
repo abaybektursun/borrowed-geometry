@@ -301,3 +301,25 @@ Owner: **Ex** = executor (this session or its successor), **U** = user. Done-cri
   stated in the addendum as the reviews' finding, not softened.
 - Nothing here changes the frozen rules; if the user wants a second pre-registration for the flattening question, that
   is a new spec, not an edit of this one.
+
+---
+
+## 9. Phase 5 — third review (director, 2026-09-05 20:14 CDT): fixes, reruns, clarifications
+
+Register (D = director's numbering), each with its fix and where it lands.
+
+| D | defect | fix | home |
+|---|---|---|---|
+| 1 | "VOID by construction" at DROID rests on a 0.7 cosine threshold I chose; `perp_axis_H5p.json` shows a mean-removed PC1 with equal band-mean energy (0.0674 vs 0.0668, exceeding it at layers 23–31) | relabel S-13 at H5′ "VOID: matched control not run" until E3c lands; drop the cosine branch from the verdict | verdict, S-13, §15.20, RESULTS/summary |
+| 2 | the E3b matcher interpolates downward from a random top-PC base, so it could never reach the target | E3c: bases = mean-removed PC1 (`pc1`) and the max axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C (`orth`); per-layer match where the base carries ≥ the target, else a single band-mean match (one θ for the band); per-layer status banked | `stagediff_probe.py --em-base pc1,orth --em-match layer|band`; cells `w6/i2mc-H5p/1`, `w6/i2mc-H5/1` |
+| 3 | the "max off-mean axis" (uncentred, all positions) and PC1 (centred, positions 1–4) are different objects; δ̄ ⊥ μ_C at DROID is a first-position shift (offline: 96–100 % of its projection from position 0 at every band layer; coordinates 0 / 3 / 396) | bank the per-position shares (`stagediff_bank_axis.py`), say it plainly in R3 and the summary | review json, prose |
+| 4 | the ROT "measurable" rule (median below the identity band minimum) was chosen after the numbers; §6.1's floor is max(2·SE, |Δ between the two C0 fits|) | print three readings — §6.1 floor (identity median difference 0.0155), band-minimum, script rule — and name §6.1's as the frozen one | verdict `pairs.*.ROT.floor`, F5 caption, §11 row, S-7 |
+| 5 | SPEC §11 line 268 still says "as predicted" for ROT; the rendered grid prints raw JSON | dated fix of the §11 cell; grid cells rendered as key: value with rounding | SPEC §11 (dated), renderer |
+| 6 | one-sided one-item stamp: H5′/none prints "no strict loss ≥ 0.07" beside −0.074 (fails only the CI clause by 0.007) | symmetric rule: a strict clause decided by < 1 item in either direction is UNDECIDED; tally and DROID range re-derived | verdict `review.quantity`, renderer |
+| 7 | summary says "both occur" without a clause; does not say "answer lost" is one convention of six | clause-backed sentence | renderer |
+| 8 | "every number is in verdict.json" false: cosine +0.75 lives in the w5 probe (μ_C over positions 1–4) while E3's cos is 0.96 (μ_C over positions 0–4); 0.94 cited to the review document | `review.definitions` names both cosines with keys; prose cites `review.i2_matched.H5p.energy.asrun` | verdict, renderer |
+| 9 | E1 samples' `correct` field holds the candidate readout; no strict right/wrong pair banked | rename the field in the job (`sample_key`); derive strict pairs offline from per_item + banked prompts into `samples_derived/` | `stagediff_rank.py`, `results/w6/rank-C*/1/out/samples_derived/` |
+| — | §15 header sentence ("none after the unblind") was rewritten to admit entry 20 | say so inside entry 20 | §15.20 |
+| — | unmined: dose curve saturates (μ_C's cost equals clean accuracy), coordinates 3 and 56 | REVIEW addendum; no GPU | REVIEW_2026-09-05.md |
+
+Order: E3c code → dry-run → launch both cells (GPU first) → offline fixes 3–9 while they run → read E3c → S-13 final label → CK-7 on the changed prose → commit.
