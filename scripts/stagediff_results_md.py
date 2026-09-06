@@ -370,7 +370,7 @@ def summary_md(v, root, seed):
             return "a residual direction exists"
         if vv.startswith("UNDECIDED"):
             t_ = (d.get("e3c") or {}).get("matched_draw_tally")
-            return (f"UNDECIDED by the interval rule, null favoured ({t_['control_costs_at_least_point']} of {t_['n']} matched draws cost at least as much, {t_['control_significantly_more']} significantly more, {t_['perp_significantly_more']} significantly less)"
+            return (f"UNDECIDED by the interval rule, null favoured ({t_['control_costs_at_least_point']}/{t_['n']} matched draws cost ≥ δ̄ ⊥ μ_C; {t_['control_significantly_more']} significantly more, {t_['perp_significantly_more']} less)"
                     if t_ and t_["perp_significantly_more"] == 0 and t_["control_costs_at_least_point"] == t_["n"] else "UNDECIDED by the interval rule (mixed)")
         if "not run" in vv:
             return "VOID: matched control not run"
@@ -380,7 +380,7 @@ def summary_md(v, root, seed):
 
 **Question.** On one open lineage, Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → robot-only fine-tunes, does a post-training
 stage remove plain-text capability, and is the loss carried by the retuned head and norm, by an additive activation-difference
-trace, or by the mid-layer workspace? (Numbers: `results/verdict/verdict.json`.)
+trace, or by the mid-layer workspace?
 
 **Answer.** The two robot-only fine-tunes (MolmoAct2 → LIBERO, → DROID) lower next-token accuracy on {ck['C4']['B1-beh']['n']} held-out
 plain-text items by {-h5['dB1']['point']:.3f} and {-h5p['dB1']['point']:.3f} under the checkpoints' own start token
@@ -409,7 +409,7 @@ doubles perplexity while relative-choice MMLU holds; the LIBERO head cannot be r
 9 lost items (F1).
 
 **Limits.** Floor {v['floors']['B1-beh']['tau_floor']:.2f} on 73 items; the start token moves every MolmoAct2 number by up to 0.12;
-the J-lens collapse at the discrete-action pretrain is not separable from a web-text fit failing on a robot-shifted stream;
+the J-lens collapse at the discrete-action pretrain is not separable from a web-text fit failure;
 I3 n {min(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}–{max(pairs[h]['I3']['child']['hallucination']['n'] for h in ('H5', 'H5p'))}.
 
 **Randomly drawn samples (seed {seed}), confirmation half, cell `{cell}`.**
