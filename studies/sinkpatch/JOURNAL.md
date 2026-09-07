@@ -90,3 +90,7 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
   argmax and the first top-k entry; two discovery records (H5′, parens-sub-div, pos1_parent / bos_pos1_parent) have the target
   inside the tie and count as wrong. Verified at the artifacts; no confirmation record affected; rule stated in SPEC §15.6.
   CK-7 pending.
+- CK-7 FLAG (`w7_CK-7.md`), five prose-vs-artifact slips, all verified and corrected in S1/CLAIMS (05:05Z). Correction to the
+  04:48Z entry above: the LIBERO child's position-0 state is prompt-dependent above the 0.01 threshold at layers 6–33 (1.18 % at
+  6–15, 1.12 % at 16–33), not "6–19" — the earlier line printed only the first eight band layers. Compute from `heartbeat.jsonl`
+  spans: 15.5 + 13.8 + 13.6 min ≈ 0.72 instance-hours; in-job `timing_s` sums 7.8 / 6.8 / 6.7 min.
