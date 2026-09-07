@@ -5,6 +5,7 @@
 #   bash infra/aws_pg/stagediff_launch.sh w1 <attempt> [--bos-ablation]
 #   bash infra/aws_pg/stagediff_launch.sh w2 <attempt> [dim_batch]
 #   bash infra/aws_pg/stagediff_launch.sh w3 <attempt> <hop> <parent-fit-prefix[,prefix2]> <child-fit-prefix>
+#   bash infra/aws_pg/stagediff_launch.sh w7 <attempt>            (SINKPATCH; W7_HOPS="H5p" to launch one)
 #   bash infra/aws_pg/stagediff_launch.sh poll <wave> <attempt> <cell> [cell ...]
 set -uo pipefail
 B=pg-lineage-769063704696
@@ -68,6 +69,13 @@ case "$cmd" in
       budget=35; [ "$c" = C1 ] || [ "$c" = C2 ] && budget=45
       launch "rank-$c" infra.aws_pg.jobs.stagediff_rank --args " --ckpt $c" --budget-min $budget --type "$TYPES" \
         --weights "$(wdir $c)" --s3-prefix "results/stagediff/w6/rank-$c/$att"
+    done ;;
+  w7)   # SINKPATCH (studies/sinkpatch/SPEC.md §9): one cell per hop, parent and child co-resident; H5p first, then H5, H4
+    att="$1"; shift; TYPES="${W7_TYPES:-g6e.2xlarge,g6e.4xlarge,g6e.xlarge,g5.2xlarge,g5.4xlarge,g5.xlarge,g6.2xlarge,g6.4xlarge}"
+    for hop in ${W7_HOPS:-H5p H5 H4}; do
+      c="$(hopc $hop)"; p="$(hopp $hop)"
+      launch "sink-$hop" infra.aws_pg.jobs.sinkpatch_hop --args " --hop $hop" --budget-min "${W7_BUDGET:-45}" --type "$TYPES" \
+        --weights "$(wdir $p),$(wdir $c)" --s3-prefix "results/stagediff/w7/sink-$hop/$att"
     done ;;
   poll)
     wave="$1"; att="$2"; shift 2; cells=("$@")

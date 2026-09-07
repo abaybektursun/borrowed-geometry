@@ -222,9 +222,11 @@ across C0/C1).
 
 **Gates (each stamps VOID in the artifact when it fails; the verdict reads them).**
 
-- **G0 known number.** `clean` strict accuracy on the 63 discovery items equals the W1 value within one
-  item: C4 23/63 (0.365), C5 14/63 (0.222), C6 13/63 (0.206), C3 28/63 (0.444). Fail → the cell is VOID
-  (harness changed), fix and rerun.
+- **G0 known number.** `clean` strict accuracy on the 63 discovery items equals the W1 value within two
+  items: C4 23/63 (0.365), C5 14/63 (0.222), C6 13/63 (0.206), C3 28/63 (0.444). The W1 numbers came from
+  batched bf16 forwards, this cell runs batch 1, so a one- or two-item flip is numerics; the verdict lists
+  the per-item disagreements against the vendored W1 per-item file. Fail → the cell is VOID (harness
+  changed), fix and rerun.
 - **G1 identity.** `bos_self` vs `clean`: B1 top-1 agreement ≥ 0.98 on 255 prompts and B3 mean per-window
   |ΔNLL| ≤ 0.005 nats. Fail → every patched arm of the cell is VOID.
 - **G2 loss present.** NLL_child − NLL_parent on the scored windows has a paired-bootstrap CI excluding 0
@@ -426,3 +428,4 @@ loss 2026". Read:
 ## 15. Amendment log (dated)
 
 1. 2026-09-06 — spec drafted; the correction of record in §0 written before any new measurement.
+2. 2026-09-06 (before the tag) — G0 tolerance set to two items with the per-item disagreement list, after the dry-run and before any launch (batch-1 vs batched bf16 numerics).
