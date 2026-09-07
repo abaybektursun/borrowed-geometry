@@ -533,4 +533,8 @@ Each line: what the draft said → what the code does, and why. Rules in §6 are
       (D7) The derived strict E1 pairs exist (`results/w6/rank-C*/1/out/samples_derived/`, 21 files, tracked since 731e621a) and are
       now keyed in `review.e1_strict_samples_derived` and named in RESULTS. (D9) The cosine printed for a control is the as-run
       direction's (LIBERO PC1 family 0.22–0.27, not the base's 0.44).
-
+21. 2026-09-06 (after the unblind; wording, no rule changed) — correction of record: the trace banks' "position 0" is the first
+    content token after the start token (`capture`: `idx = p + bos_offset`), not the start token; the start-token state was never
+    banked. Every "first-position" / "position-0 shift" sentence in RESULTS R3, the REVIEW (D3, P3) and CLAIMS S-13 refers to
+    that token; the REVIEW's "(its content position 0 is the sink)" holds for C0 only. Wording corrected in the renderer and the
+    verdict's axis note; documents re-rendered. The successor study `studies/sinkpatch/SPEC.md` measures the start-token state.

@@ -728,7 +728,7 @@ def review_section(C: Cells, V: dict, beh: dict, split: str, fl: dict) -> dict:
         axis_note = None
         if axis:
             top_coords = sorted({c_ for L_, r_ in axis["by_layer"].items() for c_, _ in r_["perp_top_coords"][:2]})
-            axis_note = (f"δ̄ ⊥ μ_C is a position-{'0' if axis['perp_position0_share_band_median'] > 0.5 else '1..4'} shift (position-0 share of Σ_j(δ̄_j·v)²: median "
+            axis_note = (f"δ̄ ⊥ μ_C is a bank-position-{'0 (first content token after the start token; the start token was never banked)' if axis['perp_position0_share_band_median'] > 0.5 else '1..4'} shift (bank-position-0 share of Σ_j(δ̄_j·v)²: median "
                          f"{axis['perp_position0_share_band_median']:.2f}, min {axis['perp_position0_share_band_min']:.2f} over the band; leading coordinates {top_coords[:4]}); "
                          f"the mean-removed PC1 carries {axis['pc1_offmean_energy_band_mean']:.3f} of the energy (δ̄ ⊥ μ_C {axis['perp_energy_band_mean']:.3f}) and reaches it at layers "
                          f"{axis['layers_where_pc1_offmean_reaches_perp']}; the most energetic axis orthogonal to both μ̂_C and δ̄ ⊥ μ_C carries {axis['orth_axis_energy_band_mean']:.3f} "
