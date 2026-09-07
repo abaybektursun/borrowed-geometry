@@ -34,6 +34,13 @@ def ci(rec, key="R"):
     return f"{f2(rec[key])} [{f2(rec[key + '_lo'])}, {f2(rec[key + '_hi'])}]"
 
 
+def cid(rec):
+    """A difference record {point, lo, hi}."""
+    if rec is None or rec.get("point") is None:
+        return "N/A"
+    return f"{f2(rec['point'])} [{f2(rec['lo'])}, {f2(rec['hi'])}]"
+
+
 def arm_table(h: dict) -> str:
     b3, b1 = h["B3"], h["B1"]
     rows = ["| arm | what | B3 mean NLL (nats) | R_B3 [95 % CI] | B1 strict acc | R_B1 [95 % CI] | B1 entropy (nats) |", "|---|---|---|---|---|---|---|"]
@@ -64,10 +71,10 @@ def gates_block(h: dict) -> str:
 def decision_block(h: dict) -> str:
     d = h["B3"]["decision"]
     n = d["H_sink"]["numbers"]
-    out = [f"- **H_sink: {d['H_sink']['label']}.** R(bos_parent) {ci(n) if n else 'N/A'}; minus posrand {ci(n.get('minus_posrand_parent'), 'point') if n else '—'}; "
-           f"minus {d['calib_best']} {ci(n.get('minus_' + d['calib_best']), 'point') if n else '—'}."]
+    out = [f"- **H_sink: {d['H_sink']['label']}.** R({d.get('sink_arm', 'bos_parent')}) {ci(n) if n else 'N/A'}; minus posrand_parent {cid(n.get('minus_posrand_parent')) if n else '—'}; "
+           f"minus {d['calib_best']} {cid(n.get('minus_' + d['calib_best'])) if n else '—'}." + (f" ({d['H_sink']['note']}; bos_parent itself: {d['H_sink_bos_parent']['label']}, R {ci(d['H_sink_bos_parent']['numbers'])})" if d.get('H_sink_bos_parent') else "")]
     n1 = d["H_pos1"]["numbers"]
-    out.append(f"- **H_pos1: {d['H_pos1']['label']}.** R(pos1_parent) {ci(n1) if n1 else 'N/A'}; minus posrand {ci(n1.get('minus_posrand_parent'), 'point') if n1 else '—'}.")
+    out.append(f"- **H_pos1: {d['H_pos1']['label']}.** R(pos1_parent) {ci(n1) if n1 else 'N/A'}; minus posrand_parent {cid(n1.get('minus_posrand_parent')) if n1 else '—'}.")
     out.append(f"- **H_prior: {d['H_prior']['label']}.** R({d['calib_best']}) {f2(d['H_prior']['numbers']['R_calib_best'])}; patch arms beating calibration by ≥ 0.25: {d['H_prior']['numbers']['arms_beating_calibration_by_0.25'] or 'none'}.")
     out.append(f"- **H_content:** {d['H_content']['label']} (every single-position arm's upper CI below 0.25: {d['H_content']['numbers']['every_single_position_arm_hi_below_0.25']}; R(all_parent) {f2(d['H_content']['numbers']['R_all_parent'])}).")
     b1 = h["B1"]["decision"]

@@ -64,3 +64,23 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
 - Fit-window means (printed by protocol; NOT the scored windows): parent 2.900, clean 3.283, bos_parent 3.285, bos_rescaled 3.282,
   pos1 3.287, posrand 3.283, all_parent 3.116, calib_bias 3.145 (T fitted = 1.00), bos_random 5.127. Scored windows stay sealed
   until the verdict; H5 and H4 still running.
+
+## 2026-09-07 04:48Z · H5 and H4 cells done (exit 0), collected, samples opened; G3 FAILS at H5
+- `w7/sink-H5/1` (i-0bb062f9581f5c8f0): load 52 s, B1 132 s, B3 216 s. **G0 pass** (14/63 = W1), **G1 pass** (identity exact),
+  **G3 FAIL**: the LIBERO child's position-0 state differs between the B1 prompt and the unrelated text by a relative 1.18 % at
+  layers 6–19 (band max 1.18e-2 > 0.01; the parent C4 reads 1e-4 at the same layers, as do C4/C6 in the other cells; layers 0–5
+  read 2e-3 to 5e-3 in every model, bf16 kernel noise at small norms). Pre-specified response (SPEC §6 G3, §14.4): H_sink at H5
+  is read from `bos_parent_unrelated`, the `bos_parent` reading printed beside it. Discovery counts of the two arms are equal (14/14).
+- `w7/sink-H4/1` (i-056fd7fb4e6688062): load 55 s, B1 125 s, B3 213 s. G0 pass (23/63 = W1), G1 pass, G3 pass (8e-5).
+- Start-token state (discovery-visible): H5 relative shift 0.054 (norm ratio 1.05, cosine 0.9999); H4 0.034 (1.03, 1.0000);
+  H5′ 0.113 (1.11, 1.000). The start token's direction is unchanged by every hop; only its norm grows.
+- Samples opened for both cells (discovery items; fit windows): inputs carry 151645 at position 0, outputs are decoded top-1
+  tokens with probabilities, the scored quantity is top-1 vs target / per-token NLL vs the window's own next tokens. H5
+  carnival-ocean: parent " Atlantic" 0.80; clean "?\n" 0.05 (Atlantic 0.037); bos_parent and bos_parent_unrelated the same;
+  all_parent " Atlantic" 0.47; posrand_parent " Atlantic" 0.043 (a marginal flip); bos_random " fit". H4 etym-frigg: parent "5"
+  0.27, clean "7" 0.27 (5 at 0.238), bos_parent "7", all_parent "5" 0.30. B3 w0 (H5): parent 2.478, clean 2.722, bos_parent
+  2.723, all_parent 2.562, calib 2.735; (H4): parent 2.361, clean 2.478, bos_parent 2.477, all_parent 2.438.
+- G5 satisfied for H5p, H5, H4. Discovery B1 strict counts: H5 clean 14, bos_parent 14, posrand 17, all_parent 18, calib 15,
+  parent 23; H4 clean 23, bos_parent 23, posrand 23, all_parent 28, calib 24, parent 28. Fit-window NLL: H5 clean 3.156,
+  bos_parent 3.156, all_parent 2.994, calib 3.160, parent 2.900; H4 clean 2.900, bos_parent 2.900, all_parent 2.870, calib_temp 2.860, parent 2.763.
+- Verdict runs once now (`scripts/sinkpatch_verdict.py`, all three cells, `--g5-journaled H5p,H5,H4`).

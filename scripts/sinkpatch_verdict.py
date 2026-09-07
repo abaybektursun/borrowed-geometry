@@ -142,9 +142,13 @@ def label(res: dict, b: str, r: str, c: str | None):
     return lab, {"R": Rb, "R_lo": res[b]["R_lo"], "R_hi": res[b]["R_hi"], f"minus_{r}": d_r, **({f"minus_{c}": d_c} if c else {})}
 
 
-def decide(res: dict, calib_best: str) -> dict:
-    out = {"calib_best": calib_best}
-    out["H_sink"] = dict(zip(("label", "numbers"), label(res, "bos_parent", "posrand_parent", calib_best)))
+def decide(res: dict, calib_best: str, sink_arm: str = "bos_parent") -> dict:
+    """§6 labels. `sink_arm` is `bos_parent`, or `bos_parent_unrelated` when gate G3 failed (SPEC §6 G3, §14.4)."""
+    out = {"calib_best": calib_best, "sink_arm": sink_arm}
+    out["H_sink"] = dict(zip(("label", "numbers"), label(res, sink_arm, "posrand_parent", calib_best)))
+    if sink_arm != "bos_parent":
+        out["H_sink"]["note"] = f"read from `{sink_arm}` because G3 (prompt-independence) failed; the `bos_parent` reading is beside it"
+        out["H_sink_bos_parent"] = dict(zip(("label", "numbers"), label(res, "bos_parent", "posrand_parent", calib_best)))
     out["H_pos1"] = dict(zip(("label", "numbers"), label(res, "pos1_parent", "posrand_parent", None)))
     Rc = res[calib_best]["R"]
     beat = [a for a in PATCH_ARMS if res.get(a, {}).get("R") is not None and diff_R(res, a, calib_best)["lo"] is not None
@@ -189,6 +193,10 @@ def figures(v: dict, out: str, cells: dict):
             if "posrand_parent" in res and res["posrand_parent"]["R"] is not None:
                 ax.axhline(res["posrand_parent"]["R"], ls=":", lw=0.8, color=f"C{k}")
         ax.axhline(0, color="k", lw=0.6); ax.axhline(1, color="k", lw=0.6, ls="--")
+        ax.set_ylim(-0.8, 1.4)                                    # bos_random sits at −3 … −8: printed as text, not plotted to scale
+        j = ARMS.index("bos_random")
+        txt = "; ".join(f"{h.replace('H5p', 'H5′')} {v['hops'][h][ro]['arms']['bos_random']['R']:+.1f}" for h in hops if v["hops"][h][ro]["arms"]["bos_random"].get("R") is not None)
+        ax.annotate(f"bos_random off scale:\n{txt}", xy=(j, -0.78), xytext=(j, -0.55), fontsize=7, ha="center", arrowprops={"arrowstyle": "->", "lw": 0.6})
         ax.set_xticks(np.arange(len(ARMS))); ax.set_xticklabels(ARMS, rotation=60, ha="right", fontsize=8)
         ax.set_ylabel("recovery R (1 = parent, 0 = child)")
         ax.set_title(f"{ro}: {'wikitext mean NLL, scored windows' if ro == 'B3' else 'strict accuracy, confirmation items'}", fontsize=10)
@@ -248,13 +256,14 @@ def main(argv=None):
         arms3 = {arm: vec3[arm] for arm in ARMS if arm in vec3}
         res3 = boot_R(vec3["parent"], vec3["clean"], arms3, n_boot=a.n_boot)
         calib_best = max(CALIB_ARMS, key=lambda k: res3[k]["R"] if res3[k]["R"] is not None else -1e9)
-        dec3 = decide(res3, calib_best)
+        sink_arm = "bos_parent" if ctr["G3_prompt_independence"]["pass"] else "bos_parent_unrelated"
+        dec3 = decide(res3, calib_best, sink_arm)
         # B1 (confirmation strict)
         hashes, vec1, ent1 = b1_vectors(c)
         arms1 = {arm: vec1[arm] for arm in ARMS if arm in vec1}
         res1 = boot_R(vec1["parent"], vec1["clean"], arms1, n_boot=a.n_boot)
         calib_best1 = max(CALIB_ARMS, key=lambda k: res1[k]["R"] if res1[k]["R"] is not None else -1e9)
-        dec1 = decide(res1, calib_best1)
+        dec1 = decide(res1, calib_best1, sink_arm)
         one = one_item_R(len(hashes), res1["_lost"]["point"])
         ent = {arm: float(np.mean(ent1[arm])) for arm in ent1}
         # gates
@@ -291,7 +300,7 @@ def main(argv=None):
                         "calibration": {"B1": ctr["B1_calibration"], "B3": ctr["B3_calibration"]},
                         "bos_parent_vs_unrelated_top1_agreement": ctr.get("bos_parent_vs_unrelated_top1_agreement"),
                         "timing_s": m.get("timing_s"), "_draws": {"B3": res3, "B1": res1}}
-        for key, (x, y) in {"bos_minus_posrand": ("bos_parent", "posrand_parent"), "bos_minus_calib": ("bos_parent", calib_best),
+        for key, (x, y) in {"bos_minus_posrand": (sink_arm, "posrand_parent"), "bos_minus_calib": (sink_arm, calib_best),
                             "pos1_minus_posrand": ("pos1_parent", "posrand_parent")}.items():
             d = diff_R(res3, x, y)
             if d["p"] is not None and h in ("H5p", "H5"):
@@ -302,11 +311,12 @@ def main(argv=None):
     # P1 cross-hop
     if "H5p" in cells and "H5" in cells:
         rp, rl = v["hops"]["H5p"]["_draws"]["B3"], v["hops"]["H5"]["_draws"]["B3"]
+        ap_, al_ = v["hops"]["H5p"]["B3"]["decision"]["sink_arm"], v["hops"]["H5"]["B3"]["decision"]["sink_arm"]
         v["P1"] = {"outcome": "N/A (no lost margin at one hop)"}
-        if rp["bos_parent"]["R"] is not None and rl["bos_parent"]["R"] is not None:
-            ic = interval_compare(rp["bos_parent"]["draws"][~np.isnan(rp["bos_parent"]["draws"])], rl["bos_parent"]["draws"][~np.isnan(rl["bos_parent"]["draws"])], scale_b=1.0)
+        if rp[ap_]["R"] is not None and rl[al_]["R"] is not None:
+            ic = interval_compare(rp[ap_]["draws"][~np.isnan(rp[ap_]["draws"])], rl[al_]["draws"][~np.isnan(rl[al_]["draws"])], scale_b=1.0)
             both_refuted = all(v["hops"][h]["B3"]["decision"]["H_sink"]["label"].startswith("REFUTED") for h in ("H5p", "H5"))
-            v["P1"] = {"R_H5p": rp["bos_parent"]["R"], "R_H5": rl["bos_parent"]["R"], "interval_compare": ic,
+            v["P1"] = {"R_H5p": rp[ap_]["R"], "R_H5": rl[al_]["R"], "arms": [ap_, al_], "interval_compare": ic,
                        "outcome": "moot (both hops REFUTED)" if both_refuted else {"above": "CONFIRMED", "below": "REFUTED", "undecided": "not resolvable at this n"}[ic["verdict"]]}
             r1p, r1l = v["hops"]["H5p"]["_draws"]["B1"], v["hops"]["H5"]["_draws"]["B1"]
             if r1p["bos_parent"]["R"] is not None and r1l["bos_parent"]["R"] is not None:
@@ -324,7 +334,7 @@ def main(argv=None):
         v["P3_disclosed"] = bs["P3_disclosed"]
     # P4, P5
     if "H4" in v["hops"]:
-        r = v["hops"]["H4"]["B3"]["arms"]["bos_parent"]
+        r = v["hops"]["H4"]["B3"]["arms"][v["hops"]["H4"]["B3"]["decision"]["sink_arm"]]
         v["P4"] = {"R_H4": r["R"], "R_hi": r["R_hi"], "outcome": ("CONFIRMED" if (r["R"] is not None and r["R"] < 0.25) else "REFUTED") if r["R"] is not None else "N/A"}
     else:
         v["P4"] = {"outcome": "PENDING"}

@@ -1,0 +1,32 @@
+[
+ {
+  "figure": "F1_recovery_by_arm.png",
+  "script": "scripts/sinkpatch_verdict.py",
+  "inputs": {
+   "H5p": "studies/sinkpatch/results/w7/sink-H5p/1/out",
+   "H5": "studies/sinkpatch/results/w7/sink-H5/1/out",
+   "H4": "studies/sinkpatch/results/w7/sink-H4/1/out"
+  },
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "figure": "F2_position0_state.png",
+  "script": "scripts/sinkpatch_verdict.py",
+  "inputs": {
+   "H5p": "studies/sinkpatch/results/w7/sink-H5p/1/out",
+   "H5": "studies/sinkpatch/results/w7/sink-H5/1/out",
+   "H4": "studies/sinkpatch/results/w7/sink-H4/1/out"
+  },
+  "kind": "CONFIRMATORY"
+ },
+ {
+  "figure": "F3_bank_shift.png",
+  "script": "scripts/sinkpatch_verdict.py",
+  "inputs": {
+   "H5p": "studies/sinkpatch/results/w7/sink-H5p/1/out",
+   "H5": "studies/sinkpatch/results/w7/sink-H5/1/out",
+   "H4": "studies/sinkpatch/results/w7/sink-H4/1/out"
+  },
+  "kind": "DISCOVERY (P3 disclosed)"
+ }
+]

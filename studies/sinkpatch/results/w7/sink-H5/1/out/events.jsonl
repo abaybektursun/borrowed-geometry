@@ -1,0 +1,22 @@
+{"utc": "2026-09-07T04:38:02Z", "kind": "start", "job": "sinkpatch_hop", "args": {"hop": "H5", "out": "/work/out", "smoke": false, "device": "cuda", "dryrun": false}}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "clean", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_self", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_parent", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_parent_unrelated", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_rescaled", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_random", "n": 255, "discovery_acc": 0.015873015873015872, "discovery_n_right": 1, "discovery_n_wrong": 62}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "pos1_parent", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "posrand_parent", "n": 255, "discovery_acc": 0.2698412698412698, "discovery_n_right": 17, "discovery_n_wrong": 46}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_pos1_parent", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:17Z", "kind": "readout", "readout": "B1-beh", "arm": "all_parent", "n": 255, "discovery_acc": 0.2857142857142857, "discovery_n_right": 18, "discovery_n_wrong": 45}
+{"utc": "2026-09-07T04:41:18Z", "kind": "readout", "readout": "B1-beh", "arm": "bos_parent_alllayers", "n": 255, "discovery_acc": 0.2222222222222222, "discovery_n_right": 14, "discovery_n_wrong": 49}
+{"utc": "2026-09-07T04:41:18Z", "kind": "readout", "readout": "B1-beh", "arm": "calib_bias", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-07T04:41:18Z", "kind": "readout", "readout": "B1-beh", "arm": "calib_bias_temp", "n": 255, "discovery_acc": 0.23809523809523808, "discovery_n_right": 15, "discovery_n_wrong": 48}
+{"utc": "2026-09-07T04:41:18Z", "kind": "readout", "readout": "B1-beh", "arm": "parent", "n": 255, "discovery_acc": 0.36507936507936506, "discovery_n_right": 23, "discovery_n_wrong": 40}
+{"utc": "2026-09-07T04:41:24Z", "kind": "B3-progress", "window": 0, "of": 59}
+{"utc": "2026-09-07T04:43:22Z", "kind": "B3-progress", "window": 10, "of": 59}
+{"utc": "2026-09-07T04:43:42Z", "kind": "B3-progress", "window": 20, "of": 59}
+{"utc": "2026-09-07T04:44:01Z", "kind": "B3-progress", "window": 30, "of": 59}
+{"utc": "2026-09-07T04:44:21Z", "kind": "B3-progress", "window": 40, "of": 59}
+{"utc": "2026-09-07T04:44:41Z", "kind": "B3-progress", "window": 50, "of": 59}
+{"utc": "2026-09-07T04:44:56Z", "kind": "done", "out": "/work/out", "G0": true, "G1": true, "G3": false}

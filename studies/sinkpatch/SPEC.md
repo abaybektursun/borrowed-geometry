@@ -429,3 +429,14 @@ loss 2026". Read:
 
 1. 2026-09-06 — spec drafted; the correction of record in §0 written before any new measurement.
 2. 2026-09-06 (before the tag) — G0 tolerance set to two items with the per-item disagreement list, after the dry-run and before any launch (batch-1 vs batched bf16 numerics).
+3. 2026-09-07 04:48Z (verdict, no rule changed) — G3 failed at H5 (the LIBERO child's position-0 state differs by 1.18 % between
+   prompts at layers 6–19); the pre-specified response (§6 G3, §14.4) was applied: H_sink at H5 read from `bos_parent_unrelated`,
+   `bos_parent` printed beside it (same label, same R to 0.001). G4 failed at H5′ (0.43) and H4 (0.23): magnitude clauses VOID
+   there, controls and ordering read as written. P1 is moot by its own rule (both hops REFUTED).
+4. 2026-09-07 04:55Z — verdict re-run once for a figure fix (F1 y-range; the destructive null annotated off scale); `verdict.json`
+   identical apart from the timestamp (asserted). Renderer: difference intervals formatted from {point, lo, hi}.
+5. 2026-09-07 — for the next author: (a) the G4 ceiling should be read before choosing the patch layer set — at H5′ and H4 more
+   than half the loss sits outside the band's residual, so a layer sweep (0–11, 32–35, head) is the decisive next map; (b) the
+   G3 threshold 0.01 is at the bf16 rounding scale of an 11 000-norm state; state it in ulps next time; (c) B1's lost margin at
+   H4 has lower CI exactly 0.000 → R is N/A there by the `boot_recovery` rule, as designed.
+
