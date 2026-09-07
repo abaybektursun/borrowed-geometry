@@ -17,3 +17,17 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
 - P3 (disclosed) first-content-token mean-state relative shift from the banks orders H4 < H5 < H5′.
 - P4 R(bos_parent) at H4 < 0.25.
 - P5 G1 identity passes; R(bos_random) < −0.5 at every hop.
+
+## 2026-09-07 04:15Z · freeze and first launch
+- Dry-runs green: `python -m infra.pg.sinkpatch` (identity exact; the hook writes only the named position; the all-position
+  all-layer patch reproduces the parent's last-layer residual; planted bias recovered; temperature grid) and
+  `python -m infra.aws_pg.jobs.sinkpatch_hop --dryrun` (metrics / per_item / samples for all 14 arms × 2 readouts, G1 and G3
+  stamped). Pre-tag edit: G0 tolerance two items (SPEC §15.2).
+- Tag `sinkpatch-freeze-1` = `d14d6da9` on commit `8086b574` at 04:15Z. Launch of `results/stagediff/w7/sink-H5p/1` started
+  04:15Z through `stagediff_launch.sh w7 1` (W7_HOPS=H5p); H5 and H4 follow once H5p's metrics.json shows G0/G1.
+- Direction 2 run (`scripts/sinkpatch_banks.py` → `results/review/bank_shift.json`), read against P3 (disclosed): band-median
+  relative shift of the mean FIRST-CONTENT-TOKEN state — H1 0.99 (the sink leaves the first token when the start token
+  arrives: norm ratio 0.02, massive fraction 1.00 → 0.00), H2 0.19, H3 0.75, **H4 1.56**, H5 0.24, **H5′ 0.97**; positions
+  1..4 move 0.10–0.36 at every hop. **P3 REFUTED**: the insulated hop moved the first-content-token state most, LIBERO
+  least; the ordering is H5 < H5′ < H4, not H4 < H5 < H5′. The "massive fraction" at that position rises 0.05 → 0.10 (H4)
+  → 0.11 / 0.12 (H5 / H5′). The start-token state itself is still unmeasured (P2 waits for the cells).
