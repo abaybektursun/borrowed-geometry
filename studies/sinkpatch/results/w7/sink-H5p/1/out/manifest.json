@@ -1,0 +1,77 @@
+{
+ "arms": [
+  "clean",
+  "bos_self",
+  "bos_parent",
+  "bos_parent_unrelated",
+  "bos_rescaled",
+  "bos_random",
+  "pos1_parent",
+  "posrand_parent",
+  "bos_pos1_parent",
+  "all_parent",
+  "bos_parent_alllayers",
+  "calib_bias",
+  "calib_bias_temp"
+ ],
+ "band": [
+  12,
+  31
+ ],
+ "bos_id": 151645,
+ "child": {
+  "hashes": {
+   "config.json": "80faf9afa5b87b01dd4dceac6c53e5194680b5f965287de213fbce73e0775100",
+   "local": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-DROID/snapshots/d8c1abd8a27d8e859455bbe514df2bcc617db0fb",
+   "model.safetensors.index.json": "273799bed0cbdc2c4a7a524c294652a0538c482e5e1148cf403951e836722c06",
+   "prefix_vocab_sha256": "b10aff50345a9d6f79b33bf4c51bbbe489ffee09222c654b53acbe07d5e0f5eb",
+   "repo": "allenai/MolmoAct2-DROID",
+   "sha": "d8c1abd8a27d8e859455bbe514df2bcc617db0fb",
+   "tokenizer.json": "d5395aefc9b1b7f0385d8c86a2f1775e5af81bdfbf9f2d97827ea37921d9f862",
+   "tokenizer_config.json": "0ffb85ef66d5b354f53a341ff01edc5137c324981bf37928b86bcdee2b265415",
+   "vocab_sha256": "565084a1263326d34330556d805af6d5efb86961d24db9838be2b5eb6638adc6"
+  },
+  "id": "C6",
+  "repo": "allenai/MolmoAct2-DROID",
+  "sha": "d8c1abd8a27d8e859455bbe514df2bcc617db0fb",
+  "transformers": "5.9.0"
+ },
+ "datasets_version": "4.8.5",
+ "forward": "StageForward batch 1, start token per roster, content position ids, use_cache=False; hooks on block outputs",
+ "git_sha": "8086b574bb98-dirty",
+ "gpu": "NVIDIA L40S, 46068 MiB",
+ "harness_shift": null,
+ "hop": "H5p",
+ "items_sha256": {
+  "association": "d1a98cd4911b594282e74168091c77d849dae18ffe2acb5761074853f327d71c",
+  "multihop": "50b7e4c9255291c0ca2a8e94615be9f44531fa57bb1a844e4f9616056d987416",
+  "multilingual": "fa70b9bd89416a6d8d985a80dc628b109ae6fd3b25b9275c0fc5065d7ff4a0ef",
+  "order-ops": "b203206d16ff628152cc86f3838604e06cb54776f3e14fa1c34f150db8bc7560",
+  "poetry": "6aeb3415c5a5c3f3827c9efe63f006de02f5ef39a816bbac68e15e733aba60cc",
+  "typo": "9d05e16b7234a57d0773d120a4e1c4e94fd3bc2235a8125d4200a70e60ab17aa"
+ },
+ "numpy_version": "2.4.6",
+ "parent": {
+  "hashes": {
+   "config.json": "12bb27d584b3b91ebf86b6f85327a3f934f239b5fcdf5f89298e91d7c9516112",
+   "local": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2/snapshots/e432d85f6e039edca44afb93c262f3084ab72a9c",
+   "model.safetensors.index.json": "273799bed0cbdc2c4a7a524c294652a0538c482e5e1148cf403951e836722c06",
+   "prefix_vocab_sha256": "b10aff50345a9d6f79b33bf4c51bbbe489ffee09222c654b53acbe07d5e0f5eb",
+   "repo": "allenai/MolmoAct2",
+   "sha": "e432d85f6e039edca44afb93c262f3084ab72a9c",
+   "tokenizer.json": "d5395aefc9b1b7f0385d8c86a2f1775e5af81bdfbf9f2d97827ea37921d9f862",
+   "tokenizer_config.json": "0ffb85ef66d5b354f53a341ff01edc5137c324981bf37928b86bcdee2b265415",
+   "vocab_sha256": "565084a1263326d34330556d805af6d5efb86961d24db9838be2b5eb6638adc6"
+  },
+  "id": "C4",
+  "repo": "allenai/MolmoAct2",
+  "sha": "e432d85f6e039edca44afb93c262f3084ab72a9c",
+  "transformers": "5.9.0"
+ },
+ "platform": "Linux-6.17.0-1015-aws-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "s3_prefix": "results/stagediff/w7/sink-H5p/1",
+ "torch_version": "2.12.0",
+ "transformers_version": "5.9.0",
+ "utc": "2026-09-07T04:26:18Z"
+}

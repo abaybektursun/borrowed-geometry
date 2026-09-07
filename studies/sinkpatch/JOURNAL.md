@@ -51,3 +51,16 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
   pos1_parent 14, posrand_parent 15, bos_pos1_parent 13, all_parent 18, bos_parent_alllayers 14, calib_bias 12, parent 23.
   Discovery mean entropy: clean 5.71, bos_parent 5.75, all_parent 4.93, calib_bias 3.78, bos_random 7.37, parent 2.96.
 - Launched `w7/sink-H5/1` and `w7/sink-H4/1` (04:31Z) as the runbook says once G0/G3 hold. B3 of H5′ in progress.
+
+## 2026-09-07 04:34Z · H5′ cell done (exit 0), collected, B3 samples opened
+- `w7/sink-H5p/1`: B3 217 s (59 windows × 13 forwards at 2048 tokens); total in-job ≈ 8 min after a ~9 min sync+load. **G1 pass**
+  (bos_self = clean bit-for-bit on 255 prompts and 59 windows: the captured bf16 state cast back is the same tensor). No VOID.
+  Collected to `studies/sinkpatch/results/w7/sink-H5p/1/` (job.log left on S3).
+- B3 samples (fit windows 0–4 only, by construction): window tails are wikitext prose ("… claimed to have produced creditable
+  poems by"), 2048 targets per full window, no leading target dropped (start token present), prediction = decoded top-1 at the last
+  scored row with its probability, gold = the actual next token. w0: parent 2.478 nats/token, clean 2.887, bos_self 2.887,
+  bos_parent 2.890, posrand 2.888, all_parent 2.706, calib_bias 2.761, bos_random 3.873. The three sample questions: input as the
+  spec says (yes), output in the expected format (yes), scored quantity what the model produced (yes).
+- Fit-window means (printed by protocol; NOT the scored windows): parent 2.900, clean 3.283, bos_parent 3.285, bos_rescaled 3.282,
+  pos1 3.287, posrand 3.283, all_parent 3.116, calib_bias 3.145 (T fitted = 1.00), bos_random 5.127. Scored windows stay sealed
+  until the verdict; H5 and H4 still running.
