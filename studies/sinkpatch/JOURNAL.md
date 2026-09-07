@@ -38,7 +38,7 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
   difference of the position-0 state between a B1 prompt and the unrelated text 7.5e-5, both models; `bos_parent` and
   `bos_parent_unrelated` agree on every top-1). G1's B1 half: `bos_self` = `clean` on all 63 discovery strict items.
 - Discovery-visible diagnostics (printed by protocol): the START-TOKEN state of C4 and C6 is a massive activation from layer 8 on
-  (norm ≈ 10 200 → 10 900 in the parent, 11 400 → 12 100 in the child; 99.7 % of its energy on three coordinates; cosine
+  (the norm jumps from ≈ 90 at layer 5 to ≈ 10 200 at layer 6 and stays there: ≈ 10 900 in the parent, 12 100 in the child at the band; 99.7 % of its energy on three coordinates; cosine
   parent–child 1.000 at every band layer; relative shift band median 0.113, norm ratio 1.11). The DROID fine-tune left the
   start-token state's direction untouched and grew its norm by 11 %. On the B1 prompts the first content token is not massive in
   either model (fraction 0.008; these prompts start with "Fact:" not a delimiter).
