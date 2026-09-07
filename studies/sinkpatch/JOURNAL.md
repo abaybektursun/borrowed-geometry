@@ -84,3 +84,9 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
   parent 23; H4 clean 23, bos_parent 23, posrand 23, all_parent 28, calib 24, parent 28. Fit-window NLL: H5 clean 3.156,
   bos_parent 3.156, all_parent 2.994, calib 3.160, parent 2.900; H4 clean 2.900, bos_parent 2.900, all_parent 2.870, calib_temp 2.860, parent 2.763.
 - Verdict runs once now (`scripts/sinkpatch_verdict.py`, all three cells, `--g5-journaled H5p,H5,H4`).
+
+## 2026-09-07 05:00Z · checkers
+- CK-1 PASS (`checks/reports/w7_CK-1.md`). CK-6 FLAG (`w7_CK-6.md`): 33/10 710 B1 records tie at equal probability between the
+  argmax and the first top-k entry; two discovery records (H5′, parens-sub-div, pos1_parent / bos_pos1_parent) have the target
+  inside the tie and count as wrong. Verified at the artifacts; no confirmation record affected; rule stated in SPEC §15.6.
+  CK-7 pending.

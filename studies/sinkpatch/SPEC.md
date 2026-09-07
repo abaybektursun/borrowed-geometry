@@ -439,4 +439,9 @@ loss 2026". Read:
    than half the loss sits outside the band's residual, so a layer sweep (0–11, 32–35, head) is the decisive next map; (b) the
    G3 threshold 0.01 is at the bf16 rounding scale of an 11 000-norm state; state it in ulps next time; (c) B1's lost margin at
    H4 has lower CI exactly 0.000 → R is N/A there by the `boot_recovery` rule, as designed.
+6. 2026-09-07 05:00Z (CK-6 FLAG, wording; no number changed) — tie-break rule stated: strict `correct` is torch argmax over the
+   shared prefix, i.e. the lowest index among equal maxima (the STAGEDIFF B1-beh rule). 33 of 10 710 B1 records carry an exact
+   fp32 tie between the argmax and the first top-k entry (bf16 logits); in two of them (sink-H5p, discovery item parens-sub-div,
+   arms pos1_parent and bos_pos1_parent) the target is inside the tie and counts as wrong. No confirmation record is affected.
+   Next run: bank the tie multiplicity beside `top_id`.
 
