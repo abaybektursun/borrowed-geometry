@@ -31,3 +31,23 @@ unblinding under a `PREDICTIONS` heading. Never backfilled.
   1..4 move 0.10–0.36 at every hop. **P3 REFUTED**: the insulated hop moved the first-content-token state most, LIBERO
   least; the ordering is H5 < H5′ < H4, not H4 < H5 < H5′. The "massive fraction" at that position rises 0.05 → 0.10 (H4)
   → 0.11 / 0.12 (H5 / H5′). The start-token state itself is still unmeasured (P2 waits for the cells).
+
+## 2026-09-07 04:31Z · H5′ cell: B1 stage landed, gates read, first-batch samples opened; H5 and H4 launched
+- `w7/sink-H5p/1` (i-0ecd9f8b8ca53ee1e, g6e.2xlarge): load 105 s, sink states 15 s, B1 128 s (255 prompts × 13 forwards at batch 1).
+  **G0 pass** (clean strict discovery 13/63 = W1's 13; the parent arm reads 23/63 = W1's C4). **G3 pass** (max band relative
+  difference of the position-0 state between a B1 prompt and the unrelated text 7.5e-5, both models; `bos_parent` and
+  `bos_parent_unrelated` agree on every top-1). G1's B1 half: `bos_self` = `clean` on all 63 discovery strict items.
+- Discovery-visible diagnostics (printed by protocol): the START-TOKEN state of C4 and C6 is a massive activation from layer 8 on
+  (norm ≈ 10 200 → 10 900 in the parent, 11 400 → 12 100 in the child; 99.7 % of its energy on three coordinates; cosine
+  parent–child 1.000 at every band layer; relative shift band median 0.113, norm ratio 1.11). The DROID fine-tune left the
+  start-token state's direction untouched and grew its norm by 11 %. On the B1 prompts the first content token is not massive in
+  either model (fraction 0.008; these prompts start with "Fact:" not a delimiter).
+- Samples opened (discovery split only; confirmation stays sealed): the prompt is the in-context text with 151645 at position 0;
+  the output is the decoded top-1 over the shared prefix with its probability; the scored quantity is that top-1 against the
+  target ids. carnival-ocean → " Atlantic" p 0.80 (parent) / 0.38 (clean) / 0.37 (bos_parent) / 0.76 (all_parent) / 0.15
+  (calib_bias); amazon-language ("… is" → Portuguese): parent " Portuguese" 0.26; clean " Gu" 0.08 (Portuguese 0.019);
+  **bos_parent identical to clean** (top-5 the same set); all_parent " Portuguese" 0.19; calib_bias " a"; bos_random " <" (target 0.000).
+  Discovery strict counts: clean 13, bos_self 13, bos_parent 13, bos_parent_unrelated 13, bos_rescaled 14, bos_random 1,
+  pos1_parent 14, posrand_parent 15, bos_pos1_parent 13, all_parent 18, bos_parent_alllayers 14, calib_bias 12, parent 23.
+  Discovery mean entropy: clean 5.71, bos_parent 5.75, all_parent 4.93, calib_bias 3.78, bos_random 7.37, parent 2.96.
+- Launched `w7/sink-H5/1` and `w7/sink-H4/1` (04:31Z) as the runbook says once G0/G3 hold. B3 of H5′ in progress.
