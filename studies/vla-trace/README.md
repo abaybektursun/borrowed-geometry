@@ -1,5 +1,8 @@
 # VLA-TRACE — what robot fine-tuning writes into the language tower
 
+**CLOSED.** This brief was executed as two pre-registered studies, `studies/stagediff/` and `studies/sinkpatch/`;
+their record is [`../stagediff/CLOSEOUT.md`](../stagediff/CLOSEOUT.md). The text below is the original brief.
+
 **Started 2026-09-04 in a clean context.** This file is the whole brief. Do not read the archived lineage
 program except the two documents named in §7; its context contaminated a full session.
 

@@ -2,16 +2,18 @@
 
 Mechanistic-interpretability research on open models. Rules: [`CLAUDE.md`](CLAUDE.md).
 
-## Live — `studies/vla-trace/`
+## Live
 
-Does fine-tuning a vision-language model into a robot policy leave readable traces in its language
-tower on plain-text prompts? Lineage: Qwen3-4B-Instruct → Molmo2-ER → MolmoAct2 → per-embodiment
-policies, all open, all cached. Instruments: the Activation Difference Lens
-([2510.13900](https://arxiv.org/abs/2510.13900)) and the Jacobian lens
-([2607.15495](https://arxiv.org/abs/2607.15495)). Brief: [`studies/vla-trace/README.md`](studies/vla-trace/README.md).
+Nothing. The next study starts from a fresh brief.
 
 ## Archived
 
+- **VLA-trace → STAGEDIFF and SINKPATCH** — [`studies/vla-trace/`](studies/vla-trace/) (brief),
+  [`studies/stagediff/`](studies/stagediff/) and [`studies/sinkpatch/`](studies/sinkpatch/) (two pre-registered
+  studies on Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → per-embodiment policies). Does a post-training stage remove
+  plain-text capability, and which part of the weight change carries it? Closed as a controlled negative with one
+  positive finding (the two robot fine-tunes lose text in different places) and two instrument limits. Read
+  [`studies/stagediff/CLOSEOUT.md`](studies/stagediff/CLOSEOUT.md).
 - **Borrowed geometry** — [`archive/borrowed-geometry/`](archive/borrowed-geometry/), spring 2026. Whether frozen mid-depth LLM layers can serve as
   a substrate for differentiable memory and algorithmic learning (a Neural Turing Machine on frozen
   Gemma 4 31B). Closed. Holds the program (`ntm/`), its code (`src/`), results, research notes and docs.
