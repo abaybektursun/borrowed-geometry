@@ -89,15 +89,27 @@ class AttentionProbe:
         cls._attention = recording_attention
         self._installed.append((cls, "_attention", original_attn))
 
-        original_mask = type(backbone)._get_depth_token_mask
+        # Hook the GATE entry point, not the mask helper: on a checkpoint with no gate
+        # `_depth_gate_from_condition` returns (None, None) BEFORE it ever calls
+        # `_get_depth_token_mask`, so a hook on the helper never fires and the base measured nothing
+        # (mech/2, `n2_base`: 0 calls). The gate entry point is called on both checkpoints and carries
+        # the ids, so the mask is computed here regardless of whether a gate exists.
+        original_gate = type(backbone)._depth_gate_from_condition
 
-        def recording_mask(self_mod, input_ids, encoder_attention_mask, _orig=original_mask):
-            m = _orig(self_mod, input_ids, encoder_attention_mask)
-            probe._depth_mask = None if m is None else m.detach().cpu().numpy().reshape(-1)
-            return m
+        def recording_gate(self_mod, *, input_ids, encoder_attention_mask, layer_kv_states,
+                           _orig=original_gate):
+            try:
+                m = self_mod._get_depth_token_mask(input_ids, encoder_attention_mask)
+                probe._depth_mask = None if m is None else m.detach().cpu().numpy().reshape(-1)
+            except Exception as exc:                       # recorded, never silently skipped
+                probe.checks["depth_mask_error"] = f"{type(exc).__name__}: {exc}"
+                probe._depth_mask = None
+            return _orig(self_mod, input_ids=input_ids,
+                         encoder_attention_mask=encoder_attention_mask,
+                         layer_kv_states=layer_kv_states)
 
-        type(backbone)._get_depth_token_mask = recording_mask
-        self._installed.append((type(backbone), "_get_depth_token_mask", original_mask))
+        type(backbone)._depth_gate_from_condition = recording_gate
+        self._installed.append((type(backbone), "_depth_gate_from_condition", original_gate))
         return {"cross_attention_class": cls.__name__}
 
     def remove(self) -> None:
