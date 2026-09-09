@@ -236,9 +236,11 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     rounds: List[Dict[str, object]] = []
+    # `libero` is a NAMESPACE package in this repository — the top-level directory has no `__init__.py`,
+    # so `libero.__file__` is None and only `__path__` says where it came from
     probe_code = ("import libero, libero.libero.benchmark as b;"
                   "d=b.get_benchmark_dict();"
-                  "print('IMPORT_OK', libero.__file__, len(d))")
+                  "print('IMPORT_OK', list(libero.__path__), len(d))")
     for _ in range(max_rounds):
         probe = subprocess.run([sys.executable, "-c", probe_code], capture_output=True, text=True)
         if probe.returncode == 0:
@@ -264,7 +266,7 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
         sys.modules.pop(mod, None)
     importlib.invalidate_caches()
     import libero                                     # noqa: F401  (the replaced package)
-    libero_file = str(pathlib.Path(libero.__file__).resolve())
+    libero_file = str(libero.__file__ or "") or str(list(getattr(libero, "__path__", []) or []))
     if str(root.resolve()) not in libero_file:
         raise RuntimeError(f"`libero` still resolves to {libero_file}, not to the LIBERO-plus clone; "
                            f"pip uninstall said: {uninstalled.stdout[-300:]}{uninstalled.stderr[-300:]}")
