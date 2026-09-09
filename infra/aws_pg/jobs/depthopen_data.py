@@ -30,7 +30,11 @@ import os
 # purpose is to read the release, so the flag is flipped before any hub import happens.
 os.environ["HF_HUB_OFFLINE"] = "0"
 os.environ.pop("TRANSFORMERS_OFFLINE", None)
-os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+# NOT disabling Xet here, and that is a measurement: attempt 1 ran with HF_HUB_DISABLE_XET=1 (inherited
+# from the lineage program's note) and the 91 selected files came down at 1-4 MB/s, ~40 minutes for 8 GB.
+# The flag forces the plain LFS path on a Xet-backed repository. Set DEPTHOPEN_DISABLE_XET=1 to restore it.
+if os.environ.get("DEPTHOPEN_DISABLE_XET") == "1":
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
 
 import argparse
 import json
@@ -160,24 +164,24 @@ def stage_select(bank: Bank, scan: Dict[str, object], meta_rows: List[Dict[str, 
 
 def stage_download(bank: Bank, work: pathlib.Path, names: List[str],
                    files: List[int]) -> Dict[str, object]:
-    from huggingface_hub import hf_hub_download
+    from huggingface_hub import snapshot_download
     src = work / "source"
     t0 = time.perf_counter()
-    total = 0
-    for k, i in enumerate(files):
-        # local_dir, so 8 GB lands once in the layout the build reads instead of in the cache and again
-        # in a copy of it
-        p = hf_hub_download(DATASET, names[i], repo_type="dataset", revision=DATASET_REV,
-                            token=_hf_token(), local_dir=str(src))
-        total += pathlib.Path(p).stat().st_size
-        if (k + 1) % 10 == 0 or k + 1 == len(files):
-            print(f"[download] {k + 1}/{len(files)} files, {total / 1e9:.2f} GB, "
-                  f"{time.perf_counter() - t0:.0f}s", flush=True)
-            bank.stage("download_progress", {"files": k + 1, "of": len(files),
-                                             "bytes": total,
-                                             "seconds": round(time.perf_counter() - t0, 1)})
+    # snapshot_download with allow_patterns and max_workers: one call, parallel transfers, straight into
+    # the layout the build reads. Attempt 1 fetched the same files one at a time and spent 40 minutes on
+    # 8 GB; the files are ~92 MB each and the bottleneck was per-file, not bandwidth.
+    snapshot_download(DATASET, repo_type="dataset", revision=DATASET_REV, token=_hf_token(),
+                      local_dir=str(src), allow_patterns=[names[i] for i in files],
+                      max_workers=8)
+    got = [src / names[i] for i in files]
+    missing = [str(p) for p in got if not p.is_file()]
+    if missing:
+        raise RuntimeError(f"{len(missing)} selected files did not land: {missing[:3]}")
+    total = sum(p.stat().st_size for p in got)
     out = {"n_files": len(files), "bytes": total, "gb": round(total / 1e9, 2),
-           "seconds": round(time.perf_counter() - t0, 1)}
+           "seconds": round(time.perf_counter() - t0, 1),
+           "mb_per_s": round(total / 1e6 / max(1e-9, time.perf_counter() - t0), 1)}
+    print(f"[download] {out}", flush=True)
     bank.stage("download", out)
     return out
 
