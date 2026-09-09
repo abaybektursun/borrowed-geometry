@@ -85,6 +85,12 @@ def write_config(root: pathlib.Path) -> Dict[str, object]:
     lib = root / "libero" / "libero"
     cfg_dir = pathlib.Path.home() / ".libero"
     cfg_dir.mkdir(parents=True, exist_ok=True)
+    # LIBERO reads these five paths at import and some helpers stat them; `datasets` holds the
+    # demonstrations, which nothing here needs, so it is created empty rather than left dangling
+    (root / "datasets").mkdir(parents=True, exist_ok=True)
+    for required in (lib / "bddl_files", lib / "init_files"):
+        if not required.is_dir():
+            raise FileNotFoundError(f"the LIBERO-plus clone has no {required}")
     payload = {
         "benchmark_root": str(lib),
         "bddl_files": str(lib / "bddl_files"),
