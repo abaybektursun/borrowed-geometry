@@ -553,3 +553,39 @@ Consequences, stated where they bite:
   constraint;
 - and a single-seed 10-episode LIBERO number — the unit almost every VLA paper reports — is not stable to
   ±1 episode on re-running the identical configuration.
+
+## 2026-09-09 11:37Z · E1, EXPLORATORY: opening the gate 55× multiplies the effect by 1.3×
+
+`results/depthanchor/ungated/1`, registered in SPEC §14 before its numbers existed. The depth gate forced
+to **1.0** for every one of 4,440 calls — verified, not assumed: `gate_mean_values_seen` is exactly `[1.0]`
+— against the trained gate's median sigmoid of 0.01799. That is **55×** wider. Zero refused edits, zero
+tail mismatches, 120 of 120 frames, its own margin and its own ceilings.
+
+| quantity | trained gate 0.018 | gate = 1.0 | ratio |
+|---|---|---|---|
+| seed floor | 0.014391 | 0.016644 | 1.16× |
+| RGB ceiling | 0.385234 | 0.390288 | 1.01× |
+| shuffle | 0.000307 | 0.000417 | **1.36×** |
+| constant grid | 0.001005 | 0.000762 | **0.76×** |
+| count-matched random cells | 0.000094 | 0.000298 | 3.17× |
+| shuffle / ceiling against the margin | 0.000868 vs m = 0.1102 | **0.001153 vs m = 0.1153** | 1.33× |
+
+**The label under the open gate is still H_epi**, `read` = false, and the paired target-minus-background at
+|k| = 8 is **+4.0e-07** [−1.4e-05, +1.7e-05] — dead zero. The pivot's far arm covers zero (p = 0.496) and
+its near arm is again slightly negative (−1.8e-05, p = 0.019). The directional Spearman is −0.466 against a
+background null of 0.478: it does not clear it, exactly as at the trained gate.
+
+§14 wrote down the linear extrapolation in advance: an effect linear in the gate would multiply the
+trained-gate shuffle ratio 0.000868 by ~55 to ~0.048, still under the margin. The measurement is
+**0.001153** — 42 times smaller than even that prediction. So the response is not throttled by the gate and
+is nowhere near linear in it. The depth positions do not carry, at any gate weight this checkpoint can be
+given, information that the action expert's queries attend to.
+
+That closes the strongest objection to the frozen result. H_epi is not an artefact of a gate that training
+left shut: with the gate wide open, rearranging the whole grid still moves the action by a tenth of a
+percent of an RGB swap and by 2.5 % of the flow sampler's own seed-to-seed variation.
+
+One asymmetry worth recording rather than smoothing: the constant grid's effect got SMALLER at the open
+gate (0.76×) while the random-cell edit's got larger (3.17×). Both are far below the floor, so neither
+changes anything, but it is one more sign that the expert's response to its depth keys and values is not a
+monotone function of their weight.
