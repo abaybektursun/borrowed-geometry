@@ -11,7 +11,7 @@
 #   bash scripts/depthanchor_launch.sh figures 1
 set -euo pipefail
 CMD="${1:?usage: depthanchor_launch.sh gates|contrast|loop|figures …}"
-PREFLIGHT="${PREFLIGHT_PREFIX:-results/depthanchor/preflight/10}"
+PREFLIGHT="${PREFLIGHT_PREFIX:-results/depthanchor/preflight/14}"
 B=pg-lineage-769063704696
 MODEL=models--allenai--MolmoAct2-Think-LIBERO
 DEPTH=models--allenai--MolmoAct-7B-D-0812
