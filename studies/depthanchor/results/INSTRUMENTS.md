@@ -121,6 +121,21 @@ reproduces the record's Δ to every printed digit (3 to 15 cells changed, Δ fro
 That is what makes the Δ column mean what its name says: the keys and values the action expert read were
 computed from the grid the study asked for, and nothing else about the call changed.
 
+## The closed-loop arms, verified at runtime rather than by their names
+
+`loop/spatial/1/out/films.npz` banks the grid every arm actually injected, step by step, for task 0. Read
+back:
+
+- **C-const** injects a uniform grid of code **60** — the ladder's median code — at every step, 1 unique
+  code per grid;
+- **C-shuffle** differs from C-normal on **93 of 100** cells at the first step;
+- **C-far** injects a grid of 15 unique codes with the aimed cells carrying the frame's own farthest code
+  (the §8 pivot's edit, which is what runs because G2 failed);
+- C-normal, C-fresh, C-stale and C-near all carry 15 unique codes per grid, the same as the model's own.
+
+C-const's film has one call per step and the others two, which is the arms' own cost structure
+(`needs_model_bins`). So the arms are not named after edits they did not make.
+
 ## Why G1's null bar is 0.55 and not 0
 
 G1 asks whether the model's decoded grid is depth, against the 95th percentile of the SAME statistic on
