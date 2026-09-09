@@ -1,0 +1,113 @@
+{
+ "render_flip": true,
+ "decided_by": "row_profile",
+ "row_profile": {
+  "render_flip": true,
+  "median_corr_raw": -0.46905183708695847,
+  "median_corr_mirror": 0.6619561734669129
+ },
+ "unanimous": true,
+ "median_best_corr": 0.08515616848945334,
+ "median_corr_raw": -0.07516014295511336,
+ "median_corr_mirror": 0.08515616848945334,
+ "median_second_best": 0.0843621901240803,
+ "state_max_abs_diff_median": 0.07292735390365124,
+ "state_max_abs_diff_max": 0.07939885347150266,
+ "n_episodes": 6,
+ "same_camera": false,
+ "per_task": [
+  {
+   "task_key": "libero_10/0",
+   "episodes": [
+    {
+     "frame_id": "libero_10:e199:f16",
+     "episode": 199,
+     "n_init_states": 50,
+     "best_init_state": 27,
+     "corr_raw": -0.07368240669283324,
+     "corr_mirror": 0.06616785801099781,
+     "second_best": 0.0652354449084391,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.4612049626495224,
+     "row_profile_corr_mirror": 0.6563421070243609,
+     "state_max_abs_diff": 0.07292735390365124
+    },
+    {
+     "frame_id": "libero_10:e199:f79",
+     "episode": 199,
+     "n_init_states": 50,
+     "best_init_state": 27,
+     "corr_raw": -0.07368240669283324,
+     "corr_mirror": 0.06616785801099781,
+     "second_best": 0.0652354449084391,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.4612049626495224,
+     "row_profile_corr_mirror": 0.6563421070243609,
+     "state_max_abs_diff": 0.07292735390365124
+    }
+   ]
+  },
+  {
+   "task_key": "libero_10/1",
+   "episodes": [
+    {
+     "frame_id": "libero_10:e215:f77",
+     "episode": 215,
+     "n_init_states": 50,
+     "best_init_state": 30,
+     "corr_raw": -0.07516014295511336,
+     "corr_mirror": 0.08515616848945334,
+     "second_best": 0.0843621901240803,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.46905183708695847,
+     "row_profile_corr_mirror": 0.6619561734669129,
+     "state_max_abs_diff": 0.07939885347150266
+    },
+    {
+     "frame_id": "libero_10:e215:f144",
+     "episode": 215,
+     "n_init_states": 50,
+     "best_init_state": 30,
+     "corr_raw": -0.07516014295511336,
+     "corr_mirror": 0.08515616848945334,
+     "second_best": 0.0843621901240803,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.46905183708695847,
+     "row_profile_corr_mirror": 0.6619561734669129,
+     "state_max_abs_diff": 0.07939885347150266
+    }
+   ]
+  },
+  {
+   "task_key": "libero_10/2",
+   "episodes": [
+    {
+     "frame_id": "libero_10:e153:f8",
+     "episode": 153,
+     "n_init_states": 50,
+     "best_init_state": 34,
+     "corr_raw": -0.44752926614427874,
+     "corr_mirror": 0.8060943271642701,
+     "second_best": 0.8021853851427547,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.7180398771898336,
+     "row_profile_corr_mirror": 0.9739490813825459,
+     "state_max_abs_diff": 0.017715690657496452
+    },
+    {
+     "frame_id": "libero_10:e153:f69",
+     "episode": 153,
+     "n_init_states": 50,
+     "best_init_state": 34,
+     "corr_raw": -0.44752926614427874,
+     "corr_mirror": 0.8060943271642701,
+     "second_best": 0.8021853851427547,
+     "dataset_is_mirror_of_render": true,
+     "row_profile_corr_raw": -0.7180398771898336,
+     "row_profile_corr_mirror": 0.9739490813825459,
+     "state_max_abs_diff": 0.017715690657496452
+    }
+   ]
+  }
+ ]
+}

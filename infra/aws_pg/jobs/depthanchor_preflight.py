@@ -893,9 +893,18 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
     align = {k: float(np.median([abs(r[k]) for r in rows])) for k in
              ("spearman_da2_vs_truth_m", "spearman_da2_vs_truth_hmirror",
               "spearman_da2_vs_truth_vmirror")}
-    aligned = bool(align["spearman_da2_vs_truth_m"] >
-                   max(align["spearman_da2_vs_truth_hmirror"],
-                       align["spearman_da2_vs_truth_vmirror"]) + 0.02)
+    # A19. The gate keeps the clause that has room to fire. Depth in these scenes is monotone in the
+    # image ROW, so mirroring the grid vertically destroys the agreement (0.995 against 0.867 here, 0.968
+    # against 0.752 in preflight/12's wrong orientation) — that clause discriminates. Mirroring it
+    # horizontally barely moves it, because the rendered scene is nearly symmetric about the camera axis:
+    # 0.995 against 0.978 here and 0.968 against 0.946 in /12, i.e. a margin of 0.017 and 0.022 either
+    # side of the 0.02 threshold. A clause that decides on 0.005 of a nuisance margin has no resolution,
+    # so it is REPORTED and does not gate. The horizontal bit is settled by two instruments that do have
+    # resolution: the motion percentile on the dataset's own frames (u=True 0.925/0.68 against u=False
+    # 0.43/0.38) and the five-episode known number (5/5 at hflip=True against 0/5 at hflip=False).
+    v_margin = align["spearman_da2_vs_truth_m"] - align["spearman_da2_vs_truth_vmirror"]
+    h_margin = align["spearman_da2_vs_truth_m"] - align["spearman_da2_vs_truth_hmirror"]
+    aligned = bool(v_margin > 0.02)
     payload = {"measured": True, "n_frames": len(rows),
                "median_spearman_decoded_vs_truth_m": rho,
                "median_spearman_da2_vs_truth_m": float(np.median(
@@ -903,11 +912,16 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
                "median_spearman_decoded_vs_da2": float(np.median(
                    [r["spearman_decoded_vs_da2"] for r in rows])),
                "depth_grid_alignment_abs_spearman": align,
+               "depth_grid_alignment_vertical_margin": float(v_margin),
+               "depth_grid_alignment_horizontal_margin": float(h_margin),
                "depth_grid_aligned": aligned,
-               "depth_grid_alignment_note": ("|rho| of DepthAnything-2 on the model's image against "
-                                             "the aligned metric grid must beat both of its mirrors "
-                                             "by 0.02; if it does not, the orientation chain that "
-                                             "built the pack is wrong and no cell number is readable"),
+               "depth_grid_alignment_note": ("|rho| of DepthAnything-2 on the model's image against the "
+                                             "aligned metric grid must beat its VERTICAL mirror by 0.02, "
+                                             "or the depth grid and the image the model saw are not the "
+                                             "same way up and no per-cell number is readable. The "
+                                             "horizontal margin is reported and does not gate: depth is "
+                                             "monotone in the image row, not the column, so this "
+                                             "instrument has no resolution on that axis (A19)"),
                "decoded_is_disparity_higher_is_nearer": bool(rho < 0),
                "predictor_sign_as_registered": bool(rho < 0),
                "registered_convention": ("decoded depth is a disparity, higher = nearer, so the "
@@ -1120,12 +1134,14 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     checks["decoded_is_disparity"] = pol.get("decoded_is_disparity_higher_is_nearer")
     checks["depth_grid_aligned"] = pol.get("depth_grid_aligned")
     checks["depth_grid_alignment_abs_spearman"] = pol.get("depth_grid_alignment_abs_spearman")
+    checks["depth_grid_alignment_vertical_margin"] = pol.get("depth_grid_alignment_vertical_margin")
+    checks["depth_grid_alignment_horizontal_margin"] = pol.get("depth_grid_alignment_horizontal_margin")
     if not pol:
         blockers.append("G1B (the sign of decoded depth) not measured")
     elif not pol.get("depth_grid_aligned"):
-        blockers.append("the metric depth grid does not beat its own mirrors against the depth "
-                        "reference on the model's image: the orientation chain that built the pack "
-                        "is wrong, so no per-cell number is readable")
+        blockers.append("the metric depth grid does not beat its VERTICAL mirror against the depth "
+                        "reference on the model's image: the grid and the image the model saw are not "
+                        "the same way up, so no per-cell number is readable")
     loop = stages.get("loop") or {}
     checks["loop_successes"] = loop.get("successes")
     loop_blockers: List[str] = []

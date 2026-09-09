@@ -281,3 +281,52 @@ is 0.085, because the released episodes do not start from LIBERO's shipped init 
 check measures the world-to-pixel map inside the dataset's own images, against a null, with a margin. The
 earlier statement is retracted; the row-profile numbers stay banked in `dataset_agreement` and the
 watcher no longer prints them as the answer.
+
+## 2026-09-09 06:20Z · the render transform, settled by the policy: 5/5 at 180°
+
+`results/depthanchor/preflight/13`. The five-episode known number was run under all four (vertical,
+horizontal) render transforms, 5 episodes of LIBERO-Object each, same tasks, same seeds:
+
+| transform | successes | median steps | seconds/episode |
+|---|---|---|---|
+| **vflip T, hflip T (180°)** | **5/5** | 128 | 25–32 |
+| vflip F, hflip F | 1/5 | 220 | 39–45 |
+| vflip F, hflip T | 1/5 | 220 | 28–44 |
+| vflip T, hflip F | 0/5 | 220 | 39–43 |
+
+The released card reports 100.0 on LIBERO-Object. Our rollout loop reproduces it exactly at one of the
+four transforms and fails at the other three, four of five episodes hitting the 220-step horizon. Claim
+D-7 is MEASURED, and the transform question is closed by the policy rather than by choosing between
+projection probes.
+
+**The new instrument agreed with it before the rollouts ran.** The `vertical` stage (A18) measures which
+way up a dataset image is, from depth: on 12 dataset frames DepthAnything-2's disparity rises with the
+cell row at **+0.768** and the model's own decoded grid at **+0.819**; on 6 raw renders the metric
+disparity FALLS with the row at **−0.837**. Opposite signs, both controls satisfied, so a rendered image
+needs a vertical flip to look like a dataset image. Combined with the motion percentile's horizontal bit,
+the dataset image is the 180° rotation of the raw buffer, and a world point projected to `(u, v)` appears
+at `(255 − u, 255 − v)`.
+
+**And the model's own depth grid confirmed the fix.** Under the corrected transform the polarity stage
+reads the decoded grid against the simulator's metric depth at **−0.969** (it was **+0.903** under the
+wrong one) and against DepthAnything-2 at **+0.971** (it was −0.805) — the same agreement the model shows
+on dataset frames (+0.966, G1). So the decoded scale is a disparity, higher = nearer, exactly as A4
+registered, and the directional predictor of §6 rule 2b keeps its sign.
+
+**What this cost and what it saved.** The wrong vertical bit came from the motion percentile, whose bias
+on that axis is now measured rather than suspected: the LIBERO arm is a tall structure, so the vertical
+mirror of the gripper's pixel lands on the arm as well (0.925 for the right horizontal bit with the wrong
+vertical one, against 0.68 for both right). Had the gate session run on `preflight/12`'s pack, every
+target cell would have been mirrored top-to-bottom and the target-versus-background contrast — the study's
+primary number — would have been aimed at the wrong cells while every gate read green. No session ran.
+
+**Everything else `/13` measured.** G0 **pass** at 1.19e-07 over 20 frames (the injection path reproduces
+the natural call to float32 epsilon), tail tokens 1 on every frame; the seed floor non-zero, median
+0.0130. G1 **pass**: median Spearman of the decoded grid against DepthAnything-2 **0.966**, against a
+shuffled-bins 95th percentile of 0.547, and the released pipeline's own bins score 0.993 on the same
+frames. G2 **fail**: only **10 of 128** codes are separated from their ladder neighbours by more than the
+decoder's own placement noise (0.0317), so "k ranks" is undefined and the §8 pivot — each aimed cell
+taking the code of that frame's own farthest or nearest cell — becomes the primary spatial contrast, as
+pre-registered. G3 **pass** at 0.45 px with the transposed-camera control at 1,232 px. The trained
+per-layer depth gate's median sigmoid is **0.01799** against 0.017986 at its `-4.0` initialization: P1
+lands, and training moved that gate by nothing.

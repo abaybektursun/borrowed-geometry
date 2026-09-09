@@ -575,3 +575,24 @@ nothing.
 The pack is rebuilt after this stage, because the target cells are indexed in dataset images and a
 vertically mirrored index would aim every offline contrast at the wrong cells. No gate or contrast session
 ran before it: `preflight/12` was ready for the offline sessions and none was launched.
+
+**A19 — the depth-grid alignment gate keeps the clause with resolution and reports the one without.** The
+check A18 added compares |rho| of DepthAnything-2 on the model's own image against the metric grid, and
+against that grid's two mirrors; it exists so that a mis-registered depth grid cannot supply the
+directional sign. Measured on both orientations:
+
+| run | orientation | aligned | vertical mirror | horizontal mirror |
+|---|---|---|---|---|
+| `preflight/12` | vflip F, hflip T (**wrong**) | 0.9681 | 0.7524 | 0.9465 |
+| `preflight/13` | vflip T, hflip T (**right**) | 0.9948 | 0.8668 | 0.9782 |
+
+The vertical clause discriminates: a mirrored grid loses 0.13–0.22 of rank correlation, in both
+orientations. The horizontal clause does not: it loses 0.017–0.022, either side of the 0.02 threshold, so
+in `/12` it passed by 0.002 and in `/13` it failed by 0.003 — the same nuisance margin twice. Depth in a
+tabletop scene is monotone in the image row, not the column, so this instrument has no resolution on the
+horizontal axis, and a clause that cannot fire for a reason must not be allowed to block for a reason it
+cannot see. The gate now reads the vertical margin; both margins are banked.
+
+The horizontal bit is settled by the two instruments that do have resolution on it: the motion percentile
+on the dataset's own frames (u=True scores 0.925 and 0.68 against u=False 0.43 and 0.38) and the
+five-episode known number (5/5 at hflip=True against 0/5 at hflip=False, §13 A18's sweep).
