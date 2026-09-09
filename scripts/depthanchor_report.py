@@ -212,8 +212,16 @@ def main() -> None:
                                  f"{iv(e.get('paired_target_minus_bg'))} | "
                                  f"{fmt(e.get('permutation_p'))} |")
             rule2 = (agg.get("decision") or {}).get("rule2_read_as_map") or {}
-            lines += ["", f"Primary contrast in force: **{rule2.get('primary_contrast')}** "
-                      f"(G2 = {((agg.get('gates') or {}).get('G2') or {}).get('verdict')})", ""]
+            g2v = ((agg.get("gates") or {}).get("G2") or {}).get("verdict")
+            if rule2.get("primary_contrast"):
+                lines += ["", f"Primary contrast in force: **{rule2['primary_contrast']}** (G2 = {g2v})", ""]
+            else:
+                lines += ["", f"Rule 2 was never evaluated: rule 1 returned its label first, so the "
+                          f"decision's `rule2_read_as_map` block is empty and there is no "
+                          f"`primary_contrast` field to read. G2 = **{g2v}**, so had rule 2 run, the "
+                          f"contrast above — the within-frame extreme swap — is the one §8 makes primary. "
+                          f"Every number in this section was computed unconditionally and is reported "
+                          f"whatever the label.", ""]
         power = agg.get("power") or {}
         if power:
             hw = (power.get("paired_ci_halfwidth") or {}).get("8")
@@ -383,6 +391,27 @@ def main() -> None:
                   f"- gallery: `{((figures.get('verdict') or {}).get('gallery'))}` (also in "
                   f"`s3://{BUCKET}/depthanchor/figures/v1/`)", ""]
 
+    d = ((contrast or {}).get("stages") or {}).get("aggregate", {}).get("directional") or {}
+    t = d.get("target")
+    if t:
+        lines += ["Two rows of that grid need reading with care.", "",
+                  f"**The directional row.** H_epi's column says \u2248 0 and the observed Spearman is "
+                  f"{fmt(t['point'], 3)} with a within-frame permutation p of "
+                  f"{fmt((d.get('target_permutation') or {}).get('p_two_sided'))}, which is not \u2248 0. "
+                  f"The relation is real and it is systematic: the larger an edit's realized "
+                  f"decoded-depth shift, the further the commanded translation moves along the camera's "
+                  f"viewing axis \u2014 in the direction OPPOSITE to the geometric prediction, and by the "
+                  f"same amount at background cells as at target cells (background \|rho\| 95th "
+                  f"percentile {fmt(d.get('bg_abs_p95'))} against the target's "
+                  f"{fmt(abs(t['point']), 3)}). Rule 2b asks whether the relation is specific to the "
+                  f"cells the gripper is about to reach; it is not. What the label rests on is the "
+                  f"MAGNITUDE: the edits move the action by about 1 % of what re-sampling the flow "
+                  f"noise does, which is what rule 1 measures and where the two orders of magnitude "
+                  f"live.", "",
+                  "**The C-stale row.** 29/30 against 30/30 is one episode, and two runs of the same "
+                  "suite under the identical configuration flip 4 of 54 rollouts (7.4 % [2.9, 17.6]); "
+                  "C-fresh, which applies no edit at all, also lost one. A one-episode difference is "
+                  "inside that noise.", ""]
     lines += ["## Provenance", "",
               "```json", json.dumps(verdict, indent=1, default=str)[:4000], "```", ""]
     (out / "RESULTS.md").write_text("\n".join(lines) + "\n")
