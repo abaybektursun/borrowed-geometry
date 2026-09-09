@@ -79,3 +79,48 @@ they have to investigate, and it is the form P4 will be posted in.
 The span columns are untouched: `dataset_from_index` and `length` are correct for every one of the 1,690
 episodes that exist. So a reader who ignores `data/file_index` and uses the row spans is fine, which is
 worth saying because it is the workaround.
+
+## 2026-09-09 16:45Z · P5(b) is decisive, and P3 holds on frames the model has never seen
+
+**P5(b), the arbiter.** Ten episodes of LIBERO-Object under each of the four transforms of the render
+feed (`results/postcheck/render/1`):
+
+| transform | successes |
+|---|---|
+| **vflip T, hflip T (180°)** | **10/10** |
+| vflip F, hflip F | 1/10 |
+| vflip F, hflip T | 2/10 |
+| vflip T, hflip F | 0/10 |
+
+Exactly one transform clears the floor of 8, it is 180°, and it reaches the released evaluation's ceiling.
+§4's precondition is met, so the rest of P5 is trusted, and the orientation sentence can be posted. This is
+a stronger version of DEPTHANCHOR's 5/5 sweep: ten episodes instead of five, and the three wrong transforms
+now have numbers rather than a single failure.
+
+**The 40 unseen frames.** Ten per suite at steps 0, 20 and 40 of episodes started from initial state 40+ —
+images that exist only because this rollout happened.
+
+**P3 on those frames** (`results/postcheck/p3/1`, 480 calls, G0 max **1.19e-07**, tail mismatches 0, the
+identity replay reproducing its reference to exactly **0.0**):
+
+| what was done to the depth prefix | ÷ RGB swap, rendered | ÷ RGB swap, DEPTHANCHOR's dataset frames |
+|---|---|---|
+| the seed floor | 0.0632 | 0.0415 |
+| remove the prefix (gate → 0) | 0.0755 | 0.0637 |
+| **shuffle all 100 cells** | **0.00146** [0.00120, 0.00171] | 0.000868 |
+| set every cell to the median code | 0.00424 | 0.00276 |
+
+Against this cell's own margin, m = **0.1887**, and `reads_the_prefix` is **false**. In units of the
+sampler's own noise: removing the whole prefix moves the action **1.44×** the seed floor here against 1.66×
+on the dataset frames, and shuffling it moves **0.023×** against 0.022×. The kill condition was a shuffle
+ratio above 0.01; it is 0.00146.
+
+So the draft's "about 0.1%" is right — 0.15% to be exact — and the "not seen" clause survives: the numbers
+on frames rendered for this cell are the same numbers, to within a factor of 1.7, as on the frames the
+checkpoint was trained on. It is not a memorization artifact.
+
+**P5(a), the image match, is not evidence and says so.** Its first run matched nothing because the join was
+written against a `task_key` the dataset rows do not carry; the fix joins on the task string, which the
+camera bank is keyed by. The instrument is expected to be inconclusive either way — DEPTHANCHOR measured
+that the released episodes do not start from LIBERO's shipped initial states — and the arbiter is what
+carries P5.
