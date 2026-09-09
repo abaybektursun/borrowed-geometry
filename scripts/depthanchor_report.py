@@ -21,7 +21,7 @@ BUCKET = "pg-lineage-769063704696"
 REGION = "us-east-1"
 PROFILE = "fuelos"
 DEFAULTS = {
-    "preflight": "results/depthanchor/preflight/3",
+    "preflight": "results/depthanchor/preflight/7",
     "gates": "results/depthanchor/gates/1",
     "contrast": "results/depthanchor/contrast/1",
     "figures": "results/depthanchor/figures/1",
@@ -197,7 +197,7 @@ def main() -> None:
                   f"- rule 4 (anchor concentration): share in T "
                   f"{iv((agg.get('anchor') or {}).get('share'))} against a count share of "
                   f"{fmt((agg.get('anchor') or {}).get('count_share'))}",
-                  f"- absolute control cells (median over frames, primary units): "
+                  "- absolute control cells (median over frames, primary units): "
                   + "; ".join(f"{k} {iv(v)}" for k, v in (agg.get('absolute') or {}).items()),
                   f"- artifact: `{args.contrast_prefix}/out/aggregate.json`", ""]
         notes = ((agg.get("decision") or {}).get("notes") or [])
@@ -226,6 +226,45 @@ def main() -> None:
             pooled_counts[arm] = (ok, n)
             pooled = f"{ok}/{n} ({fmt(ok / n, 2)})" if n else "—"
             lines.append(f"| {arm} | " + " | ".join(cells) + f" | {pooled} |")
+        lines.append("")
+
+    # ---- the prediction grid of SPEC §11, filled from the artifacts, whatever it says
+    if contrast or loops:
+        agg = ((contrast or {}).get("stages") or {}).get("aggregate") or {}
+        per_k = agg.get("per_k") or {}
+        d = agg.get("directional") or {}
+        pooled = {}
+        for arm in ("C-normal", "C-shuffle", "C-const", "C-far", "C-near", "C-stale"):
+            ok = n = 0
+            for suite in loops:
+                e = (((loops[suite]["metrics"].get("stages") or {}).get("summary") or {})
+                     .get("by_arm") or {}).get(arm)
+                if e:
+                    ok += e["successes"]; n += e["n"]
+            pooled[arm] = (f"{ok}/{n} ({ok / n:.2f})" if n else "—")
+        rows = [
+            ("Δ_shuffle / C vs m", "above", "above", "within",
+             f"{iv((agg.get('ratios') or {}).get('shuffle'))} vs m = {fmt(agg.get('m'))}"),
+            ("Δ_target−8 − Δ_bg−8 (|k| = 8)", "> 0", "≈ 0", "≈ 0",
+             iv((per_k.get("8") or {}).get("paired_target_minus_bg"))),
+            ("Spearman(depth shift, Δ_z) at target", "> 0, above bg", "≈ bg", "≈ 0",
+             (iv(d.get("target")) + f", permutation p = "
+              f"{fmt((d.get('target_permutation') or {}).get('p_two_sided'))}, bg |ρ| P95 = "
+              f"{fmt(d.get('bg_abs_p95'))}")),
+            ("anchor share in T", "above count share", "≈ count share", "≈ count share",
+             (f"{iv((agg.get('anchor') or {}).get('share'))} vs "
+              f"{fmt((agg.get('anchor') or {}).get('count_share'))}")),
+            ("C-shuffle vs C-normal", "lower", "lower", "equal",
+             f"{pooled.get('C-shuffle')} vs {pooled.get('C-normal')}"),
+            ("C-far, C-near vs C-normal", "directional shift, lower", "lower, no direction", "equal",
+             f"far {pooled.get('C-far')}, near {pooled.get('C-near')} vs {pooled.get('C-normal')}"),
+            ("C-stale vs C-normal", "lower on moving-object tasks", "lower or equal", "equal",
+             f"{pooled.get('C-stale')} vs {pooled.get('C-normal')}"),
+        ]
+        lines += ["## Prediction grid (SPEC §11), filled from the artifacts", "",
+                  "| clause | H_geo predicts | H_gate predicts | H_epi predicts | observed |",
+                  "|---|---|---|---|---|"]
+        lines += [f"| {a} | {b} | {c} | {e} | {f} |" for a, b, c, e, f in rows]
         lines.append("")
 
     if figures:
