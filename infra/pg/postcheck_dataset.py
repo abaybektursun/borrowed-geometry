@@ -70,6 +70,13 @@ def scan_data_files(opener, n_files: int, columns: Sequence[str] = COLUMNS,
             "n_rows_present": sum(v["n_rows"] for v in by_episode.values())}
 
 
+def _histogram(values) -> Dict[str, int]:
+    out: Dict[str, int] = {}
+    for v in values:
+        out[str(int(v))] = out.get(str(int(v)), 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: int(kv[0])))
+
+
 def compare(meta_rows: List[Dict[str, object]], scan: Dict[str, object],
             info: Optional[Dict[str, object]] = None) -> Dict[str, object]:
     """`meta/episodes` against the scan. Every mismatch is kept with both values, because a count
@@ -117,6 +124,13 @@ def compare(meta_rows: List[Dict[str, object]], scan: Dict[str, object],
         "listed_file_index_range": listed_file_index_range,
         "n_data_files": scan["n_files"],
         "absent_episodes": absent,
+        # the FULL list, not a sample: 372 rows of three integers is 12 kB, and "the listed index is
+        # one less than the actual" is a bug someone can fix in a minute where "372 are wrong" is a bug
+        # someone has to investigate. The offset histogram is the sentence itself.
+        "file_index_offset_histogram": _histogram(m["actual"] - m["listed"] for m in file_mismatch),
+        "file_index_mismatches_all": file_mismatch,
+        "first_mismatching_episode": (min(m["episode_index"] for m in file_mismatch)
+                                      if file_mismatch else None),
         "file_index_mismatch_examples": file_mismatch[:10],
         "span_mismatch_examples": span_mismatch[:10],
         "multi_file_examples": multi_file[:10],
