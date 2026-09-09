@@ -521,3 +521,35 @@ ULP at 1.0, i.e. genuine rounding noise, and the reported figure is the maximum 
 **Its disposition: do not close yet** — two loop suites were still running, D-12 was open, the stored
 closed-loop confirmation had to be recomputed under the frozen label rather than quoted, and the two figure
 defects needed fixing. All four are addressed above or below.
+
+## 2026-09-09 09:55Z · the closed loop is not reproducible run to run, and that is measurable
+
+`loop/goal/1` died at rollout 54 of 70 (the short-grid bug) and `loop/goal/2` re-ran the same suite with the
+same tasks, the same seeds, the same render transform and the same code apart from the guard that never
+fired in the second run. The two share **54 rollouts**, which makes an unplanned but free reproducibility
+measurement:
+
+- success **flipped on 4 of 54** shared rollouts — **7.4 %** [2.9, 17.6] (Wilson 95 %);
+- the step count is **identical on only 4 of 54** — median absolute difference **4 steps**, mean 16, max 138;
+- the flips are spread across arms (C-const 1/10, C-fresh 1/10, C-stale 1/10, C-far 1/4) and neither
+  C-normal nor C-shuffle flipped.
+
+C-fresh flipping is the informative one: that arm applies no edit at all, it only regenerates the grid every
+step. So the flip is not the edit — it is the trajectory. Everything the seed controls is fixed, so what
+varies is outside it: floating-point nondeterminism in the GPU kernels and allocator state are the
+candidates, and this study did not isolate which. A 200-step closed loop amplifies 1e-7 into a different
+path, and LIBERO's success flag is a step function of that path.
+
+The contrast with the offline cells is the point. Single calls are EXACTLY reproducible — the contrast
+session reproduced the gate session's model grid on 120 of 120 frames with 0.0 reference drift, and two
+identical eager calls agree to 0.0. The chaos lives in the rollout, not in the model.
+
+Consequences, stated where they bite:
+
+- a one-episode difference between arms in a 10-episode suite is inside the run-to-run flip rate and means
+  nothing on its own;
+- the Wilson thresholds of the previous entry (4/10 per suite, 32/40 pooled) are the design's resolution;
+  this 7.4 % flip rate is the noise underneath them, and it is smaller, so the intervals remain the binding
+  constraint;
+- and a single-seed 10-episode LIBERO number — the unit almost every VLA paper reports — is not stable to
+  ±1 episode on re-running the identical configuration.
