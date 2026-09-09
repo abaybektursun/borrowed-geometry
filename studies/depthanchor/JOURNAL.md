@@ -269,3 +269,15 @@ axis. `render_hflip` is derived from that thin measurement, so the five-episode 
 arbiter as A15 promised — `--render-hflip on|off` re-runs the same five episodes with the alternative and
 writes the winner back into the banked orientation. A policy given a mirrored world does not reach for
 anything, and the success rate says so without an argument.
+
+**A retraction inside this entry.** The 2026-09-08 23:10Z entry above states, as a measurement, that *"the
+dataset's images are the vertical mirror of the raw rendered buffer"* — from the row-profile probe, +0.662
+mirrored against −0.469 raw, and it concluded `render_flip = true`. The motion percentile on 213 frames of
+the frozen pack says the opposite on that axis: identity 0.4275, **vertical mirror 0.3775**, so
+`dataset_v_flip` is false and, with `depth_v_flip` also false, `render_flip` is **false**. The two probes
+are not equally good and the newer one is not merely newer: the row profile correlates a dataset image
+against a RENDERED image of a scene that does not match it (its own best correlation over 50 init states
+is 0.085, because the released episodes do not start from LIBERO's shipped init states), while the motion
+check measures the world-to-pixel map inside the dataset's own images, against a null, with a margin. The
+earlier statement is retracted; the row-profile numbers stay banked in `dataset_agreement` and the
+watcher no longer prints them as the answer.
