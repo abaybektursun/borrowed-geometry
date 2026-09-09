@@ -15,7 +15,7 @@ PREFLIGHT="${PREFLIGHT_PREFIX:-results/depthanchor/preflight/10}"
 B=pg-lineage-769063704696
 MODEL=models--allenai--MolmoAct2-Think-LIBERO
 DEPTH=models--allenai--MolmoAct-7B-D-0812
-TYPES="g6e.2xlarge,g6e.4xlarge"
+TYPES="g6e.2xlarge,g6e.4xlarge,g6e.8xlarge,g6e.12xlarge,g6e.16xlarge"
 
 # The budget is measured too: `pg` self-terminates at it, so a session launched under its projected
 # cost loses frames. 1.6x the projection, floored at 180 min and capped at 600.
