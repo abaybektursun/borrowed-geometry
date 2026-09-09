@@ -74,6 +74,10 @@ def stage_d6(bank: Bank, work: pathlib.Path, data: Dict[str, object], *, n_frame
     from infra.pg import depthanchor_model as dam
     from infra.pg import depthopen_subset as ds
 
+    # cv2 is not on the AMI; DEPTHANCHOR's loader installs it, and this stage decodes parquet images
+    # BEFORE it touches the depth refs, so the install has to be asked for explicitly
+    cv2_note = dam._ensure_cv2()
+
     data_root = pathlib.Path(str(data["data_root"])) / dt.SUBSET_REPO
     depth_root = pathlib.Path(str(data["depth_root"])) / dt.SUBSET_REPO
     first = sorted((data_root / "data" / "chunk-000").glob("*.parquet"))[0]
@@ -89,6 +93,7 @@ def stage_d6(bank: Bank, work: pathlib.Path, data: Dict[str, object], *, n_frame
               for r in depth.to_pylist()}
 
     import cv2
+
     def _img(cell):
         raw = np.frombuffer(ds._img_bytes(cell), dtype=np.uint8)
         bgr = cv2.imdecode(raw, cv2.IMREAD_COLOR)
@@ -130,7 +135,7 @@ def stage_d6(bank: Bank, work: pathlib.Path, data: Dict[str, object], *, n_frame
               f"exact={out[-1]['exact_code_match_fraction']:.3f}", flush=True)
     med = float(np.median([o["spearman_companion_vs_model"] for o in out]))
     med_null = float(np.median([abs(o["spearman_shuffled_null"]) for o in out]))
-    payload = {"repo": repo, "n_frames": len(out), "per_frame": out,
+    payload = {"repo": repo, "cv2": cv2_note, "n_frames": len(out), "per_frame": out,
                "median_spearman": med, "median_abs_shuffled_null": med_null,
                "bar": 0.55,
                "passes": bool(med > 0.55 and med > med_null),
@@ -140,9 +145,10 @@ def stage_d6(bank: Bank, work: pathlib.Path, data: Dict[str, object], *, n_frame
     print(f"[d6] median rho {med:.3f} against null {med_null:.3f}: passes={payload['passes']}",
           flush=True)
     import gc
-    del model, refs
+    del actor, model, processor, refs      # the actor holds the model; dropping only `model` frees nothing
     gc.collect()
     torch.cuda.empty_cache()
+    print(f"[d6] freed; cuda reserved now {torch.cuda.memory_reserved() / 1e9:.1f} GB", flush=True)
     return payload
 
 
