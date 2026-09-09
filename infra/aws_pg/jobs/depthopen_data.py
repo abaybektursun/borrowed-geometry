@@ -208,13 +208,16 @@ def stage_build(bank: Bank, work: pathlib.Path, ctx: Dict[str, object],
     payload["repo_id"] = SUBSET_REPO
     bank.stage("build", payload)
     print(f"[build] {payload['n_episodes']} episodes / {payload['n_frames']} frames verified", flush=True)
-    return {"root": dst, **payload}
+    # `root` LAST: payload carries a str root for the artifact, and `{"root": dst, **payload}` let the
+    # string win, which is what killed attempt 1 one line into the companions stage
+    return {**payload, "root": dst}
 
 
 def stage_companions(bank: Bank, work: pathlib.Path, subset_root: pathlib.Path,
                      batch_size: int = 16, smoke_first: bool = True) -> Dict[str, object]:
     """The makers' generator, driven per file with the vendored module DEPTHANCHOR already validated."""
     from infra.pg import depthanchor_model as dam
+    subset_root = pathlib.Path(subset_root)
     refs = dam.load_depth_refs("cuda")
     module = refs.module
     info = json.loads((subset_root / ds.META_INFO).read_text())
@@ -259,7 +262,7 @@ def stage_companions(bank: Bank, work: pathlib.Path, subset_root: pathlib.Path,
                "projected_full_release_hours": round(273465 / max(total_rows / seconds, 1e-9) / 3600, 2),
                "per_file": rates, "checks": checks, "root": str(out_root)}
     bank.stage("companions", payload)
-    return {"root": out_root, **payload}
+    return {**payload, "root": out_root}
 
 
 def verify_companions(*paths: pathlib.Path) -> Dict[str, object]:
