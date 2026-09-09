@@ -2,7 +2,8 @@
 
 ## 0. Status and provenance
 
-- Status: **FROZEN.** Tag `depthanchor-freeze-1`, commit `41833eca149f`, frozen at
+- Status: **FROZEN.** Tag `depthanchor-freeze-1` (the tag names the commit, so this line does
+  not carry a SHA that its own edit would invalidate), frozen at
   **2026-09-09T07:37:42Z** — the moment `results/depthanchor/gates/1` wrote `freeze.json` with
   `m` = 0.11022475826579249, G4a **pass** (24.09), G4b **reduced** (1.66) and rule 1 reading the prefix
   as **not read**. Every control cell had run and no cell that could answer the question had. Nothing in
