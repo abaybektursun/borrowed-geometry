@@ -621,3 +621,33 @@ not yet measured.
 The offline gate now runs the failing branch too: a fifth planted case with G2 failing must recover the
 planted H_geo through the pivot, and asserts that the primary contrast is the swap and the deciding
 directional family is the swap. A live branch with no offline coverage is a branch that has never run.
+
+## 14. Exploratory addenda, after the freeze
+
+§6 permits a dated exploratory addendum and requires that the frozen rules still decide the headline.
+Anything in this section ran AFTER the label was assigned, is labelled EXPLORATORY in its own artifact, and
+cannot change that label.
+
+**E1 — the same edits with the depth gate forced wide open** (`results/depthanchor/ungated/1`, launched
+2026-09-09 10:19Z). The frozen result is that no whole-prefix change to the depth grid clears the seed-floor
+margin. The strongest objection to it is that the checkpoint's `action_expert_depth_gate` multiplies the keys
+and values at every depth position by a per-layer sigmoid that training left at its initialization — median
+**0.01799** over 36 layers against sigmoid(−4.0) = 0.017986 — so "the prefix is not read" might be a fact
+about the gate rather than about the prefix.
+
+E1 forces that gate to **1.0** for every call in the session — the edits, the identity reference and the seed
+floor alike, so the readout is self-contained at that gate — and re-runs the cells rules 1 and 2 read, with
+its own margin, its own two ceilings and its own floor. The gate is about 55× wider than the trained one. It
+also verifies that every scored call really ran at the forced gate instead of assuming the override held.
+
+Registered before the numbers exist, because an exploratory cell with no stated reading is a fishing trip:
+
+- if the shuffle clears its own margin at gate 1, then the geometry is in the prefix and the frozen H_epi is
+  a statement about the gate. The headline stays H_epi — that is what the frozen rules read on the
+  checkpoint as released — and the addendum says the channel is closed rather than empty;
+- if the shuffle still does not clear it, the prefix carries nothing the expert could use even at full
+  weight, which is a stronger claim than the frozen one;
+- an effect exactly linear in the gate would multiply the trained-gate shuffle ratio 0.000868 by ~55 to
+  ~0.048, which is still below the trained-gate margin of 0.110. So even the linear extrapolation does not
+  reach the bar, and that arithmetic is stated here, before the measurement, so it cannot be produced
+  afterwards to fit whatever comes back.
