@@ -466,3 +466,58 @@ depth prefix entirely 0.0637, un-gating it 0.0181, a constant grid 0.00276, eigh
 0.000868, count-matched random-cell edits 0.000264. The frozen margin is 0.1102. Nothing comes close.
 
 **P3 stands** (H_epi or H_gate, not H_geo; the artifact says H_epi). **P1** and **P2** landed at the freeze.
+
+## 2026-09-09 09:40Z · the critic pass (a different model), and what it changed
+
+A different model (Sonnet, no access to this session's reasoning) was given `checks/CRITIC_BRIEF.md`, the
+committed artifacts and read-only shell, and asked to find the number that is wrong, the gate that could
+not have fired, and the sentence the artifact does not support. Twelve findings; the dispositions:
+
+**It recomputed the headline independently and bit-exact.** From `gates/1/out/records.json` with its own
+numpy — not the study's code — it rebuilt the per-frame tables and got `m` = 0.11022475826579249,
+shuffle/C 0.0008676719045497007, const/C 0.0027590106591849585, ablation/C 0.06369138175755501, G4a
+24.086990941851894, G4b 1.6646183154315735, every one matching `freeze.json` exactly. From
+`contrast/1/out/records.json`: every per-k paired median to the last printed digit, the pivot far/near
+medians, an independent sign-flip permutation test giving p = 0.950 and 0.00065 against the reported 0.947
+and 0.001, the deciding Spearman −0.6512450557832234 bit-exact, its background null reproduced at 0.6780
+against 0.678 with a different RNG, and the anchor share 0.11563297218556091 bit-exact. It also walked §6
+by hand and confirmed the label the code produced is the label the frozen rules give, including that rule
+1's amended form (A11) was applied and that rule 2's fields are computed before the early return, so
+"reported but cannot promote the label" is literally true.
+
+**Two defects, both fixed:**
+
+1. **F5's title rounded a real effect to zero.** `"{:+.4f}"` on a paired difference of order 1e-5 printed
+   `-0.0000 [-0.0000, +0.0000]` above a panel plotting the real values — a title asserting the opposite of
+   its own figure, against §10's rule that a figure carries its finding in its title. Titles now format at
+   two significant figures in whatever notation fits the magnitude.
+2. **F4 is absent from the contrast session's own figure set** because that job does not build the decoded
+   strips (it has no VQ-VAE loaded). It is drawn by the figures job, which does, and the dry run confirms
+   all nine. Recorded rather than papered over: the contrast session's `figures` stage lists F1, F2, F3, F5,
+   F6 and that is the complete truth about that prefix.
+
+**Two limits it stated more sharply than the journal had, both adopted:**
+
+3. **What the closed loop can resolve.** At n = 10 per arm per suite, a Wilson interval separates from
+   C-normal's 10/10 only at **4/10 or below**; 5/10 still overlaps. Pooled over four suites (n = 40) the
+   threshold is **32/40**. So the closed loop can refuse a collapse of 60 points per suite or 20 points
+   pooled, and no more than that. Every arm scoring 10/10 with `done_flag` and `check_success` agreeing on
+   140 of 140 episodes is therefore evidence against a large closed-loop effect, not against a small one.
+4. **A ceiling is not the same as an unused channel.** Both available suites are saturated for every arm,
+   which is consistent with the model never using depth AND with these particular tasks not requiring it.
+   The design does not separate the two, and the closeout says so. (The critic named a 2025 preprint
+   arguing LIBERO success can reflect layout memorisation; its full text has not been read here, so it is
+   noted as worth reading and is not cited as support for anything.)
+
+**One reading trap, now labelled.** In the rule-2a table the marginal `target` and `background` medians do
+not subtract to the paired statistic — median(a) − median(b) ≠ median(a − b), and at k = +8 the two differ
+by more than a factor of two. The paired column is the statistic §6 registers; the marginals are context.
+
+**One thing it checked that looked wrong and was not.** `g0_max_abs_delta_norm` is 1.1920928955078125e-07
+in five different sessions, which reads like a hardcoded constant. Within one session it takes four
+distinct values — 5.96e-08, 8.20e-08, 8.94e-08, 1.19e-07 — every one an integer multiple of the float32
+ULP at 1.0, i.e. genuine rounding noise, and the reported figure is the maximum over frames.
+
+**Its disposition: do not close yet** — two loop suites were still running, D-12 was open, the stored
+closed-loop confirmation had to be recomputed under the frozen label rather than quoted, and the two figure
+defects needed fixing. All four are addressed above or below.

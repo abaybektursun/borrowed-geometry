@@ -171,6 +171,18 @@ def draw_f3(out_dir, offline: Optional[Dict[str, object]]) -> Optional[List[str]
 
 
 # ------------------------------------------------------------------ F5 dose curves
+def _sig(x, digits: int = 2) -> str:
+    """A signed number at `digits` significant figures, in fixed notation when that is readable and in
+    scientific notation when it is not. Figure titles carry the finding, so a title must never round a
+    measured effect to zero."""
+    if x is None:
+        return "—"
+    x = float(x)
+    if x == 0.0:
+        return "0"
+    return f"{x:+.{digits}e}" if abs(x) < 1e-3 or abs(x) >= 1e4 else f"{x:+.{digits}g}"
+
+
 def draw_f5(out_dir, aggregate: Optional[Dict[str, object]]) -> Optional[List[str]]:
     per_k = (aggregate or {}).get("per_k")
     if not per_k:
@@ -205,7 +217,11 @@ def draw_f5(out_dir, aggregate: Optional[Dict[str, object]]) -> Optional[List[st
     ax2.set_xlabel("requested shift k")
     ax2.set_ylabel("paired Δ(target) − Δ(background)")
     primary = per_k.get("8", {}).get("paired_target_minus_bg")
-    head = "not measured" if not primary else f"{primary['point']:+.4f} [{primary['ci95'][0]:+.4f}, {primary['ci95'][1]:+.4f}]"
+    # A fixed number of decimals is wrong for this figure: the paired difference at |k|=8 is of order
+    # 1e-5, and `.4f` printed it as "-0.0000 [-0.0000, +0.0000]" — a title that says "no effect" over a
+    # panel that plots a real one. Two significant figures, in whatever notation fits the magnitude.
+    head = ("not measured" if not primary else
+            f"{_sig(primary['point'])} [{_sig(primary['ci95'][0])}, {_sig(primary['ci95'][1])}]")
     fig.suptitle(f"F5 dose: target minus count-matched background at k=+8 is {head} in primary units",
                  fontsize=9)
     return _finish(fig, out_dir, "F5_dose_curves",
