@@ -288,10 +288,11 @@ def stage_refs(bank: sh.Bank, state: Dict[str, object], pack) -> Dict[str, objec
     t0 = time.perf_counter()
     ladder = refs.code_ladder()
     state["ladder"] = ladder
-    bank.artifact("code_ladder.json", {"d_primary": ladder.d_primary.tolist(),
-                                       "d_local": ladder.d_local.tolist(),
-                                       "order": ladder.order.tolist(),
-                                       "median_code": ladder.median_code})
+    ladder_path = bank.artifact("code_ladder.json", {"d_primary": ladder.d_primary.tolist(),
+                                                     "d_local": ladder.d_local.tolist(),
+                                                     "order": ladder.order.tolist(),
+                                                     "median_code": ladder.median_code})
+    sh.push_json(ladder_path, f"{sh.S3_LADDER}/code_ladder.json")
     gap = np.abs(ladder.d_primary - ladder.d_local)
     noise = float(np.median(gap))
     sorted_d = ladder.d_primary[ladder.order]

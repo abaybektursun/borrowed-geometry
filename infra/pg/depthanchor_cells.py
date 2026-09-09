@@ -66,6 +66,8 @@ def _record(frame, cell: str, variant: str, ref, res, edit: Optional[core.Edit],
 def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
                 cells: Sequence[str] = CELL_NAMES,
                 per_cell_frames: int = 5,
+                expect_bins: Optional[Dict[str, Sequence[int]]] = None,
+                expect_reference: Optional[Dict[str, Sequence[Sequence[float]]]] = None,
                 on_progress: Optional[Callable[[Dict[str, object]], None]] = None
                 ) -> Dict[str, object]:
     """Every offline cell, frame-major. Returns records, per-frame diagnostics and the banked samples.
@@ -74,11 +76,18 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
     "every cell singly shifted by +8 and by -8" on all 120 frames is 24,000 calls; the budget in §12 is
     3,600, so the map runs on a pre-declared prefix of the frozen frame list and the choice is recorded
     here rather than made after seeing anything (amendment A6).
+
+    `expect_bins` / `expect_reference` come from an EARLIER session's bank. Every Δ is paired inside its
+    own session, so nothing depends on the two sessions agreeing — but if they disagree, the frames of
+    the later session are not the frames of the earlier one and the merged aggregation would be
+    comparing two different models. Both agreements are measured per frame and banked; they are not
+    silently assumed.
     """
     frames = pack["frames"]
     records: List[Dict[str, object]] = []
     diagnostics: List[Dict[str, object]] = []
     samples: Dict[str, object] = {}
+    references: Dict[str, object] = {}
     per_cell_maps: List[Dict[str, object]] = []
     seen_per_suite: Dict[str, int] = {}
 
@@ -93,6 +102,10 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
         b = nat.bins.copy()
         ref = actor.inject(frame, b, seed=0)
         g0_delta = float(np.max(np.abs(ref.a_norm - nat.a_norm)))
+        bins_match = None if not expect_bins or fid not in expect_bins else int(
+            np.sum(np.asarray(expect_bins[fid], dtype=np.int64) != b))
+        ref_drift = None if not expect_reference or fid not in expect_reference else float(
+            np.max(np.abs(np.asarray(expect_reference[fid], dtype=np.float64) - ref.a_norm)))
         records.append(_record(frame, "natural", "adaptive_off", ref, nat, None, axis))
         records.append(_record(frame, "ident", "replay_own_bins", ref, ref, core.edit_identity(b), axis))
 
@@ -181,7 +194,11 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
             "seconds_natural": float(nat.seconds), "seconds_inject": float(ref.seconds),
             "bins": b.astype(int).tolist(),
             "per_cell_map": bool(take_map),
+            "cells_differing_from_earlier_session": bins_match,
+            "reference_drift_vs_earlier_session": ref_drift,
         })
+        references[fid] = {"a_norm": ref.a_norm.tolist(), "a_robot": ref.a_robot.tolist(),
+                           "bins": b.astype(int).tolist(), "n_tail": int(ref.n_tail_tokens)}
         if fid not in samples and len(samples) < 8:
             samples[fid] = _sample_bank(frame, nat, ref, b)
         if on_progress is not None:
@@ -189,7 +206,8 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
                          "records": len(records), "calls": getattr(actor, "calls", None)})
 
     return {"records": records, "diagnostics": diagnostics, "per_cell_maps": per_cell_maps,
-            "samples": samples, "per_cell_frames_per_suite": int(per_cell_frames)}
+            "samples": samples, "references": references,
+            "per_cell_frames_per_suite": int(per_cell_frames), "cells_run": list(cells)}
 
 
 def _ceiling_partner(i: int, frames: Sequence[Dict[str, object]]) -> int:
@@ -236,7 +254,8 @@ def _frame_table(records: Sequence[Dict[str, object]], cell: str, key: str = "de
 
 
 def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
-              ceiling_cell: str = "ceiling") -> Dict[str, object]:
+              ceiling_cell: str = "ceiling", require_rule2: bool = True,
+              frozen_m: Optional[float] = None) -> Dict[str, object]:
     """Everything §6 and §7 ask for, computed from the records. `ceiling_cell` selects which ceiling
     normalizes the ratios: "ceiling" is the spec's RGB swap, "gate0" the depth-matched ablation
     (amendment A1). Both are reported; the frozen rules read the spec's."""
@@ -285,9 +304,16 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
         out.setdefault("room", {})[label] = iv.as_dict()
 
     # rule 1: the shuffled prefix against the frozen margin
-    m = core.margin_m([seed_floor[f] / ceiling[f] for f in frame_ids])
+    m_recomputed = core.margin_m([seed_floor[f] / ceiling[f] for f in frame_ids])
+    # The margin is FROZEN in the gate session. Recomputing it here from the same merged control
+    # records must give the same number; if it does not, the frozen one still decides and the
+    # discrepancy is banked, because a margin that moves after unblinding is not a margin.
+    m = m_recomputed if frozen_m is None else float(frozen_m)
     shuffle_ratio = [shuffle[f] / ceiling[f] for f in frame_ids] if shuffle else []
     out["m"] = m
+    out["m_recomputed"] = m_recomputed
+    out["m_frozen"] = frozen_m
+    out["m_matches_frozen"] = None if frozen_m is None else bool(abs(m_recomputed - frozen_m) < 1e-9)
     out["ratios"] = {}
     for name, table in (("shuffle", shuffle), ("const", const), ("random", random_),
                         ("gate0", ceiling_gate0), ("gate1", gate1)):
@@ -339,7 +365,8 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
                            shuffle_over_ceiling=shuffle_iv or core.Interval(0.0, 0.0, 0.0, 0, "median"),
                            paired_target_minus_bg=paired, bh_family=bh,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
-                           anchor_share=anchor, anchor_count_share=count_share)
+                           anchor_share=anchor, anchor_count_share=count_share,
+                           require_rule2=require_rule2)
     out["decision"] = decision.as_dict()
     out["tail_mismatches"] = int(sum(0 if r.get("n_tail_matches_reference", True) else 1
                                      for r in records))

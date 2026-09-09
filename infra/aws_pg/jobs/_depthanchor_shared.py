@@ -18,6 +18,8 @@ S3_ROOT = f"s3://{BUCKET}/depthanchor"
 S3_LIBERODS = f"{S3_ROOT}/liberods/v1"
 S3_PACK = f"{S3_ROOT}/frames/v1"
 S3_CAMERA = f"{S3_ROOT}/camera/v1"
+S3_LADDER = f"{S3_ROOT}/ladder/v1"
+S3_GATES = f"{S3_ROOT}/gates/v1"
 REGION = "us-east-1"
 
 
@@ -138,3 +140,25 @@ def pull_dataset_meta(dest: pathlib.Path) -> pathlib.Path:
 
 def push_dir(src: pathlib.Path, uri: str) -> None:
     s3("sync", str(src), uri)
+
+
+def push_json(path: pathlib.Path, uri: str) -> None:
+    s3("cp", str(path), uri)
+
+
+def pull_json(uri: str, dest: pathlib.Path) -> pathlib.Path:
+    dest = pathlib.Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not s3_exists(uri):
+        raise FileNotFoundError(f"missing banked artifact {uri}")
+    s3("cp", uri, str(dest))
+    return dest
+
+
+def load_ladder(dest: pathlib.Path):
+    """The code ladder is an INPUT to every edit, so it is banked once and reused, never recomputed:
+    a different `d(c)` would mean a different "+8 ranks" and the sessions would not be comparable."""
+    from infra.pg import depthanchor_core as core
+    path = pull_json(f"{S3_LADDER}/code_ladder.json", pathlib.Path(dest) / "code_ladder.json")
+    payload = json.loads(path.read_text())
+    return core.CodeLadder(d_primary=payload["d_primary"], d_local=payload["d_local"]), payload

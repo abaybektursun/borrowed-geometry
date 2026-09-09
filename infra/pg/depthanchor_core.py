@@ -624,7 +624,8 @@ def decide(*, gates: Dict[str, Gate], m: float,
            spearman_target: Optional[Interval],
            spearman_bg_p95: Optional[float],
            anchor_share: Optional[Interval],
-           anchor_count_share: Optional[float]) -> Decision:
+           anchor_count_share: Optional[float],
+           require_rule2: bool = True) -> Decision:
     """The frozen rules, reading their gates. No rule may produce a label while G0 is not passing:
     if the injected bins are not the bins the expert saw, every offline number is meaningless (§8)."""
     notes: List[str] = []
@@ -652,6 +653,13 @@ def decide(*, gates: Dict[str, Gate], m: float,
     if not read:
         notes.append("rule 1: the shuffled prefix stays within the seed floor margin -> H_epi.")
         return Decision("H_epi", rule1, {}, _anchor(anchor_share, anchor_count_share), gate_dict, notes)
+
+    if not require_rule2:
+        # The gate session decides rule 1 and freezes `m`; the map is not yet measurable and saying so
+        # is not the same as a cancelled readout.
+        notes.append("rule 1 decided; the map clauses are not measurable until the contrast cells run.")
+        return Decision("read; map undecided (contrast not run)", rule1, {},
+                        _anchor(anchor_share, anchor_count_share), gate_dict, notes)
 
     # rule 2 — is it read as a map
     primary = {}

@@ -249,6 +249,47 @@ def _corr(a: np.ndarray, b: np.ndarray) -> float:
     return 0.0 if den < 1e-12 else float((x @ y) / den)
 
 
+# ------------------------------------------------------------------ runtime target cells
+def controller_output_scale(env) -> np.ndarray:
+    """The metres-per-unit of the OSC controller's translation output, read from the controller itself
+    rather than assumed, so integrating a predicted action chunk into future positions is exact."""
+    ctrl = env.env.robots[0].controller
+    out_max = np.asarray(getattr(ctrl, "output_max", None), dtype=np.float64)
+    if out_max.size < 3:
+        raise RuntimeError(f"the OSC controller exposes no 3-d output_max: {out_max}")
+    return out_max[:3]
+
+
+def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, object], *,
+                         flip: bool, image_size: int = IMAGE_SIZE) -> np.ndarray:
+    """The closed-loop counterpart of the offline target cells, and matched to it by construction: the
+    offline definition is "the cells the end-effector occupies in the next 10 recorded steps", and at
+    runtime the model's OWN predicted chunk is that trajectory. Integrate its ten translation deltas
+    from the current end-effector position with the controller's output scale, project with the banked
+    camera, dilate by one cell.
+
+    `flip` is passed for symmetry with the rest of the loop but does not enter: the projection is done
+    in the same convention gate G3 validated, and `cells_from_pixels` works on the unflipped pixel
+    coordinates of the banked camera matrix, which is the convention G3 chose.
+    """
+    scale = controller_output_scale(env)
+    eef = np.asarray(obs["robot0_eef_pos"], dtype=np.float64)
+    deltas = np.asarray(chunk_robot, dtype=np.float64)[:, 0:3] * scale[None, :]
+    future = eef[None, :] + np.cumsum(deltas, axis=0)
+    uv, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
+                               np.asarray(cam["cam_pos_world"]), future)
+    hit = core.cells_from_pixels(uv, (image_size, image_size))
+    if hit.size == 0:
+        # The predicted path leaves the frame: fall back to the current end-effector cell, and the
+        # caller records that it happened rather than silently editing a different set of cells.
+        uv0, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
+                                    np.asarray(cam["cam_pos_world"]), eef[None, :])
+        hit = core.cells_from_pixels(uv0, (image_size, image_size))
+    if hit.size == 0:
+        raise RuntimeError("neither the predicted path nor the end-effector projects into the image")
+    return core.dilate_cells(hit, radius=1)
+
+
 # ------------------------------------------------------------------ the rollout loop
 @dataclass
 class Rollout:
@@ -343,9 +384,12 @@ class ArmStale(ArmPolicy):
 
 
 class ArmEdit(ArmPolicy):
-    """C-shuffle / C-const / C-far / C-near: the model's own grid for this step, edited. `edit(bins,
-    frame, step)` returns the grid to inject. Two model calls per step for the arms that need the
-    model's grid first; `needs_model_bins=False` arms (C-const) cost one."""
+    """C-shuffle / C-const / C-far / C-near: the model's own grid for this step, edited.
+
+    `edit(natural, frame, step, ctx) -> bins` gets the whole natural ActResult (so an arm can use the
+    model's own predicted action chunk, which is what defines the runtime target cells) and the rollout
+    context (env, obs). Two model calls per step for the arms that need the model's grid first;
+    `needs_model_bins=False` arms (C-const) cost one."""
     calls_per_step = 2
 
     def __init__(self, name: str, edit, needs_model_bins: bool = True):
@@ -355,10 +399,8 @@ class ArmEdit(ArmPolicy):
         self.calls_per_step = 2 if needs_model_bins else 1
 
     def act(self, actor, frame, step, ctx):
-        bins = None
-        if self.needs_model_bins:
-            bins = actor.natural(frame).bins
-        return actor.inject(frame, self._edit(bins, frame, step))
+        natural = actor.natural(frame) if self.needs_model_bins else None
+        return actor.inject(frame, self._edit(natural, frame, step, ctx))
 
 
 def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
@@ -379,11 +421,15 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
         obs = env.set_init_state(init_states[episode % len(init_states)])
         for _ in range(SETTLE_STEPS):
             obs, _, _, _ = env.step(NOOP)
-        policy.reset({"env": env, "task": task})
+        ctx = {"env": env, "task": task, "episode": int(episode), "suite": suite,
+               "task_id": int(task_id), "obs": obs}
+        policy.reset(ctx)
         step = 0
         while step < steps_cap and not done_flag:
             frame = obs_to_frame(obs, flip=flip, task=task.language)
-            res = policy.act(actor, frame, step, {"env": env, "task": task, "obs": obs})
+            ctx["obs"] = obs
+            ctx["step"] = step
+            res = policy.act(actor, frame, step, ctx)
             out.bins_per_call.append(res.bins.astype(int).tolist())
             out.tail_per_call.append(int(res.n_tail_tokens))
             if res.gate is not None:
