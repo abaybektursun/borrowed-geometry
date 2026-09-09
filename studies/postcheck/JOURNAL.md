@@ -299,3 +299,44 @@ emitted regardless.
 `_depth_gate_from_condition` returns before it ever calls the mask helper the probe was hooked to, so no
 depth mask was captured. The hook now sits on the gate entry point, which both checkpoints call, but the
 base's attention share has not been re-measured — and N2 is not posted, so nothing waits on it.
+
+---
+
+## 2026-09-09 — the message is drafted, every number checked back, nothing sent
+
+§6 is filled (13 rows in `results/RESULTS.md`, each read from the `metrics.json` its provenance block names),
+the critic pass is done and its three findings are adopted, and `MESSAGE.md` is written. §5's order was kept:
+fill §6 → a different model reads the artifacts → then the post is written from §6.
+
+The draft carries five claims in §7's order — P1 and P2 first because a reader can check them in a minute,
+then P4 and P5 because they cost nothing to fix, then P3 with its scope stated, then the link. §7's
+exclusions are honoured: no closed-loop episode counts, no claim that the depth monitor is useless, no
+generalization past this checkpoint and LIBERO, and no arithmetic on the paper's table (P6 is not posted).
+
+Then every number in the message was checked back against the artifact it came from — 17 checks, all pass:
+
+| in the message | artifact value |
+|---|---|
+| bias within 0.00027 of sigmoid(−4) | 0.00027273821486738237 |
+| gate head ‖w‖₂ 0.0006 to 0.184 | 0.00056623…, 0.18418712… |
+| 17 policy checkpoints, 1 with the gate | `['allenai/MolmoAct2-Think-LIBERO']` |
+| 372 off by exactly one | histogram `{"1": 372}` |
+| episodes 3 through 1684 | min 3, max 1684 |
+| listed indices 0–378 | `[0, 378]` |
+| 1690, 1691, 1692 absent; 133+140+109 = 382 | sum 382 |
+| the gap 273,465 − 273,083 | 382 |
+| image match 0.864, argmax 20 of 20 | both |
+| arbiter 10/10 against 1, 2, 0 | both |
+| shuffle 0.15% of an image swap | 0.0014626461452948132 |
+| shuffle 2% of the sampler's noise | 0.023368417387424886 |
+| const 0.4% of an image swap | 0.004243000086271759 |
+| remove 7.5% of an image swap, 1.4× the noise | both |
+| ~10% attention mass against 17% uniform | 0.09674…, 0.16996… |
+| grid 0.966 against DA2, −0.97 against metric truth | both |
+
+**Nothing has been sent.** The file says so in its own header. Posting is the repository owner's decision;
+this study's job was to make sure that every sentence in it would survive being checked, and it does.
+
+One gap stands, recorded in the row above and in the message's absence of any claim about it: `n2_base` was
+never re-measured after the hook was fixed. N2 is a write-up-only cell, so nothing in the message waits on
+it.
