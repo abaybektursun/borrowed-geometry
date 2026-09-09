@@ -193,3 +193,35 @@ index says it belongs to, and the preflight verdict blocks if that correlation i
 task association would show up there as a mismatched scene.
 
 The dry run's registered failing input changed to match: corrupting a row location must raise, and it does.
+
+## 2026-09-08 23:10Z · two facts about the released dataset, from the first real pack
+
+`results/depthanchor/preflight/8` (terminal, exit=1) got through the row index and the frame reads and
+banked two measurements before it stopped:
+
+**The released episodes do not start from LIBERO's shipped init states.** The plan was to license the
+camera on the offline frames by matching each selected episode's own first frame against every rendered
+init state of its task. Over 6 episodes × 50 init states the best correlation was **0.085**, with the
+second best at 0.084 — i.e. no init state reproduces a dataset frame, and the "best" one is noise.
+(`preflight/8/out/dataset_agreement.json`.) That probe answers a provenance question, not the camera
+question, and as a gate it would have blocked the study for the wrong reason.
+
+**The dataset's images are the vertical mirror of the raw rendered buffer.** The init-state-independent
+fallback decided it: the dataset frames' mean row profile correlates **+0.662** with the mirrored render
+and **−0.469** with the raw one. So `render_flip = true`, which is a different convention from
+`depth_flip = false` (G3's) — the two vertical questions really do have different answers, which is why
+they are now separate flags (A7).
+
+**What replaces the init-state probe** (A14): a check that needs no simulator and no vision model and
+tests exactly what the target cells depend on — between consecutive dataset frames the thing that moves
+is the arm, so the centroid of |image(t+1) − image(t)| is where the arm is, and the projected
+end-effector should be near it. Both vertical conventions are computed; the wrong one mirrors the
+projection and must be worse. `render_flip` is decided by that comparison, and the preflight blocks
+unless it is decisive.
+
+**And a frame that cannot answer the question** (A13): `libero_10:e249:f210`'s whole future end-effector
+path projects outside the agentview image, so it has no target cells. The draw now oversamples 2× in the
+same seeded order and keeps the first 30 usable frames per suite, with every skip banked.
+
+Also confirmed in-job: the row index loads from the repo, `372 of 1693` episodes are assigned to the
+wrong file by `meta/episodes`, and the 120 frames needed 39 of the 378 parquet files.
