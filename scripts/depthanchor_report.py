@@ -191,8 +191,46 @@ def main() -> None:
                              f"{iv(e.get('paired_target_minus_bg'))} | "
                              f"{fmt(e.get('permutation_p'))} | {fmt(power.get(k))} |")
             lines.append("")
+        pivot = agg.get("pivot_swap") or {}
+        if pivot:
+            lines += ["", "The §8 pivot (each aimed cell takes the code of this frame's own farthest or "
+                      "nearest cell), the PRIMARY contrast when G2 does not pass:", "",
+                      "| direction | Δ target | Δ background | paired target − bg | permutation p |",
+                      "|---|---|---|---|---|"]
+            for which in ("far", "near"):
+                e = pivot.get(which)
+                if e:
+                    lines.append(f"| {which} | {iv(e.get('target'))} | {iv(e.get('bg'))} | "
+                                 f"{iv(e.get('paired_target_minus_bg'))} | "
+                                 f"{fmt(e.get('permutation_p'))} |")
+            rule2 = (agg.get("decision") or {}).get("rule2_read_as_map") or {}
+            lines += ["", f"Primary contrast in force: **{rule2.get('primary_contrast')}** "
+                      f"(G2 = {((agg.get('gates') or {}).get('G2') or {}).get('verdict')})", ""]
+        power = agg.get("power") or {}
+        if power:
+            hw = (power.get("paired_ci_halfwidth") or {}).get("8")
+            lines += ["### What this could and could not have resolved", "",
+                      f"- seed floor (median over frames) {fmt(power.get('seed_floor_median'))}; "
+                      f"depth-ablation ceiling {fmt(power.get('depth_ceiling_median'))}; "
+                      f"RGB ceiling {fmt(power.get('rgb_ceiling_median'))}, all in primary units",
+                      f"- the |k| = 8 interval's half-width is {fmt(hw)}, i.e. "
+                      f"{fmt((power.get('mde_over_depth_ceiling') or {}).get('8'))} of the depth "
+                      f"channel's whole dynamic range and "
+                      f"{fmt((power.get('mde_over_seed_floor') or {}).get('8'))} of the seed floor",
+                      f"- resolves within the depth channel: "
+                      f"{fmt(power.get('primary_resolves_within_depth_channel'))}", ""]
+        rule1 = (agg.get("decision") or {}).get("rule1_read_at_all") or {}
+        lines += [f"- rule 1 (amended, A11): read at all {fmt(rule1.get('read'))}, read POSITIONALLY "
+                  f"{fmt(rule1.get('read_positionally'))}; clears the margin: "
+                  f"{json.dumps(rule1.get('clears_margin'))}",
+                  f"- records scored {fmt(agg.get('records_scored'))}; edits the model would not finish "
+                  f"{fmt(agg.get('edits_not_completed'))} "
+                  f"(+{fmt(agg.get('per_cell_edits_not_completed'))} single-cell); frames usable "
+                  f"{fmt(agg.get('frames_usable'))}/{fmt(agg.get('frames_total'))}", ""]
         d = agg.get("directional") or {}
         lines += [f"- rule 2b (directional): Spearman at target cells {iv(d.get('target'))}, "
+                  f"within-frame permutation p = "
+                  f"{fmt((d.get('target_permutation') or {}).get('p_two_sided'))}, "
                   f"background |Spearman| 95th percentile {fmt(d.get('bg_abs_p95'))}",
                   f"- rule 4 (anchor concentration): share in T "
                   f"{iv((agg.get('anchor') or {}).get('share'))} against a count share of "
