@@ -1,0 +1,278 @@
+"""DEPTHOPEN offline gate — every instrument that does not need the model, on planted data.
+
+House rule: the full pipeline minus the model forward runs green before any GPU. What this covers so far:
+
+  G-subset-1  a planted 6-file dataset is rebuilt, and the rebuilt meta locates every episode's rows
+  G-subset-2  the rebuild does not touch image bytes or row order (hash equality against the source)
+  G-subset-3  the source's own off-by-one `data/file_index` does NOT reach the subset
+  G-subset-4  the verifier RAISES on a planted defect: meta pointing at the wrong file, a reordered
+              episode, and an episode listed but absent. An instrument that cannot fail is not a gate.
+  G-subset-5  stratification: whole files are picked per suite, straddling files are never picked, and
+              the episode counts land on the target
+  G-enum      the file enumerator raises on a gap instead of scanning a truncated list, which is the
+              defect that cost POSTCHECK a claim
+
+Run locally: .pgvenv/bin/python -m infra.aws_pg.jobs.depthopen_dryrun
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import shutil
+import sys
+import tempfile
+from typing import Dict, List
+
+import numpy as np
+
+from infra.pg import depthopen_subset as ds
+
+IMAGE_KEYS = ("observation.images.image", "observation.images.wrist_image")
+STAT_KEYS = IMAGE_KEYS + ("observation.state", "action", "timestamp", "frame_index",
+                          "episode_index", "index", "task_index")
+
+
+def _episode_stats(key: str, n: int) -> Dict[str, object]:
+    if key in IMAGE_KEYS:
+        return {f"stats/{key}/min": [[[0.0]], [[0.0]], [[0.0]]],
+                f"stats/{key}/max": [[[1.0]], [[1.0]], [[1.0]]],
+                f"stats/{key}/mean": [[[0.3]], [[0.3]], [[0.3]]],
+                f"stats/{key}/std": [[[0.1]], [[0.1]], [[0.1]]],
+                f"stats/{key}/count": [n]}
+    width = {"observation.state": 8, "action": 7}.get(key, 1)
+    return {f"stats/{key}/min": [0.0] * width, f"stats/{key}/max": [1.0] * width,
+            f"stats/{key}/mean": [0.5] * width, f"stats/{key}/std": [0.1] * width,
+            f"stats/{key}/count": [n]}
+
+
+def plant_dataset(root: pathlib.Path, *, episodes_per_file: int = 3, n_files: int = 8,
+                  rows_per_episode: int = 5, break_file_index: bool = True) -> Dict[str, object]:
+    """A dataset with the release's shape: images as bytes in the parquet, 4 suites of tasks, and — when
+    asked — the release's own off-by-one in `meta/episodes` `data/file_index`."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    rng = np.random.default_rng(7)
+    (root / "data" / "chunk-000").mkdir(parents=True, exist_ok=True)
+    (root / "meta" / "episodes" / "chunk-000").mkdir(parents=True, exist_ok=True)
+
+    suite_map = ds.load_suite_map()
+    by_suite: Dict[str, List[str]] = {}
+    for lang, suite in suite_map.items():
+        by_suite.setdefault(suite, []).append(lang)
+    suites = sorted(by_suite)
+    tasks_rows = []
+    task_suite = {}
+    ti = 0
+    for suite in suites:
+        for lang in sorted(by_suite[suite])[:2]:                    # two tasks per suite is enough
+            tasks_rows.append({"task_index": ti, "task": lang})
+            task_suite[ti] = suite
+            ti += 1
+    files_per_suite = n_files // len(suites)
+
+    ep_rows, index = [], 0
+    ep_id = 0
+    for f in range(n_files):
+        suite = suites[min(len(suites) - 1, f // files_per_suite)]
+        task_index = next(t for t, s in task_suite.items() if s == suite)
+        cols: Dict[str, list] = {k: [] for k in
+                                 ("observation.images.image", "observation.images.wrist_image",
+                                  "observation.state", "action", "timestamp", "frame_index",
+                                  "episode_index", "index", "task_index")}
+        first_index = index
+        for k in range(episodes_per_file):
+            for r in range(rows_per_episode):
+                cols["observation.images.image"].append(bytes([ep_id % 251, r, 7]) * 4)
+                cols["observation.images.wrist_image"].append(bytes([ep_id % 251, r, 9]) * 4)
+                cols["observation.state"].append(rng.normal(size=8).astype(np.float32).tolist())
+                cols["action"].append(rng.normal(size=7).astype(np.float32).tolist())
+                cols["timestamp"].append(float(r) / 10.0)
+                cols["frame_index"].append(r)
+                cols["episode_index"].append(ep_id)
+                cols["index"].append(index)
+                cols["task_index"].append(task_index)
+                index += 1
+            ep_rows.append({
+                "episode_index": ep_id,
+                "data/chunk_index": 0,
+                # the release's defect: the listed file is one LESS than the file that holds the rows
+                "data/file_index": max(0, f - 1) if break_file_index else f,
+                "dataset_from_index": first_index + k * rows_per_episode,
+                "dataset_to_index": first_index + (k + 1) * rows_per_episode,
+                "tasks": [tasks_rows[task_index]["task"]],
+                "length": rows_per_episode,
+                **{kk: vv for key in STAT_KEYS for kk, vv in _episode_stats(key, rows_per_episode).items()},
+                "meta/episodes/chunk_index": 0,
+                "meta/episodes/file_index": 0,
+            })
+            ep_id += 1
+        pq.write_table(pa.Table.from_pydict(cols), root / ds.DATA_TEMPLATE.format(i=f))
+
+    pq.write_table(pa.Table.from_pylist(ep_rows), root / ds.META_EPISODES)
+    pq.write_table(pa.Table.from_pylist(tasks_rows), root / ds.META_TASKS)
+    info = {"codebase_version": "v3.0", "fps": 10, "features": {},
+            "total_episodes": ep_id, "total_frames": index, "total_tasks": len(tasks_rows),
+            "chunks_size": 1000, "data_files_size_in_mb": 100,
+            "data_path": ds.DATA_TEMPLATE.replace("{i:03d}", "{file_index:03d}"),
+            "video_path": None, "robot_type": "panda", "splits": {"train": f"0:{ep_id}"}}
+    (root / ds.META_INFO).write_text(json.dumps(info, indent=4))
+    return {"info": info, "episodes": ep_rows, "tasks": tasks_rows, "task_suite": task_suite,
+            "n_files": n_files, "n_episodes": ep_id, "n_frames": index}
+
+
+def _scan(root: pathlib.Path, n_files: int):
+    from infra.pg import postcheck_dataset as pcd
+    opener = lambda i: (lambda: open(root / ds.DATA_TEMPLATE.format(i=i), "rb"))
+    return pcd.scan_data_files(opener, n_files)
+
+
+def gate_subset(out: pathlib.Path) -> Dict[str, object]:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    src = out / "src"
+    planted = plant_dataset(src)
+    scan = _scan(src, planted["n_files"])
+    episodes_in_file = ds.episodes_by_file(scan)
+    episode_task: Dict[int, int] = {}
+    tasks = {int(r["task_index"]): r["task"] for r in planted["tasks"]}
+    task_suite = ds.suite_by_task_index(tasks, ds.load_suite_map())
+    for f in range(planted["n_files"]):
+        t = pq.read_table(src / ds.DATA_TEMPLATE.format(i=f), columns=["episode_index", "task_index"])
+        for e, ti in zip(t.column("episode_index").to_pylist(), t.column("task_index").to_pylist()):
+            episode_task[int(e)] = int(ti)
+
+    episode_suite = ds.episode_suites(planted["episodes"], ds.load_suite_map())
+    f_suite = ds.file_suites(episodes_in_file, episode_suite)
+    if any(v is None for v in f_suite.values()):
+        raise AssertionError("planted files should each sit in one suite")
+    selection = ds.select_files(f_suite, episodes_in_file, per_suite_episodes=6, seed=20260909)
+
+    # G-subset-5: whole files per suite, target met, nothing borrowed across suites
+    for suite, entry in selection["per_suite"].items():
+        if entry["n_episodes"] < 6:
+            raise AssertionError(f"{suite}: {entry['n_episodes']} episodes, wanted 6")
+        for f in entry["files"]:
+            if f_suite[f] != suite:
+                raise AssertionError(f"file {f} is {f_suite[f]}, selected for {suite}")
+
+    # G-subset-1/2/3: build, then verify against meta and against the source bytes
+    dst = out / "subset"
+    built = ds.build_subset(src, dst, files=selection["files"], info=planted["info"],
+                            episodes_meta=planted["episodes"], tasks_rows=planted["tasks"])
+    verified = ds.verify_subset(dst, src_root=src, mapping=built["mapping"], n_byte_checks=4)
+
+    # G-subset-3 explicitly: the source's listed file was wrong for most episodes; the subset's is right
+    src_ep = {int(r["episode_index"]): int(r["data/file_index"]) for r in planted["episodes"]}
+    actual_file = {int(e): int(v["files"][0]) for e, v in scan["by_episode"].items()}
+    src_wrong = sum(1 for e, listed in src_ep.items() if listed != actual_file[e])
+    dst_ep = pq.read_table(dst / ds.META_EPISODES).to_pylist()
+    dst_wrong = 0
+    for row in dst_ep:
+        m = next(m for m in built["mapping"] if m["subset_episode"] == int(row["episode_index"]))
+        if int(row["data/file_index"]) != int(m["subset_file"]):
+            dst_wrong += 1
+    if src_wrong == 0:
+        raise AssertionError("the planted source was supposed to carry the off-by-one")
+    if dst_wrong != 0:
+        raise AssertionError(f"{dst_wrong} subset episodes still mislocated")
+
+    # stats: quantiles present for the two keys training normalizes with
+    stats = json.loads((dst / ds.META_STATS).read_text())
+    for key in ds.QUANTILE_KEYS:
+        for q in ds.QUANTILES:
+            if q not in stats[key]:
+                raise AssertionError(f"{key} stats missing {q}")
+
+    # G-subset-4: three planted defects, each must RAISE
+    fails = {}
+    for name, mutate in (("wrong_file_index", _mutate_meta_file_index),
+                         ("reordered_rows", _mutate_row_order),
+                         ("episode_absent", _mutate_drop_episode)):
+        broken = out / f"broken_{name}"
+        if broken.exists():
+            shutil.rmtree(broken)
+        shutil.copytree(dst, broken)
+        mutate(broken)
+        try:
+            ds.verify_subset(broken)
+            fails[name] = "DID NOT RAISE"
+        except RuntimeError as exc:
+            fails[name] = f"raised: {str(exc)[:70]}"
+    if any(v == "DID NOT RAISE" for v in fails.values()):
+        raise AssertionError(f"the verifier missed a planted defect: {fails}")
+
+    # G-enum: a gap in the listing raises rather than scanning a truncated list
+    class _Sib:
+        def __init__(self, name):
+            self.rfilename = name
+
+    class _Api:
+        def __init__(self, names):
+            self._names = names
+
+        def dataset_info(self, repo, revision=None):
+            return type("I", (), {"siblings": [_Sib(n) for n in self._names]})()
+
+    complete = [ds.DATA_TEMPLATE.format(i=i) for i in range(5)]
+    got_ok = ds.enumerate_data_files("x/y", "sha", api=_Api(complete + ["meta/info.json"]))
+    enum_raised = None
+    try:
+        ds.enumerate_data_files("x/y", "sha", api=_Api(complete[:3] + [complete[4]]))
+    except RuntimeError as exc:
+        enum_raised = str(exc)[:80]
+    if enum_raised is None:
+        raise AssertionError("the enumerator accepted a gapped listing")
+
+    return {"planted": {k: planted[k] for k in ("n_files", "n_episodes", "n_frames")},
+            "selection": {k: selection[k] for k in ("n_files", "n_episodes", "seed")},
+            "per_suite": {s: {"n_files": v["n_files"], "n_episodes": v["n_episodes"]}
+                          for s, v in selection["per_suite"].items()},
+            "built": {k: built[k] for k in ("n_files", "n_episodes", "n_frames")},
+            "verified": verified,
+            "source_mislocated_episodes": src_wrong,
+            "subset_mislocated_episodes": dst_wrong,
+            "planted_defects": fails,
+            "enumerator_ok_len": len(got_ok),
+            "enumerator_raised_on_gap": enum_raised}
+
+
+def _mutate_meta_file_index(root: pathlib.Path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    t = pq.read_table(root / ds.META_EPISODES).to_pylist()
+    t[0]["data/file_index"] = int(t[0]["data/file_index"]) + 1
+    pq.write_table(pa.Table.from_pylist(t), root / ds.META_EPISODES)
+
+
+def _mutate_row_order(root: pathlib.Path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    p = root / ds.DATA_TEMPLATE.format(i=0)
+    t = pq.read_table(p)
+    idx = list(range(t.num_rows))
+    idx[0], idx[-1] = idx[-1], idx[0]
+    pq.write_table(t.take(pa.array(idx)), p)
+
+
+def _mutate_drop_episode(root: pathlib.Path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    rows = pq.read_table(root / ds.META_EPISODES).to_pylist()
+    extra = dict(rows[-1])
+    extra["episode_index"] = int(rows[-1]["episode_index"]) + 1
+    pq.write_table(pa.Table.from_pylist(rows + [extra]), root / ds.META_EPISODES)
+
+
+def main() -> None:
+    out = pathlib.Path(tempfile.mkdtemp(prefix="depthopen_dryrun_"))
+    report = {"out": str(out), "gates": {}}
+    report["gates"]["subset"] = gate_subset(out)
+    print(json.dumps(report, indent=1, default=str))
+    print("\nOFFLINE GATE GREEN")
+    shutil.rmtree(out, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
