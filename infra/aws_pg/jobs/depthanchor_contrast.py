@@ -101,6 +101,9 @@ def main() -> None:
     bank.artifact("diagnostics.json", offline["diagnostics"])
     bank.artifact("per_cell_maps.json", offline["per_cell_maps"])
     bank.artifact("samples.json", offline["samples"])
+    extremes = cells_mod.bank_extremes(actor, pack, ladder, offline["records"],
+                                      cells=("target", "bg", "random", "target_swap", "bg_swap"))
+    bank.artifact("samples_extremes.json", extremes)
 
     # cross-session agreement, before any contrast number is read
     diag = offline["diagnostics"]

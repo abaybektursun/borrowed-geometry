@@ -283,6 +283,84 @@ def _sample_bank(frame, nat, ref, bins) -> Dict[str, object]:
             "bg_cells": np.asarray(frame["bg_cells"]).astype(int).tolist()}
 
 
+# ------------------------------------------------------------------ banking the extremes
+def bank_extremes(actor, pack: Dict[str, object], ladder: core.CodeLadder,
+                  records: Sequence[Dict[str, object]], cells: Sequence[str],
+                  key: str = "delta_norm_cont") -> Dict[str, object]:
+    """SPEC §10 and the repo's rule 6: for every cell, the real input and output of the frame it scored
+    HIGHEST and the frame it scored LOWEST — the task string, the state, the grid before and after, the
+    generated token ids, and both action chunks. A number without samples is not quotable, and a mean
+    without its extremes hides the two records most worth reading.
+
+    The extremes are re-run rather than kept from the sweep, because keeping every chunk would multiply
+    the record size by the chunk; two extra calls per cell is nothing against 2,600.
+    """
+    by_id = {f["spec"]["frame_id"]: f for f in pack["frames"]}
+    out: Dict[str, object] = {}
+    for cell in cells:
+        rows = [r for r in records if r["cell"] == cell and not r.get("edit_not_completed")
+                and key in r]
+        if not rows:
+            continue
+        rows = sorted(rows, key=lambda r: float(r[key]))
+        for label, r in (("lowest", rows[0]), ("highest", rows[-1])):
+            frame = by_id.get(r["frame_id"])
+            if frame is None:
+                continue
+            nat = actor.natural(frame, seed=0)
+            b = nat.bins.copy()
+            edit = _rebuild_edit(cell, r, b, frame, ladder)
+            ref = actor.inject(frame, b, seed=0)
+            res, err = (_inject(actor, frame, edit.bins, seed=int(r.get("seed") or 0))
+                        if edit is not None else (ref, None))
+            out[f"{cell}:{label}"] = {
+                "cell": cell, "which": label, "variant": r["variant"], key: float(r[key]),
+                "frame_id": r["frame_id"], "suite": r["suite"], "task": frame["task"],
+                "state": np.asarray(frame["state"]).tolist(),
+                "bins_before": b.astype(int).tolist(),
+                "bins_after": None if edit is None else edit.bins.astype(int).tolist(),
+                "n_cells_changed": None if edit is None else int(edit.n_changed),
+                "realized_depth_shift": None if edit is None else float(edit.realized_depth_shift),
+                "target_cells": np.asarray(frame["target_cells"]).astype(int).tolist(),
+                "bg_cells": np.asarray(frame["bg_cells"]).astype(int).tolist(),
+                "token_ids_reference": ref.token_ids.astype(int).tolist(),
+                "token_ids_edited": None if err else res.token_ids.astype(int).tolist(),
+                "a_norm_reference": ref.a_norm.tolist(),
+                "a_norm_edited": None if err else res.a_norm.tolist(),
+                "a_robot_reference": ref.a_robot.tolist(),
+                "a_robot_edited": None if err else res.a_robot.tolist(),
+                "delta_norm_cont_rerun": (None if err else
+                                          core.delta_norm_cont(ref.a_norm, res.a_norm)),
+                "edit_not_completed": bool(err), "error": err,
+                "gate_forced": r.get("gate_forced"),
+            }
+    return out
+
+
+def _rebuild_edit(cell: str, record: Dict[str, object], bins, frame, ladder: core.CodeLadder):
+    """Reconstruct the exact edit a record came from, from its cell and variant plus the frame's own
+    frozen cell sets and the master seed. Deterministic by construction: every edit in `run_offline` is
+    a pure function of those."""
+    fid = frame["spec"]["frame_id"]
+    target = np.asarray(frame["target_cells"], dtype=np.int64)
+    bg = np.asarray(frame["bg_cells"], dtype=np.int64)
+    variant = str(record["variant"])
+    if cell in ("ident", "seed", "ceiling", "gate0", "gate1", "repeat_ident", "natural"):
+        return None
+    if cell == "shuffle":
+        return core.edit_shuffle(bins, core.rng_for("shuffle", fid, int(variant[4:])), ladder)
+    if cell == "const":
+        return core.edit_const(bins, ladder)
+    if cell in ("target", "bg"):
+        return core.edit_shift_cells(bins, target if cell == "target" else bg,
+                                     int(variant[1:]), ladder, cell)
+    if cell in ("target_swap", "bg_swap"):
+        return core.edit_swap_extreme(bins, target if cell == "target_swap" else bg, variant, ladder)
+    if cell == "random":
+        return core.edit_random_cells(bins, target, core.rng_for("random", fid), ladder)
+    raise ValueError(f"no rebuild rule for cell {cell!r}")
+
+
 # ------------------------------------------------------------------ aggregation
 def _frame_table(records: Sequence[Dict[str, object]], cell: str, key: str = "delta_norm_cont",
                  variant: Optional[str] = None, reduce: str = "mean") -> Dict[str, float]:

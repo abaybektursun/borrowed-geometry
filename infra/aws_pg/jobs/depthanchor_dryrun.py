@@ -389,6 +389,19 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
                          "directional": agg["directional"].get("target"),
                          "anchor": agg["anchor"],
                         "gates": {k: v.verdict for k, v in gates.items()}}
+        if reject == 0:
+            ex = cells.bank_extremes(actor, pack, ladder, offline["records"],
+                                     cells=("shuffle", "const", "target", "bg", "random",
+                                            "target_swap", "bg_swap"))
+            assert ex, "no extreme samples banked"
+            worst = 0.0
+            for key, rec in ex.items():
+                if rec["delta_norm_cont_rerun"] is None:
+                    continue
+                # the rebuilt edit must be the edit the record came from, to floating point
+                worst = max(worst, abs(rec["delta_norm_cont_rerun"] - rec["delta_norm_cont"]))
+            assert worst < 1e-9, f"rebuilt edits do not reproduce their records (worst {worst})"
+            results.setdefault("extremes", {})[mode] = {"n": len(ex), "max_delta_mismatch": worst}
         if mode == "geo" and reject == 0:
             (out / "dryrun_geo_records.json").write_text(json.dumps(offline["records"][:40], indent=1))
             results["figures"] = _stage_figures(out, offline, agg, ladder)
@@ -509,8 +522,9 @@ def main() -> None:
     loop_report = stage_closed_loop()
     print("[dryrun] 5/5 writing metrics", flush=True)
     figures = cells_report.pop("figures", None)
+    extremes = cells_report.pop("extremes", None)
     metrics = {"cell": "dryrun", "status": "ok", "frames": frames_report, "cells": cells_report,
-               "closed_loop": loop_report, "figures": figures,
+               "closed_loop": loop_report, "figures": figures, "extremes": extremes,
                "labels_recovered": {m: r["label"] for m, r in cells_report.items()},
                "edits_not_completed": {m: r["edits_not_completed"] for m, r in cells_report.items()}}
     (out / "metrics.json").write_text(json.dumps(metrics, indent=1))

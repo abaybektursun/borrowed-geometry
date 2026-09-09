@@ -85,6 +85,9 @@ def main() -> None:
     bank.artifact("diagnostics.json", offline["diagnostics"])
     bank.artifact("references.json", offline["references"])
     bank.artifact("samples.json", offline["samples"])
+    extremes = cells_mod.bank_extremes(actor, pack, ladder, offline["records"],
+                                      cells=("shuffle", "const", "ceiling", "gate0", "gate1", "seed"))
+    bank.artifact("samples_extremes.json", extremes)
     sh.push_json(out / "records.json", f"{sh.S3_GATES}/records.json")
     sh.push_json(out / "references.json", f"{sh.S3_GATES}/references.json")
     sh.push_json(out / "diagnostics.json", f"{sh.S3_GATES}/diagnostics.json")
