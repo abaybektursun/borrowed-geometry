@@ -157,7 +157,7 @@ def _png(rng, size=IMG) -> bytes:
     return buf.getvalue()
 
 
-def write_synthetic_dataset(root: pathlib.Path, *, n_episodes_per_task: int = 3,
+def write_synthetic_dataset(root: pathlib.Path, *, n_episodes_per_task: int = 6,
                             episode_length: int = 14, rows_per_file: int = 98) -> Dict[str, object]:
     """A dataset with the released schema: images as `struct<bytes, path>`, an 8-vector state, a
     7-vector action, and `meta/episodes` carrying `dataset_from_index` / `data/file_index`, so the
@@ -290,11 +290,13 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         row_index = _synthetic_row_index(tmp, meta)
         bank = synthetic_camera_bank()
         specs = frames_mod.select_frames(row_index, task_strings, bank["by_language"])
-        assert len(specs) == 4 * frames_mod.N_PER_SUITE, len(specs)
+        # `select_frames` returns CANDIDATES (oversampled); `attach_cells` keeps the usable ones
+        want = int(round(frames_mod.N_PER_SUITE * frames_mod.OVERSAMPLE))
+        assert len(specs) == 4 * want, len(specs)
         by_suite: Dict[str, int] = {}
         for s in specs:
             by_suite[s.suite] = by_suite.get(s.suite, 0) + 1
-        assert set(by_suite.values()) == {frames_mod.N_PER_SUITE}, by_suite
+        assert set(by_suite.values()) == {want}, by_suite
         assert len({s.frame_id for s in specs}) == len(specs), "duplicate frame ids"
         for s in specs:
             assert s.frame_index + frames_mod.FUTURE_STEPS < s.episode_length
@@ -308,8 +310,13 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
             raise AssertionError("the wrong projection convention did not raise")
         except RuntimeError as exc:
             assert "behind the camera" in str(exc), exc
-        pack = frames_mod.build_pack(specs, row_index, tmp, bank, opengl=False, v_flip=False)
-        assert pack["n_frames"] == len(specs)
+        frames = frames_mod.read_frames(specs, row_index, tmp)
+        motion = frames_mod.motion_check(frames, bank, opengl=False)
+        assert motion["n"] > 0, "the motion check saw no moving frame"
+        assert set(motion) >= {"median_distance_px_noflip", "median_distance_px_flip", "decisive"}
+        pack = frames_mod.attach_cells(frames, bank, opengl=False, v_flip=False)
+        assert pack["n_frames"] == 4 * frames_mod.N_PER_SUITE, pack["n_frames"]
+        assert pack["candidates"] == len(specs) >= pack["n_frames"]
         for f in pack["frames"]:
             t = np.asarray(f["target_cells"]); b = np.asarray(f["bg_cells"])
             assert t.size == b.size and t.size > 0
@@ -338,6 +345,8 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         return {"synthetic_dataset": info, "n_specs": len(specs),
                 "pack_index_entries": len(payload["index"]),
                 "wrong_row_location_raises": True, "wrong_projection_convention_raises": True,
+                "motion_check_n": motion["n"], "candidates": pack["candidates"],
+                "skipped": len(pack["skipped"]),
                 "projection_opengl": pack["projection_opengl"],
                 "projection_v_flip": pack["projection_v_flip"]}
     finally:

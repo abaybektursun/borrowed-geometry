@@ -42,10 +42,12 @@ from infra.pg import depthanchor_core as core
 
 N_PER_SUITE = 30
 MAX_PER_EPISODE = 3
+OVERSAMPLE = 2.0           # candidates per kept frame; see `select_frames` and SPEC A13
 FUTURE_STEPS = 10          # "the next 10 recorded steps" (spec §2)
 PACK_VERSION = "v1"
 ARRAY_KEYS = ("agentview", "wrist", "state", "action", "future_eef", "future_uv", "future_depth",
-              "target_cells", "bg_cells", "axis_into_scene", "first_agentview", "first_state")
+              "target_cells", "bg_cells", "axis_into_scene", "first_agentview", "first_state",
+              "next_agentview")
 
 
 ROW_INDEX = pathlib.Path(__file__).resolve().parent / "depthanchor_rowindex.json"
@@ -190,11 +192,19 @@ def data_path(data_root: pathlib.Path, chunk_index: int, file_index: int,
 # ------------------------------------------------------------------ the draw
 def select_frames(row_index: Dict[str, object], task_strings: Dict[int, str],
                   suite_of_language: Dict[str, str], n_per_suite: int = N_PER_SUITE,
-                  max_per_episode: int = MAX_PER_EPISODE) -> List[FrameSpec]:
-    """One frame list, drawn from the master seed, off the banked row index. Per suite: shuffle that
-    suite's episodes, take up to `max_per_episode` frames from each in a shuffled order until the quota
-    is met. A frame is eligible only if `FUTURE_STEPS` further recorded steps exist in its episode,
-    because the target cells are defined by them."""
+                  max_per_episode: int = MAX_PER_EPISODE,
+                  oversample: float = OVERSAMPLE) -> List[FrameSpec]:
+    """The CANDIDATE list, drawn from the master seed off the banked row index. Per suite: shuffle that
+    suite's episodes, take up to `max_per_episode` frames from each in a shuffled order until
+    `oversample x n_per_suite` candidates are drawn. A frame is eligible only if `FUTURE_STEPS` further
+    recorded steps exist in its episode, because the target cells are defined by them.
+
+    Why candidates rather than the final list: a frame whose future end-effector path projects OUTSIDE
+    the agentview image has no target cells, and therefore cannot answer the question this study asks —
+    measured on the first real pack, `libero_10:e249:f210` is one. `attach_cells` walks this seeded order
+    and keeps the first `n_per_suite` per suite whose path is in view, so the list stays a function of the
+    master seed alone and the skipped frames are counted rather than quietly replaced (amendment A13).
+    """
     by_suite: Dict[str, List[Dict[str, object]]] = {s: [] for s in core.SUITES}
     unmatched = set()
     for e in row_index["episodes"]:
@@ -216,13 +226,14 @@ def select_frames(row_index: Dict[str, object], task_strings: Dict[int, str],
         if not eps:
             raise RuntimeError(f"no episodes found for suite {suite}")
         rng = core.rng_for("frames", suite)
+        quota = int(round(n_per_suite * float(oversample)))
         taken = 0
         for oi in rng.permutation(len(eps)):
             e = eps[int(oi)]
             eligible = int(e["length"]) - FUTURE_STEPS
             if eligible <= 0:
                 continue
-            picks = rng.choice(eligible, size=min(max_per_episode, eligible, n_per_suite - taken),
+            picks = rng.choice(eligible, size=min(max_per_episode, eligible, quota - taken),
                                replace=False)
             language = task_strings[int(e["task_index"])]
             task_key = suite_of_language[_norm(language)]
@@ -234,10 +245,11 @@ def select_frames(row_index: Dict[str, object], task_strings: Dict[int, str],
                     local_row=int(e["local_start"]) + f,
                     global_row=int(e["global_start"]) + f, episode_length=int(e["length"])))
                 taken += 1
-            if taken >= n_per_suite:
+            if taken >= quota:
                 break
-        if taken != n_per_suite:
-            raise RuntimeError(f"suite {suite}: drew {taken} frames, wanted {n_per_suite}")
+        if taken < n_per_suite:
+            raise RuntimeError(f"suite {suite}: drew {taken} candidate frames, needs at least "
+                               f"{n_per_suite}")
     return out
 
 
@@ -291,6 +303,61 @@ def _decode_image(cell: Dict[str, object]) -> np.ndarray:
     return np.asarray(img, dtype=np.uint8)
 
 
+def motion_check(frames: Sequence[Dict[str, object]], camera_bank: Dict[str, object], *,
+                 opengl: bool) -> Dict[str, object]:
+    """Does the banked camera matrix project the end-effector where the end-effector IS, in the DATASET's
+    own images? Nothing else in this study answers that: gate G3 validates the projection against the
+    simulator, and matching a dataset episode against LIBERO's shipped init states does not work because
+    the released episodes do not start from them (measured: best correlation 0.09 over 6 episodes x 50
+    init states).
+
+    The test needs no simulator and no vision model. Between consecutive frames the thing that moves is
+    the arm, so the centroid of |image(t+1) − image(t)| is where the arm is; the projected end-effector
+    should be near it. Both vertical conventions are computed, because the wrong one mirrors the
+    projection and must be worse — that comparison is the discriminator, and the absolute distance is the
+    sanity bound.
+    """
+    out = {"per_frame": [], "n": 0}
+    for f in frames:
+        img_a = np.asarray(f["agentview"], dtype=np.float64)
+        img_b = np.asarray(f.get("next_agentview"), dtype=np.float64)
+        if img_b.shape != img_a.shape:
+            continue
+        motion = np.abs(img_b - img_a).sum(axis=2)
+        total = float(motion.sum())
+        if total < 1e-6:
+            continue                      # nothing moved between the two frames
+        h, w = motion.shape
+        rows_idx = np.arange(h, dtype=np.float64)
+        cols_idx = np.arange(w, dtype=np.float64)
+        cy = float((motion.sum(axis=1) * rows_idx).sum() / total)
+        cx = float((motion.sum(axis=0) * cols_idx).sum() / total)
+        cam = camera_bank["tasks"][f["spec"]["task_key"]]
+        eef = np.asarray(f["state"], dtype=np.float64)[None, 0:3]
+        uv, z = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
+                                   np.asarray(cam["cam_pos_world"]), eef, opengl=opengl)
+        u, v = float(uv[0, 0]), float(uv[0, 1])
+        out["per_frame"].append({
+            "frame_id": f["spec"]["frame_id"], "suite": f["spec"]["suite"],
+            "motion_centroid_uv": [cx, cy], "projected_uv": [u, v],
+            "distance_px_noflip": float(np.hypot(u - cx, v - cy)),
+            "distance_px_flip": float(np.hypot(u - cx, (h - 1.0 - v) - cy)),
+            "motion_fraction": float(total / (h * w * 3 * 255.0))})
+    rows = out["per_frame"]
+    out["n"] = len(rows)
+    if not rows:
+        return {**out, "render_flip": None, "why": "no frame had measurable motion"}
+    d_no = float(np.median([r["distance_px_noflip"] for r in rows]))
+    d_fl = float(np.median([r["distance_px_flip"] for r in rows]))
+    image_size = int(camera_bank["image_size"])
+    cell_px = image_size / core.GRID
+    return {**out, "median_distance_px_noflip": d_no, "median_distance_px_flip": d_fl,
+            "render_flip": bool(d_fl < d_no),
+            "median_distance_px": min(d_no, d_fl), "cells": min(d_no, d_fl) / cell_px,
+            "separation_px": abs(d_no - d_fl), "cell_px": cell_px,
+            "decisive": bool(abs(d_no - d_fl) > 0.5 * cell_px and min(d_no, d_fl) < 3.0 * cell_px)}
+
+
 # ------------------------------------------------------------------ the pack, in two passes
 def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
                 data_root: pathlib.Path) -> List[Dict[str, object]]:
@@ -307,6 +374,7 @@ def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
                                f"{e['file_index']}")
         want = wanted.setdefault(int(s.file_index), [])
         want.append((int(s.local_row), s.episode, s.frame_index))
+        # frame_index + 1 is read for its state anyway; its IMAGE is what the motion check needs
         for step in range(1, FUTURE_STEPS + 1):
             want.append((int(s.local_row) + step, s.episode, s.frame_index + step))
         want.append((int(e["local_start"]), s.episode, 0))
@@ -328,6 +396,8 @@ def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
             "agentview": _decode_image(rec["observation.images.image"]),
             "wrist": _decode_image(rec["observation.images.wrist_image"]),
             "first_agentview": _decode_image(first["observation.images.image"]),
+            "next_agentview": _decode_image(
+                rows[(s.episode, s.frame_index + 1)]["observation.images.image"]),
             "first_state": np.asarray(first["observation.state"], dtype=np.float32),
             "task": s.language,
             "state": np.asarray(rec["observation.state"], dtype=np.float64).astype(np.float32),
@@ -337,15 +407,20 @@ def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
 
 
 def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object], *,
-                 opengl: bool, v_flip: bool) -> Dict[str, object]:
+                 opengl: bool, v_flip: bool, n_per_suite: int = N_PER_SUITE) -> Dict[str, object]:
     """Pass two: project each frame's future end-effector path with the convention gate G3 chose, derive
     the target cells and their count-matched background, and derive the viewing axis from the SAME
     convention. Two per-frame assertions, because a silent sign error here mirrors the whole study:
     every projected point must be in front of the camera, and the viewing axis must point from the camera
     towards the path it just projected."""
     image_size = int(camera_bank["image_size"])
+    kept: List[Dict[str, object]] = []
+    skipped: List[Dict[str, object]] = []
+    per_suite: Dict[str, int] = {}
     for f in frames:
         spec = f["spec"]
+        if per_suite.get(spec["suite"], 0) >= n_per_suite:
+            continue
         cam = camera_bank["tasks"][spec["task_key"]]
         R = np.asarray(cam["R_world_to_cam"], dtype=np.float64)
         t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
@@ -362,8 +437,13 @@ def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object]
                                "convention and the banked extrinsics disagree")
         hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip)
         if hit.size == 0:
-            raise RuntimeError(f"{spec['frame_id']}: the whole future end-effector path projects "
-                               "outside the agentview image")
+            # No target cells: the gripper's next ten positions are all outside the agentview image, so
+            # this frame cannot answer the question. Skipped and COUNTED, never silently replaced.
+            skipped.append({"frame_id": spec["frame_id"], "suite": spec["suite"],
+                            "why": "future end-effector path projects outside the agentview image",
+                            "uv_first": [float(uv[0, 0]), float(uv[0, 1])],
+                            "depth_m_first": float(z[0])})
+            continue
         target = core.dilate_cells(hit, radius=1)
         bg, bg_distance = core.background_cells(target, int(target.size),
                                                 core.rng_for("bg", spec["frame_id"]))
@@ -371,9 +451,18 @@ def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object]
                   "target_cells": target.astype(np.int64), "bg_cells": np.asarray(bg, dtype=np.int64),
                   "bg_min_distance": int(bg_distance),
                   "axis_into_scene": axis, "camera": cam})
-    return {"version": PACK_VERSION, "n_frames": len(frames), "image_size": image_size,
-            "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": frames,
-            "projection_opengl": bool(opengl), "projection_v_flip": bool(v_flip)}
+        kept.append(f)
+        per_suite[spec["suite"]] = per_suite.get(spec["suite"], 0) + 1
+    short = {s: n_per_suite - per_suite.get(s, 0) for s in core.SUITES
+             if per_suite.get(s, 0) < n_per_suite}
+    if short:
+        raise RuntimeError(f"not enough frames with a visible future end-effector path: {short} short "
+                           f"(skipped {len(skipped)} of {len(frames)} candidates); raise OVERSAMPLE")
+    return {"version": PACK_VERSION, "n_frames": len(kept), "image_size": image_size,
+            "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": kept,
+            "projection_opengl": bool(opengl), "projection_v_flip": bool(v_flip),
+            "candidates": len(frames), "skipped": skipped,
+            "skipped_per_suite": {s: sum(1 for x in skipped if x["suite"] == s) for s in core.SUITES}}
 
 
 def build_pack(specs: Sequence[FrameSpec], row_index: Dict[str, object], data_root: pathlib.Path,
@@ -401,7 +490,9 @@ def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, objec
                "image_size": pack["image_size"], "master_seed": pack["master_seed"],
                "future_steps": pack["future_steps"],
                "projection_opengl": pack.get("projection_opengl"),
-               "projection_v_flip": pack.get("projection_v_flip"), "index": index}
+               "projection_v_flip": pack.get("projection_v_flip"),
+               "candidates": pack.get("candidates"), "skipped": pack.get("skipped"),
+               "skipped_per_suite": pack.get("skipped_per_suite"), "index": index}
     (out_dir / "frames_index.json").write_text(json.dumps(payload, indent=1))
     return payload
 

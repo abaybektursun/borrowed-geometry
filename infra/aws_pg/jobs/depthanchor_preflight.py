@@ -153,16 +153,24 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     sh.pull_dataset_files(work / "lds", rels)
     frames = frames_mod.read_frames(specs, row_index, work / "lds")
 
+    # WHICH VERTICAL CONVENTION the model's image uses is decided on the DATASET's own frames, by the
+    # projection check that licenses the target cells (`motion_check`). The simulator probe runs too and
+    # is banked, but it cannot decide this: the released episodes do not start from LIBERO's shipped
+    # init states, so no rendered init state reproduces a dataset frame.
+    motion = frames_mod.motion_check(frames, cam, opengl=bool(orient["opengl"]))
     agree = _dataset_orientation(lib, cam, frames)
-    if agree["render_flip"] is None:
-        raise RuntimeError("the dataset-agreement probe could not tell the rendered image from its "
-                           f"mirror: {agree}")
-    _update_orientation(bank, render_flip=bool(agree["render_flip"]),
-                        dataset_agreement={k: v for k, v in agree.items() if k != "per_task"})
     bank.artifact("dataset_agreement.json", agree)
+    bank.artifact("motion_check.json", motion)
+    if motion.get("render_flip") is None or not motion.get("decisive"):
+        raise RuntimeError(f"the projection does not land on the moving arm under either vertical "
+                           f"convention, so the target cells cannot be trusted: "
+                           f"{ {k: v for k, v in motion.items() if k != 'per_frame'} }")
+    render_flip = bool(motion["render_flip"])
+    _update_orientation(bank, render_flip=render_flip,
+                        motion_check={k: v for k, v in motion.items() if k != "per_frame"},
+                        dataset_agreement={k: v for k, v in agree.items() if k != "per_task"})
 
-    pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]),
-                                   v_flip=bool(agree["render_flip"]))
+    pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]), v_flip=render_flip)
     bank.artifact("row_index_vs_meta.json", mismatch)
     payload = frames_mod.save_pack(pack, bank.out / "pack")
     sh.push_pack(bank.out / "pack")
@@ -170,6 +178,10 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     depths = np.concatenate([np.asarray(f["future_depth"]) for f in pack["frames"]])
     return {"n_frames": pack["n_frames"], "n_files_pulled": len(rels),
             "row_index_vs_meta": mismatch,
+            "motion_check": {k: v for k, v in motion.items() if k != "per_frame"},
+            "candidates": pack.get("candidates"),
+            "skipped_per_suite": pack.get("skipped_per_suite"),
+            "n_skipped": len(pack.get("skipped") or []),
             "projection_opengl": pack["projection_opengl"],
             "projection_v_flip": pack["projection_v_flip"],
             "dataset_agreement": {k: v for k, v in agree.items() if k != "per_task"},
@@ -819,13 +831,15 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     checks["depth_buffer_indexing"] = orient.get("depth_buffer_indexing")
     checks["passing_conventions"] = orient.get("passing_conventions")
     pack = stages.get("pack") or {}
+    motion = pack.get("motion_check") or {}
     agree = pack.get("dataset_agreement") or {}
-    checks["render_flip"] = agree.get("render_flip")
-    checks["dataset_same_camera"] = agree.get("same_camera")
-    checks["dataset_median_best_corr"] = agree.get("median_best_corr")
-    if pack and not agree.get("same_camera"):
-        blockers.append("the offline dataset frames match no rendered init state of their task, so the "
-                        "banked camera cannot be used on them")
+    checks["render_flip"] = motion.get("render_flip")
+    checks["projection_lands_on_the_arm_cells"] = motion.get("cells")
+    checks["projection_flip_separation_px"] = motion.get("separation_px")
+    checks["episodes_start_from_shipped_init_states"] = agree.get("same_camera")
+    if pack and not motion.get("decisive"):
+        blockers.append("the projection does not land on the moving arm in the dataset's own frames, "
+                        "so the target cells cannot be trusted")
     pol = stages.get("polarity") or {}
     checks["decoded_is_disparity"] = pol.get("decoded_is_disparity_higher_is_nearer")
     if not pol:

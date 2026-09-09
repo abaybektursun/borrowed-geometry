@@ -435,3 +435,27 @@ is PRIMARY is decided by G2 and by nothing else: with G2 passing, the ±8-rank s
 extreme swap, and the k-ladder contrasts are computed, reported and marked CANCELLED as clauses.
 `core._selftest` covers all three: pivot decides H_geo, pivot flat gives H_gate, pivot missing gives no
 label.
+
+**A13 — the frame list is drawn with an oversample, and off-image frames are skipped and counted.** A
+frame whose future end-effector path projects OUTSIDE the agentview image has no target cells and cannot
+answer the question; the first real pack found one (`libero_10:e249:f210`) and raised. `select_frames`
+now draws twice the quota per suite in the same seeded order and `attach_cells` keeps the first 30 per
+suite whose path is in view, so the list is still a function of the master seed alone and every skip is
+banked with its reason and its projected pixel. This is a selection on the data — frames where the
+gripper is visible — and it is exactly the population the question is about; the control cells run on the
+same selected frames, so nothing is compared across different populations.
+
+**A14 — what licenses the camera on the offline frames is measured on those frames.** The plan was to
+match each selected episode's own first frame against every rendered init state of its task. That does
+not work: **the released episodes do not start from LIBERO's shipped init states** (best correlation 0.09
+over 6 episodes × 50 init states, `results/depthanchor/preflight/8/out/dataset_agreement.json`), so the
+probe answers a question about provenance rather than about the camera. It is still run and banked as
+that finding.
+
+The check that replaces it needs no simulator and no vision model, and tests the thing the target cells
+actually depend on: between consecutive dataset frames the thing that moves is the arm, so the centroid of
+`|image(t+1) − image(t)|` is where the arm is, and the projected end-effector should be near it. Both
+vertical conventions are computed; the wrong one mirrors the projection and must be worse. `render_flip`
+is decided by that comparison, the preflight blocks unless it is decisive (the two conventions separated
+by more than half a cell and the winner within three cells of the motion centroid), and the median
+distance in cells is banked as the projection's accuracy ON THE DATA THE OFFLINE CELLS USE.
