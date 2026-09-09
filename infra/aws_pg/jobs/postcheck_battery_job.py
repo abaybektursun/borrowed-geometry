@@ -66,12 +66,28 @@ def _pull_dataset_pack(work: pathlib.Path) -> List[Dict[str, object]]:
     return list(pack["frames"])
 
 
+def _snapshot_on_disk(repo: str) -> pathlib.Path:
+    """The restored snapshot directory, found on disk rather than resolved through the hub cache.
+
+    `snapshot_download(local_files_only=True)` needs `refs/main` to resolve a revision, and the POSTCHECK
+    seeder downloaded the base checkpoint at an explicit pinned revision, which writes no `refs/main`.
+    That killed `results/postcheck/n1/1` with `LocalEntryNotFoundError` on a checkpoint that was sitting
+    on the disk. Loading from the directory needs no cache bookkeeping at all.
+    """
+    import os
+    root = pathlib.Path(os.environ.get("HF_HOME", "/opt/hf-cache/hf")) / "hub"
+    d = root / ("models--" + repo.replace("/", "--"))
+    snaps = sorted((d / "snapshots").glob("*")) if (d / "snapshots").is_dir() else []
+    if not snaps:
+        raise FileNotFoundError(f"no restored snapshot for {repo} under {root}")
+    return snaps[-1]
+
+
 def _load(which: str):
     """One checkpoint at a time; `predict_action` needs the whole thing resident at fp32."""
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
-    from huggingface_hub import snapshot_download
-    path = pathlib.Path(snapshot_download(MODELS[which], local_files_only=True))
+    path = _snapshot_on_disk(MODELS[which])
     processor = AutoProcessor.from_pretrained(str(path), trust_remote_code=True)
     model = AutoModelForImageTextToText.from_pretrained(
         str(path), trust_remote_code=True, dtype=torch.float32).to("cuda").eval()
