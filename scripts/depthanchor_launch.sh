@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Launch a DEPTHANCHOR session with the parameters the PREFLIGHT measured, not with parameters typed
-# from memory: `--cuda-graph` comes from the latency stage's `chosen_cuda_graph` (which is only true when
-# the graph was both faster and numerically identical to the eager loop), and `--per-cell-frames` from
-# its `per_cell_frames_per_suite` (5, or 2 if injection is slower than 0.6 s).
+# from memory: `--cuda-graph` comes from the latency stage's `chosen_cuda_graph` — which is false since
+# A17 (the graph is bit-identical and 1.85x faster, and measuring it left the next graph-enabled call
+# raising an illegal memory access, so no session runs on it) — and `--per-cell-frames` from its
+# `per_cell_frames_per_suite` (5, or 2 if an injected call is slower than 0.6 s on the path that runs).
 #
 #   bash scripts/depthanchor_launch.sh gates 1
 #   bash scripts/depthanchor_launch.sh contrast 1

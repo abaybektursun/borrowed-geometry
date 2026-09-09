@@ -513,3 +513,27 @@ shift arms is below C-normal — a map told the wrong distance makes the arm rea
 — so confirmation now needs both arms separated below, per suite, with the looser reading reported beside
 it as `either_shift_arm_separated_either_direction`. This is a correction of the code toward the frozen
 rule, not a change of the rule.
+
+**A17 — every session runs the eager loop; the CUDA graph is measured and then not used.** The card's
+loading recipe mentions CUDA graphs, and §12's budget was written with them. `results/depthanchor/
+preflight/11` measured both paths on the same three frames and the same bins:
+
+| path | median seconds per injected call | output against the other path |
+|---|---|---|
+| `enable_cuda_graph=True` | 0.485 | — |
+| `enable_cuda_graph=False` | 0.898 | max \|Δa_norm\| = **0.0**, i.e. bit-identical |
+
+and then, two minutes later, the first graph-enabled call of stage `g0` — the same frame, the same bins
+the graph path had just run correctly — raised `torch.AcceleratorError: CUDA error: an illegal memory
+access was encountered` inside the released `predict_action`. The latency stage had built five Actors over
+one resident model with the graph on and off alternately, and the released depth-decode graph cache does
+not survive that. A CUDA context does not recover from an illegal access, so the failure costs whatever
+session it lands in — a 2,640-call gate session or a 4,000-call contrast session.
+
+The graph is a performance path whose output this study has measured to be identical, so the resolution
+costs nothing scientific: `chosen_cuda_graph` is false, every Actor in every stage and every session is
+built with `enable_cuda_graph=False`, and the graph comparison itself is behind `--graph-check`, off by
+default, because performing the comparison is what created the hazard. The consequences are recorded
+rather than absorbed: an injected call costs 0.898 s instead of 0.485 s, `per_cell_frames_per_suite` is
+what the frozen rule of A6 gives at that speed (2 rather than 5, so the per-cell map covers 8 frames), and
+each session's budget is 1.6× its projected calls at 0.898 s.

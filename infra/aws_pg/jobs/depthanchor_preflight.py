@@ -369,7 +369,10 @@ def stage_model(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
     t0 = time.perf_counter()
     model, processor, path = dam.load_model()
     load_seconds = time.perf_counter() - t0
-    actor = dam.Actor(model, processor, enable_cuda_graph=True)
+    # eager, like every other Actor in this study: the CUDA graph is bit-identical and 1.85x faster and
+    # is still not used, because measuring it once left the next graph-enabled call raising an illegal
+    # memory access (A17, `stage_latency`)
+    actor = dam.Actor(model, processor, enable_cuda_graph=False)
     state["model"], state["processor"], state["actor"], state["model_path"] = model, processor, actor, path
     prov = dam.provenance(model, processor, path)
     gate = dam.gate_weights_readout(model)
@@ -417,12 +420,21 @@ def _check_action_sanity(res) -> None:
 
 
 # ------------------------------------------------------------------ latency and determinism
-def stage_latency(bank: sh.Bank, state: Dict[str, object], pack) -> Dict[str, object]:
+def stage_latency(bank: sh.Bank, state: Dict[str, object], pack,
+                  graph_check: bool = False) -> Dict[str, object]:
+    """Per-call cost and the two determinism checks, on the path every session will actually run.
+
+    `graph_check` re-measures the CUDA graph against the eager loop. It is OFF by default and no
+    session runs on the graph: see A17 and the `graph_hazard` note below. The equivalence itself was
+    measured — `results/depthanchor/preflight/11` stage `latency`, `graph_vs_eager_max_abs_delta_norm`
+    = 0.0, i.e. bit-identical, graph 0.485 s against eager 0.898 s per injected call.
+    """
     from infra.pg import depthanchor_model as dam
     model, processor = state["model"], state["processor"]
     frames = pack["frames"][:3]
     out: Dict[str, object] = {}
-    for graph in (True, False):
+    paths = (True, False) if graph_check else (False,)
+    for graph in paths:
         actor = dam.Actor(model, processor, enable_cuda_graph=graph)
         nat_t, inj_t = [], []
         for f in frames:
@@ -435,41 +447,66 @@ def stage_latency(bank: sh.Bank, state: Dict[str, object], pack) -> Dict[str, ob
             "natural_seconds": [round(x, 3) for x in nat_t],
             "inject_seconds_median": float(np.median(inj_t)),
             "inject_seconds_first": float(inj_t[0]), "inject_seconds_last": float(inj_t[-1])}
-    # equivalence: the graph is a performance path, not a different computation
     f = frames[0]
-    a_graph = dam.Actor(model, processor, enable_cuda_graph=True)
     a_eager = dam.Actor(model, processor, enable_cuda_graph=False)
     b = a_eager.natural(f, seed=0).bins
-    g = a_graph.inject(f, b, seed=0)
     e = a_eager.inject(f, b, seed=0)
-    out["graph_vs_eager_max_abs_delta_norm"] = float(np.max(np.abs(g.a_norm - e.a_norm)))
+    if graph_check:
+        # the graph is a performance path, not a different computation — and measuring that is what
+        # poisoned the context in preflight/11, so it is opt-in
+        a_graph = dam.Actor(model, processor, enable_cuda_graph=True)
+        g = a_graph.inject(f, b, seed=0)
+        out["graph_vs_eager_max_abs_delta_norm"] = float(np.max(np.abs(g.a_norm - e.a_norm)))
+        rep_g = a_graph.inject(f, b, seed=0)
+        out["graph_repeat_max_abs_delta_norm"] = float(np.max(np.abs(rep_g.a_norm - g.a_norm)))
+    else:
+        out["graph_vs_eager_max_abs_delta_norm"] = None
+        out["graph_check"] = "skipped"
+        out["graph_equivalence_measured_in"] = ("results/depthanchor/preflight/11 stage latency: "
+                                                "graph_vs_eager_max_abs_delta_norm = 0.0")
     rep = a_eager.inject(f, b, seed=0)
     out["eager_repeat_max_abs_delta_norm"] = float(np.max(np.abs(rep.a_norm - e.a_norm)))
-    rep_g = a_graph.inject(f, b, seed=0)
-    out["graph_repeat_max_abs_delta_norm"] = float(np.max(np.abs(rep_g.a_norm - g.a_norm)))
     seed_spread = float(np.max(np.abs(a_eager.inject(f, b, seed=1).a_norm - e.a_norm)))
     out["seed_change_max_abs_delta_norm"] = seed_spread
     if seed_spread <= out["eager_repeat_max_abs_delta_norm"]:
         raise RuntimeError("changing the generator seed moved the action no more than repeating the "
                            "same call: the flow sampler is not being reseeded, and the seed floor "
                            "would be a measurement of nothing")
-    # the frozen consequence: which path the contrast cells run on, and how many frames get the
-    # 200-call per-cell map, decided from latency BEFORE any contrast number exists (amendment A6)
-    fastest = min((out[f"cuda_graph={g_}"]["inject_seconds_median"], g_) for g_ in (True, False))
-    out["chosen_cuda_graph"] = bool(fastest[1]) and out["graph_vs_eager_max_abs_delta_norm"] < 1e-4
-    out["per_cell_frames_per_suite"] = 5 if fastest[0] <= 0.6 else 2
+    # The frozen consequence: how many frames get the 200-call per-cell map, and what each session's
+    # cost is, decided from THIS instance's latency before any contrast number exists (A6) — and both
+    # read the seconds of the path that will actually run.
+    #
+    # THE CUDA GRAPH IS NOT USED, and that is a measurement too (A17). In
+    # `results/depthanchor/preflight/11` the graph/eager alternation this stage used to run
+    # unconditionally — five Actors over one resident model — left the released depth-decode graph cache
+    # in a state where the NEXT graph-enabled `predict_action` raised `CUDA error: an illegal memory
+    # access was encountered`, in stage `g0`, on the same frame and the same bins the graph path had run
+    # correctly two minutes earlier. A CUDA context does not recover from that, so the failure costs
+    # whatever session it lands in. That run also measured the graph's output as BIT-IDENTICAL to the
+    # eager loop's (0.0) at 0.485 s against 0.898 s per injected call, so running eager costs 0.41 s a
+    # call and nothing scientific.
+    out["graph_output_identical_to_eager"] = (
+        None if out["graph_vs_eager_max_abs_delta_norm"] is None
+        else bool(out["graph_vs_eager_max_abs_delta_norm"] < 1e-4))
+    out["graph_hazard"] = ("results/depthanchor/preflight/11 stage g0: CUDA illegal memory access on "
+                           "the first graph-enabled inject after this stage's graph/eager alternation")
+    out["chosen_cuda_graph"] = False
+    chosen_seconds = float(out["cuda_graph=False"]["inject_seconds_median"])
+    out["seconds_per_call_used"] = round(chosen_seconds, 3)
+    out["per_cell_frames_per_suite"] = 5 if chosen_seconds <= 0.6 else 2
     # Both sessions' cost, from the cell lists themselves and this instance's own seconds per call, so
     # the budget each is launched with is a measurement and not a guess. `pg` self-terminates at the
     # budget, so a session under-budgeted here loses its frames.
     from infra.pg import depthanchor_cells as cells_mod
     n_frames = int(pack["n_frames"])
     out["projected_gate_calls"] = cells_mod.projected_calls(cells_mod.GATE_CELLS, n_frames)
-    out["projected_gate_hours"] = round(out["projected_gate_calls"] * fastest[0] / 3600.0, 2)
+    out["projected_gate_hours"] = round(out["projected_gate_calls"] * chosen_seconds / 3600.0, 2)
     out["projected_contrast_calls"] = cells_mod.projected_calls(
         cells_mod.CONTRAST_CELLS, n_frames, per_cell_frames=out["per_cell_frames_per_suite"])
-    out["projected_contrast_hours"] = round(out["projected_contrast_calls"] * fastest[0] / 3600.0, 2)
-    out["seconds_per_call_used"] = round(float(fastest[0]), 3)
-    state["actor"] = dam.Actor(model, processor, enable_cuda_graph=out["chosen_cuda_graph"])
+    out["projected_contrast_hours"] = round(out["projected_contrast_calls"] * chosen_seconds / 3600.0, 2)
+    # the eager Actor that has just made a dozen successful calls, rather than a new one: one fewer
+    # thing between this measurement and the stages that depend on it
+    state["actor"] = a_eager
     return out
 
 
@@ -820,6 +857,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--stages", default=",".join(ALL_STAGES))
+    ap.add_argument("--graph-check", action="store_true",
+                    help="re-measure the CUDA graph against the eager loop in the latency stage. Off by "
+                         "default: no session runs on the graph, and measuring it is what poisoned the "
+                         "CUDA context in preflight/11 (A17)")
     ap.add_argument("--render-hflip", choices=("auto", "on", "off"), default="auto",
                     help="auto = the transform derived from the measured conventions; on/off force the "
                          "horizontal mirror in the loop stage, which is how A15's alternative is tried "
@@ -857,7 +898,7 @@ def main() -> None:
     if "model" in stages:
         bank.stage("model", stage_model(bank, state))
     if "latency" in stages:
-        bank.stage("latency", stage_latency(bank, state, pack))
+        bank.stage("latency", stage_latency(bank, state, pack, graph_check=args.graph_check))
     if "g0" in stages:
         bank.stage("g0", stage_g0(bank, state, pack))
     if "refs" in stages:

@@ -34,11 +34,17 @@ SUMMARY = {
     "cam": lambda v: f"tasks={v.get('n_tasks')} image={v.get('image_size')} {v.get('seconds', 0):.0f}s",
     "orient": lambda v: (f"convention={v.get('chosen_convention')} depth={v.get('depth_buffer_indexing')} "
                          f"G3={_g(v, 'gate_G3', 'verdict')} px={_g(v, 'gate_G3', 'detail', 'pixel_px')}"),
+    # the AUTHORITATIVE conventions are the pack's own (the motion check, A14/A15); the superseded
+    # row-profile probe is banked in `dataset_agreement` and is deliberately not printed here — it
+    # disagrees with the motion check on the vertical axis and reading it as the answer is the mistake
+    # this line exists to prevent
     "pack": lambda v: (f"frames={v.get('n_frames')} files={v.get('n_files_pulled')} "
-                       f"opengl={v.get('projection_opengl')} v_flip={v.get('projection_v_flip')} "
-                       f"render_flip={_g(v, 'dataset_agreement', 'render_flip')} "
-                       f"by={_g(v, 'dataset_agreement', 'decided_by')} "
-                       f"corr={_g(v, 'dataset_agreement', 'median_best_corr')} "
+                       f"ds_u={v.get('dataset_u_flip')} ds_v={v.get('dataset_v_flip')} "
+                       f"render_hflip={v.get('render_hflip')} render_vflip={v.get('render_vflip')} "
+                       f"motion={_g(v, 'motion_check', 'winner')}"
+                       f"@{_g(v, 'motion_check', 'median_percentile', _g(v, 'motion_check', 'winner'))}"
+                       f" margin={_g(v, 'motion_check', 'margin')} "
+                       f"decisive={_g(v, 'motion_check', 'decisive')} "
                        f"target_cells={_g(v, 'n_target_cells', 'median')}"),
     "model": lambda v: (f"load={v.get('load_seconds', 0):.0f}s gate_sigmoid_median="
                         f"{_median(_g(v, 'depth_gate_weights', 'sigmoid_at_bias'))} "
