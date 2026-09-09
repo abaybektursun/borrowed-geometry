@@ -1,6 +1,6 @@
 """DEPTHANCHOR preflight — spec §9.1/§9.2 and everything the frozen rules will need to exist.
 
-Nine stages, each banked into `out/metrics.json` as it finishes, each runnable alone through
+Ten stages, each banked into `out/metrics.json` as it finishes, each runnable alone through
 `--stages`, so a failure costs one stage and not the instance-hour:
 
   env      the simulator installed and PROVED to work, with the numpy decision measured rather than
@@ -35,7 +35,7 @@ import json
 import pathlib
 import time
 import traceback
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 
@@ -743,11 +743,19 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
 
 
 # ------------------------------------------------------------------ the closed-loop known number
-def stage_loop(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
+def stage_loop(bank: sh.Bank, state: Dict[str, object],
+               force_hflip: Optional[bool] = None) -> Dict[str, object]:
+    """The §9.1 known number, and the arbiter of the horizontal convention (A15). `depth_u_flip` is the
+    one convention whose measurement is thin — the rendered scene is nearly symmetric about the camera
+    axis, so raw and hflip differ by ~0.006 m in G3's depth check — and `render_hflip` is derived from
+    it. A policy given a mirrored world does not reach for anything, so this rollout decides: run the
+    derived transform, and if it does not clear the bar, `--render-hflip on|off` re-runs the SAME five
+    episodes with the alternative and both are banked. Whichever clears it is written back into the
+    banked orientation, with the reason."""
     from infra.pg import depthanchor_libero as lib
     orient = _orientation(bank)
     flip = bool(orient["render_flip"])
-    hflip = bool(orient.get("render_hflip"))
+    hflip = bool(orient.get("render_hflip")) if force_hflip is None else bool(force_hflip)
     actor = _need(state, "actor", "model")
     policy = lib.ArmNormal()
     rows = []
@@ -762,9 +770,18 @@ def stage_loop(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
                                                           "gate_per_call")} for x in rows]})
     n_ok = sum(1 for r in rows if r["success"])
     bank.artifact("loop_rows.json", rows)
+    if force_hflip is not None and n_ok >= 4 and hflip != bool(orient.get("render_hflip")):
+        # the alternative transform is the one that reaches for things; the derived one was wrong, so
+        # the banked convention is corrected by this measurement rather than by an argument
+        _update_orientation(bank, render_hflip=hflip,
+                            render_hflip_decided_by=f"the {LOOP_EPISODES}-episode known number "
+                                                    f"({n_ok}/{LOOP_EPISODES} with the forced "
+                                                    f"transform)")
     return {"suite": LOOP_SUITE, "episodes": LOOP_EPISODES, "successes": n_ok,
             "required": 4, "pass": bool(n_ok >= 4),
             "render_flip": flip, "render_hflip": hflip,
+            "render_hflip_derived": bool(orient.get("render_hflip")),
+            "render_hflip_forced": force_hflip,
             "published_card_rate": 100.0,
             "seconds_per_episode": [round(r["seconds"], 1) for r in rows],
             "steps": [r["n_steps"] for r in rows],
@@ -794,6 +811,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--stages", default=",".join(ALL_STAGES))
+    ap.add_argument("--render-hflip", choices=("auto", "on", "off"), default="auto",
+                    help="auto = the transform derived from the measured conventions; on/off force the "
+                         "horizontal mirror in the loop stage, which is how A15's alternative is tried "
+                         "when the derived one does not clear the known number")
     ap.add_argument("--work", default="/work/depthanchor")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -835,7 +856,8 @@ def main() -> None:
     if "polarity" in stages:
         bank.stage("polarity", stage_polarity(bank, state))
     if "loop" in stages:
-        bank.stage("loop", stage_loop(bank, state))
+        forced = None if args.render_hflip == "auto" else (args.render_hflip == "on")
+        bank.stage("loop", stage_loop(bank, state, force_hflip=forced))
 
     verdict = _verdict(bank.payload["stages"])
     bank.top("verdict", verdict)
