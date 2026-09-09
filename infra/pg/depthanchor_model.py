@@ -239,8 +239,10 @@ class Actor:
             depth_cache = {"image": agentview, "depth_bins": bins.astype(np.int64)}
         use_adaptive = (bins is not None) if adaptive is None else bool(adaptive)
         generator = torch.Generator(device=self.model.device).manual_seed(int(seed))
-        self._captured.pop("a_norm", None)
-        self._captured.pop("gate", None)
+        # every captured key is cleared, not just the two that are always written: a call that
+        # produces no gate would otherwise report the PREVIOUS call's trained gate as its own
+        for key in ("a_norm", "gate", "gate_trained", "depth_positions", "depth_cache_out"):
+            self._captured.pop(key, None)
         t0 = time.perf_counter()
         out = self.model.predict_action(
             processor=self.processor,
