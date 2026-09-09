@@ -548,13 +548,16 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     # rule 2b: the directional Spearman, target against the background null. Every family is computed;
     # the one that decides is the one whose manipulation the spatial clause used (A20).
     g2_gate = gates.get("G2")
-    ladder_usable_here = bool(g2_gate is not None and g2_gate.verdict == "pass")
-    deciding_family = "k_ladder" if ladder_usable_here else "pivot_swap"
+    # three-valued on purpose: the gate session does not pass G2 at all, and "not supplied" must not be
+    # banked as "failed" — the deciding family is the pivot either way, and in the gate session it has no
+    # records to read
+    g2_verdict = None if g2_gate is None else str(g2_gate.verdict)
+    deciding_family = "k_ladder" if g2_verdict == "pass" else "pivot_swap"
     families = {name: _directional(records, suite_of, family=name) for name in DIRECTIONAL_FAMILIES}
     sp_target, sp_bg_p95, sp_perm_p, directional = families[deciding_family]
     out["directional"] = dict(directional)
     out["directional"]["deciding_family"] = deciding_family
-    out["directional"]["ladder_usable_G2"] = ladder_usable_here
+    out["directional"]["G2_verdict"] = g2_verdict
     out["directional_by_family"] = {name: v[3] for name, v in families.items()}
 
     # rule 4: anchor concentration
