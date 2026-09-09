@@ -1,0 +1,1244 @@
+{
+ "cell": "preflight",
+ "started_utc": "2026-09-09T06:24:43Z",
+ "stages": {
+  "env": {
+   "install_no_pin": {
+    "numpy": "2.4.6",
+    "torch": "2.12.0+cu130",
+    "torch_cuda_build": "13.0",
+    "torch_cuda_available": true,
+    "pyarrow": "24.0.0",
+    "robosuite": "1.4.0",
+    "mujoco": "3.8.1",
+    "hf_libero_pin": "hf-libero==0.1.4",
+    "numpy_pin": null,
+    "torch_numpy_bridge_ok": true,
+    "assets": {
+     "source": "s3_mirror",
+     "probe": "/opt/pg/venv/lib/python3.12/site-packages/libero/libero/assets/scenes/libero_tabletop_base_style.xml",
+     "asset_files": 586
+    }
+   },
+   "smoke_no_pin": {
+    "ok": true,
+    "obs_keys": [
+     "agentview_depth",
+     "agentview_image",
+     "akita_black_bowl_1_to_robot0_eef_pos",
+     "akita_black_bowl_1_to_robot0_eef_quat",
+     "akita_black_bowl_2_to_robot0_eef_pos",
+     "akita_black_bowl_2_to_robot0_eef_quat",
+     "cookies_1_to_robot0_eef_pos",
+     "cookies_1_to_robot0_eef_quat",
+     "glazed_rim_porcelain_ramekin_1_to_robot0_eef_pos",
+     "glazed_rim_porcelain_ramekin_1_to_robot0_eef_quat",
+     "plate_1_to_robot0_eef_pos",
+     "plate_1_to_robot0_eef_quat",
+     "robot0_eef_pos",
+     "robot0_eef_quat",
+     "robot0_eye_in_hand_depth",
+     "robot0_eye_in_hand_image",
+     "robot0_gripper_qpos",
+     "robot0_gripper_qvel"
+    ],
+    "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "agentview_shape": [
+     256,
+     256,
+     3
+    ],
+    "state": [
+     -0.20846466720104218,
+     -4.670960341603136e-13,
+     1.1732795238494873,
+     3.1403393745422363,
+     0.0007735038525424898,
+     -0.0892220064997673,
+     0.021121110767126083,
+     -0.02112109772861004
+    ],
+    "depth_min_m": 0.6835671722727404,
+    "depth_max_m": 3.068946687029287,
+    "n_init_states": 50
+   },
+   "after_install": {
+    "pyarrow": "24.0.0",
+    "pillow": "12.2.0",
+    "torch": "2.12.0+cu130",
+    "numpy": "2.4.6",
+    "transformers": "5.9.0",
+    "cuda_available": true,
+    "device": "NVIDIA L40S"
+   }
+  },
+  "cam": {
+   "n_tasks": 40,
+   "seconds": 66.53097483700003,
+   "image_size": 256,
+   "example": {
+    "suite": "libero_spatial",
+    "task_id": 0,
+    "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   },
+   "suites": [
+    "libero_10",
+    "libero_goal",
+    "libero_object",
+    "libero_spatial"
+   ]
+  },
+  "orient": {
+   "chosen_convention": "opencv",
+   "opengl": false,
+   "depth_buffer_indexing": "raw",
+   "depth_u_flip": false,
+   "depth_v_flip": false,
+   "depth_flip": false,
+   "pixel_error_px": {
+    "opengl": 5.6212489934376215,
+    "opencv": 0.44989564812376015,
+    "wrong_camera": 1231.7116211420853,
+    "wrong_camera_opencv": 1233.8685872480585
+   },
+   "depth_error_m": {
+    "opengl": {
+     "raw": Infinity,
+     "vflip": Infinity,
+     "hflip": Infinity,
+     "rot180": Infinity
+    },
+    "opencv": {
+     "raw": 0.11380588110089532,
+     "vflip": 0.4239811512124737,
+     "hflip": 0.11987174477042803,
+     "rot180": 0.42304356892810246
+    },
+    "wrong_camera": {
+     "raw": Infinity,
+     "vflip": Infinity,
+     "hflip": Infinity,
+     "rot180": Infinity
+    },
+    "wrong_camera_opencv": {
+     "raw": Infinity,
+     "vflip": Infinity,
+     "hflip": Infinity,
+     "rot180": Infinity
+    }
+   },
+   "passing_conventions": [
+    "opencv"
+   ],
+   "gate_G3": {
+    "name": "G3",
+    "verdict": "pass",
+    "value": 0.44989564812376015,
+    "floor": 0.0,
+    "ceiling": 1.0,
+    "detail": {
+     "pixel_px": 0.44989564812376015,
+     "wrong_pixel_px": 1231.7116211420853,
+     "depth_error_m": 0.11380588110089532,
+     "wrong_depth_error_m": Infinity,
+     "tol_depth_m": 0.15,
+     "wrong_min_px": 5.0,
+     "wrong_depth_ratio": 5.0,
+     "arithmetic_ok": true,
+     "arithmetic_control_fired": true,
+     "physics_ok": true,
+     "physics_control_fired": true,
+     "n_conventions_passing": 1,
+     "unique_convention": true
+    }
+   },
+   "tol_px": 1.0,
+   "tol_depth_m": 0.15,
+   "render_flip": null,
+   "render_hflip": null,
+   "note": "the transform from a RENDERED image to the image the model expects is decided in the `pack` stage: the dataset's own frames say where the projection lands in a DATASET image, this stage says where it lands in a RENDERED one, and the render transform is the difference between the two"
+  },
+  "model": {
+   "load_seconds": 31.684352440999987,
+   "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think-LIBERO/snapshots/593d25fcd3150e38eb05812fc3f9adb02927ec83",
+   "provenance": {
+    "model_repo": "allenai/MolmoAct2-Think-LIBERO",
+    "snapshot_dir": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think-LIBERO/snapshots/593d25fcd3150e38eb05812fc3f9adb02927ec83",
+    "snapshot_sha": "593d25fcd3150e38eb05812fc3f9adb02927ec83",
+    "dtype": "torch.float32",
+    "device": "cuda:0",
+    "transformers": "5.9.0",
+    "torch": "2.12.0+cu130",
+    "config": {
+     "num_depth_codes": 100,
+     "num_depth_tokens": 128,
+     "depth_token_start_id": 153985,
+     "depth_start_token_id": 153983,
+     "depth_end_token_id": 153984,
+     "depth_output_token_id": 153982,
+     "max_action_horizon": 10,
+     "n_obs_steps": 1,
+     "max_action_dim": 32,
+     "flow_matching_num_steps": 10,
+     "action_mode": "both",
+     "enable_depth_reasoning": true,
+     "action_expert_depth_gate": true,
+     "action_expert_depth_gate_per_layer": true,
+     "action_expert_depth_gate_init_bias": -4.0,
+     "depth_mode": 2
+    },
+    "norm_stats_libero": {
+     "norm_mode": "q01_q99",
+     "action_horizon": 10,
+     "n_action_steps": 10,
+     "setup_type": "single franka robotic arm in libero",
+     "control_mode": "delta end-effector pose",
+     "normalize_gripper": false,
+     "q01": [
+      -0.6792031928846481,
+      -0.7736573115323259,
+      -0.8728073904104404,
+      -0.10277447185825356,
+      -0.15509810617083444,
+      -0.20289961475228455,
+      -1.0
+     ],
+     "q99": [
+      0.8536542808794264,
+      0.8637811051429717,
+      0.9363295547540081,
+      0.13045695485814487,
+      0.18015313802054606,
+      0.24129727661704234,
+      0.9999914155282784
+     ],
+     "mask": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+     ],
+     "camera_keys": [
+      "observation.images.image",
+      "observation.images.wrist_image"
+     ]
+    }
+   },
+   "depth_gate_weights": {
+    "present": true,
+    "per_layer": true,
+    "n_heads": 36,
+    "init_bias": -4.0,
+    "bias": [
+     -3.9846723079681396,
+     -3.986459255218506,
+     -3.99442720413208,
+     -3.994431495666504,
+     -3.9997940063476562,
+     -3.9980361461639404,
+     -4.000247001647949,
+     -3.9961037635803223,
+     -3.998128652572632,
+     -4.005353927612305,
+     -4.005019664764404,
+     -4.001410484313965,
+     -4.0031657218933105,
+     -4.005711078643799,
+     -4.00162935256958,
+     -4.0032243728637695,
+     -4.005956172943115,
+     -4.010293960571289,
+     -4.010415077209473,
+     -4.005390167236328,
+     -4.003408432006836,
+     -4.004214763641357,
+     -4.00252628326416,
+     -4.002122402191162,
+     -4.000024795532227,
+     -3.999739408493042,
+     -4.000179767608643,
+     -4.000016689300537,
+     -3.9999771118164062,
+     -3.9999358654022217,
+     -3.9998557567596436,
+     -3.999929666519165,
+     -3.9999916553497314,
+     -3.9999914169311523,
+     -3.999882221221924,
+     -3.9998881816864014
+    ],
+    "sigmoid_at_bias": [
+     0.01825894817695894,
+     0.018226943708043807,
+     0.01808490547524852,
+     0.018084829267017315,
+     0.017989848728741462,
+     0.01802092979023509,
+     0.017981847763927274,
+     0.018055157440187476,
+     0.018019292853542763,
+     0.01789188874853185,
+     0.017897763284734036,
+     0.017961313922305547,
+     0.017930379985131622,
+     0.017885614053562534,
+     0.017957453776955828,
+     0.017929347236345452,
+     0.017881309304691388,
+     0.017805290052361925,
+     0.017803172056594683,
+     0.017891251965353062,
+     0.017926106631530627,
+     0.0179119168720405,
+     0.01794164325571618,
+     0.017948760921164975,
+     0.017985772011124758,
+     0.017990813291512812,
+     0.017983035054749193,
+     0.01798591518625059,
+     0.01798661423381421,
+     0.017987342787669735,
+     0.017988757865213457,
+     0.017987452283816822,
+     0.01798635735179054,
+     0.01798636156294222,
+     0.01798829037215142,
+     0.017988185082566843
+    ],
+    "weight_l2": [
+     0.17042243480682373,
+     0.1841871291399002,
+     0.059377361088991165,
+     0.08833733201026917,
+     0.011198536492884159,
+     0.020225299522280693,
+     0.006389052141457796,
+     0.044299643486738205,
+     0.016807733103632927,
+     0.014995344914495945,
+     0.016381191089749336,
+     0.01885717548429966,
+     0.014591284096240997,
+     0.022582167759537697,
+     0.007573941722512245,
+     0.011552386917173862,
+     0.014782221056520939,
+     0.03139898553490639,
+     0.03615527227520943,
+     0.021609414368867874,
+     0.014456577599048615,
+     0.0185973159968853,
+     0.015394010581076145,
+     0.012274391017854214,
+     0.0019362792372703552,
+     0.003553991438820958,
+     0.0018114130944013596,
+     0.0013245749287307262,
+     0.0008171097142621875,
+     0.0011058924719691277,
+     0.0034930119290947914,
+     0.0020464155822992325,
+     0.0005662392359226942,
+     0.0010848755482584238,
+     0.0051080347038805485,
+     0.0054258317686617374
+    ],
+    "sigmoid_at_init_bias": 0.01798620996209156
+   },
+   "card_example": {
+    "bins": [
+     9,
+     9,
+     55,
+     8,
+     101,
+     32,
+     75,
+     55,
+     116,
+     28,
+     55,
+     9,
+     28,
+     30,
+     101,
+     101,
+     8,
+     55,
+     74,
+     55,
+     55,
+     74,
+     9,
+     75,
+     32,
+     56,
+     32,
+     74,
+     74,
+     55,
+     101,
+     8,
+     116,
+     8,
+     9,
+     8,
+     69,
+     9,
+     32,
+     69,
+     56,
+     8,
+     9,
+     25,
+     101,
+     125,
+     116,
+     32,
+     8,
+     8,
+     101,
+     32,
+     101,
+     56,
+     32,
+     32,
+     32,
+     75,
+     32,
+     8,
+     75,
+     8,
+     56,
+     101,
+     69,
+     8,
+     8,
+     56,
+     32,
+     32,
+     75,
+     101,
+     32,
+     32,
+     56,
+     56,
+     32,
+     32,
+     56,
+     56,
+     26,
+     75,
+     26,
+     75,
+     75,
+     75,
+     75,
+     75,
+     75,
+     75,
+     74,
+     55,
+     74,
+     74,
+     74,
+     74,
+     74,
+     74,
+     55,
+     28
+    ],
+    "n_grid_tokens": 100,
+    "n_tail_tokens": 1,
+    "seconds": 13.374607183000023,
+    "unique_codes": 15,
+    "depth_positions": 103
+   },
+   "card_action_first_step": [
+    0.0012053847312927246,
+    -0.06366467475891113,
+    -0.049466609954833984,
+    -0.009126052260398865,
+    -0.0039059072732925415,
+    -0.001821666955947876,
+    -0.9964659214019775
+   ],
+   "recording_wrapper_max_abs_error": 0.0,
+   "recording_wrapper_ok": true,
+   "cuda_max_memory_gb": 24.040062976
+  },
+  "vertical": {
+   "median_spearman_dataset_da2_vs_row": 0.7678671844208359,
+   "median_spearman_dataset_model_vs_row": 0.8189457601849486,
+   "median_spearman_render_metric_disparity_vs_row": -0.8362556392764772,
+   "median_spearman_render_da2_vs_row": -0.7165473875197025,
+   "median_spearman_render_da2_vs_metric": 0.9523418198854642,
+   "dataset_references_agree": true,
+   "render_references_agree": true,
+   "render_flip": true,
+   "dataset_v_flip": true,
+   "depth_v_flip": false,
+   "n_dataset_frames": 12,
+   "n_render_tasks": 3,
+   "decisive": true
+  },
+  "pack": {
+   "n_frames": 120,
+   "n_files_pulled": 74,
+   "row_index_vs_meta": {
+    "n_episodes": 1693,
+    "episodes_with_wrong_file": 372,
+    "episodes_with_wrong_global_start": 0,
+    "episodes_absent_from_row_index": 3,
+    "meta_file_index_max": 378,
+    "actual_n_files": 378,
+    "examples": [
+     {
+      "episode": 3,
+      "meta_file": 0,
+      "actual_file": 1,
+      "meta_global_start": 843,
+      "actual_global_start": 843
+     },
+     {
+      "episode": 6,
+      "meta_file": 1,
+      "actual_file": 2,
+      "meta_global_start": 1646,
+      "actual_global_start": 1646
+     },
+     {
+      "episode": 8,
+      "meta_file": 2,
+      "actual_file": 3,
+      "meta_global_start": 2197,
+      "actual_global_start": 2197
+     },
+     {
+      "episode": 10,
+      "meta_file": 3,
+      "actual_file": 4,
+      "meta_global_start": 2758,
+      "actual_global_start": 2758
+     },
+     {
+      "episode": 12,
+      "meta_file": 4,
+      "actual_file": 5,
+      "meta_global_start": 3359,
+      "actual_global_start": 3359
+     }
+    ],
+    "note": "row locations come from infra/pg/depthanchor_rowindex.json, built from the data files' own episode_index/frame_index/index columns; meta/episodes is used only for provenance"
+   },
+   "motion_check": {
+    "n": 213,
+    "n_frames_seen": 240,
+    "n_skipped": 27,
+    "window_px": 27,
+    "n_null_windows": 200,
+    "gap": 5,
+    "min_eef_move_m": 0.008,
+    "median_percentile": {
+     "id": 0.4275,
+     "vflip": 0.3775,
+     "hflip": 0.925,
+     "rot180": 0.68
+    },
+    "winner": "hflip",
+    "runner_up": "rot180",
+    "margin": 0.245,
+    "u_flip": true,
+    "v_flip": false,
+    "decisive": true,
+    "v_flip_from_motion": false,
+    "v_flip_used": true,
+    "v_flip_disagrees_with_depth_probe": true
+   },
+   "vertical": {
+    "median_spearman_dataset_da2_vs_row": 0.7678671844208359,
+    "median_spearman_dataset_model_vs_row": 0.8189457601849486,
+    "median_spearman_render_metric_disparity_vs_row": -0.8362556392764772,
+    "median_spearman_render_da2_vs_row": -0.7165473875197025,
+    "median_spearman_render_da2_vs_metric": 0.9523418198854642,
+    "dataset_references_agree": true,
+    "render_references_agree": true,
+    "render_flip": true,
+    "dataset_v_flip": true,
+    "depth_v_flip": false,
+    "n_dataset_frames": 12,
+    "n_render_tasks": 3,
+    "decisive": true
+   },
+   "dataset_u_flip": true,
+   "dataset_v_flip": true,
+   "render_hflip": true,
+   "render_vflip": true,
+   "candidates": 240,
+   "skipped_per_suite": {
+    "libero_spatial": 0,
+    "libero_object": 0,
+    "libero_goal": 0,
+    "libero_10": 2
+   },
+   "n_skipped": 2,
+   "projection_opengl": false,
+   "projection_v_flip": true,
+   "dataset_agreement": {
+    "render_flip": true,
+    "decided_by": "row_profile",
+    "row_profile": {
+     "render_flip": true,
+     "median_corr_raw": -0.46905183708695847,
+     "median_corr_mirror": 0.6619561734669129
+    },
+    "unanimous": true,
+    "median_best_corr": 0.08515616848945334,
+    "median_corr_raw": -0.07516014295511336,
+    "median_corr_mirror": 0.08515616848945334,
+    "median_second_best": 0.0843621901240803,
+    "state_max_abs_diff_median": 0.07292735390365124,
+    "state_max_abs_diff_max": 0.07939885347150266,
+    "n_episodes": 6,
+    "same_camera": false
+   },
+   "per_suite": {
+    "libero_spatial": 30,
+    "libero_object": 30,
+    "libero_goal": 30,
+    "libero_10": 30
+   },
+   "n_target_cells": {
+    "min": 6,
+    "median": 12.0,
+    "max": 18
+   },
+   "future_depth_m": {
+    "min": 0.5673758387565613,
+    "median": 0.9406281113624573,
+    "max": 1.269576072692871
+   },
+   "bg_min_distance_counts": {
+    "2": 120
+   },
+   "first_frame_ids": [
+    "libero_spatial:e1672:f18",
+    "libero_spatial:e1672:f25",
+    "libero_spatial:e1672:f51",
+    "libero_spatial:e1264:f14",
+    "libero_spatial:e1264:f18",
+    "libero_spatial:e1264:f30"
+   ],
+   "index_entries": 120
+  },
+  "latency": {
+   "cuda_graph=False": {
+    "natural_seconds": [
+     4.524,
+     4.528,
+     4.531
+    ],
+    "inject_seconds_median": 0.8681553099999064,
+    "inject_seconds_first": 0.8675257129999636,
+    "inject_seconds_last": 0.8681553099999064
+   },
+   "graph_vs_eager_max_abs_delta_norm": null,
+   "graph_check": "skipped",
+   "graph_equivalence_measured_in": "results/depthanchor/preflight/11 stage latency: graph_vs_eager_max_abs_delta_norm = 0.0",
+   "eager_repeat_max_abs_delta_norm": 0.0,
+   "seed_change_max_abs_delta_norm": 0.052271246910095215,
+   "graph_output_identical_to_eager": null,
+   "graph_hazard": "results/depthanchor/preflight/11 stage g0: CUDA illegal memory access on the first graph-enabled inject after this stage's graph/eager alternation",
+   "chosen_cuda_graph": false,
+   "seconds_per_call_used": 0.868,
+   "per_cell_frames_per_suite": 2,
+   "natural_seconds_median": 4.528,
+   "projected_gate_calls": 2640,
+   "projected_gate_hours": 0.76,
+   "projected_contrast_calls": 4000,
+   "projected_contrast_hours": 1.09
+  },
+  "g0": {
+   "gate_G0": {
+    "name": "G0",
+    "verdict": "pass",
+    "value": 1.1920928955078125e-07,
+    "floor": 0.0,
+    "ceiling": 0.0001,
+    "detail": {
+     "n_frames": 20
+    }
+   },
+   "worst_max_abs_delta_norm": 1.1920928955078125e-07,
+   "seed_floor_median": 0.012996396895808478,
+   "seed_floor_min": 0.006434166514211231,
+   "seed_floor_is_nonzero": true,
+   "n_frames": 20,
+   "tail_token_counts": {
+    "1": 20
+   },
+   "natural_tail_token_counts": {
+    "1": 20
+   }
+  },
+  "refs": {
+   "gate_G1": {
+    "name": "G1",
+    "verdict": "pass",
+    "value": 0.9660786078607861,
+    "floor": 0.0,
+    "ceiling": 0.5473639363936394,
+    "detail": {
+     "n_frames": 20
+    }
+   },
+   "gate_G2": {
+    "name": "G2",
+    "verdict": "fail",
+    "value": 10.0,
+    "floor": 100.0,
+    "ceiling": 128.0,
+    "detail": {
+     "placement_noise": 0.031737588346004486
+    }
+   },
+   "ladder_seconds": 93.688679944,
+   "ladder_range": [
+    -0.8824321627616882,
+    0.7931453585624695
+   ],
+   "ladder_placement_noise_median": 0.031737588346004486,
+   "ladder_codes_distinct": 10,
+   "median_spearman_decoded_vs_da2": 0.9660786078607861,
+   "shuffled_p95": 0.5473639363936394,
+   "median_bin_agreement": 0.39,
+   "median_spearman_reference_vs_da2": 0.9933933393339334,
+   "n_frames": 20,
+   "fidelity_per_frame": [
+    {
+     "frame_id": "libero_spatial:e1672:f18",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.984002400240024,
+     "spearman_shuffled": 0.38094209420942093,
+     "bin_agreement": 0.5
+    },
+    {
+     "frame_id": "libero_spatial:e1672:f25",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.97994599459946,
+     "spearman_shuffled": 0.14016201620162017,
+     "bin_agreement": 0.47
+    },
+    {
+     "frame_id": "libero_spatial:e1672:f51",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.966948694869487,
+     "spearman_shuffled": -0.10361836183618361,
+     "bin_agreement": 0.41
+    },
+    {
+     "frame_id": "libero_spatial:e1264:f14",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9812661266126612,
+     "spearman_shuffled": 0.355979597959796,
+     "bin_agreement": 0.54
+    },
+    {
+     "frame_id": "libero_spatial:e1264:f18",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9851545154515452,
+     "spearman_shuffled": 0.4785118511851185,
+     "bin_agreement": 0.52
+    },
+    {
+     "frame_id": "libero_spatial:e1264:f30",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.962004200420042,
+     "spearman_shuffled": 0.6465766576657666,
+     "bin_agreement": 0.38
+    },
+    {
+     "frame_id": "libero_spatial:e1600:f49",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.944026402640264,
+     "spearman_shuffled": 0.3009420942094209,
+     "bin_agreement": 0.31
+    },
+    {
+     "frame_id": "libero_spatial:e1600:f53",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9446144614461446,
+     "spearman_shuffled": 0.028274827482748274,
+     "bin_agreement": 0.3
+    },
+    {
+     "frame_id": "libero_spatial:e1600:f77",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9308850885088509,
+     "spearman_shuffled": 0.056297629762976295,
+     "bin_agreement": 0.21
+    },
+    {
+     "frame_id": "libero_spatial:e1608:f4",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9906990699069907,
+     "spearman_shuffled": 0.24052805280528053,
+     "bin_agreement": 0.6
+    },
+    {
+     "frame_id": "libero_spatial:e1608:f71",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9443024302430243,
+     "spearman_shuffled": -0.14328232823282328,
+     "bin_agreement": 0.3
+    },
+    {
+     "frame_id": "libero_spatial:e1608:f74",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9346534653465347,
+     "spearman_shuffled": 0.14964296429642965,
+     "bin_agreement": 0.3
+    },
+    {
+     "frame_id": "libero_spatial:e1339:f22",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9773297329732973,
+     "spearman_shuffled": 0.3640804080408041,
+     "bin_agreement": 0.32
+    },
+    {
+     "frame_id": "libero_spatial:e1339:f103",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9662406240624063,
+     "spearman_shuffled": 0.5032343234323432,
+     "bin_agreement": 0.4
+    },
+    {
+     "frame_id": "libero_spatial:e1339:f123",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9187518751875188,
+     "spearman_shuffled": 0.17315331533153316,
+     "bin_agreement": 0.22
+    },
+    {
+     "frame_id": "libero_spatial:e1390:f43",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.95990399039904,
+     "spearman_shuffled": 0.35002700270027004,
+     "bin_agreement": 0.14
+    },
+    {
+     "frame_id": "libero_spatial:e1390:f61",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9721692169216921,
+     "spearman_shuffled": 0.37545754575457546,
+     "bin_agreement": 0.54
+    },
+    {
+     "frame_id": "libero_spatial:e1390:f106",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9416261626162616,
+     "spearman_shuffled": -0.11098709870987099,
+     "bin_agreement": 0.31
+    },
+    {
+     "frame_id": "libero_spatial:e1406:f11",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9878427842784279,
+     "spearman_shuffled": 0.5421422142214222,
+     "bin_agreement": 0.52
+    },
+    {
+     "frame_id": "libero_spatial:e1406:f65",
+     "suite": "libero_spatial",
+     "spearman_decoded_vs_da2": 0.9659165916591659,
+     "spearman_shuffled": -0.025238523852385238,
+     "bin_agreement": 0.53
+    }
+   ]
+  },
+  "polarity": {
+   "measured": true,
+   "n_frames": 3,
+   "median_spearman_decoded_vs_truth_m": -0.9687413748396315,
+   "median_spearman_da2_vs_truth_m": -0.9947852293601075,
+   "median_spearman_decoded_vs_da2": 0.9705370537053706,
+   "depth_grid_alignment_abs_spearman": {
+    "spearman_da2_vs_truth_m": 0.9947852293601075,
+    "spearman_da2_vs_truth_hmirror": 0.9781807718812694,
+    "spearman_da2_vs_truth_vmirror": 0.8667750828263655
+   },
+   "depth_grid_alignment_vertical_margin": 0.128010146533742,
+   "depth_grid_alignment_horizontal_margin": 0.016604457478838097,
+   "depth_grid_aligned": true,
+   "depth_grid_alignment_note": "|rho| of DepthAnything-2 on the model's image against the aligned metric grid must beat its VERTICAL mirror by 0.02, or the depth grid and the image the model saw are not the same way up and no per-cell number is readable. The horizontal margin is reported and does not gate: depth is monotone in the image row, not the column, so this instrument has no resolution on that axis (A19)",
+   "decoded_is_disparity_higher_is_nearer": true,
+   "predictor_sign_as_registered": true,
+   "registered_convention": "decoded depth is a disparity, higher = nearer, so the directional predictor is -(realized decoded-depth change)"
+  },
+  "loop_partial": {
+   "variants_done": 0,
+   "rows": [
+    {
+     "suite": "libero_object",
+     "task_id": 0,
+     "episode": 0,
+     "arm": "C-normal",
+     "success": true,
+     "n_steps": 128,
+     "seconds": 26.219408669999893,
+     "tail_per_call": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "meta": {
+      "done_flag": true,
+      "check_success": true,
+      "edits_not_completed": 0,
+      "edit_error": null,
+      "agree": true,
+      "steps_cap": 220,
+      "settle_steps": 10,
+      "render_flip": true,
+      "render_hflip": true,
+      "calls": 13
+     },
+     "render_flip": true,
+     "render_hflip": true
+    },
+    {
+     "suite": "libero_object",
+     "task_id": 1,
+     "episode": 0,
+     "arm": "C-normal",
+     "success": true,
+     "n_steps": 120,
+     "seconds": 25.37496785899998,
+     "tail_per_call": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "meta": {
+      "done_flag": true,
+      "check_success": true,
+      "edits_not_completed": 0,
+      "edit_error": null,
+      "agree": true,
+      "steps_cap": 220,
+      "settle_steps": 10,
+      "render_flip": true,
+      "render_hflip": true,
+      "calls": 12
+     },
+     "render_flip": true,
+     "render_hflip": true
+    },
+    {
+     "suite": "libero_object",
+     "task_id": 2,
+     "episode": 0,
+     "arm": "C-normal",
+     "success": true,
+     "n_steps": 117,
+     "seconds": 24.895224783999993,
+     "tail_per_call": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "meta": {
+      "done_flag": true,
+      "check_success": true,
+      "edits_not_completed": 0,
+      "edit_error": null,
+      "agree": true,
+      "steps_cap": 220,
+      "settle_steps": 10,
+      "render_flip": true,
+      "render_hflip": true,
+      "calls": 12
+     },
+     "render_flip": true,
+     "render_hflip": true
+    },
+    {
+     "suite": "libero_object",
+     "task_id": 3,
+     "episode": 0,
+     "arm": "C-normal",
+     "success": true,
+     "n_steps": 153,
+     "seconds": 32.36386525199987,
+     "tail_per_call": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "meta": {
+      "done_flag": true,
+      "check_success": true,
+      "edits_not_completed": 0,
+      "edit_error": null,
+      "agree": true,
+      "steps_cap": 220,
+      "settle_steps": 10,
+      "render_flip": true,
+      "render_hflip": true,
+      "calls": 16
+     },
+     "render_flip": true,
+     "render_hflip": true
+    },
+    {
+     "suite": "libero_object",
+     "task_id": 4,
+     "episode": 0,
+     "arm": "C-normal",
+     "success": true,
+     "n_steps": 143,
+     "seconds": 28.96287363600004,
+     "tail_per_call": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "meta": {
+      "done_flag": true,
+      "check_success": true,
+      "edits_not_completed": 0,
+      "edit_error": null,
+      "agree": true,
+      "steps_cap": 220,
+      "settle_steps": 10,
+      "render_flip": true,
+      "render_hflip": true,
+      "calls": 15
+     },
+     "render_flip": true,
+     "render_hflip": true
+    }
+   ]
+  },
+  "loop": {
+   "suite": "libero_object",
+   "episodes": 5,
+   "successes": 5,
+   "required": 4,
+   "pass": true,
+   "swept": false,
+   "render_flip": true,
+   "render_hflip": true,
+   "render_flip_derived": true,
+   "render_hflip_derived": true,
+   "winner_is_derived": true,
+   "by_transform": [
+    {
+     "render_flip": true,
+     "render_hflip": true,
+     "is_derived": true,
+     "successes": 5,
+     "episodes": 5,
+     "steps": [
+      128,
+      120,
+      117,
+      153,
+      143
+     ],
+     "seconds_per_episode": [
+      26.2,
+      25.4,
+      24.9,
+      32.4,
+      29.0
+     ],
+     "cells_regenerated_median": 13.5,
+     "done_vs_check_agree": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    }
+   ],
+   "published_card_rate": 100.0,
+   "steps": [
+    128,
+    120,
+    117,
+    153,
+    143
+   ],
+   "seconds_per_episode": [
+    26.2,
+    25.4,
+    24.9,
+    32.4,
+    29.0
+   ],
+   "cells_regenerated_median": 13.5,
+   "done_vs_check_agree": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "stages_requested": [
+  "env",
+  "cam",
+  "orient",
+  "model",
+  "vertical",
+  "pack",
+  "latency",
+  "g0",
+  "refs",
+  "polarity",
+  "loop"
+ ],
+ "updated_utc": "2026-09-09T06:42:53Z",
+ "verdict": {
+  "ready_for_gates": true,
+  "blockers": [],
+  "ready_for_loop": true,
+  "loop_blockers": [],
+  "checks": {
+   "G0": "pass",
+   "G1": "pass",
+   "G2": "fail",
+   "G3": "pass",
+   "chosen_convention": "opencv",
+   "depth_buffer_indexing": "raw",
+   "passing_conventions": [
+    "opencv"
+   ],
+   "dataset_flips_u_v": [
+    true,
+    true
+   ],
+   "render_flips_h_v": [
+    true,
+    true
+   ],
+   "vertical_render_flip": true,
+   "vertical_dataset_v_flip": true,
+   "vertical_decisive": true,
+   "vertical_dataset_da2_vs_row": 0.7678671844208359,
+   "vertical_render_metric_vs_row": -0.8362556392764772,
+   "motion_v_flip_disagrees": true,
+   "motion_winner": "hflip",
+   "motion_median_percentile": 0.925,
+   "motion_margin": 0.245,
+   "episodes_start_from_shipped_init_states": false,
+   "decoded_is_disparity": true,
+   "depth_grid_aligned": true,
+   "depth_grid_alignment_abs_spearman": {
+    "spearman_da2_vs_truth_m": 0.9947852293601075,
+    "spearman_da2_vs_truth_hmirror": 0.9781807718812694,
+    "spearman_da2_vs_truth_vmirror": 0.8667750828263655
+   },
+   "depth_grid_alignment_vertical_margin": 0.128010146533742,
+   "depth_grid_alignment_horizontal_margin": 0.016604457478838097,
+   "loop_successes": 5,
+   "recording_wrapper_ok": true,
+   "graph_vs_eager_max_abs_delta_norm": null,
+   "chosen_cuda_graph": false,
+   "seed_change_max_abs_delta_norm": 0.052271246910095215,
+   "per_cell_frames_per_suite": 2,
+   "projected_gate_hours": 0.76,
+   "projected_contrast_hours": 1.09
+  }
+ }
+}

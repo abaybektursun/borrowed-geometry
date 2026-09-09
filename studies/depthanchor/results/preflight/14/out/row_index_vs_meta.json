@@ -1,0 +1,46 @@
+{
+ "n_episodes": 1693,
+ "episodes_with_wrong_file": 372,
+ "episodes_with_wrong_global_start": 0,
+ "episodes_absent_from_row_index": 3,
+ "meta_file_index_max": 378,
+ "actual_n_files": 378,
+ "examples": [
+  {
+   "episode": 3,
+   "meta_file": 0,
+   "actual_file": 1,
+   "meta_global_start": 843,
+   "actual_global_start": 843
+  },
+  {
+   "episode": 6,
+   "meta_file": 1,
+   "actual_file": 2,
+   "meta_global_start": 1646,
+   "actual_global_start": 1646
+  },
+  {
+   "episode": 8,
+   "meta_file": 2,
+   "actual_file": 3,
+   "meta_global_start": 2197,
+   "actual_global_start": 2197
+  },
+  {
+   "episode": 10,
+   "meta_file": 3,
+   "actual_file": 4,
+   "meta_global_start": 2758,
+   "actual_global_start": 2758
+  },
+  {
+   "episode": 12,
+   "meta_file": 4,
+   "actual_file": 5,
+   "meta_global_start": 3359,
+   "actual_global_start": 3359
+  }
+ ],
+ "note": "row locations come from infra/pg/depthanchor_rowindex.json, built from the data files' own episode_index/frame_index/index columns; meta/episodes is used only for provenance"
+}

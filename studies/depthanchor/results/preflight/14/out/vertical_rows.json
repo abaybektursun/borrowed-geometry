@@ -1,0 +1,120 @@
+{
+ "dataset": [
+  {
+   "frame_id": "libero_spatial:e1672:f18",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "spearman_da2_vs_row": 0.778299998596977,
+   "spearman_decoded_vs_row": 0.8223228561032371,
+   "spearman_decoded_vs_da2": 0.984002400240024
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f25",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "spearman_da2_vs_row": 0.8070053139024288,
+   "spearman_decoded_vs_row": 0.8603151851839822,
+   "spearman_decoded_vs_da2": 0.97994599459946
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f51",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "spearman_da2_vs_row": 0.7640679515127614,
+   "spearman_decoded_vs_row": 0.8509075608401786,
+   "spearman_decoded_vs_da2": 0.966948694869487
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f14",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "spearman_da2_vs_row": 0.7716664173289104,
+   "spearman_decoded_vs_row": 0.8311274276044891,
+   "spearman_decoded_vs_da2": 0.9812661266126612
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f18",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "spearman_da2_vs_row": 0.780712209967183,
+   "spearman_decoded_vs_row": 0.8155686642666602,
+   "spearman_decoded_vs_da2": 0.9851545154515452
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f30",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "spearman_da2_vs_row": 0.7723900807399722,
+   "spearman_decoded_vs_row": 0.8679136510001312,
+   "spearman_decoded_vs_da2": 0.962004200420042
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f49",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.6781932267334265,
+   "spearman_decoded_vs_row": 0.8105030203892275,
+   "spearman_decoded_vs_da2": 0.944026402640264
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f53",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.6650466747658037,
+   "spearman_decoded_vs_row": 0.7956679204624604,
+   "spearman_decoded_vs_da2": 0.9446144614461446
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f77",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.5845994255694325,
+   "spearman_decoded_vs_row": 0.6790375007129986,
+   "spearman_decoded_vs_da2": 0.9308850885088509
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f4",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.8402938308112721,
+   "spearman_decoded_vs_row": 0.8785273810290377,
+   "spearman_decoded_vs_da2": 0.9906990699069907
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f71",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.6443016569820318,
+   "spearman_decoded_vs_row": 0.7129290704643935,
+   "spearman_decoded_vs_da2": 0.9443024302430243
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f74",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "spearman_da2_vs_row": 0.6268131245480381,
+   "spearman_decoded_vs_row": 0.7465794190787677,
+   "spearman_decoded_vs_da2": 0.9346534653465347
+  }
+ ],
+ "render": [
+  {
+   "task_key": "libero_spatial/0",
+   "spearman_disparity_vs_row": -0.8333653543300134,
+   "spearman_da2_vs_row": -0.7234221899247897,
+   "spearman_da2_vs_metric": 0.961326455439505
+  },
+  {
+   "task_key": "libero_spatial/3",
+   "spearman_disparity_vs_row": -0.8362556392764772,
+   "spearman_da2_vs_row": -0.7165473875197025,
+   "spearman_da2_vs_metric": 0.9523418198854642
+  },
+  {
+   "task_key": "libero_spatial/5",
+   "spearman_disparity_vs_row": -0.8404703657797011,
+   "spearman_da2_vs_row": -0.6974909176950749,
+   "spearman_da2_vs_metric": 0.947951885993479
+  }
+ ]
+}
