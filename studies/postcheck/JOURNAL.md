@@ -155,3 +155,48 @@ should be retagged where it says the episodes do not start from the shipped stat
 **P5 now has two independent instruments agreeing.** The policy arbiter puts 180° at 10/10 against 1/10,
 2/10 and 0/10; the image match puts it at 0.864 against 0.423, −0.157 and −0.227. The orientation sentence
 can be posted, and it can be posted with both.
+
+## 2026-09-09 18:43Z · N1 — the base does not read its grid either, and the message does not change
+
+`results/postcheck/n1/2`, `allenai/MolmoAct2-Think` at revision `94822d94`, **zero gate tensors**, the
+LIBERO normalization tag copied in through the released code's own constructor (both checkpoints use
+`q01_q99`, so the copy is valid), 160 frames — the 40 rendered ones and DEPTHANCHOR's 120 dataset ones —
+1,920 records, the identity replay reproducing its reference to **3.1e-06**.
+
+The two checkpoints side by side, in the same absolute unit (mean |Δ| over the chunk and the six
+continuous dimensions of the flow solver's output, before the released clip):
+
+| | base, no gate | fine-tune, gate at 0.018 |
+|---|---|---|
+| seed floor (3 further sampler seeds) | **0.3099** | 0.0151 |
+| RGB ceiling (another task's image) | 0.1548 | 0.2758 |
+| remove the depth channel entirely | 0.0173 | 0.0232 |
+| **shuffle all 100 cells** | **0.00306** | **0.00038** |
+| set every cell to the median code | 0.0101 | 0.00126 |
+
+**The registered branch does not fire.** `reads_the_prefix` is false for the base: its shuffle is 2.2 % of
+its own RGB ceiling and **1.0 % of its own seed floor**, nowhere near its margin. So the fine-tune's gate
+did not close a channel that post-training had trained open — the prefix moved the action by a fraction of
+the sampler's own noise before the gate existed. The message stays as drafted; the gate is incidental.
+
+**What the base does show, and it belongs in the write-up.** In absolute units the base's grid is **8×**
+more influential than the gated fine-tune's (0.00306 against 0.00038), which is the gate doing what a
+0.018 multiplier does. Removing the whole channel is worth about the same on both (0.0173 against 0.0232).
+So the gate attenuates a channel that was already negligible; it did not create the negligibility.
+
+**Two honest limits on this cell.** The base's seed floor is **twice its own RGB ceiling** — re-sampling
+the flow noise moves its action more than swapping the image does — so on LIBERO frames this checkpoint is
+dominated by sampler noise and the cell has far less resolution than the fine-tune's. And the base is out
+of distribution here: it has no LIBERO training and is being read under a copied tag. The reading that
+survives both is the absolute one in the table.
+
+Two accounting notes, neither a defect in the model: all **160** tail mismatches are the `remove` cell,
+which under `enable_depth_reasoning=False` emits **no depth block at all** (0 tail tokens against the
+reference's 1) — every other cell matches exactly, and the counter now excludes it. And the second planned
+run, the `franka_molmoact` tag control, **cannot be run**: that tag expects a 7-dimensional state and
+LIBERO frames carry 8 (`eef_pos` 3, axis-angle 3, gripper 2), so the released code refuses it. That is a
+fact about the embodiments, not a failure to measure, and the `libero` tag is the one that matters because
+it is the one the fine-tune was trained under.
+
+Rendered and dataset frames agree closely for the base, as they did for the fine-tune: shuffle ÷ ceiling
+0.0213 on the 40 unseen frames against 0.0216 on the 120 dataset ones.
