@@ -274,3 +274,18 @@ def draw_all(out_dir, *, verdict: Dict[str, object], gate_layers: Optional[Dict[
     for dim in ("camera", "layout"):
         drew[f"F5_{dim}"] = draw_f5(out_dir, arms, released, dimension=dim)
     return {"drew": {k: v for k, v in drew.items() if v}, "skipped": [k for k, v in drew.items() if not v]}
+
+
+# ------------------------------------------------------------------ F6 the two films
+def draw_f6(out_dir, films: Dict[str, Dict[str, np.ndarray]], *, task_label: str = "",
+            fps: int = 4) -> Optional[List[str]]:
+    """SPEC §10's last item: the SAME perturbed LIBERO-plus task under two arms, RGB above the depth grid
+    the policy was conditioned on.
+
+    DEPTHANCHOR's strip drawer already does exactly this and is torch-free, so the decoded grid is passed
+    in rather than decoded here; `films[arm]` needs `frames` and may carry `decoded`.
+    """
+    from infra.pg import depthanchor_figures as daf
+    if not films:
+        return None
+    return daf.draw_f8(out_dir, films, suite=task_label, fps=fps)
