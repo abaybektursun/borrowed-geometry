@@ -266,23 +266,27 @@ def edit_single_cell(b, cell: int, k: int, ladder: CodeLadder) -> Edit:
 
 
 # ------------------------------------------------------------------ §2 target and background cells
-def camera_project(K: np.ndarray, R: np.ndarray, t: np.ndarray, points_world: np.ndarray
-                   ) -> Tuple[np.ndarray, np.ndarray]:
+def camera_project(K: np.ndarray, R: np.ndarray, t: np.ndarray, points_world: np.ndarray,
+                   opengl: bool = True) -> Tuple[np.ndarray, np.ndarray]:
     """World points -> (pixel uv, depth along the optical axis).
 
-    Convention, fixed by robosuite's `get_camera_extrinsic_matrix`: the 4x4 camera-in-world matrix is
-    inverted to world->camera, and MuJoCo's camera looks down its own -z, so the OpenCV-style
-    projection uses (x, -y, -z). `depth` is the distance along the viewing direction, positive in
-    front of the camera. Both halves are checked against a rendered depth buffer in gate G3.
+    `R` is world->camera and `t` the camera position in world coordinates, as banked from robosuite's
+    `get_camera_extrinsic_matrix`. Two sign conventions are possible for what happens next and only one
+    is right for this simulator: MuJoCo/OpenGL cameras look down their own -z with +y up, so the pixel
+    projection uses (x, -y, -z) (`opengl=True`); a plain OpenCV camera looks down +z with +y down and
+    uses (x, y, z) (`opengl=False`). Which one holds is not asserted here — gate G3 projects the
+    end-effector under BOTH and compares each against the rendered depth buffer, and the convention
+    that agrees is banked and then used everywhere. `depth` is positive in front of the camera.
     """
     K = np.asarray(K, dtype=np.float64).reshape(3, 3)
     R = np.asarray(R, dtype=np.float64).reshape(3, 3)
     t = np.asarray(t, dtype=np.float64).reshape(3)
     pts = np.asarray(points_world, dtype=np.float64).reshape(-1, 3)
     cam = (R @ (pts - t[None, :]).T).T                     # world -> camera frame
-    z = -cam[:, 2]
-    x = cam[:, 0]
-    y = -cam[:, 1]
+    if opengl:
+        x, y, z = cam[:, 0], -cam[:, 1], -cam[:, 2]
+    else:
+        x, y, z = cam[:, 0], cam[:, 1], cam[:, 2]
     with np.errstate(divide="ignore", invalid="ignore"):
         u = K[0, 0] * x / z + K[0, 2]
         v = K[1, 1] * y / z + K[1, 2]
@@ -814,6 +818,9 @@ def _selftest() -> None:
     uv, z = camera_project(K, R, t, np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0]]))
     assert abs(z[0] - 1.0) < 1e-12 and abs(uv[0, 0] - 64.0) < 1e-9
     assert uv[1, 0] > uv[0, 0]
+    uv_cv, z_cv = camera_project(K, R, t, np.array([[0.0, 0.0, 0.0]]), opengl=False)
+    assert abs(z_cv[0] + 1.0) < 1e-12, "the OpenCV convention must give the opposite depth sign here"
+    assert abs(uv_cv[0, 1] - 64.0) < 1e-9
     cells_hit = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0], [-1.0, 5.0]]), (128, 128))
     assert cells_hit.tolist() == [0, 99], cells_hit
     dil = dilate_cells([0])

@@ -96,8 +96,14 @@ def install(extra_numpy: Optional[str] = None) -> Dict[str, object]:
     for torch, and downgrading numpy for no reason risks the torch and pyarrow builds that were made
     against it. The caller runs a smoke test first and only passes a pin if it fails.
     The returned dict goes into `metrics.json` so a later reader sees the exact environment."""
-    subprocess.run(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive "
-                    f"apt-get install -y {APT_PACKAGES}"], check=True)
+    # `-o DPkg::Lock::Timeout` because the DLAMI runs unattended-upgrades at boot and holds the dpkg
+    # lock for the first few minutes. Measured: with a 22 GB weight sync ahead of it the lock is free by
+    # the time apt runs, and with `--no-weights` it is not — attempt 2 of the preflight died on
+    # "Could not get lock /var/lib/dpkg/lock-frontend ... held by process (unattended-upgr)". Waiting is
+    # correct; retrying blind would race the same lock.
+    apt = f"apt-get -o DPkg::Lock::Timeout=900 update -y && DEBIAN_FRONTEND=noninteractive " \
+          f"apt-get -o DPkg::Lock::Timeout=900 install -y {APT_PACKAGES}"
+    subprocess.run(["bash", "-lc", apt], check=True)
     cmd = [sys.executable, "-m", "pip", "install", "-q", HF_LIBERO_PIN]
     if extra_numpy:
         cmd.append(extra_numpy)
@@ -223,40 +229,55 @@ def real_depth(env, obs: Dict[str, np.ndarray], *, flip: bool) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ G3: orientation and projection
+PROJECTION_VARIANTS = (
+    # (name, use the transposed - i.e. WRONG - rotation, flip the rendered image, OpenGL sign convention)
+    ("flip_opengl", False, True, True),
+    ("noflip_opengl", False, False, True),
+    ("flip_opencv", False, True, False),
+    ("noflip_opencv", False, False, False),
+    ("wrong_camera", True, True, True),
+)
+
+
 def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_frames: int = 20,
                       image_size: int = IMAGE_SIZE) -> Dict[str, object]:
     """Project the end-effector with the banked camera matrix and compare the projection's depth with
-    the RENDERED depth at that pixel, under both image orientations, and once more with the extrinsic
-    rotation transposed (the registered failing input). Exactly one orientation may pass; the wrong
-    camera must fail. Returns the per-variant median error in metres."""
+    the RENDERED depth at that pixel, under every combination of the two unknowns — is the image flipped
+    vertically, and is the pixel projection OpenGL-signed or OpenCV-signed — and once more with the
+    extrinsic rotation transposed, which is the registered input that must FAIL. Exactly one real
+    variant may agree; that one is banked and used everywhere. Returns the per-variant median error in
+    metres, so the gate reads a number and not a guess."""
     K = np.asarray(cam["K"], dtype=np.float64)
     R = np.asarray(cam["R_world_to_cam"], dtype=np.float64)
     t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
     env, bench, task = make_env(suite, task_id, camera_depths=True, image_size=image_size)
-    errs = {"flip": [], "noflip": [], "wrong_camera": []}
+    errs: Dict[str, List[float]] = {name: [] for name, *_ in PROJECTION_VARIANTS}
     try:
         init_states = bench.get_task_init_states(task_id)
         env.reset()
         env.set_init_state(init_states[0])
-        obs = None
         for step in range(n_frames + SETTLE_STEPS):
             obs, _, _, _ = env.step(NOOP)
             if step < SETTLE_STEPS:
                 continue
             eef = np.asarray(obs["robot0_eef_pos"], dtype=np.float64).reshape(1, 3)
-            for variant, (Rv, flip) in {"flip": (R, True), "noflip": (R, False),
-                                        "wrong_camera": (R.T, True)}.items():
-                uv, z = core.camera_project(K, Rv, t, eef)
-                depth = real_depth(env, obs, flip=flip)
+            depth_by_flip = {True: real_depth(env, obs, flip=True),
+                             False: real_depth(env, obs, flip=False)}
+            for name, wrong, flip, opengl in PROJECTION_VARIANTS:
+                uv, z = core.camera_project(K, R.T if wrong else R, t, eef, opengl=opengl)
+                depth = depth_by_flip[flip]
                 u, v = float(uv[0, 0]), float(uv[0, 1])
-                if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]):
-                    errs[variant].append(np.inf)
+                if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]) \
+                        or z[0] <= 0:
+                    errs[name].append(np.inf)
                     continue
-                errs[variant].append(abs(float(depth[int(v), int(u)]) - float(z[0])))
+                errs[name].append(abs(float(depth[int(v), int(u)]) - float(z[0])))
     finally:
         env.close()
-    return {k: {"median_error_m": float(np.median(v)) if v else None,
-                "n": len(v), "errors_m": [float(x) for x in v]} for k, v in errs.items()}
+    return {k: {"median_error_m": (float(np.median(v)) if v and np.all(np.isfinite(v))
+                                   else (float("inf") if v else None)),
+                "n_finite": int(np.sum(np.isfinite(v))), "n": len(v),
+                "errors_m": [float(x) for x in v[:8]]} for k, v in errs.items()}
 
 
 def probe_dataset_agreement(suite: str, task_id: int, dataset_frames: Sequence[Dict[str, object]],
@@ -311,7 +332,8 @@ def controller_output_scale(env) -> np.ndarray:
 
 
 def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, object], *,
-                         flip: bool, image_size: int = IMAGE_SIZE) -> np.ndarray:
+                         flip: bool, opengl: bool = True,
+                         image_size: int = IMAGE_SIZE) -> np.ndarray:
     """The closed-loop counterpart of the offline target cells, and matched to it by construction: the
     offline definition is "the cells the end-effector occupies in the next 10 recorded steps", and at
     runtime the model's OWN predicted chunk is that trajectory. Integrate its ten translation deltas
@@ -327,13 +349,13 @@ def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, objec
     deltas = np.asarray(chunk_robot, dtype=np.float64)[:, 0:3] * scale[None, :]
     future = eef[None, :] + np.cumsum(deltas, axis=0)
     uv, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
-                               np.asarray(cam["cam_pos_world"]), future)
+                               np.asarray(cam["cam_pos_world"]), future, opengl=opengl)
     hit = core.cells_from_pixels(uv, (image_size, image_size))
     if hit.size == 0:
         # The predicted path leaves the frame: fall back to the current end-effector cell, and the
         # caller records that it happened rather than silently editing a different set of cells.
         uv0, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
-                                    np.asarray(cam["cam_pos_world"]), eef[None, :])
+                                    np.asarray(cam["cam_pos_world"]), eef[None, :], opengl=opengl)
         hit = core.cells_from_pixels(uv0, (image_size, image_size))
     if hit.size == 0:
         raise RuntimeError("neither the predicted path nor the end-effector projects into the image")

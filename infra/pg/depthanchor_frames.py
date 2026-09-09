@@ -208,7 +208,7 @@ def _decode_image(cell: Dict[str, object]) -> np.ndarray:
 
 # ------------------------------------------------------------------ the pack
 def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: pathlib.Path,
-               camera_bank: Dict[str, object]) -> Dict[str, object]:
+               camera_bank: Dict[str, object], opengl: bool = True) -> Dict[str, object]:
     """Read every selected frame plus its next `FUTURE_STEPS` recorded states, project the future
     end-effector path into the agentview image with the banked camera, and derive the target and
     count-matched background cells."""
@@ -248,7 +248,7 @@ def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: p
                            for k in range(1, FUTURE_STEPS + 1)])
         cam = camera_bank["tasks"][s.task_key]
         uv, z = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
-                                   np.asarray(cam["cam_pos_world"]), future)
+                                   np.asarray(cam["cam_pos_world"]), future, opengl=opengl)
         hit = core.cells_from_pixels(uv, (image_size, image_size))
         if hit.size == 0:
             raise RuntimeError(f"{s.frame_id}: the whole future end-effector path projects outside "
@@ -276,7 +276,8 @@ def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: p
             "camera": cam,
         })
     return {"version": PACK_VERSION, "n_frames": len(frames), "image_size": image_size,
-            "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": frames}
+            "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": frames,
+            "projection_opengl": bool(opengl)}
 
 
 def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, object]:
@@ -294,7 +295,8 @@ def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, objec
     np.savez_compressed(out_dir / "frames.npz", **arrays)
     payload = {"version": pack["version"], "n_frames": pack["n_frames"],
                "image_size": pack["image_size"], "master_seed": pack["master_seed"],
-               "future_steps": pack["future_steps"], "index": index}
+               "future_steps": pack["future_steps"],
+               "projection_opengl": pack.get("projection_opengl"), "index": index}
     (out_dir / "frames_index.json").write_text(json.dumps(payload, indent=1))
     return payload
 
