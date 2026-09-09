@@ -67,7 +67,7 @@ case "$CMD" in
       --args " --suite $SUITE --cuda-graph $GRAPH --film --preflight-prefix $PREFLIGHT" ;;
   figures)
     N="${2:?run number}"
-    LOOPS="results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,results/depthanchor/loop/goal/1,results/depthanchor/loop/10/1"
+    LOOPS="${LOOP_PREFIXES:-results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,results/depthanchor/loop/goal/2,results/depthanchor/loop/10/1}"
     ./infra/aws_pg/pg run infra.aws_pg.jobs.depthanchor_figures --type "$TYPES" --weights "$DEPTH" \
       --s3-prefix "results/depthanchor/figures/$N" --budget-min 90 --detach \
       --args " --preflight-prefix $PREFLIGHT --loop-prefixes $LOOPS" ;;

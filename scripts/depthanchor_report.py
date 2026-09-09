@@ -27,7 +27,7 @@ DEFAULTS = {
     "figures": "results/depthanchor/figures/1",
 }
 LOOP_DEFAULT = ("results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,"
-                "results/depthanchor/loop/goal/1,results/depthanchor/loop/10/1")
+                "results/depthanchor/loop/goal/2,results/depthanchor/loop/10/1")
 
 
 def s3_get(key: str, dest: pathlib.Path) -> Optional[pathlib.Path]:
@@ -273,6 +273,42 @@ def main() -> None:
             pooled = f"{ok}/{n} ({fmt(ok / n, 2)})" if n else "—"
             lines.append(f"| {arm} | " + " | ".join(cells) + f" | {pooled} |")
         lines.append("")
+        # §6 rule 3 confirms the label rule 2 gave. The loop job cannot know that label — it may run
+        # before the contrast session — so it evaluates every clause under H_geo and says so. Here the
+        # label IS known, so the confirmation is evaluated under it, per suite and pooled, from the same
+        # banked Wilson triples. Both readings are printed.
+        import sys as _sys
+        _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+        from infra.pg import depthanchor_core as core
+        if pooled_counts.get("C-normal", (0, 0))[1]:
+            def _tri(counts):
+                ok_, n_ = counts
+                r, lo, hi = core.wilson(ok_, n_)
+                return (r, lo, hi)
+            normal = _tri(pooled_counts["C-normal"])
+            others = {a: _tri(c) for a, c in pooled_counts.items() if a != "C-normal" and c[1]}
+            under_label = core.closed_loop_confirmation(normal, others, label=label)
+            lines += [f"Rule 3 evaluated under the offline label **{label}**, pooled over "
+                      f"{len(loops)} suite(s): **{under_label['verdict']}** "
+                      f"(confirms rule 1: {under_label['confirms_rule1']}; confirms rule 2b: "
+                      f"{under_label['confirms_rule2b']}; either shift arm separated in either "
+                      f"direction: {under_label['either_shift_arm_separated_either_direction']}).", ""]
+            per_suite_verdicts = []
+            for suite in sorted(loops):
+                by_arm = (((loops[suite]["metrics"].get("stages") or {}).get("summary") or {})
+                          .get("by_arm") or {})
+                if "C-normal" not in by_arm:
+                    continue
+                nrm = by_arm["C-normal"]
+                tri = (nrm["rate"], nrm["ci95"][0], nrm["ci95"][1])
+                arms_tri = {a: (v["rate"], v["ci95"][0], v["ci95"][1])
+                            for a, v in by_arm.items() if a != "C-normal"}
+                per_suite_verdicts.append(
+                    f"{suite}: {core.closed_loop_confirmation(tri, arms_tri, label=label)['verdict']}")
+            if per_suite_verdicts:
+                lines += ["Per suite, same rule: " + "; ".join(per_suite_verdicts), ""]
+            lines += ["The loop sessions' own `confirmation` block evaluates the same numbers under "
+                      "H_geo, because a suite can finish before the label exists; both are banked.", ""]
 
     # ---- the prediction grid of SPEC §11, filled from the artifacts, whatever it says
     if contrast or loops:
