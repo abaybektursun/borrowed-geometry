@@ -179,6 +179,21 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
             "index_entries": len(payload["index"])}
 
 
+def _profile_corr(rendered: Sequence[np.ndarray], dataset_image: np.ndarray) -> float:
+    """Correlation between one dataset image's mean row profile and the MEAN row profile of a set of
+    rendered images in a given orientation. Init-state independent: it reads the scene's vertical
+    structure, not its contents."""
+    def prof(img):
+        a = np.asarray(img, dtype=np.float64)
+        return a.mean(axis=(1, 2)) if a.ndim == 3 else a.mean(axis=1)
+    ref = np.mean([prof(r) for r in rendered], axis=0)
+    mine = prof(dataset_image)
+    ref = ref - ref.mean()
+    mine = mine - mine.mean()
+    den = float(np.sqrt((ref @ ref) * (mine @ mine)))
+    return 0.0 if den < 1e-12 else float((ref @ mine) / den)
+
+
 def _dataset_orientation(lib, cam: Dict[str, object], frames: Sequence[Dict[str, object]],
                          n_tasks: int = 3, n_episodes: int = 2) -> Dict[str, object]:
     """Is the dataset's agentview image the rendered buffer, or its vertical mirror? Render every init
@@ -218,6 +233,10 @@ def _dataset_orientation(lib, cam: Dict[str, object], frames: Sequence[Dict[str,
                     "corr_raw": float(c_raw[b_raw]), "corr_mirror": float(c_mirror[b_mirror]),
                     "second_best": float(sorted(c_mirror if best_is_mirror else c_raw)[-2]),
                     "dataset_is_mirror_of_render": bool(best_is_mirror),
+                    "row_profile_corr_raw": float(_profile_corr(
+                        [r[0] for r in rendered], ds)),
+                    "row_profile_corr_mirror": float(_profile_corr(
+                        [r[1] for r in rendered], ds)),
                     "state_max_abs_diff": float(np.max(np.abs(
                         np.asarray(rendered[b][2], dtype=np.float64)
                         - np.asarray(f["first_state"], dtype=np.float64))))})
@@ -231,7 +250,16 @@ def _dataset_orientation(lib, cam: Dict[str, object], frames: Sequence[Dict[str,
     best = [max(r["corr_raw"], r["corr_mirror"]) for r in allrows]
     unanimous = len(set(votes)) == 1
     strong = float(np.median(best)) > 0.95
-    return {"render_flip": (bool(votes[0]) if (unanimous and strong) else None),
+    # A SECOND, WEAKER SIGNAL that needs no matched init state: the mean row profile. The scene's
+    # vertical structure (table low, background high) is the same whatever the objects are doing, so
+    # correlating the dataset frames' mean row profile against the rendered frames' tells the two
+    # orientations apart even if no init state reproduces a particular episode. Used only when the
+    # per-episode match is inconclusive, and banked either way so a reader can see both.
+    profile = _row_profile_vote(per_task)
+    render_flip = bool(votes[0]) if (unanimous and strong) else profile["render_flip"]
+    return {"render_flip": render_flip, "decided_by": ("episode_match" if (unanimous and strong)
+                                                       else "row_profile"),
+            "row_profile": profile,
             "unanimous": unanimous, "median_best_corr": float(np.median(best)),
             "median_corr_raw": float(np.median([r["corr_raw"] for r in allrows])),
             "median_corr_mirror": float(np.median([r["corr_mirror"] for r in allrows])),
@@ -523,6 +551,23 @@ def _update_orientation(bank: sh.Bank, **fields) -> Dict[str, object]:
     path = bank.artifact("orientation.json", payload)
     sh.push_json(path, f"{sh.S3_CAMERA}/orientation.json")
     return payload
+
+
+def _row_profile_vote(per_task: Sequence[Dict[str, object]]) -> Dict[str, object]:
+    """Pool the per-episode row-profile correlations recorded by `_dataset_orientation` and vote. Returns
+    `render_flip=None` when the two orientations are within 0.02 of each other, which is a refusal, not a
+    guess."""
+    raw = [r["row_profile_corr_raw"] for t in per_task for r in t["episodes"]
+           if r.get("row_profile_corr_raw") is not None]
+    mir = [r["row_profile_corr_mirror"] for t in per_task for r in t["episodes"]
+           if r.get("row_profile_corr_mirror") is not None]
+    if not raw or not mir:
+        return {"render_flip": None, "why": "no row profiles recorded"}
+    a, b = float(np.median(raw)), float(np.median(mir))
+    if abs(a - b) < 0.02:
+        return {"render_flip": None, "median_corr_raw": a, "median_corr_mirror": b,
+                "why": "the two orientations are indistinguishable by row profile"}
+    return {"render_flip": bool(b > a), "median_corr_raw": a, "median_corr_mirror": b}
 
 
 # ------------------------------------------------------------------ G1B: the sign of decoded depth
