@@ -894,6 +894,17 @@ def decide(*, gates: Dict[str, Gate], m: float,
         rule2["spearman_target"] = spearman_target.as_dict()
         rule2["spearman_permutation_p"] = p
         rule2["spearman_bg_p95"] = float(spearman_bg_p95)
+        # §6 rule 2b is written on the MAGNITUDE against the background null, and the background null is
+        # itself a magnitude (the 95th percentile of |rho| over bg replicates), so a reversed sign can
+        # satisfy the clause. Reading the prefix backwards is still reading it as a map, so the label
+        # stands; but it contradicts the registered predictor ("farther" should command motion farther),
+        # so the sign is stamped on the decision instead of being averaged into a magnitude (A16).
+        rule2["directional_sign_as_predicted"] = bool(spearman_target.point > 0)
+        if directional and spearman_target.point < 0:
+            notes.append("rule 2b: the directional clause clears the background null on MAGNITUDE but "
+                         f"its sign is reversed (rho = {spearman_target.point:+.3f}): asking the model "
+                         "to see the target cells as FARTHER moved the commanded translation NEARER. "
+                         "The label stands as written, and this sign is a finding, not a pass.")
 
     if spatial and rule2.get("directional") is True:
         label = "H_geo"
@@ -936,7 +947,13 @@ def closed_loop_confirmation(normal: Tuple[float, float, float],
         a = out["arms"].get(name)
         return bool(a and not a["overlaps_normal"])
     out["confirms_rule1"] = _sep_below("C-shuffle") and _sep_below("C-const")
-    out["confirms_rule2b"] = _sep("C-far") or _sep("C-near")
+    # §6 rule 3, read literally: "C-far AND C-near differing from C-normal IN THE PREDICTED DIRECTION".
+    # On a success rate the predicted direction for both shift arms is below C-normal — a geometric map
+    # told the wrong distance makes the arm reach short or long either way — so a shift arm that beats
+    # C-normal is not confirmation of anything. The looser reading the code carried before (either arm,
+    # either direction) is reported beside it, because it is the one that could be mistaken for the rule.
+    out["confirms_rule2b"] = _sep_below("C-far") and _sep_below("C-near")
+    out["either_shift_arm_separated_either_direction"] = _sep("C-far") or _sep("C-near")
     if label == "H_epi":
         out["verdict"] = ("confirmed" if not (_sep("C-shuffle") or _sep("C-const"))
                           else "offline only — the loop separates arms the offline cells did not")
@@ -1142,6 +1159,17 @@ def _selftest() -> None:
                   spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,
                   anchor_count_share=None)
     assert d_sp.label == "spatial, not directional"
+    # A16: rule 2b is written on the magnitude against a magnitude null, so a REVERSED sign clears it.
+    # The label stands, and the reversal is stamped on the decision rather than hidden in an absolute
+    # value — a passing directional clause whose sign contradicts the registered predictor.
+    d_rev = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                   spearman_target=Interval(-0.4, -0.6, -0.2, 720, "spearman"), spearman_bg_p95=0.1,
+                   spearman_permutation_p=0.001, anchor_share=None, anchor_count_share=None)
+    assert d_rev.label == "H_geo", d_rev.label
+    assert d_rev.rule2["directional_sign_as_predicted"] is False
+    assert any("sign is reversed" in n for n in d_rev.notes), d_rev.notes
+    assert d_geo.rule2["directional_sign_as_predicted"] is True
     d_gate = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
                     paired_target_minus_bg={k: zero_iv for k in K_LEVELS}, bh_family=fam,
                     spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,
@@ -1207,8 +1235,21 @@ def _selftest() -> None:
     print("[core] closed-loop confirmation")
     normal = wilson(38, 40)
     conf = closed_loop_confirmation(normal, {"C-shuffle": wilson(10, 40), "C-const": wilson(8, 40),
+                                             "C-far": wilson(20, 40), "C-near": wilson(18, 40)}, "H_geo")
+    assert conf["confirms_rule1"] and conf["confirms_rule2b"], conf
+    assert conf["verdict"] == "confirmed", conf
+    # ONE shift arm separated and the other not is not confirmation: §6 rule 3 reads both arms
+    half = closed_loop_confirmation(normal, {"C-shuffle": wilson(10, 40), "C-const": wilson(8, 40),
                                              "C-far": wilson(20, 40), "C-near": wilson(35, 40)}, "H_geo")
-    assert conf["confirms_rule1"] and conf["verdict"] == "confirmed", conf
+    assert half["confirms_rule1"] and not half["confirms_rule2b"], half
+    assert half["either_shift_arm_separated_either_direction"], half
+    assert half["verdict"] == "offline only", half
+    # a shift arm that BEATS C-normal with a separated interval is not the predicted direction either
+    up = closed_loop_confirmation(wilson(20, 40), {"C-shuffle": wilson(4, 40), "C-const": wilson(3, 40),
+                                                   "C-far": wilson(38, 40), "C-near": wilson(37, 40)},
+                                  "H_geo")
+    assert up["confirms_rule1"] and not up["confirms_rule2b"], up
+    assert up["either_shift_arm_separated_either_direction"], up
     flat = closed_loop_confirmation(normal, {"C-shuffle": wilson(37, 40), "C-const": wilson(38, 40)},
                                     "H_epi")
     assert flat["verdict"] == "confirmed"

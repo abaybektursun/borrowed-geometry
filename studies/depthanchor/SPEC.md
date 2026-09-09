@@ -490,3 +490,26 @@ dataset image — which is what the closed loop must feed the model — is the d
 measurements, and the five-episode known number is its arbiter: the derived transform is tried first and
 the alternative second, both banked, because a policy given a mirrored world does not reach for anything
 and the success rate says so unambiguously.
+
+**A16 — rule 2b passes on magnitude, so the SIGN is stamped; rule 3 reads both shift arms in the
+predicted direction.** Two readings of §6 that the code and the text did not agree on, both found before
+any contrast cell ran and both resolved toward the text.
+
+Rule 2b as written compares the target Spearman's "point estimate" with "the 95th percentile of the same
+statistic computed on O-bg-k", and that background null is a percentile of |rho| over the background
+replicates. A magnitude against a magnitude admits a reversed sign: a strong NEGATIVE correlation — asking
+the model to see the target cells as farther and watching the commanded translation come nearer — clears
+the clause. That is still the prefix being read as a map, so the label stands as the frozen rule assigns
+it; but it contradicts the registered predictor of A4, so `directional_sign_as_predicted` is banked on
+every decision and a reversal is written into the decision's own notes rather than disappearing into an
+absolute value. The self-test now has a reversed-sign case that must produce the note while keeping the
+label.
+
+Rule 3 says "C-far and C-near differing from C-normal **in the predicted direction** on at least one
+suite, with intervals not overlapping". The implementation read it as *either* arm differing in *either*
+direction, which is a strictly easier bar than the pre-registration, and a shift arm that BEATS C-normal
+would have counted as confirmation of a geometric read. On a success rate the predicted direction for both
+shift arms is below C-normal — a map told the wrong distance makes the arm reach short or long either way
+— so confirmation now needs both arms separated below, per suite, with the looser reading reported beside
+it as `either_shift_arm_separated_either_direction`. This is a correction of the code toward the frozen
+rule, not a change of the rule.

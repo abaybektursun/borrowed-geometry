@@ -463,9 +463,15 @@ def stage_closed_loop() -> Dict[str, object]:
     normal = core.wilson(38, 40)
     strong = core.closed_loop_confirmation(normal, {
         "C-shuffle": core.wilson(9, 40), "C-const": core.wilson(6, 40),
-        "C-far": core.wilson(18, 40), "C-near": core.wilson(30, 40),
+        "C-far": core.wilson(18, 40), "C-near": core.wilson(21, 40),
         "C-stale": core.wilson(33, 40), "C-fresh": core.wilson(37, 40)}, "H_geo")
-    assert strong["verdict"] == "confirmed"
+    assert strong["verdict"] == "confirmed", strong
+    # §6 rule 3 reads BOTH shift arms in the predicted direction; one of the two is not confirmation
+    one_arm = core.closed_loop_confirmation(normal, {
+        "C-shuffle": core.wilson(9, 40), "C-const": core.wilson(6, 40),
+        "C-far": core.wilson(18, 40), "C-near": core.wilson(36, 40)}, "H_geo")
+    assert one_arm["confirms_rule1"] and not one_arm["confirms_rule2b"], one_arm
+    assert one_arm["verdict"] == "offline only", one_arm
     flat = core.closed_loop_confirmation(normal, {
         "C-shuffle": core.wilson(37, 40), "C-const": core.wilson(38, 40),
         "C-far": core.wilson(38, 40), "C-near": core.wilson(37, 40)}, "H_epi")
@@ -473,7 +479,7 @@ def stage_closed_loop() -> Dict[str, object]:
     mixed = core.closed_loop_confirmation(normal, {
         "C-shuffle": core.wilson(37, 40), "C-const": core.wilson(38, 40)}, "H_geo")
     assert mixed["verdict"] == "offline only", mixed
-    return {"strong": strong, "flat": flat, "mixed": mixed}
+    return {"strong": strong, "one_arm": one_arm, "flat": flat, "mixed": mixed}
 
 
 def _stage_figures(out: pathlib.Path, offline, agg, ladder) -> Dict[str, object]:
