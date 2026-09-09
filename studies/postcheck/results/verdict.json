@@ -3,9 +3,10 @@
   "files": "results/postcheck/files/2",
   "files_offsets": "results/postcheck/files/3",
   "render": "results/postcheck/render/1",
+  "imagematch": "results/postcheck/render/2",
   "p3": "results/postcheck/p3/1",
-  "n1": "results/postcheck/n1/1",
-  "mech": "results/postcheck/mech/1"
+  "n1": "results/postcheck/n1/2",
+  "mech": "results/postcheck/mech/2"
  },
  "rows": [
   {
@@ -46,15 +47,21 @@
   },
   {
    "claim": "P5 image match against shipped init states",
-   "measured": "not measured: no episode could be matched to a task",
-   "matches": "not decisive",
-   "action": "**not posted as evidence**: the released episodes do not start from the shipped initial states, so this instrument cannot see the orientation"
+   "measured": "best correlation by transform: {\"id\": -0.227, \"vflip\": 0.423, \"hflip\": -0.157, \"rot180\": 0.864}",
+   "matches": "decisive",
+   "action": "**a second independent instrument agreeing with the arbiter**, and it corrects DEPTHANCHOR: the released episodes DO start from the shipped initial states"
   },
   {
    "claim": "P3 shuffle \u00f7 RGB on rendered frames",
    "measured": "`libero:rendered` shuffle/C = **0.00146** [0.001200908685340097, 0.0017092503353509038] against m = 0.189 \u2192 reads = no (remove mode `gate0`)",
    "matches": "yes",
    "action": "post as written"
+  },
+  {
+   "claim": "N1 base model shuffle \u00f7 RGB",
+   "measured": "`libero:both` shuffle/C = **0.0216** [0.01916593436064729, 0.023856910120230182] against m = 4.3 \u2192 reads = no (remove mode `no_depth`)",
+   "matches": "yes",
+   "action": "**the registered branch does not fire**: the gate is incidental, so the draft message stands"
   }
  ],
  "files_verdict": {

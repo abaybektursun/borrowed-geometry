@@ -22,9 +22,10 @@ DEFAULTS = {
     "files": "results/postcheck/files/2",
     "files_offsets": "results/postcheck/files/3",
     "render": "results/postcheck/render/1",
+    "imagematch": "results/postcheck/render/2",
     "p3": "results/postcheck/p3/1",
-    "n1": "results/postcheck/n1/1",
-    "mech": "results/postcheck/mech/1",
+    "n1": "results/postcheck/n1/2",
+    "mech": "results/postcheck/mech/2",
 }
 
 
@@ -65,6 +66,7 @@ def main() -> None:
     files = s3_json(f"{args.files_prefix}/out/metrics.json", work / "files.json")
     offs = s3_json(f"{args.files_offsets_prefix}/out/p4_scan.json", work / "p4_offsets.json")
     render = s3_json(f"{args.render_prefix}/out/metrics.json", work / "render.json")
+    imagematch = s3_json(f"{args.imagematch_prefix}/out/metrics.json", work / "imagematch.json")
     p3 = s3_json(f"{args.p3_prefix}/out/metrics.json", work / "p3.json")
     n1 = s3_json(f"{args.n1_prefix}/out/metrics.json", work / "n1.json")
     mech = s3_json(f"{args.mech_prefix}/out/metrics.json", work / "mech.json")
@@ -163,7 +165,8 @@ def main() -> None:
             "matches": "yes" if arb.get("trusted") else "no",
             "action": "post as written" if arb.get("trusted") else "**drop the orientation sentence**",
         })
-    im = rst.get("p5a_image_match") or {}
+    im = (((imagematch or {}).get("stages") or {}).get("p5a_image_match")
+          or rst.get("p5a_image_match") or {})
     if im:
         rows.append({
             "claim": "P5 image match against shipped init states",
@@ -171,18 +174,34 @@ def main() -> None:
                          f"{json.dumps({k: round(v, 3) for k, v in (im.get('median_best_correlation') or {}).items()})}"
                          if im.get("measured") else f"not measured: {im.get('why')}"),
             "matches": "decisive" if im.get("decisive") else "not decisive",
-            "action": ("supports the arbiter" if im.get("decisive")
-                       else "**not posted as evidence**: the released episodes do not start from the "
-                            "shipped initial states, so this instrument cannot see the orientation"),
+            "action": ("**a second independent instrument agreeing with the arbiter**, and it corrects "
+                       "DEPTHANCHOR: the released episodes DO start from the shipped initial states"
+                       if im.get("decisive")
+                       else "**not posted as evidence**: this instrument cannot see the orientation"),
         })
 
     # ---- P3 and N1
     for label, payload, prefix in (("P3 shuffle ÷ RGB on rendered frames", p3, args.p3_prefix),
                                    ("N1 base model shuffle ÷ RGB", n1, args.n1_prefix)):
         v = (payload or {}).get("verdict") or {}
-        if not v:
-            continue
         runs = v.get("runs") or {}
+        if not runs and payload:
+            # a cell that died after banking an aggregate but before writing its verdict still has the
+            # measurement; reading only the verdict would drop a completed run on the floor
+            stages = payload.get("stages") or {}
+            for name, agg in stages.items():
+                if not name.startswith("aggregate_") or not isinstance(agg, dict):
+                    continue
+                runs[name[len("aggregate_"):].replace("_", ":", 1)] = {
+                    "m": agg.get("m"),
+                    "shuffle_over_ceiling": (agg.get("shuffle_over_ceiling") or {}).get("point"),
+                    "shuffle_ci95": (agg.get("shuffle_over_ceiling") or {}).get("ci95"),
+                    "reads_the_prefix": agg.get("reads_the_prefix"),
+                }
+            v = dict(v, remove_mode=(stages.get("inputs") or {}).get("remove_mode"),
+                     recovered_from_stages=True)
+        if not runs:
+            continue
         parts = []
         for name, r in runs.items():
             parts.append(f"`{name}` shuffle/C = **{fmt(r.get('shuffle_over_ceiling'), 3)}** "
@@ -194,7 +213,9 @@ def main() -> None:
             "measured": "; ".join(parts) + f" (remove mode `{v.get('remove_mode')}`)",
             "matches": "no" if reads else "yes",
             "action": ("**the message changes**: the prefix is read here"
-                       if reads else "post as written"),
+                       if reads else ("post as written" if "P3" in label else
+                                      "**the registered branch does not fire**: the gate is incidental, "
+                                      "so the draft message stands")),
         })
 
     # ---- N2 and N3
