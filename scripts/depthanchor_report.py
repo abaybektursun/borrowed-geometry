@@ -149,9 +149,17 @@ def main() -> None:
             lines += ["## The known number reproduced", "",
                       f"- {loop_stage.get('suite')}: {loop_stage.get('successes')}/"
                       f"{loop_stage.get('episodes')} episodes under the released deployment path "
-                      f"(required {loop_stage.get('required')}; the released card reports "
-                      f"{loop_stage.get('published_card_rate')} on 50 episodes per task)",
-                      f"- artifact: `{args.preflight_prefix}/out/loop_rows.json`", ""]
+                      f"(required {loop_stage.get('required')}; the released evaluation lists this "
+                      f"suite at {loop_stage.get('published_card_rate')} — its episode protocol is not "
+                      f"stated there, so only the rate is comparable)",
+                      f"- artifact: `{args.preflight_prefix}/out/loop_rows.json`"]
+            by_t = loop_stage.get("by_transform") or []
+            if len(by_t) > 1:
+                lines.append("- the render transform is settled by this number, not by a projection "
+                             "probe: " + ", ".join(
+                                 f"vflip={t['render_flip']} hflip={t['render_hflip']} "
+                                 f"{t['successes']}/{t['episodes']}" for t in by_t))
+            lines.append("")
         agree = st.get("agree") or {}
         if agree:
             lines += ["## The offline frames and the simulator share a camera", "",
