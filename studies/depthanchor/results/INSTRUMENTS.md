@@ -107,6 +107,20 @@ files hold 1,690 episodes / 273,083 rows against `info.json`'s 1,693 / 273,465).
 come from `infra/pg/depthanchor_rowindex.json`, scanned from the data files' own columns, with its
 invariants re-checked on load. Claim D-14.
 
+## The injection invariant, checked token by token in the banked samples
+
+Not inferred from the code: read out of `contrast/1/out/samples.json` and `samples_extremes.json`. Every
+call's generated prefix is **102 tokens** — `153983` (`<depth_start>`), then exactly **100** tokens in the
+depth-code range `[153985, 154113)`, then `153984` (`<depth_end>`). On the natural/identity sample the 100
+codes equal the returned `depth_bins` element for element, and the identity replay's robot-scale action
+matches the natural call's to **1.19e-07**. On all ten banked extremes — the highest and lowest scoring
+frame of `target`, `bg`, `random`, `target_swap` and `bg_swap` — the codes in the returned prefix equal the
+**edited** grid element for element, the prefix is still 102 tokens, and re-running the rebuilt edit
+reproduces the record's Δ to every printed digit (3 to 15 cells changed, Δ from 3.45e-05 to 5.54e-04).
+
+That is what makes the Δ column mean what its name says: the keys and values the action expert read were
+computed from the grid the study asked for, and nothing else about the call changed.
+
 ## Why G1's null bar is 0.55 and not 0
 
 G1 asks whether the model's decoded grid is depth, against the 95th percentile of the SAME statistic on
