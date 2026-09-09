@@ -1,0 +1,463 @@
+{
+ "n": 213,
+ "n_frames_seen": 240,
+ "n_skipped": 27,
+ "window_px": 27,
+ "n_null_windows": 200,
+ "gap": 5,
+ "min_eef_move_m": 0.008,
+ "per_frame": [
+  {
+   "frame_id": "libero_spatial:e1672:f18",
+   "projected_uv": [
+    159.03991270127034,
+    81.54374387988554
+   ],
+   "id": 0.335,
+   "vflip": 0.335,
+   "hflip": 0.925,
+   "rot180": 0.335
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f25",
+   "projected_uv": [
+    171.3116098223744,
+    106.92340609971255
+   ],
+   "id": 0.315,
+   "vflip": 0.315,
+   "hflip": 0.795,
+   "rot180": 0.315
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f51",
+   "projected_uv": [
+    173.20010990309004,
+    156.43077919620924
+   ],
+   "id": 0.34,
+   "vflip": 0.34,
+   "hflip": 1.0,
+   "rot180": 0.935
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f14",
+   "projected_uv": [
+    163.23178322083686,
+    74.30805053132273
+   ],
+   "id": 0.33,
+   "vflip": 0.33,
+   "hflip": 0.905,
+   "rot180": 0.33
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f18",
+   "projected_uv": [
+    173.61649396505078,
+    84.3749530607123
+   ],
+   "id": 0.36,
+   "vflip": 0.36,
+   "hflip": 0.895,
+   "rot180": 0.36
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f30",
+   "projected_uv": [
+    181.49845565229438,
+    114.07344289280148
+   ],
+   "id": 0.3375,
+   "vflip": 0.3375,
+   "hflip": 0.88,
+   "rot180": 0.72
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f53",
+   "projected_uv": [
+    151.55289082846116,
+    184.10310210250995
+   ],
+   "id": 0.72,
+   "vflip": 0.29,
+   "hflip": 0.935,
+   "rot180": 0.68
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f77",
+   "projected_uv": [
+    209.4522120739075,
+    161.28119973378074
+   ],
+   "id": 0.315,
+   "vflip": 0.315,
+   "hflip": 0.98,
+   "rot180": 0.975
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f4",
+   "projected_uv": [
+    132.5748090638701,
+    65.60573922681968
+   ],
+   "id": 0.955,
+   "vflip": 0.405,
+   "hflip": 0.955,
+   "rot180": 0.405
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f71",
+   "projected_uv": [
+    206.89612726647022,
+    159.63958943043832
+   ],
+   "id": 0.305,
+   "vflip": 0.305,
+   "hflip": 0.98,
+   "rot180": 0.985
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f74",
+   "projected_uv": [
+    208.06893852836197,
+    169.22822773935513
+   ],
+   "id": 0.2775,
+   "vflip": 0.2775,
+   "hflip": 0.92,
+   "rot180": 0.97
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f22",
+   "projected_uv": [
+    115.39371248024489,
+    85.07453218502975
+   ],
+   "id": 0.93,
+   "vflip": 0.3775,
+   "hflip": 0.905,
+   "rot180": 0.3775
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f103",
+   "projected_uv": [
+    216.25965191906442,
+    106.49788510336386
+   ],
+   "id": 0.32,
+   "vflip": 0.32,
+   "hflip": 0.965,
+   "rot180": 0.86
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f123",
+   "projected_uv": [
+    211.37059208811792,
+    166.10286057149767
+   ],
+   "id": 0.2775,
+   "vflip": 0.2775,
+   "hflip": 0.9,
+   "rot180": 0.945
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f43",
+   "projected_uv": [
+    32.9355846803285,
+    106.46266146020251
+   ],
+   "id": 0.345,
+   "vflip": 0.345,
+   "hflip": 0.86,
+   "rot180": 0.345
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f61",
+   "projected_uv": [
+    46.35940572025551,
+    101.67597297709182
+   ],
+   "id": 0.3775,
+   "vflip": 0.3775,
+   "hflip": 0.94,
+   "rot180": 0.3775
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f106",
+   "projected_uv": [
+    210.26355956938795,
+    169.87467897756216
+   ],
+   "id": 0.275,
+   "vflip": 0.275,
+   "hflip": 0.965,
+   "rot180": 0.965
+  },
+  {
+   "frame_id": "libero_spatial:e1406:f11",
+   "projected_uv": [
+    155.79921674776642,
+    61.61317779702078
+   ],
+   "id": 0.4025,
+   "vflip": 0.4025,
+   "hflip": 0.93,
+   "rot180": 0.4025
+  },
+  {
+   "frame_id": "libero_spatial:e1406:f103",
+   "projected_uv": [
+    231.08456479016806,
+    129.7231571784207
+   ],
+   "id": 0.31,
+   "vflip": 0.31,
+   "hflip": 0.915,
+   "rot180": 0.915
+  },
+  {
+   "frame_id": "libero_spatial:e1427:f65",
+   "projected_uv": [
+    234.59311611111247,
+    128.71773120251447
+   ],
+   "id": 0.3475,
+   "vflip": 0.3475,
+   "hflip": 0.9,
+   "rot180": 0.91
+  },
+  {
+   "frame_id": "libero_spatial:e1427:f115",
+   "projected_uv": [
+    208.8486853962872,
+    176.47386205742467
+   ],
+   "id": 0.28,
+   "vflip": 0.28,
+   "hflip": 0.845,
+   "rot180": 0.93
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f44",
+   "projected_uv": [
+    174.37860451015294,
+    116.9883074839576
+   ],
+   "id": 0.3375,
+   "vflip": 0.3375,
+   "hflip": 0.935,
+   "rot180": 0.75
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f50",
+   "projected_uv": [
+    174.7770094298881,
+    112.25469866308438
+   ],
+   "id": 0.3325,
+   "vflip": 0.3325,
+   "hflip": 0.91,
+   "rot180": 0.3325
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f114",
+   "projected_uv": [
+    191.15154980773693,
+    154.70158970066296
+   ],
+   "id": 0.3,
+   "vflip": 0.3,
+   "hflip": 0.965,
+   "rot180": 0.94
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f42",
+   "projected_uv": [
+    210.19350349573915,
+    146.2863356183543
+   ],
+   "id": 0.28,
+   "vflip": 0.28,
+   "hflip": 0.845,
+   "rot180": 0.94
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f65",
+   "projected_uv": [
+    212.38389435288036,
+    162.75230006587947
+   ],
+   "id": 0.3225,
+   "vflip": 0.3225,
+   "hflip": 0.935,
+   "rot180": 0.965
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f89",
+   "projected_uv": [
+    208.3211386073126,
+    156.50889846896646
+   ],
+   "id": 0.2925,
+   "vflip": 0.2925,
+   "hflip": 0.815,
+   "rot180": 0.84
+  },
+  {
+   "frame_id": "libero_spatial:e1579:f19",
+   "projected_uv": [
+    164.33156690481945,
+    89.25840292676392
+   ],
+   "id": 0.3575,
+   "vflip": 0.3575,
+   "hflip": 0.86,
+   "rot180": 0.3575
+  },
+  {
+   "frame_id": "libero_spatial:e1579:f79",
+   "projected_uv": [
+    173.3554938281816,
+    175.6356012130813
+   ],
+   "id": 0.2375,
+   "vflip": 0.2375,
+   "hflip": 0.86,
+   "rot180": 0.93
+  },
+  {
+   "frame_id": "libero_spatial:e1659:f17",
+   "projected_uv": [
+    156.17136507657054,
+    90.42175363492146
+   ],
+   "id": 0.3475,
+   "vflip": 0.3475,
+   "hflip": 0.91,
+   "rot180": 0.3475
+  },
+  {
+   "frame_id": "libero_spatial:e1659:f45",
+   "projected_uv": [
+    152.9527064650769,
+    173.70260444655304
+   ],
+   "id": 0.665,
+   "vflip": 0.635,
+   "hflip": 0.985,
+   "rot180": 0.965
+  },
+  {
+   "frame_id": "libero_spatial:e1659:f75",
+   "projected_uv": [
+    215.1032822661416,
+    158.7985807799846
+   ],
+   "id": 0.3225,
+   "vflip": 0.3225,
+   "hflip": 0.98,
+   "rot180": 0.98
+  },
+  {
+   "frame_id": "libero_spatial:e1570:f63",
+   "projected_uv": [
+    173.13313461438548,
+    147.96983053816805
+   ],
+   "id": 0.3,
+   "vflip": 0.3,
+   "hflip": 0.93,
+   "rot180": 1.0
+  },
+  {
+   "frame_id": "libero_spatial:e1570:f64",
+   "projected_uv": [
+    176.91509349696614,
+    147.07464176611958
+   ],
+   "id": 0.275,
+   "vflip": 0.275,
+   "hflip": 0.865,
+   "rot180": 0.98
+  },
+  {
+   "frame_id": "libero_spatial:e1570:f93",
+   "projected_uv": [
+    209.90923342469216,
+    172.6216015359787
+   ],
+   "id": 0.285,
+   "vflip": 0.285,
+   "hflip": 0.94,
+   "rot180": 0.875
+  },
+  {
+   "frame_id": "libero_spatial:e1681:f13",
+   "projected_uv": [
+    160.40980290943241,
+    65.14577295391979
+   ],
+   "id": 0.39,
+   "vflip": 0.39,
+   "hflip": 0.9,
+   "rot180": 0.39
+  },
+  {
+   "frame_id": "libero_spatial:e1681:f59",
+   "projected_uv": [
+    228.705719099951,
+    134.0929887652339
+   ],
+   "id": 0.3675,
+   "vflip": 0.3675,
+   "hflip": 0.975,
+   "rot180": 0.985
+  },
+  {
+   "frame_id": "libero_spatial:e1681:f78",
+   "projected_uv": [
+    239.54605778794684,
+    107.02257218490655
+   ],
+   "id": 0.3625,
+   "vflip": 0.3625,
+   "hflip": 0.945,
+   "rot180": 0.3625
+  },
+  {
+   "frame_id": "libero_spatial:e1479:f29",
+   "projected_uv": [
+    138.49518784629484,
+    129.76524904646465
+   ],
+   "id": 0.865,
+   "vflip": 0.89,
+   "hflip": 0.835,
+   "rot180": 0.85
+  },
+  {
+   "frame_id": "libero_spatial:e1479:f32",
+   "projected_uv": [
+    139.9007100967038,
+    136.11633927261414
+   ],
+   "id": 0.88,
+   "vflip": 0.99,
+   "hflip": 0.845,
+   "rot180": 0.92
+  }
+ ],
+ "median_percentile": {
+  "id": 0.4275,
+  "vflip": 0.3775,
+  "hflip": 0.925,
+  "rot180": 0.68
+ },
+ "winner": "hflip",
+ "runner_up": "rot180",
+ "margin": 0.245,
+ "u_flip": true,
+ "v_flip": false,
+ "decisive": true
+}

@@ -499,11 +499,19 @@ def stage_latency(bank: sh.Bank, state: Dict[str, object], pack,
     # budget, so a session under-budgeted here loses its frames.
     from infra.pg import depthanchor_cells as cells_mod
     n_frames = int(pack["n_frames"])
+    # one call per frame GENERATES the grid a code at a time (4.7 s eager) and the rest replay one
+    # (0.9 s), so the two are priced separately instead of at the cheaper rate
+    natural_seconds = float(np.median(out["cuda_graph=False"]["natural_seconds"]))
+    out["natural_seconds_median"] = round(natural_seconds, 3)
+
+    def hours(calls: int) -> float:
+        return round((n_frames * natural_seconds + (calls - n_frames) * chosen_seconds) / 3600.0, 2)
+
     out["projected_gate_calls"] = cells_mod.projected_calls(cells_mod.GATE_CELLS, n_frames)
-    out["projected_gate_hours"] = round(out["projected_gate_calls"] * chosen_seconds / 3600.0, 2)
+    out["projected_gate_hours"] = hours(out["projected_gate_calls"])
     out["projected_contrast_calls"] = cells_mod.projected_calls(
         cells_mod.CONTRAST_CELLS, n_frames, per_cell_frames=out["per_cell_frames_per_suite"])
-    out["projected_contrast_hours"] = round(out["projected_contrast_calls"] * chosen_seconds / 3600.0, 2)
+    out["projected_contrast_hours"] = hours(out["projected_contrast_calls"])
     # the eager Actor that has just made a dozen successful calls, rather than a new one: one fewer
     # thing between this measurement and the stages that depend on it
     state["actor"] = a_eager
