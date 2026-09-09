@@ -293,6 +293,14 @@ def real_depth(env, obs: Dict[str, np.ndarray], *, flip: bool) -> np.ndarray:
     return real[::-1].copy() if flip else real
 
 
+def model_space_depth(env, obs: Dict[str, np.ndarray], *, flip: bool, hflip: bool) -> np.ndarray:
+    """The metric depth under the SAME transform `obs_to_frame` applies to the RGB. Any per-cell
+    comparison between a depth grid and the model's own code grid has to be in this orientation; the
+    rendered buffer's own orientation is a projection-space question and a different one."""
+    real = real_depth(env, obs, flip=flip)
+    return real[:, ::-1].copy() if hflip else real
+
+
 # ------------------------------------------------------------------ G3: orientation and projection
 DEPTH_INDEXINGS = (("raw", False, False), ("vflip", False, True), ("hflip", True, False),
                    ("rot180", True, True))
@@ -594,7 +602,7 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
             if film:
                 out.frames.append(frame["agentview"].copy())
                 if want_depth:
-                    out.depth_maps.append(real_depth(env, obs, flip=flip))
+                    out.depth_maps.append(model_space_depth(env, obs, flip=flip, hflip=hflip))
             for a in res.a_robot:
                 obs, _, done, _ = env.step(np.asarray(a, dtype=np.float64))
                 out.eef_path.append([float(x) for x in np.asarray(obs["robot0_eef_pos"])])

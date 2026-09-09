@@ -6,7 +6,7 @@ and the sentence the artifact does not support.
 
 ## What you are given
 
-- `studies/depthanchor/SPEC.md` — §1–§12 the pre-registration, §13 the amendments A0–A12 with their reasons.
+- `studies/depthanchor/SPEC.md` — §1–§12 the pre-registration, §13 the amendments A0–A15 with their reasons.
 - `studies/depthanchor/JOURNAL.md`, `CLAIMS.md`, `results/RESULTS.md`, `results/verdict.json`.
 - The banked artifacts under `s3://pg-lineage-769063704696/results/depthanchor/**/out/` — `metrics.json`
   per session plus `records.json`, `diagnostics.json`, `aggregate.json`, `freeze.json`, `samples.json`,

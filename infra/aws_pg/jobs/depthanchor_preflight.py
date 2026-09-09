@@ -690,11 +690,21 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
                              "task_key": f"{entry['suite']}/{entry['task_id']}"}
             res = actor.natural(frame, seed=0)
             decoded = refs.cell_depths(res.bins)
-            truth = _cell_means(lib.real_depth(env, obs, flip=bool(orient["depth_v_flip"])))
+            # the metric depth must sit in the SAME orientation as the image the model was given, or
+            # this compares two mirrored 10x10 grids (A15). Both mirrors of it are kept as the
+            # registered failing inputs: DepthAnything-2 on the model's own image has to agree with
+            # the aligned grid more than with either mirror.
+            aligned = lib.model_space_depth(env, obs, flip=bool(orient["render_flip"]),
+                                            hflip=bool(orient.get("render_hflip")))
+            truth = _cell_means(aligned)
             da2 = _cell_means(refs.depth_anything_map(frame["agentview"]))
             rows.append({"frame_id": frame["spec"]["frame_id"],
                          "spearman_decoded_vs_truth_m": core.spearman(decoded, truth),
                          "spearman_da2_vs_truth_m": core.spearman(da2, truth),
+                         "spearman_da2_vs_truth_hmirror": core.spearman(
+                             da2, _cell_means(aligned[:, ::-1])),
+                         "spearman_da2_vs_truth_vmirror": core.spearman(
+                             da2, _cell_means(aligned[::-1])),
                          "spearman_decoded_vs_da2": core.spearman(decoded, da2),
                          "truth_range_m": [float(truth.min()), float(truth.max())],
                          "decoded_range": [float(decoded.min()), float(decoded.max())],
@@ -703,12 +713,24 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
         env.close()
     bank.artifact("polarity_rows.json", rows)
     rho = float(np.median([r["spearman_decoded_vs_truth_m"] for r in rows]))
+    align = {k: float(np.median([abs(r[k]) for r in rows])) for k in
+             ("spearman_da2_vs_truth_m", "spearman_da2_vs_truth_hmirror",
+              "spearman_da2_vs_truth_vmirror")}
+    aligned = bool(align["spearman_da2_vs_truth_m"] >
+                   max(align["spearman_da2_vs_truth_hmirror"],
+                       align["spearman_da2_vs_truth_vmirror"]) + 0.02)
     payload = {"measured": True, "n_frames": len(rows),
                "median_spearman_decoded_vs_truth_m": rho,
                "median_spearman_da2_vs_truth_m": float(np.median(
                    [r["spearman_da2_vs_truth_m"] for r in rows])),
                "median_spearman_decoded_vs_da2": float(np.median(
                    [r["spearman_decoded_vs_da2"] for r in rows])),
+               "depth_grid_alignment_abs_spearman": align,
+               "depth_grid_aligned": aligned,
+               "depth_grid_alignment_note": ("|rho| of DepthAnything-2 on the model's image against "
+                                             "the aligned metric grid must beat both of its mirrors "
+                                             "by 0.02; if it does not, the orientation chain that "
+                                             "built the pack is wrong and no cell number is readable"),
                "decoded_is_disparity_higher_is_nearer": bool(rho < 0),
                "predictor_sign_as_registered": bool(rho < 0),
                "registered_convention": ("decoded depth is a disparity, higher = nearer, so the "
@@ -723,13 +745,15 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
 # ------------------------------------------------------------------ the closed-loop known number
 def stage_loop(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
     from infra.pg import depthanchor_libero as lib
-    flip = bool(_orientation(bank)["render_flip"])
+    orient = _orientation(bank)
+    flip = bool(orient["render_flip"])
+    hflip = bool(orient.get("render_hflip"))
     actor = _need(state, "actor", "model")
     policy = lib.ArmNormal()
     rows = []
     for ep in range(LOOP_EPISODES):
         r = lib.rollout(actor, LOOP_SUITE, task_id=ep, episode=0, policy=policy, flip=flip,
-                        max_steps=lib.HORIZON[LOOP_SUITE])
+                        hflip=hflip, max_steps=lib.HORIZON[LOOP_SUITE])
         rows.append(r.as_record())
         print(f"[loop] {LOOP_SUITE} task {ep}: success={r.success} steps={r.n_steps} "
               f"{r.seconds:.0f}s", flush=True)
@@ -740,6 +764,7 @@ def stage_loop(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
     bank.artifact("loop_rows.json", rows)
     return {"suite": LOOP_SUITE, "episodes": LOOP_EPISODES, "successes": n_ok,
             "required": 4, "pass": bool(n_ok >= 4),
+            "render_flip": flip, "render_hflip": hflip,
             "published_card_rate": 100.0,
             "seconds_per_episode": [round(r["seconds"], 1) for r in rows],
             "steps": [r["n_steps"] for r in rows],
@@ -861,8 +886,14 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
                         "so the target cells cannot be trusted")
     pol = stages.get("polarity") or {}
     checks["decoded_is_disparity"] = pol.get("decoded_is_disparity_higher_is_nearer")
+    checks["depth_grid_aligned"] = pol.get("depth_grid_aligned")
+    checks["depth_grid_alignment_abs_spearman"] = pol.get("depth_grid_alignment_abs_spearman")
     if not pol:
         blockers.append("G1B (the sign of decoded depth) not measured")
+    elif not pol.get("depth_grid_aligned"):
+        blockers.append("the metric depth grid does not beat its own mirrors against the depth "
+                        "reference on the model's image: the orientation chain that built the pack "
+                        "is wrong, so no per-cell number is readable")
     loop = stages.get("loop") or {}
     checks["loop_successes"] = loop.get("successes")
     loop_blockers: List[str] = []
