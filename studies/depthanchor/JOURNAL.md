@@ -104,3 +104,50 @@ robosuite is no longer read as success on its own (it also fires at the horizon)
 `_check_success` decides and both are recorded.
 
 Open: the preflight has still not produced a single measurement. Nothing is unblinded. No freeze tag.
+
+## 2026-09-08 22:25Z · G3 refused, and it was right to
+
+The environment finally ran end to end (`results/depthanchor/preflight/5`: env, cam and orient all
+banked), and the first thing the study measured was that its own projection was wrong. G3's verdict was
+CANCELLED and no convention passed:
+
+| variant | median depth error at the projected pixel |
+|---|---|
+| flip + OpenGL sign | ∞ (the point projects behind the camera on every frame) |
+| noflip + OpenGL sign | ∞ |
+| flip + OpenCV sign | 0.42 m |
+| **noflip + OpenCV sign** | **0.114 m** — the best, and still 4× the 3 cm tolerance |
+| wrong camera (rotation transposed) | ∞ — the registered control fired |
+
+Two errors of mine, both found by the gate rather than by inspection:
+
+1. **Three conventions had been collapsed into one flag.** Which pixel-sign convention the banked
+   extrinsics want, which row of the rendered buffer a projected point indexes, and whether the image the
+   MODEL is given is that buffer or its vertical mirror are three separate questions with three separate
+   answers. They are now `opengl`, `depth_flip` and `render_flip`, all measured: the first two by G3, the
+   third by the dataset (which is what the checkpoint was trained on). `cells_from_pixels` takes `v_flip`
+   because the depth grid is indexed in the model's image, and `axis_into_scene` is now derived from the
+   chosen convention rather than banked, so the sign of Δ_z cannot disagree with the projection that
+   produced the cells. Also: `view_dir_world` as banked in the camera bank was `−R[:,2]`, which under the
+   convention the measurement chose points AWAY from the scene — every Δ_z would have had its sign
+   inverted.
+2. **The 3 cm depth tolerance was the wrong instrument.** The end-effector site sits between the gripper
+   fingers, so the surface a camera ray hits can be centimetres away; 0.114 m is what a correct
+   projection can look like. G3 is now two halves, each with a transposed-camera control that must fail:
+   agreement with robosuite's OWN projection of the same point to under 1 pixel — which is what licenses
+   using the banked matrices in the offline cells, where robosuite is not importable — and rendered-depth
+   agreement within 15 cm AND at least 5× better than the wrong camera. The verdict additionally requires
+   that exactly one convention passes.
+
+The pack is now built in two passes with the dataset-agreement probe between them, and `attach_cells`
+raises if any projected point falls behind the camera or if the viewing axis points away from the path it
+just projected. The dry run exercises that failure: building the synthetic pack with the wrong convention
+must raise, and it does.
+
+**Correction to A10, same day.** The 9 % Spearman false-positive rate that justified replacing the
+bootstrap interval was Monte Carlo noise on 100 trials. At 500 trials: bootstrap 6.4 % [4.6, 8.9],
+within-frame permutation 5.8 % [4.1, 8.2] — indistinguishable, both containing the nominal 5 %. The claim
+is withdrawn in SPEC §13 A10. The permutation test remains the decision input for rule 2b because it is
+exact under the clustered null by construction, which is a design choice and is now labelled as one.
+
+Still no science measured. Nothing unblinded, no freeze tag.
