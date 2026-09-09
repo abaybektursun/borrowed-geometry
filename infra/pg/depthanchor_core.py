@@ -1,0 +1,931 @@
+"""DEPTHANCHOR pure core — every rule of `studies/depthanchor/SPEC.md` §2/§5/§6/§7 as code.
+
+Pure numpy. No torch, no model, no GPU, no network: everything here runs on the control plane, which
+is what makes the offline gate (`python -m infra.aws_pg.jobs.depthanchor_dryrun`) able to exercise
+every cell, every gate branch and every decision rule before a GPU-hour is spent.
+
+WHAT LIVES HERE
+  * the frozen unit definitions (§2): which number is Δ, in which units, on which dimensions;
+  * the nine offline edits (§3) as pure functions on a 100-vector of depth-code bins;
+  * the projection arithmetic that turns a banked camera matrix + a future end-effector path into
+    target cells and their count-matched background (§2);
+  * the statistics (§7): frame-level suite-stratified bootstrap, Spearman with a bg null band,
+    Wilson intervals, Benjamini-Hochberg (reused from `matrix_core`);
+  * every gate as a function with a floor, a ceiling and a CANCELLED branch, plus the registered
+    input that makes it fail (§5, and closeout §4.1: "thresholds frozen without a floor measured on
+    control data; three gates could not fire");
+  * the decision rules of §6, which read the gates and refuse to produce a label when a gate is
+    CANCELLED.
+
+`python -m infra.pg.depthanchor_core` runs the self-test: every branch of every gate reached, every
+edit checked against a property that would catch it being a no-op, the bootstrap checked against a
+planted effect, the decision rules checked on synthetic populations built to give each label.
+
+UNITS, STATED ONCE (spec §2, amended — see studies/depthanchor/SPEC.md §13 amendment A2/A3):
+  `a_norm`  the action chunk in the checkpoint's NORMALIZED units, exactly the tensor the flow solver
+            produced, captured BEFORE `_FeatureNormalizer.unnormalize` clips it to [-1,1]. Shape
+            (10, 7). Dimensions 0..5 are q01_q99-normalized; dimension 6 (gripper) is not normalized
+            for `norm_tag="libero"` (`normalize_gripper: false`), and its raw values sit at ±1, so it
+            is a saturating flip indicator, not a continuous coordinate.
+  `a_robot` the same chunk in robot units, as `predict_action` returns it: clip to [-1,1] then the
+            affine q01/q99 map. This is what the simulator executes. Dimensions 0..2 share one unit
+            (±0.9375), so this — never `a_norm` — is what a geometric projection may use.
+  PRIMARY   `delta_norm_cont` = mean over the 10 chunk steps and dimensions 0..5 of |Δa_norm|.
+  SECONDARY `delta_robot_all` = mean over 10 steps and dimensions 0..6 of |Δa_robot|;
+            `grip_flip` = fraction of chunk steps whose gripper sign differs.
+  DIRECTION `delta_z` = mean over the 10 steps of (Δa_robot[:, 0:3] · axis_into_scene), robot units,
+            positive = the edited action pushes the end-effector FARTHER from the agentview camera.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from infra.pg.matrix_core import bh_reject
+
+# ------------------------------------------------------------------ frozen shapes and constants
+GRID = 10                       # config.json num_depth_codes = 100 = 10 x 10
+N_CELLS = GRID * GRID
+N_CODES = 128                   # config.json num_depth_tokens
+ACTION_DIM = 7                  # norm_stats libero action_stats width
+CHUNK = 10                      # norm_stats libero n_action_steps / action_horizon
+CONT_DIMS = tuple(range(6))     # the six q01_q99-normalized dimensions
+GRIP_DIM = 6
+DEPTH_PATCH = 32                # modeling_molmoact2._DEPTH_REASONING_PATCH_SIZE
+DEPTH_SIM_THRESHOLD = 0.996     # modeling_molmoact2._DEPTH_REASONING_THRESHOLD
+SUITES = ("libero_spatial", "libero_object", "libero_goal", "libero_10")
+MASTER_SEED = 20260908
+N_BOOT = 2000
+K_LEVELS = (-16, -8, -4, 4, 8, 16)
+PRIMARY_ABS_K = 8
+SEED_FLOOR_N = 8                # O-seed: 8 generator seeds
+SHUFFLE_N = 8                   # O-shuffle: 8 permutations
+CANCELLED = "CANCELLED"         # a readout whose preconditions failed; never scored, always stamped
+
+
+# ------------------------------------------------------------------ deterministic seeding
+def rng_for(*labels) -> np.random.Generator:
+    """One master seed, one derived stream per named draw, so any cell can be re-run alone and land
+    on the same frames, permutations and background cells. The label is part of the stream, so
+    'frame 7's background cells' cannot silently become 'frame 8's'."""
+    key = "|".join(str(x) for x in (MASTER_SEED,) + labels).encode()
+    digest = hashlib.sha256(key).digest()
+    return np.random.default_rng(int.from_bytes(digest[:8], "big"))
+
+
+# ------------------------------------------------------------------ §2 the primary quantities
+def delta_norm_cont(a_ref_norm: np.ndarray, a_edit_norm: np.ndarray) -> float:
+    """PRIMARY Δ: mean |difference| over the chunk and the six continuous dimensions, normalized units."""
+    _check_chunk(a_ref_norm)
+    _check_chunk(a_edit_norm)
+    d = np.abs(np.asarray(a_edit_norm, dtype=np.float64) - np.asarray(a_ref_norm, dtype=np.float64))
+    return float(d[:, list(CONT_DIMS)].mean())
+
+
+def delta_robot_all(a_ref_robot: np.ndarray, a_edit_robot: np.ndarray) -> float:
+    """SECONDARY Δ: mean |difference| over the chunk and all seven dimensions, robot units."""
+    _check_chunk(a_ref_robot)
+    _check_chunk(a_edit_robot)
+    d = np.abs(np.asarray(a_edit_robot, dtype=np.float64) - np.asarray(a_ref_robot, dtype=np.float64))
+    return float(d.mean())
+
+
+def grip_flip(a_ref_robot: np.ndarray, a_edit_robot: np.ndarray) -> float:
+    """Fraction of chunk steps whose gripper command changes sign. Reported beside every Δ because
+    the gripper dimension saturates at ±1 and a mean-absolute Δ would hide a flip in six smooth
+    dimensions (and would count a flip as 2.0 in a mean of seven)."""
+    _check_chunk(a_ref_robot)
+    _check_chunk(a_edit_robot)
+    ref = np.sign(np.asarray(a_ref_robot)[:, GRIP_DIM])
+    edit = np.sign(np.asarray(a_edit_robot)[:, GRIP_DIM])
+    return float(np.mean(ref != edit))
+
+
+def delta_z(a_ref_robot: np.ndarray, a_edit_robot: np.ndarray, axis_into_scene: np.ndarray) -> float:
+    """DIRECTIONAL Δ: the chunk-mean change in translation projected on the camera's viewing
+    direction, robot units, positive = farther from the camera. Robot units only: the three
+    normalized translation dimensions have different scales and would not project geometrically."""
+    _check_chunk(a_ref_robot)
+    _check_chunk(a_edit_robot)
+    axis = np.asarray(axis_into_scene, dtype=np.float64)
+    if axis.shape != (3,):
+        raise ValueError(f"axis_into_scene must be a 3-vector, got {axis.shape}")
+    n = float(np.linalg.norm(axis))
+    if not np.isfinite(n) or n < 1e-9:
+        raise ValueError("axis_into_scene is degenerate")
+    axis = axis / n
+    d = np.asarray(a_edit_robot, dtype=np.float64)[:, 0:3] - np.asarray(a_ref_robot, dtype=np.float64)[:, 0:3]
+    return float((d @ axis).mean())
+
+
+def _check_chunk(a) -> None:
+    arr = np.asarray(a)
+    if arr.shape != (CHUNK, ACTION_DIM):
+        raise ValueError(f"action chunk must be ({CHUNK}, {ACTION_DIM}), got {arr.shape}")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("action chunk contains a non-finite value")
+
+
+# ------------------------------------------------------------------ §2 the code ladder
+@dataclass
+class CodeLadder:
+    """`d(c)`: the decoded depth of each of the 128 codes, and the rank order it induces.
+
+    `d_primary` is the mean decoded value of a uniform grid of the code (the spec's definition).
+    `d_local` is the mean over the code's own 32x32 patch when it is placed alone in a grid of the
+    median code — the second placement, which measures how much of `d_primary` is the decoder's own
+    context rather than the code. G2 compares neighbour separation against |d_primary - d_local|.
+    Higher decoded value = larger Depth-Anything disparity = NEARER the camera; the sign is an
+    instrument fact, confirmed against simulator ground truth in G1B before any directional clause
+    is read (§5 G1, amendment A4).
+    """
+    d_primary: np.ndarray            # (128,)
+    d_local: np.ndarray              # (128,)
+    order: np.ndarray = field(init=False)      # code ids sorted by d_primary ascending (farther first)
+    rank: np.ndarray = field(init=False)       # rank[code] = its position in `order`
+
+    def __post_init__(self):
+        self.d_primary = np.asarray(self.d_primary, dtype=np.float64).reshape(-1)
+        self.d_local = np.asarray(self.d_local, dtype=np.float64).reshape(-1)
+        if self.d_primary.shape != (N_CODES,) or self.d_local.shape != (N_CODES,):
+            raise ValueError("a code ladder needs one value per code, for both placements")
+        if not np.all(np.isfinite(self.d_primary)) or not np.all(np.isfinite(self.d_local)):
+            raise ValueError("code ladder contains a non-finite decoded depth")
+        self.order = np.argsort(self.d_primary, kind="stable").astype(np.int64)
+        self.rank = np.empty(N_CODES, dtype=np.int64)
+        self.rank[self.order] = np.arange(N_CODES, dtype=np.int64)
+
+    @property
+    def median_code(self) -> int:
+        """The code at the middle of the ladder — O-const's 'median-depth code'."""
+        return int(self.order[N_CODES // 2])
+
+    def shift(self, code: int, k: int) -> int:
+        """The code `k` ranks farther along the ladder, clamped at the ends. Clamping is why every
+        edit reports its REALIZED shift: at the ends of the ladder a requested +16 is not a +16."""
+        r = int(self.rank[int(code)]) + int(k)
+        r = max(0, min(N_CODES - 1, r))
+        return int(self.order[r])
+
+    def depth_of(self, code) -> np.ndarray:
+        return self.d_primary[np.asarray(code, dtype=np.int64)]
+
+
+# ------------------------------------------------------------------ §3 the nine offline edits
+@dataclass
+class Edit:
+    """An edit and what it REALIZED, not what it intended (repo rule: audit realized effects)."""
+    name: str
+    bins: np.ndarray                 # (100,) int64, the injected grid
+    cells: Tuple[int, ...]           # the cells the edit was aimed at
+    n_changed: int                   # how many cells actually hold a different code
+    realized_rank_shift: float       # mean signed rank shift over the aimed cells
+    realized_depth_shift: float      # mean signed change in d(c) over the aimed cells (decoded units)
+    meta: Dict[str, object] = field(default_factory=dict)
+
+
+def _as_bins(b) -> np.ndarray:
+    arr = np.asarray(b, dtype=np.int64).reshape(-1)
+    if arr.shape != (N_CELLS,):
+        raise ValueError(f"depth bins must be a {N_CELLS}-vector, got {arr.shape}")
+    if arr.min() < 0 or arr.max() >= N_CODES:
+        raise ValueError(f"depth bins out of range [0,{N_CODES}): [{arr.min()},{arr.max()}]")
+    return arr
+
+
+def _finish(name: str, b0: np.ndarray, b1: np.ndarray, cells: Sequence[int],
+            ladder: Optional[CodeLadder], meta=None) -> Edit:
+    cells = tuple(int(c) for c in cells)
+    n_changed = int(np.sum(b0 != b1))
+    if ladder is None or not cells:
+        rs = ds = 0.0
+    else:
+        idx = np.asarray(cells, dtype=np.int64)
+        rs = float(np.mean(ladder.rank[b1[idx]].astype(np.float64) - ladder.rank[b0[idx]].astype(np.float64)))
+        ds = float(np.mean(ladder.d_primary[b1[idx]] - ladder.d_primary[b0[idx]]))
+    return Edit(name=name, bins=b1, cells=cells, n_changed=n_changed,
+                realized_rank_shift=rs, realized_depth_shift=ds, meta=dict(meta or {}))
+
+
+def edit_identity(b) -> Edit:
+    b0 = _as_bins(b)
+    return _finish("ident", b0, b0.copy(), (), None)
+
+
+def edit_shuffle(b, rng: np.random.Generator, ladder: Optional[CodeLadder] = None) -> Edit:
+    """Same multiset of codes, different places. Anything it moves is not spatial. Retried until the
+    permutation actually moves something — an identity permutation would silently become a second
+    O-ident and read as 'the prefix does nothing'."""
+    b0 = _as_bins(b)
+    if len(np.unique(b0)) == 1:
+        return _finish("shuffle", b0, b0.copy(), tuple(range(N_CELLS)), ladder,
+                       {"degenerate_uniform_grid": True})
+    for _ in range(64):
+        perm = rng.permutation(N_CELLS)
+        b1 = b0[perm]
+        if np.any(b1 != b0):
+            return _finish("shuffle", b0, b1, tuple(range(N_CELLS)), ladder,
+                           {"perm": perm.astype(int).tolist()})
+    raise RuntimeError("could not draw a non-identity permutation in 64 tries")
+
+
+def edit_const(b, ladder: CodeLadder) -> Edit:
+    """Every cell set to the median-depth code: a whole-prefix change with no spatial structure."""
+    b0 = _as_bins(b)
+    code = ladder.median_code
+    b1 = np.full(N_CELLS, code, dtype=np.int64)
+    return _finish("const", b0, b1, tuple(range(N_CELLS)), ladder, {"code": int(code)})
+
+
+def edit_shift_cells(b, cells: Sequence[int], k: int, ladder: CodeLadder, name: str) -> Edit:
+    b0 = _as_bins(b)
+    b1 = b0.copy()
+    for c in cells:
+        b1[int(c)] = ladder.shift(int(b0[int(c)]), int(k))
+    return _finish(name, b0, b1, cells, ladder, {"k": int(k)})
+
+
+def edit_random_cells(b, cells: Sequence[int], rng: np.random.Generator, ladder: CodeLadder) -> Edit:
+    """Same count, arbitrary codes: separates 'the code changed' from 'the depth changed'. Each
+    drawn code is forced to differ from the one it replaces, so the count-match is real."""
+    b0 = _as_bins(b)
+    b1 = b0.copy()
+    for c in cells:
+        c = int(c)
+        choices = np.delete(np.arange(N_CODES, dtype=np.int64), int(b0[c]))
+        b1[c] = int(rng.choice(choices))
+    return _finish(name="random", b0=b0, b1=b1, cells=cells, ladder=ladder)
+
+
+def edit_single_cell(b, cell: int, k: int, ladder: CodeLadder) -> Edit:
+    return edit_shift_cells(b, [int(cell)], int(k), ladder, name=f"cell{int(cell)}_{int(k):+d}")
+
+
+# ------------------------------------------------------------------ §2 target and background cells
+def camera_project(K: np.ndarray, R: np.ndarray, t: np.ndarray, points_world: np.ndarray
+                   ) -> Tuple[np.ndarray, np.ndarray]:
+    """World points -> (pixel uv, depth along the optical axis).
+
+    Convention, fixed by robosuite's `get_camera_extrinsic_matrix`: the 4x4 camera-in-world matrix is
+    inverted to world->camera, and MuJoCo's camera looks down its own -z, so the OpenCV-style
+    projection uses (x, -y, -z). `depth` is the distance along the viewing direction, positive in
+    front of the camera. Both halves are checked against a rendered depth buffer in gate G3.
+    """
+    K = np.asarray(K, dtype=np.float64).reshape(3, 3)
+    R = np.asarray(R, dtype=np.float64).reshape(3, 3)
+    t = np.asarray(t, dtype=np.float64).reshape(3)
+    pts = np.asarray(points_world, dtype=np.float64).reshape(-1, 3)
+    cam = (R @ (pts - t[None, :]).T).T                     # world -> camera frame
+    z = -cam[:, 2]
+    x = cam[:, 0]
+    y = -cam[:, 1]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        u = K[0, 0] * x / z + K[0, 2]
+        v = K[1, 1] * y / z + K[1, 2]
+    return np.stack([u, v], axis=1), z
+
+
+def cells_from_pixels(uv: np.ndarray, image_hw: Tuple[int, int]) -> np.ndarray:
+    """Pixel coordinates -> flat cell index in the 10x10 depth grid. The grid tiles the agentview
+    image after an isotropic resize to 320x320 (`_compute_depth_update_mask`), so a cell is exactly
+    one tenth of the image in each direction whatever the source resolution. Points outside the
+    image are dropped."""
+    h, w = int(image_hw[0]), int(image_hw[1])
+    uv = np.asarray(uv, dtype=np.float64).reshape(-1, 2)
+    col = np.floor(uv[:, 0] / w * GRID)
+    row = np.floor(uv[:, 1] / h * GRID)
+    ok = np.isfinite(col) & np.isfinite(row) & (col >= 0) & (col < GRID) & (row >= 0) & (row < GRID)
+    return (row[ok] * GRID + col[ok]).astype(np.int64)
+
+
+def dilate_cells(cells: Sequence[int], radius: int = 1) -> np.ndarray:
+    out = set()
+    for c in cells:
+        r0, c0 = divmod(int(c), GRID)
+        for dr in range(-radius, radius + 1):
+            for dc in range(-radius, radius + 1):
+                r, cc = r0 + dr, c0 + dc
+                if 0 <= r < GRID and 0 <= cc < GRID:
+                    out.add(r * GRID + cc)
+    return np.array(sorted(out), dtype=np.int64)
+
+
+def cell_distance_matrix() -> np.ndarray:
+    rows, cols = np.divmod(np.arange(N_CELLS), GRID)
+    dr = np.abs(rows[:, None] - rows[None, :])
+    dc = np.abs(cols[:, None] - cols[None, :])
+    return np.maximum(dr, dc)                              # Chebyshev: 'two cells away' in the grid
+
+
+_CELL_DIST = cell_distance_matrix()
+
+
+def background_cells(target: Sequence[int], n: int, rng: np.random.Generator,
+                     min_distance: int = 2) -> np.ndarray:
+    """A count-matched set at least `min_distance` cells from every target cell. If the far pool is
+    smaller than the target count the pool is relaxed one ring at a time and the relaxation is
+    reported by the caller — a silently short background set would break the count match that makes
+    O-bg-k a control at all."""
+    target = np.asarray(sorted({int(c) for c in target}), dtype=np.int64)
+    if target.size == 0:
+        raise ValueError("no target cells: a background set has nothing to be matched against")
+    for relax in range(0, int(min_distance)):
+        d = int(min_distance) - relax
+        pool = np.array([c for c in range(N_CELLS) if int(_CELL_DIST[c, target].min()) >= d],
+                        dtype=np.int64)
+        if pool.size >= n:
+            return np.sort(rng.choice(pool, size=int(n), replace=False)), d
+    raise ValueError(f"cannot draw {n} background cells: target covers too much of the grid "
+                     f"({target.size} cells)")
+
+
+# ------------------------------------------------------------------ §7 statistics
+def _boot_indices(groups: Sequence[str], n_boot: int, rng: np.random.Generator) -> np.ndarray:
+    """Suite-stratified frame resampling: each bootstrap replicate redraws frames within each suite,
+    keeping the per-suite counts fixed, so a suite with more frames cannot come and go."""
+    groups = np.asarray(groups)
+    idx_by_group = [np.flatnonzero(groups == g) for g in np.unique(groups)]
+    out = np.empty((n_boot, len(groups)), dtype=np.int64)
+    pos = 0
+    for idx in idx_by_group:
+        draw = rng.integers(0, idx.size, size=(n_boot, idx.size))
+        out[:, pos:pos + idx.size] = idx[draw]
+        pos += idx.size
+    return out
+
+
+@dataclass
+class Interval:
+    point: float
+    lo: float
+    hi: float
+    n: int
+    statistic: str
+
+    def excludes(self, value: float) -> bool:
+        return bool(self.lo > value or self.hi < value)
+
+    def as_dict(self) -> Dict[str, object]:
+        return {"point": self.point, "ci95": [self.lo, self.hi], "n": self.n,
+                "statistic": self.statistic}
+
+
+def bootstrap_stat(values: Sequence[float], groups: Sequence[str], statistic: str = "median",
+                   n_boot: int = N_BOOT, seed_label: str = "boot") -> Interval:
+    """Frame-level suite-stratified bootstrap of the median (or mean) of a per-frame quantity."""
+    v = np.asarray(values, dtype=np.float64)
+    if v.size == 0:
+        raise ValueError("bootstrap of an empty sample")
+    if not np.all(np.isfinite(v)):
+        raise ValueError("bootstrap input contains a non-finite value (a CANCELLED readout must not be scored)")
+    fn = {"median": np.median, "mean": np.mean}[statistic]
+    rng = rng_for("bootstrap", statistic, seed_label, len(v))
+    idx = _boot_indices(groups, n_boot, rng)
+    reps = fn(v[idx], axis=1)
+    return Interval(point=float(fn(v)), lo=float(np.percentile(reps, 2.5)),
+                    hi=float(np.percentile(reps, 97.5)), n=int(v.size), statistic=statistic)
+
+
+def bootstrap_paired_difference(a: Sequence[float], b: Sequence[float], groups: Sequence[str],
+                                statistic: str = "median", n_boot: int = N_BOOT,
+                                seed_label: str = "paired") -> Interval:
+    """Interval on the median/mean of the WITHIN-FRAME difference a - b. Pairing is the point: every
+    edit is compared with its own frame's reference, so frame-to-frame scale drops out."""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    if a.shape != b.shape:
+        raise ValueError(f"paired difference needs matched samples, got {a.shape} and {b.shape}")
+    return bootstrap_stat(a - b, groups, statistic=statistic, n_boot=n_boot,
+                          seed_label=f"{seed_label}:diff")
+
+
+def spearman(x: Sequence[float], y: Sequence[float]) -> float:
+    """Spearman rho with average ranks for ties. Written out rather than imported so the dry-run
+    gate needs nothing but numpy."""
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    if x.shape != y.shape or x.size < 3:
+        raise ValueError(f"spearman needs matched samples of length >= 3, got {x.shape}, {y.shape}")
+    rx, ry = _avg_rank(x), _avg_rank(y)
+    rx = rx - rx.mean()
+    ry = ry - ry.mean()
+    den = float(np.sqrt((rx ** 2).sum() * (ry ** 2).sum()))
+    if den < 1e-12:
+        return 0.0
+    return float((rx * ry).sum() / den)
+
+
+def _avg_rank(v: np.ndarray) -> np.ndarray:
+    order = np.argsort(v, kind="stable")
+    ranks = np.empty(v.size, dtype=np.float64)
+    ranks[order] = np.arange(v.size, dtype=np.float64)
+    # average the ranks of ties
+    sv = v[order]
+    i = 0
+    while i < sv.size:
+        j = i
+        while j + 1 < sv.size and sv[j + 1] == sv[i]:
+            j += 1
+        if j > i:
+            ranks[order[i:j + 1]] = np.mean(np.arange(i, j + 1, dtype=np.float64))
+        i = j + 1
+    return ranks
+
+
+def spearman_by_frame_bootstrap(frame_ids: Sequence[str], groups_by_frame: Dict[str, str],
+                                x: Sequence[float], y: Sequence[float], n_boot: int = N_BOOT,
+                                seed_label: str = "spearman") -> Tuple[Interval, np.ndarray]:
+    """Spearman over pooled (frame, k) records, with the bootstrap resampling FRAMES (all of a
+    frame's records move together), because the k-levels within a frame are not independent draws.
+    Returns the interval and the replicate distribution, so a second statistic can be compared
+    against this one's 95th percentile (§6 rule 2b)."""
+    frame_ids = np.asarray(frame_ids)
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    if not (frame_ids.shape == x.shape == y.shape):
+        raise ValueError("frame ids, x and y must be matched per record")
+    frames = np.unique(frame_ids)
+    groups = np.asarray([groups_by_frame[f] for f in frames])
+    rows_by_frame = {f: np.flatnonzero(frame_ids == f) for f in frames}
+    rng = rng_for("spearman-boot", seed_label, len(frames))
+    idx = _boot_indices(groups, n_boot, rng)
+    reps = np.empty(n_boot, dtype=np.float64)
+    for r in range(n_boot):
+        rows = np.concatenate([rows_by_frame[frames[i]] for i in idx[r]])
+        reps[r] = spearman(x[rows], y[rows])
+    point = spearman(x, y)
+    return (Interval(point=point, lo=float(np.percentile(reps, 2.5)),
+                     hi=float(np.percentile(reps, 97.5)), n=int(x.size), statistic="spearman"),
+            reps)
+
+
+def wilson(successes: int, n: int, z: float = 1.959963984540054) -> Tuple[float, float, float]:
+    if n <= 0:
+        raise ValueError("Wilson interval on zero episodes")
+    p = successes / n
+    d = 1.0 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return p, max(0.0, centre - half), min(1.0, centre + half)
+
+
+def intervals_overlap(a: Tuple[float, float], b: Tuple[float, float]) -> bool:
+    return not (a[1] < b[0] or b[1] < a[0])
+
+
+def overlap_fraction(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    """Overlap as a fraction of the narrower width — the §3 rule for raising n from 10 to 20."""
+    lo, hi = max(a[0], b[0]), min(a[1], b[1])
+    inter = max(0.0, hi - lo)
+    width = min(a[1] - a[0], b[1] - b[0])
+    if width <= 0:
+        return 1.0 if inter > 0 else 0.0
+    return float(inter / width)
+
+
+def permutation_pvalue(diff: Sequence[float], n_perm: int = 10000, seed_label: str = "perm") -> float:
+    """Two-sided sign-flip p-value for a paired difference (the BH family of §7 rule 2a). Exact
+    under the paired null 'the label target/background is exchangeable within a frame'."""
+    d = np.asarray(diff, dtype=np.float64)
+    d = d[np.isfinite(d)]
+    if d.size == 0:
+        raise ValueError("permutation test on an empty sample")
+    rng = rng_for("perm", seed_label, d.size)
+    obs = abs(float(np.mean(d)))
+    signs = rng.choice(np.array([-1.0, 1.0]), size=(n_perm, d.size))
+    reps = np.abs((signs * d[None, :]).mean(axis=1))
+    return float((1.0 + np.sum(reps >= obs - 1e-15)) / (n_perm + 1.0))
+
+
+# ------------------------------------------------------------------ §5 gates
+@dataclass
+class Gate:
+    name: str
+    verdict: str                     # "pass" | "fail" | CANCELLED
+    value: Optional[float]
+    floor: Optional[float]
+    ceiling: Optional[float]
+    detail: Dict[str, object] = field(default_factory=dict)
+
+    def as_dict(self) -> Dict[str, object]:
+        return {"name": self.name, "verdict": self.verdict, "value": self.value,
+                "floor": self.floor, "ceiling": self.ceiling, "detail": self.detail}
+
+
+def gate_g0(max_abs_delta_norm: Optional[float], n_frames: int, tol: float = 1e-4) -> Gate:
+    """G0 pass-through: replaying the model's OWN bins through the injection path must reproduce the
+    natural (adaptive-off) action. Floor 0 (bit-identical is fine), ceiling `tol`. CANCELLED when no
+    frame produced a comparison at all — a gate with no input must not read 'pass'."""
+    if max_abs_delta_norm is None or n_frames <= 0 or not np.isfinite(max_abs_delta_norm):
+        return Gate("G0", CANCELLED, max_abs_delta_norm, 0.0, tol,
+                    {"why": "no frame produced an identity comparison"})
+    verdict = "pass" if max_abs_delta_norm <= tol else "fail"
+    return Gate("G0", verdict, float(max_abs_delta_norm), 0.0, tol, {"n_frames": int(n_frames)})
+
+
+def gate_g1(median_rho: Optional[float], shuffle_p95: Optional[float], n_frames: int,
+            floor_rho: float = 0.0) -> Gate:
+    """G1 depth fidelity: per-frame Spearman between the model's decoded bins and the Depth-Anything
+    reference on the same frame, against the same statistic under spatially shuffled bins. Pass
+    needs BOTH bounds: above the shuffle 95th percentile (it is depth, not chance) and above
+    `floor_rho` (a negative median would mean the sign convention is inverted, which the directional
+    clauses would then read backwards)."""
+    if median_rho is None or shuffle_p95 is None or n_frames <= 0 \
+            or not np.isfinite(median_rho) or not np.isfinite(shuffle_p95):
+        return Gate("G1", CANCELLED, median_rho, floor_rho, shuffle_p95,
+                    {"why": "fidelity or its shuffle null is missing"})
+    verdict = "pass" if (median_rho > shuffle_p95 and median_rho > floor_rho) else "fail"
+    return Gate("G1", verdict, float(median_rho), floor_rho, float(shuffle_p95),
+                {"n_frames": int(n_frames)})
+
+
+def gate_g2(n_distinct: Optional[int], noise: Optional[float], required: int = 100) -> Gate:
+    """G2 code ladder: at least `required` of the 128 codes must decode to a depth separated from
+    their rank neighbours by more than the decoder's own placement noise. Failure pivots the edits
+    to within-frame swaps and cancels every 'k ranks' clause."""
+    if n_distinct is None or noise is None or not np.isfinite(noise):
+        return Gate("G2", CANCELLED, None, float(required), None,
+                    {"why": "ladder or its placement noise is missing"})
+    verdict = "pass" if int(n_distinct) >= int(required) else "fail"
+    return Gate("G2", verdict, float(n_distinct), float(required), float(N_CODES),
+                {"placement_noise": float(noise)})
+
+
+def gate_g3(median_depth_error_m: Optional[float], control_error_m: Optional[float],
+            tol_m: float = 0.03) -> Gate:
+    """G3 projection: the end-effector projected with the banked camera matrix must land where the
+    rendered depth buffer says a surface is, to `tol_m`. The registered failing input is the same
+    check with the extrinsic rotation transposed, which must exceed the tolerance — a projection gate
+    that passes on a wrong camera is not a gate."""
+    if median_depth_error_m is None or control_error_m is None \
+            or not np.isfinite(median_depth_error_m) or not np.isfinite(control_error_m):
+        return Gate("G3", CANCELLED, median_depth_error_m, 0.0, tol_m,
+                    {"why": "projection check or its wrong-camera control is missing"})
+    ok = median_depth_error_m <= tol_m
+    control_fired = control_error_m > tol_m
+    verdict = "pass" if (ok and control_fired) else "fail"
+    return Gate("G3", verdict, float(median_depth_error_m), 0.0, tol_m,
+                {"wrong_camera_control_error_m": float(control_error_m),
+                 "control_fired": bool(control_fired)})
+
+
+def gate_room(ratio_interval: Optional[Interval], name: str, floor: float = 1.0,
+              healthy: float = 3.0) -> Gate:
+    """The room check of §5, with all three branches. `ratio_interval` is the interval on the median
+    of ceiling/seed-floor over frames. Above `healthy` the readout has room; between `floor` and
+    `healthy` it has reduced power and every effect must be read against that; with the whole
+    interval below `floor` the ceiling itself is inside the sampler noise and no edit can be
+    measured — which for the depth-matched ceiling is a RESULT (H_epi with its mechanism), not a
+    broken instrument."""
+    if ratio_interval is None:
+        return Gate(name, CANCELLED, None, floor, healthy, {"why": "no ceiling/floor ratio measured"})
+    if ratio_interval.lo >= healthy:
+        verdict = "pass"
+    elif ratio_interval.hi < floor:
+        verdict = "fail"
+    else:
+        verdict = "reduced"
+    return Gate(name, verdict, ratio_interval.point, floor, healthy,
+                {"ci95": [ratio_interval.lo, ratio_interval.hi], "n_frames": ratio_interval.n})
+
+
+# ------------------------------------------------------------------ §6 decision rules
+@dataclass
+class Decision:
+    label: str
+    rule1: Dict[str, object]
+    rule2: Dict[str, object]
+    rule4: Dict[str, object]
+    gates: Dict[str, object]
+    notes: List[str] = field(default_factory=list)
+
+    def as_dict(self) -> Dict[str, object]:
+        return {"label": self.label, "rule1_read_at_all": self.rule1,
+                "rule2_read_as_map": self.rule2, "rule4_anchor_concentration": self.rule4,
+                "gates": self.gates, "notes": self.notes}
+
+
+def margin_m(seed_over_ceiling: Sequence[float]) -> float:
+    """`m` of §6: the 95th percentile over frames of S(f)/C(f), frozen on the control cells."""
+    v = np.asarray(seed_over_ceiling, dtype=np.float64)
+    if v.size == 0 or not np.all(np.isfinite(v)):
+        raise ValueError("m must be frozen on a finite control sample")
+    return float(np.percentile(v, 95))
+
+
+def decide(*, gates: Dict[str, Gate], m: float,
+           shuffle_over_ceiling: Interval,
+           paired_target_minus_bg: Dict[int, Interval],
+           bh_family: Dict[int, float],
+           spearman_target: Optional[Interval],
+           spearman_bg_p95: Optional[float],
+           anchor_share: Optional[Interval],
+           anchor_count_share: Optional[float]) -> Decision:
+    """The frozen rules, reading their gates. No rule may produce a label while G0 is not passing:
+    if the injected bins are not the bins the expert saw, every offline number is meaningless (§8)."""
+    notes: List[str] = []
+    gate_dict = {k: g.as_dict() for k, g in gates.items()}
+
+    g0 = gates.get("G0")
+    if g0 is None or g0.verdict != "pass":
+        notes.append("G0 did not pass: the offline label is CANCELLED by §5, not decided.")
+        return Decision(CANCELLED, {}, {}, {}, gate_dict, notes)
+
+    # rule 1 — is the prefix read at all
+    read = shuffle_over_ceiling.excludes(m) and shuffle_over_ceiling.point > m
+    rule1 = {"median_shuffle_over_ceiling": shuffle_over_ceiling.as_dict(), "m": float(m),
+             "read": bool(read)}
+    g4b = gates.get("G4b")
+    if read and g4b is not None and g4b.verdict == "fail":
+        # Removing the depth prefix entirely moved the action less than the flow sampler's own noise,
+        # yet editing the grid moved it more. Not impossible — the model is not linear and an edited
+        # grid is out of distribution in a way an absent one is not — but it is a contradiction between
+        # two readouts of the same channel, so it is stamped on the decision rather than resolved here.
+        notes.append("depth-ceiling contradiction: G4b (the depth ablation ceiling) is inside the "
+                     "seed floor while rule 1 reads the prefix as read; the shuffle effect is larger "
+                     "than removing the prefix altogether.")
+        rule1["depth_ceiling_contradiction"] = True
+    if not read:
+        notes.append("rule 1: the shuffled prefix stays within the seed floor margin -> H_epi.")
+        return Decision("H_epi", rule1, {}, _anchor(anchor_share, anchor_count_share), gate_dict, notes)
+
+    # rule 2 — is it read as a map
+    primary = {}
+    for k in (PRIMARY_ABS_K, -PRIMARY_ABS_K):
+        iv = paired_target_minus_bg.get(k)
+        primary[k] = None if iv is None else iv
+    have_primary = all(v is not None for v in primary.values())
+    if not have_primary:
+        notes.append("rule 2a: a |k|=8 contrast is missing -> spatial clause CANCELLED.")
+        spatial = None
+    else:
+        spatial = all(iv.lo > 0.0 for iv in primary.values())
+    # `bh_reject` returns a boolean mask over the family in the order it was given (matrix_core §6.13)
+    ks_sorted = sorted(bh_family)
+    mask = bh_reject([bh_family[k] for k in ks_sorted], 0.05) if bh_family else []
+    rule2 = {"paired_target_minus_bg": {str(k): (None if v is None else v.as_dict())
+                                        for k, v in sorted(paired_target_minus_bg.items())},
+             "primary_abs_k": PRIMARY_ABS_K,
+             "spatial": None if spatial is None else bool(spatial),
+             "bh_family_pvalues": {str(k): float(p) for k, p in sorted(bh_family.items())},
+             "bh_rejected_k": [k for k, r in zip(ks_sorted, mask) if r]}
+
+    g1 = gates.get("G1")
+    directional_measurable = (spearman_target is not None and spearman_bg_p95 is not None
+                              and g1 is not None and g1.verdict == "pass")
+    if spearman_target is None or spearman_bg_p95 is None:
+        rule2["directional"] = None
+        notes.append("rule 2b: Δ_z or its background null is not measurable -> directional clause CANCELLED.")
+    elif g1 is not None and g1.verdict != "pass":
+        rule2["directional"] = None
+        rule2["spearman_target"] = spearman_target.as_dict()
+        notes.append(f"rule 2b: G1 is {g1.verdict}; decoded depth is not established as depth, so the "
+                     "directional clause is CANCELLED (§5 G1).")
+    else:
+        directional = (spearman_target.excludes(0.0)
+                       and abs(spearman_target.point) > abs(spearman_bg_p95))
+        rule2["directional"] = bool(directional)
+        rule2["spearman_target"] = spearman_target.as_dict()
+        rule2["spearman_bg_p95"] = float(spearman_bg_p95)
+
+    if spatial and rule2.get("directional") is True:
+        label = "H_geo"
+    elif spatial:
+        label = "spatial, not directional"
+    elif spatial is None:
+        label = CANCELLED
+        notes.append("the spatial clause could not be evaluated -> no label.")
+    else:
+        label = "H_gate"
+    if label == "H_geo" and not directional_measurable:
+        raise AssertionError("H_geo cannot be assigned while the directional clause is not measurable")
+    return Decision(label, rule1, rule2, _anchor(anchor_share, anchor_count_share), gate_dict, notes)
+
+
+def _anchor(anchor_share: Optional[Interval], count_share: Optional[float]) -> Dict[str, object]:
+    if anchor_share is None or count_share is None:
+        return {"measured": False}
+    return {"measured": True, "share_of_importance_in_T": anchor_share.as_dict(),
+            "share_expected_from_cell_count": float(count_share),
+            "excess": float(anchor_share.point - count_share)}
+
+
+def closed_loop_confirmation(normal: Tuple[float, float, float],
+                             arms: Dict[str, Tuple[float, float, float]],
+                             label: str) -> Dict[str, object]:
+    """§6 rule 3. `normal` and each arm are (rate, lo, hi) Wilson triples on the same suite set.
+    Confirmation of rule 1 needs C-shuffle AND C-const below C-normal with non-overlapping
+    intervals; of rule 2b, C-far or C-near differing from C-normal with non-overlapping intervals."""
+    out: Dict[str, object] = {"normal": list(normal), "arms": {}}
+    for name, tri in arms.items():
+        out["arms"][name] = {"rate": tri[0], "ci95": [tri[1], tri[2]],
+                             "overlaps_normal": intervals_overlap((tri[1], tri[2]), (normal[1], normal[2])),
+                             "below_normal": bool(tri[0] < normal[0]),
+                             "overlap_fraction": overlap_fraction((tri[1], tri[2]), (normal[1], normal[2]))}
+    def _sep_below(name):
+        a = out["arms"].get(name)
+        return bool(a and a["below_normal"] and not a["overlaps_normal"])
+    def _sep(name):
+        a = out["arms"].get(name)
+        return bool(a and not a["overlaps_normal"])
+    out["confirms_rule1"] = _sep_below("C-shuffle") and _sep_below("C-const")
+    out["confirms_rule2b"] = _sep("C-far") or _sep("C-near")
+    if label == "H_epi":
+        out["verdict"] = ("confirmed" if not (_sep("C-shuffle") or _sep("C-const"))
+                          else "offline only — the loop separates arms the offline cells did not")
+    elif label in ("H_geo", "spatial, not directional", "H_gate"):
+        need = out["confirms_rule1"] and (out["confirms_rule2b"] or label != "H_geo")
+        out["verdict"] = "confirmed" if need else "offline only"
+    else:
+        out["verdict"] = CANCELLED
+    return out
+
+
+# ------------------------------------------------------------------ self-test (the offline gate)
+def _selftest() -> None:
+    print("[core] units")
+    a = np.zeros((CHUNK, ACTION_DIM))
+    b = a.copy()
+    b[:, 0] = 0.5
+    b[:, GRIP_DIM] = 2.0
+    assert abs(delta_norm_cont(a, b) - 0.5 / 6) < 1e-12, delta_norm_cont(a, b)
+    assert abs(delta_robot_all(a, b) - (0.5 + 2.0) / 7) < 1e-12
+    ar = np.zeros((CHUNK, ACTION_DIM)); ar[:, GRIP_DIM] = -1.0
+    br = ar.copy(); br[:5, GRIP_DIM] = 1.0
+    assert abs(grip_flip(ar, br) - 0.5) < 1e-12
+    d = np.zeros((CHUNK, ACTION_DIM)); d[:, 2] = 0.1
+    assert abs(delta_z(a, d, np.array([0.0, 0.0, 1.0])) - 0.1) < 1e-12
+    assert abs(delta_z(a, d, np.array([0.0, 0.0, -1.0])) + 0.1) < 1e-12
+    for bad in (np.zeros((CHUNK, ACTION_DIM + 1)), np.full((CHUNK, ACTION_DIM), np.nan)):
+        try:
+            delta_norm_cont(a, bad); raise AssertionError("bad chunk accepted")
+        except ValueError:
+            pass
+
+    print("[core] code ladder")
+    rng = rng_for("selftest", "ladder")
+    d_primary = np.sort(rng.normal(size=N_CODES))
+    ladder = CodeLadder(d_primary=d_primary, d_local=d_primary + 1e-4 * rng.normal(size=N_CODES))
+    assert ladder.rank[ladder.order[0]] == 0
+    assert ladder.shift(int(ladder.order[0]), -50) == int(ladder.order[0]), "clamp at the low end"
+    assert ladder.shift(int(ladder.order[-1]), +50) == int(ladder.order[-1]), "clamp at the high end"
+    mid = int(ladder.order[N_CODES // 2])
+    assert ladder.median_code == mid
+    assert ladder.rank[ladder.shift(mid, +8)] == ladder.rank[mid] + 8
+
+    print("[core] edits")
+    bins = rng.integers(0, N_CODES, size=N_CELLS)
+    e = edit_identity(bins)
+    assert e.n_changed == 0
+    sh = edit_shuffle(bins, rng_for("selftest", "shuffle"), ladder)
+    assert sh.n_changed > 0 and sorted(sh.bins.tolist()) == sorted(np.asarray(bins).tolist())
+    uni = edit_shuffle(np.full(N_CELLS, 5), rng_for("selftest", "shuffle-uniform"), ladder)
+    assert uni.meta.get("degenerate_uniform_grid") is True and uni.n_changed == 0
+    co = edit_const(bins, ladder)
+    assert len(set(co.bins.tolist())) == 1
+    cells = [0, 1, 11, 55]
+    up = edit_shift_cells(bins, cells, +8, ladder, "target")
+    assert up.realized_rank_shift > 0 and up.realized_depth_shift > 0
+    dn = edit_shift_cells(bins, cells, -8, ladder, "target")
+    assert dn.realized_rank_shift < 0 and dn.realized_depth_shift < 0
+    assert np.all(up.bins[[c for c in range(N_CELLS) if c not in cells]]
+                  == np.asarray(bins)[[c for c in range(N_CELLS) if c not in cells]])
+    rc = edit_random_cells(bins, cells, rng_for("selftest", "rand"), ladder)
+    assert rc.n_changed == len(cells), "every aimed cell must actually change"
+    sc = edit_single_cell(bins, 42, +8, ladder)
+    assert sc.n_changed <= 1
+
+    print("[core] projection")
+    K = np.array([[100.0, 0, 64.0], [0, 100.0, 64.0], [0, 0, 1.0]])
+    R = np.eye(3)
+    t = np.array([0.0, 0.0, 1.0])
+    uv, z = camera_project(K, R, t, np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0]]))
+    assert abs(z[0] - 1.0) < 1e-12 and abs(uv[0, 0] - 64.0) < 1e-9
+    assert uv[1, 0] > uv[0, 0]
+    cells_hit = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0], [-1.0, 5.0]]), (128, 128))
+    assert cells_hit.tolist() == [0, 99], cells_hit
+    dil = dilate_cells([0])
+    assert sorted(dil.tolist()) == [0, 1, 10, 11]
+    bg, used = background_cells([0, 1, 10, 11], 4, rng_for("selftest", "bg"))
+    assert used == 2 and bg.size == 4 and int(_CELL_DIST[np.ix_(bg, [0, 1, 10, 11])].min()) >= 2
+    big = list(range(N_CELLS - 4))
+    try:
+        background_cells(big, 90, rng_for("selftest", "bg2")); raise AssertionError("bg drew from nothing")
+    except ValueError:
+        pass
+
+    print("[core] statistics")
+    groups = ["a"] * 30 + ["b"] * 30
+    base = np.concatenate([rng.normal(1.0, 0.1, 30), rng.normal(1.0, 0.1, 30)])
+    iv = bootstrap_stat(base, groups, "median")
+    assert iv.lo < 1.0 < iv.hi and iv.n == 60
+    planted = base + 0.5
+    pd = bootstrap_paired_difference(planted, base, groups, "median")
+    assert pd.lo > 0.0 and abs(pd.point - 0.5) < 1e-9, pd
+    nul = bootstrap_paired_difference(base, base, groups, "median")
+    assert nul.lo == 0.0 == nul.hi
+    assert abs(spearman([1, 2, 3, 4], [1, 2, 3, 4]) - 1.0) < 1e-12
+    assert abs(spearman([1, 2, 3, 4], [4, 3, 2, 1]) + 1.0) < 1e-12
+    assert abs(spearman([1, 1, 2, 2], [1, 1, 2, 2]) - 1.0) < 1e-12
+    fids = np.array([f"f{i // 6}" for i in range(60)])
+    gbf = {f"f{i}": ("a" if i < 5 else "b") for i in range(10)}
+    ks = np.tile(np.array(K_LEVELS, dtype=float), 10)
+    ys = 0.01 * ks + rng.normal(0, 0.001, 60)
+    sp, reps = spearman_by_frame_bootstrap(fids, gbf, ks, ys)
+    assert sp.lo > 0 and reps.size == N_BOOT
+    spn, repsn = spearman_by_frame_bootstrap(fids, gbf, ks, rng.normal(0, 1, 60))
+    assert spn.lo < 0 < spn.hi or not spn.excludes(0.0)
+    p, lo, hi = wilson(8, 10)
+    assert lo < 0.8 < hi and 0 <= lo and hi <= 1
+    try:
+        wilson(0, 0); raise AssertionError("Wilson on zero episodes accepted")
+    except ValueError:
+        pass
+    assert intervals_overlap((0.0, 0.5), (0.4, 1.0)) and not intervals_overlap((0.0, 0.3), (0.4, 1.0))
+    assert abs(overlap_fraction((0.0, 0.4), (0.2, 1.0)) - 0.5) < 1e-12
+    assert permutation_pvalue(np.full(30, 0.5)) < 0.01
+    assert permutation_pvalue(rng.normal(0, 1, 200)) > 0.01
+
+    print("[core] gates — pass, fail and CANCELLED for each")
+    assert gate_g0(1e-7, 120).verdict == "pass"
+    assert gate_g0(1e-2, 120).verdict == "fail"
+    assert gate_g0(None, 120).verdict == CANCELLED and gate_g0(1e-7, 0).verdict == CANCELLED
+    assert gate_g1(0.7, 0.2, 120).verdict == "pass"
+    assert gate_g1(0.1, 0.2, 120).verdict == "fail"
+    assert gate_g1(-0.7, -0.9, 120).verdict == "fail", "an inverted sign must not pass G1"
+    assert gate_g1(None, 0.2, 120).verdict == CANCELLED
+    assert gate_g2(110, 0.01).verdict == "pass" and gate_g2(40, 0.01).verdict == "fail"
+    assert gate_g2(None, None).verdict == CANCELLED
+    assert gate_g3(0.01, 0.5).verdict == "pass"
+    assert gate_g3(0.10, 0.5).verdict == "fail"
+    assert gate_g3(0.01, 0.001).verdict == "fail", "a gate whose wrong-camera control passes is not a gate"
+    assert gate_g3(None, 0.5).verdict == CANCELLED
+    room_hi = gate_room(Interval(9.0, 5.0, 14.0, 120, "median"), "G4a")
+    room_mid = gate_room(Interval(2.0, 1.5, 2.5, 120, "median"), "G4b")
+    room_lo = gate_room(Interval(0.4, 0.2, 0.7, 120, "median"), "G4b")
+    assert (room_hi.verdict, room_mid.verdict, room_lo.verdict) == ("pass", "reduced", "fail")
+    assert gate_room(None, "G4b").verdict == CANCELLED
+
+    print("[core] decision rules — every label reachable")
+    gg = {"G0": gate_g0(1e-7, 120), "G1": gate_g1(0.7, 0.2, 120), "G2": gate_g2(110, 0.01),
+          "G3": gate_g3(0.01, 0.5), "G4a": room_hi, "G4b": room_hi}
+    up_iv = Interval(0.05, 0.02, 0.08, 120, "median")
+    zero_iv = Interval(0.0, -0.02, 0.02, 120, "median")
+    sp_up = Interval(0.4, 0.2, 0.6, 720, "spearman")
+    sp_zero = Interval(0.0, -0.2, 0.2, 720, "spearman")
+    fam = {k: 0.001 for k in K_LEVELS}
+    d_geo = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                   spearman_target=sp_up, spearman_bg_p95=0.1,
+                   anchor_share=Interval(0.5, 0.4, 0.6, 120, "median"), anchor_count_share=0.16)
+    assert d_geo.label == "H_geo", d_geo.label
+    d_sp = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                  paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                  spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,
+                  anchor_count_share=None)
+    assert d_sp.label == "spatial, not directional"
+    d_gate = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                    paired_target_minus_bg={k: zero_iv for k in K_LEVELS}, bh_family=fam,
+                    spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,
+                    anchor_count_share=None)
+    assert d_gate.label == "H_gate"
+    d_epi = decide(gates=gg, m=0.7, shuffle_over_ceiling=Interval(0.1, 0.05, 0.2, 120, "median"),
+                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                   spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
+                   anchor_count_share=None)
+    assert d_epi.label == "H_epi"
+    gg_bad = dict(gg); gg_bad["G0"] = gate_g0(1e-2, 120)
+    assert decide(gates=gg_bad, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                  paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                  spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
+                  anchor_count_share=None).label == CANCELLED
+    gg_g1f = dict(gg); gg_g1f["G1"] = gate_g1(0.1, 0.2, 120)
+    d_g1f = decide(gates=gg_g1f, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                   spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
+                   anchor_count_share=None)
+    assert d_g1f.label == "spatial, not directional" and d_g1f.rule2["directional"] is None
+    d_miss = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                    paired_target_minus_bg={4: up_iv}, bh_family={4: 0.01},
+                    spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
+                    anchor_count_share=None)
+    assert d_miss.label == CANCELLED
+
+    print("[core] closed-loop confirmation")
+    normal = wilson(38, 40)
+    conf = closed_loop_confirmation(normal, {"C-shuffle": wilson(10, 40), "C-const": wilson(8, 40),
+                                             "C-far": wilson(20, 40), "C-near": wilson(35, 40)}, "H_geo")
+    assert conf["confirms_rule1"] and conf["verdict"] == "confirmed", conf
+    flat = closed_loop_confirmation(normal, {"C-shuffle": wilson(37, 40), "C-const": wilson(38, 40)},
+                                    "H_epi")
+    assert flat["verdict"] == "confirmed"
+    assert abs(margin_m([0.1, 0.2, 0.3, 0.4]) - float(np.percentile([0.1, 0.2, 0.3, 0.4], 95))) < 1e-12
+    print("[core] SELFTEST OK")
+
+
+if __name__ == "__main__":
+    _selftest()

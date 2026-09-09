@@ -1,0 +1,413 @@
+"""DEPTHANCHOR simulator layer — the LIBERO environment, the camera bank, and the rollout loop.
+
+The public LeRobot port does not support the Think (depth-reasoning) policy, so the closed loop is
+ours: per step render, build the observation the checkpoint expects, call `predict_action`, execute
+`n_action_steps`, record. Everything the loop needs to be trusted is measured here rather than
+assumed, because each of these conventions has exactly one right answer and no error message:
+
+  * IMAGE ORIENTATION. MuJoCo renders bottom-up; robosuite passes that through; LIBERO eval code
+    conventionally flips. A vertical flip would mirror the whole 10x10 depth grid and put every
+    "target cell" on the wrong side of the image while every number still looked plausible.
+    `probe_orientation` decides it by projecting the end-effector with the banked camera matrix and
+    reading the rendered depth buffer at the projected pixel under both conventions: the right one
+    agrees to millimetres, the wrong one does not. That is gate G3 and its registered failing input.
+  * STATE LAYOUT. `[eef_pos(3), quat2axisangle(eef_quat)(3), gripper_qpos(2)]` — checked against the
+    dataset's own `observation.state` on a frame rendered from the same init state
+    (`probe_dataset_agreement`), not against a docstring.
+  * GROUND-TRUTH DEPTH. robosuite's own `get_real_depth_map` converts the depth buffer to metres, so
+    the model's decoded depth can be compared with metric truth (G1B) instead of only with
+    Depth-Anything, which fixes the sign of "nearer" before any directional clause is read.
+  * SETTLE STEPS AND HORIZON. LIBERO objects fall for the first few frames; every published harness
+    steps a no-op for ~10 frames first. Both numbers are recorded with every rollout.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence
+
+import numpy as np
+
+from infra.pg import depthanchor_core as core
+
+APT_PACKAGES = ("libegl1 libgles2 libglvnd0 libgl1 libosmesa6 libglfw3 libglib2.0-0 libsm6 "
+                "libxext6 libxrender1 libgomp1")
+HF_LIBERO_PIN = "hf-libero==0.1.4"
+IMAGE_SIZE = 256          # the dataset's own frame size (meta/info.json shape 256x256x3)
+SETTLE_STEPS = 10         # published LIBERO harnesses step a no-op while objects fall
+HORIZON = {"libero_spatial": 220, "libero_object": 220, "libero_goal": 220, "libero_10": 520}
+NOOP = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0], dtype=np.float32)
+
+
+def install(extra_numpy: Optional[str] = "numpy<2") -> Dict[str, object]:
+    """Install the simulator into the job's venv. `robosuite==1.4.0` (which `hf-libero` pins) does not
+    support numpy 2.x, and the AMI carries numpy 2.x for torch — so numpy is pinned DOWN here and the
+    torch/numpy bridge is re-checked immediately afterwards. Reported, never guessed: the returned
+    dict goes into `metrics.json` so a later reader sees the exact environment the rollouts ran in."""
+    subprocess.run(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive "
+                    f"apt-get install -y {APT_PACKAGES}"], check=True)
+    cmd = [sys.executable, "-m", "pip", "install", "-q", HF_LIBERO_PIN]
+    if extra_numpy:
+        cmd.append(extra_numpy)
+    subprocess.run(cmd, check=True)
+    os.environ["MUJOCO_GL"] = "egl"
+    os.environ["PYOPENGL_PLATFORM"] = "egl"
+    os.environ["NVIDIA_DRIVER_CAPABILITIES"] = "compute,graphics,utility,video"
+    # LIBERO asks an interactive question on its FIRST import and there is no stdin in a job.
+    subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True, check=False)
+    import numpy as _np
+    import torch as _torch
+    bridge = _torch.from_numpy(_np.arange(3, dtype=_np.float32)).sum().item()
+    if abs(bridge - 3.0) > 1e-6:
+        raise RuntimeError("torch<->numpy bridge broke after the numpy pin")
+    import robosuite
+    import mujoco
+    return {"numpy": _np.__version__, "torch": _torch.__version__,
+            "robosuite": robosuite.__version__, "mujoco": mujoco.__version__,
+            "hf_libero_pin": HF_LIBERO_PIN, "torch_numpy_bridge_ok": True}
+
+
+# ------------------------------------------------------------------ benchmark and camera bank
+def _benchmark(suite: str):
+    from libero.libero import benchmark as libero_benchmark
+    return libero_benchmark.get_benchmark_dict()[suite]()
+
+
+def _bddl_path(suite: str, task) -> str:
+    from libero.libero import get_libero_path
+    return os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file)
+
+
+def make_env(suite: str, task_id: int, *, camera_depths: bool = True,
+             image_size: int = IMAGE_SIZE):
+    """LIBERO's own off-screen environment, at the dataset's frame size, with the depth buffer on."""
+    from libero.libero.envs import OffScreenRenderEnv
+    bench = _benchmark(suite)
+    task = bench.get_task(task_id)
+    env = OffScreenRenderEnv(**{
+        "bddl_file_name": _bddl_path(suite, task),
+        "camera_heights": image_size,
+        "camera_widths": image_size,
+        "camera_names": ["agentview", "robot0_eye_in_hand"],
+        "camera_depths": bool(camera_depths),
+    })
+    return env, bench, task
+
+
+def camera_bank(suites: Sequence[str] = core.SUITES, image_size: int = IMAGE_SIZE
+                ) -> Dict[str, object]:
+    """One entry per (suite, task): the agentview intrinsics and extrinsics from robosuite's own
+    helpers, the viewing direction in the world frame, the language string, and the number of init
+    states. Read once, banked, and used by the offline cells for the target-cell projection."""
+    from robosuite.utils.camera_utils import (get_camera_extrinsic_matrix,
+                                              get_camera_intrinsic_matrix)
+    out: Dict[str, object] = {"image_size": int(image_size), "tasks": {}, "by_language": {}}
+    for suite in suites:
+        for task_id in range(len(_benchmark(suite).tasks)):
+            env, bench, task = make_env(suite, task_id, camera_depths=True, image_size=image_size)
+            try:
+                env.reset()
+                sim = env.env.sim
+                K = get_camera_intrinsic_matrix(sim, "agentview", image_size, image_size)
+                E = get_camera_extrinsic_matrix(sim, "agentview")     # camera-in-world, 4x4
+                R_cw = np.asarray(E)[:3, :3]
+                t = np.asarray(E)[:3, 3]
+                # MuJoCo cameras look down their own -z; the world-frame viewing direction is the
+                # third column of the camera-in-world rotation, negated.
+                view_dir = -R_cw[:, 2]
+                key = f"{suite}/{task_id}"
+                entry = {
+                    "suite": suite, "task_id": int(task_id), "language": str(task.language),
+                    "bddl": os.path.basename(_bddl_path(suite, task)),
+                    "K": np.asarray(K)[:3, :3].tolist(),
+                    "R_world_to_cam": R_cw.T.tolist(),      # camera_project() wants world->camera
+                    "cam_pos_world": t.tolist(),
+                    "view_dir_world": (view_dir / np.linalg.norm(view_dir)).tolist(),
+                    "znear": float(sim.model.vis.map.znear * sim.model.stat.extent),
+                    "zfar": float(sim.model.vis.map.zfar * sim.model.stat.extent),
+                    "n_init_states": int(len(bench.get_task_init_states(task_id))),
+                }
+                out["tasks"][key] = entry
+                out["by_language"][_normalize_language(task.language)] = key
+            finally:
+                env.close()
+    if len(out["tasks"]) != 40:
+        raise RuntimeError(f"expected 40 LIBERO tasks across {list(suites)}, banked {len(out['tasks'])}")
+    return out
+
+
+def _normalize_language(text: str) -> str:
+    return " ".join(str(text).replace("_", " ").lower().split()).strip(" .")
+
+
+# ------------------------------------------------------------------ observations
+def obs_to_frame(obs: Dict[str, np.ndarray], *, flip: bool, task: str) -> Dict[str, object]:
+    """The observation the checkpoint expects: agentview first, wrist second, and the 8-d state
+    `[eef_pos, quat2axisangle(eef_quat), gripper_qpos]`."""
+    from robosuite.utils.transform_utils import quat2axisangle
+    agent = np.asarray(obs["agentview_image"], dtype=np.uint8)
+    wrist = np.asarray(obs["robot0_eye_in_hand_image"], dtype=np.uint8)
+    if flip:
+        agent = agent[::-1].copy()
+        wrist = wrist[::-1].copy()
+    state = np.concatenate([np.asarray(obs["robot0_eef_pos"], dtype=np.float64),
+                            np.asarray(quat2axisangle(obs["robot0_eef_quat"]), dtype=np.float64),
+                            np.asarray(obs["robot0_gripper_qpos"], dtype=np.float64)])
+    if state.shape != (8,):
+        raise RuntimeError(f"LIBERO state must be 8-d, built {state.shape}")
+    return {"agentview": agent, "wrist": wrist, "task": str(task),
+            "state": state.astype(np.float32)}
+
+
+def real_depth(env, obs: Dict[str, np.ndarray], *, flip: bool) -> np.ndarray:
+    """The agentview depth buffer in metres, via robosuite's own conversion."""
+    from robosuite.utils.camera_utils import get_real_depth_map
+    d = np.asarray(obs["agentview_depth"], dtype=np.float64)
+    if d.ndim == 3:
+        d = d[..., 0]
+    real = np.asarray(get_real_depth_map(env.env.sim, d[..., None]), dtype=np.float64)[..., 0]
+    return real[::-1].copy() if flip else real
+
+
+# ------------------------------------------------------------------ G3: orientation and projection
+def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_frames: int = 20,
+                      image_size: int = IMAGE_SIZE) -> Dict[str, object]:
+    """Project the end-effector with the banked camera matrix and compare the projection's depth with
+    the RENDERED depth at that pixel, under both image orientations, and once more with the extrinsic
+    rotation transposed (the registered failing input). Exactly one orientation may pass; the wrong
+    camera must fail. Returns the per-variant median error in metres."""
+    K = np.asarray(cam["K"], dtype=np.float64)
+    R = np.asarray(cam["R_world_to_cam"], dtype=np.float64)
+    t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
+    env, bench, task = make_env(suite, task_id, camera_depths=True, image_size=image_size)
+    errs = {"flip": [], "noflip": [], "wrong_camera": []}
+    try:
+        init_states = bench.get_task_init_states(task_id)
+        env.reset()
+        env.set_init_state(init_states[0])
+        obs = None
+        for step in range(n_frames + SETTLE_STEPS):
+            obs, _, _, _ = env.step(NOOP)
+            if step < SETTLE_STEPS:
+                continue
+            eef = np.asarray(obs["robot0_eef_pos"], dtype=np.float64).reshape(1, 3)
+            for variant, (Rv, flip) in {"flip": (R, True), "noflip": (R, False),
+                                        "wrong_camera": (R.T, True)}.items():
+                uv, z = core.camera_project(K, Rv, t, eef)
+                depth = real_depth(env, obs, flip=flip)
+                u, v = float(uv[0, 0]), float(uv[0, 1])
+                if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]):
+                    errs[variant].append(np.inf)
+                    continue
+                errs[variant].append(abs(float(depth[int(v), int(u)]) - float(z[0])))
+    finally:
+        env.close()
+    return {k: {"median_error_m": float(np.median(v)) if v else None,
+                "n": len(v), "errors_m": [float(x) for x in v]} for k, v in errs.items()}
+
+
+def probe_dataset_agreement(suite: str, task_id: int, dataset_frames: Sequence[Dict[str, object]],
+                            *, image_size: int = IMAGE_SIZE, flip: bool = True) -> Dict[str, object]:
+    """Do the offline dataset frames come from the same camera as our simulator? Render the task from
+    each of its first init states and compare with the dataset episodes' own first frames: pixel
+    correlation for both orientations, plus the max |difference| between the constructed 8-d state and
+    the dataset's own `observation.state`. High correlation for one orientation and a state agreement
+    of millimetres is what licenses using the banked camera matrix on the offline frames at all."""
+    env, bench, task = make_env(suite, task_id, camera_depths=False, image_size=image_size)
+    out: Dict[str, object] = {"suite": suite, "task_id": int(task_id), "pairs": []}
+    try:
+        init_states = bench.get_task_init_states(task_id)
+        for i, frame in enumerate(dataset_frames):
+            env.reset()
+            env.set_init_state(init_states[i % len(init_states)])
+            obs, _, _, _ = env.step(NOOP)
+            sim_up = np.asarray(obs["agentview_image"], dtype=np.float64)[::-1]
+            sim_dn = np.asarray(obs["agentview_image"], dtype=np.float64)
+            ds = np.asarray(frame["agentview"], dtype=np.float64)
+            got = obs_to_frame(obs, flip=flip, task=task.language)["state"]
+            out["pairs"].append({
+                "init_state_index": int(i % len(init_states)),
+                "corr_flip": float(_corr(sim_up, ds)), "corr_noflip": float(_corr(sim_dn, ds)),
+                "state_max_abs_diff": float(np.max(np.abs(got - np.asarray(frame["state"],
+                                                                          dtype=np.float64)))),
+            })
+    finally:
+        env.close()
+    return out
+
+
+def _corr(a: np.ndarray, b: np.ndarray) -> float:
+    x = np.asarray(a, dtype=np.float64).reshape(-1)
+    y = np.asarray(b, dtype=np.float64).reshape(-1)
+    if x.size != y.size:
+        raise ValueError(f"cannot correlate images of different size: {x.size} vs {y.size}")
+    x = x - x.mean(); y = y - y.mean()
+    den = float(np.sqrt((x @ x) * (y @ y)))
+    return 0.0 if den < 1e-12 else float((x @ y) / den)
+
+
+# ------------------------------------------------------------------ the rollout loop
+@dataclass
+class Rollout:
+    suite: str
+    task_id: int
+    episode: int
+    arm: str
+    success: bool
+    n_steps: int
+    seconds: float
+    eef_path: List[List[float]] = field(default_factory=list)
+    bins_per_call: List[List[int]] = field(default_factory=list)
+    tail_per_call: List[int] = field(default_factory=list)
+    gate_per_call: List[List[float]] = field(default_factory=list)
+    frames: List[np.ndarray] = field(default_factory=list)     # kept only when filming
+    depth_maps: List[np.ndarray] = field(default_factory=list)  # kept only when filming
+    meta: Dict[str, object] = field(default_factory=dict)
+
+    def as_record(self) -> Dict[str, object]:
+        return {"suite": self.suite, "task_id": self.task_id, "episode": self.episode,
+                "arm": self.arm, "success": bool(self.success), "n_steps": self.n_steps,
+                "seconds": self.seconds, "eef_path": self.eef_path,
+                "bins_per_call": self.bins_per_call, "tail_per_call": self.tail_per_call,
+                "gate_per_call": self.gate_per_call, "meta": dict(self.meta)}
+
+
+def check_success(env) -> Optional[bool]:
+    """LIBERO exposes success in two places depending on the wrapper generation. Probe both and say
+    which answered; a rollout records BOTH this and the `done` flag, and a disagreement between them
+    is banked rather than resolved silently."""
+    for name in ("check_success",):
+        fn = getattr(env, name, None)
+        if callable(fn):
+            return bool(fn())
+    inner = getattr(env, "env", None)
+    fn = getattr(inner, "_check_success", None)
+    if callable(fn):
+        return bool(fn())
+    return None
+
+
+class ArmPolicy:
+    """One closed-loop depth regime. `act` gets the resident actor and this step's frame and returns
+    the ActResult whose action chunk the environment will execute. Each arm states, in its own words,
+    how many model calls per step it costs — the closed-loop budget is dominated by the arms that need
+    the model's own grid before they can edit it."""
+    name = "abstract"
+    calls_per_step = 1
+
+    def reset(self, ctx: Dict[str, object]) -> None:
+        pass
+
+    def act(self, actor, frame, step: int, ctx: Dict[str, object]):
+        raise NotImplementedError
+
+
+class ArmNormal(ArmPolicy):
+    """C-normal: the released deployment path — `enable_adaptive_depth=True` with the caller-owned
+    cache threaded from step to step, so unchanged RGB patches reuse cached codes."""
+    name = "C-normal"
+
+    def reset(self, ctx):
+        self._cache = None
+
+    def act(self, actor, frame, step, ctx):
+        res, self._cache = actor.adaptive(frame, self._cache)
+        return res
+
+
+class ArmFresh(ArmPolicy):
+    """C-fresh: full regeneration every step (`enable_adaptive_depth=False`) — the reference, and the
+    cost of adaptivity."""
+    name = "C-fresh"
+
+    def act(self, actor, frame, step, ctx):
+        return actor.natural(frame)
+
+
+class ArmStale(ArmPolicy):
+    """C-stale: the grid from step 0, replayed for the whole episode."""
+    name = "C-stale"
+
+    def reset(self, ctx):
+        self._bins = None
+
+    def act(self, actor, frame, step, ctx):
+        if self._bins is None:
+            res = actor.natural(frame)
+            self._bins = res.bins.copy()
+            return res
+        return actor.inject(frame, self._bins)
+
+
+class ArmEdit(ArmPolicy):
+    """C-shuffle / C-const / C-far / C-near: the model's own grid for this step, edited. `edit(bins,
+    frame, step)` returns the grid to inject. Two model calls per step for the arms that need the
+    model's grid first; `needs_model_bins=False` arms (C-const) cost one."""
+    calls_per_step = 2
+
+    def __init__(self, name: str, edit, needs_model_bins: bool = True):
+        self.name = name
+        self._edit = edit
+        self.needs_model_bins = bool(needs_model_bins)
+        self.calls_per_step = 2 if needs_model_bins else 1
+
+    def act(self, actor, frame, step, ctx):
+        bins = None
+        if self.needs_model_bins:
+            bins = actor.natural(frame).bins
+        return actor.inject(frame, self._edit(bins, frame, step))
+
+
+def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
+            flip: bool, image_size: int = IMAGE_SIZE, max_steps: Optional[int] = None,
+            film: bool = False, seed: int = 0, want_depth: bool = False) -> Rollout:
+    """One episode under one depth regime. The action chunk is executed in full (`n_action_steps` = 10
+    for `norm_tag='libero'`) before the next prediction, which is the checkpoint's own metadata."""
+    env, bench, task = make_env(suite, task_id, camera_depths=want_depth or film,
+                                image_size=image_size)
+    steps_cap = int(max_steps if max_steps is not None else HORIZON[suite])
+    t0 = time.perf_counter()
+    out = Rollout(suite=suite, task_id=task_id, episode=episode, arm=policy.name, success=False,
+                  n_steps=0, seconds=0.0)
+    done_flag = False
+    try:
+        init_states = bench.get_task_init_states(task_id)
+        env.reset()
+        obs = env.set_init_state(init_states[episode % len(init_states)])
+        for _ in range(SETTLE_STEPS):
+            obs, _, _, _ = env.step(NOOP)
+        policy.reset({"env": env, "task": task})
+        step = 0
+        while step < steps_cap and not done_flag:
+            frame = obs_to_frame(obs, flip=flip, task=task.language)
+            res = policy.act(actor, frame, step, {"env": env, "task": task, "obs": obs})
+            out.bins_per_call.append(res.bins.astype(int).tolist())
+            out.tail_per_call.append(int(res.n_tail_tokens))
+            if res.gate is not None:
+                out.gate_per_call.append([float(x) for x in res.gate])
+            if film:
+                out.frames.append(frame["agentview"].copy())
+                if want_depth:
+                    out.depth_maps.append(real_depth(env, obs, flip=flip))
+            for a in res.a_robot:
+                obs, _, done, _ = env.step(np.asarray(a, dtype=np.float64))
+                out.eef_path.append([float(x) for x in np.asarray(obs["robot0_eef_pos"])])
+                step += 1
+                if bool(done):
+                    done_flag = True
+                if done_flag or step >= steps_cap:
+                    break
+        out.n_steps = step
+        checked = check_success(env)
+        out.success = bool(done_flag if checked is None else (done_flag or checked))
+        out.meta = {"done_flag": bool(done_flag), "check_success": checked,
+                    "agree": None if checked is None else bool(done_flag == checked),
+                    "steps_cap": steps_cap, "settle_steps": SETTLE_STEPS,
+                    "calls": len(out.bins_per_call)}
+    finally:
+        env.close()
+    out.seconds = time.perf_counter() - t0
+    return out

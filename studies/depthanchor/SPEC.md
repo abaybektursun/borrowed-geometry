@@ -1,0 +1,378 @@
+# DEPTHANCHOR — is MolmoAct2-Think's depth map load-bearing or decoration?
+
+## 0. Status and provenance
+
+- Status: **DRAFT pre-registration, not frozen.** Freeze = a tagged commit before the first decisive
+  cell (cell 2 below) runs; the tag, SHA and UTC time go here at that moment.
+- Parents: `studies/nomix/NOTES.md` §9 (brainstorm and literature checks), `studies/stagediff/CLOSEOUT.md`
+  §4 (spec defects this document must not repeat: thresholds without a floor, gates with no room, a
+  readout blind by construction, one-sided rules).
+- Everything in §1–§4 about the model was read in the checkpoint's own code
+  (`allenai/MolmoAct2-Think-LIBERO`, `modeling_molmoact2.py`, 191 kB, line numbers below refer to it)
+  and in the paper (arXiv 2605.02881, html). Nothing is from memory.
+
+## 1. Question, hypotheses, refuting observations
+
+**The object.** Before every action, MolmoAct2-Think generates 100 depth tokens, a 10×10 grid where
+each cell takes one of 128 learned codes, between `<depth_start>` and `<depth_end>`. The action expert
+then integrates a flow-matching field conditioned on the VLM keys and values of the prompt **plus the
+depth prefix**. The paper calls the grid "an interpretable intermediate prediction" and reports no
+ablation, corruption or steering of it. The codes come from a VQ-VAE (128 codes, embedding 512, input
+320 px, downsample 32, depth regression with `max_value=10.0`) fitted on Depth-Anything-V2 depth maps.
+
+**The question.** Does the action expert read the depth grid as geometry, read it as an undifferentiated
+signal, or not read it at all?
+
+| hypothesis | claim | the observation that refutes it |
+|---|---|---|
+| H_geo | the prefix is read as a map: edits to the cells the gripper is about to reach change the action more than count-matched edits elsewhere, and the change is monotone in the decoded depth shift | target-cell edits not larger than background-cell edits (paired bootstrap interval covers 0), or no monotone relation between edit size in decoded depth and the projected action change (Spearman interval covers 0 or is inside the shuffle band) |
+| H_gate | the prefix matters as a whole but not as a map: shuffles and counterfactual edits change actions by similar amounts with no spatial or directional structure | shuffle change within the seed floor band (then H_epi), or spatial and directional structure present (then H_geo) |
+| H_epi | the prefix is a passenger: actions come from the RGB tokens; any depth edit changes the action no more than re-sampling the flow noise does, and closed-loop success is unchanged under shuffled depth | shuffle change exceeds the seed floor by more than the frozen margin, or closed-loop success under shuffle falls outside the normal arm's interval |
+| the boring one | the instrument is broken: injected bins are not the bins the action expert saw | the pass-through gate G0 fails |
+
+H_geo and H_gate are not exclusive on every frame; the decision rule in §6 assigns the label from the
+population, and mixed outcomes are reported as mixed.
+
+**Why the question decides something.** If H_geo, the depth grid is a steering handle and a monitor: an
+editable, human-readable intermediate that the policy actually uses, which is the property Neel's
+reasoning-model lane asks of a chain of thought. If H_epi, the "interpretable intermediate" claim is
+decoration and the safety-monitoring use in the model card is unsupported. If H_gate, the grid is a
+distribution key, not a map, which changes what an editor of it can do.
+
+## 2. The measurement, exactly
+
+**Unit.** One frame `f` = (agentview RGB, wrist RGB, task string, 8-d proprioceptive state) taken from
+a held-out episode of `allenai/MolmoAct2-LIBERO-Dataset`, plus the model's own predicted depth bins
+`b_f ∈ {0..127}^100` obtained with `enable_depth_reasoning=True, enable_adaptive_depth=False`.
+
+**Injection.** A call to `predict_action(..., enable_adaptive_depth=True,
+depth_cache={"image": current_agentview_rgb, "depth_bins": b'})` marks every cell unchanged (patch
+cosine similarity 1.0 ≥ 0.996, `_compute_depth_update_mask`, lines 1179–1226) and replays `b'`
+token by token through `_run_depth_decode_step` (lines 4386–4397), so the prefix keys and values the
+action expert receives are computed from `b'`. Batch size 1 (line 4248). Greedy depth decoding
+(`argmax`, line 4357). Flow sampling is deterministic given `generator` (line 3240).
+
+**Primary quantity, offline.** For a frame and an edit `b → b'`:
+
+    Δ(f, b') = mean over the 10-step chunk and the 7 action dimensions of |a(f, b') − a(f, b)|,
+
+with `a` in the checkpoint's normalized action units (`norm_tag="libero"`), same `generator` seed on
+both sides. Reported absolute, and as a fraction of the ceiling C(f) defined in §5.
+
+**Directional quantity.** `Δ_z(f, b')` = the mean over the chunk of the translational action projected
+onto the agentview camera's optical axis expressed in the robot base frame. The camera pose is read
+from the LIBERO suite's robosuite camera definition once and banked with the cell. If that pose cannot
+be established for a suite, that suite reports Δ only and the directional clause is marked not
+measurable for it, before unblinding.
+
+**Target and background cells.** Target cells `T(f)` = the grid cells that the end-effector position
+occupies in the next 10 recorded steps of the episode, projected into the agentview image with the
+banked camera intrinsics and extrinsics, dilated by one cell. Background cells `B(f)` = a random set
+of the same count drawn from cells at least two cells away from `T(f)`, seeded per frame. The
+projection is checked visually on twenty frames before any cell runs (§9, preflight).
+
+**Code order.** `d(c)` = the mean decoded depth of a uniform 10×10 grid of code `c` through the released
+VQ-VAE decoder (`vae-final.pt`, MolmoAct v1 release, loader in
+`experiments/scripts/generate_depth_annotation.py`). "Shift by +k" replaces a cell's code with the
+code `k` ranks farther in `d`. The ladder `d(c)` is banked as a figure (§10) and must pass G2.
+
+**Closed-loop quantity.** LIBERO success rate per suite over `n` episodes with `per_episode_seed`,
+under each depth regime of §3, with 95% Wilson intervals.
+
+**Pairing and summary.** Every edit is paired with its own frame's unedited action. Frames are the
+bootstrap unit (2,000 resamples). Suites are reported separately and pooled with a suite-stratified
+bootstrap. No number is quoted without its interval.
+
+## 3. Design
+
+### Offline cells (dataset frames, no simulator)
+
+| cell | edit `b → b'` | tests |
+|---|---|---|
+| O-ident | `b' = b` | G0 pass-through |
+| O-seed | `b' = b`, 8 generator seeds | the seed floor S(f) |
+| O-ceiling | same `b`, RGB replaced by another frame of another task | the ceiling C(f) |
+| O-shuffle | spatial permutation of `b` (same multiset of codes), 8 permutations | H_epi vs the rest |
+| O-const | all cells set to the median-depth code | whole-prefix change without spatial structure |
+| O-target-k | cells in `T(f)` shifted by k ∈ {−16, −8, −4, +4, +8, +16} ranks | H_geo dose and direction |
+| O-bg-k | cells in `B(f)` shifted by the same k | the count-matched control for O-target-k |
+| O-cell | every cell singly shifted by +8 and by −8 | the per-cell importance map, "depth anchors" |
+| O-random-k | `|T(f)|` random cells replaced by random codes | matched-count random control |
+
+Frames: 30 per suite × 4 suites = 120 frames, from episodes excluded from any fine-tuning of the
+checkpoint (the released fine-tune trained on the full LIBERO mixture, so "held out" here means held out
+of our own analysis choices: the frame list is fixed by seed before any cell and never reselected).
+
+### Closed-loop cells (LIBERO simulator, our rollout loop around `predict_action`)
+
+| arm | depth regime each step |
+|---|---|
+| C-normal | the model's own adaptive depth (`enable_adaptive_depth=True`, cache threaded) |
+| C-fresh | full regeneration every step (`enable_adaptive_depth=False`) |
+| C-stale | bins from step 0 replayed for the whole episode |
+| C-shuffle | the model's bins, spatially permuted with a fixed permutation per episode |
+| C-const | median-depth code everywhere |
+| C-far | the model's bins with `T`-cells shifted +8 ranks, recomputed each step |
+| C-near | the same with −8 |
+
+`n` = 10 episodes per suite per arm in the first pass (280 rollouts), raised to 20 for any pair of arms
+whose intervals overlap by less than a quarter of their width. Task and seed lists fixed before the
+first rollout.
+
+### What each extra piece adds
+
+O-shuffle alone separates H_epi from the other two. O-target versus O-bg separates H_geo from H_gate.
+O-cell gives the picture. The closed-loop arms say whether an offline effect survives the loop.
+
+## 4. Data and substrate
+
+- Weights: `allenai/MolmoAct2-Think-LIBERO` (5B, 21.8 GB in five safetensors shards, remote code in the
+  repo: `modeling_molmoact2.py`, `processing_molmoact2.py`, `image_processing_molmoact2.py`,
+  `inference.py`, `norm_stats.json`). **Not in the S3 cache; seed first.** Optional second
+  checkpoint `allenai/MolmoAct2-Think` for the un-fine-tuned comparison, not in the first pass.
+- Depth references: `vae-final.pt` from `allenai/MolmoAct-7B-D-0812` and `depth_anything_v2_vitb.pth`,
+  both loaded by the released annotation script. Used only for G1 and G2.
+- Frames: `allenai/MolmoAct2-LIBERO-Dataset` (273k frames, two cameras, 8-d state, 7-d action). Only the
+  episodes on the fixed list are synced.
+- Environment: the vendored LeRobot in `allenai/molmoact2` (`experiments/lerobot`, policy directory
+  `molmoact2`) plus the LIBERO environment with MuJoCo EGL, built in-job on the instance. The public
+  LeRobot port states it does not support Think, so the closed-loop loop is ours: per step, render,
+  build the cache, call `predict_action`, execute `n_action_steps`, record frames and bins.
+- Instance: `g6e.2xlarge`. The card lists 24–26 GB for inference, which fits the 48 GB L40S. Launch
+  through `./infra/aws_pg/pg` (`.pgvenv` must be recreated on main first). Fresh S3 prefix per attempt.
+- Seeds: frame list, background-cell draws, permutations, generator seeds and episode seeds all derive
+  from one banked master seed. Logged with every cell.
+
+## 5. Controls, each tied to a claim
+
+- **Pass-through (G0).** O-ident must reproduce the unedited action to within 1e-4 in normalized units
+  on every frame. Failure means the injection path is not the path the expert reads; the study stops
+  and reports that.
+- **Depth fidelity (G1).** The model's decoded bins against Depth-Anything-V2 depth on the same 120
+  frames: Spearman per frame. Pass if the median exceeds the 95th percentile of the same statistic
+  under spatially shuffled bins. If the model's depth is not depth, edits in "decoded metres" mean
+  nothing and the directional clauses are cancelled before unblinding.
+- **Code ladder (G2).** `d(c)` must be a usable order: at least 100 of the 128 codes decode to a depth
+  distinct from their rank neighbours by more than the decoder's own noise (decoded twice with
+  different uniform-grid placements). Otherwise the pivot: edits are defined by swapping a cell's code
+  with the code of the farthest or nearest cell in the same frame, and "k ranks" clauses are
+  cancelled.
+- **Seed floor S(f).** Δ across 8 generator seeds at unchanged bins: the noise the flow sampler adds.
+  Every effect is compared with it.
+- **Ceiling C(f).** Δ when the RGB itself is swapped for another task's frame. Effects are reported as
+  absolute Δ and as Δ / C(f).
+- **Shuffle.** Same codes, different places: any effect it produces is not spatial.
+- **Count-matched background.** Same number of cells, same shift, away from the target.
+- **Random-code replacement.** Same count, arbitrary codes: distinguishes "the code changed" from
+  "the depth changed".
+- **Room check before freezing (spec defect §4.1 of the closeout).** Cell O-seed and O-ceiling run
+  first. If the median C(f)/S(f) is below 3, the readout has no room and the study reports that
+  instead of continuing.
+
+## 6. Frozen decision rules (to be frozen on O-seed, O-ceiling, O-shuffle before any O-target cell)
+
+Let the margin `m` be the 95th percentile of S(f)/C(f) over frames, measured in the control cells.
+
+1. **Read at all.** The prefix is read if the median over frames of Δ_shuffle / C(f) exceeds `m` with a
+   bootstrap 95% interval excluding `m`. Otherwise the offline label is H_epi.
+2. **Read as a map.** Given rule 1, H_geo requires both: (a) paired difference Δ_target-k − Δ_bg-k > 0
+   with a 95% interval excluding 0 at |k| = 8; (b) Spearman between k and Δ_z at target cells has a
+   95% interval excluding 0 and its point estimate exceeds the 95th percentile of the same statistic
+   computed on O-bg-k. If (a) holds and (b) fails, or (b) is not measurable, the label is
+   "spatial, not directional". If neither holds, the label is H_gate.
+3. **Survives the loop.** Closed-loop confirmation of whichever label rule 2 gave: C-shuffle and C-const
+   below C-normal with non-overlapping Wilson intervals confirms rule 1; C-far and C-near differing from
+   C-normal in the predicted direction on at least one suite, with intervals not overlapping, confirms
+   rule 2(b). A confirmation that fails is reported as "offline only".
+4. **Anchor concentration** (descriptive, not a gate): the share of total per-cell importance in
+   `T(f)` against the share expected from its cell count. Reported with its interval.
+
+No rule changes after unblinding. A rule found wrong afterwards gets a labelled exploratory addendum
+and the frozen reading stays the headline.
+
+## 7. Statistical plan
+
+Frame-level bootstrap, 2,000 resamples, suite-stratified. Six k-levels × two cell sets are one family
+for rule 2(a); Benjamini–Hochberg at 0.05 within the family, the |k| = 8 contrast pre-declared as the
+primary. Closed-loop: Wilson intervals; the pre-declared primary contrasts are C-shuffle vs C-normal and
+C-far vs C-normal. Effect sizes are always given as absolute Δ and as Δ/C(f), never as a fraction of a
+margin.
+
+## 8. Threats to validity
+
+| threat | effect | mitigation |
+|---|---|---|
+| injected bins bypass the expert's path | every offline number meaningless | G0 |
+| the model's depth is not depth | "decoded metres" undefined | G1; pivot to frame-relative edits |
+| codes are not ordinal | "k ranks" undefined | G2 and its pivot |
+| camera axis unknown for a suite | Δ_z not measurable there | declared before unblinding; Δ still reported |
+| the released fine-tune saw every LIBERO episode | offline frames are in-distribution | stated as scope; the frame list is still fixed before any choice; closed-loop success is the out-of-sample check |
+| flow-noise floor too high | no room | room check, S and C first |
+| edits produce out-of-distribution prefixes | large Δ from novelty, not geometry | O-random-k and O-const bound the novelty effect; H_geo needs structure beyond them |
+| the adaptive mechanism regenerates cells anyway | edited cells silently overwritten | bank `generated_token_ids` and assert equality with `b'` on every call |
+| batch size 1 makes cells slow | budget | 120 frames × ~30 calls each ≈ 3,600 calls; at well under a second each this is an hour |
+
+## 9. Runbook and blind protocol
+
+1. **Preflight.** Seed weights. Build the environment. Load the checkpoint, run `predict_action` on one
+   dataset frame with the card's arguments, and reproduce one known number: the released LeRobot
+   evaluation lists MolmoAct2-LIBERO at 98.4 / 100 / 98.0 / 96.6 by suite; run C-normal on five
+   episodes of LIBERO-Object and require at least 4 successes before anything else is trusted.
+2. **Sample check.** Twenty frames: RGB, decoded predicted depth, decoded Depth-Anything depth,
+   projected future gripper path, target and background cells, side by side. A human looks at them
+   and the journal records the answer to: is the input what the spec says; is the depth grid where the
+   objects are; is the target mask on the target.
+3. **Gates.** G0, then O-seed, O-ceiling, O-shuffle → room check → freeze the margin `m` and tag.
+4. **Contrast.** O-target-k, O-bg-k, O-random-k, O-const, O-cell. Unblind once; fill the grid.
+5. **Closed loop.** C-normal and C-fresh first (the reference and the cost of adaptivity), then the
+   five edited arms. Record every episode as video.
+6. **Critic.** A different model reads the artifacts before any result is written.
+
+Sessions: preflight and gates are one session; contrast one; closed loop one or two. Each ends with a
+handoff file listing cells run, unrun, parked, and the next command.
+
+## 10. Artifacts and figures (the visual record is a deliverable, not an afterthought)
+
+Every readout banks, beside its `metrics.json`, the real input and output for at least one frame scored
+in each direction: the task string, the state, the bins before and after, the generated token ids, the
+action chunk before and after, and the PNGs below. Paths: `results/<cell>/samples/<frame_id>/`.
+
+| figure | content | source cell |
+|---|---|---|
+| F1 depth ladder | the 128 codes ordered by decoded depth, each shown as its decoded patch; the two decodings overlaid | G2 |
+| F2 fidelity | predicted decoded depth against Depth-Anything depth, one point per cell, coloured by suite; four example frames as image triplets | G1 |
+| F3 anchor maps | for every sample frame: RGB with the future gripper path drawn, the 10×10 per-cell Δ heatmap overlaid at 40% alpha, and the same heatmap for shuffle and random controls; a pooled map per suite | O-cell |
+| F4 edit strips | four panels per frame: RGB, decoded predicted depth, decoded edited depth, the two action chunks drawn as 3-D arrows in the base frame from the current end-effector position | O-target-k |
+| F5 dose curves | Δ_z against k, target versus background versus random, one line per suite with bootstrap bands; the seed floor and the ceiling drawn as horizontal bands | O-target-k, O-bg-k |
+| F6 distributions | Δ/C(f) for every offline edit type as a ridge plot, the seed floor first | all offline |
+| F7 closed-loop bars | success by suite and arm with Wilson intervals; C-normal drawn as a reference line | closed loop |
+| F8 rollout films | for each suite, one episode under C-normal, C-shuffle and C-far side by side, with the live decoded depth grid inset in each panel; saved as mp4 and as a short gif of the reach | closed loop |
+| F9 divergence traces | for the F8 episodes, the end-effector path in the base frame under each regime, and the per-step Δ between regimes | closed loop |
+
+Every figure carries the finding in its title, the raw counts in its caption and the generating script,
+input hashes and cell id in its footer. PNG and PDF. After the critic, every figure is regenerated.
+A gallery page assembled from the banked PNGs and gifs is the last artifact of the study.
+
+## 11. Prediction grid (filled at unblinding, whatever the result)
+
+| clause | H_geo predicts | H_gate predicts | H_epi predicts | observed |
+|---|---|---|---|---|
+| Δ_shuffle / C vs m | above | above | within | |
+| Δ_target-8 − Δ_bg-8 | > 0 | ≈ 0 | ≈ 0 | |
+| Spearman(k, Δ_z) at target | > 0, above bg | ≈ bg | ≈ 0 | |
+| anchor share in T | above count share | ≈ count share | ≈ count share | |
+| C-shuffle vs C-normal | lower | lower | equal | |
+| C-far, C-near vs C-normal | directional shift, lower | lower, no direction | equal | |
+| C-stale vs C-normal | lower on moving-object tasks | lower or equal | equal | |
+
+Director's prior, recorded before any cell: H_gate or a weak H_geo is most likely, because the
+adaptive-replay design already assumes stale depth is good enough for unchanged cells.
+
+## 12. Compute budget and references
+
+| item | estimate |
+|---|---|
+| seeding two checkpoints and the two depth references | ~45 GB to S3, one small instance-hour |
+| environment build per instance | 20–30 min unless baked into an AMI |
+| offline cells | ~3,600 `predict_action` calls plus decodes: about 1.5 GPU-hours |
+| closed loop, first pass | 280 rollouts: 3–5 GPU-hours depending on per-step latency, measured in preflight |
+| total first pass | 6–8 GPU-hours, two or three sessions |
+
+References read for this spec: arXiv 2605.02881 (MolmoAct2, html, depth-reasoning and inference
+sections); `allenai/MolmoAct2-Think-LIBERO` model card and `modeling_molmoact2.py`; the MolmoAct2
+LeRobot policy documentation; `allenai/molmoact2` `experiments/README.md` and
+`experiments/scripts/generate_depth_annotation.py`; `allenai/molmoact` `scripts/reconstruct_from_tokens.py`
+(VQ-VAE constructor); arXiv 2607.04681 (VLA faithfulness, text chain-of-thought, abstract); arXiv
+2506.19143 (thought anchors, the resampling-importance method this design borrows).
+
+---
+
+## 13. Amendments made before the freeze (all dated 2026-09-08, all before any measurement)
+
+Every amendment below was written from the checkpoint's own code (`modeling_molmoact2.py`,
+`configuration_molmoact2.py`, `norm_stats.json`, `inference.py`) and from the released annotation
+script, read on the control plane after the seed. None was written after seeing a Δ. The original
+§1–§12 text is unchanged above; where an amendment replaces a clause it says so.
+
+**A0 — the object the spec did not name: `action_expert_depth_gate`.** The checkpoint carries a
+per-layer `Linear(hidden, 1)` gate (`config.action_expert_depth_gate: true`,
+`action_expert_depth_gate_per_layer: true`, `action_expert_depth_gate_init_bias: -4.0`). For every
+layer it pools that layer's VALUE states over the NON-depth positions, applies the head, takes a
+sigmoid, and multiplies the KEY and VALUE states at every depth-token position by it before the action
+expert cross-attends (`MolmoAct2Model._depth_gate_from_condition`,
+`_apply_depth_gate_to_layer_kv_states`, applied inside `generate_actions_from_inputs`). Two consequences
+this study now uses: the gate's trained bias is a weights-only readout of how much of the depth prefix
+reaches the expert at all (sigmoid(−4.0) = 0.018 at initialization), and forcing the gate to 0 is a
+matched ablation of the depth channel.
+
+**A1 — a matched ceiling, and two room checks.** The spec's ceiling C(f) swaps the RGB, which changes
+every input at once; it would clear the "median C/S ≥ 3" room check even if the depth prefix were
+entirely mute, so it cannot license a depth measurement on its own. Added: C_depth(f) = Δ with the depth
+gate forced to 0 (cell O-gate0), the largest change any depth edit could produce by removing the channel
+rather than perturbing it, plus O-gate1 (gate forced to 1) for the un-gated prefix. The room check is run
+on both: **G4a** on the spec's C(f), **G4b** on C_depth(f). Both have three branches — pass (interval
+low ≥ 3), reduced (straddling), fail (interval high < 1). A G4b failure is a RESULT, not a broken
+instrument: if removing the prefix entirely moves the action less than reseeding the flow sampler does,
+no edit of it can matter, and H_epi is established by the strongest available measurement. The frozen
+rules of §6 still normalize by the spec's C(f); every ratio is additionally reported against C_depth(f).
+
+**A2 — the primary Δ is on the pre-clip normalized chunk, six dimensions.** `predict_action` returns
+`_FeatureNormalizer.unnormalize(actions)`, which CLIPS to [-1, 1] before the affine q01/q99 map, and for
+`norm_tag="libero"` the action mask is `[T,T,T,T,T,T,False]` with `normalize_gripper: false`, so
+dimension 6 is passed through as a clipped raw value that sits at ±1. A mean absolute Δ over seven
+robot-scale dimensions therefore mixes a saturating binary flip with six smooth coordinates and is blind
+to any effect that lives outside the clip. Primary: `delta_norm_cont` = mean |Δ| over the 10 chunk steps
+and dimensions 0..5 of the normalized chunk captured before that clip. Secondary, reported beside it
+everywhere: `delta_robot_all` (mean over 10 × 7, robot units, what the simulator executes) and
+`grip_flip` (the fraction of chunk steps whose gripper sign changes).
+
+**A3 — Δ_z is computed in robot units.** The three normalized translation dimensions have different
+scales (q99−q01 = 1.53 / 1.64 / 1.81), so projecting them onto a geometric axis is not a projection. The
+robot-scale translation dimensions share one unit (±0.9375), so Δ_z uses them. Units are stated on both
+sides of every comparison.
+
+**A4 — the direction of "farther" is measured, not assumed (new gate G1B).** The VQ-VAE was fitted on
+per-frame min-max normalized Depth-Anything output, so its decoded scale is a relative disparity whose
+sign is a fact about the instrument. G1B measures it: on simulator frames, where the depth buffer gives
+metres, the rank correlation between the model's decoded per-cell depth and metric ground truth. It runs
+in the preflight, BEFORE any directional number exists. The registered convention is that decoded depth
+is a disparity (higher = nearer), so the directional predictor is −(realized change in decoded depth); if
+G1B contradicts it, the predictor's sign flips and the flip is a stamped instrument correction with its
+artifact, not a re-analysis. The predictor is the REALIZED change in decoded depth, not the requested k,
+because the ladder clamps at both ends (repo rule: audit realized effects).
+
+**A5 — the reference for every Δ is the identity replay, not the natural call.** `a_ref(f)` = the action
+from replaying the model's own grid through the injection path, so an edit and its reference travel the
+identical code path and differ only in the bins. The natural (`enable_adaptive_depth=False`) call defines
+`b_f` and is what G0 compares against: G0 = max |a_ref − a_nat| ≤ 1e-4 in normalized units on every
+frame. Without this split the forced `<depth_start>`, the single-forward replay of the grid and the
+static cache would sit inside every Δ.
+
+**A6 — O-cell runs on a pre-declared subset.** "Every cell singly shifted by +8 and by −8" on 120 frames
+is 24,000 `predict_action` calls, against the §12 budget of 3,600. O-cell runs on the first 5 frames per
+suite in the frozen list order (4,000 calls), reduced to 2 per suite if the preflight's median injection
+latency exceeds 0.6 s. The number is fixed by the preflight's latency measurement, before any contrast
+number exists.
+
+**A7 — the camera and the image orientation are measured (new gate G3).** The target cells depend on a
+projection, and MuJoCo renders bottom-up while LIBERO harnesses conventionally flip; a wrong vertical
+convention would mirror the whole grid with every number still looking plausible. G3 projects the
+end-effector with the banked camera matrix and compares the projected depth with the rendered depth
+buffer at that pixel, under both orientations and once more with the extrinsic rotation transposed. Pass
+requires the chosen orientation within 3 cm AND the transposed-camera control outside it; the verdict
+also requires that exactly one orientation passes. A second probe renders every init state of a task and
+matches it against the dataset episodes' own first frames, which is what licenses using the banked camera
+on the offline frames at all.
+
+**A8 — instrument checks banked with every cell.** Per frame: the identity call is repeated at the end of
+the frame's block and must agree with the first (`repeat_ident`); the number of tokens the model emits
+after the grid before `<depth_end>` is recorded on every call and any call whose tail differs from its
+reference's is flagged (an edited prefix that emits extra tokens changes the prefix LENGTH, which is not
+a depth edit); `Actor.inject` asserts the returned `depth_bins` equal the requested grid and raises
+otherwise. Per session: CUDA-graph replay against the eager flow loop at the same seed, and the recording
+wrapper on `unnormalize_action` checked for exact invertibility.
+
+**A9 — the decision refuses a label without G0, and stamps a contradiction.** `decide` reads its gates:
+G0 not passing returns no label. If rule 1 reads the prefix as read while G4b says removing it entirely
+stays inside the seed floor, the decision carries `depth_ceiling_contradiction` — possible without a
+fault, since an edited grid is out of distribution in a way an absent one is not, but never left silent.

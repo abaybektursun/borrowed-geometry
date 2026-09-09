@@ -1,0 +1,402 @@
+"""DEPTHANCHOR offline cells — the nine edits of spec §3 run over the frame pack, and the aggregation
+into the frozen decision rules of §6.
+
+The actor is injected, not imported: anything with `natural(frame, seed=)`, `inject(frame, bins, seed=)`
+and `force_gate(value)` will do. That is what lets `infra.aws_pg.jobs.depthanchor_dryrun` run every
+cell, every gate branch and every rule on the control plane with a stub actor whose only job is to be
+deterministic and to react to the bins it is given — the offline gate the repo requires before a GPU-hour.
+
+ORDER MATTERS AND IS FIXED. Cells run FRAME-MAJOR: everything about one frame, then the next. Two
+reasons. The depth-decode CUDA graph is keyed on the prompt length, so a frame-major order captures one
+graph per frame instead of thrashing; and every Δ for a frame is then computed against a reference
+measured a few seconds earlier on the same resident model, with the identity call REPEATED at the end of
+the frame's block and required to agree with the first one (`repeat_ident`). A drifting model, a leaked
+gate override or a graph replaying stale inputs all show up there rather than as a small effect.
+
+THE REFERENCE IS THE IDENTITY REPLAY, NOT THE NATURAL CALL (amendment A5). Every Δ is measured against
+`a_ref` = the action produced by replaying the model's OWN grid through the injection path, so an edit
+and its reference travel the identical code path and differ only in the bins. What the natural
+(`enable_adaptive_depth=False`) call is for is G0: the injection path must reproduce it to 1e-4, which is
+what makes the path itself trustworthy. Comparing edits against the natural call instead would put the
+forced `<depth_start>`, the single-forward replay and the static cache inside every Δ.
+"""
+from __future__ import annotations
+
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from infra.pg import depthanchor_core as core
+
+CELL_NAMES = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle", "const",
+              "target", "bg", "random", "cell", "repeat_ident")
+
+
+# ------------------------------------------------------------------ records
+def _record(frame, cell: str, variant: str, ref, res, edit: Optional[core.Edit],
+            axis: np.ndarray) -> Dict[str, object]:
+    rec = {
+        "frame_id": frame["spec"]["frame_id"],
+        "suite": frame["spec"]["suite"],
+        "task_key": frame["spec"]["task_key"],
+        "cell": cell,
+        "variant": variant,
+        "delta_norm_cont": core.delta_norm_cont(ref.a_norm, res.a_norm),
+        "delta_robot_all": core.delta_robot_all(ref.a_robot, res.a_robot),
+        "grip_flip": core.grip_flip(ref.a_robot, res.a_robot),
+        "delta_z": core.delta_z(ref.a_robot, res.a_robot, axis),
+        "n_tail_tokens": int(res.n_tail_tokens),
+        "n_tail_matches_reference": bool(int(res.n_tail_tokens) == int(ref.n_tail_tokens)),
+        "n_grid_tokens": int(res.n_grid_tokens),
+        "seconds": float(res.seconds),
+        "seed": int(res.meta.get("seed", 0)),
+        "gate_forced": res.meta.get("gate_forced"),
+        "gate_mean": None if res.gate is None else float(np.mean(res.gate)),
+    }
+    if edit is not None:
+        rec.update({"n_changed": int(edit.n_changed),
+                    "realized_rank_shift": float(edit.realized_rank_shift),
+                    "realized_depth_shift": float(edit.realized_depth_shift),
+                    "n_cells_aimed": len(edit.cells),
+                    "k": edit.meta.get("k")})
+    return rec
+
+
+# ------------------------------------------------------------------ the offline sweep
+def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
+                cells: Sequence[str] = CELL_NAMES,
+                per_cell_frames: int = 5,
+                on_progress: Optional[Callable[[Dict[str, object]], None]] = None
+                ) -> Dict[str, object]:
+    """Every offline cell, frame-major. Returns records, per-frame diagnostics and the banked samples.
+
+    `per_cell_frames` frames PER SUITE get the 200-call per-cell importance map (O-cell). The spec's
+    "every cell singly shifted by +8 and by -8" on all 120 frames is 24,000 calls; the budget in §12 is
+    3,600, so the map runs on a pre-declared prefix of the frozen frame list and the choice is recorded
+    here rather than made after seeing anything (amendment A6).
+    """
+    frames = pack["frames"]
+    records: List[Dict[str, object]] = []
+    diagnostics: List[Dict[str, object]] = []
+    samples: Dict[str, object] = {}
+    per_cell_maps: List[Dict[str, object]] = []
+    seen_per_suite: Dict[str, int] = {}
+
+    for fi, frame in enumerate(frames):
+        fid = frame["spec"]["frame_id"]
+        suite = frame["spec"]["suite"]
+        axis = np.asarray(frame["axis_into_scene"], dtype=np.float64)
+        partner = frames[_ceiling_partner(fi, frames)]
+
+        # --- the model's own grid, and the reference the whole frame is measured against
+        nat = actor.natural(frame, seed=0)
+        b = nat.bins.copy()
+        ref = actor.inject(frame, b, seed=0)
+        g0_delta = float(np.max(np.abs(ref.a_norm - nat.a_norm)))
+        records.append(_record(frame, "natural", "adaptive_off", ref, nat, None, axis))
+        records.append(_record(frame, "ident", "replay_own_bins", ref, ref, core.edit_identity(b), axis))
+
+        if "seed" in cells:
+            for s in range(1, core.SEED_FLOOR_N):
+                res = actor.inject(frame, b, seed=s)
+                records.append(_record(frame, "seed", f"seed{s}", ref, res, core.edit_identity(b), axis))
+
+        if "ceiling" in cells:
+            swapped = dict(frame)
+            swapped["agentview"] = partner["agentview"]
+            swapped["wrist"] = partner["wrist"]
+            res = actor.inject(swapped, b, seed=0)
+            rec = _record(frame, "ceiling", "rgb_swap", ref, res, core.edit_identity(b), axis)
+            rec["partner_frame_id"] = partner["spec"]["frame_id"]
+            records.append(rec)
+
+        if "gate0" in cells or "gate1" in cells:
+            for value, cell in ((0.0, "gate0"), (1.0, "gate1")):
+                if cell not in cells:
+                    continue
+                actor.force_gate(value)
+                try:
+                    res = actor.inject(frame, b, seed=0)
+                finally:
+                    actor.force_gate(None)
+                records.append(_record(frame, cell, f"depth_gate={value}", ref, res,
+                                       core.edit_identity(b), axis))
+
+        if "shuffle" in cells:
+            for p in range(core.SHUFFLE_N):
+                edit = core.edit_shuffle(b, core.rng_for("shuffle", fid, p), ladder)
+                res = actor.inject(frame, edit.bins, seed=0)
+                records.append(_record(frame, "shuffle", f"perm{p}", ref, res, edit, axis))
+
+        if "const" in cells:
+            edit = core.edit_const(b, ladder)
+            res = actor.inject(frame, edit.bins, seed=0)
+            records.append(_record(frame, "const", "median_code", ref, res, edit, axis))
+
+        target = np.asarray(frame["target_cells"], dtype=np.int64)
+        bg = np.asarray(frame["bg_cells"], dtype=np.int64)
+        for k in core.K_LEVELS:
+            if "target" in cells:
+                edit = core.edit_shift_cells(b, target, k, ladder, "target")
+                res = actor.inject(frame, edit.bins, seed=0)
+                records.append(_record(frame, "target", f"k{k:+d}", ref, res, edit, axis))
+            if "bg" in cells:
+                edit = core.edit_shift_cells(b, bg, k, ladder, "bg")
+                res = actor.inject(frame, edit.bins, seed=0)
+                records.append(_record(frame, "bg", f"k{k:+d}", ref, res, edit, axis))
+
+        if "random" in cells:
+            edit = core.edit_random_cells(b, target, core.rng_for("random", fid), ladder)
+            res = actor.inject(frame, edit.bins, seed=0)
+            records.append(_record(frame, "random", "match_target_count", ref, res, edit, axis))
+
+        take_map = ("cell" in cells and seen_per_suite.get(suite, 0) < int(per_cell_frames))
+        if take_map:
+            seen_per_suite[suite] = seen_per_suite.get(suite, 0) + 1
+            grid = np.zeros((core.N_CELLS, 2), dtype=np.float64)
+            for c in range(core.N_CELLS):
+                for j, k in enumerate((+8, -8)):
+                    edit = core.edit_single_cell(b, c, k, ladder)
+                    res = actor.inject(frame, edit.bins, seed=0)
+                    grid[c, j] = core.delta_norm_cont(ref.a_norm, res.a_norm)
+            per_cell_maps.append({"frame_id": fid, "suite": suite,
+                                  "target_cells": target.astype(int).tolist(),
+                                  "delta_plus8": grid[:, 0].tolist(),
+                                  "delta_minus8": grid[:, 1].tolist()})
+
+        rep = actor.inject(frame, b, seed=0)
+        records.append(_record(frame, "repeat_ident", "replay_own_bins", ref, rep,
+                               core.edit_identity(b), axis))
+        diagnostics.append({
+            "frame_id": fid, "suite": suite,
+            "g0_max_abs_delta_norm": g0_delta,
+            "repeat_ident_max_abs_delta_norm": float(np.max(np.abs(rep.a_norm - ref.a_norm))),
+            "natural_n_tail": int(nat.n_tail_tokens), "ident_n_tail": int(ref.n_tail_tokens),
+            "natural_n_grid": int(nat.n_grid_tokens),
+            "gate_trained_mean": (None if ref.meta.get("gate_trained") is None
+                                  else float(np.mean(ref.meta["gate_trained"]))),
+            "gate_trained": ref.meta.get("gate_trained"),
+            "depth_positions": ref.meta.get("depth_positions"),
+            "n_target_cells": int(target.size), "bg_min_distance": int(frame["bg_min_distance"]),
+            "seconds_natural": float(nat.seconds), "seconds_inject": float(ref.seconds),
+            "bins": b.astype(int).tolist(),
+            "per_cell_map": bool(take_map),
+        })
+        if fid not in samples and len(samples) < 8:
+            samples[fid] = _sample_bank(frame, nat, ref, b)
+        if on_progress is not None:
+            on_progress({"frames_done": fi + 1, "n_frames": len(frames),
+                         "records": len(records), "calls": getattr(actor, "calls", None)})
+
+    return {"records": records, "diagnostics": diagnostics, "per_cell_maps": per_cell_maps,
+            "samples": samples, "per_cell_frames_per_suite": int(per_cell_frames)}
+
+
+def _ceiling_partner(i: int, frames: Sequence[Dict[str, object]]) -> int:
+    """The RGB the ceiling swaps in: a frame of a DIFFERENT task, chosen deterministically by walking
+    the frozen list until the task differs, so the ceiling is a task change and not a nearby frame of
+    the same scene."""
+    n = len(frames)
+    mine = frames[i]["spec"]["task_key"]
+    for step in range(1, n):
+        j = (i + step * 7) % n
+        if frames[j]["spec"]["task_key"] != mine:
+            return j
+    raise RuntimeError("every frame in the pack belongs to the same task; no ceiling partner exists")
+
+
+def _sample_bank(frame, nat, ref, bins) -> Dict[str, object]:
+    """Spec §10: the real input and output beside every readout — the prompt's task string, the state,
+    the bins, the generated token ids and both action chunks."""
+    return {"task": frame["task"], "state": np.asarray(frame["state"]).tolist(),
+            "spec": frame["spec"], "bins": np.asarray(bins).astype(int).tolist(),
+            "natural_token_ids": np.asarray(nat.token_ids).astype(int).tolist(),
+            "ident_token_ids": np.asarray(ref.token_ids).astype(int).tolist(),
+            "natural_a_norm": np.asarray(nat.a_norm).tolist(),
+            "ident_a_norm": np.asarray(ref.a_norm).tolist(),
+            "natural_a_robot": np.asarray(nat.a_robot).tolist(),
+            "ident_a_robot": np.asarray(ref.a_robot).tolist(),
+            "target_cells": np.asarray(frame["target_cells"]).astype(int).tolist(),
+            "bg_cells": np.asarray(frame["bg_cells"]).astype(int).tolist()}
+
+
+# ------------------------------------------------------------------ aggregation
+def _frame_table(records: Sequence[Dict[str, object]], cell: str, key: str = "delta_norm_cont",
+                 variant: Optional[str] = None, reduce: str = "mean") -> Dict[str, float]:
+    """One number per frame for one cell: the mean (or median) over that cell's variants."""
+    by_frame: Dict[str, List[float]] = {}
+    for r in records:
+        if r["cell"] != cell:
+            continue
+        if variant is not None and r["variant"] != variant:
+            continue
+        by_frame.setdefault(r["frame_id"], []).append(float(r[key]))
+    fn = {"mean": np.mean, "median": np.median, "max": np.max}[reduce]
+    return {f: float(fn(v)) for f, v in by_frame.items()}
+
+
+def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
+              ceiling_cell: str = "ceiling") -> Dict[str, object]:
+    """Everything §6 and §7 ask for, computed from the records. `ceiling_cell` selects which ceiling
+    normalizes the ratios: "ceiling" is the spec's RGB swap, "gate0" the depth-matched ablation
+    (amendment A1). Both are reported; the frozen rules read the spec's."""
+    records = offline["records"]
+    diagnostics = offline["diagnostics"]
+    frame_ids = [d["frame_id"] for d in diagnostics]
+    suite_of = {d["frame_id"]: d["suite"] for d in diagnostics}
+    groups = [suite_of[f] for f in frame_ids]
+
+    seed_floor = _frame_table(records, "seed")
+    ceiling_rgb = _frame_table(records, "ceiling")
+    ceiling_gate0 = _frame_table(records, "gate0")
+    gate1 = _frame_table(records, "gate1")
+    shuffle = _frame_table(records, "shuffle")
+    const = _frame_table(records, "const")
+    random_ = _frame_table(records, "random")
+    ceiling = {"ceiling": ceiling_rgb, "gate0": ceiling_gate0}[ceiling_cell]
+
+    missing = [f for f in frame_ids if f not in seed_floor or f not in ceiling]
+    if missing:
+        raise RuntimeError(f"{len(missing)} frames have no seed floor or no ceiling; the room check "
+                           f"cannot be computed (first: {missing[0]})")
+
+    out: Dict[str, object] = {"n_frames": len(frame_ids), "ceiling_cell": ceiling_cell}
+    out["absolute"] = {}
+    for name, table in (("seed_floor", seed_floor), ("ceiling_rgb", ceiling_rgb),
+                        ("ceiling_gate0", ceiling_gate0), ("gate1", gate1), ("shuffle", shuffle),
+                        ("const", const), ("random", random_)):
+        if table:
+            out["absolute"][name] = core.bootstrap_stat([table[f] for f in frame_ids], groups,
+                                                        "median", seed_label=name).as_dict()
+
+    # the room checks: both ceilings against the same seed floor
+    rooms = {}
+    for label, table in (("G4a_rgb_ceiling", ceiling_rgb), ("G4b_depth_ceiling", ceiling_gate0)):
+        if not table:
+            continue
+        ratio = [table[f] / seed_floor[f] if seed_floor[f] > 0 else np.inf for f in frame_ids]
+        finite = [r for r in ratio if np.isfinite(r)]
+        if len(finite) != len(ratio):
+            raise RuntimeError("a frame has a zero seed floor: the flow sampler produced identical "
+                               "actions for different seeds, which means the seed floor is not a "
+                               "noise measurement (check that `generator` reaches the sampler)")
+        iv = core.bootstrap_stat(ratio, groups, "median", seed_label=label)
+        rooms[label] = iv
+        out.setdefault("room", {})[label] = iv.as_dict()
+
+    # rule 1: the shuffled prefix against the frozen margin
+    m = core.margin_m([seed_floor[f] / ceiling[f] for f in frame_ids])
+    shuffle_ratio = [shuffle[f] / ceiling[f] for f in frame_ids] if shuffle else []
+    out["m"] = m
+    out["ratios"] = {}
+    for name, table in (("shuffle", shuffle), ("const", const), ("random", random_),
+                        ("gate0", ceiling_gate0), ("gate1", gate1)):
+        if table:
+            out["ratios"][name] = core.bootstrap_stat([table[f] / ceiling[f] for f in frame_ids],
+                                                      groups, "median",
+                                                      seed_label=f"ratio:{name}").as_dict()
+    shuffle_iv = (core.bootstrap_stat(shuffle_ratio, groups, "median", seed_label="rule1")
+                  if shuffle_ratio else None)
+
+    # rule 2a: target minus background at each k, paired within frame
+    paired: Dict[int, core.Interval] = {}
+    bh: Dict[int, float] = {}
+    per_k: Dict[str, object] = {}
+    for k in core.K_LEVELS:
+        t = _frame_table(records, "target", variant=f"k{k:+d}")
+        g = _frame_table(records, "bg", variant=f"k{k:+d}")
+        common = [f for f in frame_ids if f in t and f in g]
+        if len(common) < 3:
+            continue
+        gsub = [suite_of[f] for f in common]
+        paired[k] = core.bootstrap_paired_difference([t[f] for f in common], [g[f] for f in common],
+                                                     gsub, "median", seed_label=f"k{k}")
+        bh[k] = core.permutation_pvalue([t[f] - g[f] for f in common], seed_label=f"k{k}")
+        per_k[str(k)] = {
+            "target": core.bootstrap_stat([t[f] for f in common], gsub, "median",
+                                          seed_label=f"t{k}").as_dict(),
+            "bg": core.bootstrap_stat([g[f] for f in common], gsub, "median",
+                                      seed_label=f"g{k}").as_dict(),
+            "target_over_ceiling": core.bootstrap_stat([t[f] / ceiling[f] for f in common], gsub,
+                                                       "median", seed_label=f"tc{k}").as_dict(),
+            "paired_target_minus_bg": paired[k].as_dict(),
+            "permutation_p": bh[k],
+            "n_frames": len(common),
+        }
+    out["per_k"] = per_k
+
+    # rule 2b: the directional Spearman, target against the background null
+    sp_target, sp_bg_p95, directional = _directional(records, suite_of)
+    out["directional"] = directional
+
+    # rule 4: anchor concentration
+    anchor, count_share = _anchor(offline, suite_of)
+    out["anchor"] = {"share": None if anchor is None else anchor.as_dict(),
+                     "count_share": count_share}
+
+    out["gates"] = {k: g.as_dict() for k, g in gates.items()}
+    decision = core.decide(gates=gates, m=m,
+                           shuffle_over_ceiling=shuffle_iv or core.Interval(0.0, 0.0, 0.0, 0, "median"),
+                           paired_target_minus_bg=paired, bh_family=bh,
+                           spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
+                           anchor_share=anchor, anchor_count_share=count_share)
+    out["decision"] = decision.as_dict()
+    out["tail_mismatches"] = int(sum(0 if r.get("n_tail_matches_reference", True) else 1
+                                     for r in records))
+    return out
+
+
+def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
+                 ) -> Tuple[Optional[core.Interval], Optional[float], Dict[str, object]]:
+    """Spearman between the REALIZED decoded-depth shift and Δ_z, pooled over (frame, k), bootstrapped
+    over frames; the same statistic on the background cells gives the null band. The predictor is the
+    realized shift in decoded depth, not the requested k, because the ladder clamps at its ends."""
+    out: Dict[str, object] = {}
+    ivs: Dict[str, core.Interval] = {}
+    reps: Dict[str, np.ndarray] = {}
+    for cell in ("target", "bg"):
+        rows = [r for r in records if r["cell"] == cell and r.get("k") is not None]
+        if len(rows) < 12:
+            continue
+        fids = [r["frame_id"] for r in rows]
+        # "farther from the camera" is a NEGATIVE change in decoded disparity (higher decoded value =
+        # nearer). The sign convention is an instrument fact confirmed in G1B; `sign_convention` is
+        # recorded here so a reversal is a one-line correction with an artifact, not a re-analysis.
+        x = [-float(r["realized_depth_shift"]) for r in rows]
+        y = [float(r["delta_z"]) for r in rows]
+        iv, rep = core.spearman_by_frame_bootstrap(fids, suite_of, x, y, seed_label=cell)
+        ivs[cell] = iv
+        reps[cell] = rep
+        out[cell] = iv.as_dict()
+        out[f"{cell}_n_records"] = len(rows)
+    out["sign_convention"] = ("predictor = -(realized change in decoded depth) = 'farther from the "
+                              "camera'; confirmed against simulator ground truth in G1B")
+    if "target" not in ivs or "bg" not in ivs:
+        return None, None, out
+    bg_p95 = float(np.percentile(np.abs(reps["bg"]), 95))
+    out["bg_abs_p95"] = bg_p95
+    return ivs["target"], bg_p95, out
+
+
+def _anchor(offline: Dict[str, object], suite_of: Dict[str, str]
+            ) -> Tuple[Optional[core.Interval], Optional[float]]:
+    """§6 rule 4 (descriptive): the share of the total per-cell importance that sits in the target
+    cells, against the share their count alone would give."""
+    maps = offline.get("per_cell_maps") or []
+    if not maps:
+        return None, None
+    shares, groups, counts = [], [], []
+    for entry in maps:
+        imp = (np.abs(np.asarray(entry["delta_plus8"], dtype=np.float64))
+               + np.abs(np.asarray(entry["delta_minus8"], dtype=np.float64)))
+        total = float(imp.sum())
+        if total <= 0:
+            continue
+        cells = np.asarray(entry["target_cells"], dtype=np.int64)
+        shares.append(float(imp[cells].sum() / total))
+        counts.append(float(cells.size / core.N_CELLS))
+        groups.append(suite_of.get(entry["frame_id"], entry.get("suite", "?")))
+    if not shares:
+        return None, None
+    return (core.bootstrap_stat(shares, groups, "median", seed_label="anchor"),
+            float(np.median(counts)))
