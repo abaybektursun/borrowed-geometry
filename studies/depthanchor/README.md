@@ -18,6 +18,7 @@ undifferentiated signal (H_gate), or not at all (H_epi)?
 | `CLAIMS.md` | the claims record |
 | `results/<cell>/<n>/out/` | `metrics.json` and every banked artifact, one directory per launch |
 | `results/figures/` | F1–F9, regenerated after the adversarial audit |
+| `results/INSTRUMENTS.md` | what each instrument is against, and the four measured conventions — outcome-independent |
 | `handoff/` | one file per session: cells run, unrun, parked, and the next command |
 
 ## Code
@@ -30,8 +31,9 @@ undifferentiated signal (H_gate), or not at all (H_epi)?
 | `infra/pg/depthanchor_libero.py` | the LIBERO environment, the camera bank, the closed-loop arms |
 | `infra/pg/depthanchor_cells.py` | the cells and the aggregation into the decision |
 | `infra/pg/depthanchor_figures.py` | F1–F9 |
+| `infra/aws_pg/jobs/depthanchor_figures.py` | redraws every figure and the gallery from banked artifacts only |
 | `infra/aws_pg/jobs/depthanchor_dryrun.py` | the offline gate: the whole pipeline minus the model forward, with planted physics the rules must recover |
-| `infra/aws_pg/jobs/depthanchor_preflight.py` | nine stages: env, camera bank, frame pack, model, latency, G0, G1/G2, G3/G1B, and the closed-loop known number |
+| `infra/aws_pg/jobs/depthanchor_preflight.py` | ten stages: env, camera bank, G3, the frame pack, the model, latency, G0, G1/G2, G1B, and the closed-loop known number |
 | `infra/aws_pg/jobs/depthanchor_gates.py` | O-seed, O-ceiling, O-shuffle, the gate cells, the room checks, the frozen margin |
 | `infra/aws_pg/jobs/depthanchor_contrast.py` | O-target-k, O-bg-k, O-random-k, O-const, O-cell, and the unblinding |
 | `infra/aws_pg/jobs/depthanchor_loop.py` | the seven closed-loop arms |
