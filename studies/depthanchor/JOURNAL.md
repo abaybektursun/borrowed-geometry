@@ -589,3 +589,34 @@ One asymmetry worth recording rather than smoothing: the constant grid's effect 
 gate (0.76×) while the random-cell edit's got larger (3.17×). Both are far below the floor, so neither
 changes anything, but it is one more sign that the expert's response to its depth keys and values is not a
 monotone function of their weight.
+
+## 2026-09-09 12:10Z · the closed loop, all four suites: rule 3 confirms H_epi
+
+`loop/spatial/1`, `loop/object/1`, `loop/goal/2`, `loop/10/2` — 280 rollouts, 7 arms × 10 tasks × 4 suites,
+zero refused edits, zero short grids, zero done-versus-check disagreements, and 3 steps in the whole
+long-horizon suite where the aimed cells were undefined (the guard counted them: C-far 1, C-near 2).
+
+| arm | spatial | object | goal | 10 | pooled | Wilson 95 % |
+|---|---|---|---|---|---|---|
+| C-normal | 10/10 | 10/10 | 10/10 | 10/10 | **40/40** | [0.912, 1.000] |
+| C-far | 10/10 | 10/10 | 10/10 | 10/10 | **40/40** | [0.912, 1.000] |
+| C-near | 10/10 | 10/10 | 10/10 | 10/10 | **40/40** | [0.912, 1.000] |
+| C-shuffle | 10/10 | 10/10 | 10/10 | 9/10 | **39/40** | [0.871, 0.996] |
+| C-const | 10/10 | 10/10 | 9/10 | 10/10 | **39/40** | [0.871, 0.996] |
+| C-fresh | 10/10 | 10/10 | 9/10 | 10/10 | **39/40** | [0.871, 0.996] |
+| C-stale | 10/10 | 10/10 | 9/10 | 10/10 | **39/40** | [0.871, 0.996] |
+
+**Rule 3 under the frozen label: confirmed**, pooled and on every suite separately. H_epi's clause is that
+neither C-shuffle nor C-const separates from C-normal, and neither does.
+
+The line that says it best needs no statistics: **C-fresh — which applies no edit at all, only regenerating
+the grid every step — scores 39/40, exactly what C-shuffle scores.** Rearranging all 100 depth cells every
+step costs the same as leaving them alone. And C-far and C-near, the arms that push the cells the gripper is
+about to reach to the frame's own farthest or nearest code, are the two arms that lost nothing at all.
+
+The resolution of that statement, stated with it: at 10 episodes per arm per suite a Wilson interval
+separates from 10/10 only at 4/10 or below, pooled at 40 episodes only at 32/40 or below, and two runs of the
+identical configuration flip 4 of 54 rollouts. So this refuses a collapse, not a five-point drop. Four suites
+at ceiling also cannot separate "the policy never uses depth" from "these tasks do not require it"; what the
+offline cells add is that the action itself barely moves when the depth changes, which does not depend on the
+task being hard.

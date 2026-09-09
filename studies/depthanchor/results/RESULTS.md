@@ -84,19 +84,19 @@ Decision notes, verbatim:
 
 ## The closed loop
 
-| arm | libero_goal | libero_object | libero_spatial | results/depthanchor/loop/10/2 | pooled |
+| arm | libero_10 | libero_goal | libero_object | libero_spatial | pooled |
 |---|---|---|---|---|---|
-| C-const | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | — | 29/30 (0.97) |
-| C-far | 10/10 (1) | 10/10 (1) | 10/10 (1) | — | 30/30 (1) |
-| C-fresh | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | — | 29/30 (0.97) |
-| C-near | 10/10 (1) | 10/10 (1) | 10/10 (1) | — | 30/30 (1) |
-| C-normal | 10/10 (1) | 10/10 (1) | 10/10 (1) | — | 30/30 (1) |
-| C-shuffle | 10/10 (1) | 10/10 (1) | 10/10 (1) | — | 30/30 (1) |
-| C-stale | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | — | 29/30 (0.97) |
+| C-const | 10/10 (1) | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | 39/40 (0.97) |
+| C-far | 10/10 (1) | 10/10 (1) | 10/10 (1) | 10/10 (1) | 40/40 (1) |
+| C-fresh | 10/10 (1) | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | 39/40 (0.97) |
+| C-near | 10/10 (1) | 10/10 (1) | 10/10 (1) | 10/10 (1) | 40/40 (1) |
+| C-normal | 10/10 (1) | 10/10 (1) | 10/10 (1) | 10/10 (1) | 40/40 (1) |
+| C-shuffle | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | 10/10 (1) | 39/40 (0.97) |
+| C-stale | 10/10 (1) | 9/10 (0.9) | 10/10 (1) | 10/10 (1) | 39/40 (0.97) |
 
 Rule 3 evaluated under the offline label **H_epi**, pooled over 4 suite(s): **confirmed** (confirms rule 1: False; confirms rule 2b: False; either shift arm separated in either direction: False).
 
-Per suite, same rule: libero_goal: confirmed; libero_object: confirmed; libero_spatial: confirmed
+Per suite, same rule: libero_10: confirmed; libero_goal: confirmed; libero_object: confirmed; libero_spatial: confirmed
 
 The loop sessions' own `confirmation` block evaluates the same numbers under H_geo, because a suite can finish before the label exists; both are banked.
 
@@ -108,9 +108,9 @@ The loop sessions' own `confirmation` block evaluates the same numbers under H_g
 | Δ_target−8 − Δ_bg−8 (|k| = 8) | > 0 | ≈ 0 | ≈ 0 | -6.18e-06 [-1.96e-05, 5.51e-06] |
 | Spearman(depth shift, Δ_z) at target | > 0, above bg | ≈ bg | ≈ 0 | -0.651 [-0.719, -0.577], permutation p = 0.0004998, bg |ρ| P95 = 0.6779 |
 | anchor share in T | above count share | ≈ count share | ≈ count share | 0.116 [0.0874, 0.128] vs 0.12 |
-| C-shuffle vs C-normal | lower | lower | equal | 30/30 (1.00) vs 30/30 (1.00) |
-| C-far, C-near vs C-normal | directional shift, lower | lower, no direction | equal | far 30/30 (1.00), near 30/30 (1.00) vs 30/30 (1.00) |
-| C-stale vs C-normal | lower on moving-object tasks | lower or equal | equal | 29/30 (0.97) vs 30/30 (1.00) |
+| C-shuffle vs C-normal | lower | lower | equal | 39/40 (0.97) vs 40/40 (1.00) |
+| C-far, C-near vs C-normal | directional shift, lower | lower, no direction | equal | far 40/40 (1.00), near 40/40 (1.00) vs 40/40 (1.00) |
+| C-stale vs C-normal | lower on moving-object tasks | lower or equal | equal | 39/40 (0.97) vs 40/40 (1.00) |
 
 Two rows of that grid need reading with care.
 
@@ -131,7 +131,7 @@ Two rows of that grid need reading with care.
    "libero_spatial": "results/depthanchor/loop/spatial/1",
    "libero_object": "results/depthanchor/loop/object/1",
    "libero_goal": "results/depthanchor/loop/goal/2",
-   "results/depthanchor/loop/10/2": "results/depthanchor/loop/10/2"
+   "libero_10": "results/depthanchor/loop/10/2"
   }
  },
  "preflight": {
@@ -280,6 +280,8 @@ Two rows of that grid need reading with care.
       0.0002157707335815454
      ],
      "n": 120,
-     "statistic": "medi
+     "statistic": "median"
+    },
+    "pair
 ```
 
