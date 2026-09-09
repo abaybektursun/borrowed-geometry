@@ -35,10 +35,11 @@ def _finish(fig, out_dir: pathlib.Path, name: str, caption: str, cell: str,
             input_hash: str) -> List[str]:
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    fig.text(0.005, 0.004, f"{SCRIPT} · cell {cell} · inputs {input_hash[:12]}", fontsize=5,
-             color="#666666", ha="left", va="bottom")
-    fig.text(0.005, 0.021, caption, fontsize=6, color="#333333", ha="left", va="bottom", wrap=True)
-    fig.subplots_adjust(bottom=0.16)
+    # BELOW the axes in figure coordinates, so `bbox_inches="tight"` grows the canvas to include them
+    # instead of laying them over the x-labels.
+    fig.text(0.0, -0.03, caption, fontsize=6, color="#333333", ha="left", va="top", wrap=True)
+    fig.text(0.0, -0.11, f"{SCRIPT} · cell {cell} · inputs {input_hash[:12]}", fontsize=5,
+             color="#666666", ha="left", va="top")
     paths = []
     for ext in ("png", "pdf"):
         p = out_dir / f"{name}.{ext}"

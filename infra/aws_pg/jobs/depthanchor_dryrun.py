@@ -391,7 +391,7 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
                         "gates": {k: v.verdict for k, v in gates.items()}}
         if mode == "geo" and reject == 0:
             (out / "dryrun_geo_records.json").write_text(json.dumps(offline["records"][:40], indent=1))
-            _stage_figures(out, offline, agg)
+            results["figures"] = _stage_figures(out, offline, agg, ladder)
     return results
 
 
@@ -450,11 +450,44 @@ def stage_closed_loop() -> Dict[str, object]:
     return {"strong": strong, "flat": flat, "mixed": mixed}
 
 
-def _stage_figures(out: pathlib.Path, offline, agg) -> None:
+def _stage_figures(out: pathlib.Path, offline, agg, ladder) -> Dict[str, object]:
+    """Every panel of §10, on synthetic inputs shaped like the real ones. The point is that a figure bug
+    is found here and not after six GPU-hours, so all nine are drawn, not the three the offline cells
+    happen to supply."""
     from infra.pg import depthanchor_figures as figs
-    made = figs.draw_all(out / "figures", offline=offline, aggregate=agg, pack=None,
-                         ladder=None, gates=agg["gates"], closed_loop=None)
-    assert made, "the figure module drew nothing"
+    rng = core.rng_for("dryrun", "figs")
+    fidelity = {"per_frame": [{"frame_id": f"f{i}", "suite": core.SUITES[i % 4],
+                               "spearman_decoded_vs_da2": float(0.4 + 0.3 * rng.random()),
+                               "spearman_shuffled": float(-0.1 + 0.2 * rng.random()),
+                               "bin_agreement": float(rng.random())} for i in range(20)]}
+    strips = [{"frame_id": f"f{i}", "rgb": rng.integers(0, 255, (64, 64, 3), dtype=np.uint8),
+               "decoded_pred": rng.normal(size=(320, 320)),
+               "decoded_edited": rng.normal(size=(320, 320)),
+               "target_cells": rng.choice(core.N_CELLS, 6, replace=False)} for i in range(3)]
+    arms = ("C-normal", "C-fresh", "C-stale", "C-shuffle", "C-const", "C-far", "C-near")
+    by_arm_suite = {a: {s: dict(zip(("successes", "n", "rate", "ci95"),
+                                    (k := int(2 + 8 * rng.random()), 10, k / 10,
+                                     list(core.wilson(k, 10)[1:]))))
+                        for s in core.SUITES} for a in arms}
+    pooled = {a: {"successes": 20, "n": 40, "rate": 0.5, "ci95": [0.35, 0.65]} for a in arms}
+    closed_loop = {"by_arm_suite": by_arm_suite, "by_suite": {s: {} for s in core.SUITES},
+                   "pooled": pooled, "episodes_per_cell": 10, "suite": "all",
+                   "traces": {a: (np.cumsum(rng.normal(size=(40, 3)), axis=0) * 0.01).tolist()
+                              for a in ("C-normal", "C-shuffle", "C-far")}}
+    films = {a: {"frames": rng.integers(0, 255, (6, 48, 48, 3), dtype=np.uint8),
+                 "decoded": rng.normal(size=(6, 32, 32))}
+             for a in ("C-normal", "C-shuffle", "C-far")}
+    made = figs.draw_all(out / "figures", offline=offline, aggregate=agg, ladder=ladder,
+                         gates=agg["gates"], fidelity=fidelity, strips=strips,
+                         closed_loop=closed_loop, films=films)
+    want = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"}
+    missing = want - set(made)
+    assert not missing, f"figures not drawn: {sorted(missing)}"
+    for name, paths in made.items():
+        for path in paths:
+            assert pathlib.Path(path).is_file() and pathlib.Path(path).stat().st_size > 1000, \
+                f"{name} wrote a file that is empty or missing: {path}"
+    return {"drawn": sorted(made), "files": sum(len(v) for v in made.values())}
 
 
 def main() -> None:
@@ -475,8 +508,9 @@ def main() -> None:
     print("[dryrun] 4/5 closed-loop confirmation rules", flush=True)
     loop_report = stage_closed_loop()
     print("[dryrun] 5/5 writing metrics", flush=True)
+    figures = cells_report.pop("figures", None)
     metrics = {"cell": "dryrun", "status": "ok", "frames": frames_report, "cells": cells_report,
-               "closed_loop": loop_report,
+               "closed_loop": loop_report, "figures": figures,
                "labels_recovered": {m: r["label"] for m, r in cells_report.items()},
                "edits_not_completed": {m: r["edits_not_completed"] for m, r in cells_report.items()}}
     (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
