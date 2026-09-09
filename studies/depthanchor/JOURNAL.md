@@ -330,3 +330,35 @@ taking the code of that frame's own farthest or nearest cell — becomes the pri
 pre-registered. G3 **pass** at 0.45 px with the transposed-camera control at 1,232 px. The trained
 per-layer depth gate's median sigmoid is **0.01799** against 0.017986 at its `-4.0` initialization: P1
 lands, and training moved that gate by nothing.
+
+## 2026-09-09 06:45Z · preflight/14 green, and the gate session launched
+
+`results/depthanchor/preflight/14` is the self-contained preflight: all ten stages in one prefix under the
+corrected orientation chain, `ready_for_gates` and `ready_for_loop` both true, no blockers. It reproduces
+`/13`'s numbers stage for stage — the vertical measurement to three decimal places, G0 to the same
+1.19e-07, G1 to the same 0.966, the loop to the same 5/5 with median 128 steps — which is the only
+reproducibility check that matters before a session reads the same pack.
+
+Two amendments closed gaps that the failing G2 opened, both before any session ran:
+
+- **A19**: the depth-grid alignment gate blocked on a clause with no resolution. A vertical mirror costs
+  0.13–0.22 of rank correlation; a horizontal one costs 0.017–0.022, which passed by 0.002 in `/12` and
+  failed by 0.003 in `/13`. Depth is monotone in the image row, not the column. The gate reads the vertical
+  margin and reports the horizontal one.
+- **A20**: with G2 failed, §8 hands rule 2a to the within-frame extreme swap and said nothing about rule
+  2b. Reading rule 2b off the ladder would have correlated Δ_z against realized shifts that are near zero
+  by the very measurement that failed G2 — a clause that cannot fire. The directional clause now reads the
+  same manipulation the spatial clause does, all three families are banked with their predictor ranges, and
+  the offline gate runs the failing branch and recovers the planted H_geo through the pivot.
+
+The gate session (`results/depthanchor/gates/1`, 2,640 calls, budget 180 min from the measured 0.868 s per
+injected call) runs every CONTROL cell and nothing that can answer the question: the model's own grid, its
+identity replay, seven further sampler seeds, the RGB ceiling, the depth gate forced to 0 and to 1, eight
+spatial permutations, the constant grid, and the identity call repeated at the end of each frame. `m`, the
+two room verdicts and rule 1 are frozen from it before any target cell exists.
+
+PREDICTIONS, restated before that artifact exists (P1–P6 are in the 2026-09-08 entry and unchanged; P1 has
+landed at 0.01799): the seed floor will be small against the RGB ceiling, so `m` will be well below 1; G4b
+(the depth-matched ceiling) will come out **reduced or fail** (P2); and rule 1's shuffle clause will sit
+inside the margin while the whole-prefix clauses — the constant grid and the depth ablation — may or may not
+clear it. If the shuffle clears the margin, P3's H_epi is refuted and the label moves to H_gate or H_geo.
