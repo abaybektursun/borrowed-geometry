@@ -107,6 +107,32 @@ files hold 1,690 episodes / 273,083 rows against `info.json`'s 1,693 / 273,465).
 come from `infra/pg/depthanchor_rowindex.json`, scanned from the data files' own columns, with its
 invariants re-checked on load. Claim D-14.
 
+## Why G1's null bar is 0.55 and not 0
+
+G1 asks whether the model's decoded grid is depth, against the 95th percentile of the SAME statistic on
+spatially shuffled bins. That bar came out **0.547** (`preflight/14`, `fidelity_rows.json`), and a random
+permutation of 100 cells ought to correlate with nothing. Two measured facts explain it, and both matter
+for reading every later number:
+
+- **The grids are heavily tied.** Each frame's 100 cells use only **13–17 distinct codes** of the 128
+  (`g0_rows.json` `unique_codes`, 20 frames). A rank correlation over a few tied levels has a much wider
+  null than one over 100 distinct values.
+- **The decoder carries a spatial prior.** `cell_depths` decodes the whole 10×10 grid through the released
+  VQ-VAE, which is convolutional and was fitted on natural depth maps, so a cell's decoded value is not a
+  pure function of that cell's code. The study measures the size of that contribution directly: `d_primary`
+  (a uniform grid of one code) against `d_local` (that code alone in a grid of the median code) differ by a
+  median of **0.0317**, and that placement noise is exactly what failed G2 — only **10 of 128** codes are
+  separated from their ladder neighbours by more than it.
+
+So the shuffled bar is not a formality; it absorbs both effects, and the model's own grid clears it by
+0.966 against 0.547 with a per-frame minimum of 0.919. The shuffled distribution is centred well above zero
+(median 0.271, range −0.143 to 0.647), which is the prior showing itself.
+
+A third fact from the same frames: the model's grid agrees with the RELEASED annotation pipeline's own bins
+on a median of **39 %** of cells (range 14–60 %), while the pipeline's bins score 0.993 against
+DepthAnything-2 and the model's score 0.966. The checkpoint predicts a depth map with nearly the same
+ordering as its training target while choosing a different code in most cells.
+
 ## The statistics, calibrated
 
 `studies/depthanchor/checks/interval_calibration.py`, on synthetic data shaped like the design:
