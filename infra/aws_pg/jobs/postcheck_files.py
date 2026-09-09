@@ -120,7 +120,7 @@ def stage_p1(bank: Bank, work: pathlib.Path) -> Dict[str, object]:
         out["checkpoints"][repo] = dict(summary, snapshot=str(snap),
                                         n_gate_tensors=read["n_gate_tensors"])
         print(f"[p1] {repo}: {json.dumps(summary)[:300]}", flush=True)
-    coll = _s3_json(f"{S3_CODE}/molmoact2_configs.json", work / "molmoact2_configs.json")
+    coll = _fetch_collection(work)
     if coll:
         rows = []
         for mid, entry in sorted((coll.get("models") or {}).items()):
@@ -159,7 +159,11 @@ def stage_p2(bank: Bank, work: pathlib.Path) -> Dict[str, object]:
                                   if "depth" in k.lower() or "gate" in k.lower()}
             entry["architectures"] = cfg.get("architectures")
         if norm:
-            entry["norm_tags"] = sorted(norm.keys())
+            # norm_stats.json is {norm_mode, metadata_by_tag: {tag: {...}}}, so the TAGS are one level
+            # down; reading the top level would report "metadata_by_tag" as a normalization tag
+            entry["norm_mode"] = norm.get("norm_mode")
+            entry["norm_tags"] = sorted((norm.get("metadata_by_tag") or {}).keys())
+            entry["libero_tag_present"] = "libero" in (norm.get("metadata_by_tag") or {})
         out[label] = entry
     # the published recipe, as seeded from the repository itself
     grep = _s3_text(f"{S3_CODE}/molmoact2_repo/grep_gate.txt", work / "grep_gate.txt")
@@ -216,6 +220,71 @@ def stage_p4(bank: Bank, work: pathlib.Path) -> Dict[str, object]:
             **{k: v for k, v in result.items()
                if k not in ("absent_episodes", "file_index_mismatch_examples",
                             "span_mismatch_examples", "multi_file_examples", "per_file")}}
+
+
+def _fetch_collection(work: pathlib.Path) -> Optional[Dict[str, object]]:
+    """Every released allenai MolmoAct model's config, fetched by the cell that makes the claim.
+
+    P1's sentence is about the collection, so the collection is enumerated here rather than taken from
+    the seed: the cell that says "in all released Think fine-tunes" is the cell that read them. Runs in
+    a child process for the same reason the P4 scan does — `HF_HUB_OFFLINE` is a module constant.
+    """
+    script = work / "collection.py"
+    script.write_text(_COLLECTION_CHILD)
+    dest = work / "molmoact2_configs.json"
+    env = dict(os.environ)
+    env["HF_HUB_OFFLINE"] = "0"
+    if "HF_TOKEN" not in env:
+        tok = subprocess.run(["aws", "ssm", "get-parameter", "--name", "/pg-lineage/hf-token",
+                              "--with-decryption", "--region", REGION,
+                              "--query", "Parameter.Value", "--output", "text"],
+                             capture_output=True, text=True)
+        if tok.returncode == 0:
+            env["HF_TOKEN"] = tok.stdout.strip()
+    proc = subprocess.run([sys.executable, str(script), str(dest)], env=env,
+                          capture_output=True, text=True)
+    print(proc.stdout[-3000:], flush=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"listing the collection failed (rc={proc.returncode}): "
+                           f"{proc.stderr[-1500:]}")
+    return json.loads(dest.read_text())
+
+
+_COLLECTION_CHILD = '''\
+"""Child: every released allenai MolmoAct model's config and normalization tags."""
+import json, sys, datetime, pathlib
+from huggingface_hub import HfApi, hf_hub_download
+dest = pathlib.Path(sys.argv[1])
+api = HfApi()
+models = sorted({m.id for m in api.list_models(author="allenai", search="MolmoAct")})
+out = {"listed_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+       "n_models": len(models), "models": {}}
+for mid in models:
+    entry = {}
+    try:
+        info = api.model_info(mid)
+        entry["sha"] = info.sha
+        entry["last_modified"] = str(info.lastModified)
+        entry["n_files"] = len(info.siblings or [])
+    except Exception as exc:
+        entry["info_error"] = f"{type(exc).__name__}: {exc}"
+    for fname, key in (("config.json", "config"), ("norm_stats.json", "norm")):
+        try:
+            p = hf_hub_download(mid, fname, revision=entry.get("sha"))
+            payload = json.loads(pathlib.Path(p).read_text())
+            if key == "config":
+                entry["architectures"] = payload.get("architectures")
+                entry["gate"] = {k: v for k, v in payload.items()
+                                 if "depth" in k.lower() or "gate" in k.lower()}
+            else:
+                entry["norm_tags"] = sorted((payload.get("metadata_by_tag") or payload).keys())
+        except Exception as exc:
+            entry[f"{key}_error"] = f"{type(exc).__name__}: {exc}"
+    out["models"][mid] = entry
+    print("COLLECTION", mid, entry.get("gate"), file=sys.stderr, flush=True)
+dest.write_text(json.dumps(out, indent=1))
+print("COLLECTION_DONE", len(models))
+'''
 
 
 _P4_CHILD = '''\

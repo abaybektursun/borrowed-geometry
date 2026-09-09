@@ -90,7 +90,7 @@ echo "STAGE1_OK both checkpoints' text seeded"
 # COLLECTION, so the collection is enumerated and every config.json read — a few kB each. A repo whose
 # config cannot be fetched is recorded as such rather than skipped.
 /opt/pg/venv/bin/python - <<'PY' > /opt/pg/collection/molmoact2_configs.json
-import json, datetime
+import json, sys, datetime
 from huggingface_hub import HfApi, hf_hub_download
 api = HfApi()
 models = sorted({m.id for m in api.list_models(author="allenai", search="MolmoAct")},)
@@ -119,7 +119,9 @@ for mid in models:
     except Exception as exc:
         entry["norm_stats_error"] = f"{type(exc).__name__}: {exc}"
     out["models"][mid] = entry
-    print("COLLECTION", mid, entry.get("gate"), flush=True)
+    # progress goes to STDERR: stdout is redirected into the JSON file, and a progress line in the
+    # middle of it makes the artifact unparseable (measured — it broke `results/postcheck/files/1`)
+    print("COLLECTION", mid, entry.get("gate"), file=sys.stderr, flush=True)
 print(json.dumps(out, indent=1))
 PY
 tail -5 /opt/pg/collection/molmoact2_configs.json
