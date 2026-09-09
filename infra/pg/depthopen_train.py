@@ -1,0 +1,396 @@
+"""DEPTHOPEN — driving the makers' own trainer for the five arms.
+
+WHAT IS THE MAKERS' AND WHAT IS OURS. The training code, the LoRA recipe, the checkpoint layout and the
+HF export are theirs, at POSTCHECK's pinned commit, unmodified: the arms differ only in the four flags
+SPEC §2 names, which their launcher already exposes. Ours is the launch wrapper, and it does exactly two
+things their launcher cannot: it registers a mixture pointing at our banked subset, and it instruments the
+optimizer so G-grad is a measurement of realized gradient rather than a claim about intent.
+
+WHY A WRAPPER AND NOT A PATCH. `MOLMOACT2_LEROBOT_MIXTURES` is read inside
+`get_lerobot_training_data_plan`, so a builder registered at runtime is picked up; the tag is `libero`,
+the same tag the built-in `libero_goal` mixture uses, so the setup/control text and the action
+normalization metadata are the released ones. Nothing in their tree is edited, which keeps the arms
+comparable to the recipe the README publishes.
+
+WHY THE INSTALL IS AN IMPORT PROBE. The AMI carries torch 2.12+cu130; `pip install -e experiments`
+without `--no-deps` would resolve `torch` again and can replace a working CUDA build. So the package is
+installed with no dependencies and then the import chain is walked, installing exactly what it asks for,
+and the list of what was missing is banked. A guess about the dependency set would be a silent difference
+between our arms and theirs.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+from typing import Dict, List, Optional, Sequence
+
+BUCKET = "pg-lineage-769063704696"
+REGION = "us-east-1"
+MO2_SHA = "66b87e64efd99dfd103241418113955cf64dfa9c"
+S3_SRC = f"s3://{BUCKET}/depthopen/src/molmoact2_at_{MO2_SHA[:12]}.tar.gz"
+SUBSET_REPO = "allenai/MolmoAct2-LIBERO-depthopen"
+S3_SUBSET = f"s3://{BUCKET}/depthopen/subset/v1/{SUBSET_REPO}"
+S3_DEPTH = f"s3://{BUCKET}/depthopen/subset_depth/v1/{SUBSET_REPO}"
+BASE_CKPT = "allenai/MolmoAct2-Think"
+MIXTURE = "depthopen"
+
+# SPEC §2. The four flags are the only difference between arms; everything else is shared below.
+ARMS: Dict[str, Dict[str, object]] = {
+    "A0": {"gate": True, "per_layer": True, "init_bias": -4.0, "noise": 0.10,
+           "what": "the released condition reproduced at our scale: the control"},
+    "A1": {"gate": True, "per_layer": True, "init_bias": 0.0, "noise": 0.10,
+           "what": "opened gate, noise as shipped"},
+    "A2": {"gate": True, "per_layer": True, "init_bias": -4.0, "noise": 0.00,
+           "what": "shipped gate, no depth-code noise"},
+    "A3": {"gate": True, "per_layer": True, "init_bias": 0.0, "noise": 0.00,
+           "what": "opened gate, no noise: the primary treatment"},
+    "A4": {"gate": False, "per_layer": False, "init_bias": -4.0, "noise": 0.10,
+           "what": "no gate at all: the base model's own architecture, prefix at full weight"},
+}
+
+# module -> pip package, for the names that differ. Anything not here is installed under its own name.
+PACKAGE_FOR_MODULE = {
+    "cv2": "opencv-python-headless",
+    "google.protobuf": "protobuf",
+    "PIL": "pillow",
+    "yaml": "pyyaml",
+    "sklearn": "scikit-learn",
+    "Levenshtein": "python-Levenshtein",
+    "decord": "decord2",
+    "jsonlines": "jsonlines",
+    "cached_property": "cached_property",
+    "einops_exts": "einops-exts",
+    "json_numpy": "json_numpy",
+    "ffmpeg": "ffmpeg-python",
+    "torchcodec": "torchcodec",
+}
+# torch and its companions are the AMI's; a pip install of these would swap a working CUDA build
+NEVER_INSTALL = {"torch", "torchvision", "torchaudio", "triton", "nvidia"}
+
+
+def s3(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["aws", "s3", *args, "--region", REGION], check=check)
+
+
+def fetch_source(work: pathlib.Path) -> pathlib.Path:
+    """The makers' tree at the pinned commit, from the recon job's tarball."""
+    work.mkdir(parents=True, exist_ok=True)
+    tar = work / "molmoact2.tar.gz"
+    if not tar.exists():
+        s3("cp", S3_SRC, str(tar))
+    root = work / "molmoact2"
+    if not (root / "experiments").is_dir():
+        subprocess.run(["tar", "xzf", str(tar), "-C", str(work)], check=True)
+    if not (root / "experiments" / "launch_scripts" / "train_lerobot.py").is_file():
+        raise FileNotFoundError(f"unpacked tree looks wrong: {sorted(p.name for p in root.iterdir())}")
+    return root
+
+
+def pip(*args: str) -> None:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *args], check=True)
+
+
+def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, object]:
+    """Install the two packages with no dependencies, then walk the import chain.
+
+    Each round runs the real import in a child; a `ModuleNotFoundError` names exactly one package, which
+    is installed before the next round. The list of rounds is the artifact: it says what the makers'
+    trainer needs on top of this AMI, which is otherwise invisible.
+    """
+    exp = src / "experiments"
+    pip("-e", str(exp), "--no-deps")
+    pip("-e", str(exp / "lerobot"), "--no-deps")
+    env = dict(os.environ)
+    env["PYTHONPATH"] = f"{exp}:{exp / 'lerobot' / 'src'}:" + env.get("PYTHONPATH", "")
+    rounds: List[Dict[str, object]] = []
+    for _ in range(max_rounds):
+        probe = subprocess.run([sys.executable, "-c",
+                                "import launch_scripts.train_lerobot as m; print('IMPORT_OK', m.__file__)"],
+                               cwd=str(exp), env=env, capture_output=True, text=True)
+        if probe.returncode == 0:
+            rounds.append({"round": len(rounds), "result": "IMPORT_OK"})
+            break
+        m = re.search(r"No module named '([^']+)'", probe.stderr)
+        if not m:
+            raise RuntimeError(f"the trainer import failed for a reason that is not a missing module:\n"
+                               f"{probe.stderr[-3000:]}")
+        module = m.group(1)
+        top = module.split(".")[0]
+        if top in NEVER_INSTALL:
+            raise RuntimeError(f"the trainer wants to install {module}, which would replace the AMI's "
+                               f"CUDA stack; refusing")
+        package = PACKAGE_FOR_MODULE.get(module, PACKAGE_FOR_MODULE.get(top, top))
+        rounds.append({"round": len(rounds), "missing": module, "installing": package})
+        print(f"[install] missing {module} -> pip install {package}", flush=True)
+        pip(package)
+    else:
+        raise RuntimeError(f"still not importable after {max_rounds} rounds: {rounds[-5:]}")
+    freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True)
+    return {"rounds": rounds, "n_installed": sum(1 for r in rounds if "installing" in r),
+            "pythonpath": env["PYTHONPATH"],
+            "freeze_lines": len(freeze.stdout.splitlines()),
+            "torch": _version("torch"), "transformers": _version("transformers"),
+            "peft": _version("peft"), "lerobot": _version("lerobot")}
+
+
+def _version(module: str) -> Optional[str]:
+    r = subprocess.run([sys.executable, "-c",
+                        f"import importlib.metadata as m; print(m.version('{module}'))"],
+                       capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
+def sync_data(work: pathlib.Path) -> Dict[str, object]:
+    """The banked subset and its depth companions, into the two roots the loader reads."""
+    data_root = work / "lerobot_data"
+    depth_root = work / "lerobot_depth"
+    (data_root / SUBSET_REPO).mkdir(parents=True, exist_ok=True)
+    (depth_root / SUBSET_REPO).mkdir(parents=True, exist_ok=True)
+    t0 = time.perf_counter()
+    s3("sync", S3_SUBSET, str(data_root / SUBSET_REPO))
+    s3("sync", S3_DEPTH, str(depth_root / SUBSET_REPO))
+    info = json.loads((data_root / SUBSET_REPO / "meta" / "info.json").read_text())
+    depth_info = json.loads((depth_root / SUBSET_REPO / "meta" / "info.json").read_text())
+    n_data = len(list((data_root / SUBSET_REPO / "data" / "chunk-000").glob("*.parquet")))
+    n_depth = len(list((depth_root / SUBSET_REPO / "data" / "chunk-000").glob("*.parquet")))
+    if n_data != n_depth:
+        raise RuntimeError(f"subset has {n_data} data files, companions have {n_depth}")
+    return {"data_root": str(data_root), "depth_root": str(depth_root),
+            "n_files": n_data, "total_episodes": info["total_episodes"],
+            "total_frames": info["total_frames"],
+            "depth_has_vae_block": "depth_vae" in depth_info,
+            "seconds": round(time.perf_counter() - t0, 1)}
+
+
+WRAPPER = '''\
+"""Launch wrapper, written by infra/pg/depthopen_train.py. Registers the DEPTHOPEN mixture and
+instruments the optimizer, then calls the makers' launcher unchanged."""
+import atexit, json, os, pathlib, sys
+
+EXP = pathlib.Path(os.environ["DEPTHOPEN_EXPERIMENTS"])
+sys.path.insert(0, str(EXP))
+sys.path.insert(0, str(EXP / "lerobot" / "src"))
+PROBE = pathlib.Path(os.environ["DEPTHOPEN_PROBE"])
+SUBSET_REPO = os.environ["DEPTHOPEN_SUBSET_REPO"]
+MIXTURE = os.environ["DEPTHOPEN_MIXTURE"]
+
+from launch_scripts import data_mixtures as dm
+
+
+def _builder():
+    # the built-in `libero_goal` mixture's own arguments, on our subset: same tag, so the setup and
+    # control text and the action normalization metadata are the released ones
+    return dm.build_single_lerobot_mixture(
+        name=MIXTURE,
+        tag="libero",
+        repo_ids=[SUBSET_REPO],
+        action_key="action",
+        state_keys=["observation.state"],
+        camera_keys=["observation.images.image", "observation.images.wrist_image"],
+        normalize_gripper=False,
+        setup_type="single franka robotic arm in libero",
+        control_mode="delta end-effector pose",
+        action_horizon=10,
+        n_action_steps=10,
+    )
+
+
+dm.MOLMOACT2_LEROBOT_MIXTURES[MIXTURE] = _builder
+
+# ---- G-grad: the gate's realized gradient, not its intended trainability -----------------------
+from olmo.train.optim import OptimizerConfig
+
+RECORD = {"gate_params": [], "group_of": {}, "grad_norms": {}, "n_backwards": 0}
+_orig_groups = OptimizerConfig.get_param_groups
+
+
+def _patched(self, max_grad_norm, max_grad_norm_ratio, model):
+    groups = _orig_groups(self, max_grad_norm, max_grad_norm_ratio, model)
+    named = {id(p): n for n, p in model.named_parameters()}
+    for n, p in model.named_parameters():
+        if "depth_gate" in n:
+            RECORD["gate_params"].append({"name": n, "shape": list(p.shape),
+                                          "requires_grad": bool(p.requires_grad),
+                                          "value_mean": float(p.detach().float().mean())})
+            if p.requires_grad:
+                def _hook(grad, name=n):
+                    prev = RECORD["grad_norms"].get(name, 0.0)
+                    RECORD["grad_norms"][name] = max(prev, float(grad.detach().float().norm()))
+                    RECORD["n_backwards"] += 1
+                    return grad
+                p.register_hook(_hook)
+    for g in groups:
+        for p in g["params"]:
+            n = named.get(id(p))
+            if n and "depth_gate" in n:
+                RECORD["group_of"][n] = g.get("group_name")
+    RECORD["n_gate_params"] = len(RECORD["gate_params"])
+    RECORD["n_gate_trainable"] = sum(1 for e in RECORD["gate_params"] if e["requires_grad"])
+    _dump()
+    return groups
+
+
+OptimizerConfig.get_param_groups = _patched
+
+
+def _dump():
+    import torch
+    RECORD["cuda_max_memory_allocated_gb"] = (
+        round(torch.cuda.max_memory_allocated() / 1e9, 2) if torch.cuda.is_available() else None)
+    RECORD["cuda_max_memory_reserved_gb"] = (
+        round(torch.cuda.max_memory_reserved() / 1e9, 2) if torch.cuda.is_available() else None)
+    PROBE.write_text(json.dumps(RECORD, indent=1))
+
+
+atexit.register(_dump)
+
+from launch_scripts.train_lerobot import main
+
+if __name__ == "__main__":
+    sys.argv = ["train_lerobot.py"] + json.loads(os.environ["DEPTHOPEN_ARGV"])
+    main()
+'''
+
+
+def write_wrapper(work: pathlib.Path) -> pathlib.Path:
+    path = work / "depthopen_launch.py"
+    path.write_text(WRAPPER)
+    return path
+
+
+def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
+               save_folder: pathlib.Path, seed: int, save_interval: Optional[int] = None,
+               extra: Sequence[str] = ()) -> List[str]:
+    """The makers' LoRA depth-fine-tuning command, with only SPEC §2's four flags varying."""
+    a = ARMS[arm]
+    argv = [
+        BASE_CKPT, MIXTURE,
+        f"--max_duration={steps}",
+        f"--device_batch_size={device_batch}",
+        f"--global_batch_size={global_batch}",
+        "--num_workers=2", "--pin_memory=false",
+        f"--save_folder={save_folder}",
+        f"--save_interval={save_interval or steps}",
+        "--save_num_checkpoints_to_keep=1",
+        "--packing=false", "--dynamic_seq_len=true",
+        "--ft_vlm=true", "--ft_action_expert=true", "--ft_embedding=lm_head",
+        "--lora_enable=true", "--lora_rank=64",
+        "--llm_learning_rate=1e-5", "--vit_learning_rate=5e-6",
+        "--connector_learning_rate=5e-6", "--action_expert_learning_rate=5e-5",
+        # the README's depth fine-tuning block
+        "--enable_depth_reasoning=true", "--num_depth_tokens=128",
+        "--num_depth_tokens_per_image=100",
+        "--style_robot_depth=0.0", "--style_robot_depth_action=1.0",
+        # SPEC §2: the four flags that make an arm
+        f"--action_expert_depth_gate={'true' if a['gate'] else 'false'}",
+        f"--action_expert_depth_gate_per_layer={'true' if a['per_layer'] else 'false'}",
+        f"--action_expert_depth_gate_init_bias={a['init_bias']}",
+        f"--depth_code_input_noise_rate={a['noise']}",
+        f"--seed={seed}",
+        "--wandb=null",
+    ]
+    return argv + list(extra)
+
+
+STEP_RE = re.compile(r"\[step=(\d+)/\d+")
+LOSS_RE = re.compile(r"train/CE loss=([0-9.]+)")
+ANY_LOSS_RE = re.compile(r"loss=([0-9.eE+-]+)")
+
+
+def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
+                 data: Dict[str, object], log_path: pathlib.Path,
+                 on_line=None) -> Dict[str, object]:
+    """torchrun on one GPU, with the log streamed to disk and the step/loss lines parsed as they pass."""
+    exp = src / "experiments"
+    wrapper = write_wrapper(work)
+    probe = work / "grad_probe.json"
+    env = dict(os.environ)
+    env.update({
+        "PYTHONPATH": f"{exp}:{exp / 'lerobot' / 'src'}:" + env.get("PYTHONPATH", ""),
+        "DEPTHOPEN_EXPERIMENTS": str(exp),
+        "DEPTHOPEN_PROBE": str(probe),
+        "DEPTHOPEN_SUBSET_REPO": SUBSET_REPO,
+        "DEPTHOPEN_MIXTURE": MIXTURE,
+        "DEPTHOPEN_ARGV": json.dumps(argv),
+        "LEROBOT_DATA_ROOT": str(data["data_root"]),
+        "LEROBOT_DEPTH_DATA_ROOT": str(data["depth_root"]),
+        "LEROBOT_VIDEO_BACKEND": "pyav",
+        "HF_HUB_OFFLINE": "0",
+        "TOKENIZERS_PARALLELISM": "false",
+    })
+    env.pop("TRANSFORMERS_OFFLINE", None)
+    cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone", "--nproc-per-node=1",
+           str(wrapper)]
+    t0 = time.perf_counter()
+    steps: List[Dict[str, object]] = []
+    with log_path.open("w") as log:
+        proc = subprocess.Popen(cmd, cwd=str(exp), env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, bufsize=1)
+        for line in proc.stdout:
+            log.write(line)
+            log.flush()
+            m = STEP_RE.search(line)
+            if m:
+                loss = LOSS_RE.search(line) or ANY_LOSS_RE.search(line)
+                steps.append({"step": int(m.group(1)),
+                              "loss": float(loss.group(1)) if loss else None,
+                              "t": round(time.perf_counter() - t0, 1)})
+                if on_line:
+                    on_line(steps[-1], line)
+        rc = proc.wait()
+    seconds = time.perf_counter() - t0
+    out = {"returncode": rc, "seconds": round(seconds, 1), "n_step_lines": len(steps),
+           "steps": steps[-200:], "log": str(log_path),
+           "argv": argv}
+    if probe.is_file():
+        out["grad_probe"] = json.loads(probe.read_text())
+    if rc != 0:
+        tail = log_path.read_text()[-4000:]
+        raise RuntimeError(f"training exited {rc}. log tail:\n{tail}")
+    if steps:
+        first, last = steps[0], steps[-1]
+        out["seconds_per_step"] = round((last["t"] - first["t"]) / max(1, last["step"] - first["step"]), 2)
+        losses = [s["loss"] for s in steps if s["loss"] is not None]
+        if losses:
+            half = max(1, len(losses) // 2)
+            out["loss_first_half_mean"] = round(sum(losses[:half]) / half, 4)
+            out["loss_second_half_mean"] = round(sum(losses[-half:]) / half, 4)
+            out["loss_decreasing"] = bool(out["loss_second_half_mean"] < out["loss_first_half_mean"])
+    return out
+
+
+def checkpoint_listing(save_folder: pathlib.Path) -> Dict[str, object]:
+    """What the trainer actually wrote. The merged directory is the deployment checkpoint per the
+    makers' own layout table, and its presence is what the export step depends on."""
+    out = {}
+    for d in sorted(p for p in save_folder.glob("*") if p.is_dir()):
+        files = sorted(p.name for p in d.rglob("*") if p.is_file())
+        out[d.name] = {"n_files": len(files), "bytes": sum(p.stat().st_size for p in d.rglob("*") if p.is_file()),
+                       "sample": files[:8]}
+    return out
+
+
+def convert_to_hf(src: pathlib.Path, merged: pathlib.Path, out_dir: pathlib.Path) -> Dict[str, object]:
+    """`convert_molmoact2_to_hf`, so this study's own instruments can read the arm."""
+    exp = src / "experiments"
+    env = dict(os.environ)
+    env["PYTHONPATH"] = f"{exp}:{exp / 'lerobot' / 'src'}:" + env.get("PYTHONPATH", "")
+    t0 = time.perf_counter()
+    proc = subprocess.run([sys.executable, "-m", "olmo.hf_model.convert_molmoact2_to_hf",
+                           str(merged), str(out_dir)],
+                          cwd=str(exp), env=env, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"HF conversion failed ({proc.returncode}):\n{proc.stdout[-2000:]}\n"
+                           f"{proc.stderr[-3000:]}")
+    cfg = json.loads((out_dir / "config.json").read_text())
+    return {"out_dir": str(out_dir), "seconds": round(time.perf_counter() - t0, 1),
+            "files": sorted(p.name for p in out_dir.iterdir()),
+            "gate_in_config": {k: cfg.get(k) for k in
+                               ("action_expert_depth_gate", "action_expert_depth_gate_per_layer",
+                                "action_expert_depth_gate_init_bias")},
+            "stdout_tail": proc.stdout[-1500:]}
