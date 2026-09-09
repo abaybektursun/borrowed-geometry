@@ -256,3 +256,46 @@ should not call P3 "independent code".
 
 Its verdict: safe to post with those rewordings; none of them changes the direction of any of the five
 claims or the correction to DEPTHANCHOR.
+
+## 2026-09-09 19:12Z · N2 and N3 — the channel is routed, and the shipped mode regenerates a sixth of it
+
+Neither is posted; both are what the write-up says about mechanism and cost.
+`results/postcheck/mech/2`.
+
+**N2 — the action expert does attend to the depth positions.** The probe recomputes the cross-attention
+probabilities from exactly the q, k, v and mask `scaled_dot_product_attention` is about to use, on 20 unseen
+frames × 36 layers × 10 flow-integration steps = 7,200 recorded calls. Its self-checks pass: the
+probabilities sum to 1 to **3.6e-07**, and the depth-token mask marks **103** positions on every call, the
+same count DEPTHANCHOR measured.
+
+Median share of cross-attention mass landing on those 103 positions: **0.0967** — against **0.170** if
+attention were spread uniformly over the sequence, so **0.57× uniform**. Per layer it runs 0.017 to 0.288,
+high in the first six layers (0.157, 0.133, 0.212, 0.288, 0.102, 0.165), low through the middle
+(0.017–0.045 for layers 12–24), and high again at the end (0.207 at the last layer).
+
+So of the two mechanisms §3 named, it is the second: **not "the channel was never routed" but "the values
+carry nothing"**. The expert sends about a tenth of its cross-attention to the depth prefix, and the gate
+then multiplies the keys and values at those positions by 0.018 — so what arrives is attenuated ~55× — and
+changing which codes sit there does not move the action (P3). The prefix is attended and empty, which is a
+sharper statement than "ignored" and the one the write-up should make.
+
+**N3 — what the shipped adaptive mode actually generates.** Ten LIBERO-Object episodes under the released
+deployment path, all ten successful, with `_compute_depth_update_mask` logged on every call:
+
+- **135 model calls**, 125 of them with a previous image to compare against (the first call of each episode
+  has none);
+- regenerated cells per call: median **17 of 100**, mean 16.5, range **10 to 22**;
+- **no call regenerates zero cells, and no call regenerates all 100** — the histogram is a tight hump
+  between 10 and 22;
+- **2.07 s per call** (median over episodes), 1.93 to 2.65;
+- and every one of the 135 calls emitted exactly **100 grid cells and 1 token after them**.
+
+That last line is the number behind "100 of the ~102 generated tokens per action are depth": it is exactly
+100 and 1, on every call, measured in the shipped mode rather than inferred. And the adaptive path is not
+saving the generation — a sixth of the grid is re-decoded every step, and the full 100-code prefix is
+emitted regardless.
+
+**One gap, recorded rather than hidden.** `n2_base` measured nothing (0 calls): on a checkpoint with no gate
+`_depth_gate_from_condition` returns before it ever calls the mask helper the probe was hooked to, so no
+depth mask was captured. The hook now sits on the gate entry point, which both checkpoints call, but the
+base's attention share has not been re-measured — and N2 is not posted, so nothing waits on it.

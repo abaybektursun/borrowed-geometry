@@ -15,6 +15,9 @@ recomputed here, and the last column is what the spec's kill conditions decide.
 | P5 image match against shipped init states | median best correlation by transform: {"id": -0.227, "vflip": 0.423, "hflip": -0.157, "rot180": 0.864}; 180° is the argmax in **20 of 20** episodes individually | decisive | **a second independent instrument agreeing with the arbiter**, and it corrects DEPTHANCHOR: the released episodes DO start from the shipped initial states |
 | P3 shuffle ÷ RGB on rendered frames | `libero:rendered` shuffle/C = **0.00146** [0.001200908685340097, 0.0017092503353509038] against m = 0.189 → reads = no (remove mode `gate0`) | yes | post as written |
 | N1 base model shuffle ÷ RGB | `libero:both` shuffle/C = **0.0216** [0.01916593436064729, 0.023856910120230182] against m = 4.3 → reads = no (remove mode `no_depth`) | yes | **the registered branch does not fire**: the gate is incidental, so the draft message stands |
+| N2 attention share on the depth positions (tuned) | per-layer median depth mass 0.0967 (min 0.0169, max 0.288) against 0.17 if attention were uniform → 0.569× uniform; probabilities normalized: yes | not posted | write-up only (mechanism) |
+| N2 attention share (base) | not measured | — | write-up says it was not measured |
+| N3 regenerated cells per call, shipped adaptive mode | 125 calls: median **17** of 100 cells regenerated (min 10, max 22); 0 of calls regenerate none, 0 regenerate all; 2.07 s per call | not posted | write-up only (cost) |
 
 ## Provenance
 
