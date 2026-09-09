@@ -67,8 +67,12 @@ case "$CMD" in
       --args " --suite $SUITE --cuda-graph $GRAPH --film --preflight-prefix $PREFLIGHT" ;;
   figures)
     N="${2:?run number}"
+    # The figures job loads only the depth REFERENCES — the VQ-VAE decoder and Depth-Anything-V2, a few
+    # hundred megabytes — never the 22 GB checkpoint, so it does not need an L40S. Smaller cards are also
+    # far easier to get: every g6e size was refused for capacity across all AZs at 12:17-12:24Z.
+    FIGTYPES="g5.xlarge,g6.xlarge,g5.2xlarge,g6.2xlarge,g6e.2xlarge,g4dn.xlarge"
     LOOPS="${LOOP_PREFIXES:-results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,results/depthanchor/loop/goal/2,results/depthanchor/loop/10/2}"
-    ./infra/aws_pg/pg run infra.aws_pg.jobs.depthanchor_figures --type "$TYPES" --weights "$DEPTH" \
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.depthanchor_figures --type "$FIGTYPES" --weights "$DEPTH" \
       --s3-prefix "results/depthanchor/figures/$N" --budget-min 90 --detach \
       --args " --preflight-prefix $PREFLIGHT --loop-prefixes $LOOPS" ;;
   *) echo "unknown session $CMD" >&2; exit 2 ;;
