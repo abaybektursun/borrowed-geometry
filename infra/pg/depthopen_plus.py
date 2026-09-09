@@ -81,6 +81,7 @@ def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
     unzipped tree is mirrored to S3 on the first fetch and synced in-region afterwards — the same thing
     DEPTHANCHOR does for the base LIBERO assets.
     """
+    import shutil
     target = root / "libero" / "libero"
     marker = target / "assets"
     before = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
@@ -90,23 +91,57 @@ def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
         _run(["aws", "s3", "sync", f"{mirror}/tree", str(marker), "--region", "us-east-1",
               "--only-show-errors"])
         after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
+        print(f"[assets] from the S3 mirror: {before} -> {after} files", flush=True)
         return {"source": "s3_mirror", "mirror": mirror, "assets_dir": str(marker),
                 "files_before": before, "files_after": after}
 
     from huggingface_hub import hf_hub_download
-    zip_path = hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset", token=token)
-    _run(["unzip", "-q", "-o", str(zip_path), "-d", str(target)])
+    zip_path = pathlib.Path(hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset",
+                                            token=token))
+    listing = subprocess.run(["unzip", "-l", str(zip_path)], capture_output=True, text=True)
+    head = [l.split()[-1] for l in listing.stdout.splitlines()[3:23] if l.strip() and l.split()[-1]]
+    print(f"[assets] zip {zip_path.stat().st_size / 1e9:.2f} GB; first entries: {head[:6]}", flush=True)
+    # The archive's internal layout is NOT assumed: attempt 2 unzipped it straight into
+    # `libero/libero` and the asset tree did not appear there, so the S3 mirror captured only the 402 MB
+    # base tree. Extract to a scratch directory, FIND the tree, then merge it into place.
+    extract = root / "_assets_zip"
+    if extract.exists():
+        shutil.rmtree(extract)
+    extract.mkdir(parents=True)
+    _run(["unzip", "-q", "-o", str(zip_path), "-d", str(extract)])
+    src = _locate_assets_tree(extract)
+    print(f"[assets] tree located at {src}", flush=True)
+    shutil.copytree(src, marker, dirs_exist_ok=True)
+    shutil.rmtree(extract)
     after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
-    if not marker.is_dir():
-        raise FileNotFoundError(f"assets.zip did not produce {marker}")
+    if after <= before:
+        raise RuntimeError(f"assets.zip added nothing to {marker}: {before} -> {after} files")
     _run(["aws", "s3", "sync", str(marker), f"{mirror}/tree", "--region", "us-east-1",
           "--only-show-errors"])
     done = root / "ASSETS_DONE"
-    done.write_text(json.dumps({"files": after, "zip_bytes": pathlib.Path(zip_path).stat().st_size}))
+    done.write_text(json.dumps({"files": after, "zip_bytes": zip_path.stat().st_size,
+                                "zip_first_entries": head[:6]}))
     _run(["aws", "s3", "cp", str(done), f"{mirror}/DONE", "--region", "us-east-1"])
+    print(f"[assets] mirrored {after} files to {mirror}", flush=True)
     return {"source": "huggingface_then_mirrored", "zip": str(zip_path),
-            "zip_bytes": pathlib.Path(zip_path).stat().st_size, "mirror": mirror,
+            "zip_bytes": zip_path.stat().st_size, "zip_first_entries": head[:6],
+            "located_at": str(src), "mirror": mirror,
             "assets_dir": str(marker), "files_before": before, "files_after": after}
+
+
+def _locate_assets_tree(extract: pathlib.Path) -> pathlib.Path:
+    """The directory inside the extracted archive that IS the asset tree.
+
+    Identified by content rather than by name: LIBERO's asset tree carries `scenes/` and the object
+    directories, so the deepest directory holding `scenes` is the tree wherever the archive put it.
+    """
+    candidates = [p.parent for p in extract.rglob("scenes") if p.is_dir()]
+    if not candidates:
+        listing = sorted(str(p.relative_to(extract)) for p in extract.rglob("*"))[:20]
+        raise FileNotFoundError(f"no directory containing `scenes` inside the archive; saw {listing}")
+    # prefer one that is itself called assets, else the shallowest candidate
+    named = [c for c in candidates if c.name == "assets"]
+    return (named or sorted(candidates, key=lambda p: len(p.parts)))[0]
 
 
 def write_config(root: pathlib.Path) -> Dict[str, object]:
@@ -130,6 +165,28 @@ def write_config(root: pathlib.Path) -> Dict[str, object]:
     (cfg_dir / "config.yaml").write_text(
         "\n".join(f"{k}: {v}" for k, v in payload.items()) + "\n")
     return {"path": str(cfg_dir / "config.yaml"), **payload}
+
+
+APT_PACKAGES = "libmagickwand-dev libexpat1 libfontconfig1-dev libpython3-stdlib unzip"
+
+
+def install_system_packages() -> Dict[str, object]:
+    """The system libraries LIBERO-plus's own README installs.
+
+    `wand` is a binding, not a library: `libero/libero/envs/env_wrapper.py` imports it at module scope for
+    the background-texture perturbations, so without ImageMagick's shared library NO environment loads at
+    all. Attempt 2 died exactly there, after a 36-minute asset download. `DPkg::Lock::Timeout` because the
+    DLAMI runs unattended-upgrades at boot.
+    """
+    cmd = (f"apt-get -o DPkg::Lock::Timeout=900 update -y && DEBIAN_FRONTEND=noninteractive "
+           f"apt-get -o DPkg::Lock::Timeout=900 install -y {APT_PACKAGES}")
+    r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"apt failed ({r.returncode}): {r.stdout[-800:]}{r.stderr[-800:]}")
+    probe = subprocess.run([sys.executable, "-c", "import wand.api; print('WAND_OK')"],
+                           capture_output=True, text=True)
+    return {"packages": APT_PACKAGES, "wand_importable": "WAND_OK" in probe.stdout,
+            "wand_error": None if "WAND_OK" in probe.stdout else probe.stderr[-300:]}
 
 
 def adopt_base_assets(root: pathlib.Path) -> Dict[str, object]:
@@ -166,6 +223,7 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
     dependencies — robosuite, bddl, mujoco — stay, which is the point of installing it first), install the
     clone, and put the clone at the head of `sys.path` for this process and of `PYTHONPATH` for children.
     """
+    apt = install_system_packages()
     root = clone(work)
     adopted = adopt_base_assets(root)
     uninstalled = subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "hf-libero"],
@@ -214,7 +272,7 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
     if str(root.resolve()) not in str(probe_says):
         raise RuntimeError(f"the import probe passed against the wrong package: {probe_says}")
     return {"root": str(root), "sha": LP_SHA, "libero_file": libero_file,
-            "adopted_base_assets": adopted,
+            "apt": apt, "adopted_base_assets": adopted,
             "hf_libero_uninstalled": bool(uninstalled.returncode == 0),
             "assets": assets, "config": cfg, "install_rounds": rounds}
 
