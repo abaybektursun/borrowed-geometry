@@ -236,8 +236,35 @@ def main() -> None:
                   f"(+{fmt(agg.get('per_cell_edits_not_completed'))} single-cell); frames usable "
                   f"{fmt(agg.get('frames_usable'))}/{fmt(agg.get('frames_total'))}", ""]
         d = agg.get("directional") or {}
-        lines += [f"- rule 2b (directional): Spearman at target cells {iv(d.get('target'))}, "
-                  f"within-frame permutation p = "
+        lines += ["", "In the per-k and pivot tables the marginal `Δ target` and `Δ background` columns do "
+                  "NOT subtract to the paired column: median(a) − median(b) is not median(a − b), and at "
+                  "|k| = 8 the two differ by more than a factor of two. The paired column is the "
+                  "statistic §6 registers; the marginals are context.", ""]
+        fams = agg.get("directional_by_family") or {}
+        if fams:
+            lines += ["Rule 2b in all three edit families (A20). The predictor is −(realized decoded-depth "
+                      "shift), so a POSITIVE Spearman is the registered direction — told it is farther, "
+                      "commands farther:", "",
+                      "| family | target Spearman | permutation p | background \|rho\| 95th pct | "
+                      "clears the null | predictor range | non-zero |", "|---|---|---|---|---|---|---|"]
+            for name, f in fams.items():
+                t = f.get("target")
+                if not t:
+                    lines.append(f"| {name} | not measurable | — | — | — | — | — |")
+                    continue
+                bg = f.get("bg_abs_p95")
+                clears = "—" if bg is None else ("yes" if abs(t["point"]) > abs(bg) else "**no**")
+                rng = f.get("target_predictor_range")
+                mark = " (deciding)" if name == d.get("deciding_family") else ""
+                lines.append(
+                    f"| {name}{mark} | {iv(t)} | "
+                    f"{fmt((f.get('target_permutation') or {}).get('p_two_sided'))} | {fmt(bg)} | "
+                    f"{clears} | {'—' if not rng else f'[{fmt(rng[0])}, {fmt(rng[1])}]'} | "
+                    f"{fmt(f.get('target_predictor_nonzero_fraction'))} |")
+            lines.append("")
+        lines += [f"- rule 2b (directional, deciding family "
+                  f"**{d.get('deciding_family')}**, G2 = {fmt(d.get('G2_verdict'))}): Spearman at target "
+                  f"cells {iv(d.get('target'))}, within-frame permutation p = "
                   f"{fmt((d.get('target_permutation') or {}).get('p_two_sided'))}, "
                   f"background |Spearman| 95th percentile {fmt(d.get('bg_abs_p95'))}",
                   f"- rule 4 (anchor concentration): share in T "
