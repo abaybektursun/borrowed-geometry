@@ -620,3 +620,23 @@ identical configuration flip 4 of 54 rollouts. So this refuses a collapse, not a
 at ceiling also cannot separate "the policy never uses depth" from "these tasks do not require it"; what the
 offline cells add is that the action itself barely moves when the depth changes, which does not depend on the
 task being hard.
+
+---
+
+## 2026-09-09 — corrected by POSTCHECK: the episodes do start from the shipped initial states
+
+The follow-up study (`studies/postcheck/`, cell P5a) re-ran the initial-state match over **all four**
+orientations, on 20 episodes against every shipped initial state of each task. The 180° rotation is the
+argmax in **20 of 20** episodes, median correlation **0.864** (identity −0.227, vertical +0.423, horizontal
+−0.157).
+
+So this study's `episodes_start_from_shipped_init_states: false` and the 0.085 behind it are wrong, and the
+cause is now known: that probe compared two orientations, not four, and the dataset's orientation was one it
+never tried. `results/RESULTS.md` and `results/INSTRUMENTS.md` carry the correction inline; the recorded JSON
+field is left as the run wrote it.
+
+**No verdict here moves.** That probe was abandoned as a gate before the loop ran — the motion percentile
+decided the transform, and the 180° pack the closed loop used is the orientation POSTCHECK confirms. What the
+correction removes is a false reason, not a result. H_epi stands, and POSTCHECK re-measured the number it
+rests on from a fresh download with new code: shuffling all 100 cells moves the action 0.15 % of an image
+swap on 40 held-out frames, against 0.087 % here.

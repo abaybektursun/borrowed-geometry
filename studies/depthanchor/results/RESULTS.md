@@ -290,3 +290,17 @@ Two rows of that grid need reading with care.
     "pair
 ```
 
+## Correction, 2026-09-09 (POSTCHECK)
+
+`"episodes_start_from_shipped_init_states": false` above is **wrong**, and the field is left as recorded
+because it is what that run wrote. The released episodes DO start from LIBERO's shipped initial states: the
+probe that produced 0.085 compared only two of the four orientations. Re-run over all four
+(`studies/postcheck/`, cell P5a, 20 episodes against every shipped initial state of each task), the 180°
+rotation is the argmax in **20 of 20** episodes at a median correlation of **0.864** — identity −0.227,
+vertical +0.423, horizontal −0.157.
+
+No verdict in this document moves. That probe was already abandoned as a gate before the loop ran (the
+motion percentile decided the transform, and the closed loop's 180° pack is the same orientation POSTCHECK
+confirms); the correction only removes a false reason from the record.
+
+
