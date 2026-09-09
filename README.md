@@ -8,6 +8,13 @@ Nothing. The next study starts from a fresh brief.
 
 ## Archived
 
+- **DEPTHANCHOR** — [`studies/depthanchor/`](studies/depthanchor/), 2026-09-08/09. Is the depth map
+  MolmoAct2-Think emits before every action load-bearing, or decoration? Closed as **H_epi**: the action
+  expert does not read its own depth grid as a map and barely reads it at all — shuffling all 100 depth
+  cells moves the action by 0.00087 of what swapping the image does, against a frozen margin of 0.11, and
+  all four LIBERO suites agree. The paired intervals resolve a difference 2,000× smaller than the whole
+  depth channel, so the null is a result rather than an absence. Read
+  [`studies/depthanchor/CLOSEOUT.md`](studies/depthanchor/CLOSEOUT.md).
 - **VLA-trace → STAGEDIFF and SINKPATCH** — [`studies/vla-trace/`](studies/vla-trace/) (brief),
   [`studies/stagediff/`](studies/stagediff/) and [`studies/sinkpatch/`](studies/sinkpatch/) (two pre-registered
   studies on Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → per-embodiment policies). Does a post-training stage remove
