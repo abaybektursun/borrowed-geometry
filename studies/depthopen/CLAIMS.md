@@ -16,7 +16,7 @@ Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depth
 | D-3 | **373** of 1,693 episodes have `data/file_index` exactly one lower than the file that holds their rows; `dataset_from_index` and `length` are correct for every episode; **no** episode is listed and absent | MEASURED | `data/{1,2}` `p4_recheck.json` |
 | D-4 | The training subset is a self-consistent LeRobot v3 dataset of whole source files, **400 episodes / 65,218 frames in 91 files**, whose meta locates every episode and whose image bytes hash-match the source on 8 sampled episodes | MEASURED | `data/2` `stages.build` |
 | D-5 | Depth companions for every subset frame, three columns, 100 codes wide, codes inside the released codebook's range (first file: codes 8–125, buffer equals codes on each episode's first frame, median 13 of 100 cells regenerated) | MEASURED | `data/2` `stages.companions` |
-| D-6 | The companion grid agrees with the released fine-tune's own predicted grid on the same frame, above DEPTHANCHOR's G1 bar | PLANNED | smoke cell |
+| D-6 | The companion grid agrees with the released fine-tune's own predicted grid on the same frame, above DEPTHANCHOR's G1 bar | MEASURED — see the D-6 section below | `smoke/3` `stages.d6` |
 
 ## Gates — before the freeze
 
@@ -52,3 +52,9 @@ Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depth
 | ID | claim | status | artifact |
 |---|---|---|---|
 | C-1 | DEPTHANCHOR's row index and POSTCHECK's P4 both scanned 378 of 379 data files from a hand-typed count, so `file-378.parquet` was never opened; POSTCHECK's "three episodes absent", its 382-frame gap and its 0–377 numbering are artifacts, and its off-by-one count is 373 rather than 372 | MEASURED | `data/1` `p4_recheck.json`; corrections recorded in both parents' journals |
+
+## D-6, measured before any arm trained
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| D-6 | The companion grid is the same object the released fine-tune predicts: per-frame Spearman between the decoded companion depths and the model's own predicted grid **0.994, 0.984, 0.890, 0.970** on four frames of the subset, against shuffled-companion nulls 0.264, 0.051, 0.579, 0.204; exact code agreement 18–67 % of the 100 cells. Median 0.977 against DEPTHANCHOR's 0.55 bar | MEASURED | `smoke/3` `stages.d6` |
