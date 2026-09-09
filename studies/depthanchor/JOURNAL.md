@@ -362,3 +362,50 @@ landed at 0.01799): the seed floor will be small against the RGB ceiling, so `m`
 (the depth-matched ceiling) will come out **reduced or fail** (P2); and rule 1's shuffle clause will sit
 inside the margin while the whole-prefix clauses — the constant grid and the depth ablation — may or may not
 clear it. If the shuffle clears the margin, P3's H_epi is refuted and the label moves to H_gate or H_geo.
+
+## FREEZE — 2026-09-09 07:37:42Z · `m` = 0.1102, and rule 1 says the prefix is not read
+
+`results/depthanchor/gates/1`, 120 frames, 2,640 scored calls, **zero** edits the model would not
+complete, **zero** tail-token mismatches, and the identity replay repeated at the end of every frame
+reproducing the first one to **0.0** on all 120. The depth prefix occupies 103 positions on every call.
+
+**The frozen margin.** `m` = **0.11022475826579249** — the 95th percentile over frames of seed floor over
+RGB ceiling, in the primary normalized units. `results/depthanchor/gates/1/out/freeze.json`.
+
+**The control cells** (median over frames, primary units, each against the identity replay of the model's
+own grid):
+
+| cell | absolute Δ | Δ / C(f) | 95 % interval on the ratio |
+|---|---|---|---|
+| seed floor S(f) — 7 further sampler seeds | 0.01439 | — | — |
+| RGB ceiling C(f) — another task's image | 0.38523 | 1 | — |
+| depth ablation — the checkpoint's own gate forced to 0 | 0.02283 | **0.0637** | [0.0598, 0.0703] |
+| the gate forced to 1 — the prefix un-gated | 0.00654 | 0.0181 | [0.0165, 0.0198] |
+| O-shuffle — 8 spatial permutations | 0.000307 | **0.000868** | [0.000801, 0.000976] |
+| O-const — every cell at the median-depth code | 0.001005 | **0.00276** | [0.00255, 0.00300] |
+
+**The room checks.** G4a (the spec's RGB ceiling over the seed floor) = **24.09** [21.75, 27.53], a clear
+**pass**: the readout has room. G4b (the depth-matched ceiling over the same floor) = **1.66** [1.43,
+1.93], **reduced**: removing the depth prefix entirely moves the action 1.66 times the flow sampler's own
+noise. **P2 lands** — it predicted reduced or fail.
+
+**Rule 1.** All three whole-prefix clauses are inside the margin, by two orders of magnitude:
+shuffle 0.00087, constant grid 0.00276, depth ablation 0.0637, against `m` = 0.1102. `read` = false,
+`read_positionally` = false. The frozen label after rule 1 is **H_epi**, and the spec's shuffle-only
+reading of rule 1 (A11) agrees with the amended one.
+
+That is a well-powered negative, not an absent measurement: the depth ablation — the most any depth edit
+can do, since it is the limit of the checkpoint's own gate — is itself only 1.66 times the sampler noise,
+and the shuffle is **74 times smaller than that ablation** and 47 times smaller than the seed floor. The
+channel is narrow, and the study's manipulations move a small fraction of a narrow channel.
+
+**The gate at 1 moves the action LESS than the gate at 0** (0.00654 against 0.02283). Both are far from
+the trained 0.018, and the expert's response to its depth K/V is not monotone in the gate; it is recorded
+here because it is the kind of thing a reader would otherwise assume away.
+
+**The trained gate, per layer, over 120 frames**: median of the per-layer medians **0.01798**, minimum
+0.01604, maximum 0.02060, against sigmoid(−4.0) = 0.017986 at initialization. Training moved the depth
+gate of all 36 layers by less than 0.003 of sigmoid. **P1 lands.**
+
+Frozen at `2026-09-09T07:37:42Z`. Nothing in §6 of `infra/pg/depthanchor_core.py` changes after this
+point; a rule found wrong later gets a dated exploratory addendum and the frozen rule still decides.
