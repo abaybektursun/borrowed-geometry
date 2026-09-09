@@ -166,11 +166,15 @@ head of `sys.path` and `PYTHONPATH`, and requires the probe's own output to name
 |---|---|
 | the 91 selected files, one `hf_hub_download` at a time with `HF_HUB_DISABLE_XET=1` | 8.3 GB at **3.2 MB/s**, ~40 min |
 | the same files, one `snapshot_download(allow_patterns, max_workers=8)` with Xet on | 8.3 GB at **123 MB/s**, **67.5 s** |
-| depth companions on an A10G, DAv2-B at 518 plus the VQ-VAE at 320, batch 16 | **12.5 frames/s** |
+| depth companions on an A10G, DAv2-B at 518 plus the VQ-VAE at 320, batch 16 | first file 12.5, whole subset **23.5 frames/s** |
 
-The last one settles a question A1 left open: annotating the whole release would be 273,465 frames at 12.5
-frames/s ≈ **6.1 GPU-hours**, so the subset was not a convenience — it was the difference between one GPU-hour
-and six. The subset's own 65,218 frames take about 87 minutes.
+The last one settles a question A1 left open: annotating the whole release would be 273,465 frames at the
+warm rate ≈ **3.2 GPU-hours**, against **46 minutes** for the subset's 65,218 frames. The subset was not a
+convenience.
+
+**The cell finished.** 91 companion files, 65,218 rows, every one carrying `depth_codes`, `buffer_codes` and
+`depth_updated_mask` 100 wide with codes inside 8–125; both datasets are uploaded to
+`s3://pg-lineage-769063704696/depthopen/{subset,subset_depth}/v1/`, which is what every arm reads.
 
 **What the first companion file says about the pipeline.** Codes span 8–125 inside the released 128-code
 book; `buffer_codes` equals `depth_codes` on each episode's first frame, which is what a cold adaptive
