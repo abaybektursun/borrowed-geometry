@@ -1,0 +1,222 @@
+[
+ {
+  "episode_index": 0,
+  "file_index": 0,
+  "task_index": 0,
+  "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 3,
+  "file_index": 1,
+  "task_index": 2,
+  "language": "put the yellow and white mug in the microwave and close it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 6,
+  "file_index": 2,
+  "task_index": 3,
+  "language": "turn on the stove and put the moka pot on it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 8,
+  "file_index": 3,
+  "task_index": 5,
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 10,
+  "file_index": 4,
+  "task_index": 6,
+  "language": "put both moka pots on the stove",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 12,
+  "file_index": 5,
+  "task_index": 7,
+  "language": "put both the cream cheese box and the butter in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 14,
+  "file_index": 6,
+  "task_index": 8,
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 17,
+  "file_index": 7,
+  "task_index": 7,
+  "language": "put both the cream cheese box and the butter in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 20,
+  "file_index": 8,
+  "task_index": 6,
+  "language": "put both moka pots on the stove",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 22,
+  "file_index": 9,
+  "task_index": 0,
+  "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 24,
+  "file_index": 10,
+  "task_index": 7,
+  "language": "put both the cream cheese box and the butter in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 26,
+  "file_index": 11,
+  "task_index": 5,
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 29,
+  "file_index": 12,
+  "task_index": 4,
+  "language": "put both the alphabet soup and the cream cheese box in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 31,
+  "file_index": 13,
+  "task_index": 8,
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 34,
+  "file_index": 14,
+  "task_index": 2,
+  "language": "put the yellow and white mug in the microwave and close it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 36,
+  "file_index": 15,
+  "task_index": 8,
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 39,
+  "file_index": 16,
+  "task_index": 5,
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 42,
+  "file_index": 17,
+  "task_index": 7,
+  "language": "put both the cream cheese box and the butter in the basket",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 45,
+  "file_index": 18,
+  "task_index": 3,
+  "language": "turn on the stove and put the moka pot on it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ },
+ {
+  "episode_index": 48,
+  "file_index": 19,
+  "task_index": 3,
+  "language": "turn on the stove and put the moka pot on it",
+  "shape": [
+   256,
+   256,
+   3
+  ]
+ }
+]

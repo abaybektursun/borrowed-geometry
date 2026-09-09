@@ -124,3 +124,34 @@ written against a `task_key` the dataset rows do not carry; the fix joins on the
 camera bank is keyed by. The instrument is expected to be inconclusive either way — DEPTHANCHOR measured
 that the released episodes do not start from LIBERO's shipped initial states — and the arbiter is what
 carries P5.
+
+## 2026-09-09 18:18Z · P5(a) is decisive after all, and it corrects DEPTHANCHOR
+
+`results/postcheck/render/2`. Twenty episodes' own first frames, read at the row locations P4 measured,
+against renders of every one of that task's shipped initial states, under all four transforms. Median best
+correlation over the 20:
+
+| transform | median best correlation |
+|---|---|
+| identity | −0.227 |
+| vertical mirror | +0.423 |
+| horizontal mirror | −0.157 |
+| **180°** | **+0.864** |
+
+Decisive, margin 0.441. Per episode the winning correlation runs **0.76 to 0.94**, and the 20 episodes match
+**18 distinct** initial states — a different scene each time, not one lucky frame.
+
+**So the released episodes DO start from LIBERO's shipped initial states**, and DEPTHANCHOR's finding that
+they do not — best correlation 0.085 over 50 init states, which it recorded as a fact about the dataset and
+used to abandon that probe (its A14) — was an artefact of its own probe testing only TWO of the four
+transforms: raw and the vertical mirror. The right one is the 180° rotation, which it never tried. Under
+the two it tried, the best available correlation really is about 0.08; under all four it is 0.86.
+
+Nothing in DEPTHANCHOR's verdict moves: the probe was abandoned as a gate precisely because it looked
+inconclusive, and the orientation was then settled correctly by three other instruments. What changes is one
+sentence of belief about the dataset, and this study is the reason to change it. DEPTHANCHOR's claim record
+should be retagged where it says the episodes do not start from the shipped states.
+
+**P5 now has two independent instruments agreeing.** The policy arbiter puts 180° at 10/10 against 1/10,
+2/10 and 0/10; the image match puts it at 0.864 against 0.423, −0.157 and −0.227. The orientation sentence
+can be posted, and it can be posted with both.
