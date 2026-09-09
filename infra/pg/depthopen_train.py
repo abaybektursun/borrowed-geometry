@@ -348,6 +348,11 @@ def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
         f"--device_batch_size={device_batch}",
         f"--global_batch_size={global_batch}",
         "--num_workers=2", "--pin_memory=false",
+        # our subset has NO video: the release stores both camera streams as parquet image bytes, so the
+        # frame-loading backend only decides which decoder is preflighted. The default `torchcodec_exact`
+        # makes the launcher demand a torchcodec runtime that this AMI has no matching build for, and the
+        # run dies before step 0. PyAV is one of the launcher's own choices and a declared dependency.
+        "--frame_loading_backend=av",
         f"--save_folder={save_folder}",
         f"--save_interval={save_interval or steps}",
         f"--save_num_checkpoints_to_keep={1 if save_checkpoints else 0}",
