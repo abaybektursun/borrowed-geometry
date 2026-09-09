@@ -91,7 +91,10 @@ def main() -> None:
     ap.add_argument("--arms", default=",".join(ARM_ORDER))
     ap.add_argument("--tasks", type=int, default=TASKS_PER_SUITE)
     ap.add_argument("--episodes-per-task", type=int, default=1)
-    ap.add_argument("--cuda-graph", choices=("on", "off"), default="on")
+    ap.add_argument("--cuda-graph", choices=("on", "off"), default="off",
+                    help="off by default: the graph is bit-identical to the eager loop and 1.85x "
+                         "faster, and measuring it left the next graph-enabled call raising an illegal "
+                         "memory access, so no session runs on it (SPEC A17)")
     ap.add_argument("--film", action="store_true", help="keep frames and depth for task 0 of each arm")
     ap.add_argument("--max-steps", type=int, default=0, help="0 = the suite's own horizon")
     ap.add_argument("--preflight-prefix", required=True,

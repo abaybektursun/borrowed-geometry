@@ -11,7 +11,7 @@ exactly once. Three things are checked across the session boundary rather than a
 
   pg run infra.aws_pg.jobs.depthanchor_contrast --type g6e.2xlarge \\
      --weights models--allenai--MolmoAct2-Think-LIBERO --s3-prefix results/depthanchor/contrast/1 \\
-     --budget-min 420 --args " --per-cell-frames 5 --cuda-graph on"
+     --budget-min 420 --args " --per-cell-frames 2 --cuda-graph off"
 """
 from __future__ import annotations
 
@@ -35,7 +35,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/depthanchor")
-    ap.add_argument("--cuda-graph", choices=("on", "off"), default="on")
+    ap.add_argument("--cuda-graph", choices=("on", "off"), default="off",
+                    help="off by default: the graph is bit-identical to the eager loop and 1.85x "
+                         "faster, and measuring it left the next graph-enabled call raising an illegal "
+                         "memory access, so no session runs on it (SPEC A17)")
     ap.add_argument("--per-cell-frames", type=int, default=5)
     ap.add_argument("--limit-frames", type=int, default=0)
     ap.add_argument("--drift-tol", type=float, default=1e-4)
