@@ -13,7 +13,13 @@ before any Δ is computed and is never reselected. The pack records the draw so 
 
 ROW LOCATIONS DO NOT COME FROM `meta/episodes`. Measured against the data (2026-09-08): its
 `dataset_from_index` and `length` are correct for every episode that shipped, but its `data/file_index` is
-wrong for 372 of 1,693 episodes and runs 0..378 while only 378 files exist — and three episodes it lists
+wrong for 372 of 1,693 episodes — and three episodes it lists
+CORRECTED 2026-09-09: there are 379 data files, file-000..file-378, not 378. `n_files` was
+hand-typed here and in the preflight, so file-378.parquet (47.3 MB, the 382 rows of episodes
+1690-1692) was never opened, and the sentence that meta 'references a file-378 that does not exist'
+is false. The frozen pack samples 1,690 of 1,693 episodes; no verdict here reads a coverage claim.
+See studies/depthopen for the re-scan over an enumerated file list.
+# the old sentence, kept for the record: 'runs 0..378 while only 378 files exist' — and three episodes it lists
 are absent from the files entirely (1,690 episodes / 273,083 rows against `info.json`'s 1,693 / 273,465).
 Deriving a file's offset from the smallest `dataset_from_index` among the episodes meta assigns to it is
 exactly the combination that breaks, and the first pack attempt died on it

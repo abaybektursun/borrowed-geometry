@@ -640,3 +640,26 @@ decided the transform, and the 180° pack the closed loop used is the orientatio
 correction removes is a false reason, not a result. H_epi stands, and POSTCHECK re-measured the number it
 rests on from a fresh download with new code: shuffling all 100 cells moves the action 0.15 % of an image
 swap on 40 held-out frames, against 0.087 % here.
+
+---
+
+## 2026-09-09 (later) — the dataset has 379 data files; the hand-typed 378 was wrong
+
+Found while DEPTHOPEN enumerated the same dataset to build a training subset. `depthanchor_preflight.py:366`
+passes `n_files=378` as a literal, so the row index behind the frozen frame pack scanned `file-000` …
+`file-377` and concluded that `meta/episodes` "references a file-378 that does not exist".
+
+`file-378.parquet` exists: 47.3 MB at revision `fe3ead44`, and the Hub lists **379** entries under
+`data/chunk-000`. The dataset viewer counts **273,465** rows over the parquet files against this study's
+273,083, and the difference of 382 is exactly the listed length of episodes 1690 + 1691 + 1692 — the three
+this study and POSTCHECK both called absent.
+
+**What moves: nothing in the verdict.** The pack samples 1,690 of 1,693 episodes for a per-frame battery; no
+readout here claims coverage of the release. The correction is recorded in `results/RESULTS.md` and in
+`infra/pg/depthanchor_frames.py`; `depthanchor_rowindex.json` is left as the scan wrote it, since it records
+what that scan saw. POSTCHECK's P4 is retagged in its own journal, and DEPTHOPEN re-scans over an enumerated
+listing.
+
+**The lesson:** `CLAUDE.md` already bans a hand-typed weight list ("never a hand-typed list") for exactly
+this failure. A file count is the same object. Both studies took it as an argument and neither checked it
+against the repository listing, and the error's shape was a plausible story rather than a crash.
