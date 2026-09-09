@@ -156,7 +156,7 @@ def stage_probe_batches(bank: Bank, src: pathlib.Path, work: pathlib.Path, data:
         save = work / f"probe_b{b}"
         log = work / f"probe_b{b}.log"
         argv = dt.train_argv("A3", steps=steps, device_batch=b, global_batch=b,
-                             save_folder=save, seed=seed)
+                             save_folder=save, seed=seed, save_checkpoints=False)
         print(f"[probe] device_batch_size={b}, {steps} steps", flush=True)
         t0 = time.perf_counter()
         try:

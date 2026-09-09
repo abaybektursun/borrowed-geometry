@@ -265,8 +265,13 @@ def write_wrapper(work: pathlib.Path) -> pathlib.Path:
 
 def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
                save_folder: pathlib.Path, seed: int, save_interval: Optional[int] = None,
-               extra: Sequence[str] = ()) -> List[str]:
-    """The makers' LoRA depth-fine-tuning command, with only SPEC §2's four flags varying."""
+               save_checkpoints: bool = True, extra: Sequence[str] = ()) -> List[str]:
+    """The makers' LoRA depth-fine-tuning command, with only SPEC §2's four flags varying.
+
+    `save_checkpoints=False` for the batch probes: each save writes a full unsharded merged checkpoint
+    (~24 GB) plus the sharded one, and three probe runs would fill the 200 GB root before the real run
+    started. `save_num_checkpoints_to_keep=0` is the trainer's own switch for "do not save".
+    """
     a = ARMS[arm]
     argv = [
         BASE_CKPT, MIXTURE,
@@ -276,7 +281,7 @@ def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
         "--num_workers=2", "--pin_memory=false",
         f"--save_folder={save_folder}",
         f"--save_interval={save_interval or steps}",
-        "--save_num_checkpoints_to_keep=1",
+        f"--save_num_checkpoints_to_keep={1 if save_checkpoints else 0}",
         "--packing=false", "--dynamic_seq_len=true",
         "--ft_vlm=true", "--ft_action_expert=true", "--ft_embedding=lm_head",
         "--lora_enable=true", "--lora_rank=64",
