@@ -16,7 +16,7 @@ MODEL=models--allenai--MolmoAct2-Think-LIBERO
 DEPTH=models--allenai--MolmoAct-7B-D-0812
 TYPES="g6e.2xlarge,g6e.4xlarge"
 
-read -r GRAPH PERCELL READY < <(aws s3 cp "s3://$B/$PREFLIGHT/out/metrics.json" - \
+read -r GRAPH PERCELL READY READY_LOOP < <(aws s3 cp "s3://$B/$PREFLIGHT/out/metrics.json" - \
   --profile fuelos --region us-east-1 2>/dev/null | ./.pgvenv/bin/python -c "
 import json,sys
 d=json.load(sys.stdin)
@@ -24,11 +24,16 @@ lat=(d.get('stages') or {}).get('latency') or {}
 v=d.get('verdict') or {}
 print('on' if lat.get('chosen_cuda_graph') else 'off',
       lat.get('per_cell_frames_per_suite') or 5,
-      'ready' if v.get('ready_for_gates') else 'NOT_READY')")
-echo "preflight $PREFLIGHT: cuda_graph=$GRAPH per_cell_frames=$PERCELL verdict=$READY"
+      'ready' if v.get('ready_for_gates') else 'NOT_READY',
+      'ready' if v.get('ready_for_loop') else 'NOT_READY')")
+echo "preflight $PREFLIGHT: cuda_graph=$GRAPH per_cell_frames=$PERCELL offline=$READY loop=$READY_LOOP"
 if [ "$READY" != "ready" ]; then
   echo "the preflight verdict is not ready_for_gates; refusing to launch a science session" >&2
   exit 3
+fi
+if [ "$CMD" = "loop" ] && [ "$READY_LOOP" != "ready" ]; then
+  echo "the preflight's closed-loop known number did not pass; refusing to launch the loop session" >&2
+  exit 4
 fi
 
 case "$CMD" in

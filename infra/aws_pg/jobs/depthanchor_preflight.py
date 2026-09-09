@@ -789,6 +789,9 @@ def main() -> None:
     print(json.dumps(verdict, indent=1), flush=True)
     if not verdict["ready_for_gates"]:
         raise SystemExit(f"preflight is not ready for the gate session: {verdict['blockers']}")
+    if not verdict["ready_for_loop"]:
+        print(f"[preflight] READY for the offline sessions, NOT for the closed loop: "
+              f"{verdict['loop_blockers']}", flush=True)
 
 
 def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
@@ -829,9 +832,12 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
         blockers.append("G1B (the sign of decoded depth) not measured")
     loop = stages.get("loop") or {}
     checks["loop_successes"] = loop.get("successes")
+    loop_blockers: List[str] = []
     if loop and not loop.get("pass"):
-        blockers.append(f"the released deployment path scored {loop.get('successes')}/"
-                        f"{loop.get('episodes')} on {loop.get('suite')}, below the required 4")
+        loop_blockers.append(f"the released deployment path scored {loop.get('successes')}/"
+                             f"{loop.get('episodes')} on {loop.get('suite')}, below the required 4")
+    elif not loop:
+        loop_blockers.append("the closed-loop known number was not measured")
     model = stages.get("model") or {}
     checks["recording_wrapper_ok"] = model.get("recording_wrapper_ok")
     if model and not model.get("recording_wrapper_ok"):
@@ -840,7 +846,14 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     for k in ("graph_vs_eager_max_abs_delta_norm", "chosen_cuda_graph", "seed_change_max_abs_delta_norm",
               "per_cell_frames_per_suite", "projected_gate_hours", "projected_contrast_hours"):
         checks[k] = lat.get(k)
-    return {"ready_for_gates": not blockers, "blockers": blockers, "checks": checks}
+    # TWO readinesses, because they license different conclusions. The offline cells read dataset frames
+    # and need G0, the depth references, the projection and the dataset-camera agreement; they do not
+    # need the policy to succeed at the task. The closed-loop session does, and the §9.1 known number is
+    # what says our rollout loop is the released one. A rollout that underperforms therefore blocks the
+    # loop session and not the offline science, and saying so is more honest than one flag for both.
+    return {"ready_for_gates": not blockers, "blockers": blockers,
+            "ready_for_loop": not (blockers or loop_blockers),
+            "loop_blockers": loop_blockers, "checks": checks}
 
 
 if __name__ == "__main__":
