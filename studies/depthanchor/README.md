@@ -36,3 +36,9 @@ undifferentiated signal (H_gate), or not at all (H_epi)?
 | `infra/aws_pg/jobs/depthanchor_contrast.py` | O-target-k, O-bg-k, O-random-k, O-const, O-cell, and the unblinding |
 | `infra/aws_pg/jobs/depthanchor_loop.py` | the seven closed-loop arms |
 | `infra/pg/vendor/molmoact2/` | Ai2's own depth-annotation and reconstruction scripts, byte-identical, with sha256 |
+| `infra/pg/depthanchor_rowindex.json` | where every row of the LIBERO dataset actually lives, scanned from the data files because the released `meta/episodes.data/file_index` does not match the shipped sharding (claim D-14) |
+| `scripts/depthanchor_watch.py` | compact status for a job prefix, from `metrics.json` only — never `job.log` |
+| `scripts/depthanchor_launch.sh` | launches a session with the parameters the preflight MEASURED, and refuses if its verdict is not ready |
+| `scripts/depthanchor_pull.sh` | pulls a job's artifacts into `results/`, leaving the big arrays in S3 |
+| `scripts/depthanchor_report.py` | assembles `results/RESULTS.md` and `verdict.json` from banked artifacts only |
+| `studies/depthanchor/checks/` | the interval calibration behind A10, and the critic brief |
