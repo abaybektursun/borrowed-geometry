@@ -2,8 +2,12 @@
 
 ## 0. Status and provenance
 
-- Status: **DRAFT pre-registration, not frozen.** Freeze = a tagged commit before the first decisive
-  cell (cell 2 below) runs; the tag, SHA and UTC time go here at that moment.
+- Status: **FROZEN.** Tag `depthanchor-freeze-1`, commit `41833eca149f`, frozen at
+  **2026-09-09T07:37:42Z** — the moment `results/depthanchor/gates/1` wrote `freeze.json` with
+  `m` = 0.11022475826579249, G4a **pass** (24.09), G4b **reduced** (1.66) and rule 1 reading the prefix
+  as **not read**. Every control cell had run and no cell that could answer the question had. Nothing in
+  §6 changes after this point; a rule found wrong later gets a dated exploratory addendum and the frozen
+  rule still decides the headline.
 - Parents: `studies/nomix/NOTES.md` §9 (brainstorm and literature checks), `studies/stagediff/CLOSEOUT.md`
   §4 (spec defects this document must not repeat: thresholds without a floor, gates with no room, a
   readout blind by construction, one-sided rules).
