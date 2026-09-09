@@ -61,3 +61,21 @@ mismatches, **0** `dataset_from_index`/`length` mismatches, **3** episodes liste
 for **378** files, whose valid indices are 0–377, and the sampled mismatches all show the listed index one
 LESS than the actual — the full offset distribution is being measured now, because an off-by-one is a bug
 someone fixes in a minute and "372 are wrong" is one they have to investigate.
+
+## 2026-09-09 16:05Z · P4 is one bug, not 372
+
+`results/postcheck/files/3` re-ran the scan keeping every mismatch rather than ten examples. The offset
+distribution of `actual − listed` over all 372 rows is:
+
+    {"1": 372}
+
+Every one. `data/file_index` is **off by one**, low, for 372 of the 1,693 listed episodes — from episode 3
+to episode 1684, with no other offset anywhere. Together with the two facts beside it — the listed indices
+run 0–**378** when the 378 files are numbered 0–377, and the three episodes with no rows at all are the last
+three, 1690–1692 — this is a single writer-side off-by-one that also over-counted the episode total by 3,
+not 372 independent errors. That is the difference between a bug report someone acts on in a minute and one
+they have to investigate, and it is the form P4 will be posted in.
+
+The span columns are untouched: `dataset_from_index` and `length` are correct for every one of the 1,690
+episodes that exist. So a reader who ignores `data/file_index` and uses the row spans is fine, which is
+worth saying because it is the workaround.
