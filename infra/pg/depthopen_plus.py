@@ -126,13 +126,51 @@ def write_config(root: pathlib.Path) -> Dict[str, object]:
     return {"path": str(cfg_dir / "config.yaml"), **payload}
 
 
+def adopt_base_assets(root: pathlib.Path) -> Dict[str, object]:
+    """Copy the base LIBERO asset tree out of the installed `libero` package into the clone.
+
+    `hf-libero` has to be uninstalled — two distributions cannot both own the `libero` import name, and
+    the site-packages copy wins — but DEPTHANCHOR's mirrored base assets live inside it. They are copied
+    into the clone first, and `assets.zip` is then unzipped over the result, so the clone's tree is a
+    superset of both rather than whichever one happened to be installed last.
+    """
+    import shutil
+    try:
+        import libero as installed
+    except ImportError:
+        return {"copied": False, "why": "no `libero` package was installed"}
+    src = pathlib.Path(installed.__file__).resolve().parent / "libero" / "assets"
+    dst = root / "libero" / "libero" / "assets"
+    if not src.is_dir():
+        return {"copied": False, "why": f"{src} is not a directory"}
+    before = sum(1 for _ in dst.rglob("*")) if dst.is_dir() else 0
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    after = sum(1 for _ in dst.rglob("*"))
+    return {"copied": True, "from": str(src), "to": str(dst),
+            "files_before": before, "files_after": after}
+
+
 def install(work: pathlib.Path, *, token: Optional[str] = None,
             max_rounds: int = 15) -> Dict[str, object]:
-    """LIBERO-plus over the DEPTHANCHOR environment, with the import chain walked for what it adds."""
+    """LIBERO-plus over the DEPTHANCHOR environment, with the import chain walked for what it adds.
+
+    Order matters and attempt 1 got it wrong: installing the clone editable while `hf-libero` still owns
+    `site-packages/libero` leaves `import libero` resolving to the OLD package, and the import probe then
+    passes while testing the wrong code. So: adopt the base assets, uninstall `hf-libero` (its
+    dependencies — robosuite, bddl, mujoco — stay, which is the point of installing it first), install the
+    clone, and put the clone at the head of `sys.path` for this process and of `PYTHONPATH` for children.
+    """
     root = clone(work)
+    adopted = adopt_base_assets(root)
+    uninstalled = subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "hf-libero"],
+                                 capture_output=True, text=True)
     _run([sys.executable, "-m", "pip", "install", "-q", "-e", str(root), "--no-deps"])
     assets = fetch_assets(root, token=token)
     cfg = write_config(root)
+    # children of this process must see the clone first too, or the probe tests the wrong package
+    os.environ["PYTHONPATH"] = f"{root}:" + os.environ.get("PYTHONPATH", "")
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
     rounds: List[Dict[str, object]] = []
     probe_code = ("import libero, libero.libero.benchmark as b;"
                   "d=b.get_benchmark_dict();"
@@ -158,13 +196,20 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
     else:
         raise RuntimeError(f"LIBERO-plus still not importable after {max_rounds} rounds: {rounds[-4:]}")
     import importlib
-    for mod in ("libero", "libero.libero", "libero.libero.benchmark"):
+    for mod in [m for m in list(sys.modules) if m == "libero" or m.startswith("libero.")]:
         sys.modules.pop(mod, None)
+    importlib.invalidate_caches()
     import libero                                     # noqa: F401  (the replaced package)
     libero_file = str(pathlib.Path(libero.__file__).resolve())
     if str(root.resolve()) not in libero_file:
-        raise RuntimeError(f"`libero` still resolves to {libero_file}, not to the LIBERO-plus clone")
+        raise RuntimeError(f"`libero` still resolves to {libero_file}, not to the LIBERO-plus clone; "
+                           f"pip uninstall said: {uninstalled.stdout[-300:]}{uninstalled.stderr[-300:]}")
+    probe_says = next((r.get("result") for r in reversed(rounds) if r.get("result")), "")
+    if str(root.resolve()) not in str(probe_says):
+        raise RuntimeError(f"the import probe passed against the wrong package: {probe_says}")
     return {"root": str(root), "sha": LP_SHA, "libero_file": libero_file,
+            "adopted_base_assets": adopted,
+            "hf_libero_uninstalled": bool(uninstalled.returncode == 0),
             "assets": assets, "config": cfg, "install_rounds": rounds}
 
 
