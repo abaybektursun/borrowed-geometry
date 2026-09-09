@@ -34,6 +34,12 @@ SUMMARY = {
     "cam": lambda v: f"tasks={v.get('n_tasks')} image={v.get('image_size')} {v.get('seconds', 0):.0f}s",
     "orient": lambda v: (f"convention={v.get('chosen_convention')} depth={v.get('depth_buffer_indexing')} "
                          f"G3={_g(v, 'gate_G3', 'verdict')} px={_g(v, 'gate_G3', 'detail', 'pixel_px')}"),
+    "vertical": lambda v: (f"render_flip={v.get('render_flip')} ds_v={v.get('dataset_v_flip')} "
+                           f"dataset_da2_vs_row={_g(v, 'median_spearman_dataset_da2_vs_row')} "
+                           f"dataset_model_vs_row={_g(v, 'median_spearman_dataset_model_vs_row')} "
+                           f"render_metric_vs_row={_g(v, 'median_spearman_render_metric_disparity_vs_row')} "
+                           f"refs_agree={v.get('dataset_references_agree')}/"
+                           f"{v.get('render_references_agree')} decisive={v.get('decisive')}"),
     # the AUTHORITATIVE conventions are the pack's own (the motion check, A14/A15); the superseded
     # row-profile probe is banked in `dataset_agreement` and is deliberately not printed here — it
     # disagrees with the motion check on the vertical axis and reading it as the answer is the mistake
@@ -70,7 +76,12 @@ SUMMARY = {
                            f"disparity={v.get('decoded_is_disparity_higher_is_nearer')} "
                            f"da2_vs_truth={v.get('median_spearman_da2_vs_truth_m')}"),
     "loop": lambda v: (f"{v.get('suite')} {v.get('successes')}/{v.get('episodes')} pass={v.get('pass')} "
-                       f"steps={v.get('steps')} regen_median={v.get('cells_regenerated_median')}"),
+                       f"vflip={v.get('render_flip')} hflip={v.get('render_hflip')} "
+                       f"derived_won={v.get('winner_is_derived')} steps={v.get('steps')} "
+                       f"regen_median={v.get('cells_regenerated_median')}"
+                       + ("" if not v.get("by_transform") else " | sweep " + " ".join(
+                           f"v{int(t['render_flip'])}h{int(t['render_hflip'])}="
+                           f"{t['successes']}/{t['episodes']}" for t in v["by_transform"]))),
     "loop_partial": lambda v: f"rows={len(v.get('rows', []))}",
     "inputs": lambda v: json.dumps(v)[:200],
     "progress": lambda v: json.dumps(v)[:200],
