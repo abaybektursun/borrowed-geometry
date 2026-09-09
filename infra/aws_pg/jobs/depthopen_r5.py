@@ -132,7 +132,8 @@ def stage_model(bank: Bank, work: pathlib.Path, *, hf_s3: str, repo: str):
 
 
 def stage_rollout(bank: Bank, actor, work: pathlib.Path, tasks: List[Dict[str, object]], *,
-                  dimension: str, model_name: str, limit: int) -> Dict[str, object]:
+                  dimension: str, model_name: str, limit: int, out_dir: pathlib.Path,
+                  film_index: int = -1) -> Dict[str, object]:
     from infra.pg import depthanchor_libero as lib
     orient = json.loads(sh.pull_json(f"{sh.S3_CAMERA}/orientation.json",
                                      work / "orientation.json").read_text())
@@ -144,9 +145,13 @@ def stage_rollout(bank: Bank, actor, work: pathlib.Path, tasks: List[Dict[str, o
     policy = lib.ArmNormal()
     rows: List[Dict[str, object]] = []
     t0 = time.perf_counter()
+    films: Dict[str, object] = {}
     for k, task in enumerate(tasks[:limit] if limit else tasks):
+        # SPEC §10 wants two films of the SAME perturbed task under A0 and A3, so the index into the
+        # banked sample is the caller's, identical across models, not "whichever task happened to fail"
+        film = (k == film_index)
         r = lib.rollout(actor, task["suite"], task_id=int(task["task_id"]), episode=0, policy=policy,
-                        flip=flip, hflip=hflip, film=False, want_depth=False)
+                        flip=flip, hflip=hflip, film=film, want_depth=film)
         rec = r.as_record()
         rec.update({"suite": task["suite"], "task_id": int(task["task_id"]), "name": task["name"],
                     "level": task["level"], "category": task["category"]})
@@ -158,6 +163,16 @@ def stage_rollout(bank: Bank, actor, work: pathlib.Path, tasks: List[Dict[str, o
                                 "successes": sum(1 for x in rows if x.get("success")),
                                 "elapsed_s": round(time.perf_counter() - t0, 1),
                                 "seconds_per_task": round((time.perf_counter() - t0) / done, 1)})
+        if film and r.frames:
+            films = {"frames": np.stack(r.frames),
+                     "bins": np.asarray(r.bins_per_call, dtype=np.int16),
+                     "eef": np.asarray(r.eef_path, dtype=np.float32)}
+            if r.depth_maps:
+                films["depth"] = np.stack(r.depth_maps)
+            np.savez_compressed(out_dir / f"film_{model_name}_{dimension}_{k}.npz", **films)
+            bank.stage("film", {"task": task, "index": k, "n_frames": len(r.frames),
+                                "success": bool(r.success),
+                                "file": f"film_{model_name}_{dimension}_{k}.npz"})
         bank.artifact(f"r5_rollouts_{dimension}.json",
                       [{k2: v for k2, v in x.items() if k2 not in ("bins_per_call", "gate_per_call")}
                        for x in rows])
@@ -191,6 +206,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=MASTER_SEED)
     ap.add_argument("--n", type=int, default=N_PER_DIMENSION)
     ap.add_argument("--limit", type=int, default=0, help="stop after this many tasks (smoke)")
+    ap.add_argument("--film-index", type=int, default=-1,
+                    help="keep frames, depth and grids for this index into the banked sample, so the "
+                         "same perturbed task can be filmed under two models")
     ap.add_argument("--stages", default="env,sample,rollout")
     args = ap.parse_args()
     work = pathlib.Path(args.work)
@@ -211,7 +229,8 @@ def main() -> None:
         actor, model = stage_model(bank, work, hf_s3=args.hf_s3, repo=args.repo)
         tasks = sample["dimensions"][args.dimension]["tasks"]
         summary = stage_rollout(bank, actor, work, tasks, dimension=args.dimension,
-                                model_name=args.model_name, limit=args.limit)
+                                model_name=args.model_name, limit=args.limit,
+                                out_dir=pathlib.Path(args.out), film_index=args.film_index)
         bank.top("verdict", {**summary, "calls": actor.calls})
         print(json.dumps({k: v for k, v in summary.items() if k != "successes"},
                          indent=1, default=str), flush=True)
