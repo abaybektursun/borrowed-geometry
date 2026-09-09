@@ -8,6 +8,15 @@ table.
 
 **Nothing here has been sent.** Posting it is a decision for the repository owner, not for this study.
 
+> **2026-09-09, claim 3 is WITHDRAWN pending re-measure. Do not post this message as it stands.**
+> P4's scan walked `data/chunk-000/file-000` … `file-377` from a hard-coded count of 378 files. The Hub
+> reports **379** entries under `data/chunk-000`, and the dataset viewer counts **273,465** rows in the
+> actual parquet files — exactly `info.json`'s total, and 382 more than the scan saw. So `file-378.parquet`
+> exists and holds the three episodes the claim calls absent. The sub-claims "3 listed episodes have no
+> rows", "the 382-frame gap", and "the files are numbered 0–377" are therefore wrong. The off-by-one
+> itself is unaffected by an unopened LAST file and still stands at 372, but every number in claim 3 is
+> re-measured over an enumerated file list in DEPTHOPEN before any of it is posted.
+
 ---
 
 Hi — I've been probing `MolmoAct2-Think-LIBERO`'s depth prefix and found four things in the released
@@ -33,6 +42,8 @@ that README, none sets it. So following the published recipe gives a model witho
 one has. A line in that block would close the gap.
 
 **3. `MolmoAct2-LIBERO-Dataset`'s `meta/episodes` has an off-by-one in `data/file_index`.**
+*(WITHDRAWN pending re-measure — see the note at the top. The counts below came from a scan that stopped at
+`file-377`.)*
 Scanning all 378 data files' own `episode_index` and `index` columns: **372 of the 1,693 listed episodes**
 point at the wrong file, and in every one of the 372 the listed index is exactly **one less** than the file
 that actually holds the rows (episodes 3 through 1684; the offset histogram is `{1: 372}`, nothing else).
