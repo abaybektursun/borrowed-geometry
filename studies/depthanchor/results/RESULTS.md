@@ -112,6 +112,11 @@ The loop sessions' own `confirmation` block evaluates the same numbers under H_g
 | C-far, C-near vs C-normal | directional shift, lower | lower, no direction | equal | far 40/40 (1.00), near 40/40 (1.00) vs 40/40 (1.00) |
 | C-stale vs C-normal | lower on moving-object tasks | lower or equal | equal | 39/40 (0.97) vs 40/40 (1.00) |
 
+## Figures
+
+- drawn: F1, F2, F3, F4, F5, F6, F7, F8, F9
+- gallery: `/work/out/figures/gallery.html` (also in `s3://pg-lineage-769063704696/depthanchor/figures/v1/`)
+
 Two rows of that grid need reading with care.
 
 **The directional row.** H_epi's column says ≈ 0 and the observed Spearman is -0.651 with a within-frame permutation p of 0.0004998, which is not ≈ 0. The relation is real and it is systematic: the larger an edit's realized decoded-depth shift, the further the commanded translation moves along the camera's viewing axis — in the direction OPPOSITE to the geometric prediction, and by the same amount at background cells as at target cells (background \|rho\| 95th percentile 0.6779 against the target's 0.651). Rule 2b asks whether the relation is specific to the cells the gripper is about to reach; it is not. What the label rests on is the MAGNITUDE: the edits move the action by about 1 % of what re-sampling the flow noise does, which is what rule 1 measures and where the two orders of magnitude live.
@@ -126,7 +131,7 @@ Two rows of that grid need reading with care.
   "preflight": "results/depthanchor/preflight/14",
   "gates": "results/depthanchor/gates/1",
   "contrast": "results/depthanchor/contrast/1",
-  "figures": "results/depthanchor/figures/1",
+  "figures": "results/depthanchor/figures/2",
   "loop": {
    "libero_spatial": "results/depthanchor/loop/spatial/1",
    "libero_object": "results/depthanchor/loop/object/1",

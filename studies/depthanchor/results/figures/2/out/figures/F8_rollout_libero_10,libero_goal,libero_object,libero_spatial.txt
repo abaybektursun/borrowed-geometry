@@ -1,0 +1,1 @@
+arms left to right: C-const, C-far, C-fresh, C-near, C-normal, C-shuffle, C-stale; top row RGB, bottom row the decoded depth map the policy was conditioned on; 7 policy calls at 4 fps

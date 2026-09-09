@@ -3,7 +3,7 @@
   "preflight": "results/depthanchor/preflight/14",
   "gates": "results/depthanchor/gates/1",
   "contrast": "results/depthanchor/contrast/1",
-  "figures": "results/depthanchor/figures/1",
+  "figures": "results/depthanchor/figures/2",
   "loop": {
    "libero_spatial": "results/depthanchor/loop/spatial/1",
    "libero_object": "results/depthanchor/loop/object/1",
@@ -554,5 +554,18 @@
    "rollouts": 70
   }
  },
- "figures": null
+ "figures": {
+  "figures": [
+   "F1",
+   "F2",
+   "F3",
+   "F4",
+   "F5",
+   "F6",
+   "F7",
+   "F8",
+   "F9"
+  ],
+  "gallery": "/work/out/figures/gallery.html"
+ }
 }

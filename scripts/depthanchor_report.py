@@ -24,7 +24,7 @@ DEFAULTS = {
     "preflight": "results/depthanchor/preflight/14",
     "gates": "results/depthanchor/gates/1",
     "contrast": "results/depthanchor/contrast/1",
-    "figures": "results/depthanchor/figures/1",
+    "figures": "results/depthanchor/figures/2",
 }
 LOOP_DEFAULT = ("results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,"
                 "results/depthanchor/loop/goal/2,results/depthanchor/loop/10/2")

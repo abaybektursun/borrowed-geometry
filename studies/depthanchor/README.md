@@ -1,8 +1,20 @@
 # DEPTHANCHOR — is MolmoAct2-Think's depth map load-bearing or decoration?
 
-**Status: executing.** Read [`SPEC.md`](SPEC.md) first — §1–§12 are the pre-registration, §13 the
-amendments made before the freeze. [`JOURNAL.md`](JOURNAL.md) is the running record and holds the
-predictions, written before each unblinding. [`CLAIMS.md`](CLAIMS.md) is one line per load-bearing claim.
+**Status: CLOSED — the label is H_epi.** The answer is in [`CLOSEOUT.md`](CLOSEOUT.md), every number with
+its artifact is in [`results/RESULTS.md`](results/RESULTS.md), and what each instrument is against is in
+[`results/INSTRUMENTS.md`](results/INSTRUMENTS.md).
+
+MolmoAct2-Think-LIBERO's action expert does not read its own depth grid as a map, and barely reads it at
+all: shuffling all 100 depth cells moves the action by **0.00087** of what swapping the image does, against
+a frozen margin of **0.11**. Removing the depth prefix entirely moves it 1.66× the flow sampler's own
+seed-to-seed noise. Forcing the gate 55× wider changes that by 1.33×, not 55×. All four LIBERO suites
+confirm it: C-shuffle 39/40 against C-normal 40/40, with C-fresh — which edits nothing — also 39/40.
+
+Read [`SPEC.md`](SPEC.md) for the pre-registration: §1–§12 as written before any compute, §13 the
+amendments A0–A20 each with the code fact or measurement that forced it, §14 the exploratory addendum.
+[`JOURNAL.md`](JOURNAL.md) is the dated record and holds the predictions, written before each unblinding,
+the freeze, the unblinding and the critic pass. [`CLAIMS.md`](CLAIMS.md) is one line per load-bearing
+claim with its status and artifact.
 
 The question: before every action, the checkpoint generates a 10×10 grid of 128 learned depth codes and
 the action expert conditions on it. The paper calls it "an interpretable intermediate prediction" and
@@ -20,6 +32,7 @@ undifferentiated signal (H_gate), or not at all (H_epi)?
 | `results/figures/` | F1–F9, regenerated after the adversarial audit |
 | `results/INSTRUMENTS.md` | what each instrument is against, and the four measured conventions — outcome-independent |
 | `handoff/` | one file per session: cells run, unrun, parked, and the next command |
+| `CLOSEOUT.md` | the answer, what it does not say, and what would change it |
 
 ## Code
 
