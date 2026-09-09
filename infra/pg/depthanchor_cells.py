@@ -278,6 +278,11 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     if missing:
         raise RuntimeError(f"{len(missing)} frames have no seed floor or no ceiling; the room check "
                            f"cannot be computed (first: {missing[0]})")
+    if not shuffle:
+        # Rule 1 reads the shuffle cell. With no shuffle records the interval would be zero and the
+        # label would come out H_epi — a missing measurement must never become a negative result.
+        raise RuntimeError("no O-shuffle records: rule 1 has no input, and an absent shuffle cell "
+                           "would otherwise be scored as 'the prefix is not read'")
 
     out: Dict[str, object] = {"n_frames": len(frame_ids), "ceiling_cell": ceiling_cell}
     out["absolute"] = {}
@@ -360,6 +365,30 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     out["anchor"] = {"share": None if anchor is None else anchor.as_dict(),
                      "count_share": count_share}
 
+    # POWER, banked beside every contrast: the half-width of each paired interval against the two
+    # ceilings and the noise floor. A null whose resolution is wider than the whole depth channel's
+    # dynamic range is not a negative result, and this is where a reader sees that without recomputing
+    # anything (closeout §4.2: "a recovery-fraction gate at n 73 cannot decide anything").
+    med_seed = float(np.median([seed_floor[f] for f in frame_ids]))
+    med_depth_ceiling = (float(np.median([ceiling_gate0[f] for f in frame_ids]))
+                         if ceiling_gate0 else None)
+    med_rgb_ceiling = float(np.median([ceiling_rgb[f] for f in frame_ids])) if ceiling_rgb else None
+    halfwidth = {str(k): (iv.hi - iv.lo) / 2.0 for k, iv in paired.items()}
+    out["power"] = {
+        "seed_floor_median": med_seed,
+        "depth_ceiling_median": med_depth_ceiling,
+        "rgb_ceiling_median": med_rgb_ceiling,
+        "paired_ci_halfwidth": halfwidth,
+        "mde_over_depth_ceiling": (None if not med_depth_ceiling else
+                                   {k: v / med_depth_ceiling for k, v in halfwidth.items()}),
+        "mde_over_seed_floor": (None if med_seed <= 0 else
+                                {k: v / med_seed for k, v in halfwidth.items()}),
+    }
+    primary_iv = paired.get(core.PRIMARY_ABS_K)
+    if primary_iv is not None and med_depth_ceiling:
+        hw = (primary_iv.hi - primary_iv.lo) / 2.0
+        out["power"]["primary_resolves_within_depth_channel"] = bool(hw <= med_depth_ceiling)
+
     out["gates"] = {k: g.as_dict() for k, g in gates.items()}
     decision = core.decide(gates=gates, m=m,
                            shuffle_over_ceiling=shuffle_iv or core.Interval(0.0, 0.0, 0.0, 0, "median"),
@@ -367,6 +396,12 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
                            anchor_share=anchor, anchor_count_share=count_share,
                            require_rule2=require_rule2)
+    if (primary_iv is not None and not primary_iv.excludes(0.0) and med_depth_ceiling
+            and (primary_iv.hi - primary_iv.lo) / 2.0 > med_depth_ceiling):
+        decision.notes.append(
+            "the primary contrast's interval half-width exceeds the median depth-ablation ceiling: "
+            "this null does not resolve an effect smaller than removing the depth prefix entirely, "
+            "and is reported as a resolution limit rather than as an absence.")
     out["decision"] = decision.as_dict()
     out["tail_mismatches"] = int(sum(0 if r.get("n_tail_matches_reference", True) else 1
                                      for r in records))

@@ -54,38 +54,65 @@ def libero_package_root() -> pathlib.Path:
 
 
 ASSET_PROBE = ("libero", "assets", "scenes", "libero_tabletop_base_style.xml")
+ASSETS_REPO = "lerobot/libero-assets"          # a DATASET repo whose root IS the assets tree
+S3_ASSETS = "s3://pg-lineage-769063704696/depthanchor/libero_assets/v1"
 
 
 def ensure_libero_assets() -> Dict[str, object]:
-    """`hf-libero` ships NO scene assets: it downloads them from `lerobot/libero-assets` on first
-    import. `run_job.sh` exports `HF_HUB_OFFLINE=1` for the weight cache, which turns that download
-    into a warning and a fallback, and the failure surfaces two hundred lines later as a missing
-    `libero_tabletop_base_style.xml` while building the arena (measured, 2026-09-08, preflight attempt 1).
+    """`hf-libero` ships NO scene assets. LIBERO fetches them from `lerobot/libero-assets` the first
+    time something builds an arena — and `run_job.sh` exports `HF_HUB_OFFLINE=1` for the weight cache,
+    so that fetch degrades to a warning and the failure surfaces two hundred lines later as a missing
+    `libero_tabletop_base_style.xml` (measured, preflight attempt 1). Importing `libero.libero` is not
+    enough to trigger it either (attempt 3): the import only writes the config file.
 
-    So: flip to authenticated online mode with the repo's own helper, let LIBERO's OWN downloader run in
-    a fresh subprocess (it knows its layout; guessing the repo's directory structure would be a second
-    thing to get wrong), then CHECK that the file the arena needs exists. Offline mode is restored
-    afterwards so model loading keeps reading the S3-restored cache and never the hub."""
-    from infra.pg.diff_harvest import hf_online_setup
+    So the assets are fetched EXPLICITLY, and from S3 when a previous job already put them there —
+    this runs in every session, and a hub round-trip for a few hundred megabytes of meshes costs more
+    than the science does. Whichever path is taken, the file the arena needs is CHECKED afterwards;
+    offline mode is restored so model loading keeps reading the S3-restored weight cache.
+    """
     root = libero_package_root()
+    assets = root / "libero" / "assets"
     probe = root.joinpath(*ASSET_PROBE)
     if probe.is_file():
-        return {"downloaded": False, "probe": str(probe), "already_present": True}
-    was_offline = os.environ.get("HF_HUB_OFFLINE")
-    hf_online_setup()
-    # LIBERO also asks an interactive question on its first import and there is no stdin in a job.
-    proc = subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True,
-                          capture_output=True, text=True)
-    if was_offline is not None:
-        os.environ["HF_HUB_OFFLINE"] = was_offline
+        return {"source": "already_present", "probe": str(probe)}
+
+    report: Dict[str, object] = {}
+    have_mirror = subprocess.run(["aws", "s3", "ls", f"{S3_ASSETS}/DONE", "--region", "us-east-1"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if have_mirror:
+        assets.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["aws", "s3", "sync", f"{S3_ASSETS}/tree", str(assets),
+                        "--region", "us-east-1"], check=True)
+        report["source"] = "s3_mirror"
     if not probe.is_file():
-        raise RuntimeError(
-            f"LIBERO's scene assets are still missing after an authenticated online import "
-            f"({probe} does not exist). stdout tail: {proc.stdout[-800:]!r} stderr tail: "
-            f"{proc.stderr[-800:]!r}")
-    n_files = sum(1 for _ in (root / "libero" / "assets").rglob("*") if _.is_file())
-    return {"downloaded": True, "probe": str(probe), "asset_files": n_files,
-            "returncode": proc.returncode, "stdout_tail": proc.stdout[-400:]}
+        from huggingface_hub import snapshot_download
+        from infra.pg.diff_harvest import hf_online_setup
+        was_offline = os.environ.get("HF_HUB_OFFLINE")
+        hf_online_setup()
+        try:
+            path = snapshot_download(ASSETS_REPO, repo_type="dataset", local_dir=str(assets))
+        finally:
+            if was_offline is not None:
+                os.environ["HF_HUB_OFFLINE"] = was_offline
+        report["source"] = "hub"
+        report["snapshot"] = str(path)
+        if probe.is_file():
+            # publish the mirror for every later session, DONE written last
+            subprocess.run(["aws", "s3", "sync", str(assets), f"{S3_ASSETS}/tree",
+                            "--exclude", ".cache/*", "--region", "us-east-1"], check=True)
+            subprocess.run(["bash", "-lc",
+                            f"date -u > /tmp/libero_assets_done && aws s3 cp "
+                            f"/tmp/libero_assets_done {S3_ASSETS}/DONE --region us-east-1"], check=True)
+            report["mirror_published"] = True
+    # LIBERO asks an interactive question on its first import and there is no stdin in a job; answer it
+    # once now so nothing later hits an EOFError.
+    subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True, check=False)
+    if not probe.is_file():
+        raise RuntimeError(f"LIBERO's scene assets are still missing: {probe} does not exist "
+                           f"(report so far: {report})")
+    report["probe"] = str(probe)
+    report["asset_files"] = sum(1 for x in assets.rglob("*") if x.is_file())
+    return report
 
 
 def install(extra_numpy: Optional[str] = None) -> Dict[str, object]:
@@ -120,7 +147,14 @@ def install(extra_numpy: Optional[str] = None) -> Dict[str, object]:
     import pyarrow
     import robosuite
     import mujoco
-    return {"numpy": _np.__version__, "torch": _torch.__version__, "pyarrow": pyarrow.__version__,
+    # `pip install hf-libero` can in principle resolve a different torch (robomimic depends on it
+    # unpinned). A replaced CPU-only or mismatched-CUDA wheel would not break any import — it would
+    # quietly move the science to the CPU — so the CUDA build is part of the banked report and the
+    # caller's `after_install` check raises when CUDA is gone.
+    return {"numpy": _np.__version__, "torch": _torch.__version__,
+            "torch_cuda_build": _torch.version.cuda,
+            "torch_cuda_available": bool(_torch.cuda.is_available()),
+            "pyarrow": pyarrow.__version__,
             "robosuite": robosuite.__version__, "mujoco": mujoco.__version__,
             "hf_libero_pin": HF_LIBERO_PIN, "numpy_pin": extra_numpy,
             "torch_numpy_bridge_ok": True, "assets": assets}
@@ -520,7 +554,10 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
                     break
         out.n_steps = step
         checked = check_success(env)
-        out.success = bool(done_flag if checked is None else (done_flag or checked))
+        # `done` from robosuite is also raised at the horizon, so it is NOT a success signal on its
+        # own; the task's own `_check_success` decides when it is available, and both are recorded so
+        # a disagreement is visible instead of averaged away.
+        out.success = bool(checked) if checked is not None else bool(done_flag)
         out.meta = {"done_flag": bool(done_flag), "check_success": checked,
                     "agree": None if checked is None else bool(done_flag == checked),
                     "steps_cap": steps_cap, "settle_steps": SETTLE_STEPS,
