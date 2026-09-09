@@ -28,7 +28,8 @@ from infra.pg import depthanchor_cells as cells_mod
 from infra.pg import depthanchor_core as core
 from infra.pg import depthanchor_frames as frames_mod
 
-CONTRAST_CELLS = ("target", "bg", "random", "cell", "natural", "ident", "repeat_ident")
+CONTRAST_CELLS = ("target", "bg", "random", "swap", "cell", "natural", "ident",
+                  "repeat_ident")
 
 
 def main() -> None:
@@ -154,6 +155,8 @@ def main() -> None:
         "tail_mismatches": agg["tail_mismatches"],
         "primary_paired_k8": agg["per_k"].get("8", {}).get("paired_target_minus_bg"),
         "primary_paired_k-8": agg["per_k"].get("-8", {}).get("paired_target_minus_bg"),
+        "primary_contrast": agg["decision"]["rule2_read_as_map"].get("primary_contrast"),
+        "pivot_swap": agg.get("pivot_swap"),
         "directional": agg["directional"].get("target"),
         "anchor": agg["anchor"],
         "seconds_total": round(time.perf_counter() - t0, 1),

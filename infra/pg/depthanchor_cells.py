@@ -29,7 +29,7 @@ import numpy as np
 from infra.pg import depthanchor_core as core
 
 CELL_NAMES = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle", "const",
-              "target", "bg", "random", "cell", "repeat_ident")
+              "target", "bg", "random", "swap", "cell", "repeat_ident")
 
 
 def _inject(actor, frame, bins, *, seed: int = 0):
@@ -184,6 +184,16 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
                 res, err = _inject(actor, frame, edit.bins)
                 records.append(_failed_record(frame, cell_name, f"k{k:+d}", edit, err) if err
                                else _record(frame, cell_name, f"k{k:+d}", ref, res, edit, axis))
+
+        if "swap" in cells:
+            # the §8 pivot, run always: each aimed cell takes the code of this frame's own farthest or
+            # nearest cell, which needs no ordinal ladder and injects only codes the model itself chose
+            for which in ("far", "near"):
+                for cell_name, aimed in (("target_swap", target), ("bg_swap", bg)):
+                    edit = core.edit_swap_extreme(b, aimed, which, ladder)
+                    res, err = _inject(actor, frame, edit.bins)
+                    records.append(_failed_record(frame, cell_name, which, edit, err) if err
+                                   else _record(frame, cell_name, which, ref, res, edit, axis))
 
         if "random" in cells:
             edit = core.edit_random_cells(b, target, core.rng_for("random", fid), ladder)
@@ -407,6 +417,31 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
         }
     out["per_k"] = per_k
 
+    # the §8 pivot contrast: target minus background under the within-frame extreme swap
+    paired_swap: Dict[str, core.Interval] = {}
+    swap_p: Dict[str, float] = {}
+    swap_report: Dict[str, object] = {}
+    for which in ("far", "near"):
+        t = _frame_table(records, "target_swap", variant=which)
+        g = _frame_table(records, "bg_swap", variant=which)
+        common = [f for f in frame_ids if f in t and f in g]
+        if len(common) < 3:
+            continue
+        gsub = [suite_of[f] for f in common]
+        paired_swap[which] = core.bootstrap_paired_difference([t[f] for f in common],
+                                                             [g[f] for f in common], gsub, "median",
+                                                             seed_label=f"swap{which}")
+        swap_p[which] = core.permutation_pvalue([t[f] - g[f] for f in common],
+                                                seed_label=f"swap{which}")
+        swap_report[which] = {
+            "target": core.bootstrap_stat([t[f] for f in common], gsub, "median",
+                                          seed_label=f"st{which}").as_dict(),
+            "bg": core.bootstrap_stat([g[f] for f in common], gsub, "median",
+                                      seed_label=f"sg{which}").as_dict(),
+            "paired_target_minus_bg": paired_swap[which].as_dict(),
+            "permutation_p": swap_p[which], "n_frames": len(common)}
+    out["pivot_swap"] = swap_report
+
     # rule 2b: the directional Spearman, target against the background null
     sp_target, sp_bg_p95, sp_perm_p, directional = _directional(records, suite_of)
     out["directional"] = directional
@@ -453,6 +488,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
                            const_over_ceiling=_iv_from("const"),
                            ablation_over_ceiling=_iv_from("gate0"),
                            paired_target_minus_bg=paired, bh_family=bh,
+                           paired_swap=paired_swap or None, swap_pvalues=swap_p or None,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
                            spearman_permutation_p=sp_perm_p,
                            anchor_share=anchor, anchor_count_share=count_share,

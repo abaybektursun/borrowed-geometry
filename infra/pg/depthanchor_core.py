@@ -270,6 +270,27 @@ def edit_random_cells(b, cells: Sequence[int], rng: np.random.Generator, ladder:
     return _finish(name="random", b0=b0, b1=b1, cells=cells, ladder=ladder)
 
 
+def edit_swap_extreme(b, cells: Sequence[int], which: str, ladder: CodeLadder) -> Edit:
+    """The §8 PIVOT for a failed G2: instead of "k ranks along the ladder", each aimed cell takes the code
+    of the FARTHEST or NEAREST cell already present in this frame's own grid. It needs no ordinal
+    structure beyond "which of these 100 codes decodes deepest", which survives a ladder too coarse for
+    ±k to mean anything — and it is a within-frame edit, so the injected codes are ones the model itself
+    produced for this image. Run always, so the pivot exists whichever way G2 lands; it is the primary
+    contrast only when G2 does not pass."""
+    if which not in ("far", "near"):
+        raise ValueError(f"which must be 'far' or 'near', got {which!r}")
+    b0 = _as_bins(b)
+    d = ladder.d_primary[b0]
+    # higher decoded value = nearer the camera (the registered convention, confirmed by G1B)
+    pick = int(b0[int(np.argmin(d))]) if which == "far" else int(b0[int(np.argmax(d))])
+    b1 = b0.copy()
+    for c in cells:
+        b1[int(c)] = pick
+    return _finish(f"swap_{which}", b0, b1, cells, ladder,
+                   {"which": which, "code": pick,
+                    "code_depth": float(ladder.d_primary[pick])})
+
+
 def edit_single_cell(b, cell: int, k: int, ladder: CodeLadder) -> Edit:
     return edit_shift_cells(b, [int(cell)], int(k), ladder, name=f"cell{int(cell)}_{int(k):+d}")
 
@@ -720,6 +741,8 @@ def decide(*, gates: Dict[str, Gate], m: float,
            ablation_over_ceiling: Optional[Interval] = None,
            paired_target_minus_bg: Dict[int, Interval],
            bh_family: Dict[int, float],
+           paired_swap: Optional[Dict[str, Interval]] = None,
+           swap_pvalues: Optional[Dict[str, float]] = None,
            spearman_target: Optional[Interval],
            spearman_bg_p95: Optional[float],
            anchor_share: Optional[Interval],
@@ -797,13 +820,31 @@ def decide(*, gates: Dict[str, Gate], m: float,
     for k in (PRIMARY_ABS_K, -PRIMARY_ABS_K):
         iv = paired_target_minus_bg.get(k)
         primary[k] = None if iv is None else iv
+    # WHICH CONTRAST IS PRIMARY depends on G2, and the choice is pre-registered (§8): with a usable code
+    # ladder it is the ±8-rank shift; without one, "k ranks" is undefined and the pivot — each aimed cell
+    # taking the code of the frame's own farthest or nearest cell — takes its place.
+    g2 = gates.get("G2")
+    ladder_usable = bool(g2 is not None and g2.verdict == "pass")
     have_primary = all(v is not None for v in primary.values())
     rejected_ks = set()
     if bh_family:
         ks_all = sorted(bh_family)
         mask_all = bh_reject([bh_family[k] for k in ks_all], 0.05)
         rejected_ks = {k for k, r in zip(ks_all, mask_all) if r}
-    if not have_primary:
+    if not ladder_usable:
+        notes.append(f"rule 2a: G2 is {None if g2 is None else g2.verdict}, so 'k ranks' is undefined "
+                     "and the §8 pivot decides — the paired target-minus-background contrast under the "
+                     "within-frame extreme swap. The k-ladder contrasts are computed and reported but "
+                     "are CANCELLED as clauses.")
+        if not paired_swap or any(paired_swap.get(w) is None for w in ("far", "near")):
+            notes.append("rule 2a: the pivot contrast is missing too -> spatial clause CANCELLED.")
+            spatial = None
+        else:
+            spatial = all(paired_swap[w].lo > 0.0 for w in ("far", "near"))
+            if swap_pvalues:
+                spatial = spatial and all(float(swap_pvalues.get(w, 1.0)) < 0.05
+                                          for w in ("far", "near"))
+    elif not have_primary:
         notes.append("rule 2a: a |k|=8 contrast is missing -> spatial clause CANCELLED.")
         spatial = None
     else:
@@ -815,6 +856,12 @@ def decide(*, gates: Dict[str, Gate], m: float,
     rule2 = {"paired_target_minus_bg": {str(k): (None if v is None else v.as_dict())
                                         for k, v in sorted(paired_target_minus_bg.items())},
              "primary_abs_k": PRIMARY_ABS_K,
+             "primary_contrast": "k_ladder" if ladder_usable else "within_frame_extreme_swap",
+             "ladder_usable_G2": ladder_usable,
+             "paired_swap": None if not paired_swap else
+                            {w: (None if v is None else v.as_dict()) for w, v in paired_swap.items()},
+             "swap_pvalues": None if not swap_pvalues else
+                             {w: float(v) for w, v in swap_pvalues.items()},
              "spatial": None if spatial is None else bool(spatial),
              "bh_family_pvalues": {str(k): float(p) for k, p in sorted(bh_family.items())},
              "bh_rejected_k": sorted(rejected_ks)}
@@ -953,6 +1000,15 @@ def _selftest() -> None:
     assert rc.n_changed == len(cells), "every aimed cell must actually change"
     sc = edit_single_cell(bins, 42, +8, ladder)
     assert sc.n_changed <= 1
+    far = edit_swap_extreme(bins, cells, "far", ladder)
+    near = edit_swap_extreme(bins, cells, "near", ladder)
+    assert len(set(far.bins[list(cells)].tolist())) == 1, "every aimed cell takes the same code"
+    assert far.meta["code"] in set(np.asarray(bins).tolist()), "the pivot uses a code from this frame"
+    assert far.meta["code_depth"] <= near.meta["code_depth"], "far must decode shallower than near"
+    try:
+        edit_swap_extreme(bins, cells, "sideways", ladder); raise AssertionError("bad direction")
+    except ValueError:
+        pass
 
     print("[core] projection")
     K = np.array([[100.0, 0, 64.0], [0, 100.0, 64.0], [0, 0, 1.0]])
@@ -1115,6 +1171,30 @@ def _selftest() -> None:
                    spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
                    anchor_count_share=None)
     assert d_g1f.label == "spatial, not directional" and d_g1f.rule2["directional"] is None
+    # G2 failing hands the spatial clause to the pivot, and the k-ladder can no longer decide it
+    gg_g2f = dict(gg); gg_g2f["G2"] = gate_g2(40, 0.01)
+    d_pivot = decide(gates=gg_g2f, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                     paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                     paired_swap={"far": up_iv, "near": up_iv},
+                     swap_pvalues={"far": 0.001, "near": 0.002},
+                     spearman_target=sp_up, spearman_bg_p95=0.1, spearman_permutation_p=0.001,
+                     anchor_share=None, anchor_count_share=None)
+    assert d_pivot.label == "H_geo" and d_pivot.rule2["primary_contrast"] == \
+        "within_frame_extreme_swap", d_pivot.rule2["primary_contrast"]
+    d_pivot_flat = decide(gates=gg_g2f, m=0.2,
+                          shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                          paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                          paired_swap={"far": zero_iv, "near": zero_iv},
+                          swap_pvalues={"far": 0.6, "near": 0.7},
+                          spearman_target=sp_up, spearman_bg_p95=0.1, spearman_permutation_p=0.001,
+                          anchor_share=None, anchor_count_share=None)
+    assert d_pivot_flat.label == "H_gate", d_pivot_flat.label
+    d_pivot_missing = decide(gates=gg_g2f, m=0.2,
+                             shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                             paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                             spearman_target=sp_up, spearman_bg_p95=0.1,
+                             spearman_permutation_p=0.001, anchor_share=None, anchor_count_share=None)
+    assert d_pivot_missing.label == CANCELLED, d_pivot_missing.label
     d_miss = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
                     paired_target_minus_bg={4: up_iv}, bh_family={4: 0.01},
                     spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,

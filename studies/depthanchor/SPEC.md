@@ -424,3 +424,14 @@ and rule 2's clauses are still computed and reported but cannot promote the labe
 shuffle-only reading is reported beside the amended one as `spec_shuffle_only_read`, so a reader can see
 both. `core._selftest` covers the new branch with a population where the shuffle stays inside the margin
 and the constant grid clears it.
+
+**A12 — the §8 pivot is implemented and runs unconditionally.** §8 says that if G2 fails, "edits are
+defined by swapping a cell's code with the code of the farthest or nearest cell in the same frame, and
+'k ranks' clauses are cancelled". That pivot now exists (`core.edit_swap_extreme`) and runs in the
+contrast session **whichever way G2 lands** — four extra calls per frame — for two reasons: it needs no
+ordinal structure beyond "which of these 100 codes decodes deepest", and it injects only codes the model
+itself produced for this image, so it is the least out-of-distribution edit in the design. Which contrast
+is PRIMARY is decided by G2 and by nothing else: with G2 passing, the ±8-rank shift; with G2 failing, the
+extreme swap, and the k-ladder contrasts are computed, reported and marked CANCELLED as clauses.
+`core._selftest` covers all three: pivot decides H_geo, pivot flat gives H_gate, pivot missing gives no
+label.
