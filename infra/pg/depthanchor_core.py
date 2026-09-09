@@ -67,6 +67,15 @@ SHUFFLE_N = 8                   # O-shuffle: 8 permutations
 CANCELLED = "CANCELLED"         # a readout whose preconditions failed; never scored, always stamped
 
 
+class EditNotCompleted(RuntimeError):
+    """The released code raises when, after an injected depth grid, the model does not emit `<depth_end>`
+    within `max(8, action_horizon)` unconstrained steps. That is a fact about the edit — an
+    out-of-distribution prefix can leave the model unable to close its own depth block — not a bug, so it
+    is raised as its own type: a cell records it and carries on instead of losing a three-hour session,
+    while anything else that goes wrong still propagates. Lives here, in the torch-free core, so the
+    offline gate can exercise the path without importing torch."""
+
+
 # ------------------------------------------------------------------ deterministic seeding
 def rng_for(*labels) -> np.random.Generator:
     """One master seed, one derived stream per named draw, so any cell can be re-run alone and land

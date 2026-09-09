@@ -96,6 +96,9 @@ class ActResult:
                 "meta": dict(self.meta)}
 
 
+EditNotCompleted = core.EditNotCompleted     # defined in the torch-free core; re-exported here
+
+
 class Actor:
     """One resident model, every call recorded. `frame` is a mapping with keys
     `agentview` (H,W,3 uint8), `wrist` (H,W,3 uint8), `task` (str), `state` (8,) float32."""
@@ -192,7 +195,14 @@ class Actor:
         want = np.asarray(bins, dtype=np.int64).reshape(-1)
         if want.shape != (core.N_CELLS,):
             raise ValueError(f"inject needs {core.N_CELLS} bins, got {want.shape}")
-        out = self._call(frame, bins=want, seed=seed)
+        try:
+            out = self._call(frame, bins=want, seed=seed)
+        except core.EditNotCompleted:
+            raise
+        except RuntimeError as exc:
+            if "did not emit <depth_end>" in str(exc):
+                raise core.EditNotCompleted(str(exc)) from exc
+            raise
         if not np.array_equal(out.bins, want):
             n_bad = int(np.sum(out.bins != want))
             raise RuntimeError(

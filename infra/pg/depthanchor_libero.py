@@ -459,6 +459,9 @@ def check_success(env) -> Optional[bool]:
 
 
 class ArmPolicy:
+    not_completed = 0
+    last_error = None
+
     """One closed-loop depth regime. `act` gets the resident actor and this step's frame and returns
     the ActResult whose action chunk the environment will execute. Each arm states, in its own words,
     how many model calls per step it costs — the closed-loop budget is dominated by the arms that need
@@ -524,10 +527,20 @@ class ArmEdit(ArmPolicy):
         self._edit = edit
         self.needs_model_bins = bool(needs_model_bins)
         self.calls_per_step = 2 if needs_model_bins else 1
+        self.not_completed = 0
+        self.last_error = None
 
     def act(self, actor, frame, step, ctx):
         natural = actor.natural(frame) if self.needs_model_bins else None
-        return actor.inject(frame, self._edit(natural, frame, step, ctx))
+        try:
+            return actor.inject(frame, self._edit(natural, frame, step, ctx))
+        except core.EditNotCompleted as exc:
+            # The model will not close its own depth block after this edit. An episode cannot pause, so
+            # the step falls back to the model's own grid and the fallback is COUNTED — an arm whose
+            # rollouts are half fallbacks is not that arm, and the count is what says so.
+            self.not_completed += 1
+            self.last_error = str(exc)[:200]
+            return natural if natural is not None else actor.natural(frame)
 
 
 def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
@@ -580,6 +593,8 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
         # a disagreement is visible instead of averaged away.
         out.success = bool(checked) if checked is not None else bool(done_flag)
         out.meta = {"done_flag": bool(done_flag), "check_success": checked,
+                    "edits_not_completed": int(getattr(policy, "not_completed", 0)),
+                    "edit_error": getattr(policy, "last_error", None),
                     "agree": None if checked is None else bool(done_flag == checked),
                     "steps_cap": steps_cap, "settle_steps": SETTLE_STEPS,
                     "calls": len(out.bins_per_call)}

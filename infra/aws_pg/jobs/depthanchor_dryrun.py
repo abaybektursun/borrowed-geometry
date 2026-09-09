@@ -60,10 +60,13 @@ class StubActor:
     moves it a lot) and nothing else."""
 
     def __init__(self, mode: str, ladder: core.CodeLadder, *, noise: float = 0.004,
-                 rgb_scale: float = 0.40, depth_scale: float = 0.12, geo_scale: float = 0.35):
+                 rgb_scale: float = 0.40, depth_scale: float = 0.12, geo_scale: float = 0.35,
+                 reject_rate: float = 0.0):
         if mode not in ("epi", "gate", "geo"):
             raise ValueError(mode)
         self.mode = mode
+        self.reject_rate = float(reject_rate)
+        self.rejected = 0
         self.ladder = ladder
         self.noise = noise
         self.rgb_scale = rgb_scale
@@ -81,6 +84,18 @@ class StubActor:
 
     def inject(self, frame, bins, seed: int = 0):
         want = np.asarray(bins, dtype=np.int64).reshape(-1)
+        # only EDITED grids can be refused: the model has just produced its own, so replaying it is
+        # exactly the case the released code cannot fail on, and the reference call is unguarded for
+        # that reason
+        if self.reject_rate > 0 and not np.array_equal(want, self._own_bins(frame)):
+            # deterministic per (frame, grid): stands in for the released code refusing to close its own
+            # depth block after an out-of-distribution prefix
+            r = core.rng_for("stub-reject", frame["spec"]["frame_id"], int(want.sum())).random()
+            if r < self.reject_rate:
+                self.rejected += 1
+                raise core.EditNotCompleted(
+                    "Depth generation did not emit <depth_end> within 10 steps after adaptive depth "
+                    "tokens. [stub]")
         return self._act(frame, want, seed, adaptive=True)
 
     def adaptive(self, frame, cache, seed: int = 0):
@@ -298,8 +313,9 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
     ladder = core.CodeLadder(d_primary=d, d_local=d + 1e-3 * core.rng_for("dryrun", "l2").normal(size=core.N_CODES))
     pack = _small_pack(n_frames_per_suite)
     results: Dict[str, object] = {}
-    for mode, expected in (("epi", "H_epi"), ("gate", "H_gate"), ("geo", "H_geo")):
-        actor = StubActor(mode, ladder)
+    for mode, expected, reject in (("epi", "H_epi", 0.0), ("gate", "H_gate", 0.0),
+                                   ("geo", "H_geo", 0.0), ("geo", "H_geo", 0.15)):
+        actor = StubActor(mode, ladder, reject_rate=reject)
         offline = cells.run_offline(actor, pack, ladder, per_cell_frames=per_cell_frames)
         gates = {
             "G0": core.gate_g0(max(dd["g0_max_abs_delta_norm"] for dd in offline["diagnostics"]),
@@ -315,14 +331,28 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
         label = agg["decision"]["label"]
         assert label == expected, f"planted {mode}: pipeline said {label!r}, wanted {expected!r}"
         assert agg["tail_mismatches"] == 0
-        results[mode] = {"label": label, "calls": actor.calls,
+        if reject > 0:
+            counted = agg["edits_not_completed"] + agg["per_cell_edits_not_completed"]
+            assert actor.rejected > 0 and counted == actor.rejected, (
+                f"the rejected edits were not recorded: stub raised {actor.rejected}, aggregate "
+                f"counted {counted} ({agg['edits_not_completed']} records + "
+                f"{agg['per_cell_edits_not_completed']} single-cell)")
+            assert agg["records_scored"] + agg["edits_not_completed"] == len(offline["records"])
+        else:
+            assert agg["edits_not_completed"] == 0
+        key = mode if reject == 0 else f"{mode}_reject{reject:g}"
+        results[key] = {"label": label, "calls": actor.calls,
+                        "edits_not_completed": agg["edits_not_completed"],
+                        "per_cell_edits_not_completed": agg["per_cell_edits_not_completed"],
+                        "records_scored": agg["records_scored"],
+                        "frames_usable": agg["frames_usable"], "frames_total": agg["frames_total"],
                          "m": agg["m"], "room": agg["room"],
                          "shuffle_over_ceiling": agg["ratios"].get("shuffle"),
                          "paired_k8": agg["per_k"].get("8", {}).get("paired_target_minus_bg"),
                          "directional": agg["directional"].get("target"),
                          "anchor": agg["anchor"],
-                         "gates": {k: v.verdict for k, v in gates.items()}}
-        if mode == "geo":
+                        "gates": {k: v.verdict for k, v in gates.items()}}
+        if mode == "geo" and reject == 0:
             (out / "dryrun_geo_records.json").write_text(json.dumps(offline["records"][:40], indent=1))
             _stage_figures(out, offline, agg)
     return results
@@ -410,7 +440,8 @@ def main() -> None:
     print("[dryrun] 5/5 writing metrics", flush=True)
     metrics = {"cell": "dryrun", "status": "ok", "frames": frames_report, "cells": cells_report,
                "closed_loop": loop_report,
-               "labels_recovered": {m: r["label"] for m, r in cells_report.items()}}
+               "labels_recovered": {m: r["label"] for m, r in cells_report.items()},
+               "edits_not_completed": {m: r["edits_not_completed"] for m, r in cells_report.items()}}
     (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
     print(json.dumps(metrics["labels_recovered"], indent=1))
     print("[dryrun] GREEN")

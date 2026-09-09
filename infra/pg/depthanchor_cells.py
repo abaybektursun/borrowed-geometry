@@ -32,10 +32,33 @@ CELL_NAMES = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle"
               "target", "bg", "random", "cell", "repeat_ident")
 
 
+def _inject(actor, frame, bins, *, seed: int = 0):
+    """`(result, error)`. The released code raises when the model will not emit `<depth_end>` after an
+    injected grid; that is a property of the edit, so it is recorded as one — the record carries
+    `edit_not_completed` and no Δ, the cell counts it, and the session continues. Every other exception
+    propagates."""
+    try:
+        return actor.inject(frame, bins, seed=seed), None
+    except core.EditNotCompleted as exc:
+        return None, str(exc)
+
+
 # ------------------------------------------------------------------ records
+def _failed_record(frame, cell: str, variant: str, edit: Optional[core.Edit], error: str
+                   ) -> Dict[str, object]:
+    rec = {"frame_id": frame["spec"]["frame_id"], "suite": frame["spec"]["suite"],
+           "task_key": frame["spec"]["task_key"], "cell": cell, "variant": variant,
+           "edit_not_completed": True, "error": error[:400]}
+    if edit is not None:
+        rec.update({"n_changed": int(edit.n_changed), "k": edit.meta.get("k"),
+                    "n_cells_aimed": len(edit.cells)})
+    return rec
+
+
 def _record(frame, cell: str, variant: str, ref, res, edit: Optional[core.Edit],
             axis: np.ndarray) -> Dict[str, object]:
     rec = {
+        "edit_not_completed": False,
         "frame_id": frame["spec"]["frame_id"],
         "suite": frame["spec"]["suite"],
         "task_key": frame["spec"]["task_key"],
@@ -100,7 +123,8 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
         # --- the model's own grid, and the reference the whole frame is measured against
         nat = actor.natural(frame, seed=0)
         b = nat.bins.copy()
-        ref = actor.inject(frame, b, seed=0)
+        ref = actor.inject(frame, b, seed=0)     # the reference must not be optional: a model that
+        # cannot replay its OWN grid is a broken instrument, so this one is deliberately not guarded
         g0_delta = float(np.max(np.abs(ref.a_norm - nat.a_norm)))
         bins_match = None if not expect_bins or fid not in expect_bins else int(
             np.sum(np.asarray(expect_bins[fid], dtype=np.int64) != b))
@@ -118,8 +142,9 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
             swapped = dict(frame)
             swapped["agentview"] = partner["agentview"]
             swapped["wrist"] = partner["wrist"]
-            res = actor.inject(swapped, b, seed=0)
-            rec = _record(frame, "ceiling", "rgb_swap", ref, res, core.edit_identity(b), axis)
+            res, err = _inject(actor, swapped, b)
+            rec = (_failed_record(frame, "ceiling", "rgb_swap", None, err) if err else
+                   _record(frame, "ceiling", "rgb_swap", ref, res, core.edit_identity(b), axis))
             rec["partner_frame_id"] = partner["spec"]["frame_id"]
             records.append(rec)
 
@@ -129,53 +154,61 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
                     continue
                 actor.force_gate(value)
                 try:
-                    res = actor.inject(frame, b, seed=0)
+                    res, err = _inject(actor, frame, b)
                 finally:
                     actor.force_gate(None)
-                records.append(_record(frame, cell, f"depth_gate={value}", ref, res,
-                                       core.edit_identity(b), axis))
+                records.append(_failed_record(frame, cell, f"depth_gate={value}", None, err) if err
+                               else _record(frame, cell, f"depth_gate={value}", ref, res,
+                                            core.edit_identity(b), axis))
 
         if "shuffle" in cells:
             for p in range(core.SHUFFLE_N):
                 edit = core.edit_shuffle(b, core.rng_for("shuffle", fid, p), ladder)
-                res = actor.inject(frame, edit.bins, seed=0)
-                records.append(_record(frame, "shuffle", f"perm{p}", ref, res, edit, axis))
+                res, err = _inject(actor, frame, edit.bins)
+                records.append(_failed_record(frame, "shuffle", f"perm{p}", edit, err) if err
+                               else _record(frame, "shuffle", f"perm{p}", ref, res, edit, axis))
 
         if "const" in cells:
             edit = core.edit_const(b, ladder)
-            res = actor.inject(frame, edit.bins, seed=0)
-            records.append(_record(frame, "const", "median_code", ref, res, edit, axis))
+            res, err = _inject(actor, frame, edit.bins)
+            records.append(_failed_record(frame, "const", "median_code", edit, err) if err
+                           else _record(frame, "const", "median_code", ref, res, edit, axis))
 
         target = np.asarray(frame["target_cells"], dtype=np.int64)
         bg = np.asarray(frame["bg_cells"], dtype=np.int64)
         for k in core.K_LEVELS:
-            if "target" in cells:
-                edit = core.edit_shift_cells(b, target, k, ladder, "target")
-                res = actor.inject(frame, edit.bins, seed=0)
-                records.append(_record(frame, "target", f"k{k:+d}", ref, res, edit, axis))
-            if "bg" in cells:
-                edit = core.edit_shift_cells(b, bg, k, ladder, "bg")
-                res = actor.inject(frame, edit.bins, seed=0)
-                records.append(_record(frame, "bg", f"k{k:+d}", ref, res, edit, axis))
+            for cell_name, which in (("target", target), ("bg", bg)):
+                if cell_name not in cells:
+                    continue
+                edit = core.edit_shift_cells(b, which, k, ladder, cell_name)
+                res, err = _inject(actor, frame, edit.bins)
+                records.append(_failed_record(frame, cell_name, f"k{k:+d}", edit, err) if err
+                               else _record(frame, cell_name, f"k{k:+d}", ref, res, edit, axis))
 
         if "random" in cells:
             edit = core.edit_random_cells(b, target, core.rng_for("random", fid), ladder)
-            res = actor.inject(frame, edit.bins, seed=0)
-            records.append(_record(frame, "random", "match_target_count", ref, res, edit, axis))
+            res, err = _inject(actor, frame, edit.bins)
+            records.append(_failed_record(frame, "random", "match_target_count", edit, err) if err
+                           else _record(frame, "random", "match_target_count", ref, res, edit, axis))
 
         take_map = ("cell" in cells and seen_per_suite.get(suite, 0) < int(per_cell_frames))
         if take_map:
             seen_per_suite[suite] = seen_per_suite.get(suite, 0) + 1
-            grid = np.zeros((core.N_CELLS, 2), dtype=np.float64)
+            grid = np.full((core.N_CELLS, 2), np.nan, dtype=np.float64)
+            n_failed_cells = 0
             for c in range(core.N_CELLS):
                 for j, k in enumerate((+8, -8)):
                     edit = core.edit_single_cell(b, c, k, ladder)
-                    res = actor.inject(frame, edit.bins, seed=0)
+                    res, err = _inject(actor, frame, edit.bins)
+                    if err:
+                        n_failed_cells += 1
+                        continue
                     grid[c, j] = core.delta_norm_cont(ref.a_norm, res.a_norm)
             per_cell_maps.append({"frame_id": fid, "suite": suite,
                                   "target_cells": target.astype(int).tolist(),
                                   "delta_plus8": grid[:, 0].tolist(),
-                                  "delta_minus8": grid[:, 1].tolist()})
+                                  "delta_minus8": grid[:, 1].tolist(),
+                                  "n_cells_not_completed": int(n_failed_cells)})
 
         rep = actor.inject(frame, b, seed=0)
         records.append(_record(frame, "repeat_ident", "replay_own_bins", ref, rep,
@@ -194,6 +227,8 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
             "seconds_natural": float(nat.seconds), "seconds_inject": float(ref.seconds),
             "bins": b.astype(int).tolist(),
             "per_cell_map": bool(take_map),
+            "edits_not_completed": int(sum(1 for r in records
+                                           if r["frame_id"] == fid and r.get("edit_not_completed"))),
             "cells_differing_from_earlier_session": bins_match,
             "reference_drift_vs_earlier_session": ref_drift,
         })
@@ -244,7 +279,7 @@ def _frame_table(records: Sequence[Dict[str, object]], cell: str, key: str = "de
     """One number per frame for one cell: the mean (or median) over that cell's variants."""
     by_frame: Dict[str, List[float]] = {}
     for r in records:
-        if r["cell"] != cell:
+        if r["cell"] != cell or r.get("edit_not_completed"):
             continue
         if variant is not None and r["variant"] != variant:
             continue
@@ -263,7 +298,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     diagnostics = offline["diagnostics"]
     frame_ids = [d["frame_id"] for d in diagnostics]
     suite_of = {d["frame_id"]: d["suite"] for d in diagnostics}
-    groups = [suite_of[f] for f in frame_ids]
+    out: Dict[str, object] = {"ceiling_cell": ceiling_cell}
 
     seed_floor = _frame_table(records, "seed")
     ceiling_rgb = _frame_table(records, "ceiling")
@@ -274,47 +309,58 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     random_ = _frame_table(records, "random")
     ceiling = {"ceiling": ceiling_rgb, "gate0": ceiling_gate0}[ceiling_cell]
 
-    missing = [f for f in frame_ids if f not in seed_floor or f not in ceiling]
-    if missing:
-        raise RuntimeError(f"{len(missing)} frames have no seed floor or no ceiling; the room check "
-                           f"cannot be computed (first: {missing[0]})")
+    # A frame drops out of a statistic when the model refused to finish an edited prefix for that cell
+    # (`edit_not_completed`). Dropping is right — there is no Δ to score — but it has to be COUNTED, and
+    # losing most of the frames means the instrument, not the frame, is the problem.
+    usable = [f for f in frame_ids if f in seed_floor and f in ceiling]
+    out["frames_total"] = len(frame_ids)
+    out["frames_usable"] = len(usable)
+    out["frames_dropped"] = [f for f in frame_ids if f not in usable]
+    if len(usable) < max(3, len(frame_ids) // 2):
+        raise RuntimeError(f"only {len(usable)} of {len(frame_ids)} frames have both a seed floor and a "
+                           f"ceiling; there is nothing to normalize against")
+    frame_ids = usable
     if not shuffle:
         # Rule 1 reads the shuffle cell. With no shuffle records the interval would be zero and the
         # label would come out H_epi — a missing measurement must never become a negative result.
         raise RuntimeError("no O-shuffle records: rule 1 has no input, and an absent shuffle cell "
                            "would otherwise be scored as 'the prefix is not read'")
 
-    out: Dict[str, object] = {"n_frames": len(frame_ids), "ceiling_cell": ceiling_cell}
+    out["n_frames"] = len(frame_ids)
     out["absolute"] = {}
     for name, table in (("seed_floor", seed_floor), ("ceiling_rgb", ceiling_rgb),
                         ("ceiling_gate0", ceiling_gate0), ("gate1", gate1), ("shuffle", shuffle),
                         ("const", const), ("random", random_)):
-        if table:
-            out["absolute"][name] = core.bootstrap_stat([table[f] for f in frame_ids], groups,
-                                                        "median", seed_label=name).as_dict()
+        have = [f for f in frame_ids if f in table]
+        if len(have) >= 3:
+            iv = core.bootstrap_stat([table[f] for f in have], [suite_of[f] for f in have],
+                                     "median", seed_label=name)
+            out["absolute"][name] = dict(iv.as_dict(), n_frames_used=len(have))
 
     # the room checks: both ceilings against the same seed floor
     rooms = {}
     for label, table in (("G4a_rgb_ceiling", ceiling_rgb), ("G4b_depth_ceiling", ceiling_gate0)):
-        if not table:
+        have = [f for f in frame_ids if f in table]
+        if len(have) < 3:
             continue
-        ratio = [table[f] / seed_floor[f] if seed_floor[f] > 0 else np.inf for f in frame_ids]
-        finite = [r for r in ratio if np.isfinite(r)]
-        if len(finite) != len(ratio):
+        if min(seed_floor[f] for f in have) <= 0:
             raise RuntimeError("a frame has a zero seed floor: the flow sampler produced identical "
                                "actions for different seeds, which means the seed floor is not a "
                                "noise measurement (check that `generator` reaches the sampler)")
-        iv = core.bootstrap_stat(ratio, groups, "median", seed_label=label)
+        ratio = [table[f] / seed_floor[f] for f in have]
+        iv = core.bootstrap_stat(ratio, [suite_of[f] for f in have], "median", seed_label=label)
         rooms[label] = iv
-        out.setdefault("room", {})[label] = iv.as_dict()
+        out.setdefault("room", {})[label] = dict(iv.as_dict(), n_frames_used=len(have))
 
     # rule 1: the shuffled prefix against the frozen margin
     m_recomputed = core.margin_m([seed_floor[f] / ceiling[f] for f in frame_ids])
+    out["m_n_frames"] = len(frame_ids)
     # The margin is FROZEN in the gate session. Recomputing it here from the same merged control
     # records must give the same number; if it does not, the frozen one still decides and the
     # discrepancy is banked, because a margin that moves after unblinding is not a margin.
     m = m_recomputed if frozen_m is None else float(frozen_m)
-    shuffle_ratio = [shuffle[f] / ceiling[f] for f in frame_ids] if shuffle else []
+    shuffle_frames = [f for f in frame_ids if f in shuffle]
+    shuffle_ratio = [shuffle[f] / ceiling[f] for f in shuffle_frames]
     out["m"] = m
     out["m_recomputed"] = m_recomputed
     out["m_frozen"] = frozen_m
@@ -322,12 +368,17 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     out["ratios"] = {}
     for name, table in (("shuffle", shuffle), ("const", const), ("random", random_),
                         ("gate0", ceiling_gate0), ("gate1", gate1)):
-        if table:
-            out["ratios"][name] = core.bootstrap_stat([table[f] / ceiling[f] for f in frame_ids],
-                                                      groups, "median",
-                                                      seed_label=f"ratio:{name}").as_dict()
-    shuffle_iv = (core.bootstrap_stat(shuffle_ratio, groups, "median", seed_label="rule1")
-                  if shuffle_ratio else None)
+        have = [f for f in frame_ids if f in table]
+        if len(have) >= 3:
+            iv = core.bootstrap_stat([table[f] / ceiling[f] for f in have],
+                                     [suite_of[f] for f in have], "median",
+                                     seed_label=f"ratio:{name}")
+            out["ratios"][name] = dict(iv.as_dict(), n_frames_used=len(have))
+    shuffle_iv = (core.bootstrap_stat(shuffle_ratio, [suite_of[f] for f in shuffle_frames], "median",
+                                      seed_label="rule1") if len(shuffle_ratio) >= 3 else None)
+    if shuffle_iv is None:
+        raise RuntimeError(f"only {len(shuffle_ratio)} frames have a scorable O-shuffle cell; rule 1 "
+                           "cannot be read, and an absent shuffle must never be scored as 'not read'")
 
     # rule 2a: target minus background at each k, paired within frame
     paired: Dict[int, core.Interval] = {}
@@ -370,9 +421,10 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     # dynamic range is not a negative result, and this is where a reader sees that without recomputing
     # anything (closeout §4.2: "a recovery-fraction gate at n 73 cannot decide anything").
     med_seed = float(np.median([seed_floor[f] for f in frame_ids]))
-    med_depth_ceiling = (float(np.median([ceiling_gate0[f] for f in frame_ids]))
-                         if ceiling_gate0 else None)
-    med_rgb_ceiling = float(np.median([ceiling_rgb[f] for f in frame_ids])) if ceiling_rgb else None
+    g0_have = [f for f in frame_ids if f in ceiling_gate0]
+    med_depth_ceiling = float(np.median([ceiling_gate0[f] for f in g0_have])) if g0_have else None
+    rgb_have = [f for f in frame_ids if f in ceiling_rgb]
+    med_rgb_ceiling = float(np.median([ceiling_rgb[f] for f in rgb_have])) if rgb_have else None
     halfwidth = {str(k): (iv.hi - iv.lo) / 2.0 for k, iv in paired.items()}
     out["power"] = {
         "seed_floor_median": med_seed,
@@ -391,7 +443,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
 
     out["gates"] = {k: g.as_dict() for k, g in gates.items()}
     decision = core.decide(gates=gates, m=m,
-                           shuffle_over_ceiling=shuffle_iv or core.Interval(0.0, 0.0, 0.0, 0, "median"),
+                           shuffle_over_ceiling=shuffle_iv,
                            paired_target_minus_bg=paired, bh_family=bh,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
                            spearman_permutation_p=sp_perm_p,
@@ -406,6 +458,10 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     out["decision"] = decision.as_dict()
     out["tail_mismatches"] = int(sum(0 if r.get("n_tail_matches_reference", True) else 1
                                      for r in records))
+    out["edits_not_completed"] = int(sum(1 for r in records if r.get("edit_not_completed")))
+    out["records_scored"] = int(sum(1 for r in records if not r.get("edit_not_completed")))
+    out["per_cell_edits_not_completed"] = int(sum(int(m.get("n_cells_not_completed") or 0)
+                                                 for m in (offline.get("per_cell_maps") or [])))
     return out
 
 
@@ -419,7 +475,8 @@ def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
     ivs: Dict[str, core.Interval] = {}
     reps: Dict[str, np.ndarray] = {}
     for cell in ("target", "bg"):
-        rows = [r for r in records if r["cell"] == cell and r.get("k") is not None]
+        rows = [r for r in records if r["cell"] == cell and r.get("k") is not None
+                and not r.get("edit_not_completed")]
         if len(rows) < 12:
             continue
         fids = [r["frame_id"] for r in rows]
@@ -455,6 +512,7 @@ def _anchor(offline: Dict[str, object], suite_of: Dict[str, str]
     for entry in maps:
         imp = (np.abs(np.asarray(entry["delta_plus8"], dtype=np.float64))
                + np.abs(np.asarray(entry["delta_minus8"], dtype=np.float64)))
+        imp = np.nan_to_num(imp, nan=0.0)      # a cell the model would not finish contributes nothing
         total = float(imp.sum())
         if total <= 0:
             continue
