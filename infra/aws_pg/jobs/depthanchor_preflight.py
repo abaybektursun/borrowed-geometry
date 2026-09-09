@@ -81,8 +81,10 @@ def stage_env(bank: sh.Bank) -> Dict[str, object]:
     import pyarrow
     import PIL
     import torch
+    import transformers
     report["after_install"] = {"pyarrow": pyarrow.__version__, "pillow": PIL.__version__,
                               "torch": torch.__version__, "numpy": np.__version__,
+                              "transformers": transformers.__version__,
                               "cuda_available": bool(torch.cuda.is_available()),
                               "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
     if not torch.cuda.is_available():
