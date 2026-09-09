@@ -8,6 +8,17 @@ Nothing. The next study starts from a fresh brief.
 
 ## Archived
 
+- **POSTCHECK** — [`studies/postcheck/`](studies/postcheck/), 2026-09-09. DEPTHANCHOR's follow-up: before any
+  of it is said in public, does every claim reproduce from a fresh download at a pinned revision, with new
+  code where the claim allows? All five do. The gate's 36 biases sit within **0.00027** of sigmoid(-4) in the
+  safetensors and within 0.0026 when the model computes them on 40 unseen frames; **1 of 17** released policy
+  checkpoints has the gate and **0 of 7** depth command blocks in the published recipe set it; **372 of 1,693**
+  listed episodes name a `data/file_index` exactly one too low; the dataset's images are the 180 degree
+  rotation of the render buffer (argmax in **20 of 20** episodes at 0.864, and 10/10 against 1, 2 and 0 in
+  closed loop); and shuffling the grid moves the action **0.15%** of an image swap. It also corrects its
+  parent on one point and finds the mechanism: the prefix is attended (~10% of cross-attention mass) and
+  empty. Read [`studies/postcheck/README.md`](studies/postcheck/README.md); the drafted message is
+  [`studies/postcheck/MESSAGE.md`](studies/postcheck/MESSAGE.md) and has not been sent.
 - **DEPTHANCHOR** — [`studies/depthanchor/`](studies/depthanchor/), 2026-09-08/09. Is the depth map
   MolmoAct2-Think emits before every action load-bearing, or decoration? Closed as **H_epi**: the action
   expert does not read its own depth grid as a map and barely reads it at all — shuffling all 100 depth
