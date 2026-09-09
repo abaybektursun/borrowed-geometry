@@ -38,7 +38,8 @@ critic pass (a different model) is in the journal at 2026-09-09 09:40Z with its 
 
 - Nothing pre-registered is unrun. §9.2's human sample check was folded into the instrument document and the
   banked samples rather than run as its own cell.
-- `figures/1` waits on `loop/10/2` for F7–F9; the contrast session has already drawn F1, F2, F3, F5, F6.
+- The contrast session draws F1, F2, F3, F5 and F6 in-session and cannot draw F4, F7, F8 or F9 — it has no
+  VQ-VAE loaded for the decoded strips and no loop artifacts yet. `figures/2` draws all nine.
 - The critic pass is done (a different model, twelve findings, two defects fixed). Its findings and their
   dispositions are in the journal under 2026-09-09 09:40Z.
 
