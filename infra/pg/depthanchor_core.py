@@ -716,6 +716,8 @@ def margin_m(seed_over_ceiling: Sequence[float]) -> float:
 
 def decide(*, gates: Dict[str, Gate], m: float,
            shuffle_over_ceiling: Interval,
+           const_over_ceiling: Optional[Interval] = None,
+           ablation_over_ceiling: Optional[Interval] = None,
            paired_target_minus_bg: Dict[int, Interval],
            bh_family: Dict[int, float],
            spearman_target: Optional[Interval],
@@ -735,9 +737,32 @@ def decide(*, gates: Dict[str, Gate], m: float,
         return Decision(CANCELLED, {}, {}, {}, gate_dict, notes)
 
     # rule 1 — is the prefix read at all
-    read = shuffle_over_ceiling.excludes(m) and shuffle_over_ceiling.point > m
+    # RULE 1, AMENDED (A11). The spec reads "is the prefix read at all" off the SHUFFLE alone. But a
+    # shuffle preserves the multiset of codes, so an expert that reads the prefix as a bag — no position
+    # sensitivity — would move by nothing under it while reading the prefix perfectly well, and the
+    # spec's rule would return H_epi, which is exactly false. Two other cells change the prefix without
+    # any spatial structure: O-const (every cell at the median code) and the depth-gate ablation
+    # (O-gate0, the prefix carrying nothing). "Read at all" is therefore ANY of the three clearing the
+    # margin; "read POSITIONALLY" is the shuffle clearing it, and only that licenses asking whether the
+    # prefix is a map. The spec's shuffle-only reading is reported beside the amended one.
+    def _clears(iv: Optional[Interval]) -> Optional[bool]:
+        if iv is None:
+            return None
+        return bool(iv.excludes(m) and iv.point > m)
+
+    positional = bool(_clears(shuffle_over_ceiling))
+    whole_prefix = {"shuffle": _clears(shuffle_over_ceiling),
+                    "const": _clears(const_over_ceiling),
+                    "ablation": _clears(ablation_over_ceiling)}
+    read = any(v for v in whole_prefix.values() if v is not None)
     rule1 = {"median_shuffle_over_ceiling": shuffle_over_ceiling.as_dict(), "m": float(m),
-             "read": bool(read)}
+             "median_const_over_ceiling": None if const_over_ceiling is None
+                                          else const_over_ceiling.as_dict(),
+             "median_ablation_over_ceiling": None if ablation_over_ceiling is None
+                                             else ablation_over_ceiling.as_dict(),
+             "clears_margin": whole_prefix,
+             "read": bool(read), "read_positionally": positional,
+             "spec_shuffle_only_read": bool(_clears(shuffle_over_ceiling))}
     g4b = gates.get("G4b")
     if read and g4b is not None and g4b.verdict == "fail":
         # Removing the depth prefix entirely moved the action less than the flow sampler's own noise,
@@ -749,8 +774,16 @@ def decide(*, gates: Dict[str, Gate], m: float,
                      "than removing the prefix altogether.")
         rule1["depth_ceiling_contradiction"] = True
     if not read:
-        notes.append("rule 1: the shuffled prefix stays within the seed floor margin -> H_epi.")
+        notes.append("rule 1: no whole-prefix change (shuffle, constant grid, or removing the prefix "
+                     "altogether) clears the seed-floor margin -> H_epi.")
         return Decision("H_epi", rule1, {}, _anchor(anchor_share, anchor_count_share), gate_dict, notes)
+    if not positional:
+        notes.append("rule 1 amended (A11): the prefix IS read — a whole-prefix change clears the "
+                     "margin — but the spatial permutation does not, so it is read without position "
+                     "sensitivity. That is H_gate by §1's own definition, and the map clauses of rule 2 "
+                     "are computed and reported but cannot promote the label.")
+        d = Decision("H_gate", rule1, {}, _anchor(anchor_share, anchor_count_share), gate_dict, notes)
+        return d
 
     if not require_rule2:
         # The gate session decides rule 1 and freezes `m`; the map is not yet measurable and saying so
@@ -1055,7 +1088,18 @@ def _selftest() -> None:
                     spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,
                     anchor_count_share=None)
     assert d_gate.label == "H_gate"
+    # read as a bag: the shuffle stays inside the margin but a constant grid clears it -> H_gate, and
+    # NOT H_epi, which is what the spec's shuffle-only rule 1 would have returned
+    d_bag = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.05, 0.02, 0.1, 120, "median"),
+                   const_over_ceiling=Interval(0.8, 0.7, 0.9, 120, "median"),
+                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                   spearman_target=sp_up, spearman_bg_p95=0.1, spearman_permutation_p=0.001,
+                   anchor_share=None, anchor_count_share=None)
+    assert d_bag.label == "H_gate", d_bag.label
+    assert d_bag.rule1["read"] and not d_bag.rule1["read_positionally"]
     d_epi = decide(gates=gg, m=0.7, shuffle_over_ceiling=Interval(0.1, 0.05, 0.2, 120, "median"),
+                   const_over_ceiling=Interval(0.1, 0.05, 0.2, 120, "median"),
+                   ablation_over_ceiling=Interval(0.12, 0.06, 0.2, 120, "median"),
                    paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
                    spearman_target=sp_up, spearman_bg_p95=0.1, anchor_share=None,
                    anchor_count_share=None)

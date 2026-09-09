@@ -408,3 +408,19 @@ because it is exact under the clustered null by construction, and reports the bo
 effect size. Rule 2a requires both an interval clearing 0 and Benjamini-Hochberg rejection inside the
 six-level family of §7, which is a tightening of §7's own plan rather than a correction of anything. The
 paired interval's 93.5 % coverage is stated so that a marginal rule-2a interval is read as marginal.
+
+**A11 — rule 1 reads three whole-prefix cells, not the shuffle alone.** §6 rule 1 decides "is the prefix
+read at all" from O-shuffle. But a spatial permutation preserves the MULTISET of codes, so an action
+expert that reads the prefix as a bag — no position sensitivity at all — would move by nothing under the
+shuffle while reading the prefix perfectly well, and the rule as written would return H_epi, which is
+exactly false. Two other cells change the prefix with no spatial structure: O-const (every cell at the
+median-depth code) and O-gate0 (the depth gate forced to 0, the prefix carrying nothing).
+
+Amended rule 1: **read at all** = any of {O-shuffle, O-const, O-gate0} has a median Δ/C(f) whose
+bootstrap interval clears the frozen margin `m`; **read positionally** = O-shuffle clears it, and only
+that licenses asking whether the prefix is a map. If the prefix is read but not positionally, the label
+is H_gate directly — "the prefix matters as a whole but not as a map" is §1's own definition of H_gate —
+and rule 2's clauses are still computed and reported but cannot promote the label. The spec's
+shuffle-only reading is reported beside the amended one as `spec_shuffle_only_read`, so a reader can see
+both. `core._selftest` covers the new branch with a population where the shuffle stays inside the margin
+and the constant grid clears it.

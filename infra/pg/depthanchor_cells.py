@@ -442,8 +442,16 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
         out["power"]["primary_resolves_within_depth_channel"] = bool(hw <= med_depth_ceiling)
 
     out["gates"] = {k: g.as_dict() for k, g in gates.items()}
+    def _iv_from(name):
+        d = out["ratios"].get(name)
+        return None if not d else core.Interval(point=float(d["point"]), lo=float(d["ci95"][0]),
+                                                hi=float(d["ci95"][1]), n=int(d["n"]),
+                                                statistic=str(d["statistic"]))
+
     decision = core.decide(gates=gates, m=m,
                            shuffle_over_ceiling=shuffle_iv,
+                           const_over_ceiling=_iv_from("const"),
+                           ablation_over_ceiling=_iv_from("gate0"),
                            paired_target_minus_bg=paired, bh_family=bh,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
                            spearman_permutation_p=sp_perm_p,
