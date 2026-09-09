@@ -166,13 +166,14 @@ def stage_probe_batches(bank: Bank, src: pathlib.Path, work: pathlib.Path, data:
         print(f"[probe] device_batch_size={b}, {steps} steps", flush=True)
         t0 = time.perf_counter()
         try:
-            run = dt.run_training(src, work, argv, data=data, log_path=log)
+            run = dt.run_training(src, work, argv, data=data, log_path=log,
+                                  artifact_dir=bank.out)
         except RuntimeError as exc:
             text = str(exc)
             oom = ("CUDA out of memory" in text) or ("OutOfMemoryError" in text)
             results.append({"device_batch_size": b, "fits": False, "oom": oom,
                             "seconds": round(time.perf_counter() - t0, 1),
-                            "why": text[-600:]})
+                            "why": text[-3000:]})
             bank.stage("probe_batches", {"results": results})
             if oom:
                 break
@@ -205,7 +206,8 @@ def stage_smoke(bank: Bank, src: pathlib.Path, work: pathlib.Path, data: Dict[st
             bank.stage("smoke_progress", step)
             print(f"[smoke] {step}", flush=True)
 
-    run = dt.run_training(src, work, argv, data=data, log_path=log, on_line=on_line)
+    run = dt.run_training(src, work, argv, data=data, log_path=log,
+                          artifact_dir=bank.out, on_line=on_line)
     listing = dt.checkpoint_listing(save)
     probe = run.get("grad_probe") or {}
     payload = {

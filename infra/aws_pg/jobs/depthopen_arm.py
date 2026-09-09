@@ -87,7 +87,8 @@ def stage_train(bank: Bank, src: pathlib.Path, work: pathlib.Path, data: Dict[st
             bank.stage("train_progress", step)
             print(f"[train] {step}", flush=True)
 
-    run = dt.run_training(src, work, argv, data=data, log_path=log, on_line=on_line)
+    run = dt.run_training(src, work, argv, data=data, log_path=log,
+                          artifact_dir=bank.out, on_line=on_line)
     probe = run.get("grad_probe") or {}
     payload = {"arm": arm, "flags": dt.ARMS[arm], "steps": steps, "seed": seed,
                "device_batch_size": device_batch, "global_batch_size": global_batch,

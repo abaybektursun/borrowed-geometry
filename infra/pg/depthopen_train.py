@@ -95,6 +95,30 @@ def fetch_source(work: pathlib.Path) -> pathlib.Path:
     return root
 
 
+APT_PACKAGES = "ffmpeg"
+
+
+def install_system_packages() -> Dict[str, object]:
+    """`ffmpeg`, because the trainer's own torchcodec preflight writes a smoke video before step 0.
+
+    `launch_scripts/lerobot_utils/env.py:_run_torchcodec_preflight` calls
+    `olmo/torchcodec_utils.py:_create_smoke_video`, which raises "ffmpeg binary was not found on PATH"
+    and takes the run with it — 19 seconds in, on a box that had just synced 47 GB of weights. Our subset
+    has no video at all (the release stores frames as parquet image bytes), but the preflight is
+    unconditional, so the binary has to be there.
+    """
+    cmd = (f"apt-get -o DPkg::Lock::Timeout=900 update -y && DEBIAN_FRONTEND=noninteractive "
+           f"apt-get -o DPkg::Lock::Timeout=900 install -y {APT_PACKAGES}")
+    r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"apt failed ({r.returncode}): {r.stdout[-600:]}{r.stderr[-600:]}")
+    which = subprocess.run(["bash", "-lc", "command -v ffmpeg && ffmpeg -version | head -1"],
+                           capture_output=True, text=True)
+    if which.returncode != 0:
+        raise RuntimeError(f"ffmpeg still not on PATH after apt: {which.stderr[-300:]}")
+    return {"packages": APT_PACKAGES, "ffmpeg": which.stdout.strip().splitlines()[:2]}
+
+
 def pip(*args: str) -> None:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *args], check=True)
 
@@ -128,6 +152,7 @@ def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, objec
     or its CUDA availability moved, the job stops rather than quietly continuing on a different stack.
     """
     exp = src / "experiments"
+    apt = install_system_packages()
     declared = declared_dependencies(exp)
     torch_before = _torch_state()
     # PyPI `beaker` squats the import name the trainer wants; remove it if an earlier attempt left it
@@ -165,7 +190,7 @@ def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, objec
     else:
         raise RuntimeError(f"still not importable after {max_rounds} rounds: {rounds[-5:]}")
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True)
-    return {"declared": declared, "torch_state": torch_after,
+    return {"apt": apt, "declared": declared, "torch_state": torch_after,
             "rounds": rounds, "n_installed": sum(1 for r in rounds if "installing" in r),
             "pythonpath": env["PYTHONPATH"],
             "freeze_lines": len(freeze.stdout.splitlines()),
@@ -353,6 +378,7 @@ ANY_LOSS_RE = re.compile(r"loss=([0-9.eE+-]+)")
 
 def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
                  data: Dict[str, object], log_path: pathlib.Path,
+                 artifact_dir: Optional[pathlib.Path] = None,
                  on_line=None) -> Dict[str, object]:
     """torchrun on one GPU, with the log streamed to disk and the step/loss lines parsed as they pass."""
     exp = src / "experiments"
@@ -398,8 +424,15 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
            "argv": argv}
     if probe.is_file():
         out["grad_probe"] = json.loads(probe.read_text())
+    if artifact_dir is not None:
+        # the child's traceback lives in this log and nowhere else; run_job.sh syncs out/ every 30 s, so
+        # copying it there is the difference between a diagnosable failure and another instance
+        dest = pathlib.Path(artifact_dir) / f"trainlog_{log_path.stem}.log"
+        text = log_path.read_text()
+        dest.write_text(text if len(text) < 4_000_000 else text[:2_000_000] + "\n...\n" + text[-2_000_000:])
+        out["log_artifact"] = str(dest)
     if rc != 0:
-        tail = log_path.read_text()[-4000:]
+        tail = log_path.read_text()[-12000:]
         raise RuntimeError(f"training exited {rc}. log tail:\n{tail}")
     if steps:
         first, last = steps[0], steps[-1]
