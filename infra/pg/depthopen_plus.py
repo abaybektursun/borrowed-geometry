@@ -35,6 +35,7 @@ LP_URL = "https://github.com/sylvestf/LIBERO-plus.git"
 LP_SHA = "4976dc30028e805ff8094b55501d532c48fec182"   # recon, 2026-09-09
 LP_ASSETS_REPO = "Sylvest/LIBERO-plus"
 LP_ASSETS_FILE = "assets.zip"
+S3_ASSETS = "s3://pg-lineage-769063704696/depthopen/liberoplus_assets/v1"
 CLASSIFICATION = "libero/libero/benchmark/task_classification.json"
 CAMERA = "Camera Viewpoints"
 LAYOUT = "Objects Layout"
@@ -62,21 +63,43 @@ def clone(work: pathlib.Path) -> pathlib.Path:
     return root
 
 
-def fetch_assets(root: pathlib.Path, token: Optional[str] = None) -> Dict[str, object]:
+def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
+                 mirror: str = S3_ASSETS) -> Dict[str, object]:
     """`assets.zip` (6.4 GB) unzipped into `libero/libero/`, as the benchmark's README instructs.
 
     The perturbed scenes reference textures and objects that only exist in this archive; without it a
     camera-viewpoint task can still load while a background-texture task cannot, which would look like a
     model failure rather than a missing file.
+
+    The Hub copy comes down at about 5 MB/s, which is 20 minutes every time a new instance starts, so the
+    unzipped tree is mirrored to S3 on the first fetch and synced in-region afterwards — the same thing
+    DEPTHANCHOR does for the base LIBERO assets.
     """
-    from huggingface_hub import hf_hub_download
     target = root / "libero" / "libero"
     marker = target / "assets"
-    zip_path = hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset", token=token)
     before = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
+    have_mirror = subprocess.run(["aws", "s3", "ls", f"{mirror}/DONE", "--region", "us-east-1"],
+                                 capture_output=True, text=True).returncode == 0
+    if have_mirror:
+        _run(["aws", "s3", "sync", f"{mirror}/tree", str(marker), "--region", "us-east-1",
+              "--only-show-errors"])
+        after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
+        return {"source": "s3_mirror", "mirror": mirror, "assets_dir": str(marker),
+                "files_before": before, "files_after": after}
+
+    from huggingface_hub import hf_hub_download
+    zip_path = hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset", token=token)
     _run(["unzip", "-q", "-o", str(zip_path), "-d", str(target)])
     after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
-    return {"zip": str(zip_path), "zip_bytes": pathlib.Path(zip_path).stat().st_size,
+    if not marker.is_dir():
+        raise FileNotFoundError(f"assets.zip did not produce {marker}")
+    _run(["aws", "s3", "sync", str(marker), f"{mirror}/tree", "--region", "us-east-1",
+          "--only-show-errors"])
+    done = root / "ASSETS_DONE"
+    done.write_text(json.dumps({"files": after, "zip_bytes": pathlib.Path(zip_path).stat().st_size}))
+    _run(["aws", "s3", "cp", str(done), f"{mirror}/DONE", "--region", "us-east-1"])
+    return {"source": "huggingface_then_mirrored", "zip": str(zip_path),
+            "zip_bytes": pathlib.Path(zip_path).stat().st_size, "mirror": mirror,
             "assets_dir": str(marker), "files_before": before, "files_after": after}
 
 

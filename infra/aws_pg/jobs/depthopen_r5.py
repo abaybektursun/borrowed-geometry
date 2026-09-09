@@ -23,7 +23,10 @@ import os
 
 os.environ["HF_HUB_OFFLINE"] = "0"
 os.environ.pop("TRANSFORMERS_OFFLINE", None)
-os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+# Xet left on: the flag forces the plain LFS path and the 6.4 GB asset archive comes down at
+# about 5 MB/s with it. DEPTHOPEN_DISABLE_XET=1 restores the old behaviour.
+if os.environ.get("DEPTHOPEN_DISABLE_XET") == "1":
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
 
 import argparse
 import json
