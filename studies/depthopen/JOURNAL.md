@@ -57,3 +57,57 @@ and — the part that makes it a gate — the verifier **raises** on each of thr
 pointing at the wrong file, a reordered episode, an episode listed but absent), and the file enumerator
 raises on a gapped listing instead of scanning a truncated one, which is the defect that cost POSTCHECK a
 claim.
+
+---
+
+## 2026-09-09 (later) — the substrate is measured, and the parents' file count is corrected from our own scan
+
+`results/depthopen/data/1` enumerated the data files from the Hub listing and re-ran POSTCHECK's own
+comparison over all of them. The four counts, against what the parents recorded:
+
+| count | parents (378 files, hand-typed) | DEPTHOPEN (379 files, enumerated) |
+|---|---|---|
+| episodes listed | 1,693 | 1,693 |
+| episodes present | 1,690 | **1,693** |
+| rows present | 273,083 | **273,465** — exactly `info.json` |
+| `data/file_index` off by one | 372 | **373**, histogram `{1: 373}` |
+| `dataset_from_index` / `length` wrong | 0 | 0 |
+| listed but absent | 3 | **0** |
+
+First mismatching episode is 3 (listed file 0, actual file 1); the mismatches run 3 to 1690. So the release
+has exactly one metadata bug, one episode larger than POSTCHECK reported, and nothing is missing. Both
+parents are corrected in their own journals, and POSTCHECK's unsent message now carries the re-measured
+sentence.
+
+**The subset.** 91 whole source files → **395 episodes**, per suite 103 / 97 / 94 / 101 (target 100 each).
+Selected systematically across each suite's own file range from seed 20260909; files straddling two suites
+were not eligible.
+
+**A measured cost, recorded because it will be paid again.** The 91 files came down at **3.2 MB/s** with
+`HF_HUB_DISABLE_XET=1` inherited from the lineage program's notes — about 40 minutes for 8 GB, one file at
+a time. The flag forces the plain LFS path on a Xet-backed repository. Later runs use
+`snapshot_download(allow_patterns=..., max_workers=8)` with Xet left on.
+
+## The instruments, and what gating them found
+
+Everything the study will read is now code, and each piece has a registered failing input:
+
+- **`depthopen_subset.py`** — enumerate (raises on a gapped listing), scan, stratify, rebuild, verify. The
+  offline gate plants an 8-file dataset carrying the release's own off-by-one: 21 mislocated episodes in the
+  plant, 0 in the rebuild, image bytes hash-equal, and the verifier raises on each of three planted defects.
+- **`depthopen_rules.py`** — SPEC §6 rules 1-3, the run-to-run flip rate, and §11's grid. Every branch fires
+  on planted numbers: reads, does not read, **no room**, an interval that spans the margin, a cancelled
+  readout, H_open, H_need, A0-also-reads, H_better, H_harm, no difference, inside the noise floor, and the
+  LIBERO band clause failing. The two-proportion interval is Newcombe's hybrid score.
+- **`scripts/depthopen_report.py`** — and gating it earned its keep: the first version kept only the newest
+  attempt per cell, so the released checkpoint's **two** camera runs collapsed into one and rule 3's
+  noise-floor clause could never fire. It reads every attempt now. A reporting instrument that silently
+  drops an input is the same defect class as a gate with no range.
+- **`depthopen_train.py`** — the makers' launcher unmodified, with a wrapper that registers the mixture and
+  instruments `OptimizerConfig.get_param_groups`, so G-grad reads realized gradient norms rather than
+  intent. The stack installs with `--no-deps` and an import probe, so the AMI's CUDA torch is never
+  replaced and the dependency list is banked.
+- **`depthopen_plus.py`** — LIBERO-plus over the DEPTHANCHOR environment, `--no-deps`, its own
+  `extra_requirements.txt` deliberately NOT installed (it pins numpy 1.22, transformers 4.21, opencv 4.6).
+  The task labels join on task **name**, and the 200-task samples are drawn once and banked so every model
+  is scored on the same tasks.
