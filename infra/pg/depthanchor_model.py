@@ -18,9 +18,10 @@ Everything measured here is named in `studies/depthanchor/SPEC.md`. The three ob
                `config.action_expert_depth_gate_init_bias = -4.0`, i.e. sigmoid = 0.018 at init, so
                how far training moved this bias is a weights-only fact about how much of the depth
                prefix reaches the expert at all. It is also the matched ablation: forcing the gate to
-               0 removes the depth prefix's entire contribution to the action while leaving the
-               prompt, the images and the token positions untouched, which is a far better ceiling
-               for a depth edit than swapping the RGB (spec amendment A1).
+               0 makes the depth positions carry nothing — they keep their place in the sequence and
+               still take softmax mass in the expert's cross-attention, so this is the limit of the
+               checkpoint's own gate rather than a deletion — which is a far better ceiling for a depth
+               edit than swapping the RGB (spec amendment A1).
 
 INJECTION INVARIANT (spec §2, checked on every call): `depth_cache["image"]` is ALWAYS the same array
 as `images[0]`. `_compute_depth_update_mask` then sees cosine similarity 1.0 in every patch, marks
@@ -299,6 +300,24 @@ def _split_prefix(token_ids: np.ndarray, config) -> Tuple[int, int]:
 
 
 # ------------------------------------------------------------------ the depth references (G1, G2)
+def _ensure_cv2() -> str:
+    """The vendored annotation script imports `cv2` at module level (its Depth-Anything preprocessing
+    is written with OpenCV). A job that installs the simulator gets it as an `hf-libero` dependency; the
+    figures job does not install the simulator, so it is ensured here rather than being an invisible
+    prerequisite. Idempotent and fail-loud."""
+    import importlib.util
+    import subprocess
+    import sys as _sys
+    if importlib.util.find_spec("cv2") is None:
+        subprocess.run([_sys.executable, "-m", "pip", "install", "-q", "opencv-python-headless"],
+                       check=True)
+        importlib.invalidate_caches()
+        if importlib.util.find_spec("cv2") is None:
+            raise RuntimeError("pip reported success but cv2 is still not importable")
+    import cv2
+    return cv2.__version__
+
+
 def _load_vendored_ref():
     """Import the vendored `generate_depth_annotation.py` verbatim, with the two imports it makes for
     reasons this study does not need replaced by stubs: `lerobot.utils.constants` (a dataset root we
@@ -389,6 +408,7 @@ class DepthRefs:
 
 
 def load_depth_refs(device: str = "cuda") -> DepthRefs:
+    _ensure_cv2()
     module = _load_vendored_ref()
     path = _hub_snapshot(DEPTH_REPO)
     dev = torch.device(device)

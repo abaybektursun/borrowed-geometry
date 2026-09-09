@@ -313,7 +313,15 @@ rather than perturbing it, plus O-gate1 (gate forced to 1) for the un-gated pref
 on both: **G4a** on the spec's C(f), **G4b** on C_depth(f). Both have three branches — pass (interval
 low ≥ 3), reduced (straddling), fail (interval high < 1). A G4b failure is a RESULT, not a broken
 instrument: if removing the prefix entirely moves the action less than reseeding the flow sampler does,
-no edit of it can matter, and H_epi is established by the strongest available measurement. The frozen
+no edit of it can matter, and H_epi is established by the strongest available measurement.
+
+Stated precisely, because the mechanism matters: the gate multiplies the depth positions' KEYS and
+VALUES, so gate = 0 leaves those positions in the sequence with zero value and zero key. They still take
+softmax mass in the expert's cross-attention, so C_depth(f) is "the depth positions carry nothing"
+rather than "the depth positions are absent", and it includes the dilution that zeroing them causes.
+That makes it an upper bound on what any edit of the depth VALUES could do, which is exactly what a
+ceiling has to be; and because every offline edit keeps the same 102 depth positions, the dilution term
+is identical in every edited cell and cancels in every Δ comparison between them. The frozen
 rules of §6 still normalize by the spec's C(f); every ratio is additionally reported against C_depth(f).
 
 **A2 — the primary Δ is on the pre-clip normalized chunk, six dimensions.** `predict_action` returns
