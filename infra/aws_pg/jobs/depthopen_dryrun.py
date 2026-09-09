@@ -11,6 +11,9 @@ House rule: the full pipeline minus the model forward runs green before any GPU.
               the episode counts land on the target
   G-enum      the file enumerator raises on a gap instead of scanning a truncated list, which is the
               defect that cost POSTCHECK a claim
+  G-rules     every frozen rule in SPEC §6 fires in BOTH directions on planted numbers, including the
+              "no room" branch, the H_need branch, the H_harm branch and the noise-floor branch. A rule
+              with no range cannot fail, so each one is shown failing
 
 Run locally: .pgvenv/bin/python -m infra.aws_pg.jobs.depthopen_dryrun
 """
@@ -265,9 +268,94 @@ def _mutate_drop_episode(root: pathlib.Path) -> None:
     pq.write_table(pa.Table.from_pylist(rows + [extra]), root / ds.META_EPISODES)
 
 
+def gate_rules() -> Dict[str, object]:
+    """Every §6 rule, on planted numbers, in both directions."""
+    from infra.pg import depthopen_rules as rules
+
+    # rule 1: reads / does not read / no room, and a cancelled readout
+    reads_case = rules.rule1_reads(shuffle_over_ceiling=0.40, shuffle_ci95=[0.30, 0.50], m_arm=0.20,
+                                   removal_over_seed_floor=9.0, arm="planted-reads")
+    quiet_case = rules.rule1_reads(shuffle_over_ceiling=0.002, shuffle_ci95=[0.001, 0.004], m_arm=0.19,
+                                   removal_over_seed_floor=8.0, arm="planted-quiet")
+    no_room = rules.rule1_reads(shuffle_over_ceiling=0.40, shuffle_ci95=[0.30, 0.50], m_arm=0.20,
+                                removal_over_seed_floor=1.4, arm="planted-no-room")
+    touching = rules.rule1_reads(shuffle_over_ceiling=0.25, shuffle_ci95=[0.15, 0.35], m_arm=0.20,
+                                 removal_over_seed_floor=9.0, arm="planted-interval-touches")
+    cancelled = rules.rule1_reads(shuffle_over_ceiling=None, shuffle_ci95=None, m_arm=0.2,
+                                  removal_over_seed_floor=9.0, arm="planted-missing")
+    if reads_case["verdict"] != "reads":
+        raise AssertionError(f"rule 1 missed a reading arm: {reads_case}")
+    if quiet_case["verdict"] != "does not read":
+        raise AssertionError(f"rule 1 called an inert arm reading: {quiet_case}")
+    if no_room["verdict"] != "no room":
+        raise AssertionError(f"rule 1 skipped the no-room branch: {no_room}")
+    if touching["verdict"] != "does not read":
+        raise AssertionError(f"rule 1 accepted an interval that spans the margin: {touching}")
+    if cancelled["verdict"] != "CANCELLED":
+        raise AssertionError(f"rule 1 scored a readout with a missing number: {cancelled}")
+
+    # rule 2: H_open, H_need, and A0 also reading
+    h_open = rules.rule2_hypothesis({"A0": "does not read", "A3": "reads", "A4": "reads"})
+    h_need = rules.rule2_hypothesis({"A0": "does not read", "A3": "does not read",
+                                     "A4": "does not read"})
+    a0_reads = rules.rule2_hypothesis({"A0": "reads", "A3": "reads", "A4": "no room"})
+    if (h_open["verdict"], h_need["verdict"]) != ("H_open", "H_need"):
+        raise AssertionError(f"rule 2 branches: {h_open['verdict']}, {h_need['verdict']}")
+    if a0_reads["verdict"] != "H_open_with_A0_reading":
+        raise AssertionError(f"rule 2 missed the A0-reads branch: {a0_reads}")
+
+    # rule 3: better, harm, no difference, and inside the noise floor
+    better = rules.rule3_better(arm="A3", camera_arm={"k": 90, "n": 200},
+                                camera_control={"k": 50, "n": 200},
+                                libero_arm={"k": 180, "n": 200}, libero_control={"k": 184, "n": 200},
+                                banked_flip_rate=0.05)
+    harm = rules.rule3_better(arm="A3", camera_arm={"k": 40, "n": 200},
+                              camera_control={"k": 90, "n": 200},
+                              libero_arm={"k": 180, "n": 200}, libero_control={"k": 184, "n": 200},
+                              banked_flip_rate=0.05)
+    same = rules.rule3_better(arm="A3", camera_arm={"k": 52, "n": 200},
+                              camera_control={"k": 50, "n": 200},
+                              libero_arm={"k": 180, "n": 200}, libero_control={"k": 184, "n": 200},
+                              banked_flip_rate=0.05)
+    noisy = rules.rule3_better(arm="A3", camera_arm={"k": 90, "n": 200},
+                               camera_control={"k": 50, "n": 200},
+                               libero_arm={"k": 180, "n": 200}, libero_control={"k": 184, "n": 200},
+                               banked_flip_rate=0.90)
+    band_fail = rules.rule3_better(arm="A3", camera_arm={"k": 90, "n": 200},
+                                   camera_control={"k": 50, "n": 200},
+                                   libero_arm={"k": 100, "n": 200}, libero_control={"k": 184, "n": 200},
+                                   banked_flip_rate=0.05)
+    if better["verdict"] != "H_better":
+        raise AssertionError(f"rule 3 missed H_better: {better}")
+    if harm["verdict"] != "H_harm":
+        raise AssertionError(f"rule 3 missed H_harm: {harm}")
+    if not same["verdict"].startswith("no difference"):
+        raise AssertionError(f"rule 3 read a difference that is not there: {same}")
+    if noisy["verdict"] != "inside the banked run-to-run noise":
+        raise AssertionError(f"rule 3 ignored the noise floor: {noisy}")
+    if band_fail["verdict"] != "camera difference excludes zero but the LIBERO band clause fails":
+        raise AssertionError(f"rule 3 ignored the LIBERO band: {band_fail}")
+
+    flips = rules.flip_rate([True, False, True, True], [True, True, True, False])
+    if flips["n_flipped"] != 2 or abs(flips["rate_difference_abs"]) > 1e-12:
+        raise AssertionError(f"flip rate wrong: {flips}")
+
+    return {"rule1": {k: v["verdict"] for k, v in
+                      {"reads": reads_case, "quiet": quiet_case, "no_room": no_room,
+                       "interval_touches": touching, "missing": cancelled}.items()},
+            "rule2": {"h_open": h_open["verdict"], "h_need": h_need["verdict"],
+                      "a0_reads": a0_reads["verdict"]},
+            "rule3": {"better": better["verdict"], "harm": harm["verdict"], "same": same["verdict"],
+                      "noisy": noisy["verdict"], "band_fail": band_fail["verdict"],
+                      "better_interval": [round(better["camera_difference"]["lo"], 4),
+                                          round(better["camera_difference"]["hi"], 4)]},
+            "flip_rate": flips}
+
+
 def main() -> None:
     out = pathlib.Path(tempfile.mkdtemp(prefix="depthopen_dryrun_"))
     report = {"out": str(out), "gates": {}}
+    report["gates"]["rules"] = gate_rules()
     report["gates"]["subset"] = gate_subset(out)
     print(json.dumps(report, indent=1, default=str))
     print("\nOFFLINE GATE GREEN")
