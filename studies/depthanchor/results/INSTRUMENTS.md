@@ -63,20 +63,40 @@ projection may only use the robot-scale ones.
 
 ## The conventions that were measured rather than assumed
 
-Three different vertical/sign questions, each with one right answer and no error message:
+Four separate sign/orientation questions, each with one right answer and no error message. Every number
+below is from `results/depthanchor/preflight/11/out/orientation.json` and its `motion_check`.
 
 1. `opengl` — does the banked extrinsic want the camera's z axis pointing into the scene or out of it?
-   **Measured** against robosuite's own projection of the same point: `opencv` 0.45 px, `opengl` 5.62 px,
-   transposed camera 1,232 px (`results/depthanchor/preflight/6` and `/8`, `orientation.json`).
-2. `depth_flip` — which row of the rendered depth buffer does a projected point index? **Measured**
-   against the rendered depth: raw 0.114 m, mirrored 0.422 m.
-3. `render_flip` — is the image the MODEL is given the rendered buffer or its mirror? **Measured**
-   against the dataset, which is what the checkpoint was trained on, by matching each selected episode's
-   own first frame against every rendered init state of its task (with an init-state-independent
-   row-profile fallback).
+   **Measured** against robosuite's own projection of the same point: `opencv` **0.45 px**, `opengl`
+   5.62 px, transposed camera **1,232 px**. One convention passes, which is what G3 requires.
+2. `depth_v_flip` — which row of the rendered depth buffer does a projected point index? **Measured**
+   against the rendered depth: raw **0.114 m**, vertically mirrored **0.424 m**.
+3. `depth_u_flip` — the same question for columns, and the one thin measurement in the study: raw
+   **0.1138 m** against horizontally mirrored **0.1199 m**, a 5 % margin, because the rendered scene is
+   nearly symmetric about the camera axis. `render_hflip` is derived from it, so the five-episode known
+   number is its arbiter (SPEC §13 A15): `--render-hflip on|off` re-runs those episodes with the
+   alternative and writes the winner back into the banked orientation.
+4. `dataset_u_flip` / `dataset_v_flip` — where does a projected world point land in a DATASET image, which
+   is what the model was trained on and what the target cells are indexed by? **Measured** on 213 frames
+   of the frozen pack by the motion percentile against 200 random windows in the same frame: identity
+   0.4275, vertical mirror 0.3775, **horizontal mirror 0.925**, 180° 0.68. Decisive by margin 0.245, and
+   the preflight blocks if it is not.
 
-The third one also checks the episode-to-task association: a mismatched scene would show up as a low
-correlation, and the preflight verdict blocks on it.
+The transform the closed loop feeds the model is the difference between 2–3 and 4: `render_vflip` false,
+`render_hflip` true. An earlier, weaker probe — the mean row profile of dataset frames against rendered
+init states — said the dataset was the VERTICAL mirror instead (+0.662 mirrored against −0.469 raw). It is
+superseded and contradicted: it compares scenes that do not match (best correlation 0.085, because the
+released episodes do not start from LIBERO's shipped init states), while the motion check measures the
+world-to-pixel map inside the dataset's own images. It is still banked, in `dataset_agreement`.
+
+## The path every call runs on
+
+`enable_cuda_graph=False`, everywhere, and that is a measurement (SPEC §13 A17): the graph is
+**bit-identical** to the eager loop (max |Δa_norm| = 0.0) and 1.85× faster (0.485 s against 0.898 s per
+injected call), and measuring it left the next graph-enabled call raising `CUDA error: an illegal memory
+access was encountered`. A CUDA context does not recover from that, so no session runs on the graph.
+Two identical eager calls agree to 0.0; changing the sampler seed moves the action by 0.052, which is the
+seed floor having room above the repeat.
 
 ## What went wrong with the released data, and how it is handled
 
