@@ -111,3 +111,21 @@ Everything the study will read is now code, and each piece has a registered fail
   `extra_requirements.txt` deliberately NOT installed (it pins numpy 1.22, transformers 4.21, opencv 4.6).
   The task labels join on task **name**, and the 200-task samples are drawn once and banked so every model
   is scored on the same tasks.
+
+## Two amendments recorded before any arm trains, because both decisions would otherwise be made after seeing a result
+
+**A3 — what happens if A0 fails G-known.** SPEC §5 says A0 must reach at least 8 of 10 on LIBERO-Object
+under the 180° transform "else our fine-tune is broken and no arm is evaluated". At our scale that is a
+real possibility rather than a formality: the arms start from `MolmoAct2-Think`, which is not a LIBERO
+policy, and train on a few thousand samples against the release's ~320k. Pre-registered now, so it is not a
+rule invented after a bad number: **if A0 fails G-known at the first step budget, the budget is doubled
+once, for every arm, and A0 is re-run. A second failure stops the study and reports the measurement** —
+"our fine-tune does not reach the floor at 2× the first budget", with A0's rate and interval — rather than
+evaluating arms whose control cannot do the task. The doubled budget applies to every arm or the arms stop
+being comparable at equal steps.
+
+**A4 — what happens if five arms do not fit.** The step budget comes from the smoke's measured seconds per
+step. If five arms at that budget exceed the session's GPU hours, the arms are cut in this order and the cut
+is stated in the results: **A1 and A2 first** (they only separate the two ingredients if A3 reads and A0
+does not), then A4. A0 and A3 are never cut — they are the primary contrast for both H_open and H_better.
+Two seeds are attempted only if all five arms fit with room to spare, per §2.
