@@ -161,16 +161,24 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     agree = _dataset_orientation(lib, cam, frames)
     bank.artifact("dataset_agreement.json", agree)
     bank.artifact("motion_check.json", motion)
-    if motion.get("render_flip") is None or not motion.get("decisive"):
-        raise RuntimeError(f"the projection does not land on the moving arm under either vertical "
-                           f"convention, so the target cells cannot be trusted: "
+    if not motion.get("decisive"):
+        raise RuntimeError("the projection does not land on the moving arm under any of the four "
+                           "dihedral conventions, so the target cells cannot be trusted: "
                            f"{ {k: v for k, v in motion.items() if k != 'per_frame'} }")
-    render_flip = bool(motion["render_flip"])
-    _update_orientation(bank, render_flip=render_flip,
+    # THE TARGET CELLS are indexed in the DATASET's images, so they use the dataset's own flips.
+    ds_u, ds_v = bool(motion["u_flip"]), bool(motion["v_flip"])
+    # THE RENDER TRANSFORM for the closed loop is the difference between where the projection lands in a
+    # dataset image and where it lands in a rendered one: rendered -> dataset. XOR, because each flip is
+    # its own inverse.
+    render_hflip = bool(ds_u != bool(orient.get("depth_u_flip", False)))
+    render_flip = bool(ds_v != bool(orient.get("depth_v_flip", False)))
+    _update_orientation(bank, render_flip=render_flip, render_hflip=render_hflip,
+                        dataset_u_flip=ds_u, dataset_v_flip=ds_v,
                         motion_check={k: v for k, v in motion.items() if k != "per_frame"},
                         dataset_agreement={k: v for k, v in agree.items() if k != "per_task"})
 
-    pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]), v_flip=render_flip)
+    pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]),
+                                   v_flip=ds_v, u_flip=ds_u)
     bank.artifact("row_index_vs_meta.json", mismatch)
     payload = frames_mod.save_pack(pack, bank.out / "pack")
     sh.push_pack(bank.out / "pack")
@@ -179,6 +187,8 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     return {"n_frames": pack["n_frames"], "n_files_pulled": len(rels),
             "row_index_vs_meta": mismatch,
             "motion_check": {k: v for k, v in motion.items() if k != "per_frame"},
+            "dataset_u_flip": ds_u, "dataset_v_flip": ds_v,
+            "render_hflip": render_hflip, "render_vflip": render_flip,
             "candidates": pack.get("candidates"),
             "skipped_per_suite": pack.get("skipped_per_suite"),
             "n_skipped": len(pack.get("skipped") or []),
@@ -588,12 +598,13 @@ def stage_orient(bank: sh.Bank) -> Dict[str, object]:
     real = ("opengl", "opencv")
     wrong = ("wrong_camera", "wrong_camera_opencv")
     pixel = {n: med("pixel_error_px", n) for n, *_ in lib.PROJECTION_VARIANTS}
-    depth = {n: {sub: med("depth_error_m", n, sub) for sub in ("raw", "flipped")}
+    keys = [k for k, *_ in lib.DEPTH_INDEXINGS]
+    depth = {n: {sub: med("depth_error_m", n, sub) for sub in keys}
              for n, *_ in lib.PROJECTION_VARIANTS}
     best = min(real, key=lambda n: (np.inf if pixel[n] is None else pixel[n]))
     passing = [n for n in real if pixel[n] is not None and pixel[n] < PROJECTION_TOL_PX]
-    depth_key = min(("raw", "flipped"),
-                    key=lambda k: (np.inf if depth[best][k] is None else depth[best][k]))
+    depth_key = min(keys, key=lambda k: (np.inf if depth[best][k] is None else depth[best][k]))
+    depth_flips = {k: (uf, vf) for k, uf, vf in lib.DEPTH_INDEXINGS}[depth_key]
     wrong_pixel = min((pixel[w] for w in wrong if pixel[w] is not None), default=None)
     wrong_depth = min((depth[w][depth_key] for w in wrong if depth[w][depth_key] is not None),
                       default=None)
@@ -601,13 +612,17 @@ def stage_orient(bank: sh.Bank) -> Dict[str, object]:
                       tol_px=PROJECTION_TOL_PX, tol_depth_m=PROJECTION_TOL_M,
                       n_conventions_passing=len(passing))
     payload = {"chosen_convention": best, "opengl": best == "opengl",
-               "depth_buffer_indexing": depth_key, "depth_flip": depth_key == "flipped",
+               "depth_buffer_indexing": depth_key,
+               "depth_u_flip": bool(depth_flips[0]), "depth_v_flip": bool(depth_flips[1]),
+               "depth_flip": bool(depth_flips[1]),
                "pixel_error_px": pixel, "depth_error_m": depth,
                "passing_conventions": passing, "gate_G3": g3.as_dict(),
                "tol_px": PROJECTION_TOL_PX, "tol_depth_m": PROJECTION_TOL_M,
-               "render_flip": None, "note": ("`render_flip` — whether the image the model is given is "
-                                             "the rendered buffer or its vertical mirror — is decided by "
-                                             "the dataset-agreement probe in the `pack` stage")}
+               "render_flip": None, "render_hflip": None,
+               "note": ("the transform from a RENDERED image to the image the model expects is decided "
+                        "in the `pack` stage: the dataset's own frames say where the projection lands "
+                        "in a DATASET image, this stage says where it lands in a RENDERED one, and the "
+                        "render transform is the difference between the two")}
     path = bank.artifact("orientation.json", payload)
     sh.push_json(path, f"{sh.S3_CAMERA}/orientation.json")
     return payload
@@ -668,13 +683,14 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
             env.set_init_state(init_states[i])
             for _ in range(lib.SETTLE_STEPS):
                 obs, _, _, _ = env.step(lib.NOOP)
-            frame = lib.obs_to_frame(obs, flip=bool(orient["render_flip"]), task=task.language)
+            frame = lib.obs_to_frame(obs, flip=bool(orient["render_flip"]),
+                                     hflip=bool(orient.get("render_hflip")), task=task.language)
             frame["spec"] = {"frame_id": f"sim:{entry['suite']}/{entry['task_id']}:{i}",
                              "suite": entry["suite"],
                              "task_key": f"{entry['suite']}/{entry['task_id']}"}
             res = actor.natural(frame, seed=0)
             decoded = refs.cell_depths(res.bins)
-            truth = _cell_means(lib.real_depth(env, obs, flip=bool(orient["depth_flip"])))
+            truth = _cell_means(lib.real_depth(env, obs, flip=bool(orient["depth_v_flip"])))
             da2 = _cell_means(refs.depth_anything_map(frame["agentview"]))
             rows.append({"frame_id": frame["spec"]["frame_id"],
                          "spearman_decoded_vs_truth_m": core.spearman(decoded, truth),
@@ -833,9 +849,12 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     pack = stages.get("pack") or {}
     motion = pack.get("motion_check") or {}
     agree = pack.get("dataset_agreement") or {}
-    checks["render_flip"] = motion.get("render_flip")
-    checks["projection_lands_on_the_arm_cells"] = motion.get("cells")
-    checks["projection_flip_separation_px"] = motion.get("separation_px")
+    checks["dataset_flips_u_v"] = [pack.get("dataset_u_flip"), pack.get("dataset_v_flip")]
+    checks["render_flips_h_v"] = [pack.get("render_hflip"), pack.get("render_vflip")]
+    checks["motion_winner"] = motion.get("winner")
+    checks["motion_median_percentile"] = (motion.get("median_percentile") or {}).get(
+        motion.get("winner")) if isinstance(motion.get("median_percentile"), dict) else None
+    checks["motion_margin"] = motion.get("margin")
     checks["episodes_start_from_shipped_init_states"] = agree.get("same_camera")
     if pack and not motion.get("decisive"):
         blockers.append("the projection does not land on the moving arm in the dataset's own frames, "

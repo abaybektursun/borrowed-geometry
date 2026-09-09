@@ -257,15 +257,23 @@ def _normalize_language(text: str) -> str:
 
 
 # ------------------------------------------------------------------ observations
-def obs_to_frame(obs: Dict[str, np.ndarray], *, flip: bool, task: str) -> Dict[str, object]:
+def obs_to_frame(obs: Dict[str, np.ndarray], *, flip: bool, task: str,
+                 hflip: bool = False) -> Dict[str, object]:
     """The observation the checkpoint expects: agentview first, wrist second, and the 8-d state
-    `[eef_pos, quat2axisangle(eef_quat), gripper_qpos]`."""
+    `[eef_pos, quat2axisangle(eef_quat), gripper_qpos]`.
+
+    `flip` and `hflip` are the transform that makes a RENDERED image look like a DATASET image, which is
+    what the checkpoint was trained on. Both are measured, never assumed, and the five-episode known
+    number is what confirms the pair: a policy given a mirrored world does not reach for anything."""
     from robosuite.utils.transform_utils import quat2axisangle
     agent = np.asarray(obs["agentview_image"], dtype=np.uint8)
     wrist = np.asarray(obs["robot0_eye_in_hand_image"], dtype=np.uint8)
     if flip:
         agent = agent[::-1].copy()
         wrist = wrist[::-1].copy()
+    if hflip:
+        agent = agent[:, ::-1].copy()
+        wrist = wrist[:, ::-1].copy()
     state = np.concatenate([np.asarray(obs["robot0_eef_pos"], dtype=np.float64),
                             np.asarray(quat2axisangle(obs["robot0_eef_quat"]), dtype=np.float64),
                             np.asarray(obs["robot0_gripper_qpos"], dtype=np.float64)])
@@ -286,6 +294,9 @@ def real_depth(env, obs: Dict[str, np.ndarray], *, flip: bool) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ G3: orientation and projection
+DEPTH_INDEXINGS = (("raw", False, False), ("vflip", False, True), ("hflip", True, False),
+                   ("rot180", True, True))
+
 PROJECTION_VARIANTS = (
     # (name, use the transposed - i.e. WRONG - rotation, OpenGL sign convention)
     ("opengl", False, True),
@@ -321,7 +332,7 @@ def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_fra
     t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
     env, bench, task = make_env(suite, task_id, camera_depths=True, image_size=image_size)
     px: Dict[str, List[float]] = {n: [] for n, *_ in PROJECTION_VARIANTS}
-    dz: Dict[str, Dict[str, List[float]]] = {n: {"raw": [], "flipped": []}
+    dz: Dict[str, Dict[str, List[float]]] = {n: {k: [] for k, *_ in DEPTH_INDEXINGS}
                                              for n, *_ in PROJECTION_VARIANTS}
     ref_rows: List[List[float]] = []
     try:
@@ -337,14 +348,18 @@ def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_fra
             ref = np.asarray(project_points_from_world_to_camera(eef, T, image_size,
                                                                 image_size)).reshape(-1)
             ref_rows.append([float(ref[0]), float(ref[1])])
-            depth_raw = real_depth(env, obs, flip=False)
-            depth_flipped = real_depth(env, obs, flip=True)
+            depth = real_depth(env, obs, flip=False)
             for name, wrong, opengl in PROJECTION_VARIANTS:
                 uv, z = core.camera_project(K, R.T if wrong else R, t, eef, opengl=opengl)
-                u, v = float(uv[0, 0]), float(uv[0, 1])
+                u0, v0 = float(uv[0, 0]), float(uv[0, 1])
                 # robosuite returns (row, column); ours is (u = column, v = row)
-                px[name].append(float(np.hypot(v - ref[0], u - ref[1])))
-                for key, depth in (("raw", depth_raw), ("flipped", depth_flipped)):
+                px[name].append(float(np.hypot(v0 - ref[0], u0 - ref[1])))
+                # all four dihedral indexings of the rendered buffer, not just the vertical pair: the
+                # dataset turned out to be HORIZONTALLY mirrored relative to the projection, so the same
+                # question has to be asked of the simulator's buffers or the two cannot be compared
+                for key, uf, vf in DEPTH_INDEXINGS:
+                    u = (image_size - 1.0 - u0) if uf else u0
+                    v = (image_size - 1.0 - v0) if vf else v0
                     if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]) \
                             or z[0] <= 0:
                         dz[name][key].append(np.inf)
@@ -362,7 +377,7 @@ def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_fra
     return {"n_frames": len(ref_rows),
             "robosuite_reference_rowcol_first": ref_rows[:3],
             "pixel_error_px": {n: _med(px[n]) for n in px},
-            "depth_error_m": {n: {k: _med(dz[n][k]) for k in ("raw", "flipped")} for n in dz}}
+            "depth_error_m": {n: {k: _med(dz[n][k]) for k, *_ in DEPTH_INDEXINGS} for n in dz}}
 
 
 def _corr(a: np.ndarray, b: np.ndarray) -> float:
@@ -387,7 +402,7 @@ def controller_output_scale(env) -> np.ndarray:
 
 
 def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, object], *,
-                         v_flip: bool, opengl: bool,
+                         v_flip: bool, u_flip: bool, opengl: bool,
                          image_size: int = IMAGE_SIZE) -> np.ndarray:
     """The closed-loop counterpart of the offline target cells, and matched to it by construction: the
     offline definition is "the cells the end-effector occupies in the next 10 recorded steps", and at
@@ -405,13 +420,14 @@ def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, objec
     future = eef[None, :] + np.cumsum(deltas, axis=0)
     uv, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
                                np.asarray(cam["cam_pos_world"]), future, opengl=opengl)
-    hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip)
+    hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip, u_flip=u_flip)
     if hit.size == 0:
         # The predicted path leaves the frame: fall back to the current end-effector cell, and the
         # caller records that it happened rather than silently editing a different set of cells.
         uv0, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
                                     np.asarray(cam["cam_pos_world"]), eef[None, :], opengl=opengl)
-        hit = core.cells_from_pixels(uv0, (image_size, image_size), v_flip=v_flip)
+        hit = core.cells_from_pixels(uv0, (image_size, image_size), v_flip=v_flip,
+                                     u_flip=u_flip)
     if hit.size == 0:
         raise RuntimeError("neither the predicted path nor the end-effector projects into the image")
     return core.dilate_cells(hit, radius=1)
@@ -544,8 +560,9 @@ class ArmEdit(ArmPolicy):
 
 
 def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
-            flip: bool, image_size: int = IMAGE_SIZE, max_steps: Optional[int] = None,
-            film: bool = False, seed: int = 0, want_depth: bool = False) -> Rollout:
+            flip: bool, hflip: bool = False, image_size: int = IMAGE_SIZE,
+            max_steps: Optional[int] = None, film: bool = False, seed: int = 0,
+            want_depth: bool = False) -> Rollout:
     """One episode under one depth regime. The action chunk is executed in full (`n_action_steps` = 10
     for `norm_tag='libero'`) before the next prediction, which is the checkpoint's own metadata."""
     env, bench, task = make_env(suite, task_id, camera_depths=want_depth or film,
@@ -566,7 +583,7 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
         policy.reset(ctx)
         step = 0
         while step < steps_cap and not done_flag:
-            frame = obs_to_frame(obs, flip=flip, task=task.language)
+            frame = obs_to_frame(obs, flip=flip, hflip=hflip, task=task.language)
             ctx["obs"] = obs
             ctx["step"] = step
             res = policy.act(actor, frame, step, ctx)
@@ -597,6 +614,7 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
                     "edit_error": getattr(policy, "last_error", None),
                     "agree": None if checked is None else bool(done_flag == checked),
                     "steps_cap": steps_cap, "settle_steps": SETTLE_STEPS,
+                    "render_flip": bool(flip), "render_hflip": bool(hflip),
                     "calls": len(out.bins_per_call)}
     finally:
         env.close()

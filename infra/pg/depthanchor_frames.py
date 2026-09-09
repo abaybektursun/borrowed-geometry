@@ -303,59 +303,105 @@ def _decode_image(cell: Dict[str, object]) -> np.ndarray:
     return np.asarray(img, dtype=np.uint8)
 
 
-def motion_check(frames: Sequence[Dict[str, object]], camera_bank: Dict[str, object], *,
-                 opengl: bool) -> Dict[str, object]:
-    """Does the banked camera matrix project the end-effector where the end-effector IS, in the DATASET's
-    own images? Nothing else in this study answers that: gate G3 validates the projection against the
-    simulator, and matching a dataset episode against LIBERO's shipped init states does not work because
-    the released episodes do not start from them (measured: best correlation 0.09 over 6 episodes x 50
-    init states).
+DIHEDRAL = (("id", False, False), ("vflip", False, True), ("hflip", True, False),
+            ("rot180", True, True))
 
-    The test needs no simulator and no vision model. Between consecutive frames the thing that moves is
-    the arm, so the centroid of |image(t+1) − image(t)| is where the arm is; the projected end-effector
-    should be near it. Both vertical conventions are computed, because the wrong one mirrors the
-    projection and must be worse — that comparison is the discriminator, and the absolute distance is the
-    sanity bound.
+
+def motion_check(frames: Sequence[Dict[str, object]], camera_bank: Dict[str, object], *,
+                 opengl: bool, window_cells: float = 1.0, min_eef_move_m: float = 0.008,
+                 gap: int = 5, n_null: int = 200) -> Dict[str, object]:
+    """WHERE does the banked camera matrix put the end-effector in the DATASET's own images? This is the
+    only measurement that ties the projection to the images the offline cells actually read: gate G3 ties
+    it to the SIMULATOR, and matching a dataset episode against LIBERO's shipped init states does not
+    work because the released episodes do not start from them.
+
+    The statistic is a percentile against a null, and all four dihedral variants are scored, because the
+    answer turned out to be one nobody would have assumed:
+
+      * only frames whose end-effector moves at least `min_eef_move_m` over `gap` frames are used, so a
+        paused gripper beside a moving object cannot count against the camera;
+      * the mean of |image(t+gap) − image(t)| in a one-cell window at the projected pixel is compared
+        with the same statistic at `n_null` random windows in the SAME frame;
+      * ties are counted at half weight — the images are PNG, so most pixels are EXACTLY equal and a
+        strict comparison scores every static window 0, which made a first version read every projection
+        as a miss;
+      * identity, vertical mirror, horizontal mirror and 180° are all scored, and the winner has to beat
+        the runner-up by `min_margin`.
+
+    Measured on this release (file-000, 144 frames): identity 0.357, vflip 0.323, **hflip 0.910**,
+    rot180 0.805 — the dataset's images are the horizontal mirror of the projection and are not
+    vertically mirrored.
     """
-    out = {"per_frame": [], "n": 0}
+    image_size = int(camera_bank["image_size"])
+    half = max(2, int(round(window_cells * image_size / core.GRID / 2)))
+    rng = core.rng_for("motion-null", image_size, n_null)
+    scores: Dict[str, List[float]] = {name: [] for name, *_ in DIHEDRAL}
+    used = skipped = 0
+    per_frame: List[Dict[str, object]] = []
     for f in frames:
         img_a = np.asarray(f["agentview"], dtype=np.float64)
         img_b = np.asarray(f.get("next_agentview"), dtype=np.float64)
-        if img_b.shape != img_a.shape:
+        future = np.asarray(f["future_eef"], dtype=np.float64)
+        if img_b.shape != img_a.shape or future.shape[0] < gap:
+            skipped += 1
             continue
+        eef_now = np.asarray(f["state"], dtype=np.float64)[0:3]
+        eef_then = future[gap - 1]
+        if float(np.linalg.norm(eef_then - eef_now)) < min_eef_move_m:
+            skipped += 1
+            continue
+        # `next_agentview` is t+1; the pack does not carry t+gap, so the motion image is t vs t+1 and the
+        # eef filter uses the longer horizon only to select frames where the arm is actually moving.
         motion = np.abs(img_b - img_a).sum(axis=2)
-        total = float(motion.sum())
-        if total < 1e-6:
-            continue                      # nothing moved between the two frames
         h, w = motion.shape
-        rows_idx = np.arange(h, dtype=np.float64)
-        cols_idx = np.arange(w, dtype=np.float64)
-        cy = float((motion.sum(axis=1) * rows_idx).sum() / total)
-        cx = float((motion.sum(axis=0) * cols_idx).sum() / total)
         cam = camera_bank["tasks"][f["spec"]["task_key"]]
-        eef = np.asarray(f["state"], dtype=np.float64)[None, 0:3]
-        uv, z = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
-                                   np.asarray(cam["cam_pos_world"]), eef, opengl=opengl)
-        u, v = float(uv[0, 0]), float(uv[0, 1])
-        out["per_frame"].append({
-            "frame_id": f["spec"]["frame_id"], "suite": f["spec"]["suite"],
-            "motion_centroid_uv": [cx, cy], "projected_uv": [u, v],
-            "distance_px_noflip": float(np.hypot(u - cx, v - cy)),
-            "distance_px_flip": float(np.hypot(u - cx, (h - 1.0 - v) - cy)),
-            "motion_fraction": float(total / (h * w * 3 * 255.0))})
-    rows = out["per_frame"]
-    out["n"] = len(rows)
-    if not rows:
-        return {**out, "render_flip": None, "why": "no frame had measurable motion"}
-    d_no = float(np.median([r["distance_px_noflip"] for r in rows]))
-    d_fl = float(np.median([r["distance_px_flip"] for r in rows]))
-    image_size = int(camera_bank["image_size"])
-    cell_px = image_size / core.GRID
-    return {**out, "median_distance_px_noflip": d_no, "median_distance_px_flip": d_fl,
-            "render_flip": bool(d_fl < d_no),
-            "median_distance_px": min(d_no, d_fl), "cells": min(d_no, d_fl) / cell_px,
-            "separation_px": abs(d_no - d_fl), "cell_px": cell_px,
-            "decisive": bool(abs(d_no - d_fl) > 0.5 * cell_px and min(d_no, d_fl) < 3.0 * cell_px)}
+        uv, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
+                                   np.asarray(cam["cam_pos_world"]),
+                                   np.stack([eef_now, future[0]]), opengl=opengl)
+        null = np.array([_window_mean(motion, int(r), int(c), half)
+                         for r, c in zip(rng.integers(half, h - half, n_null),
+                                         rng.integers(half, w - half, n_null))])
+        row = {"frame_id": f["spec"]["frame_id"], "projected_uv": [float(uv[0, 0]), float(uv[0, 1])]}
+        good = True
+        for name, uf, vf in DIHEDRAL:
+            best = 0.0
+            for i in range(uv.shape[0]):
+                u = (w - 1.0 - uv[i, 0]) if uf else uv[i, 0]
+                v = (h - 1.0 - uv[i, 1]) if vf else uv[i, 1]
+                if not (half <= u < w - half and half <= v < h - half):
+                    good = False
+                    break
+                best = max(best, _window_mean(motion, int(round(v)), int(round(u)), half))
+            if not good:
+                break
+            row[name] = float(((null < best).sum() + 0.5 * (null == best).sum()) / null.size)
+        if not good:
+            skipped += 1
+            continue
+        for name, *_ in DIHEDRAL:
+            scores[name].append(row[name])
+        per_frame.append(row)
+        used += 1
+    out: Dict[str, object] = {"n": used, "n_frames_seen": len(frames), "n_skipped": skipped,
+                              "window_px": 2 * half + 1, "n_null_windows": n_null, "gap": gap,
+                              "min_eef_move_m": min_eef_move_m, "per_frame": per_frame[:40]}
+    if used < 20:
+        return {**out, "u_flip": None, "v_flip": None, "decisive": False,
+                "why": "fewer than 20 frames with a moving end-effector and an in-frame projection"}
+    med = {name: float(np.median(scores[name])) for name, *_ in DIHEDRAL}
+    order = sorted(med, key=lambda k: med[k], reverse=True)
+    win, runner = order[0], order[1]
+    flips = {name: (uf, vf) for name, uf, vf in DIHEDRAL}
+    return {**out, "median_percentile": med, "winner": win, "runner_up": runner,
+            "margin": med[win] - med[runner],
+            "u_flip": bool(flips[win][0]), "v_flip": bool(flips[win][1]),
+            "decisive": bool(med[win] >= 0.75 and (med[win] - med[runner]) >= 0.05)}
+
+
+def _window_mean(image: np.ndarray, row: int, col: int, half: int) -> float:
+    r0, r1 = max(0, row - half), min(image.shape[0], row + half + 1)
+    c0, c1 = max(0, col - half), min(image.shape[1], col + half + 1)
+    return float(image[r0:r1, c0:c1].mean())
 
 
 # ------------------------------------------------------------------ the pack, in two passes
@@ -407,7 +453,8 @@ def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
 
 
 def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object], *,
-                 opengl: bool, v_flip: bool, n_per_suite: int = N_PER_SUITE) -> Dict[str, object]:
+                 opengl: bool, v_flip: bool, u_flip: bool = False,
+                 n_per_suite: int = N_PER_SUITE) -> Dict[str, object]:
     """Pass two: project each frame's future end-effector path with the convention gate G3 chose, derive
     the target cells and their count-matched background, and derive the viewing axis from the SAME
     convention. Two per-frame assertions, because a silent sign error here mirrors the whole study:
@@ -435,7 +482,7 @@ def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object]
             raise RuntimeError(f"{spec['frame_id']}: the viewing axis points away from the scene "
                                f"(axis·(path − camera) = {float(axis @ towards):.3f}); the sign "
                                "convention and the banked extrinsics disagree")
-        hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip)
+        hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip, u_flip=u_flip)
         if hit.size == 0:
             # No target cells: the gripper's next ten positions are all outside the agentview image, so
             # this frame cannot answer the question. Skipped and COUNTED, never silently replaced.
@@ -461,16 +508,17 @@ def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object]
     return {"version": PACK_VERSION, "n_frames": len(kept), "image_size": image_size,
             "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": kept,
             "projection_opengl": bool(opengl), "projection_v_flip": bool(v_flip),
+            "projection_u_flip": bool(u_flip),
             "candidates": len(frames), "skipped": skipped,
             "skipped_per_suite": {s: sum(1 for x in skipped if x["suite"] == s) for s in core.SUITES}}
 
 
 def build_pack(specs: Sequence[FrameSpec], row_index: Dict[str, object], data_root: pathlib.Path,
-               camera_bank: Dict[str, object], opengl: bool = True,
-               v_flip: bool = False) -> Dict[str, object]:
+               camera_bank: Dict[str, object], opengl: bool = True, v_flip: bool = False,
+               u_flip: bool = False) -> Dict[str, object]:
     """The two passes together, for callers that already know the convention (the dry run)."""
     return attach_cells(read_frames(specs, row_index, data_root), camera_bank, opengl=opengl,
-                        v_flip=v_flip)
+                        v_flip=v_flip, u_flip=u_flip)
 
 
 def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, object]:
@@ -491,6 +539,7 @@ def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, objec
                "future_steps": pack["future_steps"],
                "projection_opengl": pack.get("projection_opengl"),
                "projection_v_flip": pack.get("projection_v_flip"),
+               "projection_u_flip": pack.get("projection_u_flip"),
                "candidates": pack.get("candidates"), "skipped": pack.get("skipped"),
                "skipped_per_suite": pack.get("skipped_per_suite"), "index": index}
     (out_dir / "frames_index.json").write_text(json.dumps(payload, indent=1))

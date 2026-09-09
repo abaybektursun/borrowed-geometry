@@ -311,9 +311,13 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         except RuntimeError as exc:
             assert "behind the camera" in str(exc), exc
         frames = frames_mod.read_frames(specs, row_index, tmp)
-        motion = frames_mod.motion_check(frames, bank, opengl=False)
-        assert motion["n"] > 0, "the motion check saw no moving frame"
-        assert set(motion) >= {"median_distance_px_noflip", "median_distance_px_flip", "decisive"}
+        # the synthetic frames are random noise, so the percentile test cannot be decisive here; what
+        # the offline gate checks is that it RUNS, counts, and refuses rather than guessing
+        motion = frames_mod.motion_check(frames, bank, opengl=False, min_eef_move_m=0.0, n_null=40)
+        assert set(motion) >= {"n", "n_skipped", "decisive", "u_flip", "v_flip", "winner",
+                               "median_percentile"}, sorted(motion)
+        assert motion["n"] + motion["n_skipped"] == motion["n_frames_seen"]
+        assert set(motion["median_percentile"]) == {n for n, *_ in frames_mod.DIHEDRAL}
         pack = frames_mod.attach_cells(frames, bank, opengl=False, v_flip=False)
         assert pack["n_frames"] == 4 * frames_mod.N_PER_SUITE, pack["n_frames"]
         assert pack["candidates"] == len(specs) >= pack["n_frames"]

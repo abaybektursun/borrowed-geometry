@@ -40,7 +40,7 @@ ARM_ORDER = ("C-normal", "C-fresh", "C-stale", "C-shuffle", "C-const", "C-far", 
 TASKS_PER_SUITE = 10
 
 
-def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict[str, object],
+def build_arms(names, ladder, cam_of_task, cell_flips, opengl: bool, notes: Dict[str, object],
                ladder_usable: bool = True):
     from infra.pg import depthanchor_libero as lib
     const_bins = np.full(core.N_CELLS, ladder.median_code, dtype=np.int64)
@@ -61,8 +61,9 @@ def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict
         of the frame's own farthest (for C-far) or nearest (for C-near) cell. Which one ran is recorded."""
         which = "far" if k > 0 else "near"
         def edit(natural, frame, step, ctx):
-            cells = lib.runtime_target_cells(ctx["env"], ctx["obs"], natural.a_robot,
-                                             cam_of_task, v_flip=flip, opengl=opengl)
+            cells = lib.runtime_target_cells(ctx["env"], ctx["obs"], natural.a_robot, cam_of_task,
+                                             u_flip=cell_flips[0], v_flip=cell_flips[1],
+                                             opengl=opengl)
             notes.setdefault("runtime_target_cell_counts", []).append(int(cells.size))
             notes["edit_kind"] = "k_ladder" if ladder_usable else "within_frame_extreme_swap"
             if ladder_usable:
@@ -126,25 +127,29 @@ def main() -> None:
     cam = json.loads(sh.pull_camera_bank(work).read_text())
     orient = json.loads(sh.pull_json(f"{sh.S3_CAMERA}/orientation.json",
                                      work / "orientation.json").read_text())
-    # Three conventions, all read from the banked artifact, none defaulted: which image the model is
-    # given (`render_flip`), which pixel-sign convention the projection uses (`opengl`), and which row of
-    # the rendered buffers a projection indexes (`depth_flip`, used only for ground-truth depth).
-    for key in ("render_flip", "opengl", "depth_flip"):
+    # Every convention read from the banked artifact, none defaulted: the transform that makes a
+    # RENDERED image look like the DATASET image the checkpoint was trained on (`render_flip`,
+    # `render_hflip`), the pixel-sign convention (`opengl`), and where a projected point lands in a
+    # dataset image, which is what the target cells are indexed by (`dataset_u_flip`, `dataset_v_flip`).
+    for key in ("render_flip", "render_hflip", "opengl", "dataset_u_flip", "dataset_v_flip"):
         if orient.get(key) is None:
             raise RuntimeError(f"the banked orientation artifact has no `{key}`; run the preflight's "
-                               "orient and pack stages first")
+                               "orient, pack and loop stages first")
     flip = bool(orient["render_flip"])
+    hflip = bool(orient["render_hflip"])
     opengl = bool(orient["opengl"])
+    ds_u, ds_v = bool(orient["dataset_u_flip"]), bool(orient["dataset_v_flip"])
     ladder, _ = sh.load_ladder(work)
     preflight = json.loads(sh.pull_json(
         f"s3://{sh.BUCKET}/{args.preflight_prefix}/out/metrics.json",
         work / "preflight_metrics.json").read_text())
     g2 = (((preflight.get("stages") or {}).get("refs") or {}).get("gate_G2") or {}).get("verdict")
     ladder_usable = g2 == "pass"
-    bank.stage("inputs", {"render_flip": flip, "opengl": opengl,
+    bank.stage("inputs", {"render_flip": flip, "render_hflip": hflip, "opengl": opengl,
+                          "dataset_u_flip": ds_u, "dataset_v_flip": ds_v,
+                          "render_transform_decided_by": orient.get("render_transform_decided_by"),
                           "gate_G2": g2, "ladder_usable": ladder_usable,
                           "edit_kind": "k_ladder" if ladder_usable else "within_frame_extreme_swap",
-                          "depth_flip": bool(orient["depth_flip"]),
                           "chosen_convention": orient.get("chosen_convention"),
                           "gate_G3": orient.get("gate_G3", {}).get("verdict"),
                           "ladder_median_code": ladder.median_code, "arms": arms,
@@ -163,12 +168,12 @@ def main() -> None:
     for arm_name in arms:
         for task_id in range(args.tasks):
             cam_of_task = cam["tasks"][f"{args.suite}/{task_id}"]
-            arm = build_arms([arm_name], ladder, cam_of_task, flip, opengl, notes,
+            arm = build_arms([arm_name], ladder, cam_of_task, (ds_u, ds_v), opengl, notes,
                              ladder_usable=ladder_usable)[0]
             for ep in range(args.episodes_per_task):
                 film = bool(args.film and task_id == 0 and ep == 0)
                 r = lib.rollout(actor, args.suite, task_id=task_id, episode=ep, policy=arm,
-                                flip=flip, film=film, want_depth=film,
+                                flip=flip, hflip=hflip, film=film, want_depth=film,
                                 max_steps=args.max_steps or None)
                 rec = r.as_record()
                 rec["episode_index_used"] = ep

@@ -324,22 +324,23 @@ def camera_project(K: np.ndarray, R: np.ndarray, t: np.ndarray, points_world: np
 
 
 def cells_from_pixels(uv: np.ndarray, image_hw: Tuple[int, int],
-                     v_flip: bool = False) -> np.ndarray:
+                     v_flip: bool = False, u_flip: bool = False) -> np.ndarray:
     """Pixel coordinates -> flat cell index in the 10x10 depth grid. The grid tiles the agentview image
     after an isotropic resize to 320x320 (`_compute_depth_update_mask`), so a cell is exactly one tenth
     of the image in each direction whatever the source resolution. Points outside the image are dropped.
 
-    `v_flip` exists because there are TWO vertical conventions in this study and they are not the same
-    one: which row of the RENDERED buffer a projected point lands on (gate G3 decides that), and whether
-    the image the MODEL is given is that buffer or its vertical mirror (the dataset-agreement probe
-    decides that, since the dataset defines what the checkpoint was trained on). The depth grid is
-    indexed in the model's image, so a projected row has to be mirrored when the two differ. Getting this
-    wrong mirrors every target cell while every number still looks plausible.
+    `u_flip` and `v_flip` are the measured relation between the projection and the image the MODEL is
+    given, and both had to be measured. In this release the dataset's agentview images are the HORIZONTAL
+    mirror of the projection (correlation between the projected column and the moving arm's column:
+    −0.875 as projected, +0.875 mirrored; median |u + cx − 255| = 21 px against |u − cx| = 84 px) and are
+    NOT vertically mirrored (correlation +0.767 as projected). Getting either wrong mirrors every target
+    cell while every number still looks plausible.
     """
     h, w = int(image_hw[0]), int(image_hw[1])
     uv = np.asarray(uv, dtype=np.float64).reshape(-1, 2)
+    u = (w - 1.0) - uv[:, 0] if u_flip else uv[:, 0]
     v = (h - 1.0) - uv[:, 1] if v_flip else uv[:, 1]
-    col = np.floor(uv[:, 0] / w * GRID)
+    col = np.floor(u / w * GRID)
     row = np.floor(v / h * GRID)
     ok = np.isfinite(col) & np.isfinite(row) & (col >= 0) & (col < GRID) & (row >= 0) & (row < GRID)
     return (row[ok] * GRID + col[ok]).astype(np.int64)
@@ -1024,6 +1025,8 @@ def _selftest() -> None:
     assert cells_hit.tolist() == [0, 99], cells_hit
     flipped = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0]]), (128, 128), v_flip=True)
     assert flipped.tolist() == [90, 9], flipped        # the mirror maps the top row to the bottom
+    hflipped = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0]]), (128, 128), u_flip=True)
+    assert hflipped.tolist() == [9, 90], hflipped      # and the left column to the right
     ax_cv = axis_into_scene(np.eye(3), opengl=False)
     ax_gl = axis_into_scene(np.eye(3), opengl=True)
     assert np.allclose(ax_cv, [0, 0, 1]) and np.allclose(ax_gl, [0, 0, -1])

@@ -459,3 +459,34 @@ vertical conventions are computed; the wrong one mirrors the projection and must
 is decided by that comparison, the preflight blocks unless it is decisive (the two conventions separated
 by more than half a cell and the winner within three cells of the motion centroid), and the median
 distance in cells is banked as the projection's accuracy ON THE DATA THE OFFLINE CELLS USE.
+
+**A15 — the dataset's images are the HORIZONTAL mirror of the projection, and that had to be measured.**
+The check of A14 refused twice, and the second refusal was informative rather than fatal. Measured on
+144 moving-gripper frames of `file-000` (`studies/depthanchor/checks/` local validation, reproduced
+in-job):
+
+| variant | median percentile of the motion at the projected pixel |
+|---|---|
+| identity | 0.357 |
+| vertical mirror | 0.323 |
+| **horizontal mirror** | **0.910** |
+| 180° | 0.805 |
+
+and, directly: correlation between the projected column and the moving arm's column is **−0.875** as
+projected and **+0.875** mirrored, with median |u + cx − 255| = 21 px against |u − cx| = 84 px; the
+vertical correlation is **+0.767** as projected, i.e. no vertical mirror. So in a DATASET image a world
+point at projected `(u, v)` appears at `(255 − u, v)`, and the target cells are indexed accordingly.
+
+Two consequences. The first version of this check compared the projected pixel with the CENTROID of the
+motion and read 82 px as a failure; that was the centroid being a biased estimator — between two frames
+the whole arm sweeps, so its motion centroid sits along the link, not at the gripper. The statistic is now
+a percentile against 200 random windows in the same frame, with ties at half weight, because the images
+are PNG and most pixels are exactly equal (a strict comparison scored every static window 0 and read every
+projection as a miss).
+
+The second: gate G3 ties the projection to the SIMULATOR's buffers and had only ever tested the vertical
+pair, so it now tests all four indexings too. The transform that makes a rendered image look like a
+dataset image — which is what the closed loop must feed the model — is the difference between the two
+measurements, and the five-episode known number is its arbiter: the derived transform is tried first and
+the alternative second, both banked, because a policy given a mirrored world does not reach for anything
+and the success rate says so unambiguously.
