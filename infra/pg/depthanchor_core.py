@@ -570,7 +570,16 @@ def wilson(successes: int, n: int, z: float = 1.959963984540054) -> Tuple[float,
     d = 1.0 + z * z / n
     centre = (p + z * z / (2 * n)) / d
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return p, max(0.0, centre - half), min(1.0, centre + half)
+    lo, hi = max(0.0, centre - half), min(1.0, centre + half)
+    # At the ends the algebra gives exactly 0 and exactly 1 — for successes == n, centre + half is
+    # (1 + z^2/2n) / (1 + z^2/n) + (z^2/2n) / (1 + z^2/n) = 1 — and floating point leaves a 1e-16 gap
+    # instead. That gap is harmless as an interval and poison downstream: it makes `rate - hi` a small
+    # NEGATIVE number, which is what killed `figures/1` in matplotlib's errorbar.
+    if successes >= n:
+        hi = 1.0
+    if successes <= 0:
+        lo = 0.0
+    return p, lo, hi
 
 
 def intervals_overlap(a: Tuple[float, float], b: Tuple[float, float]) -> bool:
@@ -1262,6 +1271,12 @@ def _selftest() -> None:
                                     "H_epi")
     assert flat["verdict"] == "confirmed"
     assert abs(margin_m([0.1, 0.2, 0.3, 0.4]) - float(np.percentile([0.1, 0.2, 0.3, 0.4], 95))) < 1e-12
+    # the ends are exact, so an error bar built from them is never negative
+    for n_ in (1, 5, 10, 40, 137):
+        assert wilson(n_, n_)[2] == 1.0, wilson(n_, n_)
+        assert wilson(0, n_)[1] == 0.0, wilson(0, n_)
+        assert wilson(n_, n_)[2] - wilson(n_, n_)[0] >= 0.0
+        assert wilson(0, n_)[0] - wilson(0, n_)[1] >= 0.0
     print("[core] SELFTEST OK")
 
 

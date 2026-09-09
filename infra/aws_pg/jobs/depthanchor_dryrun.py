@@ -516,11 +516,15 @@ def _stage_figures(out: pathlib.Path, offline, agg, ladder) -> Dict[str, object]
                "decoded_edited": rng.normal(size=(320, 320)),
                "target_cells": rng.choice(core.N_CELLS, 6, replace=False)} for i in range(3)]
     arms = ("C-normal", "C-fresh", "C-stale", "C-shuffle", "C-const", "C-far", "C-near")
+    # C-normal is planted at 10/10 on every suite on purpose: a rate of exactly 1.0 makes the upper
+    # error bar zero, and the 1e-16 version of that killed `figures/1` in matplotlib
     by_arm_suite = {a: {s: dict(zip(("successes", "n", "rate", "ci95"),
-                                    (k := int(2 + 8 * rng.random()), 10, k / 10,
-                                     list(core.wilson(k, 10)[1:]))))
+                                    (k := (10 if a == "C-normal" else int(2 + 8 * rng.random())), 10,
+                                     k / 10, list(core.wilson(k, 10)[1:]))))
                         for s in core.SUITES} for a in arms}
-    pooled = {a: {"successes": 20, "n": 40, "rate": 0.5, "ci95": [0.35, 0.65]} for a in arms}
+    pooled = {a: ({"successes": 40, "n": 40, "rate": 1.0, "ci95": list(core.wilson(40, 40)[1:])}
+                  if a == "C-normal" else
+                  {"successes": 20, "n": 40, "rate": 0.5, "ci95": [0.35, 0.65]}) for a in arms}
     closed_loop = {"by_arm_suite": by_arm_suite, "by_suite": {s: {} for s in core.SUITES},
                    "pooled": pooled, "episodes_per_cell": 10, "suite": "all",
                    "traces": {a: (np.cumsum(rng.normal(size=(40, 3)), axis=0) * 0.01).tolist()

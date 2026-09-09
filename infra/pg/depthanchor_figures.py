@@ -212,7 +212,9 @@ def draw_f5(out_dir, aggregate: Optional[Dict[str, object]]) -> Optional[List[st
     lo = [per_k[str(k)]["paired_target_minus_bg"]["ci95"][0] for k in ks]
     hi = [per_k[str(k)]["paired_target_minus_bg"]["ci95"][1] for k in ks]
     ax2.axhline(0.0, color="#000000", lw=0.8)
-    ax2.errorbar(ks, pt, yerr=[np.array(pt) - np.array(lo), np.array(hi) - np.array(pt)],
+    # clamped for the same reason as F7: a banked interval can sit a floating-point hair inside its point
+    ax2.errorbar(ks, pt, yerr=[np.maximum(0.0, np.array(pt) - np.array(lo)),
+                               np.maximum(0.0, np.array(hi) - np.array(pt))],
                  fmt="o", ms=3, color="#3b6ea5")
     ax2.set_xlabel("requested shift k")
     ax2.set_ylabel("paired Δ(target) − Δ(background)")
@@ -279,8 +281,9 @@ def draw_f7(out_dir, closed_loop: Optional[Dict[str, object]]) -> Optional[List[
                 continue
             xs.append(ai + si * width - 0.4 + width / 2)
             ys.append(entry["rate"])
-            los.append(entry["rate"] - entry["ci95"][0])
-            his.append(entry["ci95"][1] - entry["rate"])
+            # clamped, because a banked interval from an earlier run can still carry the 1e-16 gap
+            los.append(max(0.0, entry["rate"] - entry["ci95"][0]))
+            his.append(max(0.0, entry["ci95"][1] - entry["rate"]))
         if xs:
             ax.bar(xs, ys, width=width * 0.92, color=SUITE_COLOR[suite], label=suite.replace("libero_", ""))
             ax.errorbar(xs, ys, yerr=[los, his], fmt="none", ecolor="#333333", lw=0.7, capsize=1.5)
