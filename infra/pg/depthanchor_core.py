@@ -76,6 +76,14 @@ class EditNotCompleted(RuntimeError):
     offline gate can exercise the path without importing torch."""
 
 
+class NoTargetCells(RuntimeError):
+    """At this state there is nothing to aim at: the policy's predicted path AND the end-effector both
+    project outside the image, so `T(f)` is empty. A13 met the same fact in the offline pack and skipped
+    those frames; a rollout cannot pause, so the step runs the model's own grid and the arm counts it.
+    Its own type, because "no cells to edit" and "the model would not close its block after my edit" are
+    different facts about different things."""
+
+
 # ------------------------------------------------------------------ deterministic seeding
 def rng_for(*labels) -> np.random.Generator:
     """One master seed, one derived stream per named draw, so any cell can be re-run alone and land

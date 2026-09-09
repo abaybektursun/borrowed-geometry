@@ -437,7 +437,8 @@ def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, objec
         hit = core.cells_from_pixels(uv0, (image_size, image_size), v_flip=v_flip,
                                      u_flip=u_flip)
     if hit.size == 0:
-        raise RuntimeError("neither the predicted path nor the end-effector projects into the image")
+        raise core.NoTargetCells("neither the predicted path nor the end-effector projects into the "
+                                 "image, so this state has no cells to aim at")
     return core.dilate_cells(hit, radius=1)
 
 
@@ -559,6 +560,7 @@ class ArmEdit(ArmPolicy):
         self.calls_per_step = 2 if needs_model_bins else 1
         self.not_completed = 0
         self.short_grid = 0
+        self.no_target_cells = 0
         self.last_error = None
 
     def act(self, actor, frame, step, ctx):
@@ -575,6 +577,12 @@ class ArmEdit(ArmPolicy):
             return natural
         try:
             return actor.inject(frame, self._edit(natural, frame, step, ctx))
+        except core.NoTargetCells as exc:
+            # The arm's cells are not defined at this state (the long-horizon suites walk the gripper out
+            # of the camera's view). Counted, and the step runs the model's own grid.
+            self.no_target_cells += 1
+            self.last_error = str(exc)[:200]
+            return natural if natural is not None else actor.natural(frame)
         except core.EditNotCompleted as exc:
             # The model will not close its own depth block after this edit. An episode cannot pause, so
             # the step falls back to the model's own grid and the fallback is COUNTED — an arm whose
@@ -637,6 +645,7 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
         out.meta = {"done_flag": bool(done_flag), "check_success": checked,
                     "edits_not_completed": int(getattr(policy, "not_completed", 0)),
                     "short_natural_grids": int(getattr(policy, "short_grid", 0)),
+                    "steps_without_target_cells": int(getattr(policy, "no_target_cells", 0)),
                     "n_short_grid_calls": int(sum(1 for b in out.bins_per_call
                                                   if len(b) != core.N_CELLS)),
                     "edit_error": getattr(policy, "last_error", None),

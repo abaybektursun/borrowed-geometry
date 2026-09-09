@@ -238,6 +238,9 @@ def _summarize(rows, suite: str, notes: Dict[str, object]) -> Dict[str, object]:
                            int((r["meta"] or {}).get("short_natural_grids") or 0) for r in mine)),
                        "calls_with_short_grid": int(sum(
                            int((r["meta"] or {}).get("n_short_grid_calls") or 0) for r in mine)),
+                       "steps_without_target_cells": int(sum(
+                           int((r["meta"] or {}).get("steps_without_target_cells") or 0)
+                           for r in mine)),
                        "calls": int(sum(int((r["meta"] or {}).get("calls") or 0) for r in mine))}
     normal = by_arm.get("C-normal")
     confirmation = None
@@ -257,6 +260,8 @@ def _summarize(rows, suite: str, notes: Dict[str, object]) -> Dict[str, object]:
                                            for r in rows)),
             "calls_with_short_grid": int(sum(int((r["meta"] or {}).get("n_short_grid_calls") or 0)
                                              for r in rows)),
+            "steps_without_target_cells": int(sum(
+                int((r["meta"] or {}).get("steps_without_target_cells") or 0) for r in rows)),
             "runtime_target_cells": {
                 "n": len(notes.get("runtime_target_cell_counts") or []),
                 "median": (float(np.median(notes["runtime_target_cell_counts"]))
