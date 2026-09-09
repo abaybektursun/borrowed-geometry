@@ -19,11 +19,20 @@ artifacts are the record and `results/RESULTS.md` is generated from them.
 | loop | `loop/goal/2` | C-normal, C-shuffle, C-far, C-near 10/10; C-const, C-fresh, C-stale 9/10. |
 | loop | `loop/10/1` | exit 1 at rollout 54 — a state where neither the predicted path nor the end-effector projects into the image. |
 
-## Still moving when this was written
+## The rest, as they landed
 
-- `loop/10/2` — the long-horizon suite, re-run with the no-target-cells guard. ~95 min.
-- `ungated/1` — the EXPLORATORY cell with the depth gate forced to 1.0 (SPEC §6's dated addendum, not
-  pre-registered, cannot change the label). Queued behind G-instance capacity.
+| cell | prefix | outcome |
+|---|---|---|
+| loop | `loop/10/2` | C-const, C-far, C-fresh, C-near, C-normal, C-stale 10/10; C-shuffle 9/10. Three steps in the whole suite had no aimed cells and were counted. |
+| ungated | `ungated/1` | EXPLORATORY (SPEC §14): gate forced to 1.0 on all 4,440 calls, shuffle ratio 0.001153 against its own margin 0.1153 — 1.33× the trained-gate ratio, not 55×. Label still H_epi. |
+| figures | `figures/1` | exit 1 — matplotlib refused a −1.1e-16 error bar at a rate of exactly 1.0. Fixed at the source. |
+| figures | `figures/2` | F1–F9 and the gallery, on a g5.xlarge. |
+
+## Where it ended
+
+**H_epi, closed.** `CLOSEOUT.md` has the answer, `results/RESULTS.md` every number with its artifact,
+`results/INSTRUMENTS.md` what each instrument is against. The claims record has no PLANNED rows left. The
+critic pass (a different model) is in the journal at 2026-09-09 09:40Z with its findings and dispositions.
 
 ## Unrun and parked
 
@@ -33,21 +42,21 @@ artifacts are the record and `results/RESULTS.md` is generated from them.
 - The critic pass is done (a different model, twelve findings, two defects fixed). Its findings and their
   dispositions are in the journal under 2026-09-09 09:40Z.
 
-## The next commands, in order
+## To reproduce any of it
 
 ```bash
-# 1. when loop/10/2 and ungated/1 are terminal
-bash scripts/depthanchor_pull.sh results/depthanchor/loop/10/2 loop/10/2
-bash scripts/depthanchor_pull.sh results/depthanchor/ungated/1 ungated/1
+# the offline gate, no GPU, no weights: every rule against planted physics, all five branches
+./.pgvenv/bin/python -m infra.aws_pg.jobs.depthanchor_dryrun --out /tmp/da_dryrun
 
-# 2. redraw every figure from the banked artifacts (F1-F9 + the gallery)
-bash scripts/depthanchor_launch.sh figures 1
-
-# 3. regenerate the result document and the consolidated verdict
+# regenerate the result document and the consolidated verdict from the banked artifacts
 ./.pgvenv/bin/python scripts/depthanchor_report.py --work /tmp/da_report
 
-# 4. the closeout, and the exploratory addendum written as one
+# redraw every figure (needs only the depth references, so a g5.xlarge)
+bash scripts/depthanchor_launch.sh figures 3
 ```
+
+Every session refuses to launch unless `preflight/14`'s verdict says ready, and takes its CUDA-graph
+setting, its per-cell frame count and its budget from that preflight's own latency measurement.
 
 ## What a reader should check first
 
