@@ -596,3 +596,23 @@ cannot see. The gate now reads the vertical margin; both margins are banked.
 The horizontal bit is settled by the two instruments that do have resolution on it: the motion percentile
 on the dataset's own frames (u=True scores 0.925 and 0.68 against u=False 0.43 and 0.38) and the
 five-episode known number (5/5 at hflip=True against 0/5 at hflip=False, §13 A18's sweep).
+
+**A20 — under the §8 pivot the directional clause reads the pivot's edits, not the ladder's.** G2 failed
+on this checkpoint: only 10 of 128 codes are separated from their ladder neighbours by more than the
+decoder's own placement noise (`preflight/13`, `stages.refs`). §8 says what that does to rule 2a — the
+within-frame extreme swap becomes the spatial contrast — and says nothing about rule 2b, which is written
+on the k-ladder. Left alone, the directional clause would have correlated Δ_z against realized shifts from
+a ladder whose ranks are undefined, most of them near zero by the very measurement that failed G2: a
+predictor with no range, i.e. a clause that cannot fire.
+
+A2/A3 already amended rule 2b's predictor from `k` to the REALIZED decoded-depth shift, and every aimed
+edit has one, the pivot's included. So the directional clause reads the same manipulation the spatial
+clause reads: the k-ladder when G2 passes, the pivot swap when it fails. All three readings — k-ladder,
+pivot swap, and the two pooled — are computed and banked on every run, with each family's predictor range
+and its non-zero fraction beside it, so a reader can see whether the deciding family had any range at all.
+The gate's verdict picks which one decides; nothing about that choice depends on a number this study has
+not yet measured.
+
+The offline gate now runs the failing branch too: a fifth planted case with G2 failing must recover the
+planted H_geo through the pivot, and asserts that the primary contrast is the swap and the deciding
+directional family is the swap. A live branch with no offline coverage is a branch that has never run.

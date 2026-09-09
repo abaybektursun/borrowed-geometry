@@ -358,20 +358,25 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
 
 
 def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int) -> Dict[str, object]:
-    """Every cell, every rule, under three planted physics. The labels are the assertion."""
+    """Every cell, every rule, under three planted physics — twice more with 15 % of edits refused and
+    with G2 failing, which is the branch the real checkpoint takes. The labels are the assertion."""
     d = np.sort(core.rng_for("dryrun", "ladder").normal(size=core.N_CODES))
     ladder = core.CodeLadder(d_primary=d, d_local=d + 1e-3 * core.rng_for("dryrun", "l2").normal(size=core.N_CODES))
     pack = _small_pack(n_frames_per_suite)
     results: Dict[str, object] = {}
-    for mode, expected, reject in (("epi", "H_epi", 0.0), ("gate", "H_gate", 0.0),
-                                   ("geo", "H_geo", 0.0), ("geo", "H_geo", 0.15)):
+    # The last case is the branch the REAL checkpoint takes: G2 failed on it (10 of 128 codes distinct),
+    # so "k ranks" is undefined, the §8 pivot supplies the spatial clause and — per A20 — the directional
+    # clause too. A live branch with no offline coverage is a branch that has never been run.
+    for mode, expected, reject, g2_pass in (("epi", "H_epi", 0.0, True), ("gate", "H_gate", 0.0, True),
+                                            ("geo", "H_geo", 0.0, True), ("geo", "H_geo", 0.15, True),
+                                            ("geo", "H_geo", 0.0, False)):
         actor = StubActor(mode, ladder, reject_rate=reject)
         offline = cells.run_offline(actor, pack, ladder, per_cell_frames=per_cell_frames)
         gates = {
             "G0": core.gate_g0(max(dd["g0_max_abs_delta_norm"] for dd in offline["diagnostics"]),
                                len(offline["diagnostics"])),
             "G1": core.gate_g1(0.62, 0.11, len(offline["diagnostics"])),
-            "G2": core.gate_g2(121, 0.002),
+            "G2": core.gate_g2(121, 0.002) if g2_pass else core.gate_g2(10, 0.032),
             "G3": core.gate_g3(0.3, 41.0, 0.02, 1.4, n_conventions_passing=1),
         }
         agg = cells.aggregate(offline, gates)
@@ -379,7 +384,16 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
         gates["G4b"] = core.gate_room(_iv(agg["room"]["G4b_depth_ceiling"]), "G4b")
         agg = cells.aggregate(offline, gates)
         label = agg["decision"]["label"]
-        assert label == expected, f"planted {mode}: pipeline said {label!r}, wanted {expected!r}"
+        rule2 = agg["decision"]["rule2_read_as_map"]
+        want_contrast = "k_ladder" if g2_pass else "within_frame_extreme_swap"
+        want_family = "k_ladder" if g2_pass else "pivot_swap"
+        # rule 2 is not built at all when rule 1 returns H_epi, and saying so beats asserting on {}
+        if rule2:
+            assert rule2.get("primary_contrast") == want_contrast, rule2.get("primary_contrast")
+        assert agg["directional"]["deciding_family"] == want_family, agg["directional"]["deciding_family"]
+        assert set(agg["directional_by_family"]) == set(cells.DIRECTIONAL_FAMILIES)
+        assert label == expected, (f"planted {mode} (G2 {'pass' if g2_pass else 'fail'}): pipeline said "
+                                  f"{label!r}, wanted {expected!r}")
         assert agg["tail_mismatches"] == 0
         if reject > 0:
             counted = agg["edits_not_completed"] + agg["per_cell_edits_not_completed"]
@@ -391,6 +405,8 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
         else:
             assert agg["edits_not_completed"] == 0
         key = mode if reject == 0 else f"{mode}_reject{reject:g}"
+        if not g2_pass:
+            key = f"{key}_pivot"
         results[key] = {"label": label, "calls": actor.calls,
                         "edits_not_completed": agg["edits_not_completed"],
                         "per_cell_edits_not_completed": agg["per_cell_edits_not_completed"],
@@ -400,6 +416,9 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
                          "shuffle_over_ceiling": agg["ratios"].get("shuffle"),
                          "paired_k8": agg["per_k"].get("8", {}).get("paired_target_minus_bg"),
                          "directional": agg["directional"].get("target"),
+                         "directional_family": agg["directional"].get("deciding_family"),
+                         "primary_contrast": rule2.get("primary_contrast"),
+                         "pivot_swap": agg.get("pivot_swap"),
                          "anchor": agg["anchor"],
                         "gates": {k: v.verdict for k, v in gates.items()}}
         if reject == 0:
@@ -535,7 +554,8 @@ def main() -> None:
     core._selftest()
     print("[dryrun] 2/5 frame pack on a synthetic LeRobot v3 dataset", flush=True)
     frames_report = stage_frames(out)
-    print("[dryrun] 3/5 offline cells under three planted physics", flush=True)
+    print("[dryrun] 3/5 offline cells under three planted physics, refused edits and the G2-fail pivot",
+          flush=True)
     cells_report = stage_cells(out, args.frames_per_suite, args.per_cell_frames)
     print("[dryrun] 4/5 closed-loop confirmation rules", flush=True)
     loop_report = stage_closed_loop()

@@ -127,6 +127,8 @@ anti-conservative (from 100 trials) is withdrawn in SPEC §13 A10.
 `python -m infra.aws_pg.jobs.depthanchor_dryrun` runs the whole pipeline minus the model forward: the
 core self-test (every gate branch, every label, every edit property), the frame pack end to end on a
 synthetic LeRobot-v3 dataset with a corrupted row location that must raise, the nine cells and the frozen
-rules against three planted physics that must come out H_epi / H_gate / H_geo, the same with 15 % of edits
+rules against three planted physics that must come out H_epi / H_gate / H_geo, the same with G2 failing —
+which is the branch the real checkpoint takes, where the §8 pivot supplies both the spatial and the
+directional clause — the same with 15 % of edits
 refused by the model, the reconstructed-edit check (a rebuilt edit reproduces its record's Δ to 0.0), the
 closed-loop confirmation rules, and all nine figures.

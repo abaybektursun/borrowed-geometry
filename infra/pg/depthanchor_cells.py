@@ -545,9 +545,17 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
             "permutation_p": swap_p[which], "n_frames": len(common)}
     out["pivot_swap"] = swap_report
 
-    # rule 2b: the directional Spearman, target against the background null
-    sp_target, sp_bg_p95, sp_perm_p, directional = _directional(records, suite_of)
-    out["directional"] = directional
+    # rule 2b: the directional Spearman, target against the background null. Every family is computed;
+    # the one that decides is the one whose manipulation the spatial clause used (A20).
+    g2_gate = gates.get("G2")
+    ladder_usable_here = bool(g2_gate is not None and g2_gate.verdict == "pass")
+    deciding_family = "k_ladder" if ladder_usable_here else "pivot_swap"
+    families = {name: _directional(records, suite_of, family=name) for name in DIRECTIONAL_FAMILIES}
+    sp_target, sp_bg_p95, sp_perm_p, directional = families[deciding_family]
+    out["directional"] = dict(directional)
+    out["directional"]["deciding_family"] = deciding_family
+    out["directional"]["ladder_usable_G2"] = ladder_usable_here
+    out["directional_by_family"] = {name: v[3] for name, v in families.items()}
 
     # rule 4: anchor concentration
     anchor, count_share = _anchor(offline, suite_of)
@@ -612,17 +620,36 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     return out
 
 
-def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
+# Which edit family the DIRECTIONAL clause reads. Rule 2b is written on the k-ladder, and A2/A3 amended
+# its predictor to the REALIZED decoded-depth shift, which every aimed edit has — including the §8 pivot's
+# within-frame extreme swap. So when G2 fails and the pivot becomes the spatial contrast, the directional
+# clause reads the same manipulation the spatial clause does, instead of a ladder whose ranks are
+# undefined (A20). All three readings are computed and banked; the gate's verdict picks which one decides.
+DIRECTIONAL_FAMILIES = {
+    "k_ladder": {"target": ("target",), "bg": ("bg",)},
+    "pivot_swap": {"target": ("target_swap",), "bg": ("bg_swap",)},
+    "pooled": {"target": ("target", "target_swap"), "bg": ("bg", "bg_swap")},
+}
+
+
+def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str],
+                 family: str = "k_ladder"
                  ) -> Tuple[Optional[core.Interval], Optional[float], Optional[float],
                             Dict[str, object]]:
-    """Spearman between the REALIZED decoded-depth shift and Δ_z, pooled over (frame, k), bootstrapped
-    over frames; the same statistic on the background cells gives the null band. The predictor is the
-    realized shift in decoded depth, not the requested k, because the ladder clamps at its ends."""
-    out: Dict[str, object] = {}
+    """Spearman between the REALIZED decoded-depth shift and Δ_z, pooled over a frame's aimed edits and
+    bootstrapped over frames; the same statistic on the background cells gives the null band. The
+    predictor is the realized shift in decoded depth, not the requested k, because the ladder clamps at
+    its ends — and because under the §8 pivot there is no k at all.
+
+    `family` selects which aimed edits are read: the k-ladder (rule 2b as written), the pivot swap (rule
+    2b under §8), or both pooled. Every family is computed by `aggregate`; this returns one of them."""
+    out: Dict[str, object] = {"family": family}
     ivs: Dict[str, core.Interval] = {}
     reps: Dict[str, np.ndarray] = {}
-    for cell in ("target", "bg"):
-        rows = [r for r in records if r["cell"] == cell and r.get("k") is not None
+    cells_of = DIRECTIONAL_FAMILIES[family]
+    for side in ("target", "bg"):
+        rows = [r for r in records if r["cell"] in cells_of[side]
+                and r.get("realized_depth_shift") is not None
                 and not r.get("edit_not_completed")]
         if len(rows) < 12:
             continue
@@ -632,13 +659,15 @@ def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
         # recorded here so a reversal is a one-line correction with an artifact, not a re-analysis.
         x = [-float(r["realized_depth_shift"]) for r in rows]
         y = [float(r["delta_z"]) for r in rows]
-        iv, rep = core.spearman_by_frame_bootstrap(fids, suite_of, x, y, seed_label=cell)
-        perm = core.spearman_within_frame_permutation(fids, x, y, seed_label=cell)
-        ivs[cell] = iv
-        reps[cell] = rep
-        out[cell] = iv.as_dict()
-        out[f"{cell}_permutation"] = perm
-        out[f"{cell}_n_records"] = len(rows)
+        iv, rep = core.spearman_by_frame_bootstrap(fids, suite_of, x, y, seed_label=f"{family}:{side}")
+        perm = core.spearman_within_frame_permutation(fids, x, y, seed_label=f"{family}:{side}")
+        ivs[side] = iv
+        reps[side] = rep
+        out[side] = iv.as_dict()
+        out[f"{side}_permutation"] = perm
+        out[f"{side}_n_records"] = len(rows)
+        out[f"{side}_predictor_range"] = [float(np.min(x)), float(np.max(x))]
+        out[f"{side}_predictor_nonzero_fraction"] = float(np.mean(np.abs(x) > 1e-12))
     out["sign_convention"] = ("predictor = -(realized change in decoded depth) = 'farther from the "
                               "camera'; confirmed against simulator ground truth in G1B")
     if "target" not in ivs or "bg" not in ivs:
