@@ -50,7 +50,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/depthanchor")
-    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/1")
+    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/7")
     ap.add_argument("--gates-prefix", default="results/depthanchor/gates/1")
     ap.add_argument("--contrast-prefix", default="results/depthanchor/contrast/1")
     ap.add_argument("--loop-prefixes", default="")
@@ -155,16 +155,15 @@ def _closed_loop(prefixes: List[str], work: pathlib.Path, refs) -> tuple:
             data = np.load(local, allow_pickle=False)
             arms = sorted({k.split(":")[0] for k in data.files})
             for arm in arms:
-                entry: Dict[str, np.ndarray] = {}
+                film: Dict[str, np.ndarray] = {}
                 if f"{arm}:frames" in data.files:
-                    entry["frames"] = data[f"{arm}:frames"]
+                    film["frames"] = data[f"{arm}:frames"]
                 if f"{arm}:bins" in data.files:
-                    grids = data[f"{arm}:bins"]
-                    entry["decoded"] = np.stack([refs.decode_bins(g) for g in grids])
+                    film["decoded"] = np.stack([refs.decode_bins(g) for g in data[f"{arm}:bins"]])
                 if f"{arm}:eef" in data.files:
                     traces[arm] = data[f"{arm}:eef"].tolist()
-                if entry:
-                    films[arm] = entry
+                if film:
+                    films[arm] = film
     for arm, (ok, n) in counts.items():
         rate, lo, hi = core.wilson(ok, n)
         pooled[arm] = {"successes": ok, "n": n, "rate": rate, "ci95": [lo, hi]}
