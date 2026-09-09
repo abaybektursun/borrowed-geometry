@@ -1,0 +1,220 @@
+"""DEPTHOPEN R5 — LIBERO-plus, the perturbation benchmark with headroom.
+
+WHY THIS BENCHMARK. SPEC §0: standard LIBERO sits at 97-100 %, where a 0.9-point difference needs about
+4,700 episodes per arm. The place a depth-using policy could show as better is a benchmark with room, and
+LIBERO-plus is one: its own README reports π₀ at 13.8 %, π₀-Fast at 65.1 % and OpenVLA-OFT at 56.4 % on the
+camera-viewpoint dimension. No MolmoAct number exists, which is why §5 measures the released checkpoint's
+row first.
+
+WHAT IT IS, MEASURED FROM THE REPOSITORY at the pinned commit rather than from its paper: 10,030 tasks over
+four suites, each labelled with one of seven perturbation categories and a difficulty level.
+`Camera Viewpoints` has 1,599 tasks and `Objects Layout` 1,525 — the two dimensions §3 R5 evaluates.
+
+HOW IT IS INSTALLED. LIBERO-plus IS the `libero` package ("simply replace the originally installed LIBERO
+repository with our repository"), so it is installed over the DEPTHANCHOR environment with `--no-deps`:
+robosuite, mujoco and bddl stay the versions the released checkpoint was evaluated under, and the
+benchmark's own `extra_requirements.txt` — which pins numpy 1.22, transformers 4.21 and opencv 4.6 — is
+NOT installed, because it would replace the stack the model runs on. What the environment actually needs
+beyond that is discovered by an import probe and banked.
+
+The join between the task list and the perturbation labels is on the task NAME, not on the file's `id`
+field: the benchmark builds its task order from `libero_task_map`, and a positional id would silently
+mislabel a whole stratum if that order ever differed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+from typing import Dict, List, Optional, Sequence
+
+LP_URL = "https://github.com/sylvestf/LIBERO-plus.git"
+LP_SHA = "4976dc30028e805ff8094b55501d532c48fec182"   # recon, 2026-09-09
+LP_ASSETS_REPO = "Sylvest/LIBERO-plus"
+LP_ASSETS_FILE = "assets.zip"
+CLASSIFICATION = "libero/libero/benchmark/task_classification.json"
+CAMERA = "Camera Viewpoints"
+LAYOUT = "Objects Layout"
+DIMENSIONS = (CAMERA, LAYOUT)
+# module -> package for the imports LIBERO-plus adds on top of LIBERO
+PACKAGE_FOR_MODULE = {"wand": "wand", "skimage": "scikit-image", "easydict": "easydict",
+                      "hydra": "hydra-core", "cv2": "opencv-python-headless", "thop": "thop",
+                      "pxr": "usd-core", "robomimic": "robomimic", "gym": "gym"}
+NEVER_INSTALL = {"torch", "torchvision", "numpy", "transformers", "robosuite", "mujoco", "bddl"}
+
+
+def _run(cmd: Sequence[str], **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(list(cmd), check=True, **kw)
+
+
+def clone(work: pathlib.Path) -> pathlib.Path:
+    root = work / "LIBERO-plus"
+    if not (root / ".git").is_dir():
+        _run(["git", "clone", "--quiet", LP_URL, str(root)])
+    _run(["git", "-C", str(root), "checkout", "--quiet", LP_SHA])
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    if head != LP_SHA:
+        raise RuntimeError(f"LIBERO-plus checkout is {head}, wanted {LP_SHA}")
+    return root
+
+
+def fetch_assets(root: pathlib.Path, token: Optional[str] = None) -> Dict[str, object]:
+    """`assets.zip` (6.4 GB) unzipped into `libero/libero/`, as the benchmark's README instructs.
+
+    The perturbed scenes reference textures and objects that only exist in this archive; without it a
+    camera-viewpoint task can still load while a background-texture task cannot, which would look like a
+    model failure rather than a missing file.
+    """
+    from huggingface_hub import hf_hub_download
+    target = root / "libero" / "libero"
+    marker = target / "assets"
+    zip_path = hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset", token=token)
+    before = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
+    _run(["unzip", "-q", "-o", str(zip_path), "-d", str(target)])
+    after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
+    return {"zip": str(zip_path), "zip_bytes": pathlib.Path(zip_path).stat().st_size,
+            "assets_dir": str(marker), "files_before": before, "files_after": after}
+
+
+def write_config(root: pathlib.Path) -> Dict[str, object]:
+    """`~/.libero/config.yaml`, pointing at this clone. The package reads it at import."""
+    lib = root / "libero" / "libero"
+    cfg_dir = pathlib.Path.home() / ".libero"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "benchmark_root": str(lib),
+        "bddl_files": str(lib / "bddl_files"),
+        "init_states": str(lib / "init_files"),
+        "datasets": str(root / "datasets"),
+        "assets": str(lib / "assets"),
+    }
+    (cfg_dir / "config.yaml").write_text(
+        "\n".join(f"{k}: {v}" for k, v in payload.items()) + "\n")
+    return {"path": str(cfg_dir / "config.yaml"), **payload}
+
+
+def install(work: pathlib.Path, *, token: Optional[str] = None,
+            max_rounds: int = 15) -> Dict[str, object]:
+    """LIBERO-plus over the DEPTHANCHOR environment, with the import chain walked for what it adds."""
+    root = clone(work)
+    _run([sys.executable, "-m", "pip", "install", "-q", "-e", str(root), "--no-deps"])
+    assets = fetch_assets(root, token=token)
+    cfg = write_config(root)
+    rounds: List[Dict[str, object]] = []
+    probe_code = ("import libero, libero.libero.benchmark as b;"
+                  "d=b.get_benchmark_dict();"
+                  "print('IMPORT_OK', libero.__file__, len(d))")
+    for _ in range(max_rounds):
+        probe = subprocess.run([sys.executable, "-c", probe_code], capture_output=True, text=True)
+        if probe.returncode == 0:
+            rounds.append({"round": len(rounds), "result": probe.stdout.strip()})
+            break
+        m = re.search(r"No module named '([^']+)'", probe.stderr)
+        if not m:
+            raise RuntimeError(f"LIBERO-plus import failed for a reason that is not a missing module:\n"
+                               f"{probe.stderr[-3000:]}")
+        module = m.group(1)
+        top = module.split(".")[0]
+        if top in NEVER_INSTALL:
+            raise RuntimeError(f"LIBERO-plus wants {module}, which would replace the stack the model "
+                               f"runs on; refusing")
+        package = PACKAGE_FOR_MODULE.get(module, PACKAGE_FOR_MODULE.get(top, top))
+        rounds.append({"round": len(rounds), "missing": module, "installing": package})
+        print(f"[lp-install] missing {module} -> pip install {package}", flush=True)
+        _run([sys.executable, "-m", "pip", "install", "-q", package])
+    else:
+        raise RuntimeError(f"LIBERO-plus still not importable after {max_rounds} rounds: {rounds[-4:]}")
+    import importlib
+    for mod in ("libero", "libero.libero", "libero.libero.benchmark"):
+        sys.modules.pop(mod, None)
+    import libero                                     # noqa: F401  (the replaced package)
+    libero_file = str(pathlib.Path(libero.__file__).resolve())
+    if str(root.resolve()) not in libero_file:
+        raise RuntimeError(f"`libero` still resolves to {libero_file}, not to the LIBERO-plus clone")
+    return {"root": str(root), "sha": LP_SHA, "libero_file": libero_file,
+            "assets": assets, "config": cfg, "install_rounds": rounds}
+
+
+# ------------------------------------------------------------------ the task table
+def classification(root: pathlib.Path) -> Dict[str, Dict[str, object]]:
+    """(suite, task name) -> category and difficulty level, from the repository's own file."""
+    payload = json.loads((root / CLASSIFICATION).read_text())
+    out: Dict[str, Dict[str, object]] = {}
+    for suite, rows in payload.items():
+        for row in rows:
+            out[f"{suite}/{row['name']}"] = {"suite": suite, "name": row["name"],
+                                             "category": row.get("category"),
+                                             "level": row.get("difficulty_level"),
+                                             "id": row.get("id")}
+    return out
+
+
+def task_table(suites: Sequence[str], labels: Dict[str, Dict[str, object]]) -> Dict[str, object]:
+    """Every task the installed benchmark exposes, with its index, joined to its label by name."""
+    from libero.libero import benchmark as lb
+    rows: List[Dict[str, object]] = []
+    unlabelled: List[str] = []
+    for suite in suites:
+        bench = lb.get_benchmark_dict()[suite]()
+        names = bench.get_task_names()
+        for i, name in enumerate(names):
+            label = labels.get(f"{suite}/{name}")
+            if label is None:
+                unlabelled.append(f"{suite}/{name}")
+                continue
+            rows.append({"suite": suite, "task_id": i, "name": name,
+                         "category": label["category"], "level": label["level"],
+                         "language": bench.get_task(i).language})
+    return {"rows": rows, "n_tasks": len(rows), "n_unlabelled": len(unlabelled),
+            "unlabelled_sample": unlabelled[:5],
+            "by_category": _counts(r["category"] for r in rows),
+            "by_level": _counts(r["level"] for r in rows)}
+
+
+def _counts(values) -> Dict[str, int]:
+    out: Dict[str, int] = {}
+    for v in values:
+        out[str(v)] = out.get(str(v), 0) + 1
+    return dict(sorted(out.items()))
+
+
+def sample_dimension(rows: Sequence[Dict[str, object]], *, category: str, n: int,
+                     seed: int) -> Dict[str, object]:
+    """A fixed stratified sample: proportional over the levels this category actually has, drawn once.
+
+    Proportional rather than equal-per-level because the benchmark's levels are not equally populated,
+    and an equal draw would over-weight the rarest level in the headline rate.
+    """
+    import numpy as np
+    pool = [r for r in rows if r["category"] == category]
+    if not pool:
+        raise RuntimeError(f"no tasks in category {category!r}")
+    levels = sorted({str(r["level"]) for r in pool})
+    rng = np.random.default_rng([seed, abs(hash(category)) % (2 ** 31)])
+    per_level = {}
+    picked: List[Dict[str, object]] = []
+    for level in levels:
+        sel = [r for r in pool if str(r["level"]) == level]
+        want = int(round(n * len(sel) / len(pool)))
+        want = min(max(want, 1), len(sel))
+        idx = rng.choice(len(sel), size=want, replace=False)
+        take = [sel[int(i)] for i in sorted(idx)]
+        per_level[level] = {"available": len(sel), "picked": len(take)}
+        picked.extend(take)
+    # rounding can leave the total a couple off n; trim or top up deterministically
+    if len(picked) > n:
+        drop = rng.choice(len(picked), size=len(picked) - n, replace=False)
+        keep = [r for i, r in enumerate(picked) if i not in set(int(x) for x in drop)]
+        picked = keep
+    elif len(picked) < n:
+        rest = [r for r in pool if r not in picked]
+        add = rng.choice(len(rest), size=min(n - len(picked), len(rest)), replace=False)
+        picked.extend(rest[int(i)] for i in sorted(add))
+    picked = sorted(picked, key=lambda r: (r["suite"], r["task_id"]))
+    return {"category": category, "n": len(picked), "seed": seed,
+            "per_level": per_level, "by_suite": _counts(r["suite"] for r in picked),
+            "by_level_final": _counts(r["level"] for r in picked), "tasks": picked}
