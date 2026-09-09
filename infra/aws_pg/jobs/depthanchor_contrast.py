@@ -57,8 +57,15 @@ def main() -> None:
     preflight = json.loads(sh.pull_json(
         f"s3://{sh.BUCKET}/{args.preflight_prefix}/out/metrics.json",
         work / "preflight_metrics.json").read_text())
+    # The contrast artifact is self-contained: the freeze it read and a hash of the gate records it
+    # merged are copied into this run's own output, so a later reader never has to trust that the
+    # fixed S3 path still holds what this session used.
+    import hashlib
+    bank.artifact("gates_freeze_used.json", freeze)
+    gate_hash = hashlib.sha256(json.dumps(gate_records, sort_keys=True).encode()).hexdigest()
     bank.stage("inputs", {
         "frozen_m": freeze["m"], "frozen_utc": freeze["frozen_utc"],
+        "gate_records_sha256": gate_hash,
         "gate_records": len(gate_records), "gate_reference_frames": len(gate_refs),
         "room": freeze["room"], "gate_verdicts": {k: v["verdict"] for k, v in freeze["gates"].items()},
         "preflight_gates": {k: (preflight["stages"].get(s) or {}).get(f"gate_{k}", {}).get("verdict")
