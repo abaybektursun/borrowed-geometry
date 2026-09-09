@@ -293,17 +293,40 @@ def camera_project(K: np.ndarray, R: np.ndarray, t: np.ndarray, points_world: np
     return np.stack([u, v], axis=1), z
 
 
-def cells_from_pixels(uv: np.ndarray, image_hw: Tuple[int, int]) -> np.ndarray:
-    """Pixel coordinates -> flat cell index in the 10x10 depth grid. The grid tiles the agentview
-    image after an isotropic resize to 320x320 (`_compute_depth_update_mask`), so a cell is exactly
-    one tenth of the image in each direction whatever the source resolution. Points outside the
-    image are dropped."""
+def cells_from_pixels(uv: np.ndarray, image_hw: Tuple[int, int],
+                     v_flip: bool = False) -> np.ndarray:
+    """Pixel coordinates -> flat cell index in the 10x10 depth grid. The grid tiles the agentview image
+    after an isotropic resize to 320x320 (`_compute_depth_update_mask`), so a cell is exactly one tenth
+    of the image in each direction whatever the source resolution. Points outside the image are dropped.
+
+    `v_flip` exists because there are TWO vertical conventions in this study and they are not the same
+    one: which row of the RENDERED buffer a projected point lands on (gate G3 decides that), and whether
+    the image the MODEL is given is that buffer or its vertical mirror (the dataset-agreement probe
+    decides that, since the dataset defines what the checkpoint was trained on). The depth grid is
+    indexed in the model's image, so a projected row has to be mirrored when the two differ. Getting this
+    wrong mirrors every target cell while every number still looks plausible.
+    """
     h, w = int(image_hw[0]), int(image_hw[1])
     uv = np.asarray(uv, dtype=np.float64).reshape(-1, 2)
+    v = (h - 1.0) - uv[:, 1] if v_flip else uv[:, 1]
     col = np.floor(uv[:, 0] / w * GRID)
-    row = np.floor(uv[:, 1] / h * GRID)
+    row = np.floor(v / h * GRID)
     ok = np.isfinite(col) & np.isfinite(row) & (col >= 0) & (col < GRID) & (row >= 0) & (row < GRID)
     return (row[ok] * GRID + col[ok]).astype(np.int64)
+
+
+def axis_into_scene(R_world_to_cam: np.ndarray, opengl: bool) -> np.ndarray:
+    """The camera's viewing direction in world coordinates, under the SAME sign convention the pixel
+    projection uses. `R_world_to_cam` is the banked world->camera rotation, so the camera's own z axis in
+    world coordinates is its third ROW; the viewing direction is that axis for an OpenCV-style camera
+    (+z into the scene) and its negation for an OpenGL-style one (-z into the scene). Deriving it here
+    rather than banking it means the axis cannot disagree with the projection that produced the cells."""
+    R = np.asarray(R_world_to_cam, dtype=np.float64).reshape(3, 3)
+    axis = R[2, :] if not opengl else -R[2, :]
+    n = float(np.linalg.norm(axis))
+    if not np.isfinite(n) or n < 1e-9:
+        raise ValueError("degenerate camera rotation: no viewing direction")
+    return axis / n
 
 
 def dilate_cells(cells: Sequence[int], radius: int = 1) -> np.ndarray:
@@ -474,12 +497,13 @@ def spearman_within_frame_permutation(frame_ids: Sequence[str], x: Sequence[floa
     "the predictor carries no information about the response within a frame": permute x within each
     frame and recompute the pooled statistic.
 
-    Why this exists rather than the bootstrap interval alone: measured on the control plane
-    (2026-09-08, 100 trials of 120 frames x 6 k-levels of pure noise), the frame-level percentile
-    bootstrap of this statistic excluded 0 in 9 of 100 null trials against a nominal 5. The records
-    inside a frame share that frame's noise, and the percentile bootstrap of a rank statistic on
-    clustered data under-covers. The permutation null keeps the clustering by construction, so it is
-    what the directional clause of §6 rule 2b decides on; the interval is still reported for the size.
+    Why this exists rather than the bootstrap interval alone: it is EXACT under the clustered null by
+    construction, while the frame-level percentile bootstrap of a rank statistic has no such guarantee.
+    Both were calibrated on 500 pure-noise trials of this study's shape and came out indistinguishable
+    (bootstrap 6.4 % [4.6, 8.9], permutation 5.8 % [4.1, 8.2], nominal 5 %;
+    `studies/depthanchor/checks/interval_calibration.py`) — so this is a design choice, not a repair of a
+    measured defect. An earlier 100-trial pass suggested the bootstrap sat at 9 %; that was noise and the
+    claim is withdrawn in SPEC A10. Rule 2b decides here; the interval reports the effect size.
     """
     fids = np.asarray(frame_ids)
     x = np.asarray(x, dtype=np.float64)
@@ -592,22 +616,49 @@ def gate_g2(n_distinct: Optional[int], noise: Optional[float], required: int = 1
                 {"placement_noise": float(noise)})
 
 
-def gate_g3(median_depth_error_m: Optional[float], control_error_m: Optional[float],
-            tol_m: float = 0.03) -> Gate:
-    """G3 projection: the end-effector projected with the banked camera matrix must land where the
-    rendered depth buffer says a surface is, to `tol_m`. The registered failing input is the same
-    check with the extrinsic rotation transposed, which must exceed the tolerance — a projection gate
-    that passes on a wrong camera is not a gate."""
-    if median_depth_error_m is None or control_error_m is None \
-            or not np.isfinite(median_depth_error_m) or not np.isfinite(control_error_m):
-        return Gate("G3", CANCELLED, median_depth_error_m, 0.0, tol_m,
-                    {"why": "projection check or its wrong-camera control is missing"})
-    ok = median_depth_error_m <= tol_m
-    control_fired = control_error_m > tol_m
-    verdict = "pass" if (ok and control_fired) else "fail"
-    return Gate("G3", verdict, float(median_depth_error_m), 0.0, tol_m,
-                {"wrong_camera_control_error_m": float(control_error_m),
-                 "control_fired": bool(control_fired)})
+def gate_g3(pixel_px: Optional[float], wrong_pixel_px: Optional[float],
+            depth_m: Optional[float], wrong_depth_m: Optional[float], *,
+            tol_px: float = 1.0, wrong_min_px: float = 5.0, tol_depth_m: float = 0.15,
+            wrong_depth_ratio: float = 5.0, n_conventions_passing: Optional[int] = None) -> Gate:
+    """G3 projection, in two halves, each with its registered failing input.
+
+    (a) ARITHMETIC: the study's own `camera_project` must agree with robosuite's own projection of the
+        same point to under `tol_px` pixels, while the same check with the extrinsic rotation transposed
+        must be off by more than `wrong_min_px`. This is what licenses using the banked camera matrices
+        in the offline cells, which cannot call robosuite.
+    (b) PHYSICS: the projected depth must agree with the RENDERED depth at that pixel to `tol_depth_m`,
+        and the transposed-camera variant must be at least `wrong_depth_ratio` times worse. The
+        tolerance is physical, not numerical: the end-effector site sits between the gripper fingers, so
+        the surface the ray hits can be centimetres away — which is why the ratio to a wrong camera
+        carries the weight here and the absolute number is only a sanity bound.
+
+    `n_conventions_passing` (when given) must be exactly 1: two conventions that both agree would mean
+    the check does not distinguish them, and the study would be choosing one by preference.
+    """
+    vals = (pixel_px, wrong_pixel_px, depth_m, wrong_depth_m)
+    if any(v is None for v in vals) or not np.isfinite(pixel_px) or not np.isfinite(depth_m):
+        return Gate("G3", CANCELLED, pixel_px, 0.0, tol_px,
+                    {"why": "the projection check or its wrong-camera control is missing",
+                     "pixel_px": pixel_px, "wrong_pixel_px": wrong_pixel_px,
+                     "depth_error_m": depth_m, "wrong_depth_error_m": wrong_depth_m})
+    arithmetic = bool(pixel_px < tol_px)
+    arithmetic_control = bool(not np.isfinite(wrong_pixel_px) or wrong_pixel_px > wrong_min_px)
+    physics = bool(depth_m <= tol_depth_m)
+    physics_control = bool(not np.isfinite(wrong_depth_m)
+                           or wrong_depth_m >= wrong_depth_ratio * max(depth_m, 1e-9))
+    unique = True if n_conventions_passing is None else bool(n_conventions_passing == 1)
+    verdict = "pass" if (arithmetic and arithmetic_control and physics and physics_control
+                         and unique) else "fail"
+    return Gate("G3", verdict, float(pixel_px), 0.0, tol_px,
+                {"pixel_px": float(pixel_px),
+                 "wrong_pixel_px": None if wrong_pixel_px is None else float(wrong_pixel_px),
+                 "depth_error_m": float(depth_m),
+                 "wrong_depth_error_m": None if wrong_depth_m is None else float(wrong_depth_m),
+                 "tol_depth_m": tol_depth_m, "wrong_min_px": wrong_min_px,
+                 "wrong_depth_ratio": wrong_depth_ratio,
+                 "arithmetic_ok": arithmetic, "arithmetic_control_fired": arithmetic_control,
+                 "physics_ok": physics, "physics_control_fired": physics_control,
+                 "n_conventions_passing": n_conventions_passing, "unique_convention": unique})
 
 
 def gate_room(ratio_interval: Optional[Interval], name: str, floor: float = 1.0,
@@ -714,10 +765,9 @@ def decide(*, gates: Dict[str, Gate], m: float,
         notes.append("rule 2a: a |k|=8 contrast is missing -> spatial clause CANCELLED.")
         spatial = None
     else:
-        # BOTH the interval and the calibrated paired permutation test, because the percentile
-        # bootstrap of a median on right-skewed Δ data covered the truth in 93.5 of 100 null trials
-        # rather than 95 (measured on the control plane, 2026-09-08); the permutation test is the
-        # exact one under the paired null and BH controls the six-level family of §7.
+        # BOTH the interval and the paired permutation test: the percentile bootstrap of a median on
+        # right-skewed Δ data covered the truth in 187 of 200 null trials (93.5 %) rather than 95, the
+        # permutation test is exact under the paired null, and BH controls the six-level family of §7.
         spatial = (all(iv.lo > 0.0 for iv in primary.values())
                    and all(k in rejected_ks for k in primary))
     rule2 = {"paired_target_minus_bg": {str(k): (None if v is None else v.as_dict())
@@ -744,8 +794,8 @@ def decide(*, gates: Dict[str, Gate], m: float,
         # without it the interval is used and the fallback is recorded.
         p = None if spearman_permutation_p is None else float(spearman_permutation_p)
         if p is None:
-            notes.append("rule 2b: no clustered permutation p-value supplied; the interval decides, "
-                         "which is anti-conservative for this statistic (9 % of null trials).")
+            notes.append("rule 2b: no clustered permutation p-value supplied; the bootstrap interval "
+                         "decides, which is not exact under the clustered null.")
             passes = spearman_target.excludes(0.0)
         else:
             passes = p < 0.05
@@ -874,6 +924,11 @@ def _selftest() -> None:
     assert abs(uv_cv[0, 1] - 64.0) < 1e-9
     cells_hit = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0], [-1.0, 5.0]]), (128, 128))
     assert cells_hit.tolist() == [0, 99], cells_hit
+    flipped = cells_from_pixels(np.array([[5.0, 5.0], [120.0, 120.0]]), (128, 128), v_flip=True)
+    assert flipped.tolist() == [90, 9], flipped        # the mirror maps the top row to the bottom
+    ax_cv = axis_into_scene(np.eye(3), opengl=False)
+    ax_gl = axis_into_scene(np.eye(3), opengl=True)
+    assert np.allclose(ax_cv, [0, 0, 1]) and np.allclose(ax_gl, [0, 0, -1])
     dil = dilate_cells([0])
     assert sorted(dil.tolist()) == [0, 1, 10, 11]
     bg, used = background_cells([0, 1, 10, 11], 4, rng_for("selftest", "bg"))
@@ -936,10 +991,18 @@ def _selftest() -> None:
     assert gate_g1(None, 0.2, 120).verdict == CANCELLED
     assert gate_g2(110, 0.01).verdict == "pass" and gate_g2(40, 0.01).verdict == "fail"
     assert gate_g2(None, None).verdict == CANCELLED
-    assert gate_g3(0.01, 0.5).verdict == "pass"
-    assert gate_g3(0.10, 0.5).verdict == "fail"
-    assert gate_g3(0.01, 0.001).verdict == "fail", "a gate whose wrong-camera control passes is not a gate"
-    assert gate_g3(None, 0.5).verdict == CANCELLED
+    assert gate_g3(0.3, 40.0, 0.02, 1.4, n_conventions_passing=1).verdict == "pass"
+    assert gate_g3(4.0, 40.0, 0.02, 1.4, n_conventions_passing=1).verdict == "fail", "bad arithmetic"
+    assert gate_g3(0.3, 0.4, 0.02, 1.4, n_conventions_passing=1).verdict == "fail", \
+        "a gate whose wrong-camera pixel control passes is not a gate"
+    assert gate_g3(0.3, 40.0, 0.9, 1.4, n_conventions_passing=1).verdict == "fail", "bad physics"
+    assert gate_g3(0.3, 40.0, 0.02, 0.03, n_conventions_passing=1).verdict == "fail", \
+        "a gate whose wrong-camera depth control passes is not a gate"
+    assert gate_g3(0.3, 40.0, 0.02, 1.4, n_conventions_passing=2).verdict == "fail", \
+        "two conventions agreeing means the check does not distinguish them"
+    assert gate_g3(0.3, np.inf, 0.02, np.inf, n_conventions_passing=1).verdict == "pass", \
+        "an out-of-frame wrong camera is a fired control, not a missing measurement"
+    assert gate_g3(None, 40.0, 0.02, 1.4).verdict == CANCELLED
     room_hi = gate_room(Interval(9.0, 5.0, 14.0, 120, "median"), "G4a")
     room_mid = gate_room(Interval(2.0, 1.5, 2.5, 120, "median"), "G4b")
     room_lo = gate_room(Interval(0.4, 0.2, 0.7, 120, "median"), "G4b")
@@ -948,7 +1011,8 @@ def _selftest() -> None:
 
     print("[core] decision rules — every label reachable")
     gg = {"G0": gate_g0(1e-7, 120), "G1": gate_g1(0.7, 0.2, 120), "G2": gate_g2(110, 0.01),
-          "G3": gate_g3(0.01, 0.5), "G4a": room_hi, "G4b": room_hi}
+          "G3": gate_g3(0.3, 41.0, 0.02, 1.4, n_conventions_passing=1), "G4a": room_hi,
+          "G4b": room_hi}
     up_iv = Interval(0.05, 0.02, 0.08, 120, "median")
     zero_iv = Interval(0.0, -0.02, 0.02, 120, "median")
     sp_up = Interval(0.4, 0.2, 0.6, 720, "spearman")

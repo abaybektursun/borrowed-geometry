@@ -385,21 +385,26 @@ G0 not passing returns no label. If rule 1 reads the prefix as read while G4b sa
 stays inside the seed floor, the decision carries `depth_ceiling_contradiction` — possible without a
 fault, since an edited grid is out of distribution in a way an absent one is not, but never left silent.
 
-**A10 — the two tests the frozen rules read are calibrated, and one of them had to be replaced.**
-Measured on the control plane on 2026-09-08, before any GPU number existed, on synthetic data with a
-known answer shaped like the real design (120 frames in four suites, six k-levels per frame, Δ-like
-right-skewed positive values):
+**A10 — the two tests the frozen rules read, calibrated on data with a known answer.** Measured on the
+control plane on 2026-09-08, before any GPU number existed, on synthetic data shaped like the real design
+(120 frames in four suites, six k-levels per frame, Δ-like right-skewed positive values):
 
-| interval / test | null trials | covered / rejected | nominal |
+| interval / test | null trials | rejected / covered | nominal |
 |---|---|---|---|
 | paired difference of medians, frame-level suite-stratified percentile bootstrap | 200 | covers the true 0 in 187 (93.5 %) | 95 % |
 | paired difference, planted +0.01 (one seed-floor unit) | 200 | interval excludes 0 in 200 (100 %) | — |
-| pooled Spearman, frame-level percentile bootstrap | 100 | **excludes 0 in 9 (9 %)** | 5 % |
-| pooled Spearman, within-frame permutation null | 100 | p < 0.05 in 5 (5 %) | 5 % |
+| pooled Spearman, frame-level percentile bootstrap | 500 | excludes 0 in 32 (6.4 % [4.6, 8.9]) | 5 % |
+| pooled Spearman, within-frame permutation null | 500 | p < 0.05 in 29 (5.8 % [4.1, 8.2]) | 5 % |
 
-The bootstrap interval on the pooled Spearman is anti-conservative because the six records inside a
-frame share that frame's noise. So rule 2b now DECIDES on the within-frame permutation p-value
-(`core.spearman_within_frame_permutation`, 2,000 permutations, x permuted inside each frame) and keeps
-the bootstrap interval for the effect size; and rule 2a requires both an interval clearing 0 and
-Benjamini-Hochberg rejection inside the six-level family of §7, rather than the interval alone. Neither
-change was made after seeing a result; both are recorded here with the numbers that forced them.
+**Correction, same day.** A first pass at 100 trials put the Spearman bootstrap at 9 % and this amendment
+originally said the bootstrap was anti-conservative and had to be replaced. Five hundred trials do not
+support that: 6.4 % [4.6, 8.9] against 5.8 % [4.1, 8.2], two intervals that overlap each other and both
+contain 5 %. The 9 % was Monte Carlo noise on 100 trials (its own interval was [4.8, 16.2]). The claim is
+withdrawn; the check is `studies/depthanchor/checks/interval_calibration.py`, which runs 500 trials.
+
+What stands, and why: rule 2b DECIDES on the within-frame permutation p-value
+(`core.spearman_within_frame_permutation`, 2,000 permutations, the predictor permuted inside each frame)
+because it is exact under the clustered null by construction, and reports the bootstrap interval as the
+effect size. Rule 2a requires both an interval clearing 0 and Benjamini-Hochberg rejection inside the
+six-level family of §7, which is a tightening of §7's own plan rather than a correction of anything. The
+paired interval's 93.5 % coverage is stated so that a marginal rule-2a interval is read as marginal.

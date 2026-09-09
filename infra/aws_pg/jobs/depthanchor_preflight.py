@@ -19,8 +19,6 @@ Nine stages, each banked into `out/metrics.json` as it finishes, each runnable a
   orient   G3: which image orientation and which pixel-sign convention agree with the rendered depth
            buffer, measured over all four combinations plus a deliberately wrong camera. Runs BEFORE
            the pack, because the pack's target cells are the output of exactly this projection
-  agree    do the offline dataset frames come from the same camera as the simulator? every init state
-           of a task rendered and matched against the dataset episodes' own first frames
   polarity G1B: the SIGN of decoded depth against metric ground truth, which the directional clause of
            §6 rule 2b depends on; measured before any directional number exists
   loop     five episodes of LIBERO-Object under the released deployment path; the spec requires at
@@ -46,8 +44,9 @@ from infra.pg import depthanchor_core as core
 from infra.pg import depthanchor_frames as frames_mod
 
 ALL_STAGES = ("env", "cam", "orient", "pack", "model", "latency", "g0", "refs",
-              "agree", "polarity", "loop")
-PROJECTION_TOL_M = 0.03
+              "polarity", "loop")
+PROJECTION_TOL_M = 0.15      # physical: the eef site sits between the fingers
+PROJECTION_TOL_PX = 1.0      # numerical: agreement with robosuite's own projection
 G0_FRAMES = 20
 FIDELITY_FRAMES = 20
 LOOP_EPISODES = 5
@@ -131,6 +130,10 @@ def stage_cam(bank: sh.Bank) -> Dict[str, object]:
 
 # ------------------------------------------------------------------ pack
 def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
+    """The 120 frames, in three steps whose order is the whole point: read the frames, decide from the
+    DATASET whether the image the model sees is the rendered buffer or its mirror, and only then project
+    the future end-effector path into target cells."""
+    from infra.pg import depthanchor_libero as lib
     cam = json.loads((bank.out / "camera_bank.json").read_text())
     orient = _orientation(bank)
     meta_dir = sh.pull_dataset_meta(work / "lds")
@@ -138,27 +141,102 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     specs = frames_mod.select_frames(meta, cam["by_language"])
     template = str(meta["info"]["data_path"])
     ep_row = {int(e): i for i, e in enumerate(meta["episodes"]["episode_index"])}
-    rels = sorted({template.format(chunk_index=int(meta["episodes"]["data/chunk_index"][ep_row[s.episode]]),
-                                   file_index=int(s.file_index)) for s in specs})
+    rels = sorted({template.format(
+        chunk_index=int(meta["episodes"]["data/chunk_index"][ep_row[s.episode]]),
+        file_index=int(s.file_index)) for s in specs})
     print(f"[pack] {len(specs)} frames need {len(rels)} of 378 parquet files", flush=True)
     sh.pull_dataset_files(work / "lds", rels)
-    pack = frames_mod.build_pack(specs, meta, work / "lds", cam, opengl=bool(orient["opengl"]))
+    frames = frames_mod.read_frames(specs, meta, work / "lds")
+
+    agree = _dataset_orientation(lib, cam, frames)
+    if agree["render_flip"] is None:
+        raise RuntimeError("the dataset-agreement probe could not tell the rendered image from its "
+                           f"mirror: {agree}")
+    _update_orientation(bank, render_flip=bool(agree["render_flip"]),
+                        dataset_agreement={k: v for k, v in agree.items() if k != "per_task"})
+    bank.artifact("dataset_agreement.json", agree)
+
+    pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]),
+                                   v_flip=bool(agree["render_flip"]))
     payload = frames_mod.save_pack(pack, bank.out / "pack")
     sh.push_pack(bank.out / "pack")
     n_target = [int(np.asarray(f["target_cells"]).size) for f in pack["frames"]]
     depths = np.concatenate([np.asarray(f["future_depth"]) for f in pack["frames"]])
     return {"n_frames": pack["n_frames"], "n_files_pulled": len(rels),
             "projection_opengl": pack["projection_opengl"],
-            "future_depth_m": {"min": float(depths.min()), "median": float(np.median(depths)),
-                               "max": float(depths.max()),
-                               "n_behind_camera": int(np.sum(depths <= 0))},
+            "projection_v_flip": pack["projection_v_flip"],
+            "dataset_agreement": {k: v for k, v in agree.items() if k != "per_task"},
             "per_suite": {s: sum(1 for f in pack["frames"] if f["spec"]["suite"] == s)
                           for s in core.SUITES},
             "n_target_cells": {"min": int(min(n_target)), "median": float(np.median(n_target)),
                                "max": int(max(n_target))},
+            "future_depth_m": {"min": float(depths.min()), "median": float(np.median(depths)),
+                               "max": float(depths.max())},
             "bg_min_distance_counts": _counts([int(f["bg_min_distance"]) for f in pack["frames"]]),
             "first_frame_ids": [f["spec"]["frame_id"] for f in pack["frames"][:6]],
             "index_entries": len(payload["index"])}
+
+
+def _dataset_orientation(lib, cam: Dict[str, object], frames: Sequence[Dict[str, object]],
+                         n_tasks: int = 3, n_episodes: int = 2) -> Dict[str, object]:
+    """Is the dataset's agentview image the rendered buffer, or its vertical mirror? Render every init
+    state of a task and correlate each dataset episode's OWN first frame against both orientations. The
+    dataset defines what the checkpoint was trained on, so this — not a convention from a docstring —
+    is what decides the orientation the model is fed and therefore which row of the image a depth cell
+    covers. Also reports the 8-d state agreement at the matched init state, which is the same question
+    asked of the state layout."""
+    per_task = []
+    keys = sorted({f["spec"]["task_key"] for f in frames})[:n_tasks]
+    for key in keys:
+        entry = cam["tasks"][key]
+        mine = [f for f in frames if f["spec"]["task_key"] == key][:n_episodes]
+        env, bench, task = lib.make_env(entry["suite"], entry["task_id"], camera_depths=False,
+                                        image_size=int(cam["image_size"]))
+        rows = []
+        try:
+            init_states = bench.get_task_init_states(entry["task_id"])
+            rendered = []
+            for i in range(len(init_states)):
+                env.reset()
+                env.set_init_state(init_states[i])
+                obs, _, _, _ = env.step(lib.NOOP)
+                raw = np.asarray(obs["agentview_image"])
+                rendered.append((raw.copy(), raw[::-1].copy(),
+                                 lib.obs_to_frame(obs, flip=False, task=task.language)["state"]))
+            for f in mine:
+                ds = np.asarray(f["first_agentview"], dtype=np.float64)
+                c_raw = [lib._corr(r[0], ds) for r in rendered]
+                c_mirror = [lib._corr(r[1], ds) for r in rendered]
+                b_raw, b_mirror = int(np.argmax(c_raw)), int(np.argmax(c_mirror))
+                best_is_mirror = c_mirror[b_mirror] > c_raw[b_raw]
+                b = b_mirror if best_is_mirror else b_raw
+                rows.append({
+                    "frame_id": f["spec"]["frame_id"], "episode": f["spec"]["episode"],
+                    "n_init_states": len(init_states), "best_init_state": b,
+                    "corr_raw": float(c_raw[b_raw]), "corr_mirror": float(c_mirror[b_mirror]),
+                    "second_best": float(sorted(c_mirror if best_is_mirror else c_raw)[-2]),
+                    "dataset_is_mirror_of_render": bool(best_is_mirror),
+                    "state_max_abs_diff": float(np.max(np.abs(
+                        np.asarray(rendered[b][2], dtype=np.float64)
+                        - np.asarray(f["first_state"], dtype=np.float64))))})
+        finally:
+            env.close()
+        per_task.append({"task_key": key, "episodes": rows})
+    allrows = [r for t in per_task for r in t["episodes"]]
+    if not allrows:
+        return {"render_flip": None, "why": "no dataset frames to compare", "per_task": per_task}
+    votes = [r["dataset_is_mirror_of_render"] for r in allrows]
+    best = [max(r["corr_raw"], r["corr_mirror"]) for r in allrows]
+    unanimous = len(set(votes)) == 1
+    strong = float(np.median(best)) > 0.95
+    return {"render_flip": (bool(votes[0]) if (unanimous and strong) else None),
+            "unanimous": unanimous, "median_best_corr": float(np.median(best)),
+            "median_corr_raw": float(np.median([r["corr_raw"] for r in allrows])),
+            "median_corr_mirror": float(np.median([r["corr_mirror"] for r in allrows])),
+            "median_second_best": float(np.median([r["second_best"] for r in allrows])),
+            "state_max_abs_diff_median": float(np.median([r["state_max_abs_diff"] for r in allrows])),
+            "state_max_abs_diff_max": float(np.max([r["state_max_abs_diff"] for r in allrows])),
+            "n_episodes": len(allrows), "same_camera": strong, "per_task": per_task}
 
 
 def _counts(values: Sequence[int]) -> Dict[str, int]:
@@ -377,104 +455,72 @@ def _cell_means(image: np.ndarray) -> np.ndarray:
 
 # ------------------------------------------------------------------ orient (G3)
 def stage_orient(bank: sh.Bank) -> Dict[str, object]:
-    """G3, and the two conventions it decides: is the rendered image flipped vertically, and is the
-    pixel projection OpenGL-signed or OpenCV-signed. Both are measured against the rendered depth
-    buffer, together with a deliberately transposed extrinsic rotation that must fail. This runs BEFORE
-    the frame pack, because the pack's target cells are the output of exactly this projection."""
+    """G3, and the two conventions it decides: which pixel-sign convention the banked camera matrices
+    want (against robosuite's own projection), and which row of the rendered buffers a projected point
+    indexes (against the rendered depth). Runs BEFORE the pack, because the pack's target cells are the
+    output of exactly this projection. The third vertical convention — whether the image the MODEL sees
+    is the rendered buffer or its mirror — is not decidable here; the dataset decides it, in `pack`."""
     from infra.pg import depthanchor_libero as lib
     cam = json.loads((bank.out / "camera_bank.json").read_text())
     probes: Dict[str, object] = {}
     for key in ("libero_spatial/0", "libero_object/0"):
         entry = cam["tasks"][key]
         probes[key] = lib.probe_orientation(entry["suite"], entry["task_id"], entry, n_frames=20)
-    names = [n for n, *_ in lib.PROJECTION_VARIANTS]
-    med = {}
-    for name in names:
-        vals = [probes[k][name]["median_error_m"] for k in probes
-                if probes[k][name]["median_error_m"] is not None]
-        med[name] = float(np.median(vals)) if vals else float("inf")
-    real = {n: v for n, v in med.items() if n != "wrong_camera"}
-    best = min(real, key=lambda n: real[n])
-    passing = [n for n, v in real.items() if v <= PROJECTION_TOL_M]
-    g3 = core.gate_g3(real[best], med["wrong_camera"], tol_m=PROJECTION_TOL_M)
-    spec = {n: (wrong, flip, opengl) for n, wrong, flip, opengl in lib.PROJECTION_VARIANTS}[best]
-    payload = {"chosen_variant": best, "flip": bool(spec[1]), "opengl": bool(spec[2]),
-               "chosen_orientation": "flip" if spec[1] else "noflip",
-               "median_error_m": med, "passing_variants": passing,
-               "exactly_one_variant_passes": bool(len(passing) == 1),
-               "gate_G3": g3.as_dict(), "tol_m": PROJECTION_TOL_M}
+    bank.artifact("projection_probes.json", probes)
+
+    def med(field, name, sub=None):
+        vals = []
+        for k in probes:
+            v = probes[k][field][name]
+            v = v if sub is None else v[sub]
+            if v is not None:
+                vals.append(v)
+        if not vals:
+            return None
+        return float(np.median(vals)) if np.all(np.isfinite(vals)) else float("inf")
+
+    real = ("opengl", "opencv")
+    wrong = ("wrong_camera", "wrong_camera_opencv")
+    pixel = {n: med("pixel_error_px", n) for n, *_ in lib.PROJECTION_VARIANTS}
+    depth = {n: {sub: med("depth_error_m", n, sub) for sub in ("raw", "flipped")}
+             for n, *_ in lib.PROJECTION_VARIANTS}
+    best = min(real, key=lambda n: (np.inf if pixel[n] is None else pixel[n]))
+    passing = [n for n in real if pixel[n] is not None and pixel[n] < PROJECTION_TOL_PX]
+    depth_key = min(("raw", "flipped"),
+                    key=lambda k: (np.inf if depth[best][k] is None else depth[best][k]))
+    wrong_pixel = min((pixel[w] for w in wrong if pixel[w] is not None), default=None)
+    wrong_depth = min((depth[w][depth_key] for w in wrong if depth[w][depth_key] is not None),
+                      default=None)
+    g3 = core.gate_g3(pixel[best], wrong_pixel, depth[best][depth_key], wrong_depth,
+                      tol_px=PROJECTION_TOL_PX, tol_depth_m=PROJECTION_TOL_M,
+                      n_conventions_passing=len(passing))
+    payload = {"chosen_convention": best, "opengl": best == "opengl",
+               "depth_buffer_indexing": depth_key, "depth_flip": depth_key == "flipped",
+               "pixel_error_px": pixel, "depth_error_m": depth,
+               "passing_conventions": passing, "gate_G3": g3.as_dict(),
+               "tol_px": PROJECTION_TOL_PX, "tol_depth_m": PROJECTION_TOL_M,
+               "render_flip": None, "note": ("`render_flip` — whether the image the model is given is "
+                                             "the rendered buffer or its vertical mirror — is decided by "
+                                             "the dataset-agreement probe in the `pack` stage")}
     path = bank.artifact("orientation.json", payload)
     sh.push_json(path, f"{sh.S3_CAMERA}/orientation.json")
-    bank.artifact("projection_probes.json", probes)
     return payload
 
 
 def _orientation(bank: sh.Bank) -> Dict[str, object]:
-    """The banked convention, pulled if this invocation did not measure it. Never defaulted."""
+    """The banked conventions, pulled if this invocation did not measure them. Never defaulted."""
     local = bank.out / "orientation.json"
     if not local.is_file():
         sh.pull_json(f"{sh.S3_CAMERA}/orientation.json", local)
     return json.loads(local.read_text())
 
 
-# ------------------------------------------------------------------ dataset vs simulator
-def stage_agree(bank: sh.Bank, pack) -> Dict[str, object]:
-    from infra.pg import depthanchor_libero as lib
-    cam = json.loads((bank.out / "camera_bank.json").read_text())
-    flip = bool(_orientation(bank)["flip"])
-    rows = []
-    for key in sorted({f["spec"]["task_key"] for f in pack["frames"]})[:3]:
-        entry = cam["tasks"][key]
-        mine = [f for f in pack["frames"] if f["spec"]["task_key"] == key][:2]
-        rows.append(_dataset_agreement(lib, entry, mine, flip=flip))
-    bank.artifact("dataset_agreement.json", rows)
-    best = [e["best_corr_flip"] for r in rows for e in r["episodes"]]
-    best_no = [e["best_corr_noflip"] for r in rows for e in r["episodes"]]
-    second = [e["second_best_corr_flip"] for r in rows for e in r["episodes"]]
-    states = [e["state_max_abs_diff"] for r in rows for e in r["episodes"]]
-    return {"n_tasks": len(rows), "n_episodes": len(best),
-            "best_corr_flip_median": float(np.median(best)),
-            "best_corr_noflip_median": float(np.median(best_no)),
-            "second_best_corr_flip_median": float(np.median(second)),
-            "state_max_abs_diff_median": float(np.median(states)),
-            "state_max_abs_diff_max": float(np.max(states)),
-            "same_camera": bool(np.median(best) > 0.95), "per_task": rows}
-
-
-def _dataset_agreement(lib, entry, frames, *, flip: bool) -> Dict[str, object]:
-    """Render every init state of the task and find the one that matches each dataset episode's own
-    first frame. A correlation near 1 for exactly one init state, plus a state agreement of
-    millimetres, is what licenses using the banked camera matrix on the offline frames at all."""
-    env, bench, task = lib.make_env(entry["suite"], entry["task_id"], camera_depths=False,
-                                    image_size=lib.IMAGE_SIZE)
-    out: Dict[str, object] = {"task_key": f"{entry['suite']}/{entry['task_id']}", "episodes": []}
-    try:
-        init_states = bench.get_task_init_states(entry["task_id"])
-        rendered = []
-        for i in range(len(init_states)):
-            env.reset()
-            env.set_init_state(init_states[i])
-            obs, _, _, _ = env.step(lib.NOOP)
-            rendered.append((np.asarray(obs["agentview_image"])[::-1].copy(),
-                             np.asarray(obs["agentview_image"]).copy(),
-                             lib.obs_to_frame(obs, flip=flip, task=task.language)["state"]))
-        for f in frames:
-            ds = np.asarray(f["first_agentview"], dtype=np.float64)
-            corr_flip = [lib._corr(r[0], ds) for r in rendered]
-            corr_noflip = [lib._corr(r[1], ds) for r in rendered]
-            best = int(np.argmax(corr_flip))
-            out["episodes"].append({
-                "frame_id": f["spec"]["frame_id"], "episode": f["spec"]["episode"],
-                "n_init_states": len(init_states), "best_init_state": best,
-                "best_corr_flip": float(corr_flip[best]),
-                "best_corr_noflip": float(max(corr_noflip)),
-                "second_best_corr_flip": float(sorted(corr_flip)[-2]),
-                "state_max_abs_diff": float(np.max(np.abs(
-                    np.asarray(rendered[best][2], dtype=np.float64)
-                    - np.asarray(f["first_state"], dtype=np.float64))))})
-    finally:
-        env.close()
-    return out
+def _update_orientation(bank: sh.Bank, **fields) -> Dict[str, object]:
+    payload = dict(_orientation(bank))
+    payload.update(fields)
+    path = bank.artifact("orientation.json", payload)
+    sh.push_json(path, f"{sh.S3_CAMERA}/orientation.json")
+    return payload
 
 
 # ------------------------------------------------------------------ G1B: the sign of decoded depth
@@ -499,13 +545,13 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
             env.set_init_state(init_states[i])
             for _ in range(lib.SETTLE_STEPS):
                 obs, _, _, _ = env.step(lib.NOOP)
-            frame = lib.obs_to_frame(obs, flip=bool(orient["flip"]), task=task.language)
+            frame = lib.obs_to_frame(obs, flip=bool(orient["render_flip"]), task=task.language)
             frame["spec"] = {"frame_id": f"sim:{entry['suite']}/{entry['task_id']}:{i}",
                              "suite": entry["suite"],
                              "task_key": f"{entry['suite']}/{entry['task_id']}"}
             res = actor.natural(frame, seed=0)
             decoded = refs.cell_depths(res.bins)
-            truth = _cell_means(lib.real_depth(env, obs, flip=bool(orient["flip"])))
+            truth = _cell_means(lib.real_depth(env, obs, flip=bool(orient["depth_flip"])))
             da2 = _cell_means(refs.depth_anything_map(frame["agentview"]))
             rows.append({"frame_id": frame["spec"]["frame_id"],
                          "spearman_decoded_vs_truth_m": core.spearman(decoded, truth),
@@ -538,7 +584,7 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
 # ------------------------------------------------------------------ the closed-loop known number
 def stage_loop(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]:
     from infra.pg import depthanchor_libero as lib
-    flip = bool(_orientation(bank)["flip"])
+    flip = bool(_orientation(bank)["render_flip"])
     actor = _need(state, "actor", "model")
     policy = lib.ArmNormal()
     rows = []
@@ -602,14 +648,14 @@ def main() -> None:
         bank.stage("env", stage_env(bank))
     if "cam" in stages:
         bank.stage("cam", stage_cam(bank))
-    if any(s in stages for s in ("orient", "pack", "agree", "polarity")) \
+    if any(s in stages for s in ("orient", "pack", "polarity")) \
             and not (out / "camera_bank.json").is_file():
         sh.pull_camera_bank(out)
     if "orient" in stages:
         bank.stage("orient", stage_orient(bank))
     if "pack" in stages:
         bank.stage("pack", stage_pack(bank, work))
-    if any(s in stages for s in ("latency", "g0", "refs", "agree")):
+    if any(s in stages for s in ("latency", "g0", "refs")):
         pack_dir = out / "pack"
         if not (pack_dir / "frames_index.json").is_file():
             sh.pull_pack(pack_dir)
@@ -622,8 +668,6 @@ def main() -> None:
         bank.stage("g0", stage_g0(bank, state, pack))
     if "refs" in stages:
         bank.stage("refs", stage_refs(bank, state, pack))
-    if "agree" in stages:
-        bank.stage("agree", stage_agree(bank, pack))
     if "polarity" in stages:
         bank.stage("polarity", stage_polarity(bank, state))
     if "loop" in stages:
@@ -657,14 +701,15 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     checks["G3"] = orient.get("gate_G3", {}).get("verdict")
     if checks["G3"] != "pass":
         blockers.append(f"G3 is {checks['G3']}")
-    checks["chosen_variant"] = orient.get("chosen_variant")
-    checks["exactly_one_variant_passes"] = orient.get("exactly_one_variant_passes")
-    if orient and not orient.get("exactly_one_variant_passes"):
-        blockers.append("the projection check does not single out one convention: passing = "
-                        f"{orient.get('passing_variants')}")
-    agree = stages.get("agree") or {}
+    checks["chosen_convention"] = orient.get("chosen_convention")
+    checks["depth_buffer_indexing"] = orient.get("depth_buffer_indexing")
+    checks["passing_conventions"] = orient.get("passing_conventions")
+    pack = stages.get("pack") or {}
+    agree = pack.get("dataset_agreement") or {}
+    checks["render_flip"] = agree.get("render_flip")
     checks["dataset_same_camera"] = agree.get("same_camera")
-    if agree and not agree.get("same_camera"):
+    checks["dataset_median_best_corr"] = agree.get("median_best_corr")
+    if pack and not agree.get("same_camera"):
         blockers.append("the offline dataset frames match no rendered init state of their task, so the "
                         "banked camera cannot be used on them")
     pol = stages.get("polarity") or {}

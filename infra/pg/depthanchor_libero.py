@@ -5,15 +5,20 @@ ours: per step render, build the observation the checkpoint expects, call `predi
 `n_action_steps`, record. Everything the loop needs to be trusted is measured here rather than
 assumed, because each of these conventions has exactly one right answer and no error message:
 
-  * IMAGE ORIENTATION. MuJoCo renders bottom-up; robosuite passes that through; LIBERO eval code
-    conventionally flips. A vertical flip would mirror the whole 10x10 depth grid and put every
-    "target cell" on the wrong side of the image while every number still looked plausible.
-    `probe_orientation` decides it by projecting the end-effector with the banked camera matrix and
-    reading the rendered depth buffer at the projected pixel under both conventions: the right one
-    agrees to millimetres, the wrong one does not. That is gate G3 and its registered failing input.
+  * THREE VERTICAL/SIGN CONVENTIONS, none of which may be assumed, and all of which are measured:
+    (1) `opengl` — does the banked camera matrix want the camera's own z axis pointing into the scene or
+        out of it? Decided by `probe_orientation` against robosuite's OWN projection of the same point.
+    (2) `depth_flip` — which row of the rendered depth buffer does a projected point index? Decided by
+        the same probe against the rendered depth.
+    (3) `render_flip` — is the image the MODEL is given the rendered buffer or its vertical mirror?
+        Decided by the dataset, which is what the checkpoint was trained on. This one sets which row of
+        the image a depth cell covers, so getting it wrong mirrors every target cell while every number
+        still looks plausible.
+    G3 gates (1) and (2), each with a transposed-camera control that must fail.
   * STATE LAYOUT. `[eef_pos(3), quat2axisangle(eef_quat)(3), gripper_qpos(2)]` — checked against the
-    dataset's own `observation.state` on a frame rendered from the same init state
-    (`probe_dataset_agreement`), not against a docstring.
+    dataset's own `observation.state` on a frame rendered from the same init state (the preflight's
+    `_dataset_orientation`, which also decides which of the two vertical conventions the dataset uses),
+    not against a docstring.
   * GROUND-TRUTH DEPTH. robosuite's own `get_real_depth_map` converts the depth buffer to metres, so
     the model's decoded depth can be compared with metric truth (G1B) instead of only with
     Depth-Anything, which fixes the sign of "nearer" before any directional clause is read.
@@ -224,8 +229,10 @@ def camera_bank(suites: Sequence[str] = core.SUITES, image_size: int = IMAGE_SIZ
                     "R_world_to_cam": R_cw.T.tolist(),      # camera_project() wants world->camera
                     "cam_pos_world": t.tolist(),
                     "view_dir_world": (view_dir / np.linalg.norm(view_dir)).tolist(),
-                    "znear": float(sim.model.vis.map.znear * sim.model.stat.extent),
-                    "zfar": float(sim.model.vis.map.zfar * sim.model.stat.extent),
+                    # Provenance only: NOTHING measures with these. The depth buffer is converted to
+                    # metres by robosuite's own `get_real_depth_map`, so a binding that does not expose
+                    # the near/far planes under these names must not take the camera bank down with it.
+                    **_near_far(sim),
                     "n_init_states": int(len(bench.get_task_init_states(task_id))),
                 }
                 out["tasks"][key] = entry
@@ -235,6 +242,14 @@ def camera_bank(suites: Sequence[str] = core.SUITES, image_size: int = IMAGE_SIZ
     if len(out["tasks"]) != 40:
         raise RuntimeError(f"expected 40 LIBERO tasks across {list(suites)}, banked {len(out['tasks'])}")
     return out
+
+
+def _near_far(sim) -> Dict[str, object]:
+    try:
+        return {"znear": float(sim.model.vis.map.znear * sim.model.stat.extent),
+                "zfar": float(sim.model.vis.map.zfar * sim.model.stat.extent)}
+    except Exception as exc:      # recorded, and unused by any measurement (see the caller's comment)
+        return {"znear": None, "zfar": None, "near_far_error": f"{type(exc).__name__}: {exc}"}
 
 
 def _normalize_language(text: str) -> str:
@@ -272,84 +287,82 @@ def real_depth(env, obs: Dict[str, np.ndarray], *, flip: bool) -> np.ndarray:
 
 # ------------------------------------------------------------------ G3: orientation and projection
 PROJECTION_VARIANTS = (
-    # (name, use the transposed - i.e. WRONG - rotation, flip the rendered image, OpenGL sign convention)
-    ("flip_opengl", False, True, True),
-    ("noflip_opengl", False, False, True),
-    ("flip_opencv", False, True, False),
-    ("noflip_opencv", False, False, False),
-    ("wrong_camera", True, True, True),
+    # (name, use the transposed - i.e. WRONG - rotation, OpenGL sign convention)
+    ("opengl", False, True),
+    ("opencv", False, False),
+    ("wrong_camera", True, True),
+    ("wrong_camera_opencv", True, False),
 )
 
 
 def probe_orientation(suite: str, task_id: int, cam: Dict[str, object], *, n_frames: int = 20,
                       image_size: int = IMAGE_SIZE) -> Dict[str, object]:
-    """Project the end-effector with the banked camera matrix and compare the projection's depth with
-    the RENDERED depth at that pixel, under every combination of the two unknowns — is the image flipped
-    vertically, and is the pixel projection OpenGL-signed or OpenCV-signed — and once more with the
-    extrinsic rotation transposed, which is the registered input that must FAIL. Exactly one real
-    variant may agree; that one is banked and used everywhere. Returns the per-variant median error in
-    metres, so the gate reads a number and not a guess."""
+    """G3. Two questions, both measured, neither assumed.
+
+    (1) WHICH PIXEL CONVENTION does the banked camera matrix want? `core.camera_project` can read the
+        camera's own z axis as pointing into the scene (OpenCV) or out of it (OpenGL), and only one is
+        right for these extrinsics. The reference is robosuite's OWN projection
+        (`project_points_from_world_to_camera` through `get_camera_transform_matrix`), so this is a
+        comparison against the library that rendered the image rather than against a docstring. The
+        offline cells cannot call robosuite — they only have the banked matrices — which is why
+        `camera_project` exists and why this check is what licenses it.
+    (2) WHICH ROW of the rendered buffers does a projected point index? Measured by reading the rendered
+        DEPTH at the projected pixel under both indexings and comparing with the projected depth. This
+        one has a physical tolerance rather than a numerical one: the end-effector site sits between the
+        gripper fingers, so the surface the ray actually hits can be a few centimetres away.
+
+    Both come with a registered failing input: the same checks with the extrinsic rotation transposed,
+    which must be far worse on both counts or the gate is not a gate.
+    """
+    from robosuite.utils.camera_utils import (get_camera_transform_matrix,
+                                              project_points_from_world_to_camera)
     K = np.asarray(cam["K"], dtype=np.float64)
     R = np.asarray(cam["R_world_to_cam"], dtype=np.float64)
     t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
     env, bench, task = make_env(suite, task_id, camera_depths=True, image_size=image_size)
-    errs: Dict[str, List[float]] = {name: [] for name, *_ in PROJECTION_VARIANTS}
+    px: Dict[str, List[float]] = {n: [] for n, *_ in PROJECTION_VARIANTS}
+    dz: Dict[str, Dict[str, List[float]]] = {n: {"raw": [], "flipped": []}
+                                             for n, *_ in PROJECTION_VARIANTS}
+    ref_rows: List[List[float]] = []
     try:
         init_states = bench.get_task_init_states(task_id)
         env.reset()
         env.set_init_state(init_states[0])
+        T = get_camera_transform_matrix(env.env.sim, "agentview", image_size, image_size)
         for step in range(n_frames + SETTLE_STEPS):
             obs, _, _, _ = env.step(NOOP)
             if step < SETTLE_STEPS:
                 continue
             eef = np.asarray(obs["robot0_eef_pos"], dtype=np.float64).reshape(1, 3)
-            depth_by_flip = {True: real_depth(env, obs, flip=True),
-                             False: real_depth(env, obs, flip=False)}
-            for name, wrong, flip, opengl in PROJECTION_VARIANTS:
+            ref = np.asarray(project_points_from_world_to_camera(eef, T, image_size,
+                                                                image_size)).reshape(-1)
+            ref_rows.append([float(ref[0]), float(ref[1])])
+            depth_raw = real_depth(env, obs, flip=False)
+            depth_flipped = real_depth(env, obs, flip=True)
+            for name, wrong, opengl in PROJECTION_VARIANTS:
                 uv, z = core.camera_project(K, R.T if wrong else R, t, eef, opengl=opengl)
-                depth = depth_by_flip[flip]
                 u, v = float(uv[0, 0]), float(uv[0, 1])
-                if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]) \
-                        or z[0] <= 0:
-                    errs[name].append(np.inf)
-                    continue
-                errs[name].append(abs(float(depth[int(v), int(u)]) - float(z[0])))
+                # robosuite returns (row, column); ours is (u = column, v = row)
+                px[name].append(float(np.hypot(v - ref[0], u - ref[1])))
+                for key, depth in (("raw", depth_raw), ("flipped", depth_flipped)):
+                    if not (0 <= u < image_size and 0 <= v < image_size) or not np.isfinite(z[0]) \
+                            or z[0] <= 0:
+                        dz[name][key].append(np.inf)
+                    else:
+                        dz[name][key].append(abs(float(depth[int(v), int(u)]) - float(z[0])))
     finally:
         env.close()
-    return {k: {"median_error_m": (float(np.median(v)) if v and np.all(np.isfinite(v))
-                                   else (float("inf") if v else None)),
-                "n_finite": int(np.sum(np.isfinite(v))), "n": len(v),
-                "errors_m": [float(x) for x in v[:8]]} for k, v in errs.items()}
 
+    def _med(values):
+        v = [x for x in values]
+        if not v:
+            return None
+        return float(np.median(v)) if np.all(np.isfinite(v)) else float("inf")
 
-def probe_dataset_agreement(suite: str, task_id: int, dataset_frames: Sequence[Dict[str, object]],
-                            *, image_size: int = IMAGE_SIZE, flip: bool = True) -> Dict[str, object]:
-    """Do the offline dataset frames come from the same camera as our simulator? Render the task from
-    each of its first init states and compare with the dataset episodes' own first frames: pixel
-    correlation for both orientations, plus the max |difference| between the constructed 8-d state and
-    the dataset's own `observation.state`. High correlation for one orientation and a state agreement
-    of millimetres is what licenses using the banked camera matrix on the offline frames at all."""
-    env, bench, task = make_env(suite, task_id, camera_depths=False, image_size=image_size)
-    out: Dict[str, object] = {"suite": suite, "task_id": int(task_id), "pairs": []}
-    try:
-        init_states = bench.get_task_init_states(task_id)
-        for i, frame in enumerate(dataset_frames):
-            env.reset()
-            env.set_init_state(init_states[i % len(init_states)])
-            obs, _, _, _ = env.step(NOOP)
-            sim_up = np.asarray(obs["agentview_image"], dtype=np.float64)[::-1]
-            sim_dn = np.asarray(obs["agentview_image"], dtype=np.float64)
-            ds = np.asarray(frame["agentview"], dtype=np.float64)
-            got = obs_to_frame(obs, flip=flip, task=task.language)["state"]
-            out["pairs"].append({
-                "init_state_index": int(i % len(init_states)),
-                "corr_flip": float(_corr(sim_up, ds)), "corr_noflip": float(_corr(sim_dn, ds)),
-                "state_max_abs_diff": float(np.max(np.abs(got - np.asarray(frame["state"],
-                                                                          dtype=np.float64)))),
-            })
-    finally:
-        env.close()
-    return out
+    return {"n_frames": len(ref_rows),
+            "robosuite_reference_rowcol_first": ref_rows[:3],
+            "pixel_error_px": {n: _med(px[n]) for n in px},
+            "depth_error_m": {n: {k: _med(dz[n][k]) for k in ("raw", "flipped")} for n in dz}}
 
 
 def _corr(a: np.ndarray, b: np.ndarray) -> float:
@@ -374,7 +387,7 @@ def controller_output_scale(env) -> np.ndarray:
 
 
 def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, object], *,
-                         flip: bool, opengl: bool = True,
+                         v_flip: bool, opengl: bool,
                          image_size: int = IMAGE_SIZE) -> np.ndarray:
     """The closed-loop counterpart of the offline target cells, and matched to it by construction: the
     offline definition is "the cells the end-effector occupies in the next 10 recorded steps", and at
@@ -382,9 +395,9 @@ def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, objec
     from the current end-effector position with the controller's output scale, project with the banked
     camera, dilate by one cell.
 
-    `flip` is passed for symmetry with the rest of the loop but does not enter: the projection is done
-    in the same convention gate G3 validated, and `cells_from_pixels` works on the unflipped pixel
-    coordinates of the banked camera matrix, which is the convention G3 chose.
+    `opengl` is the pixel-sign convention gate G3 chose; `v_flip` is whether the image the MODEL is
+    given is the vertical mirror of the rendered buffer, which is what decides the row a cell covers.
+    Both come from the banked orientation artifact, never from a default.
     """
     scale = controller_output_scale(env)
     eef = np.asarray(obs["robot0_eef_pos"], dtype=np.float64)
@@ -392,13 +405,13 @@ def runtime_target_cells(env, obs, chunk_robot: np.ndarray, cam: Dict[str, objec
     future = eef[None, :] + np.cumsum(deltas, axis=0)
     uv, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
                                np.asarray(cam["cam_pos_world"]), future, opengl=opengl)
-    hit = core.cells_from_pixels(uv, (image_size, image_size))
+    hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip)
     if hit.size == 0:
         # The predicted path leaves the frame: fall back to the current end-effector cell, and the
         # caller records that it happened rather than silently editing a different set of cells.
         uv0, _ = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
                                     np.asarray(cam["cam_pos_world"]), eef[None, :], opengl=opengl)
-        hit = core.cells_from_pixels(uv0, (image_size, image_size))
+        hit = core.cells_from_pixels(uv0, (image_size, image_size), v_flip=v_flip)
     if hit.size == 0:
         raise RuntimeError("neither the predicted path nor the end-effector projects into the image")
     return core.dilate_cells(hit, radius=1)

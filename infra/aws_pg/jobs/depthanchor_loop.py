@@ -40,7 +40,7 @@ ARM_ORDER = ("C-normal", "C-fresh", "C-stale", "C-shuffle", "C-const", "C-far", 
 TASKS_PER_SUITE = 10
 
 
-def build_arms(names, ladder, cam_of_task, flip: bool, notes: Dict[str, object]):
+def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict[str, object]):
     from infra.pg import depthanchor_libero as lib
     const_bins = np.full(core.N_CELLS, ladder.median_code, dtype=np.int64)
 
@@ -57,7 +57,7 @@ def build_arms(names, ladder, cam_of_task, flip: bool, notes: Dict[str, object])
     def shift_edit(k: int):
         def edit(natural, frame, step, ctx):
             cells = lib.runtime_target_cells(ctx["env"], ctx["obs"], natural.a_robot,
-                                             cam_of_task, flip=flip)
+                                             cam_of_task, v_flip=flip, opengl=opengl)
             notes.setdefault("runtime_target_cell_counts", []).append(int(cells.size))
             return core.edit_shift_cells(natural.bins, cells, k, ladder, f"far{k}").bins
         return edit
@@ -115,9 +115,19 @@ def main() -> None:
     cam = json.loads(sh.pull_camera_bank(work).read_text())
     orient = json.loads(sh.pull_json(f"{sh.S3_CAMERA}/orientation.json",
                                      work / "orientation.json").read_text())
-    flip = orient["chosen_orientation"] == "flip"
+    # Three conventions, all read from the banked artifact, none defaulted: which image the model is
+    # given (`render_flip`), which pixel-sign convention the projection uses (`opengl`), and which row of
+    # the rendered buffers a projection indexes (`depth_flip`, used only for ground-truth depth).
+    for key in ("render_flip", "opengl", "depth_flip"):
+        if orient.get(key) is None:
+            raise RuntimeError(f"the banked orientation artifact has no `{key}`; run the preflight's "
+                               "orient and pack stages first")
+    flip = bool(orient["render_flip"])
+    opengl = bool(orient["opengl"])
     ladder, _ = sh.load_ladder(work)
-    bank.stage("inputs", {"flip": flip, "orientation": orient["chosen_orientation"],
+    bank.stage("inputs", {"render_flip": flip, "opengl": opengl,
+                          "depth_flip": bool(orient["depth_flip"]),
+                          "chosen_convention": orient.get("chosen_convention"),
                           "gate_G3": orient.get("gate_G3", {}).get("verdict"),
                           "ladder_median_code": ladder.median_code, "arms": arms,
                           "suite": args.suite, "horizon": lib.HORIZON[args.suite],
@@ -135,7 +145,7 @@ def main() -> None:
     for arm_name in arms:
         for task_id in range(args.tasks):
             cam_of_task = cam["tasks"][f"{args.suite}/{task_id}"]
-            arm = build_arms([arm_name], ladder, cam_of_task, flip, notes)[0]
+            arm = build_arms([arm_name], ladder, cam_of_task, flip, opengl, notes)[0]
             for ep in range(args.episodes_per_task):
                 film = bool(args.film and task_id == 0 and ep == 0)
                 r = lib.rollout(actor, args.suite, task_id=task_id, episode=ep, policy=arm,

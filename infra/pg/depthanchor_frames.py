@@ -206,78 +206,94 @@ def _decode_image(cell: Dict[str, object]) -> np.ndarray:
     return np.asarray(img, dtype=np.uint8)
 
 
-# ------------------------------------------------------------------ the pack
-def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: pathlib.Path,
-               camera_bank: Dict[str, object], opengl: bool = True) -> Dict[str, object]:
-    """Read every selected frame plus its next `FUTURE_STEPS` recorded states, project the future
-    end-effector path into the agentview image with the banked camera, and derive the target and
-    count-matched background cells."""
+# ------------------------------------------------------------------ the pack, in two passes
+def read_frames(specs: Sequence[FrameSpec], meta: Dict[str, object],
+                data_root: pathlib.Path) -> List[Dict[str, object]]:
+    """Pass one: read every selected frame, its next `FUTURE_STEPS` recorded states, and its episode's
+    first frame. No projection here — the projection convention is decided by gate G3 and the
+    dataset-agreement probe, and the probe needs these images, so the two passes cannot be one."""
     eps = meta["episodes"]
     ep_row = {int(e): i for i, e in enumerate(eps["episode_index"])}
     template = str(meta["info"]["data_path"])
-    image_size = int(camera_bank["image_size"])
-    per_file: Dict[Tuple[int, int], List[Tuple[int, int, int]]] = {}
-    future_needed: Dict[Tuple[int, int], List[Tuple[int, int, int]]] = {}
     offset = meta["file_offset"]
+    wanted: Dict[Tuple[int, int], List[Tuple[int, int, int]]] = {}
     for s in specs:
         i = ep_row[s.episode]
-        chunk = int(eps["data/chunk_index"][i])
-        key = (chunk, s.file_index)
+        key = (int(eps["data/chunk_index"][i]), s.file_index)
         local = s.global_row - int(offset[s.file_index])
-        per_file.setdefault(key, []).append((local, s.episode, s.frame_index))
+        wanted.setdefault(key, []).append((local, s.episode, s.frame_index))
         for step in range(1, FUTURE_STEPS + 1):
-            future_needed.setdefault(key, []).append(
-                (local + step, s.episode, s.frame_index + step))
-        # frame 0 of the same episode: the ONLY frame whose simulator counterpart is reproducible
-        # (it is one of the task's banked init states), so it is what the sim-vs-dataset camera
-        # agreement probe compares against.
+            wanted[key].append((local + step, s.episode, s.frame_index + step))
         first_local = int(eps["dataset_from_index"][i]) - int(offset[s.file_index])
-        future_needed.setdefault(key, []).append((first_local, s.episode, 0))
+        wanted[key].append((first_local, s.episode, 0))
     rows: Dict[Tuple[int, int], Dict[str, object]] = {}
-    for key, wanted in per_file.items():
-        path = data_path(data_root, key[0], key[1], template)
-        allw = sorted(set(wanted) | set(future_needed.get(key, [])))
-        rows.update(_read_rows(path, allw))
-
+    for key, items in wanted.items():
+        rows.update(_read_rows(data_path(data_root, key[0], key[1], template), sorted(set(items))))
     frames: List[Dict[str, object]] = []
     for s in specs:
         rec = rows[(s.episode, s.frame_index)]
-        state = np.asarray(rec["observation.state"], dtype=np.float64)
-        future = np.stack([np.asarray(rows[(s.episode, s.frame_index + k)]["observation.state"],
-                                      dtype=np.float64)[0:3]
-                           for k in range(1, FUTURE_STEPS + 1)])
-        cam = camera_bank["tasks"][s.task_key]
-        uv, z = core.camera_project(np.asarray(cam["K"]), np.asarray(cam["R_world_to_cam"]),
-                                   np.asarray(cam["cam_pos_world"]), future, opengl=opengl)
-        hit = core.cells_from_pixels(uv, (image_size, image_size))
-        if hit.size == 0:
-            raise RuntimeError(f"{s.frame_id}: the whole future end-effector path projects outside "
-                               "the agentview image; the camera bank or the state layout is wrong")
-        target = core.dilate_cells(hit, radius=1)
-        bg, bg_distance = core.background_cells(target, int(target.size),
-                                                core.rng_for("bg", s.frame_id))
         first = rows[(s.episode, 0)]
+        future = np.stack([np.asarray(rows[(s.episode, s.frame_index + k)]["observation.state"],
+                                      dtype=np.float64)[0:3] for k in range(1, FUTURE_STEPS + 1)])
         frames.append({
             "spec": s.as_dict(),
             "agentview": _decode_image(rec["observation.images.image"]),
+            "wrist": _decode_image(rec["observation.images.wrist_image"]),
             "first_agentview": _decode_image(first["observation.images.image"]),
             "first_state": np.asarray(first["observation.state"], dtype=np.float32),
-            "wrist": _decode_image(rec["observation.images.wrist_image"]),
             "task": s.language,
-            "state": state.astype(np.float32),
+            "state": np.asarray(rec["observation.state"], dtype=np.float64).astype(np.float32),
             "action": np.asarray(rec["action"], dtype=np.float32),
-            "future_eef": future.astype(np.float32),
-            "future_uv": uv.astype(np.float32),
-            "future_depth": z.astype(np.float32),
-            "target_cells": target.astype(np.int64),
-            "bg_cells": np.asarray(bg, dtype=np.int64),
-            "bg_min_distance": int(bg_distance),
-            "axis_into_scene": np.asarray(cam["view_dir_world"], dtype=np.float64),
-            "camera": cam,
-        })
+            "future_eef": future.astype(np.float32)})
+    return frames
+
+
+def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object], *,
+                 opengl: bool, v_flip: bool) -> Dict[str, object]:
+    """Pass two: project each frame's future end-effector path with the convention gate G3 chose, derive
+    the target cells and their count-matched background, and derive the viewing axis from the SAME
+    convention. Two per-frame assertions, because a silent sign error here mirrors the whole study:
+    every projected point must be in front of the camera, and the viewing axis must point from the camera
+    towards the path it just projected."""
+    image_size = int(camera_bank["image_size"])
+    for f in frames:
+        spec = f["spec"]
+        cam = camera_bank["tasks"][spec["task_key"]]
+        R = np.asarray(cam["R_world_to_cam"], dtype=np.float64)
+        t = np.asarray(cam["cam_pos_world"], dtype=np.float64)
+        future = np.asarray(f["future_eef"], dtype=np.float64)
+        uv, z = core.camera_project(np.asarray(cam["K"]), R, t, future, opengl=opengl)
+        if not np.all(np.isfinite(z)) or float(np.min(z)) <= 0:
+            raise RuntimeError(f"{spec['frame_id']}: the future end-effector path projects behind the "
+                               f"camera under the chosen convention (min depth {float(np.min(z)):.3f} m)")
+        axis = core.axis_into_scene(R, opengl=opengl)
+        towards = np.asarray(future.mean(axis=0)) - t
+        if float(axis @ towards) <= 0:
+            raise RuntimeError(f"{spec['frame_id']}: the viewing axis points away from the scene "
+                               f"(axis·(path − camera) = {float(axis @ towards):.3f}); the sign "
+                               "convention and the banked extrinsics disagree")
+        hit = core.cells_from_pixels(uv, (image_size, image_size), v_flip=v_flip)
+        if hit.size == 0:
+            raise RuntimeError(f"{spec['frame_id']}: the whole future end-effector path projects "
+                               "outside the agentview image")
+        target = core.dilate_cells(hit, radius=1)
+        bg, bg_distance = core.background_cells(target, int(target.size),
+                                                core.rng_for("bg", spec["frame_id"]))
+        f.update({"future_uv": uv.astype(np.float32), "future_depth": z.astype(np.float32),
+                  "target_cells": target.astype(np.int64), "bg_cells": np.asarray(bg, dtype=np.int64),
+                  "bg_min_distance": int(bg_distance),
+                  "axis_into_scene": axis, "camera": cam})
     return {"version": PACK_VERSION, "n_frames": len(frames), "image_size": image_size,
             "master_seed": core.MASTER_SEED, "future_steps": FUTURE_STEPS, "frames": frames,
-            "projection_opengl": bool(opengl)}
+            "projection_opengl": bool(opengl), "projection_v_flip": bool(v_flip)}
+
+
+def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: pathlib.Path,
+               camera_bank: Dict[str, object], opengl: bool = True,
+               v_flip: bool = False) -> Dict[str, object]:
+    """The two passes together, for callers that already know the convention (the dry run)."""
+    return attach_cells(read_frames(specs, meta, data_root), camera_bank, opengl=opengl,
+                        v_flip=v_flip)
 
 
 def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, object]:
@@ -296,7 +312,8 @@ def save_pack(pack: Dict[str, object], out_dir: pathlib.Path) -> Dict[str, objec
     payload = {"version": pack["version"], "n_frames": pack["n_frames"],
                "image_size": pack["image_size"], "master_seed": pack["master_seed"],
                "future_steps": pack["future_steps"],
-               "projection_opengl": pack.get("projection_opengl"), "index": index}
+               "projection_opengl": pack.get("projection_opengl"),
+               "projection_v_flip": pack.get("projection_v_flip"), "index": index}
     (out_dir / "frames_index.json").write_text(json.dumps(payload, indent=1))
     return payload
 

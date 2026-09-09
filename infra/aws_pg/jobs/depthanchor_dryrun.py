@@ -254,7 +254,14 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         again = frames_mod.select_frames(meta, bank["by_language"])
         assert [x.frame_id for x in again] == [x.frame_id for x in specs], "the draw is not reproducible"
 
-        pack = frames_mod.build_pack(specs, meta, tmp, bank)
+        # the synthetic camera sits at the origin looking down +z with the path ahead of it, i.e. the
+        # OpenCV convention; building with the OpenGL one must RAISE rather than mirror the grid
+        try:
+            frames_mod.build_pack(specs[:2], meta, tmp, bank, opengl=True)
+            raise AssertionError("the wrong projection convention did not raise")
+        except RuntimeError as exc:
+            assert "behind the camera" in str(exc), exc
+        pack = frames_mod.build_pack(specs, meta, tmp, bank, opengl=False, v_flip=False)
         assert pack["n_frames"] == len(specs)
         for f in pack["frames"]:
             t = np.asarray(f["target_cells"]); b = np.asarray(f["bg_cells"])
@@ -278,7 +285,9 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
             assert "offset assumption" in str(exc), exc
         return {"synthetic_dataset": info, "n_specs": len(specs),
                 "pack_index_entries": len(payload["index"]),
-                "wrong_offset_raises": True}
+                "wrong_offset_raises": True, "wrong_projection_convention_raises": True,
+                "projection_opengl": pack["projection_opengl"],
+                "projection_v_flip": pack["projection_v_flip"]}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -297,7 +306,7 @@ def stage_cells(out: pathlib.Path, n_frames_per_suite: int, per_cell_frames: int
                                len(offline["diagnostics"])),
             "G1": core.gate_g1(0.62, 0.11, len(offline["diagnostics"])),
             "G2": core.gate_g2(121, 0.002),
-            "G3": core.gate_g3(0.004, 0.44),
+            "G3": core.gate_g3(0.3, 41.0, 0.02, 1.4, n_conventions_passing=1),
         }
         agg = cells.aggregate(offline, gates)
         gates["G4a"] = core.gate_room(_iv(agg["room"]["G4a_rgb_ceiling"]), "G4a")
