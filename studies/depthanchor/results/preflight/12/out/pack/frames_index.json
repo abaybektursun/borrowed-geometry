@@ -1,0 +1,8321 @@
+{
+ "version": "v1",
+ "n_frames": 120,
+ "image_size": 256,
+ "master_seed": 20260908,
+ "future_steps": 10,
+ "projection_opengl": false,
+ "projection_v_flip": false,
+ "projection_u_flip": true,
+ "candidates": 240,
+ "skipped": [
+  {
+   "frame_id": "libero_10:e249:f210",
+   "suite": "libero_10",
+   "why": "future end-effector path projects outside the agentview image",
+   "uv_first": [
+    261.536863078927,
+    147.67686717931798
+   ],
+   "depth_m_first": 0.7352992803614841
+  },
+  {
+   "frame_id": "libero_10:e249:f218",
+   "suite": "libero_10",
+   "why": "future end-effector path projects outside the agentview image",
+   "uv_first": [
+    270.4211053457148,
+    146.74202010244863
+   ],
+   "depth_m_first": 0.7426609794749798
+  }
+ ],
+ "skipped_per_suite": {
+  "libero_spatial": 0,
+  "libero_object": 0,
+  "libero_goal": 0,
+  "libero_10": 2
+ },
+ "index": [
+  {
+   "frame_id": "libero_spatial:e1672:f18",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "task_index": 34,
+   "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "episode": 1672,
+   "frame_index": 18,
+   "file_index": 375,
+   "local_row": 138,
+   "global_row": 270902,
+   "episode_length": 113,
+   "task": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 0,
+    "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f25",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "task_index": 34,
+   "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "episode": 1672,
+   "frame_index": 25,
+   "file_index": 375,
+   "local_row": 145,
+   "global_row": 270909,
+   "episode_length": 113,
+   "task": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 0,
+    "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1672:f51",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/0",
+   "task_index": 34,
+   "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "episode": 1672,
+   "frame_index": 51,
+   "file_index": 375,
+   "local_row": 171,
+   "global_row": 270935,
+   "episode_length": 113,
+   "task": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 0,
+    "language": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f14",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1264,
+   "frame_index": 14,
+   "file_index": 310,
+   "local_row": 389,
+   "global_row": 220884,
+   "episode_length": 100,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f18",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1264,
+   "frame_index": 18,
+   "file_index": 310,
+   "local_row": 393,
+   "global_row": 220888,
+   "episode_length": 100,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1264:f30",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1264,
+   "frame_index": 30,
+   "file_index": 310,
+   "local_row": 405,
+   "global_row": 220900,
+   "episode_length": 100,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f49",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1600,
+   "frame_index": 49,
+   "file_index": 363,
+   "local_row": 780,
+   "global_row": 262175,
+   "episode_length": 97,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f53",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1600,
+   "frame_index": 53,
+   "file_index": 363,
+   "local_row": 784,
+   "global_row": 262179,
+   "episode_length": 97,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1600:f77",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1600,
+   "frame_index": 77,
+   "file_index": 363,
+   "local_row": 808,
+   "global_row": 262203,
+   "episode_length": 97,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f4",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1608,
+   "frame_index": 4,
+   "file_index": 365,
+   "local_row": 4,
+   "global_row": 263067,
+   "episode_length": 89,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f71",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1608,
+   "frame_index": 71,
+   "file_index": 365,
+   "local_row": 71,
+   "global_row": 263134,
+   "episode_length": 89,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1608:f74",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/3",
+   "task_index": 35,
+   "language": "pick up the black bowl on the cookie box and place it on the plate",
+   "episode": 1608,
+   "frame_index": 74,
+   "file_index": 365,
+   "local_row": 74,
+   "global_row": 263137,
+   "episode_length": 89,
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 3,
+    "language": "pick up the black bowl on the cookie box and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f22",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/4",
+   "task_index": 31,
+   "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "episode": 1339,
+   "frame_index": 22,
+   "file_index": 322,
+   "local_row": 147,
+   "global_row": 230122,
+   "episode_length": 165,
+   "task": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 4,
+    "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f103",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/4",
+   "task_index": 31,
+   "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "episode": 1339,
+   "frame_index": 103,
+   "file_index": 322,
+   "local_row": 228,
+   "global_row": 230203,
+   "episode_length": 165,
+   "task": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 4,
+    "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1339:f123",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/4",
+   "task_index": 31,
+   "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "episode": 1339,
+   "frame_index": 123,
+   "file_index": 322,
+   "local_row": 248,
+   "global_row": 230223,
+   "episode_length": 165,
+   "task": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 4,
+    "language": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f43",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/9",
+   "task_index": 39,
+   "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "episode": 1390,
+   "frame_index": 43,
+   "file_index": 330,
+   "local_row": 285,
+   "global_row": 236447,
+   "episode_length": 130,
+   "task": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 9,
+    "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f61",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/9",
+   "task_index": 39,
+   "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "episode": 1390,
+   "frame_index": 61,
+   "file_index": 330,
+   "local_row": 303,
+   "global_row": 236465,
+   "episode_length": 130,
+   "task": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 18,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 9,
+    "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1390:f106",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/9",
+   "task_index": 39,
+   "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "episode": 1390,
+   "frame_index": 106,
+   "file_index": 330,
+   "local_row": 348,
+   "global_row": 236510,
+   "episode_length": 130,
+   "task": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 9,
+    "language": "pick up the black bowl on the wooden cabinet and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1406:f11",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1406,
+   "frame_index": 11,
+   "file_index": 332,
+   "local_row": 733,
+   "global_row": 238336,
+   "episode_length": 126,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1406:f65",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1406,
+   "frame_index": 65,
+   "file_index": 332,
+   "local_row": 787,
+   "global_row": 238390,
+   "episode_length": 126,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 6,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1406:f103",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1406,
+   "frame_index": 103,
+   "file_index": 332,
+   "local_row": 825,
+   "global_row": 238428,
+   "episode_length": 126,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1427:f60",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1427,
+   "frame_index": 60,
+   "file_index": 336,
+   "local_row": 261,
+   "global_row": 241031,
+   "episode_length": 150,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 8,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1427:f65",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1427,
+   "frame_index": 65,
+   "file_index": 336,
+   "local_row": 266,
+   "global_row": 241036,
+   "episode_length": 150,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 8,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1427:f115",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/1",
+   "task_index": 37,
+   "language": "pick up the black bowl next to the ramekin and place it on the plate",
+   "episode": 1427,
+   "frame_index": 115,
+   "file_index": 336,
+   "local_row": 316,
+   "global_row": 241086,
+   "episode_length": 150,
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 1,
+    "language": "pick up the black bowl next to the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f44",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1433,
+   "frame_index": 44,
+   "file_index": 337,
+   "local_row": 309,
+   "global_row": 241833,
+   "episode_length": 142,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f50",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1433,
+   "frame_index": 50,
+   "file_index": 337,
+   "local_row": 315,
+   "global_row": 241839,
+   "episode_length": 142,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1433:f114",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/5",
+   "task_index": 32,
+   "language": "pick up the black bowl on the ramekin and place it on the plate",
+   "episode": 1433,
+   "frame_index": 114,
+   "file_index": 337,
+   "local_row": 379,
+   "global_row": 241903,
+   "episode_length": 142,
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 5,
+    "language": "pick up the black bowl on the ramekin and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f42",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/8",
+   "task_index": 36,
+   "language": "pick up the black bowl next to the plate and place it on the plate",
+   "episode": 1533,
+   "frame_index": 42,
+   "file_index": 353,
+   "local_row": 138,
+   "global_row": 253970,
+   "episode_length": 165,
+   "task": "pick up the black bowl next to the plate and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 8,
+    "language": "pick up the black bowl next to the plate and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f65",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/8",
+   "task_index": 36,
+   "language": "pick up the black bowl next to the plate and place it on the plate",
+   "episode": 1533,
+   "frame_index": 65,
+   "file_index": 353,
+   "local_row": 161,
+   "global_row": 253993,
+   "episode_length": 165,
+   "task": "pick up the black bowl next to the plate and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 8,
+    "language": "pick up the black bowl next to the plate and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_spatial:e1533:f89",
+   "suite": "libero_spatial",
+   "task_key": "libero_spatial/8",
+   "task_index": 36,
+   "language": "pick up the black bowl next to the plate and place it on the plate",
+   "episode": 1533,
+   "frame_index": 89,
+   "file_index": 353,
+   "local_row": 185,
+   "global_row": 254017,
+   "episode_length": 165,
+   "task": "pick up the black bowl next to the plate and place it on the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_spatial",
+    "task_id": 8,
+    "language": "pick up the black bowl next to the plate and place it on the plate",
+    "bddl": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e936:f11",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 936,
+   "frame_index": 11,
+   "file_index": 240,
+   "local_row": 149,
+   "global_row": 172479,
+   "episode_length": 127,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e936:f28",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 936,
+   "frame_index": 28,
+   "file_index": 240,
+   "local_row": 166,
+   "global_row": 172496,
+   "episode_length": 127,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e936:f83",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 936,
+   "frame_index": 83,
+   "file_index": 240,
+   "local_row": 221,
+   "global_row": 172551,
+   "episode_length": 127,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1107:f44",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1107,
+   "frame_index": 44,
+   "file_index": 276,
+   "local_row": 409,
+   "global_row": 197856,
+   "episode_length": 126,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1107:f50",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1107,
+   "frame_index": 50,
+   "file_index": 276,
+   "local_row": 415,
+   "global_row": 197862,
+   "episode_length": 126,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1107:f76",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1107,
+   "frame_index": 76,
+   "file_index": 276,
+   "local_row": 441,
+   "global_row": 197888,
+   "episode_length": 126,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1034:f3",
+   "suite": "libero_object",
+   "task_key": "libero_object/3",
+   "task_index": 23,
+   "language": "pick up the bbq sauce and place it in the basket",
+   "episode": 1034,
+   "frame_index": 3,
+   "file_index": 260,
+   "local_row": 469,
+   "global_row": 187029,
+   "episode_length": 132,
+   "task": "pick up the bbq sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 3,
+    "language": "pick up the bbq sauce and place it in the basket",
+    "bddl": "pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1034:f21",
+   "suite": "libero_object",
+   "task_key": "libero_object/3",
+   "task_index": 23,
+   "language": "pick up the bbq sauce and place it in the basket",
+   "episode": 1034,
+   "frame_index": 21,
+   "file_index": 260,
+   "local_row": 487,
+   "global_row": 187047,
+   "episode_length": 132,
+   "task": "pick up the bbq sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 3,
+    "language": "pick up the bbq sauce and place it in the basket",
+    "bddl": "pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1034:f43",
+   "suite": "libero_object",
+   "task_key": "libero_object/3",
+   "task_index": 23,
+   "language": "pick up the bbq sauce and place it in the basket",
+   "episode": 1034,
+   "frame_index": 43,
+   "file_index": 260,
+   "local_row": 509,
+   "global_row": 187069,
+   "episode_length": 132,
+   "task": "pick up the bbq sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 3,
+    "language": "pick up the bbq sauce and place it in the basket",
+    "bddl": "pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e948:f107",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 948,
+   "frame_index": 107,
+   "file_index": 242,
+   "local_row": 704,
+   "global_row": 174388,
+   "episode_length": 158,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e948:f118",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 948,
+   "frame_index": 118,
+   "file_index": 242,
+   "local_row": 715,
+   "global_row": 174399,
+   "episode_length": 158,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e948:f125",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 948,
+   "frame_index": 125,
+   "file_index": 242,
+   "local_row": 722,
+   "global_row": 174406,
+   "episode_length": 158,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e964:f37",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 964,
+   "frame_index": 37,
+   "file_index": 246,
+   "local_row": 37,
+   "global_row": 176635,
+   "episode_length": 156,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e964:f84",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 964,
+   "frame_index": 84,
+   "file_index": 246,
+   "local_row": 84,
+   "global_row": 176682,
+   "episode_length": 156,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e964:f118",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 964,
+   "frame_index": 118,
+   "file_index": 246,
+   "local_row": 118,
+   "global_row": 176716,
+   "episode_length": 156,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e888:f6",
+   "suite": "libero_object",
+   "task_key": "libero_object/2",
+   "task_index": 26,
+   "language": "pick up the salad dressing and place it in the basket",
+   "episode": 888,
+   "frame_index": 6,
+   "file_index": 230,
+   "local_row": 149,
+   "global_row": 165495,
+   "episode_length": 121,
+   "task": "pick up the salad dressing and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 2,
+    "language": "pick up the salad dressing and place it in the basket",
+    "bddl": "pick_up_the_salad_dressing_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e888:f67",
+   "suite": "libero_object",
+   "task_key": "libero_object/2",
+   "task_index": 26,
+   "language": "pick up the salad dressing and place it in the basket",
+   "episode": 888,
+   "frame_index": 67,
+   "file_index": 230,
+   "local_row": 210,
+   "global_row": 165556,
+   "episode_length": 121,
+   "task": "pick up the salad dressing and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 2,
+    "language": "pick up the salad dressing and place it in the basket",
+    "bddl": "pick_up_the_salad_dressing_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e888:f109",
+   "suite": "libero_object",
+   "task_key": "libero_object/2",
+   "task_index": 26,
+   "language": "pick up the salad dressing and place it in the basket",
+   "episode": 888,
+   "frame_index": 109,
+   "file_index": 230,
+   "local_row": 252,
+   "global_row": 165598,
+   "episode_length": 121,
+   "task": "pick up the salad dressing and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 2,
+    "language": "pick up the salad dressing and place it in the basket",
+    "bddl": "pick_up_the_salad_dressing_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1234:f18",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1234,
+   "frame_index": 18,
+   "file_index": 303,
+   "local_row": 564,
+   "global_row": 216578,
+   "episode_length": 169,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1234:f90",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1234,
+   "frame_index": 90,
+   "file_index": 303,
+   "local_row": 636,
+   "global_row": 216650,
+   "episode_length": 169,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1234:f98",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1234,
+   "frame_index": 98,
+   "file_index": 303,
+   "local_row": 644,
+   "global_row": 216658,
+   "episode_length": 169,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e996:f3",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 996,
+   "frame_index": 3,
+   "file_index": 252,
+   "local_row": 457,
+   "global_row": 181382,
+   "episode_length": 126,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e996:f24",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 996,
+   "frame_index": 24,
+   "file_index": 252,
+   "local_row": 478,
+   "global_row": 181403,
+   "episode_length": 126,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e996:f85",
+   "suite": "libero_object",
+   "task_key": "libero_object/1",
+   "task_index": 22,
+   "language": "pick up the cream cheese and place it in the basket",
+   "episode": 996,
+   "frame_index": 85,
+   "file_index": 252,
+   "local_row": 539,
+   "global_row": 181464,
+   "episode_length": 126,
+   "task": "pick up the cream cheese and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 1,
+    "language": "pick up the cream cheese and place it in the basket",
+    "bddl": "pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1132:f12",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1132,
+   "frame_index": 12,
+   "file_index": 282,
+   "local_row": 12,
+   "global_row": 201594,
+   "episode_length": 136,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1132:f70",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1132,
+   "frame_index": 70,
+   "file_index": 282,
+   "local_row": 70,
+   "global_row": 201652,
+   "episode_length": 136,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1132:f76",
+   "suite": "libero_object",
+   "task_key": "libero_object/5",
+   "task_index": 28,
+   "language": "pick up the tomato sauce and place it in the basket",
+   "episode": 1132,
+   "frame_index": 76,
+   "file_index": 282,
+   "local_row": 76,
+   "global_row": 201658,
+   "episode_length": 136,
+   "task": "pick up the tomato sauce and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 5,
+    "language": "pick up the tomato sauce and place it in the basket",
+    "bddl": "pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1096:f52",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1096,
+   "frame_index": 52,
+   "file_index": 273,
+   "local_row": 620,
+   "global_row": 196149,
+   "episode_length": 149,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1096:f57",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1096,
+   "frame_index": 57,
+   "file_index": 273,
+   "local_row": 625,
+   "global_row": 196154,
+   "episode_length": 149,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_object:e1096:f74",
+   "suite": "libero_object",
+   "task_key": "libero_object/8",
+   "task_index": 29,
+   "language": "pick up the chocolate pudding and place it in the basket",
+   "episode": 1096,
+   "frame_index": 74,
+   "file_index": 273,
+   "local_row": 642,
+   "global_row": 196171,
+   "episode_length": 149,
+   "task": "pick up the chocolate pudding and place it in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_object",
+    "task_id": 8,
+    "language": "pick up the chocolate pudding and place it in the basket",
+    "bddl": "pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.8965773716836134,
+     5.216182733499864e-07,
+     0.65
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e429:f47",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 429,
+   "frame_index": 47,
+   "file_index": 155,
+   "local_row": 304,
+   "global_row": 108013,
+   "episode_length": 184,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e429:f67",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 429,
+   "frame_index": 67,
+   "file_index": 155,
+   "local_row": 324,
+   "global_row": 108033,
+   "episode_length": 184,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e429:f121",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 429,
+   "frame_index": 121,
+   "file_index": 155,
+   "local_row": 378,
+   "global_row": 108087,
+   "episode_length": 184,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e774:f5",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 774,
+   "frame_index": 5,
+   "file_index": 207,
+   "local_row": 645,
+   "global_row": 149648,
+   "episode_length": 95,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e774:f61",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 774,
+   "frame_index": 61,
+   "file_index": 207,
+   "local_row": 701,
+   "global_row": 149704,
+   "episode_length": 95,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e774:f71",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 774,
+   "frame_index": 71,
+   "file_index": 207,
+   "local_row": 711,
+   "global_row": 149714,
+   "episode_length": 95,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e633:f124",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 633,
+   "frame_index": 124,
+   "file_index": 186,
+   "local_row": 124,
+   "global_row": 132556,
+   "episode_length": 153,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e633:f128",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 633,
+   "frame_index": 128,
+   "file_index": 186,
+   "local_row": 128,
+   "global_row": 132560,
+   "episode_length": 153,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e633:f141",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 633,
+   "frame_index": 141,
+   "file_index": 186,
+   "local_row": 141,
+   "global_row": 132573,
+   "episode_length": 153,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e394:f26",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/1",
+   "task_index": 17,
+   "language": "put the bowl on the stove",
+   "episode": 394,
+   "frame_index": 26,
+   "file_index": 149,
+   "local_row": 356,
+   "global_row": 103517,
+   "episode_length": 111,
+   "task": "put the bowl on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 1,
+    "language": "put the bowl on the stove",
+    "bddl": "put_the_bowl_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e394:f56",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/1",
+   "task_index": 17,
+   "language": "put the bowl on the stove",
+   "episode": 394,
+   "frame_index": 56,
+   "file_index": 149,
+   "local_row": 386,
+   "global_row": 103547,
+   "episode_length": 111,
+   "task": "put the bowl on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 1,
+    "language": "put the bowl on the stove",
+    "bddl": "put_the_bowl_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e394:f59",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/1",
+   "task_index": 17,
+   "language": "put the bowl on the stove",
+   "episode": 394,
+   "frame_index": 59,
+   "file_index": 149,
+   "local_row": 389,
+   "global_row": 103550,
+   "episode_length": 111,
+   "task": "put the bowl on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 1,
+    "language": "put the bowl on the stove",
+    "bddl": "put_the_bowl_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e543:f31",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/2",
+   "task_index": 14,
+   "language": "put the wine bottle on top of the cabinet",
+   "episode": 543,
+   "frame_index": 31,
+   "file_index": 172,
+   "local_row": 484,
+   "global_row": 121831,
+   "episode_length": 123,
+   "task": "put the wine bottle on top of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 2,
+    "language": "put the wine bottle on top of the cabinet",
+    "bddl": "put_the_wine_bottle_on_top_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e543:f58",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/2",
+   "task_index": 14,
+   "language": "put the wine bottle on top of the cabinet",
+   "episode": 543,
+   "frame_index": 58,
+   "file_index": 172,
+   "local_row": 511,
+   "global_row": 121858,
+   "episode_length": 123,
+   "task": "put the wine bottle on top of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 2,
+    "language": "put the wine bottle on top of the cabinet",
+    "bddl": "put_the_wine_bottle_on_top_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e543:f91",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/2",
+   "task_index": 14,
+   "language": "put the wine bottle on top of the cabinet",
+   "episode": 543,
+   "frame_index": 91,
+   "file_index": 172,
+   "local_row": 544,
+   "global_row": 121891,
+   "episode_length": 123,
+   "task": "put the wine bottle on top of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 2,
+    "language": "put the wine bottle on top of the cabinet",
+    "bddl": "put_the_wine_bottle_on_top_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e617:f19",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 617,
+   "frame_index": 19,
+   "file_index": 183,
+   "local_row": 370,
+   "global_row": 130545,
+   "episode_length": 96,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e617:f29",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 617,
+   "frame_index": 29,
+   "file_index": 183,
+   "local_row": 380,
+   "global_row": 130555,
+   "episode_length": 96,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e617:f80",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 617,
+   "frame_index": 80,
+   "file_index": 183,
+   "local_row": 431,
+   "global_row": 130606,
+   "episode_length": 96,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e625:f12",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 625,
+   "frame_index": 12,
+   "file_index": 184,
+   "local_row": 429,
+   "global_row": 131425,
+   "episode_length": 182,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e625:f28",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 625,
+   "frame_index": 28,
+   "file_index": 184,
+   "local_row": 445,
+   "global_row": 131441,
+   "episode_length": 182,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e625:f53",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/9",
+   "task_index": 11,
+   "language": "put the wine bottle on the rack",
+   "episode": 625,
+   "frame_index": 53,
+   "file_index": 184,
+   "local_row": 470,
+   "global_row": 131466,
+   "episode_length": 182,
+   "task": "put the wine bottle on the rack",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 9,
+    "language": "put the wine bottle on the rack",
+    "bddl": "put_the_wine_bottle_on_the_rack.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e473:f18",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 473,
+   "frame_index": 18,
+   "file_index": 161,
+   "local_row": 559,
+   "global_row": 113116,
+   "episode_length": 127,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e473:f33",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 473,
+   "frame_index": 33,
+   "file_index": 161,
+   "local_row": 574,
+   "global_row": 113131,
+   "episode_length": 127,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e473:f67",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/0",
+   "task_index": 19,
+   "language": "open the middle drawer of the cabinet",
+   "episode": 473,
+   "frame_index": 67,
+   "file_index": 161,
+   "local_row": 608,
+   "global_row": 113165,
+   "episode_length": 127,
+   "task": "open the middle drawer of the cabinet",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 0,
+    "language": "open the middle drawer of the cabinet",
+    "bddl": "open_the_middle_drawer_of_the_cabinet.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e382:f23",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/3",
+   "task_index": 12,
+   "language": "open the top drawer and put the bowl inside",
+   "episode": 382,
+   "frame_index": 23,
+   "file_index": 147,
+   "local_row": 440,
+   "global_row": 101909,
+   "episode_length": 177,
+   "task": "open the top drawer and put the bowl inside",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 3,
+    "language": "open the top drawer and put the bowl inside",
+    "bddl": "open_the_top_drawer_and_put_the_bowl_inside.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e382:f78",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/3",
+   "task_index": 12,
+   "language": "open the top drawer and put the bowl inside",
+   "episode": 382,
+   "frame_index": 78,
+   "file_index": 147,
+   "local_row": 495,
+   "global_row": 101964,
+   "episode_length": 177,
+   "task": "open the top drawer and put the bowl inside",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 3,
+    "language": "open the top drawer and put the bowl inside",
+    "bddl": "open_the_top_drawer_and_put_the_bowl_inside.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e382:f161",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/3",
+   "task_index": 12,
+   "language": "open the top drawer and put the bowl inside",
+   "episode": 382,
+   "frame_index": 161,
+   "file_index": 147,
+   "local_row": 578,
+   "global_row": 102047,
+   "episode_length": 177,
+   "task": "open the top drawer and put the bowl inside",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 3,
+    "language": "open the top drawer and put the bowl inside",
+    "bddl": "open_the_top_drawer_and_put_the_bowl_inside.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e746:f32",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 746,
+   "frame_index": 32,
+   "file_index": 203,
+   "local_row": 569,
+   "global_row": 146246,
+   "episode_length": 89,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e746:f33",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 746,
+   "frame_index": 33,
+   "file_index": 203,
+   "local_row": 570,
+   "global_row": 146247,
+   "episode_length": 89,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_goal:e746:f70",
+   "suite": "libero_goal",
+   "task_key": "libero_goal/7",
+   "task_index": 16,
+   "language": "turn on the stove",
+   "episode": 746,
+   "frame_index": 70,
+   "file_index": 203,
+   "local_row": 607,
+   "global_row": 146284,
+   "episode_length": 89,
+   "task": "turn on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_goal",
+    "task_id": 7,
+    "language": "turn on the stove",
+    "bddl": "turn_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e314:f66",
+   "suite": "libero_10",
+   "task_key": "libero_10/8",
+   "task_index": 6,
+   "language": "put both moka pots on the stove",
+   "episode": 314,
+   "frame_index": 66,
+   "file_index": 121,
+   "local_row": 515,
+   "global_row": 84183,
+   "episode_length": 383,
+   "task": "put both moka pots on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 8,
+    "language": "put both moka pots on the stove",
+    "bddl": "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e314:f189",
+   "suite": "libero_10",
+   "task_key": "libero_10/8",
+   "task_index": 6,
+   "language": "put both moka pots on the stove",
+   "episode": 314,
+   "frame_index": 189,
+   "file_index": 121,
+   "local_row": 638,
+   "global_row": 84306,
+   "episode_length": 383,
+   "task": "put both moka pots on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 8,
+    "language": "put both moka pots on the stove",
+    "bddl": "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e314:f196",
+   "suite": "libero_10",
+   "task_key": "libero_10/8",
+   "task_index": 6,
+   "language": "put both moka pots on the stove",
+   "episode": 314,
+   "frame_index": 196,
+   "file_index": 121,
+   "local_row": 645,
+   "global_row": 84313,
+   "episode_length": 383,
+   "task": "put both moka pots on the stove",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 8,
+    "language": "put both moka pots on the stove",
+    "bddl": "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e32:f3",
+   "suite": "libero_10",
+   "task_key": "libero_10/3",
+   "task_index": 8,
+   "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "episode": 32,
+   "frame_index": 3,
+   "file_index": 13,
+   "local_row": 244,
+   "global_row": 8822,
+   "episode_length": 229,
+   "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 3,
+    "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+    "bddl": "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e32:f55",
+   "suite": "libero_10",
+   "task_key": "libero_10/3",
+   "task_index": 8,
+   "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "episode": 32,
+   "frame_index": 55,
+   "file_index": 13,
+   "local_row": 296,
+   "global_row": 8874,
+   "episode_length": 229,
+   "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 3,
+    "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+    "bddl": "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e32:f122",
+   "suite": "libero_10",
+   "task_key": "libero_10/3",
+   "task_index": 8,
+   "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "episode": 32,
+   "frame_index": 122,
+   "file_index": 13,
+   "local_row": 363,
+   "global_row": 8941,
+   "episode_length": 229,
+   "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 3,
+    "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+    "bddl": "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e153:f8",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 153,
+   "frame_index": 8,
+   "file_index": 61,
+   "local_row": 8,
+   "global_row": 41697,
+   "episode_length": 255,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e153:f69",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 153,
+   "frame_index": 69,
+   "file_index": 61,
+   "local_row": 69,
+   "global_row": 41758,
+   "episode_length": 255,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e153:f229",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 153,
+   "frame_index": 229,
+   "file_index": 61,
+   "local_row": 229,
+   "global_row": 41918,
+   "episode_length": 255,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e215:f77",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 215,
+   "frame_index": 77,
+   "file_index": 84,
+   "local_row": 465,
+   "global_row": 58303,
+   "episode_length": 247,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 18,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e215:f144",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 215,
+   "frame_index": 144,
+   "file_index": 84,
+   "local_row": 532,
+   "global_row": 58370,
+   "episode_length": 247,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 16,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e215:f149",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 215,
+   "frame_index": 149,
+   "file_index": 84,
+   "local_row": 537,
+   "global_row": 58375,
+   "episode_length": 247,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e251:f13",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 251,
+   "frame_index": 13,
+   "file_index": 97,
+   "local_row": 507,
+   "global_row": 67436,
+   "episode_length": 234,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 18,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e251:f150",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 251,
+   "frame_index": 150,
+   "file_index": 97,
+   "local_row": 644,
+   "global_row": 67573,
+   "episode_length": 234,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e251:f195",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 251,
+   "frame_index": 195,
+   "file_index": 97,
+   "local_row": 689,
+   "global_row": 67618,
+   "episode_length": 234,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 18,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e183:f142",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 183,
+   "frame_index": 142,
+   "file_index": 72,
+   "local_row": 142,
+   "global_row": 49680,
+   "episode_length": 303,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e183:f283",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 183,
+   "frame_index": 283,
+   "file_index": 72,
+   "local_row": 283,
+   "global_row": 49821,
+   "episode_length": 303,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 8,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e183:f290",
+   "suite": "libero_10",
+   "task_key": "libero_10/1",
+   "task_index": 7,
+   "language": "put both the cream cheese box and the butter in the basket",
+   "episode": 183,
+   "frame_index": 290,
+   "file_index": 72,
+   "local_row": 290,
+   "global_row": 49828,
+   "episode_length": 303,
+   "task": "put both the cream cheese box and the butter in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 6,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 1,
+    "language": "put both the cream cheese box and the butter in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e199:f16",
+   "suite": "libero_10",
+   "task_key": "libero_10/0",
+   "task_index": 5,
+   "language": "put both the alphabet soup and the tomato sauce in the basket",
+   "episode": 199,
+   "frame_index": 16,
+   "file_index": 78,
+   "local_row": 251,
+   "global_row": 54037,
+   "episode_length": 250,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 0,
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e199:f79",
+   "suite": "libero_10",
+   "task_key": "libero_10/0",
+   "task_index": 5,
+   "language": "put both the alphabet soup and the tomato sauce in the basket",
+   "episode": 199,
+   "frame_index": 79,
+   "file_index": 78,
+   "local_row": 314,
+   "global_row": 54100,
+   "episode_length": 250,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 0,
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e199:f154",
+   "suite": "libero_10",
+   "task_key": "libero_10/0",
+   "task_index": 5,
+   "language": "put both the alphabet soup and the tomato sauce in the basket",
+   "episode": 199,
+   "frame_index": 154,
+   "file_index": 78,
+   "local_row": 389,
+   "global_row": 54175,
+   "episode_length": 250,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 0,
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e40:f14",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 40,
+   "frame_index": 14,
+   "file_index": 16,
+   "local_row": 302,
+   "global_row": 11158,
+   "episode_length": 228,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e40:f109",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 40,
+   "frame_index": 109,
+   "file_index": 16,
+   "local_row": 397,
+   "global_row": 11253,
+   "episode_length": 228,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e40:f195",
+   "suite": "libero_10",
+   "task_key": "libero_10/2",
+   "task_index": 3,
+   "language": "turn on the stove and put the moka pot on it",
+   "episode": 40,
+   "frame_index": 195,
+   "file_index": 16,
+   "local_row": 483,
+   "global_row": 11339,
+   "episode_length": 228,
+   "task": "turn on the stove and put the moka pot on it",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 2,
+    "language": "turn on the stove and put the moka pot on it",
+    "bddl": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -7.268184498698815e-08,
+      0.9999999999999858,
+      -1.521152659944569e-07
+     ],
+     [
+      0.6282664504107425,
+      -7.268184498698815e-08,
+      -0.7779982437565529
+     ],
+     [
+      -0.7779982437565529,
+      -1.521152659944569e-07,
+      -0.6282664504107283
+     ]
+    ],
+    "cam_pos_world": [
+     0.6586131746834771,
+     0.0,
+     1.6103500240372424
+    ],
+    "view_dir_world": [
+     0.777998243756553,
+     1.5211526599445693e-07,
+     0.6282664504107284
+    ],
+    "znear": 0.01183098675640314,
+    "zfar": 591.5493097230725,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e249:f196",
+   "suite": "libero_10",
+   "task_key": "libero_10/4",
+   "task_index": 0,
+   "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+   "episode": 249,
+   "frame_index": 196,
+   "file_index": 97,
+   "local_row": 196,
+   "global_row": 67125,
+   "episode_length": 233,
+   "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 6,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 4,
+    "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+    "bddl": "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e52:f6",
+   "suite": "libero_10",
+   "task_key": "libero_10/6",
+   "task_index": 1,
+   "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "episode": 52,
+   "frame_index": 6,
+   "file_index": 21,
+   "local_row": 6,
+   "global_row": 14535,
+   "episode_length": 237,
+   "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 6,
+    "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+    "bddl": "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e52:f19",
+   "suite": "libero_10",
+   "task_key": "libero_10/6",
+   "task_index": 1,
+   "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "episode": 52,
+   "frame_index": 19,
+   "file_index": 21,
+   "local_row": 19,
+   "global_row": 14548,
+   "episode_length": 237,
+   "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 12,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 6,
+    "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+    "bddl": "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e52:f208",
+   "suite": "libero_10",
+   "task_key": "libero_10/6",
+   "task_index": 1,
+   "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "episode": 52,
+   "frame_index": 208,
+   "file_index": 21,
+   "local_row": 208,
+   "global_row": 14737,
+   "episode_length": 237,
+   "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 6,
+    "language": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+    "bddl": "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e336:f153",
+   "suite": "libero_10",
+   "task_key": "libero_10/0",
+   "task_index": 5,
+   "language": "put both the alphabet soup and the tomato sauce in the basket",
+   "episode": 336,
+   "frame_index": 153,
+   "file_index": 131,
+   "local_row": 153,
+   "global_row": 90232,
+   "episode_length": 276,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 15,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 0,
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  },
+  {
+   "frame_id": "libero_10:e336:f169",
+   "suite": "libero_10",
+   "task_key": "libero_10/0",
+   "task_index": 5,
+   "language": "put both the alphabet soup and the tomato sauce in the basket",
+   "episode": 336,
+   "frame_index": 169,
+   "file_index": 131,
+   "local_row": 169,
+   "global_row": 90248,
+   "episode_length": 276,
+   "task": "put both the alphabet soup and the tomato sauce in the basket",
+   "bg_min_distance": 2,
+   "n_target_cells": 9,
+   "camera": {
+    "suite": "libero_10",
+    "task_id": 0,
+    "language": "put both the alphabet soup and the tomato sauce in the basket",
+    "bddl": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket.bddl",
+    "K": [
+     [
+      309.01933598375615,
+      0.0,
+      128.0
+     ],
+     [
+      0.0,
+      309.01933598375615,
+      128.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "R_world_to_cam": [
+     [
+      -1.7233905013069872e-06,
+      0.9999999999985034,
+      -1.5194045527300304e-07
+     ],
+     [
+      0.5287697435529835,
+      7.823149652530503e-07,
+      -0.848765314031093
+     ],
+     [
+      -0.8487653140297038,
+      -1.5430955956352577e-06,
+      -0.5287697435535403
+     ]
+    ],
+    "cam_pos_world": [
+     0.6065773716836134,
+     0.0,
+     0.96
+    ],
+    "view_dir_world": [
+     0.848765314029704,
+     1.543095595635258e-06,
+     0.5287697435535404
+    ],
+    "znear": 0.01060981611847304,
+    "zfar": 530.490780726692,
+    "n_init_states": 50
+   }
+  }
+ ]
+}

@@ -537,3 +537,41 @@ default, because performing the comparison is what created the hazard. The conse
 rather than absorbed: an injected call costs 0.898 s instead of 0.485 s, `per_cell_frames_per_suite` is
 what the frozen rule of A6 gives at that speed (2 rather than 5, so the per-cell map covers 8 frames), and
 each session's budget is 1.6× its projected calls at 0.898 s.
+
+**A18 — which way is up in a dataset image gets its own stage, its own instrument, and the policy as its
+arbiter.** Three probes disagreed about one bit, and `preflight/12` is what exposed it:
+
+| probe | what it compares | its answer for the vertical bit |
+|---|---|---|
+| row profile (A14's fallback) | a dataset image's mean row profile against a rendered one | dataset = **vertical mirror** of the raw buffer (+0.662 mirrored, −0.469 raw) |
+| motion percentile (A15) | the projected end-effector against where the dataset image changes | **no** vertical mirror (horizontal 0.925 against 180° 0.68) |
+| the model's own depth grid (`polarity`) | decoded grid against DepthAnything-2, on each image source | our transformed render is read **upside down** |
+
+The third is the new evidence and the sharpest. On dataset frames the checkpoint's decoded grid agrees
+with DepthAnything-2 at **+0.966** (G1). On the rendered frames we built for it — `render_flip` false,
+`render_hflip` true — the same two quantities correlate **−0.805**, while DepthAnything-2 on that same
+image is right about the metric truth (**−0.968**, a disparity). DepthAnything-2 is orientation-robust; a
+depth head trained on upright frames is not. A grid that inverts is a grid computed on an image the model
+believes is the other way up, and the closed-loop known number under that transform scored **1/5** on
+LIBERO-Object against the card's 100.0.
+
+Two things follow, and both are measurements rather than a choice between probes.
+
+*The vertical bit is measured from depth.* A tabletop scene's depth is monotone in the image row, so the
+SIGN of (depth, row) says which end of the image is the near edge of the table — in each image source
+separately, with no scene match required and no assumption about how a vision model handles flips. The
+`vertical` stage takes DepthAnything-2's disparity and the model's own decoded grid per cell on dataset
+frames, and the metric depth buffer per cell on raw renders, and compares the signs; `render_flip` is
+whether they differ, `dataset_v_flip` follows by XOR with `depth_v_flip`. Its controls: the dataset's two
+references must agree with each other, the render's metric buffer must agree with DepthAnything-2 on the
+render, and both correlations must exceed 0.3 in magnitude — otherwise the stage refuses and the preflight
+blocks. The horizontal bit stays with the motion check, which separates it by 0.925/0.68 against 0.43/0.38.
+
+*The policy arbitrates.* `--loop-transform-sweep` runs the five known-number episodes under all four
+(vertical, horizontal) transforms and banks the table. Whichever clears four successes is written back into
+the banked orientation with the reason. A wrong transform is not a small effect there: the arm reaches for
+nothing.
+
+The pack is rebuilt after this stage, because the target cells are indexed in dataset images and a
+vertically mirrored index would aim every offline contrast at the wrong cells. No gate or contrast session
+ran before it: `preflight/12` was ready for the offline sessions and none was launched.

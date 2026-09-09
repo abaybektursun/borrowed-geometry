@@ -43,12 +43,14 @@ from infra.aws_pg.jobs import _depthanchor_shared as sh
 from infra.pg import depthanchor_core as core
 from infra.pg import depthanchor_frames as frames_mod
 
-ALL_STAGES = ("env", "cam", "orient", "pack", "model", "latency", "g0", "refs",
+ALL_STAGES = ("env", "cam", "orient", "model", "vertical", "pack", "latency", "g0", "refs",
               "polarity", "loop")
 PROJECTION_TOL_M = 0.15      # physical: the eef site sits between the fingers
 PROJECTION_TOL_PX = 1.0      # numerical: agreement with robosuite's own projection
 G0_FRAMES = 20
 FIDELITY_FRAMES = 20
+VERTICAL_FRAMES = 12
+VERTICAL_TASKS = 6
 LOOP_EPISODES = 5
 LOOP_SUITE = "libero_object"
 CARD_TASK = ("put the white mug on the left plate and put the yellow and white mug on the right plate")
@@ -131,6 +133,113 @@ def stage_cam(bank: sh.Bank) -> Dict[str, object]:
 
 
 # ------------------------------------------------------------------ pack
+
+# ------------------------------------------------------------------ which way is up in a dataset image
+def stage_vertical(bank: sh.Bank, state: Dict[str, object], work: pathlib.Path) -> Dict[str, object]:
+    """WHICH WAY IS UP in a dataset image, measured from DEPTH instead of from pixel intensities or from
+    where a projected point lands.
+
+    Three probes disagreed about this one bit, so it gets its own stage and its own instrument (A18):
+
+      * the row profile of dataset frames against rendered ones said the dataset is the VERTICAL MIRROR
+        of the raw buffer (+0.662 mirrored against -0.469 raw) — but it correlates scenes that do not
+        match, because the released episodes do not start from LIBERO's shipped init states;
+      * the motion percentile said no vertical mirror (horizontal mirror 0.925 against 180 deg 0.68) — but
+        the LIBERO arm is a tall structure, so the vertical mirror of the gripper's pixel often lands on
+        the arm as well, which biases exactly this bit;
+      * `preflight/12`'s polarity stage said the model reads our transformed render UPSIDE DOWN: its own
+        decoded grid agrees with DepthAnything-2 on dataset frames (+0.966) and is INVERTED on the
+        rendered frames we built (-0.805) while DepthAnything-2 on the same image is right (-0.968 against
+        metric truth). DepthAnything-2 is orientation-robust; a depth head trained on upright frames is
+        not.
+
+    The measurement here needs no scene match and no vision-model assumption about orientation. A
+    tabletop scene's depth is monotone in the image row: the near edge of the table is at one end and the
+    background at the other. So the SIGN of (depth, row) tells which end is which, in each image source:
+
+      dataset image  ->  DepthAnything-2 disparity per cell, and the MODEL's own decoded grid per cell
+      raw render     ->  the metric depth buffer per cell, as a disparity (-metres)
+
+    If the two sources disagree in sign, a rendered image has to be flipped vertically to look like a
+    dataset image, which is exactly `render_flip`. `dataset_v_flip` follows by XOR with `depth_v_flip`.
+    """
+    from infra.pg import depthanchor_libero as lib
+    cam = json.loads((bank.out / "camera_bank.json").read_text())
+    orient = _orientation(bank)
+    actor = _need(state, "actor", "model")
+    refs = state.get("refs")
+    if refs is None:
+        from infra.pg import depthanchor_model as dam
+        refs = dam.load_depth_refs()
+        state["refs"] = refs
+    pack_dir = bank.out / "pack"
+    if not (pack_dir / "frames_index.json").is_file():
+        sh.pull_pack(pack_dir)
+    pack = frames_mod.load_pack(pack_dir)
+    rows_cell = np.repeat(np.arange(core.GRID), core.GRID).astype(np.float64)   # cell row index, 0 at top
+
+    dataset_rows = []
+    for f in pack["frames"][:VERTICAL_FRAMES]:
+        da2 = _cell_means(refs.depth_anything_map(f["agentview"]))
+        nat = actor.natural(f, seed=0)
+        decoded = refs.cell_depths(nat.bins)
+        dataset_rows.append({"frame_id": f["spec"]["frame_id"], "suite": f["spec"]["suite"],
+                             "task_key": f["spec"]["task_key"],
+                             "spearman_da2_vs_row": core.spearman(da2, rows_cell),
+                             "spearman_decoded_vs_row": core.spearman(decoded, rows_cell),
+                             "spearman_decoded_vs_da2": core.spearman(decoded, da2)})
+
+    render_rows = []
+    for key in sorted({r["task_key"] for r in dataset_rows})[:VERTICAL_TASKS]:
+        entry = cam["tasks"][key]
+        env, bench, task = lib.make_env(entry["suite"], entry["task_id"], camera_depths=True,
+                                        image_size=lib.IMAGE_SIZE)
+        try:
+            init_states = bench.get_task_init_states(entry["task_id"])
+            env.reset()
+            env.set_init_state(init_states[0])
+            for _ in range(lib.SETTLE_STEPS):
+                obs, _, _, _ = env.step(lib.NOOP)
+            metres = _cell_means(lib.real_depth(env, obs, flip=False))
+            raw_rgb = np.asarray(obs["agentview_image"], dtype=np.uint8)
+            da2_raw = _cell_means(refs.depth_anything_map(raw_rgb))
+            render_rows.append({"task_key": key,
+                                "spearman_disparity_vs_row": core.spearman(-metres, rows_cell),
+                                "spearman_da2_vs_row": core.spearman(da2_raw, rows_cell),
+                                "spearman_da2_vs_metric": core.spearman(da2_raw, -metres)})
+        finally:
+            env.close()
+
+    ds_da2 = float(np.median([r["spearman_da2_vs_row"] for r in dataset_rows]))
+    ds_model = float(np.median([r["spearman_decoded_vs_row"] for r in dataset_rows]))
+    rn_metric = float(np.median([r["spearman_disparity_vs_row"] for r in render_rows]))
+    rn_da2 = float(np.median([r["spearman_da2_vs_row"] for r in render_rows]))
+    # the render's own two references must agree with each other, or the metric buffer is not the image's
+    control_ok = bool(np.sign(rn_metric) == np.sign(rn_da2)
+                      and float(np.median([r["spearman_da2_vs_metric"] for r in render_rows])) > 0.5)
+    render_flip = bool(np.sign(ds_da2) != np.sign(rn_metric))
+    agree = bool(np.sign(ds_da2) == np.sign(ds_model))
+    ds_v = bool(render_flip != bool(orient.get("depth_v_flip", False)))
+    bank.artifact("vertical_rows.json", {"dataset": dataset_rows, "render": render_rows})
+    payload = {
+        "median_spearman_dataset_da2_vs_row": ds_da2,
+        "median_spearman_dataset_model_vs_row": ds_model,
+        "median_spearman_render_metric_disparity_vs_row": rn_metric,
+        "median_spearman_render_da2_vs_row": rn_da2,
+        "median_spearman_render_da2_vs_metric": float(np.median(
+            [r["spearman_da2_vs_metric"] for r in render_rows])),
+        "dataset_references_agree": agree,
+        "render_references_agree": control_ok,
+        "render_flip": render_flip,
+        "dataset_v_flip": ds_v,
+        "depth_v_flip": bool(orient.get("depth_v_flip", False)),
+        "n_dataset_frames": len(dataset_rows), "n_render_tasks": len(render_rows),
+        "decisive": bool(agree and control_ok and min(abs(ds_da2), abs(rn_metric)) > 0.3),
+    }
+    _update_orientation(bank, vertical=payload)
+    return payload
+
+
 def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     """The 120 frames, in three steps whose order is the whole point: read the frames, decide from the
     DATASET whether the image the model sees is the rendered buffer or its mirror, and only then project
@@ -165,13 +274,26 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
         raise RuntimeError("the projection does not land on the moving arm under any of the four "
                            "dihedral conventions, so the target cells cannot be trusted: "
                            f"{ {k: v for k, v in motion.items() if k != 'per_frame'} }")
-    # THE TARGET CELLS are indexed in the DATASET's images, so they use the dataset's own flips.
-    ds_u, ds_v = bool(motion["u_flip"]), bool(motion["v_flip"])
+    # THE TARGET CELLS are indexed in the DATASET's images, so they use the dataset's own flips. The
+    # HORIZONTAL bit is the motion check's: it separates u=True (0.925 / 0.68) from u=False (0.43 / 0.38)
+    # by a wide margin. The VERTICAL bit is the `vertical` stage's, measured from depth, because the
+    # motion percentile is biased on exactly that bit — the arm is a tall structure, so the vertical
+    # mirror of the gripper's pixel often lands on the arm too (A18). Both are banked, and so is the
+    # disagreement.
+    vertical = (_orientation(bank).get("vertical") or {})
+    if not vertical.get("decisive"):
+        raise RuntimeError("the `vertical` stage did not decide which way up a dataset image is, and the "
+                           f"motion check cannot decide it alone: {vertical}")
+    ds_u = bool(motion["u_flip"])
+    ds_v = bool(vertical["dataset_v_flip"])
+    motion["v_flip_from_motion"] = bool(motion["v_flip"])
+    motion["v_flip_used"] = ds_v
+    motion["v_flip_disagrees_with_depth_probe"] = bool(bool(motion["v_flip"]) != ds_v)
     # THE RENDER TRANSFORM for the closed loop is the difference between where the projection lands in a
     # dataset image and where it lands in a rendered one: rendered -> dataset. XOR, because each flip is
     # its own inverse.
     render_hflip = bool(ds_u != bool(orient.get("depth_u_flip", False)))
-    render_flip = bool(ds_v != bool(orient.get("depth_v_flip", False)))
+    render_flip = bool(vertical["render_flip"])
     _update_orientation(bank, render_flip=render_flip, render_hflip=render_hflip,
                         dataset_u_flip=ds_u, dataset_v_flip=ds_v,
                         motion_check={k: v for k, v in motion.items() if k != "per_frame"},
@@ -187,6 +309,7 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     return {"n_frames": pack["n_frames"], "n_files_pulled": len(rels),
             "row_index_vs_meta": mismatch,
             "motion_check": {k: v for k, v in motion.items() if k != "per_frame"},
+            "vertical": vertical,
             "dataset_u_flip": ds_u, "dataset_v_flip": ds_v,
             "render_hflip": render_hflip, "render_vflip": render_flip,
             "candidates": pack.get("candidates"),
@@ -797,52 +920,70 @@ def stage_polarity(bank: sh.Bank, state: Dict[str, object]) -> Dict[str, object]
 
 
 # ------------------------------------------------------------------ the closed-loop known number
-def stage_loop(bank: sh.Bank, state: Dict[str, object],
-               force_hflip: Optional[bool] = None) -> Dict[str, object]:
-    """The §9.1 known number, and the arbiter of the horizontal convention (A15). `depth_u_flip` is the
-    one convention whose measurement is thin — the rendered scene is nearly symmetric about the camera
-    axis, so raw and hflip differ by ~0.006 m in G3's depth check — and `render_hflip` is derived from
-    it. A policy given a mirrored world does not reach for anything, so this rollout decides: run the
-    derived transform, and if it does not clear the bar, `--render-hflip on|off` re-runs the SAME five
-    episodes with the alternative and both are banked. Whichever clears it is written back into the
-    banked orientation, with the reason."""
+def stage_loop(bank: sh.Bank, state: Dict[str, object], sweep: bool = False) -> Dict[str, object]:
+    """The §9.1 known number, and the arbiter of the render transform (A15, A18). A policy given a
+    mirrored world does not reach for anything, so five episodes of the released deployment path are what
+    decide which of the four (vertical, horizontal) transforms the checkpoint was trained on. With
+    `--loop-transform-sweep` all four are run and banked; otherwise only the derived one. Whichever
+    clears the bar is written back into the banked orientation, with the reason."""
     from infra.pg import depthanchor_libero as lib
     orient = _orientation(bank)
-    flip = bool(orient["render_flip"])
-    hflip = bool(orient.get("render_hflip")) if force_hflip is None else bool(force_hflip)
+    derived = (bool(orient["render_flip"]), bool(orient.get("render_hflip")))
+    variants = [derived]
+    if sweep:
+        variants += [t for t in ((False, False), (False, True), (True, False), (True, True))
+                     if t != derived]
     actor = _need(state, "actor", "model")
-    policy = lib.ArmNormal()
-    rows = []
-    for ep in range(LOOP_EPISODES):
-        r = lib.rollout(actor, LOOP_SUITE, task_id=ep, episode=0, policy=policy, flip=flip,
-                        hflip=hflip, max_steps=lib.HORIZON[LOOP_SUITE])
-        rows.append(r.as_record())
-        print(f"[loop] {LOOP_SUITE} task {ep}: success={r.success} steps={r.n_steps} "
-              f"{r.seconds:.0f}s", flush=True)
-        bank.stage("loop_partial", {"rows": [{k: v for k, v in x.items()
-                                             if k not in ("eef_path", "bins_per_call",
-                                                          "gate_per_call")} for x in rows]})
-    n_ok = sum(1 for r in rows if r["success"])
-    bank.artifact("loop_rows.json", rows)
-    if force_hflip is not None and n_ok >= 4 and hflip != bool(orient.get("render_hflip")):
-        # the alternative transform is the one that reaches for things; the derived one was wrong, so
-        # the banked convention is corrected by this measurement rather than by an argument
-        _update_orientation(bank, render_hflip=hflip,
-                            render_hflip_decided_by=f"the {LOOP_EPISODES}-episode known number "
-                                                    f"({n_ok}/{LOOP_EPISODES} with the forced "
-                                                    f"transform)")
+    per_variant: List[Dict[str, object]] = []
+    all_rows: List[Dict[str, object]] = []
+    for flip, hflip in variants:
+        policy = lib.ArmNormal()
+        rows = []
+        for ep in range(LOOP_EPISODES):
+            r = lib.rollout(actor, LOOP_SUITE, task_id=ep, episode=0, policy=policy, flip=flip,
+                            hflip=hflip, max_steps=lib.HORIZON[LOOP_SUITE])
+            rec = r.as_record()
+            rec["render_flip"], rec["render_hflip"] = bool(flip), bool(hflip)
+            rows.append(rec)
+            print(f"[loop] vflip={flip} hflip={hflip} {LOOP_SUITE} task {ep}: success={r.success} "
+                  f"steps={r.n_steps} {r.seconds:.0f}s", flush=True)
+            bank.stage("loop_partial", {"variants_done": len(per_variant),
+                                        "rows": [{k: v for k, v in x.items()
+                                                  if k not in ("eef_path", "bins_per_call",
+                                                               "gate_per_call")} for x in rows]})
+        n_ok = sum(1 for r in rows if r["success"])
+        per_variant.append({
+            "render_flip": bool(flip), "render_hflip": bool(hflip), "is_derived": (flip, hflip) == derived,
+            "successes": n_ok, "episodes": LOOP_EPISODES,
+            "steps": [r["n_steps"] for r in rows],
+            "seconds_per_episode": [round(r["seconds"], 1) for r in rows],
+            "cells_regenerated_median": float(np.median(
+                [np.median(_regen(r)) if _regen(r) else np.nan for r in rows])),
+            "done_vs_check_agree": [r["meta"].get("agree") for r in rows]})
+        all_rows.extend(rows)
+        print(f"[loop] vflip={flip} hflip={hflip}: {n_ok}/{LOOP_EPISODES}", flush=True)
+    bank.artifact("loop_rows.json", all_rows)
+    best = max(per_variant, key=lambda v: v["successes"])
+    n_ok = int(best["successes"])
+    if len(per_variant) > 1 and n_ok >= 4 and not best["is_derived"]:
+        # the winning transform is not the derived one, so the banked convention is corrected by this
+        # measurement rather than by an argument about which probe to believe
+        _update_orientation(bank, render_flip=best["render_flip"], render_hflip=best["render_hflip"],
+                            render_transform_decided_by=(
+                                f"the {LOOP_EPISODES}-episode known number swept over all four "
+                                f"transforms: {n_ok}/{LOOP_EPISODES} at "
+                                f"vflip={best['render_flip']} hflip={best['render_hflip']}"))
     return {"suite": LOOP_SUITE, "episodes": LOOP_EPISODES, "successes": n_ok,
             "required": 4, "pass": bool(n_ok >= 4),
-            "render_flip": flip, "render_hflip": hflip,
-            "render_hflip_derived": bool(orient.get("render_hflip")),
-            "render_hflip_forced": force_hflip,
+            "swept": bool(len(per_variant) > 1),
+            "render_flip": best["render_flip"], "render_hflip": best["render_hflip"],
+            "render_flip_derived": derived[0], "render_hflip_derived": derived[1],
+            "winner_is_derived": bool(best["is_derived"]),
+            "by_transform": per_variant,
             "published_card_rate": 100.0,
-            "seconds_per_episode": [round(r["seconds"], 1) for r in rows],
-            "steps": [r["n_steps"] for r in rows],
-            "calls": [r["meta"]["calls"] for r in rows],
-            "cells_regenerated_median": float(np.median(
-                [np.median([c for c in _regen(r)]) if _regen(r) else np.nan for r in rows])),
-            "done_vs_check_agree": [r["meta"].get("agree") for r in rows]}
+            "steps": best["steps"], "seconds_per_episode": best["seconds_per_episode"],
+            "cells_regenerated_median": best["cells_regenerated_median"],
+            "done_vs_check_agree": best["done_vs_check_agree"]}
 
 
 def _need(state: Dict[str, object], key: str, stage: str):
@@ -869,10 +1010,11 @@ def main() -> None:
                     help="re-measure the CUDA graph against the eager loop in the latency stage. Off by "
                          "default: no session runs on the graph, and measuring it is what poisoned the "
                          "CUDA context in preflight/11 (A17)")
-    ap.add_argument("--render-hflip", choices=("auto", "on", "off"), default="auto",
-                    help="auto = the transform derived from the measured conventions; on/off force the "
-                         "horizontal mirror in the loop stage, which is how A15's alternative is tried "
-                         "when the derived one does not clear the known number")
+    ap.add_argument("--loop-transform-sweep", action="store_true",
+                    help="run the five known-number episodes under all four (vertical, horizontal) "
+                         "render transforms and bank the table. This is A15's arbiter: a policy given a "
+                         "mirrored world does not reach for anything, so the success rate decides the "
+                         "transform when the projection probes disagree")
     ap.add_argument("--work", default="/work/depthanchor")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -891,11 +1033,15 @@ def main() -> None:
         bank.stage("env", stage_env(bank))
     if "cam" in stages:
         bank.stage("cam", stage_cam(bank))
-    if any(s in stages for s in ("orient", "pack", "polarity")) \
+    if any(s in stages for s in ("orient", "pack", "polarity", "vertical")) \
             and not (out / "camera_bank.json").is_file():
         sh.pull_camera_bank(out)
     if "orient" in stages:
         bank.stage("orient", stage_orient(bank))
+    if "model" in stages:
+        bank.stage("model", stage_model(bank, state))
+    if "vertical" in stages:
+        bank.stage("vertical", stage_vertical(bank, state, work))
     if "pack" in stages:
         bank.stage("pack", stage_pack(bank, work))
     if any(s in stages for s in ("latency", "g0", "refs")):
@@ -903,8 +1049,6 @@ def main() -> None:
         if not (pack_dir / "frames_index.json").is_file():
             sh.pull_pack(pack_dir)
         pack = frames_mod.load_pack(pack_dir)
-    if "model" in stages:
-        bank.stage("model", stage_model(bank, state))
     if "latency" in stages:
         bank.stage("latency", stage_latency(bank, state, pack, graph_check=args.graph_check))
     if "g0" in stages:
@@ -914,8 +1058,7 @@ def main() -> None:
     if "polarity" in stages:
         bank.stage("polarity", stage_polarity(bank, state))
     if "loop" in stages:
-        forced = None if args.render_hflip == "auto" else (args.render_hflip == "on")
-        bank.stage("loop", stage_loop(bank, state, force_hflip=forced))
+        bank.stage("loop", stage_loop(bank, state, sweep=args.loop_transform_sweep))
 
     verdict = _verdict(bank.payload["stages"])
     bank.top("verdict", verdict)
@@ -956,6 +1099,15 @@ def _verdict(stages: Dict[str, object]) -> Dict[str, object]:
     agree = pack.get("dataset_agreement") or {}
     checks["dataset_flips_u_v"] = [pack.get("dataset_u_flip"), pack.get("dataset_v_flip")]
     checks["render_flips_h_v"] = [pack.get("render_hflip"), pack.get("render_vflip")]
+    vert = stages.get("vertical") or {}
+    checks["vertical_render_flip"] = vert.get("render_flip")
+    checks["vertical_dataset_v_flip"] = vert.get("dataset_v_flip")
+    checks["vertical_decisive"] = vert.get("decisive")
+    checks["vertical_dataset_da2_vs_row"] = vert.get("median_spearman_dataset_da2_vs_row")
+    checks["vertical_render_metric_vs_row"] = vert.get("median_spearman_render_metric_disparity_vs_row")
+    checks["motion_v_flip_disagrees"] = (motion or {}).get("v_flip_disagrees_with_depth_probe")
+    if vert and not vert.get("decisive"):
+        blockers.append("the vertical stage did not decide which way up a dataset image is")
     checks["motion_winner"] = motion.get("winner")
     checks["motion_median_percentile"] = (motion.get("median_percentile") or {}).get(
         motion.get("winner")) if isinstance(motion.get("median_percentile"), dict) else None
