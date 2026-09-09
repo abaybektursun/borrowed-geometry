@@ -8,14 +8,13 @@ table.
 
 **Nothing here has been sent.** Posting it is a decision for the repository owner, not for this study.
 
-> **2026-09-09, claim 3 is WITHDRAWN pending re-measure. Do not post this message as it stands.**
-> P4's scan walked `data/chunk-000/file-000` … `file-377` from a hard-coded count of 378 files. The Hub
-> reports **379** entries under `data/chunk-000`, and the dataset viewer counts **273,465** rows in the
-> actual parquet files — exactly `info.json`'s total, and 382 more than the scan saw. So `file-378.parquet`
-> exists and holds the three episodes the claim calls absent. The sub-claims "3 listed episodes have no
-> rows", "the 382-frame gap", and "the files are numbered 0–377" are therefore wrong. The off-by-one
-> itself is unaffected by an unopened LAST file and still stands at 372, but every number in claim 3 is
-> re-measured over an enumerated file list in DEPTHOPEN before any of it is posted.
+> **2026-09-09: claim 3's numbers are CORRECTED below.** P4's scan walked `file-000` … `file-377` from a
+> hand-typed count of 378 files. The repository has **379** (`file-378.parquet`, 47.3 MB), and re-scanning
+> all of them over an enumerated listing gives: **1,693 of 1,693 episodes present**, **273,465 rows** —
+> exactly `info.json`'s total — and **373** episodes whose `data/file_index` is one too low. So the
+> off-by-one is real and slightly larger than first measured, while "three episodes are absent", the
+> 382-frame gap and "the files are numbered 0–377" were artifacts of the unopened file and are gone from
+> the text below. Artifact: `results/depthopen/data/1/out/p4_recheck.json`.
 
 ---
 
@@ -42,17 +41,13 @@ that README, none sets it. So following the published recipe gives a model witho
 one has. A line in that block would close the gap.
 
 **3. `MolmoAct2-LIBERO-Dataset`'s `meta/episodes` has an off-by-one in `data/file_index`.**
-*(WITHDRAWN pending re-measure — see the note at the top. The counts below came from a scan that stopped at
-`file-377`.)*
-Scanning all 378 data files' own `episode_index` and `index` columns: **372 of the 1,693 listed episodes**
-point at the wrong file, and in every one of the 372 the listed index is exactly **one less** than the file
-that actually holds the rows (episodes 3 through 1684; the offset histogram is `{1: 372}`, nothing else).
-The listed values also run 0–**378** while the files are numbered 0–377. Separately, three listed episodes
-(1690, 1691, 1692) have no rows in any file — their listed lengths, 133 + 140 + 109 = 382, are exactly the
-gap between `info.json`'s 273,465 frames and the 273,083 present.
+Scanning all 379 data files' own `episode_index` and `index` columns: **373 of the 1,693 listed episodes**
+point at the wrong file, and in every one of the 373 the listed index is exactly **one less** than the file
+that actually holds the rows (episodes 3 through 1690; the offset histogram is `{1: 373}`, nothing else).
 
-`dataset_from_index` and `length` are correct for all 1,690 episodes that exist, so anyone hitting this can
-work around it by ignoring `data/file_index` and using the row spans.
+`dataset_from_index` and `length` are correct for every episode, and all 1,693 episodes and all 273,465
+frames are present, so anyone hitting this can work around it by ignoring `data/file_index` and using the
+row spans.
 
 **4. The dataset's images are the 180° rotation of the raw LIBERO render buffer.**
 This isn't stated in the card, and it costs a day to find. Two independent checks agree. Matching each of 20

@@ -374,3 +374,21 @@ the claim; it was already unsent, and it must not be posted until the re-measure
 hand-typed weight list, which `CLAUDE.md` already bans for exactly this reason. The scanner took `n_files`
 as an argument and no caller ever checked it against the repository listing — and the shape of the error was
 a clean, plausible story (3 absent episodes whose lengths sum to the frame gap) rather than a crash.
+
+**Re-measure landed the same day.** DEPTHOPEN's first job enumerated the data files from the Hub listing
+(379: `file-000` … `file-378`) and re-ran this scanner over all of them. `results/depthopen/data/1/out/
+p4_recheck.json`:
+
+| count | POSTCHECK (378 files) | re-measured (379 files) |
+|---|---|---|
+| episodes listed | 1,693 | 1,693 |
+| episodes present | 1,690 | **1,693** |
+| rows present | 273,083 | **273,465**, exactly `info.json` |
+| `data/file_index` mismatches | 372 | **373**, every one off by +1 |
+| `dataset_from_index` / `length` mismatches | 0 | 0 |
+| episodes listed but absent | 3 | **0** |
+
+The mismatching episodes run 3 to 1690, the first being episode 3 (listed file 0, actual file 1). So the
+released metadata has exactly one bug, not two, and it is one episode larger than first reported.
+`MESSAGE.md` now carries the corrected sentence in place of the withdrawal, and the RESULTS row records
+both the retag and the re-measure. Still unsent.
