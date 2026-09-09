@@ -357,7 +357,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     out["per_k"] = per_k
 
     # rule 2b: the directional Spearman, target against the background null
-    sp_target, sp_bg_p95, directional = _directional(records, suite_of)
+    sp_target, sp_bg_p95, sp_perm_p, directional = _directional(records, suite_of)
     out["directional"] = directional
 
     # rule 4: anchor concentration
@@ -394,6 +394,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
                            shuffle_over_ceiling=shuffle_iv or core.Interval(0.0, 0.0, 0.0, 0, "median"),
                            paired_target_minus_bg=paired, bh_family=bh,
                            spearman_target=sp_target, spearman_bg_p95=sp_bg_p95,
+                           spearman_permutation_p=sp_perm_p,
                            anchor_share=anchor, anchor_count_share=count_share,
                            require_rule2=require_rule2)
     if (primary_iv is not None and not primary_iv.excludes(0.0) and med_depth_ceiling
@@ -409,7 +410,8 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
 
 
 def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
-                 ) -> Tuple[Optional[core.Interval], Optional[float], Dict[str, object]]:
+                 ) -> Tuple[Optional[core.Interval], Optional[float], Optional[float],
+                            Dict[str, object]]:
     """Spearman between the REALIZED decoded-depth shift and Δ_z, pooled over (frame, k), bootstrapped
     over frames; the same statistic on the background cells gives the null band. The predictor is the
     realized shift in decoded depth, not the requested k, because the ladder clamps at its ends."""
@@ -427,17 +429,19 @@ def _directional(records: Sequence[Dict[str, object]], suite_of: Dict[str, str]
         x = [-float(r["realized_depth_shift"]) for r in rows]
         y = [float(r["delta_z"]) for r in rows]
         iv, rep = core.spearman_by_frame_bootstrap(fids, suite_of, x, y, seed_label=cell)
+        perm = core.spearman_within_frame_permutation(fids, x, y, seed_label=cell)
         ivs[cell] = iv
         reps[cell] = rep
         out[cell] = iv.as_dict()
+        out[f"{cell}_permutation"] = perm
         out[f"{cell}_n_records"] = len(rows)
     out["sign_convention"] = ("predictor = -(realized change in decoded depth) = 'farther from the "
                               "camera'; confirmed against simulator ground truth in G1B")
     if "target" not in ivs or "bg" not in ivs:
-        return None, None, out
+        return None, None, None, out
     bg_p95 = float(np.percentile(np.abs(reps["bg"]), 95))
     out["bg_abs_p95"] = bg_p95
-    return ivs["target"], bg_p95, out
+    return ivs["target"], bg_p95, out["target_permutation"]["p_two_sided"], out
 
 
 def _anchor(offline: Dict[str, object], suite_of: Dict[str, str]

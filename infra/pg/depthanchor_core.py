@@ -467,6 +467,39 @@ def spearman_by_frame_bootstrap(frame_ids: Sequence[str], groups_by_frame: Dict[
             reps)
 
 
+def spearman_within_frame_permutation(frame_ids: Sequence[str], x: Sequence[float],
+                                      y: Sequence[float], n_perm: int = 2000,
+                                      seed_label: str = "spperm") -> Dict[str, float]:
+    """Two-sided p-value for a pooled Spearman when the records are CLUSTERED by frame, under the null
+    "the predictor carries no information about the response within a frame": permute x within each
+    frame and recompute the pooled statistic.
+
+    Why this exists rather than the bootstrap interval alone: measured on the control plane
+    (2026-09-08, 100 trials of 120 frames x 6 k-levels of pure noise), the frame-level percentile
+    bootstrap of this statistic excluded 0 in 9 of 100 null trials against a nominal 5. The records
+    inside a frame share that frame's noise, and the percentile bootstrap of a rank statistic on
+    clustered data under-covers. The permutation null keeps the clustering by construction, so it is
+    what the directional clause of §6 rule 2b decides on; the interval is still reported for the size.
+    """
+    fids = np.asarray(frame_ids)
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    if not (fids.shape == x.shape == y.shape) or x.size < 12:
+        raise ValueError(f"clustered permutation needs >= 12 matched records, got {x.shape}")
+    rows_by_frame = [np.flatnonzero(fids == f) for f in np.unique(fids)]
+    rng = rng_for("spearman-perm", seed_label, x.size)
+    obs = spearman(x, y)
+    ge = 0
+    for _ in range(int(n_perm)):
+        xp = x.copy()
+        for rows in rows_by_frame:
+            xp[rows] = x[rng.permutation(rows)]
+        if abs(spearman(xp, y)) >= abs(obs) - 1e-15:
+            ge += 1
+    return {"rho": float(obs), "p_two_sided": float((1.0 + ge) / (n_perm + 1.0)),
+            "n_records": int(x.size), "n_frames": len(rows_by_frame), "n_perm": int(n_perm)}
+
+
 def wilson(successes: int, n: int, z: float = 1.959963984540054) -> Tuple[float, float, float]:
     if n <= 0:
         raise ValueError("Wilson interval on zero episodes")
@@ -629,6 +662,7 @@ def decide(*, gates: Dict[str, Gate], m: float,
            spearman_bg_p95: Optional[float],
            anchor_share: Optional[Interval],
            anchor_count_share: Optional[float],
+           spearman_permutation_p: Optional[float] = None,
            require_rule2: bool = True) -> Decision:
     """The frozen rules, reading their gates. No rule may produce a label while G0 is not passing:
     if the injected bins are not the bins the expert saw, every offline number is meaningless (§8)."""
@@ -671,20 +705,27 @@ def decide(*, gates: Dict[str, Gate], m: float,
         iv = paired_target_minus_bg.get(k)
         primary[k] = None if iv is None else iv
     have_primary = all(v is not None for v in primary.values())
+    rejected_ks = set()
+    if bh_family:
+        ks_all = sorted(bh_family)
+        mask_all = bh_reject([bh_family[k] for k in ks_all], 0.05)
+        rejected_ks = {k for k, r in zip(ks_all, mask_all) if r}
     if not have_primary:
         notes.append("rule 2a: a |k|=8 contrast is missing -> spatial clause CANCELLED.")
         spatial = None
     else:
-        spatial = all(iv.lo > 0.0 for iv in primary.values())
-    # `bh_reject` returns a boolean mask over the family in the order it was given (matrix_core §6.13)
-    ks_sorted = sorted(bh_family)
-    mask = bh_reject([bh_family[k] for k in ks_sorted], 0.05) if bh_family else []
+        # BOTH the interval and the calibrated paired permutation test, because the percentile
+        # bootstrap of a median on right-skewed Δ data covered the truth in 93.5 of 100 null trials
+        # rather than 95 (measured on the control plane, 2026-09-08); the permutation test is the
+        # exact one under the paired null and BH controls the six-level family of §7.
+        spatial = (all(iv.lo > 0.0 for iv in primary.values())
+                   and all(k in rejected_ks for k in primary))
     rule2 = {"paired_target_minus_bg": {str(k): (None if v is None else v.as_dict())
                                         for k, v in sorted(paired_target_minus_bg.items())},
              "primary_abs_k": PRIMARY_ABS_K,
              "spatial": None if spatial is None else bool(spatial),
              "bh_family_pvalues": {str(k): float(p) for k, p in sorted(bh_family.items())},
-             "bh_rejected_k": [k for k, r in zip(ks_sorted, mask) if r]}
+             "bh_rejected_k": sorted(rejected_ks)}
 
     g1 = gates.get("G1")
     directional_measurable = (spearman_target is not None and spearman_bg_p95 is not None
@@ -698,10 +739,20 @@ def decide(*, gates: Dict[str, Gate], m: float,
         notes.append(f"rule 2b: G1 is {g1.verdict}; decoded depth is not established as depth, so the "
                      "directional clause is CANCELLED (§5 G1).")
     else:
-        directional = (spearman_target.excludes(0.0)
-                       and abs(spearman_target.point) > abs(spearman_bg_p95))
+        # The calibrated test decides; the interval reports the size. `spearman_permutation_p` is the
+        # within-frame permutation p-value when the caller measured it (it always does in this study);
+        # without it the interval is used and the fallback is recorded.
+        p = None if spearman_permutation_p is None else float(spearman_permutation_p)
+        if p is None:
+            notes.append("rule 2b: no clustered permutation p-value supplied; the interval decides, "
+                         "which is anti-conservative for this statistic (9 % of null trials).")
+            passes = spearman_target.excludes(0.0)
+        else:
+            passes = p < 0.05
+        directional = bool(passes and abs(spearman_target.point) > abs(spearman_bg_p95))
         rule2["directional"] = bool(directional)
         rule2["spearman_target"] = spearman_target.as_dict()
+        rule2["spearman_permutation_p"] = p
         rule2["spearman_bg_p95"] = float(spearman_bg_p95)
 
     if spatial and rule2.get("directional") is True:
@@ -854,6 +905,16 @@ def _selftest() -> None:
     assert sp.lo > 0 and reps.size == N_BOOT
     spn, repsn = spearman_by_frame_bootstrap(fids, gbf, ks, rng.normal(0, 1, 60))
     assert spn.lo < 0 < spn.hi or not spn.excludes(0.0)
+    perm_planted = spearman_within_frame_permutation(fids, ks, 0.02 * ks + rng.normal(0, 0.02, 60),
+                                                     n_perm=200, seed_label="planted")
+    assert perm_planted["p_two_sided"] < 0.02, perm_planted
+    perm_flat = spearman_within_frame_permutation(fids, ks, np.zeros(60), n_perm=200,
+                                                  seed_label="flat")
+    assert perm_flat["p_two_sided"] > 0.5, perm_flat
+    try:
+        spearman_within_frame_permutation(fids[:6], ks[:6], ks[:6]); raise AssertionError("too few")
+    except ValueError:
+        pass
     p, lo, hi = wilson(8, 10)
     assert lo < 0.8 < hi and 0 <= lo and hi <= 1
     try:
@@ -895,9 +956,22 @@ def _selftest() -> None:
     fam = {k: 0.001 for k in K_LEVELS}
     d_geo = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
                    paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
-                   spearman_target=sp_up, spearman_bg_p95=0.1,
+                   spearman_target=sp_up, spearman_bg_p95=0.1, spearman_permutation_p=0.001,
                    anchor_share=Interval(0.5, 0.4, 0.6, 120, "median"), anchor_count_share=0.16)
     assert d_geo.label == "H_geo", d_geo.label
+    # a directional Spearman whose CALIBRATED p-value does not clear 0.05 must not read as directional
+    d_uncal = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                     paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
+                     spearman_target=sp_up, spearman_bg_p95=0.1, spearman_permutation_p=0.4,
+                     anchor_share=None, anchor_count_share=None)
+    assert d_uncal.label == "spatial, not directional", d_uncal.label
+    # a spatial interval that clears 0 but whose BH-corrected p-value does not must not read as spatial
+    d_nobh = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
+                    paired_target_minus_bg={k: up_iv for k in K_LEVELS},
+                    bh_family={k: 0.4 for k in K_LEVELS}, spearman_target=sp_up,
+                    spearman_bg_p95=0.1, spearman_permutation_p=0.001, anchor_share=None,
+                    anchor_count_share=None)
+    assert d_nobh.label == "H_gate", d_nobh.label
     d_sp = decide(gates=gg, m=0.2, shuffle_over_ceiling=Interval(0.6, 0.5, 0.7, 120, "median"),
                   paired_target_minus_bg={k: up_iv for k in K_LEVELS}, bh_family=fam,
                   spearman_target=sp_zero, spearman_bg_p95=0.1, anchor_share=None,

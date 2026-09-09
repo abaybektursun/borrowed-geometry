@@ -85,17 +85,25 @@ def ensure_libero_assets() -> Dict[str, object]:
                         "--region", "us-east-1"], check=True)
         report["source"] = "s3_mirror"
     if not probe.is_file():
-        from huggingface_hub import snapshot_download
         from infra.pg.diff_harvest import hf_online_setup
         was_offline = os.environ.get("HF_HUB_OFFLINE")
-        hf_online_setup()
-        try:
-            path = snapshot_download(ASSETS_REPO, repo_type="dataset", local_dir=str(assets))
-        finally:
-            if was_offline is not None:
-                os.environ["HF_HUB_OFFLINE"] = was_offline
+        hf_online_setup()          # fetches the token from SSM and sets HF_HUB_OFFLINE=0 in os.environ
+        # THE DOWNLOAD RUNS IN A CHILD PROCESS. `huggingface_hub` reads HF_HUB_OFFLINE into a module
+        # constant at IMPORT time, so flipping the environment variable in a process that has already
+        # imported it changes nothing — attempt 4 died on exactly that, with LocalEntryNotFoundError
+        # while the variable said "0". A fresh interpreter imports the constant as online.
+        code = ("import sys\n"
+                "from huggingface_hub import snapshot_download\n"
+                "print(snapshot_download(sys.argv[1], repo_type='dataset', local_dir=sys.argv[2]))\n")
+        proc = subprocess.run([sys.executable, "-c", code, ASSETS_REPO, str(assets)],
+                              capture_output=True, text=True, env=os.environ.copy())
+        if was_offline is not None:
+            os.environ["HF_HUB_OFFLINE"] = was_offline
         report["source"] = "hub"
-        report["snapshot"] = str(path)
+        report["snapshot"] = proc.stdout.strip()[-300:]
+        if proc.returncode != 0:
+            raise RuntimeError(f"downloading {ASSETS_REPO} failed (rc={proc.returncode}): "
+                               f"{proc.stderr[-1500:]}")
         if probe.is_file():
             # publish the mirror for every later session, DONE written last
             subprocess.run(["aws", "s3", "sync", str(assets), f"{S3_ASSETS}/tree",
