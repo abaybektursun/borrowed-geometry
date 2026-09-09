@@ -11,11 +11,11 @@ Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depth
 
 | ID | claim | status | artifact |
 |---|---|---|---|
-| D-1 | `allenai/MolmoAct2-LIBERO-Dataset` at `fe3ead44` has **379** data parquet files, `file-000` … `file-378`, and no video files: both camera streams are image bytes in the parquet | MEASURED | `data/1` `stages.enumerate`, `dataset_facts.json` |
-| D-2 | All 1,693 listed episodes are present and the files hold all **273,465** rows, exactly `info.json`'s total | MEASURED | `data/1` `p4_recheck.json` |
-| D-3 | **373** of 1,693 episodes have `data/file_index` exactly one lower than the file that holds their rows; `dataset_from_index` and `length` are correct for every episode; **no** episode is listed and absent | MEASURED | `data/1` `p4_recheck.json` |
-| D-4 | The training subset is a self-consistent LeRobot v3 dataset of whole source files, ~400 episodes stratified by suite, whose meta locates every episode and whose image bytes match the source | PLANNED | `data/1` `stages.build` |
-| D-5 | Depth companions for every subset frame, three columns, 100 codes wide, codes inside the released codebook's range | PLANNED | `data/1` `stages.companions` |
+| D-1 | `allenai/MolmoAct2-LIBERO-Dataset` at `fe3ead44` has **379** data parquet files, `file-000` … `file-378`, and no video files: both camera streams are image bytes in the parquet | MEASURED | `data/{1,2}` `stages.enumerate`, `dataset_facts.json` |
+| D-2 | All 1,693 listed episodes are present and the files hold all **273,465** rows, exactly `info.json`'s total | MEASURED | `data/{1,2}` `p4_recheck.json` |
+| D-3 | **373** of 1,693 episodes have `data/file_index` exactly one lower than the file that holds their rows; `dataset_from_index` and `length` are correct for every episode; **no** episode is listed and absent | MEASURED | `data/{1,2}` `p4_recheck.json` |
+| D-4 | The training subset is a self-consistent LeRobot v3 dataset of whole source files, **400 episodes / 65,218 frames in 91 files**, whose meta locates every episode and whose image bytes hash-match the source on 8 sampled episodes | MEASURED | `data/2` `stages.build` |
+| D-5 | Depth companions for every subset frame, three columns, 100 codes wide, codes inside the released codebook's range (first file: codes 8–125, buffer equals codes on each episode's first frame, median 13 of 100 cells regenerated) | MEASURED | `data/2` `stages.companions` |
 | D-6 | The companion grid agrees with the released fine-tune's own predicted grid on the same frame, above DEPTHANCHOR's G1 bar | PLANNED | smoke cell |
 
 ## Gates — before the freeze
