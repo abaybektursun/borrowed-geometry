@@ -94,9 +94,10 @@ def main() -> None:
     ap.add_argument("--cuda-graph", choices=("on", "off"), default="on")
     ap.add_argument("--film", action="store_true", help="keep frames and depth for task 0 of each arm")
     ap.add_argument("--max-steps", type=int, default=0, help="0 = the suite's own horizon")
-    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/7",
+    ap.add_argument("--preflight-prefix", required=True,
                     help="read G2's verdict from here: it decides whether C-far/C-near shift ranks or "
-                         "swap in the frame's own extreme code (SPEC §8 pivot)")
+                         "swap in the frame's own extreme code (SPEC §8 pivot). Required, because a "
+                         "default would silently read a stale preflight")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     work = pathlib.Path(args.work)
@@ -223,7 +224,12 @@ def _summarize(rows, suite: str, notes: Dict[str, object]) -> Dict[str, object]:
                        "tail_token_max": int(max((max(r["tail_per_call"]) for r in mine
                                                  if r["tail_per_call"]), default=0)),
                        "done_check_disagreements": int(sum(
-                           1 for r in mine if r["meta"].get("agree") is False))}
+                           1 for r in mine if r["meta"].get("agree") is False)),
+                       # per arm, not just per session: an arm whose edits were refused on many steps
+                       # ran the model's own grid instead of its own condition and is not that arm
+                       "edits_not_completed": int(sum(
+                           int((r["meta"] or {}).get("edits_not_completed") or 0) for r in mine)),
+                       "calls": int(sum(int((r["meta"] or {}).get("calls") or 0) for r in mine))}
     normal = by_arm.get("C-normal")
     confirmation = None
     if normal:

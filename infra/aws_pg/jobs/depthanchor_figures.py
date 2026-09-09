@@ -50,7 +50,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/depthanchor")
-    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/7")
+    ap.add_argument("--preflight-prefix", required=True)
     ap.add_argument("--gates-prefix", default="results/depthanchor/gates/1")
     ap.add_argument("--contrast-prefix", default="results/depthanchor/contrast/1")
     ap.add_argument("--loop-prefixes", default="")
@@ -132,7 +132,7 @@ def _closed_loop(prefixes: List[str], work: pathlib.Path, refs) -> tuple:
     traces: Dict[str, object] = {}
     films: Dict[str, Dict[str, np.ndarray]] = {}
     counts: Dict[str, List[int]] = {}
-    episodes_per_cell = None
+    episodes_per_cell: set = set()
     for prefix in prefixes:
         m = _pull_metrics(prefix, work, prefix.replace("/", "_"))
         if not m:
@@ -147,7 +147,7 @@ def _closed_loop(prefixes: List[str], work: pathlib.Path, refs) -> tuple:
             counts.setdefault(arm, [0, 0])
             counts[arm][0] += int(entry["successes"])
             counts[arm][1] += int(entry["n"])
-            episodes_per_cell = entry["n"]
+            episodes_per_cell.add(int(entry["n"]))
         uri = f"s3://{sh.BUCKET}/{prefix}/out/films.npz"
         if sh.s3_exists(uri) and not films:
             local = work / "films.npz"
@@ -176,7 +176,7 @@ def _closed_loop(prefixes: List[str], work: pathlib.Path, refs) -> tuple:
             label="H_geo")
     return ({"by_arm_suite": by_arm_suite, "by_suite": by_suite, "pooled": pooled,
              "pooled_confirmation": confirmation, "traces": traces,
-             "episodes_per_cell": episodes_per_cell,
+             "episodes_per_cell": sorted(episodes_per_cell),
              "suite": ",".join(sorted(by_suite))}, films or None)
 
 

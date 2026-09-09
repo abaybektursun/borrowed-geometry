@@ -40,7 +40,9 @@ def main() -> None:
     ap.add_argument("--per-cell-frames", type=int, default=5)
     ap.add_argument("--limit-frames", type=int, default=0)
     ap.add_argument("--drift-tol", type=float, default=1e-4)
-    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/1")
+    ap.add_argument("--preflight-prefix", required=True,
+                    help="the preflight whose G1/G2/G3 verdicts this session reads; required, because "
+                         "a default would silently read a stale preflight")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     work = pathlib.Path(args.work)
@@ -70,7 +72,7 @@ def main() -> None:
         "gate_records": len(gate_records), "gate_reference_frames": len(gate_refs),
         "room": freeze["room"], "gate_verdicts": {k: v["verdict"] for k, v in freeze["gates"].items()},
         "preflight_gates": {k: (preflight["stages"].get(s) or {}).get(f"gate_{k}", {}).get("verdict")
-                            for k, s in (("G1", "refs"), ("G2", "refs"), ("G3", "proj"))},
+                            for k, s in (("G1", "refs"), ("G2", "refs"), ("G3", "orient"))},
         "n_frames": pack["n_frames"], "cells": list(CONTRAST_CELLS)})
 
     if args.limit_frames:
@@ -138,7 +140,7 @@ def main() -> None:
         "G0": core.gate_g0(max(d["g0_max_abs_delta_norm"] for d in diag), len(diag)),
         "G1": _gate_from_bank(preflight, "refs", "G1"),
         "G2": _gate_from_bank(preflight, "refs", "G2"),
-        "G3": _gate_from_bank(preflight, "proj", "G3"),
+        "G3": _gate_from_bank(preflight, "orient", "G3"),
         "G4a": _gate_from_freeze(freeze, "G4a"),
         "G4b": _gate_from_freeze(freeze, "G4b"),
     }

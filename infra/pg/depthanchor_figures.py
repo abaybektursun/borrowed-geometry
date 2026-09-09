@@ -279,6 +279,9 @@ def draw_f7(out_dir, closed_loop: Optional[Dict[str, object]]) -> Optional[List[
     ax.legend(frameon=False, fontsize=6, ncol=3)
     fig.suptitle("F7 closed-loop success by depth regime, Wilson 95% intervals", fontsize=9)
     n_ep = closed_loop.get("episodes_per_cell")
+    if isinstance(n_ep, (list, tuple, set)):  # one entry per (arm, suite); say the range, not the last
+        n_ep = sorted(n_ep)
+        n_ep = str(n_ep[0]) if len(n_ep) == 1 else f"{n_ep[0]}-{n_ep[-1]}"
     return _finish(fig, out_dir, "F7_closed_loop",
                    f"{n_ep} episodes per arm per suite; per-episode seeding from the master seed.",
                    "closed loop", _hash(data))
