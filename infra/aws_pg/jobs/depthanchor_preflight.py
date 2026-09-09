@@ -458,8 +458,17 @@ def stage_latency(bank: sh.Bank, state: Dict[str, object], pack) -> Dict[str, ob
     fastest = min((out[f"cuda_graph={g_}"]["inject_seconds_median"], g_) for g_ in (True, False))
     out["chosen_cuda_graph"] = bool(fastest[1]) and out["graph_vs_eager_max_abs_delta_norm"] < 1e-4
     out["per_cell_frames_per_suite"] = 5 if fastest[0] <= 0.6 else 2
-    out["projected_contrast_calls"] = int(34 * 120 + 200 * 4 * out["per_cell_frames_per_suite"])
+    # Both sessions' cost, from the cell lists themselves and this instance's own seconds per call, so
+    # the budget each is launched with is a measurement and not a guess. `pg` self-terminates at the
+    # budget, so a session under-budgeted here loses its frames.
+    from infra.pg import depthanchor_cells as cells_mod
+    n_frames = int(pack["n_frames"])
+    out["projected_gate_calls"] = cells_mod.projected_calls(cells_mod.GATE_CELLS, n_frames)
+    out["projected_gate_hours"] = round(out["projected_gate_calls"] * fastest[0] / 3600.0, 2)
+    out["projected_contrast_calls"] = cells_mod.projected_calls(
+        cells_mod.CONTRAST_CELLS, n_frames, per_cell_frames=out["per_cell_frames_per_suite"])
     out["projected_contrast_hours"] = round(out["projected_contrast_calls"] * fastest[0] / 3600.0, 2)
+    out["seconds_per_call_used"] = round(float(fastest[0]), 3)
     state["actor"] = dam.Actor(model, processor, enable_cuda_graph=out["chosen_cuda_graph"])
     return out
 

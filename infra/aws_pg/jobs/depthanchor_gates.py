@@ -34,8 +34,7 @@ from infra.pg import depthanchor_cells as cells_mod
 from infra.pg import depthanchor_core as core
 from infra.pg import depthanchor_frames as frames_mod
 
-GATE_CELLS = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle", "const",
-              "repeat_ident")
+GATE_CELLS = cells_mod.GATE_CELLS
 
 
 def main() -> None:

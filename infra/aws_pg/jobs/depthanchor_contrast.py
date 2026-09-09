@@ -28,8 +28,7 @@ from infra.pg import depthanchor_cells as cells_mod
 from infra.pg import depthanchor_core as core
 from infra.pg import depthanchor_frames as frames_mod
 
-CONTRAST_CELLS = ("target", "bg", "random", "swap", "cell", "natural", "ident",
-                  "repeat_ident")
+CONTRAST_CELLS = cells_mod.CONTRAST_CELLS
 
 
 def main() -> None:

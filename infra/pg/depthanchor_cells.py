@@ -30,6 +30,31 @@ from infra.pg import depthanchor_core as core
 
 CELL_NAMES = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle", "const",
               "target", "bg", "random", "swap", "cell", "repeat_ident")
+# Which cells each session runs, here rather than in the job files, because the preflight projects the
+# cost of both sessions and a second copy of these lists would eventually disagree with the first.
+GATE_CELLS = ("natural", "ident", "seed", "ceiling", "gate0", "gate1", "shuffle", "const",
+              "repeat_ident")
+CONTRAST_CELLS = ("target", "bg", "random", "swap", "cell", "natural", "ident", "repeat_ident")
+
+# The model calls one frame costs. `natural`, the identity reference and the repeat at the end of the
+# frame run whatever the cell list says, because every Δ is measured against that reference and the
+# repeat is the per-frame drift check.
+ALWAYS_CALLS = 3
+CONDITIONAL_CALLS = {"seed": core.SEED_FLOOR_N - 1, "ceiling": 1, "gate0": 1, "gate1": 1,
+                     "shuffle": core.SHUFFLE_N, "const": 1, "target": len(core.K_LEVELS),
+                     "bg": len(core.K_LEVELS), "random": 1, "swap": 4}
+PER_CELL_MAP_CALLS = 2 * core.N_CELLS
+
+
+def projected_calls(cells: Sequence[str], n_frames: int, *, per_cell_frames: int = 0,
+                    n_suites: int = len(core.SUITES)) -> int:
+    """Exactly the calls `run_offline` will make, derived from the cell list instead of typed. The
+    preflight uses this to project each session's hours from its own measured seconds per call."""
+    per_frame = ALWAYS_CALLS + sum(n for c, n in CONDITIONAL_CALLS.items() if c in cells)
+    total = per_frame * int(n_frames)
+    if "cell" in cells:
+        total += PER_CELL_MAP_CALLS * int(per_cell_frames) * int(n_suites)
+    return total
 
 
 def _inject(actor, frame, bins, *, seed: int = 0):
