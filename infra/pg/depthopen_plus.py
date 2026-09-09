@@ -47,6 +47,12 @@ PACKAGE_FOR_MODULE = {"wand": "wand", "skimage": "scikit-image", "easydict": "ea
 NEVER_INSTALL = {"torch", "torchvision", "numpy", "transformers", "robosuite", "mujoco", "bddl"}
 
 
+def _stable_key(text: str) -> int:
+    """A process-independent integer for a label, for seeding. `hash()` is salted per process."""
+    import hashlib
+    return int(hashlib.sha256(str(text).encode()).hexdigest()[:8], 16)
+
+
 def _run(cmd: Sequence[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(list(cmd), check=True, **kw)
 
@@ -268,7 +274,8 @@ def sample_dimension(rows: Sequence[Dict[str, object]], *, category: str, n: int
     if not pool:
         raise RuntimeError(f"no tasks in category {category!r}")
     levels = sorted({str(r["level"]) for r in pool})
-    rng = np.random.default_rng([seed, abs(hash(category)) % (2 ** 31)])
+    # stable per-category offset; `hash()` on a str is salted per process and would redraw the sample
+    rng = np.random.default_rng([seed, _stable_key(category)])
     per_level = {}
     picked: List[Dict[str, object]] = []
     for level in levels:

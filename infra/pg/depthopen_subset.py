@@ -33,6 +33,12 @@ QUANTILES = {"q01": 0.01, "q10": 0.10, "q50": 0.50, "q90": 0.90, "q99": 0.99}
 QUANTILE_KEYS = ("action", "observation.state")
 
 
+def _stable_key(text: str) -> int:
+    """A process-independent integer for a label, for seeding. `hash()` is salted per process."""
+    import hashlib
+    return int(hashlib.sha256(str(text).encode()).hexdigest()[:8], 16)
+
+
 # ------------------------------------------------------------------ enumeration
 def enumerate_data_files(repo: str, revision: str, api=None) -> List[str]:
     """Every data parquet path in the repository at this revision, in file order.
@@ -135,7 +141,9 @@ def select_files(f_suite: Dict[int, Optional[str]], episodes_in_file: Dict[int, 
         want_files = max(1, int(round(per_suite_episodes / max(mean_per_file, 1e-9))))
         want_files = min(want_files, len(files))
         step = len(files) / want_files
-        phase = float(np.random.default_rng([seed, abs(hash(suite)) % (2 ** 31)]).random())
+        # a STABLE per-suite offset: Python's str hash is salted per process, so `hash(suite)` made this
+        # "seeded" draw pick a different 91 files on every run — measured, two runs of the same job
+        phase = float(np.random.default_rng([seed, _stable_key(suite)]).random())
         picked = sorted({files[min(len(files) - 1, int((k + phase) * step))] for k in range(want_files)})
         # a collision from rounding can shrink the pick; top up with the nearest unused files
         for i in files:

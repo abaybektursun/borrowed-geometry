@@ -142,7 +142,21 @@ def stage_scan(bank: Bank, names: List[str], meta_rows: List[Dict[str, object]],
 
 def stage_select(bank: Bank, scan: Dict[str, object], meta_rows: List[Dict[str, object]],
                  tasks_rows: List[Dict[str, object]], per_suite_episodes: int,
-                 seed: int) -> Dict[str, object]:
+                 seed: int, selection_s3: str = "", work: Optional[pathlib.Path] = None
+                 ) -> Dict[str, object]:
+    """The banked selection if one is named, else a fresh draw.
+
+    The subset every arm trains on is a banked artifact, not a re-derivation: `selection.json` from the
+    run that built it is the authoritative file list, and a later run that needs the same subset reads it
+    rather than trusting that the draw reproduces.
+    """
+    if selection_s3:
+        local = (work or pathlib.Path(".")) / "selection_in.json"
+        _s3("cp", selection_s3, str(local))
+        selection = json.loads(local.read_text())
+        bank.stage("select", {"read_from": selection_s3, "n_files": selection["n_files"],
+                              "n_episodes": selection["n_episodes"], "seed": selection.get("seed")})
+        return selection
     episodes_in_file = ds.episodes_by_file(scan)
     suite_map = ds.load_suite_map()
     # the dataset's own task strings must all match the LIBERO task lists, or a stratum is unbalanced
@@ -302,6 +316,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=MASTER_SEED)
     ap.add_argument("--depth-batch", type=int, default=16,
                     help="DepthAnythingV2 batch; 16 fits an A10G at 518 with room to spare")
+    ap.add_argument("--selection-s3", default="",
+                    help="read the banked selection.json instead of drawing: the subset every arm trains "
+                         "on is an artifact, not a re-derivation")
     ap.add_argument("--smoke-files", type=int, default=0,
                     help="keep only this many selected files: the whole path on a few files first")
     ap.add_argument("--skip-upload", action="store_true")
@@ -317,7 +334,8 @@ def main() -> None:
     ctx = stage_meta(bank, work)
     scan = stage_scan(bank, names, ctx["meta_rows"], ctx["info"])
     selection = stage_select(bank, scan, ctx["meta_rows"], ctx["tasks_rows"],
-                             args.per_suite_episodes, args.seed)
+                             args.per_suite_episodes, args.seed,
+                             selection_s3=args.selection_s3, work=work)
     files = list(selection["files"])
     if args.smoke_files:
         files = files[:args.smoke_files]
