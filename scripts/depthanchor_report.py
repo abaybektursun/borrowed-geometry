@@ -27,7 +27,7 @@ DEFAULTS = {
     "figures": "results/depthanchor/figures/1",
 }
 LOOP_DEFAULT = ("results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,"
-                "results/depthanchor/loop/goal/2,results/depthanchor/loop/10/1")
+                "results/depthanchor/loop/goal/2,results/depthanchor/loop/10/2")
 
 
 def s3_get(key: str, dest: pathlib.Path) -> Optional[pathlib.Path]:
