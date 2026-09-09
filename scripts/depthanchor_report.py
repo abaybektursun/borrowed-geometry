@@ -21,7 +21,7 @@ BUCKET = "pg-lineage-769063704696"
 REGION = "us-east-1"
 PROFILE = "fuelos"
 DEFAULTS = {
-    "preflight": "results/depthanchor/preflight/7",
+    "preflight": "results/depthanchor/preflight/11",
     "gates": "results/depthanchor/gates/1",
     "contrast": "results/depthanchor/contrast/1",
     "figures": "results/depthanchor/figures/1",
