@@ -55,6 +55,10 @@ ARMS: Dict[str, Dict[str, object]] = {
 
 # module -> pip package, for the names that differ. Anything not here is installed under its own name.
 PACKAGE_FOR_MODULE = {
+    # the import name and the distribution name differ, and for `beaker` a DIFFERENT project squats the
+    # import name on PyPI — the repo means Ai2's client, pinned in its own `train` extra
+    "beaker": "beaker-py==1.36.2",
+    "gantry": "beaker-gantry==1.17.0",
     "cv2": "opencv-python-headless",
     "google.protobuf": "protobuf",
     "PIL": "pillow",
@@ -95,16 +99,46 @@ def pip(*args: str) -> None:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *args], check=True)
 
 
-def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, object]:
-    """Install the two packages with no dependencies, then walk the import chain.
+def declared_dependencies(exp: pathlib.Path) -> Dict[str, object]:
+    """The makers' own dependency lists, read from their `pyproject.toml`.
 
-    Each round runs the real import in a child; a `ModuleNotFoundError` names exactly one package, which
-    is installed before the next round. The list of rounds is the artifact: it says what the makers'
-    trainer needs on top of this AMI, which is otherwise invisible.
+    Discovering the environment one `ModuleNotFoundError` at a time guesses distribution names, and one
+    guess was wrong in a way that cost a job: the trainer imports `beaker`, and PyPI's `beaker` is a
+    caching library, while the repo means `beaker-py==1.36.2` — declared right there in its `train` extra.
+    So the declared lists are installed first and the probe loop only mops up what they miss.
+    """
+    import tomllib
+    payload = tomllib.loads((exp / "pyproject.toml").read_text())
+    project = payload.get("project") or {}
+    base = list(project.get("dependencies") or [])
+    train = list((project.get("optional-dependencies") or {}).get("train") or [])
+    def keep(spec: str) -> bool:
+        name = re.split(r"[<>=!\[;~ ]", spec.strip(), 1)[0].lower().replace("_", "-")
+        return name not in {"torch", "torchvision", "torchaudio", "numpy"}
+    wanted = [s for s in base + train if keep(s)]
+    dropped = [s for s in base + train if not keep(s)]
+    return {"install": wanted, "dropped": dropped}
+
+
+def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, object]:
+    """Install the makers' declared dependencies, then the two packages, then walk the import chain.
+
+    torch, torchvision and numpy are dropped from the list: the AMI's CUDA build is the one the science
+    runs on and a resolver is free to replace it. The install is checked afterwards — if torch's version
+    or its CUDA availability moved, the job stops rather than quietly continuing on a different stack.
     """
     exp = src / "experiments"
+    declared = declared_dependencies(exp)
+    torch_before = _torch_state()
+    # PyPI `beaker` squats the import name the trainer wants; remove it if an earlier attempt left it
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "beaker"],
+                   capture_output=True, text=True)
+    pip(*declared["install"])
     pip("-e", str(exp), "--no-deps")
     pip("-e", str(exp / "lerobot"), "--no-deps")
+    torch_after = _torch_state()
+    if torch_after != torch_before:
+        raise RuntimeError(f"the dependency install moved torch: {torch_before} -> {torch_after}")
     env = dict(os.environ)
     env["PYTHONPATH"] = f"{exp}:{exp / 'lerobot' / 'src'}:" + env.get("PYTHONPATH", "")
     rounds: List[Dict[str, object]] = []
@@ -131,11 +165,21 @@ def install_stack(src: pathlib.Path, *, max_rounds: int = 40) -> Dict[str, objec
     else:
         raise RuntimeError(f"still not importable after {max_rounds} rounds: {rounds[-5:]}")
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True)
-    return {"rounds": rounds, "n_installed": sum(1 for r in rounds if "installing" in r),
+    return {"declared": declared, "torch_state": torch_after,
+            "rounds": rounds, "n_installed": sum(1 for r in rounds if "installing" in r),
             "pythonpath": env["PYTHONPATH"],
             "freeze_lines": len(freeze.stdout.splitlines()),
             "torch": _version("torch"), "transformers": _version("transformers"),
             "peft": _version("peft"), "lerobot": _version("lerobot")}
+
+
+def _torch_state() -> Dict[str, object]:
+    """torch's version and whether CUDA is live — the two things a resolver can silently take away."""
+    r = subprocess.run([sys.executable, "-c",
+                        "import json, torch; print(json.dumps({'v': torch.__version__, "
+                        "'cuda': torch.version.cuda, 'available': bool(torch.cuda.is_available())}))"],
+                       capture_output=True, text=True)
+    return json.loads(r.stdout.strip()) if r.returncode == 0 else {"error": r.stderr[-200:]}
 
 
 def _version(module: str) -> Optional[str]:
