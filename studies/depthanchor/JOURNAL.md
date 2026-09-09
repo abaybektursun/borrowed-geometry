@@ -225,3 +225,47 @@ same seeded order and keeps the first 30 usable frames per suite, with every ski
 
 Also confirmed in-job: the row index loads from the repo, `372 of 1693` episodes are assigned to the
 wrong file by `meta/episodes`, and the 120 frames needed 39 of the 378 parquet files.
+
+## 2026-09-09 05:00Z · five instrument bugs found by reading the mirror back through every caller
+
+`preflight/10` was killed three minutes in, before it cost anything, because A15's horizontal mirror had
+two callers that still used the rendered buffer's own orientation. Then the same read was carried through
+the sessions that have not run yet. Nothing measured here; five instruments that would have produced
+plausible numbers were repaired first.
+
+1. **The directional sign was going to be read off two mirrored grids.** `stage_polarity` compared the
+   model's decoded grid — which is over the DATASET-oriented image — against
+   `real_depth(flip=depth_v_flip)`, which is in projection space. With `render_hflip` true those are
+   horizontal mirrors of each other, and a mostly-vertical depth gradient keeps enough correlation that
+   the number would have looked fine. The metric depth now goes through `model_space_depth`, the exact
+   transform `obs_to_frame` applies to the RGB, and both mirrors are banked as the registered failing
+   inputs: DepthAnything-2 on the model's own image has to prefer the aligned grid by 0.02, and
+   `ready_for_gates` blocks if it does not (claim D-16).
+2. **The preflight's known number would have run the policy on unmirrored images** while the loop session
+   runs it on mirrored ones — `rollout(flip=…)` without `hflip`. Both flips are passed and recorded.
+3. **The contrast session read G3 from `stages.proj`**, a stage name that does not exist; the preflight's
+   is `orient`. G3 would have arrived at the merged decision as CANCELLED while the preflight recorded it
+   as a pass. The claims record had the same two typos (D-5, D-6).
+4. **Rule 3 was easier than the pre-registration.** `confirms_rule2b` was "either shift arm separated in
+   either direction"; §6 rule 3 says "C-far **and** C-near differing from C-normal **in the predicted
+   direction**". On a success rate that direction is below C-normal for both arms, so an arm that BEATS
+   C-normal was being counted as confirmation of a geometric read. Corrected to the spec's reading, with
+   the looser one reported beside it, and three self-test cases that pin all three outcomes (A16).
+5. **Rule 2b can pass with a reversed sign** — it compares |rho| against a null that is itself a
+   percentile of |rho|. Reading the prefix backwards is still reading it as a map, so the label stands,
+   but `directional_sign_as_predicted` is now banked and a reversal writes itself into the decision's
+   notes instead of disappearing into an absolute value (A16).
+
+Two smaller ones: `Actor._call` cleared only two of its five captured keys, so a call with no depth gate
+would report the previous call's trained gate as its own; and F7's caption stated the episode count of
+whichever (arm, suite) the merge happened to see last.
+
+**What `preflight/11` measured about the projection, before its own pack.** G3 passes at **0.45 px**
+against robosuite's own projection, with the transposed camera at **1,232 px** and the rendered depth at
+**0.114 m**; the opencv pixel convention is the only one of the four that passes. The vertical depth
+indexing is decisive (raw 0.114 m against mirrored 0.424 m) but the HORIZONTAL one is not: raw 0.1138 m
+against hflip 0.1199 m, a 5 % margin, because the rendered scene is nearly symmetric about the camera
+axis. `render_hflip` is derived from that thin measurement, so the five-episode known number is now its
+arbiter as A15 promised — `--render-hflip on|off` re-runs the same five episodes with the alternative and
+writes the winner back into the banked orientation. A policy given a mirrored world does not reach for
+anything, and the success rate says so without an argument.
