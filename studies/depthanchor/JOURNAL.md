@@ -68,3 +68,39 @@ P1–P3 are mine and are more pessimistic than that; the gate's initialization i
 Open: the preflight has not run. Nothing is measured. No freeze tag yet — the freeze is a tagged commit
 before the first decisive cell (the contrast session), which by §9 comes after G0, O-seed, O-ceiling and
 O-shuffle.
+
+## 2026-09-08 22:05Z · five preflight attempts, five environment bugs, no science yet
+
+The instruments are built and the offline gate is green; the simulator environment took five tries, and
+every failure was in the harness rather than in the science. Recorded because each one is a fact about
+this box that the next session should not rediscover:
+
+| attempt | prefix | died on | fix |
+|---|---|---|---|
+| 1 | `results/depthanchor/preflight/1` | `FileNotFoundError: libero_tabletop_base_style.xml` while building the arena — `hf-libero` ships NO scene assets and fetches them from the hub, which `run_job.sh`'s `HF_HUB_OFFLINE=1` turns into a warning plus a fallback | fetch the assets before the first import |
+| 2 | `.../preflight/2` | `apt-get` exit 100: the DLAMI's `unattended-upgrades` holds the dpkg lock for the first minutes of boot, which only showed up once `--no-weights` let python start before the 22 GB sync had covered for it | `-o DPkg::Lock::Timeout=900` |
+| 3 | `.../preflight/3` | assets still missing: `import libero.libero` only writes `~/.libero/config.yaml`, it does not trigger the download | download `lerobot/libero-assets` explicitly (a dataset repo whose root IS the assets tree), mirror it to `s3://…/depthanchor/libero_assets/v1/` for the later sessions |
+| 4 | `.../preflight/4` | `LocalEntryNotFoundError` while `HF_HUB_OFFLINE` said "0": `huggingface_hub` reads that variable into a module constant at import time, and the import ran before the flip | do the download in a fresh child process with the environment inherited |
+| 5 | `.../preflight/5` | in flight | — |
+
+Two bugs of my own, both found before any measurement:
+
+- **The frame pack was built before the projection convention was validated.** The target cells are the
+  output of a camera projection, and gate G3 checks that projection — but in the first stage order the
+  pack came first, so a wrong sign convention would have been baked into every target cell and only
+  flagged afterwards. The preflight now runs `orient` before `pack`; `probe_orientation` measures all
+  four combinations of {flipped, unflipped} × {OpenGL-signed, OpenCV-signed} against the rendered depth
+  buffer plus a transposed-camera control that must fail; the winning convention is banked and threaded
+  into the pack and the closed loop. The verdict blocks unless exactly one convention passes.
+- **Rule 2b's interval was anti-conservative.** See SPEC §13 A10: the frame-level bootstrap of the
+  pooled Spearman excluded 0 on 9 of 100 pure-noise trials against a nominal 5, because the six records
+  inside a frame share that frame's noise. Rule 2b now decides on a within-frame permutation null,
+  measured at 5/100 on the same nulls, and rule 2a additionally requires BH rejection.
+
+Also banked: the latency stage now RAISES if changing the generator seed moves the action no more than
+repeating the same call, because the seed floor is the denominator of every ratio in the study; a
+missing O-shuffle cell now raises rather than being scored as "the prefix is not read"; and `done` from
+robosuite is no longer read as success on its own (it also fires at the horizon) — the task's own
+`_check_success` decides and both are recorded.
+
+Open: the preflight has still not produced a single measurement. Nothing is unblinded. No freeze tag.
