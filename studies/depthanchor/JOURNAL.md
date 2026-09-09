@@ -409,3 +409,60 @@ gate of all 36 layers by less than 0.003 of sigmoid. **P1 lands.**
 
 Frozen at `2026-09-09T07:37:42Z`. Nothing in §6 of `infra/pg/depthanchor_core.py` changes after this
 point; a rule found wrong later gets a dated exploratory addendum and the frozen rule still decides.
+
+## UNBLINDING — 2026-09-09 08:55Z · the offline label is H_epi, and it is not an absence
+
+`results/depthanchor/contrast/1`, merged with the frozen gate records: 5,040 scored records over the same
+120 frames, **zero** refused edits, **zero** refused single-cell edits, **zero** tail-token mismatches, and
+the cross-session check exact — **120 of 120** frames produced a model grid identical to the gate session's,
+reference drift **0.0**. The recomputed margin equals the frozen one (`m_matches_frozen: true`).
+
+**The label.** Rule 1: no whole-prefix change clears the seed-floor margin, so **H_epi**, with the decision's
+own note quoted in the artifact. Rule 2's clauses are computed and reported but cannot promote a label rule
+1 did not give.
+
+**Rule 2a, the k-ladder** (paired target − background per frame, primary normalized units, 120 frames):
+
+| k | paired Δ | 95 % interval | permutation p | target | background |
+|---|---|---|---|---|---|
+| −16 | −1.52e-05 | [−3.02e-05, −5.67e-06] | 0.062 | 1.12e-04 | 1.35e-04 |
+| −8 | −1.51e-05 | [−2.22e-05, +1.67e-07] | 0.079 | 1.14e-04 | 1.28e-04 |
+| −4 | −1.23e-05 | [−2.51e-05, −5.74e-06] | 0.002 | 9.77e-05 | 1.19e-04 |
+| +4 | +2.03e-06 | [−1.71e-05, +1.64e-05] | 0.615 | 1.34e-04 | 1.32e-04 |
+| +8 | −6.18e-06 | [−1.96e-05, +5.51e-06] | 0.883 | 1.23e-04 | 1.37e-04 |
+| +16 | +5.97e-06 | [−1.05e-05, +2.36e-05] | 0.374 | 1.25e-04 | 1.23e-04 |
+
+**Rule 2a under the §8 pivot**, which is the primary spatial contrast because G2 failed: far −9.85e-06
+[−2.38e-05, +6.20e-06] p = 0.947; near −2.57e-05 [−3.83e-05, −1.54e-05] p = 0.001. The clause needs BOTH
+positive; one covers zero and the other is significantly **negative**. Editing the cells the gripper is
+about to reach moves the action slightly LESS than editing count-matched cells elsewhere.
+
+**Rule 2b, the directional clause**, in all three families (predictor = −(realized decoded-depth shift), so
+positive = "told it is farther, commands farther"):
+
+| family | target Spearman | permutation p | background \|rho\| 95th pct | clears the null |
+|---|---|---|---|---|
+| pivot swap (deciding) | **−0.651** [−0.719, −0.577] | < 0.001 | 0.678 | **no** |
+| k-ladder | −0.473 [−0.552, −0.389] | < 0.001 | 0.390 | yes, on magnitude |
+| pooled | −0.528 [−0.598, −0.459] | < 0.001 | 0.537 | no |
+
+Every family's predictor has full range and no zero-inflation (non-zero on 100 % of records), so this is a
+measurement and not an empty clause. The background cells show the same size of correlation as the target
+cells — 0.678 against 0.651 — which is the point: the relation between an edit's decoded-depth size and the
+action's motion along the viewing axis is a property of the EDIT, not of where it was made.
+
+**Rule 4, anchor concentration** (descriptive): the target cells hold **0.116** [0.087, 0.128] of the total
+per-cell importance against **0.120** expected from their count alone, over 8 mapped frames. Exactly their
+share.
+
+**Why this is a well-powered negative and not a failure to measure.** The paired intervals' half-widths are
+9.7e-06 to 1.7e-05 in primary units — **0.0004 to 0.0007 of the depth-ablation ceiling** and 0.0007 to
+0.0012 of the seed floor. The study resolves a target-versus-background difference two thousand times
+smaller than the entire dynamic range of the channel it is probing, and finds nothing positive.
+`primary_resolves_within_depth_channel: true`.
+
+**The whole ladder of manipulations, as fractions of an RGB swap** (median over 120 frames): removing the
+depth prefix entirely 0.0637, un-gating it 0.0181, a constant grid 0.00276, eight spatial permutations
+0.000868, count-matched random-cell edits 0.000264. The frozen margin is 0.1102. Nothing comes close.
+
+**P3 stands** (H_epi or H_gate, not H_geo; the artifact says H_epi). **P1** and **P2** landed at the freeze.
