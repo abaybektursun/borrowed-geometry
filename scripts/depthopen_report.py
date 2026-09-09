@@ -23,16 +23,26 @@ from infra.pg import depthopen_train as dt         # noqa: E402
 ARM_ORDER = ("A0", "A1", "A2", "A3", "A4")
 
 
-def _latest(root: pathlib.Path) -> Optional[Dict[str, object]]:
-    """The highest-numbered attempt under `root` that carries a metrics.json."""
-    best = None
+def _attempts(root: pathlib.Path) -> List[Dict[str, object]]:
+    """Every attempt under `root` that carries a metrics.json, in attempt order.
+
+    All of them, not just the last: SPEC §5 banks the released checkpoint's run-to-run flip rate from TWO
+    runs of the same cell, and an earlier draft of this function kept only the newest, which made the
+    noise floor unmeasurable and rule 3 unable to fire. The offline gate caught it.
+    """
+    out: List[Dict[str, object]] = []
     for attempt in sorted(root.glob("*"), key=lambda p: (len(p.name), p.name)):
         m = attempt / "out" / "metrics.json"
         if m.is_file():
             payload = json.loads(m.read_text())
             payload["_artifact"] = str(m.relative_to(root.parents[1]))
-            best = payload
-    return best
+            out.append(payload)
+    return out
+
+
+def _latest(root: pathlib.Path) -> Optional[Dict[str, object]]:
+    got = _attempts(root)
+    return got[-1] if got else None
 
 
 def load_cells(results: pathlib.Path) -> Dict[str, object]:
@@ -53,8 +63,9 @@ def load_cells(results: pathlib.Path) -> Dict[str, object]:
     if base.is_dir():
         for model_dir in sorted(base.glob("*")):
             for dim_dir in sorted(model_dir.glob("*")):
-                got = _latest(dim_dir)
+                got = _attempts(dim_dir)
                 if got:
+                    # every attempt: the released checkpoint's two camera runs are the noise floor
                     cells[f"r5:{model_dir.name}:{dim_dir.name}"] = got
     return cells
 
@@ -99,22 +110,24 @@ def arm_rows(cells: Dict[str, object]) -> Dict[str, Dict[str, object]]:
                          "g_known": v.get("g_known"), "n_rollouts": v.get("n_rollouts"),
                          "artifact": r4.get("_artifact")}
         for dim in ("camera", "layout"):
-            r5 = cells.get(f"r5:{arm}:{dim}")
-            if r5:
-                v = r5.get("verdict") or {}
+            runs = cells.get(f"r5:{arm}:{dim}") or []
+            if runs:
+                v = runs[-1].get("verdict") or {}          # the newest run for an arm
                 row[f"r5_{dim}"] = {"overall": v.get("overall"), "by_level": v.get("by_level"),
-                                    "artifact": r5.get("_artifact")}
+                                    "n_runs": len(runs), "artifact": runs[-1].get("_artifact")}
         out[arm] = row
     return out
 
 
 def released_r5(cells: Dict[str, object]) -> Dict[str, object]:
+    """Every released run per dimension, in attempt order — two camera runs are §5's noise floor."""
     out: Dict[str, object] = {}
-    for key, cell in cells.items():
+    for key, runs in cells.items():
         if key.startswith("r5:released"):
             _, _, dim = key.split(":")
-            out.setdefault(dim, []).append({"verdict": (cell or {}).get("verdict"),
-                                            "artifact": (cell or {}).get("_artifact")})
+            for run in (runs or []):
+                out.setdefault(dim, []).append({"verdict": run.get("verdict"),
+                                                "artifact": run.get("_artifact")})
     return out
 
 

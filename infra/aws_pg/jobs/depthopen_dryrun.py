@@ -14,6 +14,8 @@ House rule: the full pipeline minus the model forward runs green before any GPU.
   G-rules     every frozen rule in SPEC §6 fires in BOTH directions on planted numbers, including the
               "no room" branch, the H_need branch, the H_harm branch and the noise-floor branch. A rule
               with no range cannot fail, so each one is shown failing
+  G-report    the report generator is itself an instrument: planted `metrics.json` files go through it
+              and the rows, the rule verdicts and the prediction grid come out with the planted values
 
 Run locally: .pgvenv/bin/python -m infra.aws_pg.jobs.depthopen_dryrun
 """
@@ -352,10 +354,111 @@ def gate_rules() -> Dict[str, object]:
             "flip_rate": flips}
 
 
+def _plant_metrics(root: pathlib.Path, cell: str, payload: Dict[str, object]) -> None:
+    d = root / cell / "1" / "out"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "metrics.json").write_text(json.dumps(payload, indent=1))
+
+
+def gate_report(out: pathlib.Path) -> Dict[str, object]:
+    """Planted numbers through the real report generator, with A3 reading and A0 not."""
+    import subprocess
+    results = out / "planted_results"
+    _plant_metrics(results, "data", {"cell": "data", "verdict": {
+        "n_data_files_enumerated": 379,
+        "p4_recheck": {"episodes_listed": 1693, "episodes_present": 1693, "rows_present": 273465,
+                       "file_index_mismatches": 373, "file_index_offset_histogram": {"1": 373}},
+        "subset": {"n_files": 91, "n_episodes": 395, "n_frames": 65000,
+                   "per_suite": {"libero_10": 103}},
+        "companions": {"rows": 65000, "frames_per_s": 90.0}}})
+    _plant_metrics(results, "smoke", {"cell": "smoke", "verdict": {
+        "g_smoke": {"peak_reserved_gb": 41.2, "cap_gb": 46.0, "seconds_per_step": 2.1,
+                    "loss_decreasing": True, "merged_checkpoint_written": True,
+                    "reloads_and_acts": True, "passes": True},
+        "g_grad": {"n_gate_trainable": 72, "expected_trainable": 72,
+                   "optimizer_groups_holding_the_gate": ["action_expert"],
+                   "grad_norm_min": 1e-5, "grad_norm_max": 3e-3, "passes": True}}})
+
+    def arm_payload(arm, *, shuffle, ci, m, removal, sig, share):
+        return {"cell": f"depthopen_arm:{arm}", "stages": {
+            "train": {"steps": 2000, "seconds_per_step": 2.1, "loss_decreasing": True,
+                      "peak_reserved_gb": 41.2, "n_gate_trainable": 72,
+                      "gate_grad_norm_max": 3e-3, "device_batch_size": 2, "global_batch_size": 2},
+            "r1": {"present": True, "n_layers": 36, "bias_min": -0.1, "bias_max": 0.2,
+                   "sigmoid_min": sig - 0.02, "sigmoid_median": sig, "sigmoid_max": sig + 0.02,
+                   "max_abs_bias_deviation": 0.2, "verdict": "moved"},
+            "r2": {"m": m, "remove_mode": "gate0", "n_frames_usable": 40, "g0_max": 1e-6,
+                   "realized_gate_on_frames": {"n": 40, "min": sig - 0.03, "median": sig,
+                                               "max": sig + 0.03},
+                   "shuffle_over_ceiling": {"point": shuffle, "ci95": ci},
+                   "ratio_to_ceiling": {"const": {"point": shuffle * 0.8},
+                                        "remove": {"point": shuffle * 1.5}},
+                   "ratio_to_seed_floor": {"remove": {"point": removal}},
+                   "reads_the_prefix": ci[0] > m},
+            "r3": {"measured": True, "n_layers": 36,
+                   "depth_mass": {"min": share / 3, "median": share, "max": share * 2},
+                   "uniform_share": 0.17, "ratio_to_uniform": share / 0.17,
+                   "probabilities_normalized": True}}}
+
+    _plant_metrics(results / "arm", "A0", arm_payload("A0", shuffle=0.002, ci=[0.001, 0.004], m=0.19,
+                                                     removal=8.0, sig=0.018, share=0.096))
+    _plant_metrics(results / "arm", "A3", arm_payload("A3", shuffle=0.42, ci=[0.33, 0.51], m=0.20,
+                                                      removal=11.0, sig=0.51, share=0.24))
+    for arm, k in (("A0", 184), ("A3", 180)):
+        _plant_metrics(results / "r4", arm, {"cell": f"depthopen_r4:{arm}", "verdict": {
+            "arm": arm, "pooled": rules_wilson(k, 200),
+            "by_suite": {s: rules_wilson(k // 4, 50) for s in
+                         ("libero_spatial", "libero_object", "libero_goal", "libero_10")},
+            "g_known": {"k": 9, "n": 10, "passes": True}, "n_rollouts": 200}})
+    for model, dim, k in (("released", "camera", 60), ("released", "layout", 120),
+                          ("A0", "camera", 50), ("A3", "camera", 90),
+                          ("A0", "layout", 100), ("A3", "layout", 104)):
+        _plant_metrics(results / "r5" / model, dim, {"cell": f"r5:{model}:{dim}", "verdict": {
+            "model": model, "dimension": dim, "overall": rules_wilson(k, 200),
+            "by_level": {str(l): rules_wilson(k // 5, 40) for l in (1, 2, 3, 4, 5)}}})
+    # a second released camera run, so the flip rate exists
+    d = results / "r5" / "released" / "camera" / "2" / "out"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "metrics.json").write_text(json.dumps({"cell": "r5:released:camera", "verdict": {
+        "model": "released", "dimension": "camera", "overall": rules_wilson(56, 200),
+        "by_level": {str(l): rules_wilson(11, 40) for l in (1, 2, 3, 4, 5)}}}, indent=1))
+
+    proc = subprocess.run([sys.executable, "scripts/depthopen_report.py", "--results", str(results)],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise AssertionError(f"the report generator failed on planted numbers:\n{proc.stderr[-2000:]}")
+    text = (results / "RESULTS.md").read_text()
+    verdict = json.loads((results / "verdict.json").read_text())
+    decided = verdict["decided"]
+    checks = {
+        "A3 reads": decided["reads"]["A3"]["verdict"] == "reads",
+        "A0 does not read": decided["reads"]["A0"]["verdict"] == "does not read",
+        "rule2 H_open": decided["rule2"]["verdict"] == "H_open",
+        "rule3 present": "A3" in (decided.get("rule3") or {}),
+        "flip rate banked": decided.get("banked_camera_flip_rate") is not None,
+        "grid filled": len(decided["prediction_grid"]) == 7,
+        "379 in the document": "379" in text,
+        "373 in the document": "373" in text,
+        "G-smoke row": "G-smoke" in text,
+        "LIBERO-plus row": "LIBERO-plus" in text,
+    }
+    if not all(checks.values()):
+        raise AssertionError(f"the report dropped something: {checks}")
+    return {"checks": checks, "rule3_A3": decided["rule3"]["A3"]["verdict"],
+            "banked_flip_rate": decided["banked_camera_flip_rate"],
+            "results_lines": len(text.splitlines())}
+
+
+def rules_wilson(k: int, n: int) -> Dict[str, float]:
+    from infra.pg import depthopen_rules as rules
+    return rules.wilson(k, n)
+
+
 def main() -> None:
     out = pathlib.Path(tempfile.mkdtemp(prefix="depthopen_dryrun_"))
     report = {"out": str(out), "gates": {}}
     report["gates"]["rules"] = gate_rules()
+    report["gates"]["report"] = gate_report(out)
     report["gates"]["subset"] = gate_subset(out)
     print(json.dumps(report, indent=1, default=str))
     print("\nOFFLINE GATE GREEN")
