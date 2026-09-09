@@ -138,6 +138,7 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
     references: Dict[str, object] = {}
     per_cell_maps: List[Dict[str, object]] = []
     seen_per_suite: Dict[str, int] = {}
+    skipped_short: List[Dict[str, object]] = []
 
     for fi, frame in enumerate(frames):
         fid = frame["spec"]["frame_id"]
@@ -147,6 +148,21 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
 
         # --- the model's own grid, and the reference the whole frame is measured against
         nat = actor.natural(frame, seed=0)
+        if nat.bins.shape != (core.N_CELLS,):
+            # `_generate_depth_prefix` stops when the model emits `<depth_end>`, and at some states it
+            # emits it before the grid is full. There is then no 100-cell grid to replay or edit, so the
+            # frame carries no records — counted and named, never silently dropped or padded.
+            skipped_short.append({"frame_id": fid, "suite": suite,
+                                  "n_grid_cells": int(nat.bins.size),
+                                  "n_grid_tokens": int(nat.n_grid_tokens),
+                                  "n_tail_tokens": int(nat.n_tail_tokens)})
+            print(f"[cells] {fid}: the model emitted {int(nat.bins.size)} depth codes, not "
+                  f"{core.N_CELLS}; the frame has no editable grid and is skipped", flush=True)
+            if on_progress is not None:
+                on_progress({"frames_done": fi + 1, "n_frames": len(frames),
+                             "records": len(records), "calls": getattr(actor, "calls", None),
+                             "frames_skipped_short_grid": len(skipped_short)})
+            continue
         b = nat.bins.copy()
         ref = actor.inject(frame, b, seed=0)     # the reference must not be optional: a model that
         # cannot replay its OWN grid is a broken instrument, so this one is deliberately not guarded
@@ -277,6 +293,7 @@ def run_offline(actor, pack: Dict[str, object], ladder: core.CodeLadder, *,
 
     return {"records": records, "diagnostics": diagnostics, "per_cell_maps": per_cell_maps,
             "samples": samples, "references": references,
+            "frames_skipped_short_grid": skipped_short,
             "per_cell_frames_per_suite": int(per_cell_frames), "cells_run": list(cells)}
 
 
@@ -620,6 +637,7 @@ def aggregate(offline: Dict[str, object], gates: Dict[str, core.Gate], *,
     out["records_scored"] = int(sum(1 for r in records if not r.get("edit_not_completed")))
     out["per_cell_edits_not_completed"] = int(sum(int(m.get("n_cells_not_completed") or 0)
                                                  for m in (offline.get("per_cell_maps") or [])))
+    out["frames_skipped_short_grid"] = offline.get("frames_skipped_short_grid") or []
     return out
 
 

@@ -224,7 +224,13 @@ class Actor:
         if new_cache is None:
             raise RuntimeError("the adaptive path returned no depth cache")
         prev = None if cache is None else np.asarray(cache["depth_bins"], dtype=np.int64).reshape(-1)
-        res.meta["cells_regenerated"] = None if prev is None else int(np.sum(prev != res.bins))
+        # the checkpoint sometimes closes its depth block before the grid is full, so two consecutive
+        # grids need not be the same length; comparing them elementwise would raise instead of measuring
+        same_length = prev is not None and prev.shape == res.bins.shape
+        res.meta["cells_regenerated"] = int(np.sum(prev != res.bins)) if same_length else None
+        res.meta["n_grid_cells"] = int(res.bins.size)
+        if prev is not None and not same_length:
+            res.meta["grid_length_changed_from"] = int(prev.size)
         res.meta["adaptive_cache_threaded"] = cache is not None
         return res, new_cache
 

@@ -528,11 +528,17 @@ class ArmStale(ArmPolicy):
 
     def reset(self, ctx):
         self._bins = None
+        self.short_grid = 0
 
     def act(self, actor, frame, step, ctx):
         if self._bins is None:
             res = actor.natural(frame)
-            self._bins = res.bins.copy()
+            if res.bins.shape == (core.N_CELLS,):
+                self._bins = res.bins.copy()
+            else:
+                # the checkpoint closed its own depth block early, so there is no full grid to hold on
+                # to; this step runs the model's own grid and the next one tries again, counted either way
+                self.short_grid += 1
             return res
         return actor.inject(frame, self._bins)
 
@@ -552,10 +558,21 @@ class ArmEdit(ArmPolicy):
         self.needs_model_bins = bool(needs_model_bins)
         self.calls_per_step = 2 if needs_model_bins else 1
         self.not_completed = 0
+        self.short_grid = 0
         self.last_error = None
 
     def act(self, actor, frame, step, ctx):
         natural = actor.natural(frame) if self.needs_model_bins else None
+        if natural is not None and natural.bins.shape != (core.N_CELLS,):
+            # THE MODEL'S OWN GRID IS SHORT. `_generate_depth_prefix` stops when the model emits
+            # `<depth_end>`, and at some states it emits it before the grid is full — 99 codes, in
+            # `results/depthanchor/loop/goal/1` at rollout 54. There is then no 100-cell grid for this
+            # arm to edit, which is a fact about the checkpoint at that state and not about the edit, so
+            # it is counted SEPARATELY from a refused edit and the step runs the model's own grid.
+            self.short_grid += 1
+            self.last_error = (f"the model emitted {int(natural.bins.size)} depth codes, not "
+                               f"{core.N_CELLS}; no edit is defined on a short grid")
+            return natural
         try:
             return actor.inject(frame, self._edit(natural, frame, step, ctx))
         except core.EditNotCompleted as exc:
@@ -619,6 +636,9 @@ def rollout(actor, suite: str, task_id: int, episode: int, policy: ArmPolicy, *,
         out.success = bool(checked) if checked is not None else bool(done_flag)
         out.meta = {"done_flag": bool(done_flag), "check_success": checked,
                     "edits_not_completed": int(getattr(policy, "not_completed", 0)),
+                    "short_natural_grids": int(getattr(policy, "short_grid", 0)),
+                    "n_short_grid_calls": int(sum(1 for b in out.bins_per_call
+                                                  if len(b) != core.N_CELLS)),
                     "edit_error": getattr(policy, "last_error", None),
                     "agree": None if checked is None else bool(done_flag == checked),
                     "steps_cap": steps_cap, "settle_steps": SETTLE_STEPS,
