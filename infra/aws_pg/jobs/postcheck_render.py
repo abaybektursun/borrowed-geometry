@@ -126,10 +126,16 @@ def stage_image_match(bank: Bank, lib, work: pathlib.Path, p4: Optional[Dict[str
         return {"measured": False, "why": "no dataset frames could be read"}
 
     rows = []
+    unmatched = []
     for f in frames:
-        key = f.get("task_key")
+        # the dataset row carries a task_index and the task STRING; the camera bank is keyed by the
+        # same string, so the language is the join. (The first draft looked for a `task_key` the
+        # dataset does not carry, and matched nothing.)
+        key = f.get("task_key") or (cam.get("by_language") or {}).get(f.get("language"))
         entry = cam["tasks"].get(key) if key else None
         if entry is None:
+            unmatched.append({"episode_index": f.get("episode_index"),
+                              "language": f.get("language"), "task_index": f.get("task_index")})
             continue
         env, bench, task = lib.make_env(entry["suite"], entry["task_id"], camera_depths=False,
                                         image_size=int(cam["image_size"]))
@@ -155,11 +161,13 @@ def stage_image_match(bank: Bank, lib, work: pathlib.Path, p4: Optional[Dict[str
             env.close()
     bank.artifact("p5a_rows.json", rows)
     if not rows:
-        return {"measured": False, "why": "no episode could be matched to a task"}
+        return {"measured": False, "why": "no episode could be matched to a task",
+                "n_frames_fetched": len(frames), "unmatched": unmatched[:10]}
     med = {name: float(np.median([r["best"][name]["corr"] for r in rows]))
            for name in ("id", "vflip", "hflip", "rot180")}
     order = sorted(med, key=lambda k: med[k], reverse=True)
-    return {"measured": True, "n_episodes": len(rows), "median_best_correlation": med,
+    return {"measured": True, "n_episodes": len(rows), "n_unmatched": len(unmatched),
+            "median_best_correlation": med,
             "winner": order[0], "margin": med[order[0]] - med[order[1]],
             # DEPTHANCHOR measured 0.085 as the best correlation over 50 init states: the released
             # episodes do not start from the shipped states, so a low ceiling here is the expected
@@ -389,10 +397,16 @@ def main() -> None:
         cam = json.loads(cam_path.read_text())
     cam = json.loads(cam_path.read_text())
 
-    from infra.pg import depthanchor_model as dam
-    model, processor, path = dam.load_model()
-    actor = dam.Actor(model, processor, enable_cuda_graph=False)
-    bank.stage("model", {"snapshot": str(path), "cuda_graph": False})
+    actor = None
+    if {"arbiter", "frames"} & set(stages):
+        from infra.pg import depthanchor_model as dam
+        model, processor, path = dam.load_model()
+        actor = dam.Actor(model, processor, enable_cuda_graph=False)
+        bank.stage("model", {"snapshot": str(path), "cuda_graph": False})
+    else:
+        # the image match is simulator and arithmetic only; loading 21.8 GB to correlate images would
+        # be a waste of the one thing this lane is short of
+        bank.stage("model", {"loaded": False, "why": "no stage in this run needs the checkpoint"})
 
     t0 = time.perf_counter()
     arb = None
