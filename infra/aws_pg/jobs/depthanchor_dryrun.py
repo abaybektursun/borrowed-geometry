@@ -234,6 +234,36 @@ def write_synthetic_dataset(root: pathlib.Path, *, n_episodes_per_task: int = 3,
     return {"n_rows": len(rows), "n_episodes": len(episodes), "n_files": n_files}
 
 
+def _synthetic_row_index(root: pathlib.Path, meta: Dict[str, object]) -> Dict[str, object]:
+    """The synthetic dataset's row index, built the same way the real one is — by scanning the data
+    files' own columns — so the dry run exercises `load_row_index`'s invariants and not a shortcut."""
+    import pyarrow.parquet as pq
+    files, episodes = [], []
+    paths = sorted((root / "data" / "chunk-000").glob("*.parquet"))
+    for k, path in enumerate(paths):
+        tb = pq.read_table(path, columns=["episode_index", "frame_index", "task_index", "index"])
+        ei = np.asarray(tb.column("episode_index"))
+        fi = np.asarray(tb.column("frame_index"))
+        ti = np.asarray(tb.column("task_index"))
+        gi = np.asarray(tb.column("index"))
+        files.append({"file_index": k, "n_rows": int(ei.size), "index_min": int(gi.min()),
+                      "index_max": int(gi.max()), "episode_min": int(ei.min()),
+                      "episode_max": int(ei.max())})
+        for e in np.unique(ei):
+            rows = np.flatnonzero(ei == e)
+            episodes.append({"episode": int(e), "file_index": k, "local_start": int(rows[0]),
+                             "length": int(rows.size), "frame_first": int(fi[rows[0]]),
+                             "frame_last": int(fi[rows[-1]]), "task_index": int(ti[rows[0]]),
+                             "global_start": int(gi[rows[0]])})
+    payload = {"source": str(root), "built_utc": "dryrun", "n_files": len(files),
+               "n_episodes": len(episodes), "total_rows": files[-1]["index_max"] + 1,
+               "data_path": "data/chunk-000/file-{file_index:03d}.parquet",
+               "files": files, "episodes": episodes}
+    path = root / "rowindex.json"
+    path.write_text(json.dumps(payload))
+    return frames_mod.load_row_index(path)
+
+
 def synthetic_camera_bank() -> Dict[str, object]:
     """A camera one metre in front of the synthetic path, looking down -z of its own frame, so the
     projected path lands inside the image and the target cells are non-degenerate."""
@@ -256,8 +286,10 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
     try:
         info = write_synthetic_dataset(tmp)
         meta = frames_mod.read_meta(tmp / "meta")
+        task_strings = frames_mod.read_task_strings(tmp / "meta")
+        row_index = _synthetic_row_index(tmp, meta)
         bank = synthetic_camera_bank()
-        specs = frames_mod.select_frames(meta, bank["by_language"])
+        specs = frames_mod.select_frames(row_index, task_strings, bank["by_language"])
         assert len(specs) == 4 * frames_mod.N_PER_SUITE, len(specs)
         by_suite: Dict[str, int] = {}
         for s in specs:
@@ -266,17 +298,17 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         assert len({s.frame_id for s in specs}) == len(specs), "duplicate frame ids"
         for s in specs:
             assert s.frame_index + frames_mod.FUTURE_STEPS < s.episode_length
-        again = frames_mod.select_frames(meta, bank["by_language"])
+        again = frames_mod.select_frames(row_index, task_strings, bank["by_language"])
         assert [x.frame_id for x in again] == [x.frame_id for x in specs], "the draw is not reproducible"
 
         # the synthetic camera sits at the origin looking down +z with the path ahead of it, i.e. the
         # OpenCV convention; building with the OpenGL one must RAISE rather than mirror the grid
         try:
-            frames_mod.build_pack(specs[:2], meta, tmp, bank, opengl=True)
+            frames_mod.build_pack(specs[:2], row_index, tmp, bank, opengl=True)
             raise AssertionError("the wrong projection convention did not raise")
         except RuntimeError as exc:
             assert "behind the camera" in str(exc), exc
-        pack = frames_mod.build_pack(specs, meta, tmp, bank, opengl=False, v_flip=False)
+        pack = frames_mod.build_pack(specs, row_index, tmp, bank, opengl=False, v_flip=False)
         assert pack["n_frames"] == len(specs)
         for f in pack["frames"]:
             t = np.asarray(f["target_cells"]); b = np.asarray(f["bg_cells"])
@@ -290,17 +322,22 @@ def stage_frames(out: pathlib.Path) -> Dict[str, object]:
         assert np.array_equal(back["frames"][3]["agentview"], pack["frames"][3]["agentview"])
         assert np.array_equal(back["frames"][3]["target_cells"], pack["frames"][3]["target_cells"])
 
-        # registered failing input: a wrong file offset must raise, not pack someone else's picture
-        bad = dict(meta)
-        bad["file_offset"] = {k: v + 1 for k, v in meta["file_offset"].items()}
+        # registered failing input: a corrupted row location must raise, not pack someone else's
+        # picture. This is the check that caught the released metadata being wrong.
+        bad = json.loads(json.dumps({k: v for k, v in row_index.items() if k != "by_episode"}))
+        for e in bad["episodes"]:
+            e["local_start"] = int(e["local_start"]) + 1
+        bad["by_episode"] = {int(e["episode"]): e for e in bad["episodes"]}
+        bad_specs = [frames_mod.FrameSpec(**{**s.as_dict(), "local_row": s.local_row + 1})
+                     for s in specs[:2]]
         try:
-            frames_mod.build_pack(specs[:2], bad, tmp, bank)
-            raise AssertionError("a corrupted file offset did not raise")
+            frames_mod.build_pack(bad_specs, bad, tmp, bank, opengl=False)
+            raise AssertionError("a corrupted row location did not raise")
         except RuntimeError as exc:
-            assert "offset assumption" in str(exc), exc
+            assert "expected episode" in str(exc), exc
         return {"synthetic_dataset": info, "n_specs": len(specs),
                 "pack_index_entries": len(payload["index"]),
-                "wrong_offset_raises": True, "wrong_projection_convention_raises": True,
+                "wrong_row_location_raises": True, "wrong_projection_convention_raises": True,
                 "projection_opengl": pack["projection_opengl"],
                 "projection_v_flip": pack["projection_v_flip"]}
     finally:

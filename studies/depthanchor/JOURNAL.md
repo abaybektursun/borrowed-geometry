@@ -151,3 +151,40 @@ is withdrawn in SPEC §13 A10. The permutation test remains the decision input f
 exact under the clustered null by construction, which is a design choice and is now labelled as one.
 
 Still no science measured. Nothing unblinded, no freeze tag.
+
+## 2026-09-08 22:50Z · the released dataset's row metadata does not locate rows
+
+`results/depthanchor/preflight/7` got through env, cam and orient (G3 pass, reproducing preflight/6 to
+the digit: opencv 0.4499 px) and then died in the pack stage:
+
+```
+IndexError: file-334.parquet: local row 783 outside 0..765
+```
+
+That is the per-row check earning its place. `allenai/MolmoAct2-LIBERO-Dataset`'s `meta/episodes` carries
+`data/file_index` and `dataset_from_index`, and in this release **they do not locate rows**:
+
+| | meta says | the file actually holds |
+|---|---|---|
+| `file-000.parquet` | episodes 0–3, global rows 0–1128 | episodes 0–2, `index` 0–842 (843 rows) |
+| `file-334.parquet` | episodes 1414–1419, global 239297–240101 | episodes 1413–1418, `index` 239200–239965 (766 rows) |
+| number of files | `data/file_index` runs 0–378 (379 values) | 378 files, `file-000` … `file-377` |
+
+`dataset_to_index == dataset_from_index + length` holds throughout and the from-indices are monotone, so
+the metadata is internally consistent — it just describes a different sharding from the one that shipped.
+
+**Fix.** Row locations now come from `infra/pg/depthanchor_rowindex.json`, built by scanning the data
+files' own `episode_index` / `frame_index` / `task_index` / `index` columns (~9 MB of int64 for the whole
+dataset) with these invariants checked at build time and again at load: one file per episode, contiguous
+rows within an episode, one task per episode, frames numbered 0…length−1, files in order, and `index`
+running 0…273,464 with no gap. `meta/` is still read, for `tasks.parquet` (the only place the task text
+lives, keyed by the data's own `task_index`) and for provenance — and the pack stage now banks
+`row_index_vs_meta.json`, which counts how many episodes meta misplaces, because "the metadata is wrong"
+is a claim and that is its number.
+
+The episode-to-task association is checked independently rather than trusted: the dataset-agreement probe
+correlates each selected episode's own first frame against the rendered init states of the task the row
+index says it belongs to, and the preflight verdict blocks if that correlation is not near 1. A shifted
+task association would show up there as a mismatched scene.
+
+The dry run's registered failing input changed to match: corrupting a row location must raise, and it does.

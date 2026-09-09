@@ -11,12 +11,19 @@ WHY THE FRAME LIST IS FIXED FIRST (spec §3): the released fine-tune trained on 
 so no frame is truly held out. What is held out is OUR CHOICES: the list is drawn from one master seed
 before any Δ is computed and is never reselected. The pack records the draw so a reader can check it.
 
-The two assumptions this module makes about the parquet layout are both CHECKED per frame, not trusted:
-  * a file's global row offset is the smallest `dataset_from_index` among the episodes assigned to it
-    (`meta/episodes`), so local row = global row − offset;
-  * a frame's identity is `(episode_index, frame_index)`.
-After reading a row, `_read_rows` asserts the row it got carries exactly the episode and frame index it
-asked for. A wrong offset therefore raises instead of silently packing someone else's picture.
+ROW LOCATIONS DO NOT COME FROM `meta/episodes`. In this release its `data/file_index` and
+`dataset_from_index` do not locate rows: it claims file 0 holds episodes 0..3 while `file-000.parquet`
+holds 0..2, and it references a `file-378` that does not exist. The first attempt at the pack stage died
+on exactly that (`IndexError: file-334.parquet: local row 783 outside 0..765`), which is what the
+per-row check below is for. Every row location instead comes from `infra/pg/depthanchor_rowindex.json`,
+built by scanning the data files' OWN `episode_index` / `frame_index` / `task_index` / `index` columns
+(~9 MB of int64 for the whole dataset) and checked for contiguity, for one file per episode, for one task
+per episode, and for `index` running 0..273,464 across the files in order.
+
+Two things are still checked per frame rather than trusted: after reading a row, `_read_rows` asserts it
+carries exactly the episode and frame index that was asked for; and the preflight's dataset-agreement
+probe correlates each selected episode's own first frame against the rendered init states of the task the
+row index says it belongs to, which is also what would catch a shifted episode-to-task association.
 """
 from __future__ import annotations
 
@@ -38,6 +45,38 @@ ARRAY_KEYS = ("agentview", "wrist", "state", "action", "future_eef", "future_uv"
               "target_cells", "bg_cells", "axis_into_scene", "first_agentview", "first_state")
 
 
+ROW_INDEX = pathlib.Path(__file__).resolve().parent / "depthanchor_rowindex.json"
+
+
+def load_row_index(path: pathlib.Path = ROW_INDEX) -> Dict[str, object]:
+    """The banked row index, with its own invariants re-checked on load: one entry per episode, files in
+    order, `index` contiguous from 0, and every episode's frames numbered 0..length-1."""
+    payload = json.loads(pathlib.Path(path).read_text())
+    files = sorted(payload["files"], key=lambda r: r["file_index"])
+    if files[0]["index_min"] != 0:
+        raise RuntimeError("the row index does not start at global row 0")
+    for a, b in zip(files, files[1:]):
+        if a["index_max"] + 1 != b["index_min"]:
+            raise RuntimeError(f"the row index is not contiguous between files {a['file_index']} and "
+                               f"{b['file_index']}")
+    eps = payload["episodes"]
+    if len({e["episode"] for e in eps}) != len(eps):
+        raise RuntimeError("the row index has a duplicate episode")
+    for e in eps:
+        if e["frame_first"] != 0 or e["frame_last"] != e["length"] - 1:
+            raise RuntimeError(f"episode {e['episode']} does not run 0..length-1: {e}")
+    payload["by_episode"] = {int(e["episode"]): e for e in eps}
+    return payload
+
+
+def read_task_strings(meta_dir: pathlib.Path) -> Dict[int, str]:
+    """`meta/tasks.parquet` is an index -> string table and is the only place the task text lives; the
+    data files' own `task_index` column keys into it. Nothing about row locations comes from meta."""
+    import pyarrow.parquet as pq
+    t = pq.read_table(pathlib.Path(meta_dir) / "tasks.parquet").to_pydict()
+    return {int(i): str(s) for i, s in zip(t["task_index"], t["task"])}
+
+
 @dataclass
 class FrameSpec:
     frame_id: str
@@ -48,17 +87,22 @@ class FrameSpec:
     episode: int
     frame_index: int
     file_index: int
+    local_row: int
     global_row: int
     episode_length: int
 
     def as_dict(self) -> Dict[str, object]:
         return {k: getattr(self, k) for k in
                 ("frame_id", "suite", "task_key", "task_index", "language", "episode",
-                 "frame_index", "file_index", "global_row", "episode_length")}
+                 "frame_index", "file_index", "local_row", "global_row", "episode_length")}
 
 
 # ------------------------------------------------------------------ metadata
 def read_meta(meta_dir: pathlib.Path) -> Dict[str, object]:
+    """Read `meta/` for the record. NOTHING here locates a row any more: this release's
+    `data/file_index` and `dataset_from_index` are wrong (see the module docstring), so the row index is
+    built from the data files themselves. Kept because `info.json` and the episode `tasks` field are
+    still worth banking as provenance, and because the mismatch is itself a finding worth quantifying."""
     import pyarrow.parquet as pq
     meta_dir = pathlib.Path(meta_dir)
     info = json.loads((meta_dir / "info.json").read_text())
@@ -76,12 +120,7 @@ def read_meta(meta_dir: pathlib.Path) -> Dict[str, object]:
     n = len(eps["episode_index"])
     if n != int(info["total_episodes"]):
         raise RuntimeError(f"episode metadata has {n} rows, info.json says {info['total_episodes']}")
-    file_offset: Dict[int, int] = {}
-    for i in range(n):
-        fi = int(eps["data/file_index"][i])
-        g0 = int(eps["dataset_from_index"][i])
-        file_offset[fi] = g0 if fi not in file_offset else min(file_offset[fi], g0)
-    return {"info": info, "tasks": tasks, "episodes": eps, "file_offset": file_offset}
+    return {"info": info, "tasks": tasks, "episodes": eps}
 
 
 def data_path(data_root: pathlib.Path, chunk_index: int, file_index: int,
@@ -91,55 +130,51 @@ def data_path(data_root: pathlib.Path, chunk_index: int, file_index: int,
 
 
 # ------------------------------------------------------------------ the draw
-def select_frames(meta: Dict[str, object], suite_of_language: Dict[str, str],
-                  n_per_suite: int = N_PER_SUITE, max_per_episode: int = MAX_PER_EPISODE
-                  ) -> List[FrameSpec]:
-    """One frame list, drawn from the master seed. Per suite: shuffle that suite's episodes, take up to
-    `max_per_episode` frames from each in a shuffled order until the quota is met. A frame is eligible
-    only if `FUTURE_STEPS` further recorded steps exist in its episode, because the target cells are
-    defined by them."""
-    eps = meta["episodes"]
-    by_suite: Dict[str, List[int]] = {s: [] for s in core.SUITES}
+def select_frames(row_index: Dict[str, object], task_strings: Dict[int, str],
+                  suite_of_language: Dict[str, str], n_per_suite: int = N_PER_SUITE,
+                  max_per_episode: int = MAX_PER_EPISODE) -> List[FrameSpec]:
+    """One frame list, drawn from the master seed, off the banked row index. Per suite: shuffle that
+    suite's episodes, take up to `max_per_episode` frames from each in a shuffled order until the quota
+    is met. A frame is eligible only if `FUTURE_STEPS` further recorded steps exist in its episode,
+    because the target cells are defined by them."""
+    by_suite: Dict[str, List[Dict[str, object]]] = {s: [] for s in core.SUITES}
     unmatched = set()
-    for i in range(len(eps["episode_index"])):
-        task_list = eps["tasks"][i]
-        language = str(task_list[0]) if task_list else ""
+    for e in row_index["episodes"]:
+        language = task_strings.get(int(e["task_index"]))
+        if language is None:
+            raise RuntimeError(f"episode {e['episode']} has task_index {e['task_index']}, which is not "
+                               f"in meta/tasks.parquet")
         key = _norm(language)
         if key not in suite_of_language:
             unmatched.add(language)
             continue
-        suite = suite_of_language[key].split("/")[0]
-        by_suite.setdefault(suite, []).append(i)
+        by_suite.setdefault(suite_of_language[key].split("/")[0], []).append(e)
     if unmatched:
         raise RuntimeError(f"{len(unmatched)} dataset task strings matched no LIBERO task: "
                            f"{sorted(unmatched)[:3]}")
     out: List[FrameSpec] = []
     for suite in core.SUITES:
-        rows = by_suite.get(suite, [])
-        if not rows:
+        eps = by_suite.get(suite, [])
+        if not eps:
             raise RuntimeError(f"no episodes found for suite {suite}")
         rng = core.rng_for("frames", suite)
-        order = rng.permutation(len(rows))
         taken = 0
-        for oi in order:
-            i = rows[int(oi)]
-            length = int(eps["length"][i])
-            eligible = length - FUTURE_STEPS
+        for oi in rng.permutation(len(eps)):
+            e = eps[int(oi)]
+            eligible = int(e["length"]) - FUTURE_STEPS
             if eligible <= 0:
                 continue
             picks = rng.choice(eligible, size=min(max_per_episode, eligible, n_per_suite - taken),
                                replace=False)
+            language = task_strings[int(e["task_index"])]
+            task_key = suite_of_language[_norm(language)]
             for f in sorted(int(x) for x in np.atleast_1d(picks)):
-                language = str(eps["tasks"][i][0])
-                task_key = suite_of_language[_norm(language)]
                 out.append(FrameSpec(
-                    frame_id=f"{suite}:e{int(eps['episode_index'][i])}:f{f}",
-                    suite=suite, task_key=task_key,
-                    task_index=int(_task_index(meta, language)), language=language,
-                    episode=int(eps["episode_index"][i]), frame_index=f,
-                    file_index=int(eps["data/file_index"][i]),
-                    global_row=int(eps["dataset_from_index"][i]) + f,
-                    episode_length=length))
+                    frame_id=f"{suite}:e{int(e['episode'])}:f{f}", suite=suite, task_key=task_key,
+                    task_index=int(e["task_index"]), language=language,
+                    episode=int(e["episode"]), frame_index=f, file_index=int(e["file_index"]),
+                    local_row=int(e["local_start"]) + f,
+                    global_row=int(e["global_start"]) + f, episode_length=int(e["length"])))
                 taken += 1
             if taken >= n_per_suite:
                 break
@@ -150,14 +185,6 @@ def select_frames(meta: Dict[str, object], suite_of_language: Dict[str, str],
 
 def _norm(text: str) -> str:
     return " ".join(str(text).replace("_", " ").lower().split()).strip(" .")
-
-
-def _task_index(meta: Dict[str, object], language: str) -> int:
-    tasks = meta["tasks"]
-    for ti, t in zip(tasks["task_index"], tasks["task"]):
-        if _norm(t) == _norm(language):
-            return int(ti)
-    raise KeyError(f"task string not in meta/tasks.parquet: {language!r}")
 
 
 # ------------------------------------------------------------------ reading rows
@@ -207,34 +234,37 @@ def _decode_image(cell: Dict[str, object]) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ the pack, in two passes
-def read_frames(specs: Sequence[FrameSpec], meta: Dict[str, object],
+def read_frames(specs: Sequence[FrameSpec], row_index: Dict[str, object],
                 data_root: pathlib.Path) -> List[Dict[str, object]]:
     """Pass one: read every selected frame, its next `FUTURE_STEPS` recorded states, and its episode's
-    first frame. No projection here — the projection convention is decided by gate G3 and the
-    dataset-agreement probe, and the probe needs these images, so the two passes cannot be one."""
-    eps = meta["episodes"]
-    ep_row = {int(e): i for i, e in enumerate(eps["episode_index"])}
-    template = str(meta["info"]["data_path"])
-    offset = meta["file_offset"]
-    wanted: Dict[Tuple[int, int], List[Tuple[int, int, int]]] = {}
+    first frame — located by the banked row index, not by `meta/episodes`. No projection here: the
+    convention is decided by G3 and by the dataset-agreement probe, and the probe needs these images."""
+    by_episode = row_index["by_episode"]
+    template = str(row_index["data_path"])
+    wanted: Dict[int, List[Tuple[int, int, int]]] = {}
     for s in specs:
-        i = ep_row[s.episode]
-        key = (int(eps["data/chunk_index"][i]), s.file_index)
-        local = s.global_row - int(offset[s.file_index])
-        wanted.setdefault(key, []).append((local, s.episode, s.frame_index))
+        e = by_episode[int(s.episode)]
+        if int(e["file_index"]) != int(s.file_index):
+            raise RuntimeError(f"{s.frame_id}: the spec says file {s.file_index}, the row index says "
+                               f"{e['file_index']}")
+        want = wanted.setdefault(int(s.file_index), [])
+        want.append((int(s.local_row), s.episode, s.frame_index))
         for step in range(1, FUTURE_STEPS + 1):
-            wanted[key].append((local + step, s.episode, s.frame_index + step))
-        first_local = int(eps["dataset_from_index"][i]) - int(offset[s.file_index])
-        wanted[key].append((first_local, s.episode, 0))
+            want.append((int(s.local_row) + step, s.episode, s.frame_index + step))
+        want.append((int(e["local_start"]), s.episode, 0))
     rows: Dict[Tuple[int, int], Dict[str, object]] = {}
-    for key, items in wanted.items():
-        rows.update(_read_rows(data_path(data_root, key[0], key[1], template), sorted(set(items))))
+    for file_index, items in sorted(wanted.items()):
+        path = pathlib.Path(data_root) / template.format(file_index=file_index)
+        rows.update(_read_rows(path, sorted(set(items))))
     frames: List[Dict[str, object]] = []
     for s in specs:
         rec = rows[(s.episode, s.frame_index)]
         first = rows[(s.episode, 0)]
         future = np.stack([np.asarray(rows[(s.episode, s.frame_index + k)]["observation.state"],
                                       dtype=np.float64)[0:3] for k in range(1, FUTURE_STEPS + 1)])
+        if int(rec["task_index"]) != int(s.task_index):
+            raise RuntimeError(f"{s.frame_id}: the row's own task_index is {rec['task_index']}, the "
+                               f"spec says {s.task_index}")
         frames.append({
             "spec": s.as_dict(),
             "agentview": _decode_image(rec["observation.images.image"]),
@@ -288,11 +318,11 @@ def attach_cells(frames: List[Dict[str, object]], camera_bank: Dict[str, object]
             "projection_opengl": bool(opengl), "projection_v_flip": bool(v_flip)}
 
 
-def build_pack(specs: Sequence[FrameSpec], meta: Dict[str, object], data_root: pathlib.Path,
+def build_pack(specs: Sequence[FrameSpec], row_index: Dict[str, object], data_root: pathlib.Path,
                camera_bank: Dict[str, object], opengl: bool = True,
                v_flip: bool = False) -> Dict[str, object]:
     """The two passes together, for callers that already know the convention (the dry run)."""
-    return attach_cells(read_frames(specs, meta, data_root), camera_bank, opengl=opengl,
+    return attach_cells(read_frames(specs, row_index, data_root), camera_bank, opengl=opengl,
                         v_flip=v_flip)
 
 

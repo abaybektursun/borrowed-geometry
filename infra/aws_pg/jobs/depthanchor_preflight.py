@@ -140,15 +140,18 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     orient = _orientation(bank)
     meta_dir = sh.pull_dataset_meta(work / "lds")
     meta = frames_mod.read_meta(meta_dir)
-    specs = frames_mod.select_frames(meta, cam["by_language"])
-    template = str(meta["info"]["data_path"])
-    ep_row = {int(e): i for i, e in enumerate(meta["episodes"]["episode_index"])}
-    rels = sorted({template.format(
-        chunk_index=int(meta["episodes"]["data/chunk_index"][ep_row[s.episode]]),
-        file_index=int(s.file_index)) for s in specs})
-    print(f"[pack] {len(specs)} frames need {len(rels)} of 378 parquet files", flush=True)
+    task_strings = frames_mod.read_task_strings(meta_dir)
+    row_index = frames_mod.load_row_index()
+    mismatch = _row_index_vs_meta(row_index, meta)
+    print(f"[pack] row index vs meta/episodes: {mismatch['episodes_with_wrong_file']} of "
+          f"{mismatch['n_episodes']} episodes are assigned to the wrong file by meta", flush=True)
+    specs = frames_mod.select_frames(row_index, task_strings, cam["by_language"])
+    template = str(row_index["data_path"])
+    rels = sorted({template.format(file_index=int(sp.file_index)) for sp in specs})
+    print(f"[pack] {len(specs)} frames need {len(rels)} of {row_index['n_files']} parquet files",
+          flush=True)
     sh.pull_dataset_files(work / "lds", rels)
-    frames = frames_mod.read_frames(specs, meta, work / "lds")
+    frames = frames_mod.read_frames(specs, row_index, work / "lds")
 
     agree = _dataset_orientation(lib, cam, frames)
     if agree["render_flip"] is None:
@@ -160,11 +163,13 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
 
     pack = frames_mod.attach_cells(frames, cam, opengl=bool(orient["opengl"]),
                                    v_flip=bool(agree["render_flip"]))
+    bank.artifact("row_index_vs_meta.json", mismatch)
     payload = frames_mod.save_pack(pack, bank.out / "pack")
     sh.push_pack(bank.out / "pack")
     n_target = [int(np.asarray(f["target_cells"]).size) for f in pack["frames"]]
     depths = np.concatenate([np.asarray(f["future_depth"]) for f in pack["frames"]])
     return {"n_frames": pack["n_frames"], "n_files_pulled": len(rels),
+            "row_index_vs_meta": mismatch,
             "projection_opengl": pack["projection_opengl"],
             "projection_v_flip": pack["projection_v_flip"],
             "dataset_agreement": {k: v for k, v in agree.items() if k != "per_task"},
@@ -192,6 +197,38 @@ def _profile_corr(rendered: Sequence[np.ndarray], dataset_image: np.ndarray) -> 
     mine = mine - mine.mean()
     den = float(np.sqrt((ref @ ref) * (mine @ mine)))
     return 0.0 if den < 1e-12 else float((ref @ mine) / den)
+
+
+def _row_index_vs_meta(row_index: Dict[str, object], meta: Dict[str, object]) -> Dict[str, object]:
+    """Quantify the released metadata's row-location defect, because "meta is wrong" is a claim and this
+    is its number. Compares the banked row index — built from the data files' own columns — against
+    `meta/episodes`' `data/file_index` and `dataset_from_index` for every episode."""
+    eps = meta["episodes"]
+    by_ep = row_index["by_episode"]
+    wrong_file = wrong_start = missing = 0
+    examples = []
+    for i, e in enumerate(eps["episode_index"]):
+        rec = by_ep.get(int(e))
+        if rec is None:
+            missing += 1
+            continue
+        bad_file = int(eps["data/file_index"][i]) != int(rec["file_index"])
+        bad_start = int(eps["dataset_from_index"][i]) != int(rec["global_start"])
+        wrong_file += int(bad_file)
+        wrong_start += int(bad_start)
+        if (bad_file or bad_start) and len(examples) < 5:
+            examples.append({"episode": int(e), "meta_file": int(eps["data/file_index"][i]),
+                             "actual_file": int(rec["file_index"]),
+                             "meta_global_start": int(eps["dataset_from_index"][i]),
+                             "actual_global_start": int(rec["global_start"])})
+    return {"n_episodes": len(eps["episode_index"]), "episodes_with_wrong_file": wrong_file,
+            "episodes_with_wrong_global_start": wrong_start,
+            "episodes_absent_from_row_index": missing,
+            "meta_file_index_max": int(max(eps["data/file_index"])),
+            "actual_n_files": int(row_index["n_files"]), "examples": examples,
+            "note": ("row locations come from infra/pg/depthanchor_rowindex.json, built from the data "
+                     "files' own episode_index/frame_index/index columns; meta/episodes is used only "
+                     "for provenance")}
 
 
 def _dataset_orientation(lib, cam: Dict[str, object], frames: Sequence[Dict[str, object]],
