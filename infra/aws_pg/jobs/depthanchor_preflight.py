@@ -57,8 +57,10 @@ def stage_env(bank: sh.Bank) -> Dict[str, object]:
     report: Dict[str, object] = {}
     attempt = lib.install(extra_numpy=None)
     report["install_no_pin"] = attempt
+    bank.stage("env", dict(report))          # banked BEFORE the smoke, so a crash leaves the install visible
     smoke = _env_smoke(lib)
     report["smoke_no_pin"] = smoke
+    bank.stage("env", dict(report))
     if not smoke["ok"]:
         # Measured, not assumed: robosuite 1.4.0 predates numpy 2. The failure is printed in full and
         # banked verbatim before the pin is applied, so the reason for the pin is in the artifact.
@@ -67,6 +69,7 @@ def stage_env(bank: sh.Bank) -> Dict[str, object]:
         report["install_pinned"] = lib.install(extra_numpy="numpy<2")
         smoke = _env_smoke(lib)
         report["smoke_pinned"] = smoke
+        bank.stage("env", dict(report))
         if not smoke["ok"]:
             raise RuntimeError(f"the LIBERO simulator does not run with or without the numpy pin: "
                                f"{smoke['error']}")

@@ -23,6 +23,7 @@ assumed, because each of these conventions has exactly one right answer and no e
 from __future__ import annotations
 
 import os
+import pathlib
 import subprocess
 import sys
 import time
@@ -42,11 +43,59 @@ HORIZON = {"libero_spatial": 220, "libero_object": 220, "libero_goal": 220, "lib
 NOOP = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0], dtype=np.float32)
 
 
-def install(extra_numpy: Optional[str] = "numpy<2") -> Dict[str, object]:
-    """Install the simulator into the job's venv. `robosuite==1.4.0` (which `hf-libero` pins) does not
-    support numpy 2.x, and the AMI carries numpy 2.x for torch — so numpy is pinned DOWN here and the
-    torch/numpy bridge is re-checked immediately afterwards. Reported, never guessed: the returned
-    dict goes into `metrics.json` so a later reader sees the exact environment the rollouts ran in."""
+def libero_package_root() -> pathlib.Path:
+    """The installed `libero` package directory, found WITHOUT importing it — importing
+    `libero.libero` triggers both an interactive prompt and the asset download."""
+    import importlib.util
+    spec = importlib.util.find_spec("libero")
+    if spec is None or not spec.submodule_search_locations:
+        raise RuntimeError("hf-libero is not installed")
+    return pathlib.Path(list(spec.submodule_search_locations)[0])
+
+
+ASSET_PROBE = ("libero", "assets", "scenes", "libero_tabletop_base_style.xml")
+
+
+def ensure_libero_assets() -> Dict[str, object]:
+    """`hf-libero` ships NO scene assets: it downloads them from `lerobot/libero-assets` on first
+    import. `run_job.sh` exports `HF_HUB_OFFLINE=1` for the weight cache, which turns that download
+    into a warning and a fallback, and the failure surfaces two hundred lines later as a missing
+    `libero_tabletop_base_style.xml` while building the arena (measured, 2026-09-08, preflight attempt 1).
+
+    So: flip to authenticated online mode with the repo's own helper, let LIBERO's OWN downloader run in
+    a fresh subprocess (it knows its layout; guessing the repo's directory structure would be a second
+    thing to get wrong), then CHECK that the file the arena needs exists. Offline mode is restored
+    afterwards so model loading keeps reading the S3-restored cache and never the hub."""
+    from infra.pg.diff_harvest import hf_online_setup
+    root = libero_package_root()
+    probe = root.joinpath(*ASSET_PROBE)
+    if probe.is_file():
+        return {"downloaded": False, "probe": str(probe), "already_present": True}
+    was_offline = os.environ.get("HF_HUB_OFFLINE")
+    hf_online_setup()
+    # LIBERO also asks an interactive question on its first import and there is no stdin in a job.
+    proc = subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True,
+                          capture_output=True, text=True)
+    if was_offline is not None:
+        os.environ["HF_HUB_OFFLINE"] = was_offline
+    if not probe.is_file():
+        raise RuntimeError(
+            f"LIBERO's scene assets are still missing after an authenticated online import "
+            f"({probe} does not exist). stdout tail: {proc.stdout[-800:]!r} stderr tail: "
+            f"{proc.stderr[-800:]!r}")
+    n_files = sum(1 for _ in (root / "libero" / "assets").rglob("*") if _.is_file())
+    return {"downloaded": True, "probe": str(probe), "asset_files": n_files,
+            "returncode": proc.returncode, "stdout_tail": proc.stdout[-400:]}
+
+
+def install(extra_numpy: Optional[str] = None) -> Dict[str, object]:
+    """Install the simulator into the job's venv and PROVE the pieces are importable.
+
+    `extra_numpy` is the numpy pin, and it is a decision the caller makes from a measurement, not a
+    default: `hf-libero` pins `robosuite==1.4.0`, which predates numpy 2, but the AMI carries numpy 2
+    for torch, and downgrading numpy for no reason risks the torch and pyarrow builds that were made
+    against it. The caller runs a smoke test first and only passes a pin if it fails.
+    The returned dict goes into `metrics.json` so a later reader sees the exact environment."""
     subprocess.run(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive "
                     f"apt-get install -y {APT_PACKAGES}"], check=True)
     cmd = [sys.executable, "-m", "pip", "install", "-q", HF_LIBERO_PIN]
@@ -56,18 +105,19 @@ def install(extra_numpy: Optional[str] = "numpy<2") -> Dict[str, object]:
     os.environ["MUJOCO_GL"] = "egl"
     os.environ["PYOPENGL_PLATFORM"] = "egl"
     os.environ["NVIDIA_DRIVER_CAPABILITIES"] = "compute,graphics,utility,video"
-    # LIBERO asks an interactive question on its FIRST import and there is no stdin in a job.
-    subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True, check=False)
+    assets = ensure_libero_assets()
     import numpy as _np
     import torch as _torch
     bridge = _torch.from_numpy(_np.arange(3, dtype=_np.float32)).sum().item()
     if abs(bridge - 3.0) > 1e-6:
         raise RuntimeError("torch<->numpy bridge broke after the numpy pin")
+    import pyarrow
     import robosuite
     import mujoco
-    return {"numpy": _np.__version__, "torch": _torch.__version__,
+    return {"numpy": _np.__version__, "torch": _torch.__version__, "pyarrow": pyarrow.__version__,
             "robosuite": robosuite.__version__, "mujoco": mujoco.__version__,
-            "hf_libero_pin": HF_LIBERO_PIN, "torch_numpy_bridge_ok": True}
+            "hf_libero_pin": HF_LIBERO_PIN, "numpy_pin": extra_numpy,
+            "torch_numpy_bridge_ok": True, "assets": assets}
 
 
 # ------------------------------------------------------------------ benchmark and camera bank

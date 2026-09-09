@@ -98,6 +98,7 @@ def main() -> None:
 
     from infra.pg import depthanchor_libero as lib
     env_report = lib.install(extra_numpy=None)
+    bank.stage("env", {"install": env_report, "numpy_pin_needed": None})
     smoke_ok = True
     try:
         e, b, t = lib.make_env(args.suite, 0, camera_depths=True, image_size=lib.IMAGE_SIZE)

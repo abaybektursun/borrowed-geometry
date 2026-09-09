@@ -340,9 +340,65 @@ def draw_f4(out_dir, strips: Optional[Sequence[Dict[str, object]]]) -> Optional[
                    "O-target-k", _hash([s["frame_id"] for s in strips]))
 
 
+# ------------------------------------------------------------------ F8 rollout films
+def draw_f8(out_dir, films: Optional[Dict[str, Dict[str, np.ndarray]]], suite: str = "",
+            fps: int = 4) -> Optional[List[str]]:
+    """One animated strip per suite: the same episode under each depth regime, RGB above the decoded
+    depth map the policy was conditioned on. Written as a GIF with Pillow (no extra dependency) and, if
+    imageio is importable, also as an mp4; the caller records which formats were produced.
+
+    `films[arm]` needs `frames` (T,H,W,3 uint8) and may carry `decoded` (T,h,w float) — the decoded
+    depth image of that step's grid, decoded by the caller, so this module stays torch-free."""
+    if not films:
+        return None
+    from PIL import Image
+    out_dir = pathlib.Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    arms = [a for a in films if films[a].get("frames") is not None]
+    if not arms:
+        return None
+    n = min(int(np.asarray(films[a]["frames"]).shape[0]) for a in arms)
+    if n < 2:
+        return None
+    panels = []
+    for t in range(n):
+        row = []
+        for a in arms:
+            rgb = np.asarray(films[a]["frames"])[t]
+            h, w = rgb.shape[:2]
+            dec = films[a].get("decoded")
+            if dec is not None:
+                d = np.asarray(dec)[t]
+                d = (d - d.min()) / max(1e-8, float(d.max() - d.min()))
+                small = np.asarray(Image.fromarray((d * 255).astype(np.uint8)).resize((w, h),
+                                                                                     Image.NEAREST))
+                small = np.stack([small] * 3, axis=-1)
+                row.append(np.concatenate([rgb, small], axis=0))
+            else:
+                row.append(rgb)
+        panels.append(np.concatenate(row, axis=1))
+    images = [Image.fromarray(p.astype(np.uint8)) for p in panels]
+    gif = out_dir / f"F8_rollout_{suite or 'suite'}.gif"
+    images[0].save(gif, save_all=True, append_images=images[1:], duration=int(1000 / max(1, fps)),
+                   loop=0)
+    made = [str(gif)]
+    try:
+        import imageio.v2 as imageio
+        mp4 = out_dir / f"F8_rollout_{suite or 'suite'}.mp4"
+        imageio.mimsave(mp4, panels, fps=fps)
+        made.append(str(mp4))
+    except Exception as exc:  # recorded, not hidden: a missing encoder is not a science failure
+        print(f"[figures] F8 mp4 not written ({type(exc).__name__}: {exc}); the GIF is the record",
+              flush=True)
+    (out_dir / f"F8_rollout_{suite or 'suite'}.txt").write_text(
+        f"arms left to right: {', '.join(arms)}; top row RGB, bottom row the decoded depth map the "
+        f"policy was conditioned on; {n} policy calls at {fps} fps\n")
+    return made
+
+
 # ------------------------------------------------------------------ everything
 def draw_all(out_dir, *, offline=None, aggregate=None, pack=None, ladder=None, gates=None,
-             closed_loop=None, fidelity=None, strips=None) -> Dict[str, object]:
+             closed_loop=None, fidelity=None, strips=None, films=None) -> Dict[str, object]:
     made: Dict[str, object] = {}
     for name, paths in (("F1", draw_f1(out_dir, ladder, gates)),
                         ("F2", draw_f2(out_dir, fidelity)),
@@ -351,6 +407,7 @@ def draw_all(out_dir, *, offline=None, aggregate=None, pack=None, ladder=None, g
                         ("F5", draw_f5(out_dir, aggregate)),
                         ("F6", draw_f6(out_dir, offline, aggregate)),
                         ("F7", draw_f7(out_dir, closed_loop)),
+                        ("F8", draw_f8(out_dir, films, suite=(closed_loop or {}).get("suite", ""))),
                         ("F9", draw_f9(out_dir, closed_loop))):
         if paths:
             made[name] = paths
