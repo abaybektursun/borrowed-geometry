@@ -40,7 +40,8 @@ ARM_ORDER = ("C-normal", "C-fresh", "C-stale", "C-shuffle", "C-const", "C-far", 
 TASKS_PER_SUITE = 10
 
 
-def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict[str, object]):
+def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict[str, object],
+               ladder_usable: bool = True):
     from infra.pg import depthanchor_libero as lib
     const_bins = np.full(core.N_CELLS, ladder.median_code, dtype=np.int64)
 
@@ -55,11 +56,18 @@ def build_arms(names, ladder, cam_of_task, flip: bool, opengl: bool, notes: Dict
         return const_bins
 
     def shift_edit(k: int):
+        """C-far / C-near. With a usable code ladder (G2 pass) the target cells move ±8 ranks; without
+        one, "k ranks" is undefined and the §8 pivot applies here too — each target cell takes the code
+        of the frame's own farthest (for C-far) or nearest (for C-near) cell. Which one ran is recorded."""
+        which = "far" if k > 0 else "near"
         def edit(natural, frame, step, ctx):
             cells = lib.runtime_target_cells(ctx["env"], ctx["obs"], natural.a_robot,
                                              cam_of_task, v_flip=flip, opengl=opengl)
             notes.setdefault("runtime_target_cell_counts", []).append(int(cells.size))
-            return core.edit_shift_cells(natural.bins, cells, k, ladder, f"far{k}").bins
+            notes["edit_kind"] = "k_ladder" if ladder_usable else "within_frame_extreme_swap"
+            if ladder_usable:
+                return core.edit_shift_cells(natural.bins, cells, k, ladder, f"shift{k}").bins
+            return core.edit_swap_extreme(natural.bins, cells, which, ladder).bins
         return edit
 
     built = {
@@ -85,6 +93,9 @@ def main() -> None:
     ap.add_argument("--cuda-graph", choices=("on", "off"), default="on")
     ap.add_argument("--film", action="store_true", help="keep frames and depth for task 0 of each arm")
     ap.add_argument("--max-steps", type=int, default=0, help="0 = the suite's own horizon")
+    ap.add_argument("--preflight-prefix", default="results/depthanchor/preflight/7",
+                    help="read G2's verdict from here: it decides whether C-far/C-near shift ranks or "
+                         "swap in the frame's own extreme code (SPEC §8 pivot)")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     work = pathlib.Path(args.work)
@@ -125,7 +136,14 @@ def main() -> None:
     flip = bool(orient["render_flip"])
     opengl = bool(orient["opengl"])
     ladder, _ = sh.load_ladder(work)
+    preflight = json.loads(sh.pull_json(
+        f"s3://{sh.BUCKET}/{args.preflight_prefix}/out/metrics.json",
+        work / "preflight_metrics.json").read_text())
+    g2 = (((preflight.get("stages") or {}).get("refs") or {}).get("gate_G2") or {}).get("verdict")
+    ladder_usable = g2 == "pass"
     bank.stage("inputs", {"render_flip": flip, "opengl": opengl,
+                          "gate_G2": g2, "ladder_usable": ladder_usable,
+                          "edit_kind": "k_ladder" if ladder_usable else "within_frame_extreme_swap",
                           "depth_flip": bool(orient["depth_flip"]),
                           "chosen_convention": orient.get("chosen_convention"),
                           "gate_G3": orient.get("gate_G3", {}).get("verdict"),
@@ -145,7 +163,8 @@ def main() -> None:
     for arm_name in arms:
         for task_id in range(args.tasks):
             cam_of_task = cam["tasks"][f"{args.suite}/{task_id}"]
-            arm = build_arms([arm_name], ladder, cam_of_task, flip, opengl, notes)[0]
+            arm = build_arms([arm_name], ladder, cam_of_task, flip, opengl, notes,
+                             ladder_usable=ladder_usable)[0]
             for ep in range(args.episodes_per_task):
                 film = bool(args.film and task_id == 0 and ep == 0)
                 r = lib.rollout(actor, args.suite, task_id=task_id, episode=ep, policy=arm,
@@ -211,7 +230,9 @@ def _summarize(rows, suite: str, notes: Dict[str, object]) -> Dict[str, object]:
                                "the offline label decides which clause is the confirmation, and that "
                                "reading is done in the closeout against the contrast session's label.")
     return {"suite": suite, "by_arm": by_arm, "confirmation": confirmation,
-            "n_rollouts": len(rows),
+            "n_rollouts": len(rows), "edit_kind": notes.get("edit_kind"),
+            "edits_not_completed": int(sum(int((r["meta"] or {}).get("edits_not_completed") or 0)
+                                           for r in rows)),
             "runtime_target_cells": {
                 "n": len(notes.get("runtime_target_cell_counts") or []),
                 "median": (float(np.median(notes["runtime_target_cell_counts"]))
