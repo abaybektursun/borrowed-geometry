@@ -10,14 +10,20 @@
  },
  "rows": [
   {
-   "claim": "P1 gate bias and realized gate, 36 layers",
+   "claim": "P1a gate BIAS PARAMETER, 36 layers (weights only, no forward pass)",
    "measured": "36 layers; bias -4.01 \u2026 -3.985 against \u22124.0; sigmoid(bias) 0.017803 \u2026 0.018259; max deviation from sigmoid(\u22124) **0.000273**",
-   "matches": "yes, and tighter",
-   "action": "**reword to the measured number**: 0.003 was the draft, the truth is 0.00027"
+   "matches": "yes, and tighter than the draft",
+   "action": "**reword**: the bias is within 0.00027 of \u22124 in sigmoid terms"
+  },
+  {
+   "claim": "P1b REALIZED gate on real frames, 36 layers \u00d7 40 unseen frames",
+   "measured": "the model's own per-layer gate: min **0.016059**, median 0.01798, max **0.020578**; max deviation from sigmoid(\u22124) **0.00259**; every layer on every frame below the 0.05 kill threshold: yes",
+   "matches": "yes \u2014 this is the quantity the draft's 0.003 describes",
+   "action": "**post as written**: 'within 0.003' is right for the realized gate"
   },
   {
    "claim": "P1 other released MolmoAct models",
-   "measured": "19 released `allenai` MolmoAct models; **1** has the gate (allenai/MolmoAct2-Think-LIBERO); 7 have it explicitly false; 11 predate the flag",
+   "measured": "19 `allenai` MolmoAct repos, of which **17** are policy checkpoints; **1 of 17** has the gate (allenai/MolmoAct2-Think-LIBERO); 7 have it explicitly false; the rest predate the flag",
    "matches": "the sentence about 'all Think fine-tunes' is too weak",
    "action": "**reword**: it is one checkpoint in the whole release, not a family trait"
   },
@@ -47,7 +53,7 @@
   },
   {
    "claim": "P5 image match against shipped init states",
-   "measured": "best correlation by transform: {\"id\": -0.227, \"vflip\": 0.423, \"hflip\": -0.157, \"rot180\": 0.864}",
+   "measured": "median best correlation by transform: {\"id\": -0.227, \"vflip\": 0.423, \"hflip\": -0.157, \"rot180\": 0.864}; 180\u00b0 is the argmax in **20 of 20** episodes individually",
    "matches": "decisive",
    "action": "**a second independent instrument agreeing with the arbiter**, and it corrects DEPTHANCHOR: the released episodes DO start from the shipped initial states"
   },

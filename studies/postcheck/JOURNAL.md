@@ -179,16 +179,30 @@ its own RGB ceiling and **1.0 % of its own seed floor**, nowhere near its margin
 did not close a channel that post-training had trained open — the prefix moved the action by a fraction of
 the sampler's own noise before the gate existed. The message stays as drafted; the gate is incidental.
 
-**What the base does show, and it belongs in the write-up.** In absolute units the base's grid is **8×**
-more influential than the gated fine-tune's (0.00306 against 0.00038), which is the gate doing what a
-0.018 multiplier does. Removing the whole channel is worth about the same on both (0.0173 against 0.0232).
-So the gate attenuates a channel that was already negligible; it did not create the negligibility.
+**A cross-model comparison that does not survive its own unit check, withdrawn.** The first version of
+this entry said the base's grid is "8× more influential" than the fine-tune's in absolute units (0.00306
+against 0.00038) and called that "the gate doing what a 0.018 multiplier does". Three things are wrong with
+it. In each model's OWN noise units the ordering reverses — the shuffle is **1.0 %** of the base's seed
+floor and **2.3 %** of the fine-tune's, so the fine-tune's grid is relatively MORE influential, not less.
+A 0.018 multiplier against an open channel predicts about a 56× reduction, not 8×, so the arithmetic does
+not support the mechanism story either. And the two "remove the channel" numbers are not the same edit:
+`enable_depth_reasoning=False` deletes the depth positions on the base, while the gate forced to 0 leaves
+all 103 of them in place carrying nothing on the fine-tune.
 
-**Two honest limits on this cell.** The base's seed floor is **twice its own RGB ceiling** — re-sampling
-the flow noise moves its action more than swapping the image does — so on LIBERO frames this checkpoint is
-dominated by sampler noise and the cell has far less resolution than the fine-tune's. And the base is out
-of distribution here: it has no LIBERO training and is being read under a copied tag. The reading that
-survives both is the absolute one in the table.
+What survives is the within-model statement, which is the one both cells were built to make: **on each
+checkpoint, shuffling the whole grid moves the action by 1–2 % of what re-sampling that model's own flow
+noise does** — 1.0 % on the base, 2.3 % on the fine-tune. Absolute units cannot be compared across these
+two checkpoints, because the base's seed floor is 20× the fine-tune's and its RGB ceiling is smaller than
+its own noise on 144 of 160 frames.
+
+**The limit that matters, stated plainly: this cell's kill condition could not have fired.** The base's
+seed floor is **twice its own RGB ceiling** — re-sampling the flow noise moves its action more than
+swapping the image does — on **144 of 160** frames individually. The margin is therefore m = 4.298, and
+nothing in this cell's own data could clear it: not the shuffle, not the constant grid, not removing the
+depth channel entirely (0.111 of the ceiling), not even the base's own median floor-to-ceiling ratio of
+1.95. So "the base does not read its prefix" is a null from an instrument with no room, and the honest
+statement is the within-model one above plus this caveat, not a confident negative. The base is also out of
+distribution here: no LIBERO training, and a copied normalization tag.
 
 Two accounting notes, neither a defect in the model: all **160** tail mismatches are the `remove` cell,
 which under `enable_depth_reasoning=False` emits **no depth block at all** (0 tail tokens against the
@@ -200,3 +214,45 @@ it is the one the fine-tune was trained under.
 
 Rendered and dataset frames agree closely for the base, as they did for the fine-tune: shuffle ÷ ceiling
 0.0213 on the 40 unseen frames against 0.0216 on the 120 dataset ones.
+
+## 2026-09-09 19:05Z · the critic pass, and the three things it stopped
+
+A different model (Sonnet) was given the spec, the artifacts and read-only shell, and asked to stop a wrong
+or overstated sentence from being posted. It **recomputed all five headline numbers from the raw records**
+and matched every one: P1's 36 biases and their 0.000273 deviation; P4's 1,693 / 1,690 / 372 / 0 / 3 and the
+`{"1": 372}` offset histogram rebuilt from the full mismatch list rather than the summary field; P3's
+0.0014626461452948132 to seven significant figures from `records_libero_rendered.json`; the arbiter's
+10/10, 1/10, 2/10, 0/10; and P5(a)'s 0.8642. Three findings changed what will be written.
+
+**1. "Realized gate" was the wrong label on a weights-only read — and the draft's 0.003 was right after
+all.** The P1 row said "gate bias and realized gate", but `kv_norm_used` is null in both weight reads: what
+that cell measured is `sigmoid(bias)`, the gate at a ZERO pooled input, which is the positive control and
+not a measurement on real activations. The realized gate does exist, in P3's own diagnostics — the value
+`_depth_gate_from_condition` returned on each of the 40 unseen frames, per layer. Read out: **min 0.016059,
+median 0.017980, max 0.020578**, every one of the 36 × 40 values below the 0.05 kill threshold, and a
+maximum deviation from sigmoid(−4) of **0.002592**. So the two numbers are different quantities and both
+belong: the bias parameter sits within **0.00027** of −4 in sigmoid terms, and the gate the model actually
+computes sits within **0.0026** — which is what the draft's "within 0.003" describes, and it is right.
+
+**2. The cross-model "8×" claim is withdrawn** — see the correction in the N1 entry above. It reverses under
+each model's own noise units, its multiplier arithmetic does not work, and it compares two operationally
+different edits.
+
+**3. N1's null is from an instrument with no room, and the entry now says so.** The base's seed floor
+exceeds its RGB ceiling on **144 of 160** frames individually, so the margin of 4.298 could not have been
+cleared by anything in that cell — not even removing the depth channel entirely.
+
+Two tightenings adopted: 180° is the argmax in **20 of 20** episodes individually, not only on the median;
+and the collection denominator is **17 policy checkpoints**, not 19 repos, because a tokenizer and a
+LeRobot-format dataset are in the listing and are not gate-capable. So it is 1 of 17.
+
+Two provenance notes it raised and I am recording rather than papering over: `n1/2`'s banked
+`tail_mismatches` is 160 with the per-cell breakdown null, because that artifact was produced before the
+fix that excludes the no-depth cell — the underlying facts were re-derived from the records (all 160 are
+the `remove` cell, 0 elsewhere) and hold. And P3 and N1 share DEPTHANCHOR's edit and statistics engine on
+purpose, for comparability, so their confirmation is new unseen data through the same machinery — a real
+but weaker form of replication than P1, P2 and P4, which import nothing from the parent study. The message
+should not call P3 "independent code".
+
+Its verdict: safe to post with those rewordings; none of them changes the direction of any of the five
+claims or the correction to DEPTHANCHOR.
