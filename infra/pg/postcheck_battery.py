@@ -271,6 +271,14 @@ def aggregate(battery: Dict[str, object]) -> Dict[str, object]:
         out["reads_the_prefix"] = bool(sh["ci95"][0] > out["m"])
     out["g0_max"] = float(max(d["g0_max_abs_delta_norm"] for d in battery["diagnostics"]))
     out["g0_passes_1e-4"] = bool(out["g0_max"] < 1e-4)
-    out["tail_mismatches"] = int(sum(0 if r.get("n_tail_matches_reference", True) else 1
-                                     for r in records))
+    # the `remove` cell under `no_depth` emits NO depth block, so its tail differs from the reference
+    # by construction — counting it as a tail mismatch says the instrument is broken when it is doing
+    # exactly what the cell asks. Counted separately, and the headline count excludes it.
+    mism = [r for r in records if not r.get("n_tail_matches_reference", True)]
+    out["tail_mismatches"] = int(sum(1 for r in mism if r["cell"] != "remove"))
+    out["tail_mismatches_by_cell"] = {c: sum(1 for r in mism if r["cell"] == c)
+                                      for c in sorted({r["cell"] for r in mism})}
+    out["remove_cell_emits_no_depth_block"] = bool(
+        battery["remove_mode"] == "no_depth"
+        and all(r["n_tail_tokens"] == 0 for r in records if r["cell"] == "remove"))
     return out
