@@ -1,0 +1,54 @@
+# DEPTHOPEN — claims record
+
+One line per load-bearing claim. Status is `PLANNED` until an artifact carries the number, then `MEASURED`
+with the artifact path, or `CANCELLED` with the reason. Prose in this study cites the ID; a claim
+contradicted by its own artifact is retagged the day it is found.
+
+Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depthopen/`, mirrored into
+`studies/depthopen/results/<cell>/<attempt>/out/`.
+
+## Substrate — what the arms are trained on
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| D-1 | `allenai/MolmoAct2-LIBERO-Dataset` at `fe3ead44` has **379** data parquet files, `file-000` … `file-378`, and no video files: both camera streams are image bytes in the parquet | MEASURED | `data/1` `stages.enumerate`, `dataset_facts.json` |
+| D-2 | All 1,693 listed episodes are present and the files hold all **273,465** rows, exactly `info.json`'s total | MEASURED | `data/1` `p4_recheck.json` |
+| D-3 | **373** of 1,693 episodes have `data/file_index` exactly one lower than the file that holds their rows; `dataset_from_index` and `length` are correct for every episode; **no** episode is listed and absent | MEASURED | `data/1` `p4_recheck.json` |
+| D-4 | The training subset is a self-consistent LeRobot v3 dataset of whole source files, ~400 episodes stratified by suite, whose meta locates every episode and whose image bytes match the source | PLANNED | `data/1` `stages.build` |
+| D-5 | Depth companions for every subset frame, three columns, 100 codes wide, codes inside the released codebook's range | PLANNED | `data/1` `stages.companions` |
+| D-6 | The companion grid agrees with the released fine-tune's own predicted grid on the same frame, above DEPTHANCHOR's G1 bar | PLANNED | smoke cell |
+
+## Gates — before the freeze
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| G-smoke | 50 steps of A3 fit under 46 GB, loss decreases, the merged checkpoint is written and reloads through `predict_action` | PLANNED | `smoke/*` `stages.g_smoke` |
+| G-grad | 72 gate tensors are trainable, sit in the `action_expert` optimizer group, and receive nonzero gradient in the real backward pass | PLANNED | `smoke/*` `stages.g_grad` |
+| G-known | A0 reaches at least 8 of 10 on LIBERO-Object under the 180° transform | PLANNED | `r4/A0/*` `verdict.g_known` |
+| G-inject | Identity replay reproduces each arm's own action to 1e-4 on every frame | PLANNED | `arm/*/` `stages.r2.g0_max` |
+| R5-flip | The released checkpoint's run-to-run flip rate on the same 200 camera tasks | PLANNED | `r5/released/camera/{1,2}` |
+
+## Arms — the readouts SPEC §3 names
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| A-R1 | Each gated arm's per-layer gate after training: bias, its sigmoid, and the gate realized on the 40 held-out frames | PLANNED | `arm/<arm>/*` `stages.r1`, `stages.r2.realized_gate_on_frames` |
+| A-R2 | Each arm's shuffle ÷ RGB ceiling against its own margin m, with a frame-bootstrap interval, and removal ÷ seed floor | PLANNED | `arm/<arm>/*` `stages.r2` |
+| A-R3 | Each arm's share of action-expert cross-attention on the 100 depth positions, per layer, against the uniform share | PLANNED | `arm/<arm>/*` `stages.r3` |
+| A-R4 | Each arm's standard-LIBERO success over 200 episodes with Wilson intervals, per suite and pooled | PLANNED | `r4/<arm>/*` `verdict` |
+| A-R5 | A0's and A3's LIBERO-plus camera and layout success over the banked 200-task samples, with Wilson intervals and per-level rates | PLANNED | `r5/<arm>/<dim>/*` `verdict` |
+
+## Hypotheses — decided by the frozen rules in SPEC §6
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| H-open | A3 or A4 reads the grid by rule 1 and A0 does not | PLANNED | the R2 rows |
+| H-need | No arm reads the grid | PLANNED | the R2 rows |
+| H-better | The reading arm beats A0 on the camera dimension with a 95 % two-proportion interval excluding 0, above the banked flip rate, and within 8 points of A0 on standard LIBERO | PLANNED | the R4 and R5 rows |
+| H-harm | The same measurement with the opposite sign | PLANNED | the R4 and R5 rows |
+
+## Corrections this study made to its parents
+
+| ID | claim | status | artifact |
+|---|---|---|---|
+| C-1 | DEPTHANCHOR's row index and POSTCHECK's P4 both scanned 378 of 379 data files from a hand-typed count, so `file-378.parquet` was never opened; POSTCHECK's "three episodes absent", its 382-frame gap and its 0–377 numbering are artifacts, and its off-by-one count is 373 rather than 372 | MEASURED | `data/1` `p4_recheck.json`; corrections recorded in both parents' journals |
