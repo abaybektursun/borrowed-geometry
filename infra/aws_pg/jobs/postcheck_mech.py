@@ -52,13 +52,17 @@ N3_SUITE = "libero_object"
 class AttentionProbe:
     """Records the share of cross-attention mass that lands on the depth positions, per layer."""
 
-    def __init__(self, model):
+    def __init__(self, model, n_layers: int):
         self.model = model
+        # The expert integrates a flow-matching field, so `_attention` is called once per layer PER
+        # INTEGRATION STEP: the call index is `step * n_layers + layer`, and the first draft reported
+        # 360 "layers" for a 36-layer expert. The layer is the call index modulo the layer count.
+        self.n_layers = int(n_layers)
         self.rows: List[Dict[str, object]] = []
         self.checks: Dict[str, object] = {"prob_sum_max_error": 0.0, "n_calls": 0,
                                           "depth_positions_seen": set()}
         self._depth_mask: Optional["np.ndarray"] = None
-        self._layer = 0
+        self._calls_in_frame = 0
         self._installed = []
 
     def install(self) -> Dict[str, object]:
@@ -102,7 +106,7 @@ class AttentionProbe:
         self._installed = []
 
     def start_frame(self) -> None:
-        self._layer = 0
+        self._calls_in_frame = 0
 
     def _record(self, q, k, attn_mask) -> None:
         import torch
@@ -129,11 +133,12 @@ class AttentionProbe:
             self.checks["prob_sum_max_error"] = max(self.checks["prob_sum_max_error"], err)
             self.checks["n_calls"] += 1
             self.checks["depth_positions_seen"].add(int(idx.size))
-            self.rows.append({"layer": self._layer, "n_keys": int(keys),
-                              "n_depth_positions": int(idx.size),
+            self.rows.append({"layer": self._calls_in_frame % self.n_layers,
+                              "flow_step": self._calls_in_frame // self.n_layers,
+                              "n_keys": int(keys), "n_depth_positions": int(idx.size),
                               "depth_mass": depth_mass,
                               "depth_share_if_uniform": float(idx.size / keys) if keys else 0.0})
-            self._layer += 1
+            self._calls_in_frame += 1
 
     def summary(self) -> Dict[str, object]:
         checks = dict(self.checks)
@@ -162,10 +167,27 @@ class AttentionProbe:
         }
 
 
-def stage_n2(bank: Bank, which: str, frames: List[Dict[str, object]]) -> Dict[str, object]:
+def stage_n2(bank: Bank, which: str, frames: List[Dict[str, object]],
+             work: pathlib.Path) -> Dict[str, object]:
     from infra.pg import depthanchor_model as dam
+    from infra.pg import postcheck_battery as pb
     model, processor, path = _load(which)
-    probe = AttentionProbe(model)
+    n_layers = int(model.config.action_expert_config.num_layers)
+    # both checkpoints are read under the SAME prompt and normalization, or the attention share would
+    # differ for a reason that is not the depth channel. The base ships no `libero` tag, so it is copied
+    # in through the released code's own constructor, exactly as cell N1 does.
+    stats = model._get_robot_stats()
+    tag_notes = {}
+    if "libero" not in stats.metadata_by_tag:
+        local = work / "tuned_norm_stats.json"
+        subprocess.run(["aws", "s3", "cp",
+                        f"s3://{BUCKET}/postcheck/code/v1/think_libero/norm_stats.json", str(local),
+                        "--region", REGION], check=True)
+        payload = json.loads(local.read_text())
+        tag_notes = pb.add_norm_tag(model, "libero", (payload.get("metadata_by_tag") or {})["libero"])
+        tag_notes["norm_modes_match"] = bool(str(payload.get("norm_mode")) == str(stats.norm_mode))
+    dam.NORM_TAG = "libero"
+    probe = AttentionProbe(model, n_layers)
     info = probe.install()
     actor = dam.Actor(model, processor, enable_cuda_graph=False)
     try:
@@ -174,7 +196,8 @@ def stage_n2(bank: Bank, which: str, frames: List[Dict[str, object]]) -> Dict[st
             actor.natural(f, seed=0)
     finally:
         probe.remove()
-    out = dict(probe.summary(), repo=MODELS[which], **info)
+    out = dict(probe.summary(), repo=MODELS[which], n_expert_layers=n_layers,
+               norm_tag_added=tag_notes or None, **info)
     bank.artifact(f"n2_rows_{which}.json", probe.rows[:2000])
     _free(model)
     return out
@@ -321,7 +344,7 @@ def main() -> None:
         frames = load_frames(dest)
         bank.stage("inputs", {"n_frames": len(frames), "n2_frames": min(N2_FRAMES, len(frames))})
         for which in ("tuned", "base"):
-            bank.stage(f"n2_{which}", stage_n2(bank, which, frames))
+            bank.stage(f"n2_{which}", stage_n2(bank, which, frames, work))
     if "n3" in stages:
         bank.stage("n3", stage_n3(bank))
 
