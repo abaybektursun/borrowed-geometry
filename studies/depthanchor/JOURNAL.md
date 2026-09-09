@@ -161,23 +161,28 @@ the digit: opencv 0.4499 px) and then died in the pack stage:
 IndexError: file-334.parquet: local row 783 outside 0..765
 ```
 
-That is the per-row check earning its place. `allenai/MolmoAct2-LIBERO-Dataset`'s `meta/episodes` carries
-`data/file_index` and `dataset_from_index`, and in this release **they do not locate rows**:
+That is the per-row check earning its place. The row index built from the data files themselves (378
+files, 4 int64 columns, 5.5 minutes) pins the defect precisely, and it is narrower than the crash first
+suggested:
 
-| | meta says | the file actually holds |
-|---|---|---|
-| `file-000.parquet` | episodes 0–3, global rows 0–1128 | episodes 0–2, `index` 0–842 (843 rows) |
-| `file-334.parquet` | episodes 1414–1419, global 239297–240101 | episodes 1413–1418, `index` 239200–239965 (766 rows) |
-| number of files | `data/file_index` runs 0–378 (379 values) | 378 files, `file-000` … `file-377` |
+| field in `meta/episodes` | verdict against the data |
+|---|---|
+| `dataset_from_index` | **correct for all 1,690 episodes that shipped** (0 disagreements) |
+| `length` | **correct for all 1,690** (0 disagreements) |
+| `data/file_index` | **wrong for 372 of 1,693 episodes**; it also runs 0–378, i.e. names a `file-378` that does not exist among the 378 files |
+| episode coverage | meta lists 1,693 episodes and `info.json` claims 273,465 frames; the files hold **1,690 episodes and 273,083 rows** — three episodes (382 frames) never shipped |
 
-`dataset_to_index == dataset_from_index + length` holds throughout and the from-indices are monotone, so
-the metadata is internally consistent — it just describes a different sharding from the one that shipped.
+So the released metadata's GLOBAL row numbering is right and its per-file assignment is not. My code
+derived each file's offset as the smallest `dataset_from_index` among the episodes meta assigned to it,
+which is exactly the combination that breaks: `file-000.parquet` holds episodes 0–2 (843 rows, `index`
+0–842) while meta assigns episodes 0–3 to it, and `file-334.parquet` holds episodes 1413–1418 (766 rows,
+`index` 239200–239965) while meta assigns 1414–1419.
 
 **Fix.** Row locations now come from `infra/pg/depthanchor_rowindex.json`, built by scanning the data
 files' own `episode_index` / `frame_index` / `task_index` / `index` columns (~9 MB of int64 for the whole
 dataset) with these invariants checked at build time and again at load: one file per episode, contiguous
 rows within an episode, one task per episode, frames numbered 0…length−1, files in order, and `index`
-running 0…273,464 with no gap. `meta/` is still read, for `tasks.parquet` (the only place the task text
+running 0…273,082 with no gap. The 120 frozen frames touch 37 of the 378 files. `meta/` is still read, for `tasks.parquet` (the only place the task text
 lives, keyed by the data's own `task_index`) and for provenance — and the pack stage now banks
 `row_index_vs_meta.json`, which counts how many episodes meta misplaces, because "the metadata is wrong"
 is a claim and that is its number.

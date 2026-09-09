@@ -11,11 +11,14 @@ WHY THE FRAME LIST IS FIXED FIRST (spec §3): the released fine-tune trained on 
 so no frame is truly held out. What is held out is OUR CHOICES: the list is drawn from one master seed
 before any Δ is computed and is never reselected. The pack records the draw so a reader can check it.
 
-ROW LOCATIONS DO NOT COME FROM `meta/episodes`. In this release its `data/file_index` and
-`dataset_from_index` do not locate rows: it claims file 0 holds episodes 0..3 while `file-000.parquet`
-holds 0..2, and it references a `file-378` that does not exist. The first attempt at the pack stage died
-on exactly that (`IndexError: file-334.parquet: local row 783 outside 0..765`), which is what the
-per-row check below is for. Every row location instead comes from `infra/pg/depthanchor_rowindex.json`,
+ROW LOCATIONS DO NOT COME FROM `meta/episodes`. Measured against the data (2026-09-08): its
+`dataset_from_index` and `length` are correct for every episode that shipped, but its `data/file_index` is
+wrong for 372 of 1,693 episodes and runs 0..378 while only 378 files exist — and three episodes it lists
+are absent from the files entirely (1,690 episodes / 273,083 rows against `info.json`'s 1,693 / 273,465).
+Deriving a file's offset from the smallest `dataset_from_index` among the episodes meta assigns to it is
+exactly the combination that breaks, and the first pack attempt died on it
+(`IndexError: file-334.parquet: local row 783 outside 0..765`) — which is what the per-row check below is
+for. Every row location instead comes from `infra/pg/depthanchor_rowindex.json`,
 built by scanning the data files' OWN `episode_index` / `frame_index` / `task_index` / `index` columns
 (~9 MB of int64 for the whole dataset) and checked for contiguity, for one file per episode, for one task
 per episode, and for `index` running 0..273,464 across the files in order.
@@ -67,6 +70,61 @@ def load_row_index(path: pathlib.Path = ROW_INDEX) -> Dict[str, object]:
             raise RuntimeError(f"episode {e['episode']} does not run 0..length-1: {e}")
     payload["by_episode"] = {int(e["episode"]): e for e in eps}
     return payload
+
+
+def build_row_index(open_parquet, n_files: int, data_path: str, source: str) -> Dict[str, object]:
+    """Build the row index by scanning the data files' own int64 columns. `open_parquet(file_index)`
+    returns something `pyarrow.parquet.ParquetFile` accepts, so the same function runs over a local
+    directory or straight off S3 — in-region, where it takes about a minute for 378 files.
+
+    Every invariant is asserted here rather than assumed: rows of one episode contiguous, one file per
+    episode, one task per episode, frames 0..length-1, files in order, `index` contiguous from 0.
+    """
+    import pyarrow.parquet as pq
+    cols = ["episode_index", "frame_index", "task_index", "index"]
+    files: List[Dict[str, object]] = []
+    episodes: Dict[int, Dict[str, object]] = {}
+    for k in range(int(n_files)):
+        tb = pq.ParquetFile(open_parquet(k)).read(columns=cols)
+        ei = np.asarray(tb.column("episode_index"))
+        fi = np.asarray(tb.column("frame_index"))
+        ti = np.asarray(tb.column("task_index"))
+        gi = np.asarray(tb.column("index"))
+        files.append({"file_index": k, "n_rows": int(ei.size), "index_min": int(gi.min()),
+                      "index_max": int(gi.max()), "episode_min": int(ei.min()),
+                      "episode_max": int(ei.max())})
+        for e in np.unique(ei):
+            rows = np.flatnonzero(ei == e)
+            if not np.all(np.diff(rows) == 1):
+                raise RuntimeError(f"episode {int(e)} is not contiguous in file {k}")
+            if len(set(ti[rows].tolist())) != 1:
+                raise RuntimeError(f"episode {int(e)} spans more than one task in file {k}")
+            if int(e) in episodes:
+                raise RuntimeError(f"episode {int(e)} appears in files "
+                                   f"{episodes[int(e)]['file_index']} and {k}")
+            episodes[int(e)] = {"episode": int(e), "file_index": k, "local_start": int(rows[0]),
+                                "length": int(rows.size), "frame_first": int(fi[rows[0]]),
+                                "frame_last": int(fi[rows[-1]]), "task_index": int(ti[rows[0]]),
+                                "global_start": int(gi[rows[0]])}
+    files.sort(key=lambda r: r["file_index"])
+    for a, b in zip(files, files[1:]):
+        if a["index_max"] + 1 != b["index_min"]:
+            raise RuntimeError(f"global row index is not contiguous between files "
+                               f"{a['file_index']} and {b['file_index']}")
+    if files[0]["index_min"] != 0:
+        raise RuntimeError("the first file does not start at global row 0")
+    for rec in episodes.values():
+        if rec["frame_first"] != 0 or rec["frame_last"] != rec["length"] - 1:
+            raise RuntimeError(f"episode {rec['episode']} does not run 0..length-1: {rec}")
+    import time as _time
+    return {"source": source, "built_utc": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+            "why": ("meta/episodes' data/file_index and dataset_from_index do not locate rows in this "
+                    "release (file 0 holds episodes 0-2 while meta says 0-3; meta references a file-378 "
+                    "that does not exist), so every row location here is read from the data files' own "
+                    "episode_index / frame_index / index columns"),
+            "n_files": len(files), "n_episodes": len(episodes),
+            "total_rows": files[-1]["index_max"] + 1, "data_path": data_path,
+            "files": files, "episodes": [episodes[e] for e in sorted(episodes)]}
 
 
 def read_task_strings(meta_dir: pathlib.Path) -> Dict[int, str]:

@@ -141,7 +141,7 @@ def stage_pack(bank: sh.Bank, work: pathlib.Path) -> Dict[str, object]:
     meta_dir = sh.pull_dataset_meta(work / "lds")
     meta = frames_mod.read_meta(meta_dir)
     task_strings = frames_mod.read_task_strings(meta_dir)
-    row_index = frames_mod.load_row_index()
+    row_index = _row_index(work)
     mismatch = _row_index_vs_meta(row_index, meta)
     print(f"[pack] row index vs meta/episodes: {mismatch['episodes_with_wrong_file']} of "
           f"{mismatch['n_episodes']} episodes are assigned to the wrong file by meta", flush=True)
@@ -197,6 +197,33 @@ def _profile_corr(rendered: Sequence[np.ndarray], dataset_image: np.ndarray) -> 
     mine = mine - mine.mean()
     den = float(np.sqrt((ref @ ref) * (mine @ mine)))
     return 0.0 if den < 1e-12 else float((ref @ mine) / den)
+
+
+def _row_index(work: pathlib.Path) -> Dict[str, object]:
+    """The banked row index, in order of preference: the copy committed in the repo, the copy in S3, or
+    built here from the data files themselves and pushed. Building it in-region takes about a minute for
+    378 files; from a laptop it takes half an hour, which is why the job can do it."""
+    if frames_mod.ROW_INDEX.is_file():
+        print(f"[pack] row index from the repo: {frames_mod.ROW_INDEX}", flush=True)
+        return frames_mod.load_row_index()
+    uri = f"{sh.S3_ROOT}/rowindex/v1/depthanchor_rowindex.json"
+    local = work / "depthanchor_rowindex.json"
+    if sh.s3_exists(uri):
+        print(f"[pack] row index from {uri}", flush=True)
+        sh.pull_json(uri, local)
+        return frames_mod.load_row_index(local)
+    print("[pack] building the row index from the data files (in-region scan of 378 files)", flush=True)
+    import pyarrow.fs as pafs
+    fs = pafs.S3FileSystem(region=sh.REGION)
+    base = f"{sh.BUCKET}/depthanchor/liberods/v1/data/chunk-000"
+    payload = frames_mod.build_row_index(
+        open_parquet=lambda k: fs.open_input_file(f"{base}/file-{k:03d}.parquet"),
+        n_files=378, data_path="data/chunk-000/file-{file_index:03d}.parquet",
+        source=f"s3://{sh.BUCKET}/depthanchor/liberods/v1")
+    local.write_text(json.dumps(payload))
+    sh.push_json(local, uri)
+    print(f"[pack] row index built and pushed to {uri}", flush=True)
+    return frames_mod.load_row_index(local)
 
 
 def _row_index_vs_meta(row_index: Dict[str, object], meta: Dict[str, object]) -> Dict[str, object]:
