@@ -1,0 +1,8 @@
+{
+ "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think/snapshots/94822d94d5fb033714a44838638de0c137872b99",
+ "n_gate_tensors": 0,
+ "tensors_per_shard": {},
+ "n_layers_with_bias": 0,
+ "kv_norm_used": null,
+ "layers": []
+}
