@@ -180,3 +180,41 @@ convenience.
 book; `buffer_codes` equals `depth_codes` on each episode's first frame, which is what a cold adaptive
 buffer must do; and the median frame regenerates **13 of 100** cells, beside POSTCHECK's 17 of 100 measured
 in closed loop. The instrument is doing what the released deployment path does.
+
+---
+
+## 2026-09-10 — what it takes to run the makers' trainer, one failure at a time
+
+The training stack is the study's real infrastructure risk and it took six attempts to stand up. Each
+failure is recorded because each one is a fact about the released code that its README does not state, and
+because the next person pays the same 12 minutes per attempt (47 GB of weights, then the install).
+
+| attempt | died on | the fact |
+|---|---|---|
+| 1 | `TypeError: unsupported operand type(s) for /: 'str' and 'str'` | ours: a `{"root": dst, **payload}` collision, one line after the subset was verified |
+| 2 | `ImportError: cannot import name 'Beaker' from 'beaker'` | the probe loop guessed a distribution name and PyPI's `beaker` is a caching library; the repo means `beaker-py==1.36.2`, declared in its own `train` extra. Fixed structurally: install the makers' declared dependency lists (41 packages, torch/torchvision/numpy dropped) and check torch's version and CUDA availability did not move |
+| 3 | `ModuleNotFoundError: cv2` | ours: D-6 decoded parquet images before the depth refs installed OpenCV |
+| 4 | `RuntimeError: ffmpeg binary was not found on PATH` | the trainer's torchcodec preflight writes a smoke video before step 0, unconditionally |
+| 5 | `TorchCodec preflight failed … "torchcodec": "unavailable"` | the preflight only runs for a torchcodec loading method, and the launcher's default is `torchcodec_exact`. Our subset has no video at all, so `--frame_loading_backend=av` is both correct and sufficient |
+| 6 | `KeyError: 'MOLMO_DATA_DIR'` inside `build_train_dataloader` | `get_dataset_by_name` reads that variable on its FIRST line, before any branch, so a LeRobot-only mixture needs it too. Every path the makers' Setup section exports is now set |
+
+Two of the six were ours and four were undocumented requirements of the released code. The install itself is
+now a banked artifact: `stages.install` records the declared list, the one leftover the import probe had to
+add (`debugpy`), and torch before and after — **2.12.0+cu130, CUDA 13.0, available**, unchanged, which is the
+point of installing 41 packages with the torch pins stripped out.
+
+**And a change that makes the next failure cheap.** Every training run now copies its own log into the
+banked `out/` directory, which `run_job.sh` syncs every 30 s. Attempt 4's traceback existed only inside
+`/work` on a terminated instance and had to be reconstructed from `job.log`.
+
+## LIBERO-plus, three defects of its own
+
+| attempt | died on | the fact |
+|---|---|---|
+| 1 | `libero still resolves to site-packages` | two distributions cannot own one import name. `hf-libero` has to be uninstalled — after its base asset tree is copied into the clone, because that tree is inside the package |
+| 2 | `wand: MagickWand shared library not found` | `wand` is a binding; `libero/libero/envs/env_wrapper.py` imports it at module scope, so without `libmagickwand-dev` **no** environment loads, perturbed or not |
+| 2 | the asset mirror held 402 MB, not 6.8 GB | `assets.zip` stores its tree under `inspire/hdd/project/embodied-multimodality/public/syfei/libero_new/release/dataset/LIBERO-plus-0/assets/` — a path from the authors' own cluster. Unzipping "into `libero/libero`" as the README says puts the assets nowhere useful. The tree is now located by CONTENT (the directory holding `scenes/`) and the merge must add files or the job raises |
+| 3 | `TypeError: … not 'NoneType'` on `libero.__file__` | `libero` is a namespace package in this repository: no top-level `__init__.py`, so only `__path__` says where it came from |
+
+The asset tree is now mirrored in-region at **8.95 GB across 448,802 objects**, so no later R5 run pays the
+36 minutes the Hub copy takes at ~3 MB/s.
