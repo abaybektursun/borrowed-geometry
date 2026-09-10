@@ -111,16 +111,18 @@ def stage_train(bank: Bank, src: pathlib.Path, work: pathlib.Path, data: Dict[st
 
 
 def stage_export(bank: Bank, src: pathlib.Path, work: pathlib.Path, save_folder: pathlib.Path,
-                 *, arm: str, seed: int, upload: bool) -> pathlib.Path:
+                 *, arm: str, seed: int, upload: bool, label: str = "") -> pathlib.Path:
     merged = sorted(save_folder.glob("step*-merged"))
     if not merged:
         raise RuntimeError(f"no merged checkpoint in {save_folder}: "
                            f"{sorted(p.name for p in save_folder.glob('*'))}")
-    hf_dir = work / f"hf_{arm}_s{seed}"
+    hf_dir = work / f"hf_{arm}_s{seed}{label}"
     conv = dt.convert_to_hf(src, merged[-1], hf_dir, work=work)
     bank.stage("export", conv)
     if upload:
-        uri = f"{S3_ARMS}/{arm}/seed{seed}/hf"
+        # the label keeps a diagnostic run (e.g. the doubled-budget A0) from overwriting the equal-budget
+        # checkpoint every comparison in this study is made against
+        uri = f"{S3_ARMS}/{arm}/seed{seed}{label}/hf"
         t0 = time.perf_counter()
         dt.s3("sync", str(hf_dir), uri)
         bank.stage("upload", {"uri": uri, "seconds": round(time.perf_counter() - t0, 1),
@@ -217,6 +219,9 @@ def main() -> None:
     ap.add_argument("--from-hf-s3", default="",
                     help="skip training and read the arm's exported checkpoint from this URI")
     ap.add_argument("--no-upload", action="store_true")
+    ap.add_argument("--upload-label", default="",
+                    help="suffix on the S3 checkpoint path, so a diagnostic run (a doubled step budget, "
+                         "say) cannot overwrite the equal-budget checkpoint the comparisons use")
     args = ap.parse_args()
     work = pathlib.Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -242,9 +247,9 @@ def main() -> None:
                               device_batch=args.device_batch,
                               global_batch=args.global_batch or args.device_batch, seed=args.seed)
         hf_dir = stage_export(bank, src, work, trained["save_folder"], arm=args.arm, seed=args.seed,
-                              upload=not args.no_upload)
+                              upload=not args.no_upload, label=args.upload_label)
     elif args.from_hf_s3:
-        hf_dir = work / f"hf_{args.arm}_s{args.seed}"
+        hf_dir = work / f"hf_{args.arm}_s{args.seed}{args.upload_label}"
         hf_dir.mkdir(parents=True, exist_ok=True)
         dt.s3("sync", args.from_hf_s3, str(hf_dir))
         bank.stage("fetch_checkpoint", {"uri": args.from_hf_s3, "dir": str(hf_dir),
