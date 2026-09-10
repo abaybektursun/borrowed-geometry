@@ -499,3 +499,21 @@ the sample sits.
 primary endpoint, and this row is the reference the arms were to be compared against. A0 scores 0 of its first
 56 standard-LIBERO episodes, so that comparison is not available at this training scale — the row stands as a
 measurement of the released checkpoint, not as a baseline for our arms.
+
+---
+
+## 2026-09-10 — the second reference row, and A4 reaches its readouts
+
+`r5/released/layout/1`. The released checkpoint on the banked 200-task **object-layout** sample, one trial per
+task, 39 s each: **86.5 % [81.1, 90.5]** (173/200). By level 87 / 92 / 90 / 85 / 76 %; by suite spatial 98,
+object 89, libero_10 87, goal 76.
+
+Beside the camera row (67.5 %), the two reference rows say the released policy is far more robust to where
+the objects are than to where the camera is — the same ordering LIBERO-plus reports across models, now with a
+MolmoAct number on both dimensions.
+
+**A4's R1 is a null by construction and worth stating as one.** A4 trains with `--action_expert_depth_gate
+=false`, so its exported checkpoint has **0 gate tensors** and the reader returns "no gate tensors in this
+checkpoint". That is the arm where the depth prefix reaches the expert at full weight, with no scalar in the
+way at all, and its R2 is the strongest form of the study's question: 1.0 against A3's 0.5 against A0's
+0.018.
