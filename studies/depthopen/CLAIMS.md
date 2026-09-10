@@ -37,7 +37,8 @@ Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depth
 | A-R2 | Each arm's shuffle ÷ RGB ceiling against its own margin m, with a frame-bootstrap interval, and removal ÷ seed floor | PLANNED | `arm/<arm>/*` `stages.r2` |
 | A-R3 | Each arm's share of action-expert cross-attention on the 100 depth positions, per layer, against the uniform share | PLANNED | `arm/<arm>/*` `stages.r3` |
 | A-R4 | Each arm's standard-LIBERO success over 200 episodes with Wilson intervals, per suite and pooled | PLANNED | `r4/<arm>/*` `verdict` |
-| A-R5 | A0's and A3's LIBERO-plus camera and layout success over the banked 200-task samples, with Wilson intervals and per-level rates | PLANNED | `r5/<arm>/<dim>/*` `verdict` |
+| A-R5 | A0's and A3's LIBERO-plus camera and layout success | **CANCELLED**: H_better needs a control that can do the task and A0 scores 0 of its first 56 standard-LIBERO episodes; a camera difference between two policies that fail everything is not a robustness measurement | — |
+| REF-R5 | The released `MolmoAct2-Think-LIBERO` on the banked 200-task camera sample: **67.5 % [60.7, 73.6]** (135/200), by level 88 / 84 / 76 / 72 / 38 %, by suite spatial 76, goal 74, object 71, libero_10 49. No MolmoAct number on this benchmark existed | MEASURED | `r5/released/camera/1` `verdict` |
 
 ## Hypotheses — decided by the frozen rules in SPEC §6
 

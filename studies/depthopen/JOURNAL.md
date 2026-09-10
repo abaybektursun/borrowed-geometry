@@ -463,3 +463,39 @@ A0 scores 0 successes in its first 19 LIBERO episodes, so nothing here says what
 policy that can actually do the task. The right way to read it is the makers' own decision problem — if the
 gate were the only thing standing between the expert and the depth channel, opening it would change the
 action, and at this scale it does not.
+
+---
+
+## 2026-09-10 — the reference row: MolmoAct2's first LIBERO-plus camera number
+
+`r5/released/camera/1`. The released `MolmoAct2-Think-LIBERO`, one trial per task as the benchmark's protocol
+states, on the banked 200-task stratified camera-viewpoint sample, 45 s per task:
+
+| | success |
+|---|---|
+| **overall** | **67.5 % [60.7, 73.6]** (135/200) |
+| level 1 | 88 % (22/25) |
+| level 2 | 84 % (38/45) |
+| level 3 | 76 % (31/41) |
+| level 4 | 72 % (21/29) |
+| level 5 | **38 %** (23/60) |
+| libero_spatial | 76 % (41/54) |
+| libero_goal | 74 % (35/47) |
+| libero_object | 71 % (34/48) |
+| libero_10 | 49 % (25/51) |
+
+**Why this row matters on its own.** LIBERO-plus publishes camera-dimension numbers for π₀ (13.8 %), π₀-Fast
+(65.1 %), OpenVLA-OFT (56.4 %) and OpenVLA-OFT after mixed fine-tuning (92.8 %), and **no MolmoAct number
+exists**. This is one, and it puts the released checkpoint above π₀-Fast and OpenVLA-OFT on that dimension
+without any perturbation-specific training.
+
+**Stated with its protocol difference.** Their table is over the benchmark's full camera set (1,599 tasks);
+this is a 200-task sample drawn once by seed, proportional across the five levels, so it estimates the same
+quantity with a ±7-point interval rather than reproducing their denominator. The level curve is the more
+robust part of the row: monotone from 88 % at L1 to 38 % at L5, and the hardest level is where more than half
+the sample sits.
+
+**It also settles what the arms cannot.** A depth-using policy's robustness to viewpoint was the study's
+primary endpoint, and this row is the reference the arms were to be compared against. A0 scores 0 of its first
+56 standard-LIBERO episodes, so that comparison is not available at this training scale — the row stands as a
+measurement of the released checkpoint, not as a baseline for our arms.
