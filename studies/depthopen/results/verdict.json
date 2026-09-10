@@ -6,6 +6,7 @@
   "arm:A4",
   "data",
   "r4:A0",
+  "r4:A3",
   "r5:released:camera",
   "r5:released:layout",
   "smoke"
@@ -217,6 +218,13 @@
     "uniform_share": 0.1699674595286397,
     "ratio_to_uniform": 0.8599650949479537,
     "probabilities_normalized": true
+   },
+   "r4": {
+    "pooled": null,
+    "by_suite": null,
+    "g_known": null,
+    "n_rollouts": null,
+    "artifact": "r4/A3/1/out/metrics.json"
    }
   },
   "A4": {

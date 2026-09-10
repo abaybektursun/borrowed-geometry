@@ -49,6 +49,7 @@ Every number is read from the `metrics.json` its row names; the rule columns are
 | arm | pooled | spatial | object | goal | 10 | G-known |
 |---|---|---|---|---|---|---|
 | A0 | 0.0% [0.0, 1.9] (0/200) | 0.0% [0.0, 7.1] (0/50) | 0.0% [0.0, 7.1] (0/50) | 0.0% [0.0, 7.1] (0/50) | 0.0% [0.0, 7.1] (0/50) | 0/10 no |
+| A3 | — | — | — | — | — | —/— — |
 
 ## R5 — LIBERO-plus
 
