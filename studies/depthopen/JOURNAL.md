@@ -427,3 +427,39 @@ the mixed case (one arm without room, one with) explicitly.
 
 Found because the critic brief written before the arms ran named this exact failure — "no room must not be
 read as does not read" — and then the arms produced it.
+
+---
+
+## 2026-09-10 — the paired comparison: opening the gate 28× changes nothing the action does
+
+Both arms landed in rule 1's `no room` branch, so the ratio-based rule cannot say "reads" or "does not read".
+It never forbade the question the arms were built for, though, and the design makes a stronger test available
+than the ratios: **every arm ran the battery on the same 40 frames, with the same seeds and the same edits**,
+so the effects are paired frame by frame. `scripts/depthopen_paired.py` takes the paired difference with a
+frame bootstrap (2,000 resamples), in the checkpoint's own normalized pre-clip action units, absolute.
+
+A3 (gate 0.5000002) minus A0 (gate 0.0179862) — a **28× difference** in the scale applied to the depth
+positions' keys and values:
+
+| edit | A3 | A0 | paired difference | 95 % interval | |
+|---|---|---|---|---|---|
+| remove the depth prefix | 0.022691 | 0.021700 | **+0.00257** | [−0.00053, +0.00428] | covers zero |
+| shuffle all 100 cells | 0.001122 | 0.000963 | +0.00010 | [−0.0000031, +0.00031] | covers zero |
+| one code everywhere | 0.003806 | 0.004737 | **−0.00102** | [−0.00123, −0.00068] | excludes zero, A3 **smaller** |
+| seed floor (re-sample the noise) | 0.175484 | 0.187285 | −0.01939 | [−0.02429, −0.01035] | excludes zero, A3 quieter |
+| RGB ceiling (another task's image) | 0.154942 | 0.170582 | −0.00340 | [−0.02710, +0.00942] | covers zero |
+| identity replay | 0.000000 | 0.000000 | 0 | — | G-inject on both |
+
+**The gate is not the bottleneck.** Multiplying what the depth prefix contributes by 28 leaves the action's
+dependence on that prefix where it was: removing the prefix entirely moves the action 0.0227 with the gate
+open and 0.0217 with it nearly shut, and the paired interval on that difference covers zero. The only
+difference that excludes zero points the other way — with the gate open, a constant grid perturbs the action
+*less*. Attention agrees with the actions: 0.146 of the expert's cross-attention mass on the depth positions
+for A3 against 0.144 for A0, both about 0.85× uniform.
+
+**What this is and is not.** It is a matched, paired statement about two arms trained identically on 10,400
+samples, and it is the finding this budget can support. It is **not** a statement about a competent policy:
+A0 scores 0 successes in its first 19 LIBERO episodes, so nothing here says what an opened gate would do to a
+policy that can actually do the task. The right way to read it is the makers' own decision problem — if the
+gate were the only thing standing between the expert and the depth channel, opening it would change the
+action, and at this scale it does not.
