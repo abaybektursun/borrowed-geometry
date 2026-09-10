@@ -226,3 +226,33 @@ mix of action-only and depth-and-action samples. The collator then raises `Examp
 why the first batch probe "failed" for a reason that was not memory. Every sample now carries the depth
 prefix. This is what a study of that channel wants, it is applied identically to all five arms so it cannot
 bias the contrast, and it is one more way A0 is "the released condition at our scale" rather than the release.
+
+---
+
+## 2026-09-10 — what the measured throughput does to the study, written before any arm's numbers
+
+The smoke measured the training rate: **8.1 s/step at `device_batch_size=1`**, 737,458,756 trainable
+parameters (LoRA adapters on the VLM, the whole 620M action expert, the LM head), 39.4 GB reserved of the
+48 GB card, and the GPU **idle** through most of it — `dmon` shows 0–17 % SM, so the bottleneck is the
+dataloader and preprocessor, not compute.
+
+At that rate an arm trained for ~70 minutes sees roughly **500–900 samples**. The release trained 10k steps
+at global batch 32, so about **320,000**. That is not §0's "roughly 40× fewer" — it is closer to **380×
+fewer**, and the results document will carry the measured number rather than the estimate.
+
+**What that does and does not put out of reach**, decided now rather than after seeing a rate:
+
+- **H_open and H_need do not need a competent policy.** R1 asks whether the gate stayed open, R2 whether
+  the action moves when the grid is edited, R3 where the attention goes. A weak policy still answers all
+  three, and §6 rule 2 is decided by R2 alone. This is the part of the study our budget can settle.
+- **H_better needs a control that can do the task.** Its endpoint is the camera-dimension difference
+  against A0, and a difference between two policies that both fail everything is not a measurement of
+  robustness. G-known is the gate that says so, and A3's doubling clause is the one escape.
+- **So if G-known fails twice, H_better is CANCELLED with the reason** — "no competent control at this
+  training scale" — and R5 is not run on the arms. It is still run on the released checkpoint, because that
+  row is a measurement no one has published: LIBERO-plus reports π₀, π₀-Fast and OpenVLA-OFT on the camera
+  dimension and no MolmoAct number at all.
+
+This is the shape §0 already described ("the released checkpoint is a reference row, not a baseline") and
+§5's G-known already anticipated. Recording it here, before the arms, is the difference between a
+pre-registered scope limit and an excuse.
