@@ -218,3 +218,11 @@ banked `out/` directory, which `run_job.sh` syncs every 30 s. Attempt 4's traceb
 
 The asset tree is now mirrored in-region at **8.95 GB across 448,802 objects**, so no later R5 run pays the
 36 minutes the Hub copy takes at ~3 MB/s.
+
+**A5 (amendment, before any arm trains): `--style_robot_action=0.0`.** The launcher's `--style_robot_action`
+defaults to 1.0 while the makers' depth block sets `--style_robot_depth_action=1.0`, so the sampler draws a
+mix of action-only and depth-and-action samples. The collator then raises `Examples in batch are missing key
+'depth_updated_mask'` as soon as one batch holds one of each — measured at `device_batch_size=2`, which is
+why the first batch probe "failed" for a reason that was not memory. Every sample now carries the depth
+prefix. This is what a study of that channel wants, it is applied identically to all five arms so it cannot
+bias the contrast, and it is one more way A0 is "the released condition at our scale" rather than the release.

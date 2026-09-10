@@ -170,12 +170,24 @@ def stage_probe_batches(bank: Bank, src: pathlib.Path, work: pathlib.Path, data:
                                   artifact_dir=bank.out)
         except RuntimeError as exc:
             text = str(exc)
-            oom = ("CUDA out of memory" in text) or ("OutOfMemoryError" in text)
+            # torchrun's summary hides the child's error, so the cause is read from the banked training
+            # log — that is where "CUDA out of memory" or a collator ValueError actually appears
+            trainlog = bank.out / f"trainlog_{log.stem}.log"
+            body = trainlog.read_text()[-20000:] if trainlog.is_file() else ""
+            oom = any(k in (text + body) for k in ("CUDA out of memory", "OutOfMemoryError",
+                                                   "CUDA error: out of memory"))
+            cause = next((line for line in reversed(body.splitlines())
+                          if line.strip().startswith(("ValueError", "RuntimeError", "TypeError",
+                                                      "KeyError", "AssertionError"))), "")
             results.append({"device_batch_size": b, "fits": False, "oom": oom,
+                            "cause": cause[:300] or "see the banked training log",
                             "seconds": round(time.perf_counter() - t0, 1),
-                            "why": text[-3000:]})
+                            "why": text[-2000:]})
             bank.stage("probe_batches", {"results": results})
-            if oom:
+            print(f"[probe] batch {b} failed: oom={oom} cause={cause[:200]}", flush=True)
+            if chosen is not None:
+                # a smaller batch already worked, so the largest that fits is known and the arms can run;
+                # the failure is recorded either way
                 break
             raise
         probe = run.get("grad_probe") or {}

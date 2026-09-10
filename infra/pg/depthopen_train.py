@@ -368,6 +368,12 @@ def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
         "--enable_depth_reasoning=true", "--num_depth_tokens=128",
         "--num_depth_tokens_per_image=100",
         "--style_robot_depth=0.0", "--style_robot_depth_action=1.0",
+        # SPEC amendment A5. The launcher's `--style_robot_action` defaults to 1.0, so the sampler mixes
+        # action-only samples with depth-and-action samples, and the collator raises "Examples in batch
+        # are missing key 'depth_updated_mask'" the moment a batch contains one of each — measured at
+        # device_batch_size 2. Every sample here carries the depth prefix, which is also what a study of
+        # that channel wants. Applied identically to all five arms.
+        "--style_robot_action=0.0",
         # SPEC §2: the four flags that make an arm
         f"--action_expert_depth_gate={'true' if a['gate'] else 'false'}",
         f"--action_expert_depth_gate_per_layer={'true' if a['per_layer'] else 'false'}",
