@@ -389,6 +389,14 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
     exp = src / "experiments"
     wrapper = write_wrapper(work)
     probe = work / "grad_probe.json"
+    # every path the makers' own Setup section exports. `MOLMO_DATA_DIR` is not optional even for a
+    # LeRobot-only mixture: `olmo/data/get_dataset.py:get_dataset_by_name` reads it on its FIRST line,
+    # before any branch, so a run without it dies inside `build_train_dataloader`. Nothing of ours lives
+    # under these two roots — they exist so the makers' code finds the shape it expects.
+    molmo_data = pathlib.Path(work) / "molmo_data"
+    spatial_data = pathlib.Path(work) / "spatial_data"
+    for d in (molmo_data, spatial_data):
+        d.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.update({
         "PYTHONPATH": f"{exp}:{exp / 'lerobot' / 'src'}:" + env.get("PYTHONPATH", ""),
@@ -400,6 +408,8 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
         "LEROBOT_DATA_ROOT": str(data["data_root"]),
         "LEROBOT_DEPTH_DATA_ROOT": str(data["depth_root"]),
         "LEROBOT_VIDEO_BACKEND": "pyav",
+        "MOLMO_DATA_DIR": str(molmo_data),
+        "SPATIAL_DATA_HOME": str(spatial_data),
         "HF_HUB_OFFLINE": "0",
         "TOKENIZERS_PARALLELISM": "false",
     })
