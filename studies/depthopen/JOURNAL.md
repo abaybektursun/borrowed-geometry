@@ -655,3 +655,16 @@ The gate does not drift open; it is placed by the flag and it stays.
 The diagnostic's own G-known run (LIBERO-Object, episode 0 of each of the 10 tasks) is the last cell in
 flight. Whatever it returns, the equal-budget comparison in `CLOSEOUT.md` is unchanged: the diagnostic exists
 only to test A3's clause, and its checkpoint is banked separately under `seed20260909-steps5200`.
+
+**And the doubled budget does not produce a working policy either.** The diagnostic A0 at 5,200 steps was run
+on LIBERO-Object, episode 0 of each task, the same set G-known reads: **0 successes in 6 tasks**, every
+episode running its full 220-step horizon at 41 s each. The run ended after 6 of the 10 tasks — the instance
+stopped with the job's exit status 0 and no summary stage, so the cell is banked as an incomplete 6, not a
+10. It is not re-run: A0 at the equal budget already scored **0 of 50** on this suite, and the diagnostic's
+only job was to test A3's clause, which it did.
+
+**So A3's doubling clause is spent.** Its text: "if A0 fails G-known at the first step budget, the budget is
+doubled once, for every arm, and A0 is re-run. A second failure stops the study and reports the measurement."
+The second failure is here, so no arm is retrained at 5,200 steps and H_better stays cancelled. What the
+doubled run bought instead is the sharper statement about the gate: twice the training moves the worst layer's
+bias from 0.0012 to 0.0018, and the median not at all.
