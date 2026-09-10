@@ -316,3 +316,33 @@ single object in about three minutes (`"source": "s3_tarball"`).
 
 At 62 s per task a 200-task run is ~3.4 GPU-hours, which sets the shape of the remaining spend: the reference
 row is camera twice plus layout once, and rule 3 needs the camera dimension at the pre-registered n = 200.
+
+---
+
+## 2026-09-10 — A0's R1: the released recipe's gate does not move, reproduced from scratch
+
+A0 is the control — gate on, per layer, init bias −4.0, depth-code noise 0.10, the released condition at our
+scale. 2,600 steps, `device_batch_size` 4, seed 20260909, 1.74 s/step, 5,379 s of training, peak 40.74 GB.
+Its R1, read out of the exported checkpoint's safetensors by POSTCHECK's own weights-only reader:
+
+| quantity | measured |
+|---|---|
+| gate layers | 36 |
+| bias median | **−4.0** exactly |
+| bias range | −4.00068 … −3.99877 |
+| max abs bias offset from the −4.0 initialization | **0.00123** |
+| gate at zero input | 0.017974 … 0.018008 (sigmoid(−4) = 0.0179862) |
+| max abs gate minus initialization | **2.18e-05** |
+| gate head weight L2 | 0.00016 … 0.0041 |
+
+**This is POSTCHECK's P1 reproduced by training rather than by reading.** POSTCHECK found the released
+`MolmoAct2-Think-LIBERO` sitting within 0.00027 of sigmoid(−4) and could only say the bias had never moved.
+A0 says why: train the makers' recipe — this gate initialization with this depth-code noise — and after 2,600
+steps the bias is still −4.0 to three decimal places while the heads' weights move a little. The released
+checkpoint's closed gate is what that recipe does, not an accident of one run.
+
+**One export detail, checked rather than assumed.** Every arm is evaluated with the RELEASED inference code
+(amendment: the training repo's exported `predict_action` has no `enable_adaptive_depth`, which every readout
+here needs). The only `config.json` key the released code has and our export lacks is `depth_mode`; it is a
+field with default 2 in `configuration_molmoact2.py`, the released checkpoint's own value, and no line of the
+modeling or processing code reads it. So the substitution changes the inference path and nothing else.
