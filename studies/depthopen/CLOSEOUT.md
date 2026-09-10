@@ -22,7 +22,7 @@ that costs is set out below, and it is most of the study's second question.
 | arm | gate | init bias | code noise | trained gate | standard LIBERO |
 |---|---|---|---|---|---|
 | A0 | per layer | −4.0 | 0.10 | 0.017974 … 0.018008 | **0 / 200** |
-| A3 | per layer | **0.0** | 0.00 | **0.499996 … 0.500008** | pending |
+| A3 | per layer | **0.0** | 0.00 | **0.499996 … 0.500008** | **0 / 200** |
 | A4 | **none** | — | 0.10 | no gate tensors | not run |
 | A1, A2 | per layer | 0.0 / −4.0 | 0.10 / 0.00 | cut — see amendment A4 | — |
 
@@ -71,7 +71,14 @@ units rather than a ratio: pairing needs no margin.
 
 **H_better is cancelled.** Its endpoint is the camera-dimension difference against A0, and a difference
 between two policies that fail every episode is not a robustness measurement. G-known asked for at least 8 of
-10 on LIBERO-Object; A0 returned **0 of 10**, and 0 of 50 in each of the four suites.
+10 on LIBERO-Object; A0 returned **0 of 10**, and **0 of 50 in each of the four suites**. A3 returned the
+same: **0 of 200**, 0 of 50 per suite. The two arms fail identically, which is the one thing the R4 row can
+say — the treatment is no worse than the control, at a floor where "no worse" carries no information.
+
+**The doubling clause is spent too.** Amendment A3 allowed one doubling: a diagnostic A0 trained to 5,200
+steps scored 0 of the 6 LIBERO-Object tasks its run completed, and its gate bias median sat at −4.000002 —
+twice the training moved the worst of 36 layers from 0.00123 to 0.00184. At that rate the bias would need on
+the order of ten million steps to reach 0.
 
 ## The two reference rows, which stand on their own
 

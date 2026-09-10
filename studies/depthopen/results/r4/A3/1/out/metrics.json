@@ -169,10 +169,64 @@
    ]
   },
   "progress": {
-   "rollouts": 77,
-   "elapsed_s": 3291.0,
-   "seconds_per_rollout": 42.7,
+   "rollouts": 200,
+   "elapsed_s": 11208.3,
+   "seconds_per_rollout": 56.0,
    "successes": 0
+  },
+  "summary": {
+   "arm": "A3",
+   "by_suite": {
+    "libero_spatial": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0714,
+     "k": 0,
+     "n": 50
+    },
+    "libero_object": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0714,
+     "k": 0,
+     "n": 50
+    },
+    "libero_goal": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0714,
+     "k": 0,
+     "n": 50
+    },
+    "libero_10": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0714,
+     "k": 0,
+     "n": 50
+    }
+   },
+   "pooled": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.0188,
+    "k": 0,
+    "n": 200
+   },
+   "g_known": {
+    "suite": "libero_object",
+    "episode_0_only": true,
+    "k": 0,
+    "n": 10,
+    "floor": 8,
+    "passes": false,
+    "why": "SPEC \u00a75 reads G-known on 10 tasks of one suite; episode 0 of each task is the same set of initial states DEPTHANCHOR's own loop used"
+   },
+   "band_points": 8.0,
+   "n_rollouts": 200,
+   "seconds_total": 11208.6,
+   "seconds_per_rollout": 56.0,
+   "calls": 5900
   }
  },
  "args": {
@@ -185,5 +239,59 @@
   "episodes_per_task": 5,
   "max_steps": 0
  },
- "updated_utc": "2026-09-10T08:10:58Z"
+ "updated_utc": "2026-09-10T10:22:55Z",
+ "verdict": {
+  "arm": "A3",
+  "by_suite": {
+   "libero_spatial": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.0714,
+    "k": 0,
+    "n": 50
+   },
+   "libero_object": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.0714,
+    "k": 0,
+    "n": 50
+   },
+   "libero_goal": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.0714,
+    "k": 0,
+    "n": 50
+   },
+   "libero_10": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.0714,
+    "k": 0,
+    "n": 50
+   }
+  },
+  "pooled": {
+   "rate": 0.0,
+   "lo": 0.0,
+   "hi": 0.0188,
+   "k": 0,
+   "n": 200
+  },
+  "g_known": {
+   "suite": "libero_object",
+   "episode_0_only": true,
+   "k": 0,
+   "n": 10,
+   "floor": 8,
+   "passes": false,
+   "why": "SPEC \u00a75 reads G-known on 10 tasks of one suite; episode 0 of each task is the same set of initial states DEPTHANCHOR's own loop used"
+  },
+  "band_points": 8.0,
+  "n_rollouts": 200,
+  "seconds_total": 11208.6,
+  "seconds_per_rollout": 56.0,
+  "calls": 5900
+ }
 }

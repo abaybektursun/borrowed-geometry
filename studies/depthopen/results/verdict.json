@@ -6,6 +6,7 @@
   "arm:A4",
   "data",
   "r4:A0",
+  "r4:A0-steps5200",
   "r4:A3",
   "r5:released:camera",
   "r5:released:layout",
@@ -220,10 +221,53 @@
     "probabilities_normalized": true
    },
    "r4": {
-    "pooled": null,
-    "by_suite": null,
-    "g_known": null,
-    "n_rollouts": null,
+    "pooled": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0188,
+     "k": 0,
+     "n": 200
+    },
+    "by_suite": {
+     "libero_spatial": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_object": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_goal": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_10": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     }
+    },
+    "g_known": {
+     "suite": "libero_object",
+     "episode_0_only": true,
+     "k": 0,
+     "n": 10,
+     "floor": 8,
+     "passes": false,
+     "why": "SPEC \u00a75 reads G-known on 10 tasks of one suite; episode 0 of each task is the same set of initial states DEPTHANCHOR's own loop used"
+    },
+    "n_rollouts": 200,
     "artifact": "r4/A3/1/out/metrics.json"
    }
   },

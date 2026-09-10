@@ -96,9 +96,161 @@
    "seconds": 78.3
   },
   "train_progress": {
-   "step": 1800,
+   "step": 5200,
    "loss": null,
-   "t": 3640.2
+   "t": 9433.3
+  },
+  "train": {
+   "arm": "A0",
+   "flags": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "steps": 5200,
+   "seed": 20260909,
+   "device_batch_size": 4,
+   "global_batch_size": 4,
+   "seconds": 9831.9,
+   "seconds_per_step": 1.7,
+   "loss_first_half_mean": null,
+   "loss_second_half_mean": null,
+   "loss_decreasing": null,
+   "peak_reserved_gb": 40.74,
+   "n_gate_trainable": 72,
+   "n_gate_trainable_raw": 144,
+   "gate_grad_norm_max": 0.0,
+   "checkpoint_dirs": {
+    "step5200": {
+     "n_files": 15,
+     "bytes": 28513227139,
+     "sample": [
+      ".metadata",
+      "__0_0.distcp",
+      "__0_1.distcp",
+      "__0_10.distcp",
+      "__0_11.distcp",
+      "__0_2.distcp",
+      "__0_3.distcp",
+      "__0_4.distcp"
+     ]
+    },
+    "step5200-lora-llm": {
+     "n_files": 3,
+     "bytes": 498308184,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step5200-lora-vision": {
+     "n_files": 3,
+     "bytes": 141346519,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step5200-merged": {
+     "n_files": 2,
+     "bytes": 21963025527,
+     "sample": [
+      "config.yaml",
+      "model.pt"
+     ]
+    }
+   }
+  },
+  "export": {
+   "out_dir": "/work/depthopen/hf_A0_s20260909-steps5200",
+   "seconds": 268.6,
+   "released_code_adopted": {
+    "copied": [
+     "configuration_molmoact2.py",
+     "modeling_molmoact2.py",
+     "processing_molmoact2.py",
+     "image_processing_molmoact2.py",
+     "video_processing_molmoact2.py",
+     "inference.py",
+     "chat_template.jinja",
+     "processor_config.json"
+    ],
+    "missing": [],
+    "config_keys_only_in_released": [
+     "depth_mode"
+    ],
+    "config_keys_only_in_export": [],
+    "why": "the released predict_action takes enable_adaptive_depth; the export's does not"
+   },
+   "files": [
+    "chat_template.jinja",
+    "config.json",
+    "configuration_molmoact2.py",
+    "generation_config.json",
+    "image_processing_molmoact2.py",
+    "inference.py",
+    "model-00001-of-00005.safetensors",
+    "model-00002-of-00005.safetensors",
+    "model-00003-of-00005.safetensors",
+    "model-00004-of-00005.safetensors",
+    "model-00005-of-00005.safetensors",
+    "model.safetensors.index.json",
+    "modeling_molmoact2.py",
+    "norm_stats.json",
+    "processing_molmoact2.py",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "video_processing_molmoact2.py"
+   ],
+   "gate_in_config": {
+    "action_expert_depth_gate": true,
+    "action_expert_depth_gate_per_layer": true,
+    "action_expert_depth_gate_init_bias": -4.0
+   },
+   "stdout_tail": "60909/step5200-merged...\n2026-09-10 08:24:16.644\tip-172-31-87-13:0\tolmo.train.checkpointer:185\tINFO\tDone in 118.2 seconds\n2026-09-10 08:24:16.663\tip-172-31-87-13:0\t__main__:539\tINFO\tDropping 2 unused continuous-state action expert weights; HF MolmoAct2 supports only discrete state tokens.\n2026-09-10 08:24:16.664\tip-172-31-87-13:0\t__main__:553\tINFO\tDropping 72 unused action expert cross-attention KV projection weights; MolmoAct2 uses shared per-layer context_k_proj/context_v_proj instead.\n2026-09-10 08:26:24.939\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file configuration_molmoact2.py\n2026-09-10 08:26:24.961\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file modeling_molmoact2.py\n2026-09-10 08:26:25.005\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file inference.py\n2026-09-10 08:26:25.034\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file processing_molmoact2.py\n2026-09-10 08:26:25.063\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file image_processing_molmoact2.py\n2026-09-10 08:26:25.083\tip-172-31-87-13:0\t__main__:652\tINFO\tCopy remote-code file video_processing_molmoact2.py\n2026-09-10 08:26:25.104\tip-172-31-87-13:0\t__main__:672\tWARNING\tAdd AutoModelForImageTextToText to auto_map\n2026-09-10 08:26:25.111\tip-172-31-87-13:0\t__main__:680\tINFO\tSave tokenizer and processor to /work/depthopen/hf_A0_s20260909-steps5200\n2026-09-10 08:26:25.306\tip-172-31-87-13:0\t__main__:765\tINFO\tSave generation config to /work/depthopen/hf_A0_s20260909-steps5200\n"
+  },
+  "upload": {
+   "uri": "s3://pg-lineage-769063704696/depthopen/arms/v1/A0/seed20260909-steps5200/hf",
+   "seconds": 43.1,
+   "bytes": 21802727089
+  },
+  "r1": {
+   "arm": "A0",
+   "init_bias_declared": -4.0,
+   "present": true,
+   "n_layers": 36,
+   "sigmoid_at_init_bias": 0.01798620996209156,
+   "bias": {
+    "min": -4.001020908355713,
+    "median": -4.000001907348633,
+    "max": -3.9981586933135986
+   },
+   "bias_offset_from_init": {
+    "min": -0.0010209083557128906,
+    "max": 0.0018413066864013672,
+    "max_abs": 0.0018413066864013672
+   },
+   "gate_at_zero_input": {
+    "min": 0.017968186828337535,
+    "median": 0.017986176273185918,
+    "max": 0.01801876130240598
+   },
+   "weight_l2": {
+    "min": 0.0001936748117329927,
+    "median": 0.0010192674567872841,
+    "max": 0.005678671925358437
+   },
+   "bias_tolerance": 0.1,
+   "gate_kill_threshold": 0.05,
+   "every_bias_within_tolerance": true,
+   "every_gate_at_zero_below_kill": true,
+   "claim_within_0_003_of_sigmoid_init": true,
+   "max_abs_gate_minus_init": 3.2551340314421195e-05
   }
  },
  "args": {
@@ -128,5 +280,26 @@
   "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
   "seed": 20260909
  },
- "updated_utc": "2026-09-10T06:38:49Z"
+ "updated_utc": "2026-09-10T08:27:12Z",
+ "verdict": {
+  "arm": "A0",
+  "flags": {
+   "gate": true,
+   "per_layer": true,
+   "init_bias": -4.0,
+   "noise": 0.1,
+   "what": "the released condition reproduced at our scale: the control"
+  },
+  "seed": 20260909,
+  "r1": {
+   "present": true,
+   "n_layers": 36,
+   "bias_min": null,
+   "bias_max": null,
+   "sigmoid_min": null,
+   "sigmoid_max": null,
+   "max_abs_bias_deviation": null,
+   "verdict": null
+  }
+ }
 }
