@@ -348,6 +348,9 @@ def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
         f"--device_batch_size={device_batch}",
         f"--global_batch_size={global_batch}",
         "--num_workers=2", "--pin_memory=false",
+        # the console prints metrics every `log_interval` steps and nothing between, so a short run with
+        # the default 20 emits no step line at all
+        f"--log_interval={max(1, min(10, steps // 4 or 1))}",
         # our subset has NO video: the release stores both camera streams as parquet image bytes, so the
         # frame-loading backend only decides which decoder is preflighted. The default `torchcodec_exact`
         # makes the launcher demand a torchcodec runtime that this AMI has no matching build for, and the
@@ -379,6 +382,44 @@ def train_argv(arm: str, *, steps: int, device_batch: int, global_batch: int,
 STEP_RE = re.compile(r"\[step=(\d+)/\d+")
 LOSS_RE = re.compile(r"train/CE loss=([0-9.]+)")
 ANY_LOSS_RE = re.compile(r"loss=([0-9.eE+-]+)")
+# the trainer's own timestamps, which exist whatever its metric format is
+TS_RE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\.\d+\t")
+START_RE = re.compile(r"Starting training\.\.\.")
+END_RE = re.compile(r"Training complete")
+TRAINABLE_RE = re.compile(r"Number of trainable parameters: ([\d,]+)")
+# strict: the loose version backtracked and reported "2" from "... after FSDP: 23622"
+PEAK_RE = re.compile(r"Peak GPU Memory \(MB\)(?: after FSDP)?\s*[=:]\s*([\d,]+)")
+
+
+def timings_from_log(text: str, steps: int) -> Dict[str, object]:
+    """Seconds per step from the trainer's own log timestamps.
+
+    The console metric lines only appear every `log_interval` steps, so a short probe run emits none and a
+    regex over them measures nothing — the first smoke banked `seconds_per_step: null` for exactly that
+    reason. The wall time between "Starting training..." and "Training complete" is there regardless.
+    """
+    import datetime as dt
+    start = end = None
+    trainable = peak = None
+    for line in text.splitlines():
+        m = TS_RE.match(line)
+        stamp = (dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S") if m else None)
+        if stamp and START_RE.search(line) and start is None:
+            start = stamp
+        if stamp and END_RE.search(line):
+            end = stamp
+        tm = TRAINABLE_RE.search(line)
+        if tm:
+            trainable = int(tm.group(1).replace(",", ""))
+        pm = PEAK_RE.search(line)
+        if pm:
+            peak = max(peak or 0, int(pm.group(1).replace(",", "")))
+    out: Dict[str, object] = {"trainable_parameters": trainable, "peak_gpu_mb_reported": peak}
+    if start and end and steps > 0:
+        seconds = (end - start).total_seconds()
+        out.update({"train_wall_seconds": seconds,
+                    "seconds_per_step_from_timestamps": round(seconds / steps, 3)})
+    return out
 
 
 def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
@@ -449,6 +490,9 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
     if rc != 0:
         tail = log_path.read_text()[-12000:]
         raise RuntimeError(f"training exited {rc}. log tail:\n{tail}")
+    out.update(timings_from_log(log_path.read_text(), _steps_requested(argv)))
+    if out.get("seconds_per_step") is None and out.get("seconds_per_step_from_timestamps"):
+        out["seconds_per_step"] = out["seconds_per_step_from_timestamps"]
     if steps:
         first, last = steps[0], steps[-1]
         out["seconds_per_step"] = round((last["t"] - first["t"]) / max(1, last["step"] - first["step"]), 2)
@@ -459,6 +503,13 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
             out["loss_second_half_mean"] = round(sum(losses[-half:]) / half, 4)
             out["loss_decreasing"] = bool(out["loss_second_half_mean"] < out["loss_first_half_mean"])
     return out
+
+
+def _steps_requested(argv: Sequence[str]) -> int:
+    for a in argv:
+        if str(a).startswith("--max_duration="):
+            return int(str(a).split("=", 1)[1])
+    return 0
 
 
 def checkpoint_listing(save_folder: pathlib.Path) -> Dict[str, object]:
