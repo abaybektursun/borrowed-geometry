@@ -97,7 +97,11 @@ def stage_train(bank: Bank, src: pathlib.Path, work: pathlib.Path, data: Dict[st
                "loss_second_half_mean": run.get("loss_second_half_mean"),
                "loss_decreasing": run.get("loss_decreasing"),
                "peak_reserved_gb": probe.get("cuda_max_memory_reserved_gb"),
-               "n_gate_trainable": probe.get("n_gate_trainable"),
+               # dedupe by name: `get_param_groups` is called more than once, so the raw record holds
+               # each of the 72 gate tensors twice (A0's artifact shows the undeduped 144)
+               "n_gate_trainable": len({e["name"] for e in probe.get("gate_params", [])
+                                        if e.get("requires_grad")}) or probe.get("n_gate_trainable"),
+               "n_gate_trainable_raw": probe.get("n_gate_trainable"),
                "gate_grad_norm_max": (round(max(probe.get("grad_norms", {}).values()), 8)
                                       if probe.get("grad_norms") else 0.0),
                "checkpoint_dirs": dt.checkpoint_listing(save)}
@@ -113,7 +117,7 @@ def stage_export(bank: Bank, src: pathlib.Path, work: pathlib.Path, save_folder:
         raise RuntimeError(f"no merged checkpoint in {save_folder}: "
                            f"{sorted(p.name for p in save_folder.glob('*'))}")
     hf_dir = work / f"hf_{arm}_s{seed}"
-    conv = dt.convert_to_hf(src, merged[-1], hf_dir)
+    conv = dt.convert_to_hf(src, merged[-1], hf_dir, work=work)
     bank.stage("export", conv)
     if upload:
         uri = f"{S3_ARMS}/{arm}/seed{seed}/hf"
