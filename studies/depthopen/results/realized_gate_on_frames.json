@@ -1,0 +1,33 @@
+{
+ "why": "SPEC R1's second half \u2014 the gate the model actually computes on the 40 held-out frames. The arm job left `realized_gate_on_frames` null because it looked for the key on the battery's diagnostics rather than on its per-call records, where `gate_mean` is written. Recomputed here from the banked records; no rerun needed.",
+ "source": "studies/depthopen/results/arm/<arm>/*/out/r2_records_<arm>.json",
+ "arms": {
+  "A0": {
+   "n_records_with_gate": 480,
+   "n_frames": 40,
+   "min": 0.0,
+   "median": 0.017950603764297232,
+   "max": 0.0179657066344387,
+   "per_frame_min": 0.016440332298063572,
+   "per_frame_max": 0.016467792551136676
+  },
+  "A3": {
+   "n_records_with_gate": 480,
+   "n_frames": 40,
+   "min": 0.0,
+   "median": 0.5000475446383158,
+   "max": 0.5000955354836252,
+   "per_frame_min": 0.45834098756313324,
+   "per_frame_max": 0.4584168419931774
+  },
+  "A4": {
+   "n_records_with_gate": 0,
+   "n_frames": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "per_frame_min": null,
+   "per_frame_max": null
+  }
+ }
+}

@@ -18,8 +18,7 @@ number from `RESULTS.md`, `JOURNAL.md`, or this file — those are the things be
 3. **G-inject.** `stages.r2.g0_max` must be under 1e-4 for every arm. If identity replay does not reproduce
    the arm's own action, every ratio in that arm's row is measuring the injection path rather than the edit.
 4. **The gate numbers must come from the arm's own export, not from the release.** `stages.r1` should report
-   `n_layers` 36, and `init_bias_declared` must match that arm's row in SPEC §2 (−4.0 for A0/A2/A4, 0.0 for
-   A1/A3). An arm whose R1 reports the released checkpoint's 0.018 sigmoid would mean the readout read the
+   `n_layers` 36, and `init_bias_declared` must match that arm's row in SPEC §2 (−4.0 for A0 and A2, 0.0 for A1 and A3). **A4 has no gate at all**, so its R1 must report `present: false` and zero gate tensors — an A4 row carrying a bias would mean the flag did not take. An arm whose R1 reports the released checkpoint's 0.018 sigmoid would mean the readout read the
    wrong checkpoint.
 5. **Equal budget.** Every arm's `stages.train` must show the same `steps`, `device_batch_size`,
    `global_batch_size` and `seed`. §2 is an equal-steps, equal-data, equal-seed comparison; a difference

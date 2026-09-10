@@ -165,8 +165,10 @@ def stage_r2(bank: Bank, hf_dir: pathlib.Path, work: pathlib.Path, frames: List[
     bank.artifact(f"r2_records_{arm}.json", bat["records"])
     bank.artifact(f"r2_diagnostics_{arm}.json", bat["diagnostics"])
 
-    # R1's realized half: the gate the model computed on these frames, from the battery's own record
-    gates = [d.get("gate_mean") for d in bat["diagnostics"] if d.get("gate_mean") is not None]
+    # R1's realized half: the gate the model computed on these frames. The value lives on the per-call
+    # RECORDS, not on the diagnostics — reading the wrong one left this null for A0, A3 and A4, and the
+    # number had to be recomputed from the banked records afterwards.
+    gates = [r.get("gate_mean") for r in bat["records"] if r.get("gate_mean") is not None]
     realized = ({"n": len(gates), "min": float(np.min(gates)), "median": float(np.median(gates)),
                  "max": float(np.max(gates))} if gates else None)
     payload = {"arm": arm, "remove_mode": remove_mode, "ladder_median_code": ladder.median_code,
@@ -198,7 +200,13 @@ def stage_r3(bank: Bank, hf_dir: pathlib.Path, work: pathlib.Path, frames: List[
         probe.remove()
     out = dict(probe.summary(), arm=arm, n_expert_layers=n_layers, n_frames=min(R3_FRAMES, len(frames)),
                **info)
-    bank.artifact(f"r3_rows_{arm}.json", probe.rows[:2000])
+    # the cap is stated inside the artifact: a checker who re-derives the median from a truncated file
+    # gets a different number and has no way to know why (measured: 0.1398 from 2,000 rows against 0.1441
+    # from all 7,200)
+    bank.artifact(f"r3_rows_{arm}.json",
+                  {"why": "a sample of the probe's rows; the summary in metrics.json uses ALL of them",
+                   "n_rows_recorded": len(probe.rows), "n_rows_in_this_file": min(2000, len(probe.rows)),
+                   "rows": probe.rows[:2000]})
     bank.stage("r3", out)
     print(f"[r3] {arm}: {json.dumps({k: v for k, v in out.items() if not isinstance(v, (list, dict))})[:400]}",
           flush=True)
