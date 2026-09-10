@@ -22,11 +22,12 @@ Artifact paths are S3 prefixes under `s3://pg-lineage-769063704696/results/depth
 
 | ID | claim | status | artifact |
 |---|---|---|---|
-| G-smoke | 50 steps of A3 fit under 46 GB, loss decreases, the merged checkpoint is written and reloads through `predict_action` | PLANNED | `smoke/*` `stages.g_smoke` |
-| G-grad | 72 gate tensors are trainable, sit in the `action_expert` optimizer group, and receive nonzero gradient in the real backward pass | PLANNED | `smoke/*` `stages.g_grad` |
+| G-smoke | 50 steps of A3 at `device_batch_size=4`: **40.74 GB** reserved against the 46 GB cap, **1.73 s/step**, `step50-merged` written, the export reloads and acts (action (10,7) finite, 100 grid tokens + 1 tail token, realized gate **0.5000037**), and **24 of 24** compared tensors moved (max abs delta 2.1e-4). The loss clause is not readable — see A6 | MEASURED | `smoke/8` `stages.g_smoke` |
+| G-grad | **72** distinct gate tensors (36 per-layer `Linear(1024,1)` heads, weight and bias) are trainable and sit in the `action_expert` group alone. The gradient clause is read as a realized update from the arm's own R1, because the base checkpoint has no gate tensors to diff against — see A6 | PARTLY MEASURED | `smoke/8` `stages.g_grad`; realized clause from `arm/A3/*` `stages.r1` |
 | G-known | A0 reaches at least 8 of 10 on LIBERO-Object under the 180° transform | PLANNED | `r4/A0/*` `verdict.g_known` |
 | G-inject | Identity replay reproduces each arm's own action to 1e-4 on every frame | PLANNED | `arm/*/` `stages.r2.g0_max` |
 | R5-flip | The released checkpoint's run-to-run flip rate on the same 200 camera tasks | PLANNED | `r5/released/camera/{1,2}` |
+| G-r5 | The R5 path runs end to end: LIBERO-plus at the pinned commit, 10,030 tasks labelled with **0** unmatched names, and the released checkpoint solving **4 of 4** sampled camera-perturbed tasks at 61.7 s each | MEASURED | `r5pre/5` `stages.summary` |
 
 ## Arms — the readouts SPEC §3 names
 

@@ -306,3 +306,13 @@ same steps, same batch, same seed 20260909 for every arm, computed by
 release's 10k steps at global batch 32 (320k samples) that is **31× fewer samples**, which is what §0's
 "roughly 40×" estimated — the earlier 380× came from the 8.1 s/step measured before amendment A5 fixed the
 sample mix.
+
+**The R5 path is proven, and the asset mirror is now cheap.** `r5pre/5` installed LIBERO-plus over the
+DEPTHANCHOR environment, joined all **10,030** tasks to their perturbation labels with **zero** unmatched
+names, read the banked 200-task samples, and ran the released checkpoint on the first four camera-perturbed
+tasks: **4 of 4 solved**, 61.7 s each. The asset tree is 457,672 files; syncing it as loose S3 objects took
+about 50 minutes, so the run also wrote a **9.3 GB `assets.tar`**, and the next run restored it from that
+single object in about three minutes (`"source": "s3_tarball"`).
+
+At 62 s per task a 200-task run is ~3.4 GPU-hours, which sets the shape of the remaining spend: the reference
+row is camera twice plus layout once, and rule 3 needs the camera dimension at the pre-registered n = 200.
