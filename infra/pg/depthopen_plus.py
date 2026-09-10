@@ -85,15 +85,31 @@ def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
     target = root / "libero" / "libero"
     marker = target / "assets"
     before = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
-    have_mirror = subprocess.run(["aws", "s3", "ls", f"{mirror}/DONE", "--region", "us-east-1"],
-                                 capture_output=True, text=True).returncode == 0
-    if have_mirror:
+    have_tar = subprocess.run(["aws", "s3", "ls", f"{mirror}/assets.tar", "--region", "us-east-1"],
+                              capture_output=True, text=True).returncode == 0
+    have_tree = subprocess.run(["aws", "s3", "ls", f"{mirror}/DONE", "--region", "us-east-1"],
+                               capture_output=True, text=True).returncode == 0
+    if have_tar:
+        # ONE object, not 448,802: the loose-object mirror is correct but `aws s3 sync` of a tree that
+        # size spends tens of minutes on tiny GETs, and every R5 run pays it
+        tar = root / "assets_mirror.tar"
+        _run(["aws", "s3", "cp", f"{mirror}/assets.tar", str(tar), "--region", "us-east-1",
+              "--only-show-errors"])
+        marker.mkdir(parents=True, exist_ok=True)
+        _run(["tar", "xf", str(tar), "-C", str(marker)])
+        tar.unlink()
+        after = sum(1 for _ in marker.rglob("*"))
+        print(f"[assets] from the S3 tarball: {before} -> {after} files", flush=True)
+        return {"source": "s3_tarball", "mirror": mirror, "assets_dir": str(marker),
+                "files_before": before, "files_after": after}
+    if have_tree:
         _run(["aws", "s3", "sync", f"{mirror}/tree", str(marker), "--region", "us-east-1",
               "--only-show-errors"])
         after = sum(1 for _ in marker.rglob("*")) if marker.is_dir() else 0
-        print(f"[assets] from the S3 mirror: {before} -> {after} files", flush=True)
+        print(f"[assets] from the S3 object mirror: {before} -> {after} files", flush=True)
+        _upload_tarball(marker, mirror, root)
         return {"source": "s3_mirror", "mirror": mirror, "assets_dir": str(marker),
-                "files_before": before, "files_after": after}
+                "files_before": before, "files_after": after, "tarball_uploaded": True}
 
     from huggingface_hub import hf_hub_download
     zip_path = pathlib.Path(hf_hub_download(LP_ASSETS_REPO, LP_ASSETS_FILE, repo_type="dataset",
@@ -118,6 +134,7 @@ def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
         raise RuntimeError(f"assets.zip added nothing to {marker}: {before} -> {after} files")
     _run(["aws", "s3", "sync", str(marker), f"{mirror}/tree", "--region", "us-east-1",
           "--only-show-errors"])
+    _upload_tarball(marker, mirror, root)
     done = root / "ASSETS_DONE"
     done.write_text(json.dumps({"files": after, "zip_bytes": zip_path.stat().st_size,
                                 "zip_first_entries": head[:6]}))
@@ -127,6 +144,16 @@ def fetch_assets(root: pathlib.Path, token: Optional[str] = None,
             "zip_bytes": zip_path.stat().st_size, "zip_first_entries": head[:6],
             "located_at": str(src), "mirror": mirror,
             "assets_dir": str(marker), "files_before": before, "files_after": after}
+
+
+def _upload_tarball(marker: pathlib.Path, mirror: str, root: pathlib.Path) -> None:
+    """One tar of the asset tree beside the loose-object mirror, because the tree is 448k files."""
+    tar = root / "assets_upload.tar"
+    _run(["tar", "cf", str(tar), "-C", str(marker), "."])
+    _run(["aws", "s3", "cp", str(tar), f"{mirror}/assets.tar", "--region", "us-east-1",
+          "--only-show-errors"])
+    print(f"[assets] tarball {tar.stat().st_size / 1e9:.2f} GB -> {mirror}/assets.tar", flush=True)
+    tar.unlink()
 
 
 def _locate_assets_tree(extract: pathlib.Path) -> pathlib.Path:
