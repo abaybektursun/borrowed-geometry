@@ -2,8 +2,11 @@
  "cells": [
   "arm:A0",
   "arm:A3",
+  "arm:A4",
   "data",
+  "r4:A0",
   "r5:released:camera",
+  "r5:released:layout",
   "smoke"
  ],
  "arms": {
@@ -16,74 +19,101 @@
     "noise": 0.1,
     "what": "the released condition reproduced at our scale: the control"
    },
-   "artifact": "arm/A0/1/out/metrics.json",
+   "artifact": "arm/A0/3/out/metrics.json",
    "train": {
-    "steps": 2600,
-    "seconds_per_step": 1.74,
+    "steps": null,
+    "seconds_per_step": null,
     "loss_first_half_mean": null,
     "loss_second_half_mean": null,
     "loss_decreasing": null,
-    "peak_reserved_gb": 40.74,
-    "n_gate_trainable": 144,
-    "gate_grad_norm_max": 0.0,
-    "device_batch_size": 4,
-    "global_batch_size": 4
+    "peak_reserved_gb": null,
+    "n_gate_trainable": null,
+    "gate_grad_norm_max": null,
+    "device_batch_size": null,
+    "global_batch_size": null
    },
    "r1": {
-    "present": true,
-    "n_layers": 36,
-    "init_bias_declared": -4.0,
-    "sigmoid_at_init_bias": 0.01798620996209156,
-    "bias": {
-     "min": -4.00068473815918,
-     "median": -4.0,
-     "max": -3.9987690448760986
-    },
-    "gate_at_zero_input": {
-     "min": 0.01797411962408051,
-     "median": 0.01798620996209156,
-     "max": 0.018007964866056714
-    },
-    "bias_offset_from_init": {
-     "min": -0.0006847381591796875,
-     "max": 0.0012309551239013672,
-     "max_abs": 0.0012309551239013672
-    },
-    "max_abs_gate_minus_init": 2.175490396515503e-05,
-    "weight_l2": {
-     "min": 0.0001620421926996752,
-     "median": 0.000762414159593946,
-     "max": 0.004071450327053379
-    },
-    "max_abs_bias_deviation": 0.0012309551239013672
+    "present": null,
+    "n_layers": null,
+    "init_bias_declared": null,
+    "sigmoid_at_init_bias": null,
+    "bias": null,
+    "gate_at_zero_input": null,
+    "bias_offset_from_init": null,
+    "max_abs_gate_minus_init": null,
+    "weight_l2": null,
+    "max_abs_bias_deviation": null
    },
    "r1_realized": null,
    "r2": {
-    "m": 3.3274204931578746,
-    "remove_mode": "gate0",
-    "n_frames_usable": 40,
-    "g0_max": 1.1920928955078125e-07,
-    "shuffle_over_ceiling": 0.007183984550054401,
-    "shuffle_ci95": [
-     0.005123387516997163,
-     0.008302000294110375
-    ],
-    "const_over_ceiling": 0.030118041521543862,
-    "remove_over_ceiling": 0.12318227579546151,
-    "remove_over_seed_floor": 0.10763215594879919,
-    "job_reads_flag": false
+    "m": null,
+    "remove_mode": null,
+    "n_frames_usable": null,
+    "g0_max": null,
+    "shuffle_over_ceiling": null,
+    "shuffle_ci95": null,
+    "const_over_ceiling": null,
+    "remove_over_ceiling": null,
+    "remove_over_seed_floor": null,
+    "job_reads_flag": null
    },
    "r3": {
-    "measured": true,
-    "n_layers": 36,
-    "depth_mass": {
-     "min": 0.017574694007635117,
-     "median": 0.14409923925995827,
-     "max": 0.252479687333107
+    "measured": null,
+    "n_layers": null,
+    "depth_mass": null,
+    "uniform_share": null,
+    "ratio_to_uniform": null,
+    "probabilities_normalized": null
+   },
+   "r4": {
+    "pooled": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.0188,
+     "k": 0,
+     "n": 200
     },
-    "uniform_share": 0.1699674595286397,
-    "ratio_to_uniform": 0.8478048660583609,
-    "probabilities_normalized": true
+    "by_suite": {
+     "libero_spatial": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_object": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_goal": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     },
+     "libero_10": {
+      "rate": 0.0,
+      "lo": 0.0,
+      "hi": 0.0714,
+      "k": 0,
+      "n": 50
+     }
+    },
+    "g_known": {
+     "suite": "libero_object",
+     "episode_0_only": true,
+     "k": 0,
+     "n": 10,
+     "floor": 8,
+     "passes": false,
+     "why": "SPEC \u00a75 reads G-known on 10 tasks of one suite; episode 0 of each task is the same set of initial states DEPTHANCHOR's own loop used"
+    },
+    "n_rollouts": 200,
+    "artifact": "r4/A0/1/out/metrics.json"
    }
   },
   "A3": {
@@ -164,13 +194,344 @@
     "ratio_to_uniform": 0.8599650949479537,
     "probabilities_normalized": true
    }
+  },
+  "A4": {
+   "arm": "A4",
+   "flags": {
+    "gate": false,
+    "per_layer": false,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "no gate at all: the base model's own architecture, prefix at full weight"
+   },
+   "artifact": "arm/A4/1/out/metrics.json",
+   "train": {
+    "steps": 2600,
+    "seconds_per_step": 1.74,
+    "loss_first_half_mean": null,
+    "loss_second_half_mean": null,
+    "loss_decreasing": null,
+    "peak_reserved_gb": 39.85,
+    "n_gate_trainable": 0,
+    "gate_grad_norm_max": 0.0,
+    "device_batch_size": 4,
+    "global_batch_size": 4
+   },
+   "r1": {
+    "present": false,
+    "n_layers": null,
+    "init_bias_declared": -4.0,
+    "sigmoid_at_init_bias": null,
+    "bias": null,
+    "gate_at_zero_input": null,
+    "bias_offset_from_init": null,
+    "max_abs_gate_minus_init": null,
+    "weight_l2": null,
+    "max_abs_bias_deviation": null
+   },
+   "r1_realized": null,
+   "r2": {
+    "m": 3.1879895184170124,
+    "remove_mode": "no_depth",
+    "n_frames_usable": 40,
+    "g0_max": 1.1920928955078125e-07,
+    "shuffle_over_ceiling": 0.007186728249738797,
+    "shuffle_ci95": [
+     0.005545538351792347,
+     0.009276786243874681
+    ],
+    "const_over_ceiling": 0.02365369853216082,
+    "remove_over_ceiling": 0.06776992205658658,
+    "remove_over_seed_floor": 0.04414609610899322,
+    "job_reads_flag": false
+   },
+   "r3": {
+    "measured": false,
+    "n_layers": null,
+    "depth_mass": null,
+    "uniform_share": null,
+    "ratio_to_uniform": null,
+    "probabilities_normalized": null
+   }
   }
  },
  "released_r5": {
   "camera": [
    {
-    "verdict": null,
+    "verdict": {
+     "model": "released",
+     "dimension": "camera",
+     "overall": {
+      "rate": 0.675,
+      "lo": 0.6073,
+      "hi": 0.7361,
+      "k": 135,
+      "n": 200
+     },
+     "by_level": {
+      "1": {
+       "rate": 0.88,
+       "lo": 0.7004,
+       "hi": 0.9583,
+       "k": 22,
+       "n": 25
+      },
+      "2": {
+       "rate": 0.8444,
+       "lo": 0.7122,
+       "hi": 0.9225,
+       "k": 38,
+       "n": 45
+      },
+      "3": {
+       "rate": 0.7561,
+       "lo": 0.6066,
+       "hi": 0.8618,
+       "k": 31,
+       "n": 41
+      },
+      "4": {
+       "rate": 0.7241,
+       "lo": 0.5428,
+       "hi": 0.853,
+       "k": 21,
+       "n": 29
+      },
+      "5": {
+       "rate": 0.3833,
+       "lo": 0.2709,
+       "hi": 0.5098,
+       "k": 23,
+       "n": 60
+      }
+     },
+     "by_suite": {
+      "libero_10": {
+       "rate": 0.4902,
+       "lo": 0.3586,
+       "hi": 0.6232,
+       "k": 25,
+       "n": 51
+      },
+      "libero_goal": {
+       "rate": 0.7447,
+       "lo": 0.6049,
+       "hi": 0.8475,
+       "k": 35,
+       "n": 47
+      },
+      "libero_object": {
+       "rate": 0.7083,
+       "lo": 0.5682,
+       "hi": 0.8176,
+       "k": 34,
+       "n": 48
+      },
+      "libero_spatial": {
+       "rate": 0.7593,
+       "lo": 0.6305,
+       "hi": 0.8536,
+       "k": 41,
+       "n": 54
+      }
+     },
+     "n_tasks": 200,
+     "seconds_total": 8966.6,
+     "seconds_per_task": 44.8,
+     "successes": [
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_view_4_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_view_5_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_view_6_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_view_18_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_view_22_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_view_25_15_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_0_0_126_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_34_15_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_35_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_36_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_36_15_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_37_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_view_43_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_view_47_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_view_47_15_100_0_0_initstate_0",
+      "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_view_48_15_100_0_0_initstate_0",
+      "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_view_0_0_141_0_0_initstate_0",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_view_0_0_100_350_8_initstate_0",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_view_0_0_100_350_350_initstate_0",
+      "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_view_0_0_100_352_4_initstate_0",
+      "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket_view_0_0_180_0_0_initstate_0",
+      "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_view_0_0_100_358_2_initstate_0",
+      "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_view_0_0_100_358_354_initstate_0",
+      "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_view_345_0_100_0_0_initstate_0",
+      "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_view_349_0_100_0_0_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_0_0_100_2_10_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_0_0_100_2_350_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_4_15_100_0_0_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_6_15_100_0_0_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_7_15_100_0_0_initstate_0",
+      "open_the_middle_drawer_of_the_cabinet_view_9_15_100_0_0_initstate_0",
+      "put_the_bowl_on_the_stove_view_18_0_100_0_0_initstate_0",
+      "put_the_bowl_on_the_stove_view_28_15_100_0_0_initstate_0",
+      "put_the_wine_bottle_on_top_of_the_cabinet_view_40_0_100_0_0_initstate_0",
+      "open_the_top_drawer_and_put_the_bowl_inside_view_0_0_100_8_10_initstate_0",
+      "open_the_top_drawer_and_put_the_bowl_inside_view_0_0_100_8_354_initstate_0",
+      "open_the_top_drawer_and_put_the_bowl_inside_view_58_15_100_0_0_initstate_0",
+      "open_the_top_drawer_and_put_the_bowl_inside_view_60_15_100_0_0_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_0_0_142_0_0_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_0_0_148_0_0_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_0_0_100_10_10_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_0_0_100_10_352_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_64_15_100_0_0_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_72_0_100_0_0_initstate_0",
+      "put_the_bowl_on_top_of_the_cabinet_view_74_15_100_0_0_initstate_0",
+      "put_the_cream_cheese_in_the_bowl_view_0_0_165_0_0_initstate_0",
+      "put_the_cream_cheese_in_the_bowl_view_0_0_169_0_0_initstate_0",
+      "put_the_cream_cheese_in_the_bowl_view_0_0_100_352_4_initstate_0",
+      "put_the_cream_cheese_in_the_bowl_view_307_0_100_0_0_initstate_0",
+      "put_the_cream_cheese_in_the_bowl_view_309_0_100_0_0_initstate_0"
+     ],
+     "calls": 4296
+    },
     "artifact": "released/camera/1/out/metrics.json"
+   }
+  ],
+  "layout": [
+   {
+    "verdict": {
+     "model": "released",
+     "dimension": "layout",
+     "overall": {
+      "rate": 0.865,
+      "lo": 0.8107,
+      "hi": 0.9055,
+      "k": 173,
+      "n": 200
+     },
+     "by_level": {
+      "1": {
+       "rate": 0.8696,
+       "lo": 0.7433,
+       "hi": 0.9388,
+       "k": 40,
+       "n": 46
+      },
+      "2": {
+       "rate": 0.925,
+       "lo": 0.8014,
+       "hi": 0.9742,
+       "k": 37,
+       "n": 40
+      },
+      "3": {
+       "rate": 0.9048,
+       "lo": 0.7793,
+       "hi": 0.9623,
+       "k": 38,
+       "n": 42
+      },
+      "4": {
+       "rate": 0.8529,
+       "lo": 0.6987,
+       "hi": 0.9355,
+       "k": 29,
+       "n": 34
+      },
+      "5": {
+       "rate": 0.7632,
+       "lo": 0.6079,
+       "hi": 0.8701,
+       "k": 29,
+       "n": 38
+      }
+     },
+     "by_suite": {
+      "libero_10": {
+       "rate": 0.8667,
+       "lo": 0.7382,
+       "hi": 0.9374,
+       "k": 39,
+       "n": 45
+      },
+      "libero_goal": {
+       "rate": 0.7586,
+       "lo": 0.6347,
+       "hi": 0.8504,
+       "k": 44,
+       "n": 58
+      },
+      "libero_object": {
+       "rate": 0.8868,
+       "lo": 0.7742,
+       "hi": 0.9471,
+       "k": 47,
+       "n": 53
+      },
+      "libero_spatial": {
+       "rate": 0.9773,
+       "lo": 0.8819,
+       "hi": 0.996,
+       "k": 43,
+       "n": 44
+      }
+     },
+     "n_tasks": 200,
+     "seconds_total": 7742.7,
+     "seconds_per_task": 38.7,
+     "successes": [
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_add_21",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_level2_sample1",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_level2_sample3",
+      "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_level3_sample3",
+      "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_add_18",
+      "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_level4_sample3",
+      "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_add_7",
+      "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_add_23",
+      "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_add_8",
+      "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_level1_sample4",
+      "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_level4_sample1",
+      "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket_level3_sample3",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_1",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_10",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_11",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_15",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_20",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_add_30",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_level1_sample4",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_level2_sample4",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_level3_sample2",
+      "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_level5_sample4",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_add_20",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_add_9",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_level2_sample2",
+      "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_level5_sample4",
+      "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_add_13",
+      "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_level3_sample3",
+      "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_level5_sample3",
+      "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_add_20",
+      "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_level1_sample2",
+      "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_level4_sample4",
+      "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_level5_sample4",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_add_13",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_add_18",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_add_29",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_add_30",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_level4_sample4",
+      "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_level5_sample2",
+      "open_the_middle_drawer_of_the_cabinet_add_13",
+      "open_the_middle_drawer_of_the_cabinet_moved_level1_sample1",
+      "open_the_middle_drawer_of_the_cabinet_moved_level3_sample1",
+      "open_the_middle_drawer_of_the_cabinet_moved_level5_sample1",
+      "open_the_top_drawer_and_put_the_bowl_inside_add_10",
+      "open_the_top_drawer_and_put_the_bowl_inside_add_5",
+      "push_the_plate_to_the_front_of_the_stove_add_25",
+      "put_the_bowl_on_the_plate_add_24",
+      "put_the_bowl_on_the_plate_add_25",
+      "put_the_bowl_on_the_plate_add_3",
+      "put_the_bowl_on_the_plate_add_5"
+     ],
+     "calls": 3356
+    },
+    "artifact": "released/layout/1/out/metrics.json"
    }
   ]
  },
@@ -178,19 +539,8 @@
   "reads": {
    "A0": {
     "arm": "A0",
-    "verdict": "no room",
-    "shuffle_over_ceiling": 0.007183984550054401,
-    "m_arm": 3.3274204931578746,
-    "shuffle_ci95": [
-     0.005123387516997163,
-     0.008302000294110375
-    ],
-    "point_above_margin": false,
-    "interval_excludes_margin": true,
-    "removal_over_seed_floor": 0.10763215594879919,
-    "removal_room_threshold": 3.0,
-    "has_room": false,
-    "reads": false
+    "verdict": "CANCELLED",
+    "why": "missing ['shuffle_over_ceiling', 'm_arm', 'removal_over_seed_floor']"
    },
    "A3": {
     "arm": "A3",
@@ -207,6 +557,22 @@
     "removal_room_threshold": 3.0,
     "has_room": false,
     "reads": false
+   },
+   "A4": {
+    "arm": "A4",
+    "verdict": "no room",
+    "shuffle_over_ceiling": 0.007186728249738797,
+    "m_arm": 3.1879895184170124,
+    "shuffle_ci95": [
+     0.005545538351792347,
+     0.009276786243874681
+    ],
+    "point_above_margin": false,
+    "interval_excludes_margin": true,
+    "removal_over_seed_floor": 0.04414609610899322,
+    "removal_room_threshold": 3.0,
+    "has_room": false,
+    "reads": false
    }
   },
   "rule2": {
@@ -215,12 +581,13 @@
    "arms_reading": [],
    "arms_with_room": [],
    "arms_without_room": [
-    "A0",
-    "A3"
+    "A3",
+    "A4"
    ],
    "reads_by_arm": {
-    "A0": "no room",
-    "A3": "no room"
+    "A0": "CANCELLED",
+    "A3": "no room",
+    "A4": "no room"
    }
   },
   "rule3": {},
@@ -239,19 +606,19 @@
    "A4 shuffle over ceiling vs m": {
     "H_open_predicts": "above",
     "H_need_predicts": "below",
-    "observed": null
+    "observed": "no room"
    },
    "A0 shuffle over ceiling vs m": {
     "H_open_predicts": "below",
     "H_need_predicts": "below",
-    "observed": "no room"
+    "observed": "CANCELLED"
    },
    "A3 attention share on depth vs A0": {
     "H_open_predicts": "higher",
     "H_need_predicts": "equal",
     "observed": {
      "A3": 0.14616608247160912,
-     "A0": 0.14409923925995827
+     "A0": null
     }
    },
    "A3 minus A0 camera success": {

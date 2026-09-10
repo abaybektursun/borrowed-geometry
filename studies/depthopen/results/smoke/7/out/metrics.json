@@ -1,0 +1,294 @@
+{
+ "cell": "depthopen_smoke",
+ "started_utc": "2026-09-10T00:43:20Z",
+ "stages": {
+  "source": {
+   "root": "/work/depthopen/molmoact2",
+   "sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+   "seconds": 1.0
+  },
+  "install": {
+   "apt": {
+    "packages": "ffmpeg",
+    "ffmpeg": [
+     "/usr/bin/ffmpeg",
+     "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+    ]
+   },
+   "declared": {
+    "install": [
+     "absl-py",
+     "cached_property",
+     "fiddle >= 0.2.5",
+     "omegaconf",
+     "rich",
+     "boto3",
+     "google-cloud-storage",
+     "tokenizers",
+     "packaging",
+     "cached_path>=1.6.4",
+     "transformers>=5.3.0,<6.0.0",
+     "datasets",
+     "huggingface_hub",
+     "sentencepiece",
+     "requests",
+     "einops",
+     "einops-exts",
+     "tqdm",
+     "gcsfs==2023.9.2",
+     "accelerate",
+     "imageio",
+     "imageio[pyav]",
+     "decord2",
+     "av",
+     "moviepy",
+     "ffmpeg-python",
+     "json_numpy",
+     "peft>=0.18.0,<=0.18.1",
+     "wandb",
+     "beaker-py==1.36.2",
+     "beaker-gantry==1.17.0",
+     "click",
+     "torchmetrics",
+     "smashed[remote]>=0.21.1",
+     "safetensors",
+     "moviepy",
+     "scikit-learn",
+     "msgspec>=0.14.0",
+     "openai",
+     "python-Levenshtein",
+     "editdistance"
+    ],
+    "dropped": [
+     "numpy<2.3.0,>=2.0.0",
+     "torch",
+     "torchvision"
+    ]
+   },
+   "torch_state": {
+    "v": "2.12.0+cu130",
+    "cuda": "13.0",
+    "available": true
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "missing": "debugpy",
+     "installing": "debugpy"
+    },
+    {
+     "round": 1,
+     "result": "IMPORT_OK"
+    }
+   ],
+   "n_installed": 1,
+   "pythonpath": "/work/depthopen/molmoact2/experiments:/work/depthopen/molmoact2/experiments/lerobot/src:/opt/pg/repo",
+   "freeze_lines": 207,
+   "torch": "2.12.0",
+   "transformers": "5.9.0",
+   "peft": "0.18.1",
+   "lerobot": "0.5.0"
+  },
+  "data": {
+   "data_root": "/work/depthopen/lerobot_data",
+   "depth_root": "/work/depthopen/lerobot_depth",
+   "n_files": 91,
+   "total_episodes": 400,
+   "total_frames": 65218,
+   "depth_has_vae_block": true,
+   "seconds": 77.9
+  },
+  "probe_batches": {
+   "results": [
+    {
+     "device_batch_size": 2,
+     "fits": true,
+     "seconds_per_step": 1.36,
+     "n_step_lines": 5,
+     "peak_allocated_gb": 34.38,
+     "peak_reserved_gb": 39.14,
+     "seconds": 308.6
+    },
+    {
+     "device_batch_size": 4,
+     "fits": true,
+     "seconds_per_step": 1.74,
+     "n_step_lines": 5,
+     "peak_allocated_gb": 35.47,
+     "peak_reserved_gb": 40.74,
+     "seconds": 84.7
+    }
+   ],
+   "chosen_device_batch_size": 4
+  },
+  "smoke_progress": {
+   "step": 50,
+   "loss": null,
+   "t": 136.6
+  },
+  "smoke": {
+   "arm": "A3",
+   "steps": 50,
+   "device_batch_size": 4,
+   "global_batch_size": 4,
+   "seed": 20260909,
+   "seconds": 537.0,
+   "seconds_per_step": 1.74,
+   "loss_first_half_mean": null,
+   "loss_second_half_mean": null,
+   "loss_decreasing": null,
+   "peak_allocated_gb": 35.47,
+   "peak_reserved_gb": 40.74,
+   "checkpoint_dirs": {
+    "step50": {
+     "n_files": 15,
+     "bytes": 28513227096,
+     "sample": [
+      ".metadata",
+      "__0_0.distcp",
+      "__0_1.distcp",
+      "__0_10.distcp",
+      "__0_11.distcp",
+      "__0_2.distcp",
+      "__0_3.distcp",
+      "__0_4.distcp"
+     ]
+    },
+    "step50-lora-llm": {
+     "n_files": 3,
+     "bytes": 498308184,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step50-lora-vision": {
+     "n_files": 3,
+     "bytes": 141346519,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step50-merged": {
+     "n_files": 2,
+     "bytes": 21963025496,
+     "sample": [
+      "config.yaml",
+      "model.pt"
+     ]
+    }
+   },
+   "save_folder": "/work/depthopen/smoke_A3"
+  },
+  "g_grad": {
+   "n_gate_tensors": 144,
+   "n_gate_trainable": 144,
+   "expected_trainable": 72,
+   "trainable_matches_expected": false,
+   "optimizer_groups_holding_the_gate": [
+    "action_expert"
+   ],
+   "in_action_expert_group": true,
+   "n_gate_params_with_nonzero_grad": 0,
+   "grad_norm_min": 0.0,
+   "grad_norm_max": 0.0,
+   "example_names": [
+    "action_expert_depth_gate.0.weight",
+    "action_expert_depth_gate.0.bias",
+    "action_expert_depth_gate.1.weight",
+    "action_expert_depth_gate.1.bias"
+   ],
+   "init_value_mean": 0.0,
+   "passes": false
+  },
+  "export": {
+   "out_dir": "/work/depthopen/step50-hf",
+   "seconds": 260.2,
+   "files": [
+    "chat_template.jinja",
+    "config.json",
+    "configuration_molmoact2.py",
+    "generation_config.json",
+    "image_processing_molmoact2.py",
+    "inference.py",
+    "model-00001-of-00005.safetensors",
+    "model-00002-of-00005.safetensors",
+    "model-00003-of-00005.safetensors",
+    "model-00004-of-00005.safetensors",
+    "model-00005-of-00005.safetensors",
+    "model.safetensors.index.json",
+    "modeling_molmoact2.py",
+    "norm_stats.json",
+    "processing_molmoact2.py",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "video_processing_molmoact2.py"
+   ],
+   "gate_in_config": {
+    "action_expert_depth_gate": true,
+    "action_expert_depth_gate_per_layer": true,
+    "action_expert_depth_gate_init_bias": 0.0
+   },
+   "stdout_tail": "nt /work/depthopen/smoke_A3/step50-merged...\n2026-09-10 01:07:21.372\tip-172-31-80-132:0\tolmo.train.checkpointer:185\tINFO\tDone in 111.1 seconds\n2026-09-10 01:07:21.392\tip-172-31-80-132:0\t__main__:539\tINFO\tDropping 2 unused continuous-state action expert weights; HF MolmoAct2 supports only discrete state tokens.\n2026-09-10 01:07:21.393\tip-172-31-80-132:0\t__main__:553\tINFO\tDropping 72 unused action expert cross-attention KV projection weights; MolmoAct2 uses shared per-layer context_k_proj/context_v_proj instead.\n2026-09-10 01:09:29.307\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file configuration_molmoact2.py\n2026-09-10 01:09:29.353\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file modeling_molmoact2.py\n2026-09-10 01:09:29.425\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file inference.py\n2026-09-10 01:09:29.446\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file processing_molmoact2.py\n2026-09-10 01:09:29.467\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file image_processing_molmoact2.py\n2026-09-10 01:09:29.487\tip-172-31-80-132:0\t__main__:652\tINFO\tCopy remote-code file video_processing_molmoact2.py\n2026-09-10 01:09:29.508\tip-172-31-80-132:0\t__main__:672\tWARNING\tAdd AutoModelForImageTextToText to auto_map\n2026-09-10 01:09:29.511\tip-172-31-80-132:0\t__main__:680\tINFO\tSave tokenizer and processor to /work/depthopen/step50-hf\n2026-09-10 01:09:29.669\tip-172-31-80-132:0\t__main__:765\tINFO\tSave generation config to /work/depthopen/step50-hf\n"
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "probe_batches": "2,4",
+  "probe_steps": 10,
+  "smoke_steps": 50,
+  "seed": 20260909,
+  "skip_probe": false,
+  "skip_d6": true,
+  "device_batch": 0
+ },
+ "pins": {
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "arm": "A3",
+  "arms": {
+   "A0": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "A1": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.1,
+    "what": "opened gate, noise as shipped"
+   },
+   "A2": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.0,
+    "what": "shipped gate, no depth-code noise"
+   },
+   "A3": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "A4": {
+    "gate": false,
+    "per_layer": false,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "no gate at all: the base model's own architecture, prefix at full weight"
+   }
+  }
+ },
+ "updated_utc": "2026-09-10T01:09:32Z"
+}

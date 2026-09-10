@@ -1,0 +1,705 @@
+{
+ "cell": "depthopen_arm:A0",
+ "started_utc": "2026-09-10T01:59:15Z",
+ "stages": {
+  "stack": {
+   "root": "/work/depthopen/molmoact2",
+   "seconds": 344.7,
+   "apt": {
+    "packages": "ffmpeg",
+    "ffmpeg": [
+     "/usr/bin/ffmpeg",
+     "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+    ]
+   },
+   "declared": {
+    "install": [
+     "absl-py",
+     "cached_property",
+     "fiddle >= 0.2.5",
+     "omegaconf",
+     "rich",
+     "boto3",
+     "google-cloud-storage",
+     "tokenizers",
+     "packaging",
+     "cached_path>=1.6.4",
+     "transformers>=5.3.0,<6.0.0",
+     "datasets",
+     "huggingface_hub",
+     "sentencepiece",
+     "requests",
+     "einops",
+     "einops-exts",
+     "tqdm",
+     "gcsfs==2023.9.2",
+     "accelerate",
+     "imageio",
+     "imageio[pyav]",
+     "decord2",
+     "av",
+     "moviepy",
+     "ffmpeg-python",
+     "json_numpy",
+     "peft>=0.18.0,<=0.18.1",
+     "wandb",
+     "beaker-py==1.36.2",
+     "beaker-gantry==1.17.0",
+     "click",
+     "torchmetrics",
+     "smashed[remote]>=0.21.1",
+     "safetensors",
+     "moviepy",
+     "scikit-learn",
+     "msgspec>=0.14.0",
+     "openai",
+     "python-Levenshtein",
+     "editdistance"
+    ],
+    "dropped": [
+     "numpy<2.3.0,>=2.0.0",
+     "torch",
+     "torchvision"
+    ]
+   },
+   "torch_state": {
+    "v": "2.12.0+cu130",
+    "cuda": "13.0",
+    "available": true
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "missing": "debugpy",
+     "installing": "debugpy"
+    },
+    {
+     "round": 1,
+     "result": "IMPORT_OK"
+    }
+   ],
+   "n_installed": 1,
+   "pythonpath": "/work/depthopen/molmoact2/experiments:/work/depthopen/molmoact2/experiments/lerobot/src:/opt/pg/repo",
+   "freeze_lines": 207,
+   "torch": "2.12.0",
+   "transformers": "5.9.0",
+   "peft": "0.18.1",
+   "lerobot": "0.5.0"
+  },
+  "data": {
+   "data_root": "/work/depthopen/lerobot_data",
+   "depth_root": "/work/depthopen/lerobot_depth",
+   "n_files": 91,
+   "total_episodes": 400,
+   "total_frames": 65218,
+   "depth_has_vae_block": true,
+   "seconds": 78.8
+  },
+  "train_progress": {
+   "step": 2600,
+   "loss": null,
+   "t": 4979.9
+  },
+  "train": {
+   "arm": "A0",
+   "flags": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "steps": 2600,
+   "seed": 20260909,
+   "device_batch_size": 4,
+   "global_batch_size": 4,
+   "seconds": 5379.2,
+   "seconds_per_step": 1.74,
+   "loss_first_half_mean": null,
+   "loss_second_half_mean": null,
+   "loss_decreasing": null,
+   "peak_reserved_gb": 40.74,
+   "n_gate_trainable": 144,
+   "gate_grad_norm_max": 0.0,
+   "checkpoint_dirs": {
+    "step2600": {
+     "n_files": 15,
+     "bytes": 28513227139,
+     "sample": [
+      ".metadata",
+      "__0_0.distcp",
+      "__0_1.distcp",
+      "__0_10.distcp",
+      "__0_11.distcp",
+      "__0_2.distcp",
+      "__0_3.distcp",
+      "__0_4.distcp"
+     ]
+    },
+    "step2600-lora-llm": {
+     "n_files": 3,
+     "bytes": 498308184,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step2600-lora-vision": {
+     "n_files": 3,
+     "bytes": 141346519,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step2600-merged": {
+     "n_files": 2,
+     "bytes": 21963025527,
+     "sample": [
+      "config.yaml",
+      "model.pt"
+     ]
+    }
+   }
+  },
+  "export": {
+   "out_dir": "/work/depthopen/hf_A0_s20260909",
+   "seconds": 258.9,
+   "released_code_adopted": {
+    "copied": [
+     "configuration_molmoact2.py",
+     "modeling_molmoact2.py",
+     "processing_molmoact2.py",
+     "image_processing_molmoact2.py",
+     "video_processing_molmoact2.py",
+     "inference.py",
+     "chat_template.jinja",
+     "processor_config.json"
+    ],
+    "missing": [],
+    "config_keys_only_in_released": [
+     "depth_mode"
+    ],
+    "config_keys_only_in_export": [],
+    "why": "the released predict_action takes enable_adaptive_depth; the export's does not"
+   },
+   "files": [
+    "chat_template.jinja",
+    "config.json",
+    "configuration_molmoact2.py",
+    "generation_config.json",
+    "image_processing_molmoact2.py",
+    "inference.py",
+    "model-00001-of-00005.safetensors",
+    "model-00002-of-00005.safetensors",
+    "model-00003-of-00005.safetensors",
+    "model-00004-of-00005.safetensors",
+    "model-00005-of-00005.safetensors",
+    "model.safetensors.index.json",
+    "modeling_molmoact2.py",
+    "norm_stats.json",
+    "processing_molmoact2.py",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "video_processing_molmoact2.py"
+   ],
+   "gate_in_config": {
+    "action_expert_depth_gate": true,
+    "action_expert_depth_gate_per_layer": true,
+    "action_expert_depth_gate_init_bias": -4.0
+   },
+   "stdout_tail": "thopen/train_A0_s20260909/step2600-merged...\n2026-09-10 03:38:04.974\tip-172-31-30-12:0\tolmo.train.checkpointer:185\tINFO\tDone in 107.2 seconds\n2026-09-10 03:38:04.995\tip-172-31-30-12:0\t__main__:539\tINFO\tDropping 2 unused continuous-state action expert weights; HF MolmoAct2 supports only discrete state tokens.\n2026-09-10 03:38:04.995\tip-172-31-30-12:0\t__main__:553\tINFO\tDropping 72 unused action expert cross-attention KV projection weights; MolmoAct2 uses shared per-layer context_k_proj/context_v_proj instead.\n2026-09-10 03:40:12.847\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file configuration_molmoact2.py\n2026-09-10 03:40:12.879\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file modeling_molmoact2.py\n2026-09-10 03:40:12.880\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file inference.py\n2026-09-10 03:40:12.909\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file processing_molmoact2.py\n2026-09-10 03:40:12.929\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file image_processing_molmoact2.py\n2026-09-10 03:40:12.950\tip-172-31-30-12:0\t__main__:652\tINFO\tCopy remote-code file video_processing_molmoact2.py\n2026-09-10 03:40:12.971\tip-172-31-30-12:0\t__main__:672\tWARNING\tAdd AutoModelForImageTextToText to auto_map\n2026-09-10 03:40:12.984\tip-172-31-30-12:0\t__main__:680\tINFO\tSave tokenizer and processor to /work/depthopen/hf_A0_s20260909\n2026-09-10 03:40:13.134\tip-172-31-30-12:0\t__main__:765\tINFO\tSave generation config to /work/depthopen/hf_A0_s20260909\n"
+  },
+  "upload": {
+   "uri": "s3://pg-lineage-769063704696/depthopen/arms/v1/A0/seed20260909/hf",
+   "seconds": 36.9,
+   "bytes": 21802727089
+  },
+  "r1": {
+   "arm": "A0",
+   "init_bias_declared": -4.0,
+   "present": true,
+   "n_layers": 36,
+   "sigmoid_at_init_bias": 0.01798620996209156,
+   "bias": {
+    "min": -4.00068473815918,
+    "median": -4.0,
+    "max": -3.9987690448760986
+   },
+   "bias_offset_from_init": {
+    "min": -0.0006847381591796875,
+    "max": 0.0012309551239013672,
+    "max_abs": 0.0012309551239013672
+   },
+   "gate_at_zero_input": {
+    "min": 0.01797411962408051,
+    "median": 0.01798620996209156,
+    "max": 0.018007964866056714
+   },
+   "weight_l2": {
+    "min": 0.0001620421926996752,
+    "median": 0.000762414159593946,
+    "max": 0.004071450327053379
+   },
+   "bias_tolerance": 0.1,
+   "gate_kill_threshold": 0.05,
+   "every_bias_within_tolerance": true,
+   "every_gate_at_zero_below_kill": true,
+   "claim_within_0_003_of_sigmoid_init": true,
+   "max_abs_gate_minus_init": 2.175490396515503e-05
+  },
+  "r2_progress": {
+   "frames_done": 40,
+   "n_frames": 40,
+   "records": 480,
+   "elapsed_s": 571.3
+  },
+  "r2": {
+   "arm": "A0",
+   "remove_mode": "gate0",
+   "ladder_median_code": 60,
+   "realized_gate_on_frames": null,
+   "n_frames": 40,
+   "n_frames_usable": 40,
+   "m": 3.3274204931578746,
+   "absolute": {
+    "seed_floor": {
+     "point": 0.18728504319959835,
+     "ci95": [
+      0.18039330284939042,
+      0.21687656242478015
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.170582059933804,
+     "ci95": [
+      0.12358312013869485,
+      0.2067430341616273
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.0009627803966092566,
+     "ci95": [
+      0.0008773853032228848,
+      0.0010618061486942073
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.004737450694665313,
+     "ci95": [
+      0.004371460825980951,
+      0.004871374950453171
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.021700273640453814,
+     "ci95": [
+      0.020852026048426828,
+      0.023677745445941888
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_ceiling": {
+    "seed_floor": {
+     "point": 1.4723992618136061,
+     "ci95": [
+      0.8973467319120103,
+      1.7741032268019497
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.007183984550054401,
+     "ci95": [
+      0.005123387516997163,
+      0.008302000294110375
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.030118041521543862,
+     "ci95": [
+      0.021844742829400816,
+      0.03816035391589602
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.12318227579546151,
+     "ci95": [
+      0.10220148411087676,
+      0.16809243520692319
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_seed_floor": {
+    "seed_floor": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.6798300164461193,
+     "ci95": [
+      0.5546787743443498,
+      1.1173784803227735
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.004682839310406708,
+     "ci95": [
+      0.004161232364634404,
+      0.00507321468754489
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.023071936354348337,
+     "ci95": [
+      0.020164889128103887,
+      0.025112147714831008
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.10763215594879919,
+     "ci95": [
+      0.09057903357727382,
+      0.12266084995150778
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "shuffle_over_ceiling": {
+    "point": 0.007183984550054401,
+    "ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "n": 40,
+    "statistic": "median"
+   },
+   "shuffle_clears_margin": false,
+   "reads_the_prefix": false,
+   "g0_max": 1.1920928955078125e-07,
+   "g0_passes_1e-4": true,
+   "tail_mismatches": 0,
+   "tail_mismatches_by_cell": {},
+   "remove_cell_emits_no_depth_block": false
+  },
+  "r3": {
+   "measured": true,
+   "checks": {
+    "prob_sum_max_error": 3.5762786865234375e-07,
+    "n_calls": 7200,
+    "depth_positions_seen": [
+     103
+    ]
+   },
+   "probabilities_normalized": true,
+   "n_layers": 36,
+   "depth_mass_per_layer_median": [
+    0.1688898652791977,
+    0.21521873772144318,
+    0.22604184597730637,
+    0.2245735600590706,
+    0.14091122150421143,
+    0.16879034042358398,
+    0.14823536574840546,
+    0.168102465569973,
+    0.155679389834404,
+    0.04922763630747795,
+    0.12890398502349854,
+    0.16685185581445694,
+    0.09681155532598495,
+    0.11531763151288033,
+    0.08721167594194412,
+    0.08278986439108849,
+    0.02703596744686365,
+    0.04866925626993179,
+    0.07093627378344536,
+    0.04817896522581577,
+    0.017574694007635117,
+    0.02652599662542343,
+    0.0212105643004179,
+    0.0762300118803978,
+    0.11235908418893814,
+    0.2500951662659645,
+    0.2080632746219635,
+    0.1961173415184021,
+    0.14454402029514313,
+    0.1874142661690712,
+    0.24786388128995895,
+    0.252479687333107,
+    0.1436544582247734,
+    0.10245711728930473,
+    0.15735256671905518,
+    0.2297978401184082
+   ],
+   "depth_mass": {
+    "min": 0.017574694007635117,
+    "median": 0.14409923925995827,
+    "max": 0.252479687333107
+   },
+   "uniform_share": 0.1699674595286397,
+   "ratio_to_uniform": 0.8478048660583609,
+   "n_recorded_calls": 7200,
+   "arm": "A0",
+   "n_expert_layers": 36,
+   "n_frames": 20,
+   "cross_attention_class": "ActionExpertCrossAttention"
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "arm": "A0",
+  "steps": 2600,
+  "device_batch": 4,
+  "global_batch": 0,
+  "seed": 20260909,
+  "stages": "train,export,r1,r2,r3",
+  "from_hf_s3": "",
+  "no_upload": false
+ },
+ "pins": {
+  "arm": "A0",
+  "flags": {
+   "gate": true,
+   "per_layer": true,
+   "init_bias": -4.0,
+   "noise": 0.1,
+   "what": "the released condition reproduced at our scale: the control"
+  },
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "seed": 20260909
+ },
+ "updated_utc": "2026-09-10T03:52:23Z",
+ "verdict": {
+  "arm": "A0",
+  "flags": {
+   "gate": true,
+   "per_layer": true,
+   "init_bias": -4.0,
+   "noise": 0.1,
+   "what": "the released condition reproduced at our scale: the control"
+  },
+  "seed": 20260909,
+  "r1": {
+   "present": true,
+   "n_layers": 36,
+   "bias_min": null,
+   "bias_max": null,
+   "sigmoid_min": null,
+   "sigmoid_max": null,
+   "max_abs_bias_deviation": null,
+   "verdict": null
+  },
+  "r2": {
+   "m": 3.3274204931578746,
+   "reads_the_prefix": false,
+   "remove_mode": "gate0",
+   "n_frames_usable": 40,
+   "g0_max": 1.1920928955078125e-07,
+   "realized_gate_on_frames": null,
+   "shuffle_over_ceiling": {
+    "point": 0.007183984550054401,
+    "ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "n": 40,
+    "statistic": "median"
+   },
+   "ratio_to_ceiling": {
+    "seed_floor": {
+     "point": 1.4723992618136061,
+     "ci95": [
+      0.8973467319120103,
+      1.7741032268019497
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.007183984550054401,
+     "ci95": [
+      0.005123387516997163,
+      0.008302000294110375
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.030118041521543862,
+     "ci95": [
+      0.021844742829400816,
+      0.03816035391589602
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.12318227579546151,
+     "ci95": [
+      0.10220148411087676,
+      0.16809243520692319
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_seed_floor": {
+    "seed_floor": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.6798300164461193,
+     "ci95": [
+      0.5546787743443498,
+      1.1173784803227735
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.004682839310406708,
+     "ci95": [
+      0.004161232364634404,
+      0.00507321468754489
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.023071936354348337,
+     "ci95": [
+      0.020164889128103887,
+      0.025112147714831008
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.10763215594879919,
+     "ci95": [
+      0.09057903357727382,
+      0.12266084995150778
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   }
+  },
+  "r3": {
+   "measured": true,
+   "n_layers": 36,
+   "depth_mass": {
+    "min": 0.017574694007635117,
+    "median": 0.14409923925995827,
+    "max": 0.252479687333107
+   },
+   "uniform_share": 0.1699674595286397,
+   "ratio_to_uniform": 0.8478048660583609,
+   "probabilities_normalized": true
+  }
+ }
+}

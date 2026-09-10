@@ -1,0 +1,168 @@
+{
+ "cell": "depthopen_smoke",
+ "started_utc": "2026-09-09T23:51:23Z",
+ "stages": {
+  "source": {
+   "root": "/work/depthopen/molmoact2",
+   "sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+   "seconds": 1.0
+  },
+  "install": {
+   "apt": {
+    "packages": "ffmpeg",
+    "ffmpeg": [
+     "/usr/bin/ffmpeg",
+     "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+    ]
+   },
+   "declared": {
+    "install": [
+     "absl-py",
+     "cached_property",
+     "fiddle >= 0.2.5",
+     "omegaconf",
+     "rich",
+     "boto3",
+     "google-cloud-storage",
+     "tokenizers",
+     "packaging",
+     "cached_path>=1.6.4",
+     "transformers>=5.3.0,<6.0.0",
+     "datasets",
+     "huggingface_hub",
+     "sentencepiece",
+     "requests",
+     "einops",
+     "einops-exts",
+     "tqdm",
+     "gcsfs==2023.9.2",
+     "accelerate",
+     "imageio",
+     "imageio[pyav]",
+     "decord2",
+     "av",
+     "moviepy",
+     "ffmpeg-python",
+     "json_numpy",
+     "peft>=0.18.0,<=0.18.1",
+     "wandb",
+     "beaker-py==1.36.2",
+     "beaker-gantry==1.17.0",
+     "click",
+     "torchmetrics",
+     "smashed[remote]>=0.21.1",
+     "safetensors",
+     "moviepy",
+     "scikit-learn",
+     "msgspec>=0.14.0",
+     "openai",
+     "python-Levenshtein",
+     "editdistance"
+    ],
+    "dropped": [
+     "numpy<2.3.0,>=2.0.0",
+     "torch",
+     "torchvision"
+    ]
+   },
+   "torch_state": {
+    "v": "2.12.0+cu130",
+    "cuda": "13.0",
+    "available": true
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "missing": "debugpy",
+     "installing": "debugpy"
+    },
+    {
+     "round": 1,
+     "result": "IMPORT_OK"
+    }
+   ],
+   "n_installed": 1,
+   "pythonpath": "/work/depthopen/molmoact2/experiments:/work/depthopen/molmoact2/experiments/lerobot/src:/opt/pg/repo",
+   "freeze_lines": 207,
+   "torch": "2.12.0",
+   "transformers": "5.9.0",
+   "peft": "0.18.1",
+   "lerobot": "0.5.0"
+  },
+  "data": {
+   "data_root": "/work/depthopen/lerobot_data",
+   "depth_root": "/work/depthopen/lerobot_depth",
+   "n_files": 91,
+   "total_episodes": 400,
+   "total_frames": 65218,
+   "depth_has_vae_block": true,
+   "seconds": 68.9
+  },
+  "probe_batches": {
+   "results": [
+    {
+     "device_batch_size": 1,
+     "fits": false,
+     "oom": false,
+     "seconds": 22.4,
+     "why": "pthopen/depthopen_launch.py\", line 86, in <module>\n    main()\n  File \"/work/depthopen/molmoact2/experiments/launch_scripts/train_lerobot.py\", line 902, in main\n    run_trainer(conf)\n  File \"/work/depthopen/molmoact2/experiments/olmo/train/run_trainer.py\", line 516, in run_trainer\n    train_loader = cfg.data.build_train_dataloader(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/depthopen/molmoact2/experiments/olmo/data/data_loader.py\", line 449, in build_train_dataloader\n    datasets, rates = self._build_mixture(preprocessor)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/depthopen/molmoact2/experiments/olmo/data/data_loader.py\", line 302, in _build_mixture\n    dataset = get_dataset_by_name(task.dataset_name, self.split)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/depthopen/molmoact2/experiments/olmo/data/get_dataset.py\", line 71, in get_dataset_by_name\n    vid_home = os.environ[\"MOLMO_DATA_DIR\"]\n               ~~~~~~~~~~^^^^^^^^^^^^^^^^^^\n  File \"<frozen os>\", line 685, in __getitem__\nKeyError: 'MOLMO_DATA_DIR'\nE0909 23:59:06.431000 6769 torch/distributed/elastic/multiprocessing/api.py:988] failed (exitcode: 1) local_rank: 0 (pid: 6793) of binary: /opt/pg/venv/bin/python\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/run.py\", line 1020, in <module>\n    main()\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py\", line 367, in wrapper\n    return f(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/run.py\", line 1016, in main\n    run(args)\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/run.py\", line 1007, in run\n    elastic_launch(\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py\", line 191, in __call__\n    return launch_agent(self._config, self._entrypoint, list(args))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pg/venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py\", line 371, in launch_agent\n    raise ChildFailedError(\ntorch.distributed.elastic.multiprocessing.errors.ChildFailedError: \n============================================================\n/work/depthopen/depthopen_launch.py FAILED\n------------------------------------------------------------\nFailures:\n  <NO_OTHER_FAILURES>\n------------------------------------------------------------\nRoot Cause (first observed failure):\n[0]:\n  time      : 2026-09-09_23:59:06\n  host      : ip-172-31-25-219.ec2.internal\n  rank      : 0 (local_rank: 0)\n  exitcode  : 1 (pid: 6793) \n  error_file: <N/A>\n  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html\n============================================================\n"
+    }
+   ]
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "probe_batches": "1,2,4",
+  "probe_steps": 8,
+  "smoke_steps": 50,
+  "seed": 20260909,
+  "skip_probe": false,
+  "skip_d6": true,
+  "device_batch": 0
+ },
+ "pins": {
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "arm": "A3",
+  "arms": {
+   "A0": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "A1": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.1,
+    "what": "opened gate, noise as shipped"
+   },
+   "A2": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.0,
+    "what": "shipped gate, no depth-code noise"
+   },
+   "A3": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "A4": {
+    "gate": false,
+    "per_layer": false,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "no gate at all: the base model's own architecture, prefix at full weight"
+   }
+  }
+ },
+ "updated_utc": "2026-09-09T23:59:06Z"
+}

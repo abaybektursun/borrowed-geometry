@@ -1,0 +1,400 @@
+{
+ "cell": "depthopen_smoke",
+ "started_utc": "2026-09-10T01:20:30Z",
+ "stages": {
+  "source": {
+   "root": "/work/depthopen/molmoact2",
+   "sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+   "seconds": 0.9
+  },
+  "install": {
+   "apt": {
+    "packages": "ffmpeg",
+    "ffmpeg": [
+     "/usr/bin/ffmpeg",
+     "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+    ]
+   },
+   "declared": {
+    "install": [
+     "absl-py",
+     "cached_property",
+     "fiddle >= 0.2.5",
+     "omegaconf",
+     "rich",
+     "boto3",
+     "google-cloud-storage",
+     "tokenizers",
+     "packaging",
+     "cached_path>=1.6.4",
+     "transformers>=5.3.0,<6.0.0",
+     "datasets",
+     "huggingface_hub",
+     "sentencepiece",
+     "requests",
+     "einops",
+     "einops-exts",
+     "tqdm",
+     "gcsfs==2023.9.2",
+     "accelerate",
+     "imageio",
+     "imageio[pyav]",
+     "decord2",
+     "av",
+     "moviepy",
+     "ffmpeg-python",
+     "json_numpy",
+     "peft>=0.18.0,<=0.18.1",
+     "wandb",
+     "beaker-py==1.36.2",
+     "beaker-gantry==1.17.0",
+     "click",
+     "torchmetrics",
+     "smashed[remote]>=0.21.1",
+     "safetensors",
+     "moviepy",
+     "scikit-learn",
+     "msgspec>=0.14.0",
+     "openai",
+     "python-Levenshtein",
+     "editdistance"
+    ],
+    "dropped": [
+     "numpy<2.3.0,>=2.0.0",
+     "torch",
+     "torchvision"
+    ]
+   },
+   "torch_state": {
+    "v": "2.12.0+cu130",
+    "cuda": "13.0",
+    "available": true
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "missing": "debugpy",
+     "installing": "debugpy"
+    },
+    {
+     "round": 1,
+     "result": "IMPORT_OK"
+    }
+   ],
+   "n_installed": 1,
+   "pythonpath": "/work/depthopen/molmoact2/experiments:/work/depthopen/molmoact2/experiments/lerobot/src:/opt/pg/repo",
+   "freeze_lines": 207,
+   "torch": "2.12.0",
+   "transformers": "5.9.0",
+   "peft": "0.18.1",
+   "lerobot": "0.5.0"
+  },
+  "data": {
+   "data_root": "/work/depthopen/lerobot_data",
+   "depth_root": "/work/depthopen/lerobot_depth",
+   "n_files": 91,
+   "total_episodes": 400,
+   "total_frames": 65218,
+   "depth_has_vae_block": true,
+   "seconds": 74.9
+  },
+  "smoke_progress": {
+   "step": 50,
+   "loss": null,
+   "t": 430.0
+  },
+  "smoke": {
+   "arm": "A3",
+   "steps": 50,
+   "device_batch_size": 4,
+   "global_batch_size": 4,
+   "seed": 20260909,
+   "seconds": 829.1,
+   "seconds_per_step": 1.73,
+   "loss_first_half_mean": null,
+   "loss_second_half_mean": null,
+   "loss_decreasing": null,
+   "peak_allocated_gb": 35.47,
+   "peak_reserved_gb": 40.74,
+   "checkpoint_dirs": {
+    "step50": {
+     "n_files": 15,
+     "bytes": 28513227095,
+     "sample": [
+      ".metadata",
+      "__0_0.distcp",
+      "__0_1.distcp",
+      "__0_10.distcp",
+      "__0_11.distcp",
+      "__0_2.distcp",
+      "__0_3.distcp",
+      "__0_4.distcp"
+     ]
+    },
+    "step50-lora-llm": {
+     "n_files": 3,
+     "bytes": 498308184,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step50-lora-vision": {
+     "n_files": 3,
+     "bytes": 141346519,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step50-merged": {
+     "n_files": 2,
+     "bytes": 21963025495,
+     "sample": [
+      "config.yaml",
+      "model.pt"
+     ]
+    }
+   },
+   "save_folder": "/work/depthopen/smoke_A3"
+  },
+  "export": {
+   "out_dir": "/work/depthopen/step50-hf",
+   "seconds": 281.0,
+   "released_code_adopted": {
+    "copied": [
+     "configuration_molmoact2.py",
+     "modeling_molmoact2.py",
+     "processing_molmoact2.py",
+     "image_processing_molmoact2.py",
+     "video_processing_molmoact2.py",
+     "inference.py",
+     "chat_template.jinja",
+     "processor_config.json"
+    ],
+    "missing": [],
+    "config_keys_only_in_released": [
+     "depth_mode"
+    ],
+    "config_keys_only_in_export": [],
+    "why": "the released predict_action takes enable_adaptive_depth; the export's does not"
+   },
+   "files": [
+    "chat_template.jinja",
+    "config.json",
+    "configuration_molmoact2.py",
+    "generation_config.json",
+    "image_processing_molmoact2.py",
+    "inference.py",
+    "model-00001-of-00005.safetensors",
+    "model-00002-of-00005.safetensors",
+    "model-00003-of-00005.safetensors",
+    "model-00004-of-00005.safetensors",
+    "model-00005-of-00005.safetensors",
+    "model.safetensors.index.json",
+    "modeling_molmoact2.py",
+    "norm_stats.json",
+    "processing_molmoact2.py",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "video_processing_molmoact2.py"
+   ],
+   "gate_in_config": {
+    "action_expert_depth_gate": true,
+    "action_expert_depth_gate_per_layer": true,
+    "action_expert_depth_gate_init_bias": 0.0
+   },
+   "stdout_tail": "ded checkpoint /work/depthopen/smoke_A3/step50-merged...\n2026-09-10 01:42:33.682\tip-172-31-94-53:0\tolmo.train.checkpointer:185\tINFO\tDone in 118.3 seconds\n2026-09-10 01:42:33.702\tip-172-31-94-53:0\t__main__:539\tINFO\tDropping 2 unused continuous-state action expert weights; HF MolmoAct2 supports only discrete state tokens.\n2026-09-10 01:42:33.703\tip-172-31-94-53:0\t__main__:553\tINFO\tDropping 72 unused action expert cross-attention KV projection weights; MolmoAct2 uses shared per-layer context_k_proj/context_v_proj instead.\n2026-09-10 01:44:48.882\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file configuration_molmoact2.py\n2026-09-10 01:44:48.904\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file modeling_molmoact2.py\n2026-09-10 01:44:48.904\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file inference.py\n2026-09-10 01:44:48.932\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file processing_molmoact2.py\n2026-09-10 01:44:48.953\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file image_processing_molmoact2.py\n2026-09-10 01:44:48.973\tip-172-31-94-53:0\t__main__:652\tINFO\tCopy remote-code file video_processing_molmoact2.py\n2026-09-10 01:44:49.012\tip-172-31-94-53:0\t__main__:672\tWARNING\tAdd AutoModelForImageTextToText to auto_map\n2026-09-10 01:44:49.022\tip-172-31-94-53:0\t__main__:680\tINFO\tSave tokenizer and processor to /work/depthopen/step50-hf\n2026-09-10 01:44:49.165\tip-172-31-94-53:0\t__main__:765\tINFO\tSave generation config to /work/depthopen/step50-hf\n"
+  },
+  "reload": {
+   "hf_dir": "/work/depthopen/step50-hf",
+   "gate_after_50_steps": {
+    "present": true,
+    "per_layer": true,
+    "n_layers": null,
+    "bias_min": null,
+    "bias_max": null,
+    "sigmoid_min": null,
+    "sigmoid_max": null,
+    "init_bias": 0.0
+   },
+   "action_shape": [
+    10,
+    7
+   ],
+   "action_finite": true,
+   "action_abs_mean": 0.5276037092187575,
+   "n_grid_tokens": 100,
+   "n_tail_tokens": 1,
+   "gate_applied_mean": 0.5000037401914597,
+   "frame": {
+    "task": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "spec": {
+     "frame_id": "render:libero_spatial/0:init40:s0",
+     "suite": "libero_spatial",
+     "task_key": "libero_spatial/0",
+     "task_id": 0,
+     "init_state": 40,
+     "step": 0,
+     "language": "pick up the black bowl between the plate and the ramekin and place it on the plate"
+    }
+   }
+  },
+  "weights_moved": {
+   "n_tensors_compared": 24,
+   "n_moved": 24,
+   "max_abs_delta_overall": 0.00021222687792032957,
+   "gate_tensors_moved": 0,
+   "gate_max_abs_delta": 0.0,
+   "passes": true
+  },
+  "g_grad": {
+   "n_gate_tensors": 72,
+   "n_gate_trainable": 72,
+   "expected_trainable": 72,
+   "trainable_matches_expected": true,
+   "optimizer_groups_holding_the_gate": [
+    "action_expert"
+   ],
+   "in_action_expert_group": true,
+   "n_gate_params_with_nonzero_grad": 0,
+   "grad_norm_min": 0.0,
+   "grad_norm_max": 0.0,
+   "example_names": [
+    "action_expert_depth_gate.0.weight",
+    "action_expert_depth_gate.0.bias",
+    "action_expert_depth_gate.1.weight",
+    "action_expert_depth_gate.1.bias"
+   ],
+   "init_value_mean": 0.0,
+   "gate_tensors_moved": 0,
+   "gate_max_abs_delta": 0.0,
+   "hooks_fired": 0,
+   "passes": false
+  },
+  "g_smoke": {
+   "peak_reserved_gb": 40.74,
+   "under_cap": true,
+   "cap_gb": 46.0,
+   "seconds_per_step": 1.73,
+   "weights_moved": true,
+   "n_tensors_moved": "24/24",
+   "max_abs_delta_overall": 0.00021222687792032957,
+   "loss_decreasing_not_readable": "the trainer sends per-step loss to W&B only and this study runs with --wandb=null; replaced by the weights diff above",
+   "merged_checkpoint_written": true,
+   "reloads_and_acts": true,
+   "device_batch_size": 4,
+   "passes": true
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "probe_batches": "1,2",
+  "probe_steps": 8,
+  "smoke_steps": 50,
+  "seed": 20260909,
+  "skip_probe": true,
+  "skip_d6": true,
+  "device_batch": 4
+ },
+ "pins": {
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "arm": "A3",
+  "arms": {
+   "A0": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "A1": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.1,
+    "what": "opened gate, noise as shipped"
+   },
+   "A2": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.0,
+    "what": "shipped gate, no depth-code noise"
+   },
+   "A3": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "A4": {
+    "gate": false,
+    "per_layer": false,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "no gate at all: the base model's own architecture, prefix at full weight"
+   }
+  }
+ },
+ "updated_utc": "2026-09-10T01:45:46Z",
+ "verdict": {
+  "g_smoke": {
+   "peak_reserved_gb": 40.74,
+   "under_cap": true,
+   "cap_gb": 46.0,
+   "seconds_per_step": 1.73,
+   "weights_moved": true,
+   "n_tensors_moved": "24/24",
+   "max_abs_delta_overall": 0.00021222687792032957,
+   "loss_decreasing_not_readable": "the trainer sends per-step loss to W&B only and this study runs with --wandb=null; replaced by the weights diff above",
+   "merged_checkpoint_written": true,
+   "reloads_and_acts": true,
+   "device_batch_size": 4,
+   "passes": true
+  },
+  "g_grad": {
+   "n_gate_tensors": 72,
+   "n_gate_trainable": 72,
+   "expected_trainable": 72,
+   "trainable_matches_expected": true,
+   "optimizer_groups_holding_the_gate": [
+    "action_expert"
+   ],
+   "in_action_expert_group": true,
+   "n_gate_params_with_nonzero_grad": 0,
+   "grad_norm_min": 0.0,
+   "grad_norm_max": 0.0,
+   "example_names": [
+    "action_expert_depth_gate.0.weight",
+    "action_expert_depth_gate.0.bias",
+    "action_expert_depth_gate.1.weight",
+    "action_expert_depth_gate.1.bias"
+   ],
+   "init_value_mean": 0.0,
+   "gate_tensors_moved": 0,
+   "gate_max_abs_delta": 0.0,
+   "hooks_fired": 0,
+   "passes": false
+  },
+  "d6_companion_agreement": null,
+  "gate_after_50_steps": {
+   "present": true,
+   "per_layer": true,
+   "n_layers": null,
+   "bias_min": null,
+   "bias_max": null,
+   "sigmoid_min": null,
+   "sigmoid_max": null,
+   "init_bias": 0.0
+  },
+  "hours_per_1000_steps": 0.48
+ }
+}

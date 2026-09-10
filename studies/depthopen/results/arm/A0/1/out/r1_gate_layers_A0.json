@@ -1,0 +1,912 @@
+{
+ "snapshot": "/work/depthopen/hf_A0_s20260909",
+ "n_gate_tensors": 72,
+ "tensors_per_shard": {
+  "model-00005-of-00005.safetensors": [
+   "model.action_expert_depth_gate.0.bias",
+   "model.action_expert_depth_gate.0.weight",
+   "model.action_expert_depth_gate.1.bias",
+   "model.action_expert_depth_gate.1.weight",
+   "model.action_expert_depth_gate.10.bias",
+   "model.action_expert_depth_gate.10.weight",
+   "model.action_expert_depth_gate.11.bias",
+   "model.action_expert_depth_gate.11.weight",
+   "model.action_expert_depth_gate.12.bias",
+   "model.action_expert_depth_gate.12.weight",
+   "model.action_expert_depth_gate.13.bias",
+   "model.action_expert_depth_gate.13.weight",
+   "model.action_expert_depth_gate.14.bias",
+   "model.action_expert_depth_gate.14.weight",
+   "model.action_expert_depth_gate.15.bias",
+   "model.action_expert_depth_gate.15.weight",
+   "model.action_expert_depth_gate.16.bias",
+   "model.action_expert_depth_gate.16.weight",
+   "model.action_expert_depth_gate.17.bias",
+   "model.action_expert_depth_gate.17.weight",
+   "model.action_expert_depth_gate.18.bias",
+   "model.action_expert_depth_gate.18.weight",
+   "model.action_expert_depth_gate.19.bias",
+   "model.action_expert_depth_gate.19.weight",
+   "model.action_expert_depth_gate.2.bias",
+   "model.action_expert_depth_gate.2.weight",
+   "model.action_expert_depth_gate.20.bias",
+   "model.action_expert_depth_gate.20.weight",
+   "model.action_expert_depth_gate.21.bias",
+   "model.action_expert_depth_gate.21.weight",
+   "model.action_expert_depth_gate.22.bias",
+   "model.action_expert_depth_gate.22.weight",
+   "model.action_expert_depth_gate.23.bias",
+   "model.action_expert_depth_gate.23.weight",
+   "model.action_expert_depth_gate.24.bias",
+   "model.action_expert_depth_gate.24.weight",
+   "model.action_expert_depth_gate.25.bias",
+   "model.action_expert_depth_gate.25.weight",
+   "model.action_expert_depth_gate.26.bias",
+   "model.action_expert_depth_gate.26.weight",
+   "model.action_expert_depth_gate.27.bias",
+   "model.action_expert_depth_gate.27.weight",
+   "model.action_expert_depth_gate.28.bias",
+   "model.action_expert_depth_gate.28.weight",
+   "model.action_expert_depth_gate.29.bias",
+   "model.action_expert_depth_gate.29.weight",
+   "model.action_expert_depth_gate.3.bias",
+   "model.action_expert_depth_gate.3.weight",
+   "model.action_expert_depth_gate.30.bias",
+   "model.action_expert_depth_gate.30.weight",
+   "model.action_expert_depth_gate.31.bias",
+   "model.action_expert_depth_gate.31.weight",
+   "model.action_expert_depth_gate.32.bias",
+   "model.action_expert_depth_gate.32.weight",
+   "model.action_expert_depth_gate.33.bias",
+   "model.action_expert_depth_gate.33.weight",
+   "model.action_expert_depth_gate.34.bias",
+   "model.action_expert_depth_gate.34.weight",
+   "model.action_expert_depth_gate.35.bias",
+   "model.action_expert_depth_gate.35.weight",
+   "model.action_expert_depth_gate.4.bias",
+   "model.action_expert_depth_gate.4.weight",
+   "model.action_expert_depth_gate.5.bias",
+   "model.action_expert_depth_gate.5.weight",
+   "model.action_expert_depth_gate.6.bias",
+   "model.action_expert_depth_gate.6.weight",
+   "model.action_expert_depth_gate.7.bias",
+   "model.action_expert_depth_gate.7.weight",
+   "model.action_expert_depth_gate.8.bias",
+   "model.action_expert_depth_gate.8.weight",
+   "model.action_expert_depth_gate.9.bias",
+   "model.action_expert_depth_gate.9.weight"
+  ]
+ },
+ "n_layers_with_bias": 36,
+ "kv_norm_used": null,
+ "layers": [
+  {
+   "layer": 0,
+   "tensors": {
+    "model.action_expert_depth_gate.0.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.0.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9993958473205566,
+   "weight_l2": 0.000912087712264734,
+   "weight_absmax": 0.00023693831462878734,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017996884041449692
+  },
+  {
+   "layer": 1,
+   "tensors": {
+    "model.action_expert_depth_gate.1.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.1.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9987690448760986,
+   "weight_l2": 0.004071450327053379,
+   "weight_absmax": 0.0008455294882878661,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.018007964866056714
+  },
+  {
+   "layer": 2,
+   "tensors": {
+    "model.action_expert_depth_gate.2.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.2.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999326467514038,
+   "weight_l2": 0.0013506276066408602,
+   "weight_absmax": 0.0002631276729516685,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017998110231511964
+  },
+  {
+   "layer": 3,
+   "tensors": {
+    "model.action_expert_depth_gate.3.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.3.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9992880821228027,
+   "weight_l2": 0.001801789925130176,
+   "weight_absmax": 0.00044395416625775397,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01799878867431157
+  },
+  {
+   "layer": 4,
+   "tensors": {
+    "model.action_expert_depth_gate.4.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.4.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.00068473815918,
+   "weight_l2": 0.0020059965403291737,
+   "weight_absmax": 0.00026758250896818936,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01797411962408051
+  },
+  {
+   "layer": 5,
+   "tensors": {
+    "model.action_expert_depth_gate.5.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.5.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000222206115723,
+   "weight_l2": 0.0008861632296953681,
+   "weight_absmax": 8.668193186167628e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017982285621088983
+  },
+  {
+   "layer": 6,
+   "tensors": {
+    "model.action_expert_depth_gate.6.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.6.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.00059175491333,
+   "weight_l2": 0.0011891291196516971,
+   "weight_absmax": 0.0002102805592585355,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017975760949625972
+  },
+  {
+   "layer": 7,
+   "tensors": {
+    "model.action_expert_depth_gate.7.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.7.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999826192855835,
+   "weight_l2": 0.0006271822250434012,
+   "weight_absmax": 0.00021003061556257308,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798928012381928
+  },
+  {
+   "layer": 8,
+   "tensors": {
+    "model.action_expert_depth_gate.8.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.8.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000020980834961,
+   "weight_l2": 0.0003218377601614957,
+   "weight_absmax": 3.814515730482526e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017985839387515187
+  },
+  {
+   "layer": 9,
+   "tensors": {
+    "model.action_expert_depth_gate.9.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.9.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000101566314697,
+   "weight_l2": 0.00032272115876046033,
+   "weight_absmax": 4.878571780864149e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017984416113935718
+  },
+  {
+   "layer": 10,
+   "tensors": {
+    "model.action_expert_depth_gate.10.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.10.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000233173370361,
+   "weight_l2": 0.0009267793573563488,
+   "weight_absmax": 0.0001955429615918547,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798209195220734
+  },
+  {
+   "layer": 11,
+   "tensors": {
+    "model.action_expert_depth_gate.11.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.11.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000443935394287,
+   "weight_l2": 0.0012622314403104384,
+   "weight_absmax": 0.00042659250902943313,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017978370539276402
+  },
+  {
+   "layer": 12,
+   "tensors": {
+    "model.action_expert_depth_gate.12.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.12.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999943494796753,
+   "weight_l2": 0.00043085801567756846,
+   "weight_absmax": 4.945471664541401e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798720802407927
+  },
+  {
+   "layer": 13,
+   "tensors": {
+    "model.action_expert_depth_gate.13.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.13.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000378131866455,
+   "weight_l2": 0.0011728275037666224,
+   "weight_absmax": 0.0002438655646983534,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017979532347198016
+  },
+  {
+   "layer": 14,
+   "tensors": {
+    "model.action_expert_depth_gate.14.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.14.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000124454498291,
+   "weight_l2": 0.0004994692880568827,
+   "weight_absmax": 0.00011784631351474673,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798401189071379
+  },
+  {
+   "layer": 15,
+   "tensors": {
+    "model.action_expert_depth_gate.15.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.15.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000193119049072,
+   "weight_l2": 0.0007429775350093832,
+   "weight_absmax": 0.00010013760038418695,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017982799274561617
+  },
+  {
+   "layer": 16,
+   "tensors": {
+    "model.action_expert_depth_gate.16.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.16.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9997968673706055,
+   "weight_l2": 0.0010582625877614002,
+   "weight_absmax": 0.00012499278818722814,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017989798185367282
+  },
+  {
+   "layer": 17,
+   "tensors": {
+    "model.action_expert_depth_gate.17.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.17.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999877452850342,
+   "weight_l2": 0.001115068896043196,
+   "weight_absmax": 0.00012054593389621004,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017988374604254686
+  },
+  {
+   "layer": 18,
+   "tensors": {
+    "model.action_expert_depth_gate.18.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.18.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000050067901611,
+   "weight_l2": 0.0030098173190584595,
+   "weight_absmax": 0.00034296224475838244,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017985325648796367
+  },
+  {
+   "layer": 19,
+   "tensors": {
+    "model.action_expert_depth_gate.19.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.19.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000091075897217,
+   "weight_l2": 0.0007988544340893222,
+   "weight_absmax": 8.808264828985557e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017984601385893254
+  },
+  {
+   "layer": 20,
+   "tensors": {
+    "model.action_expert_depth_gate.20.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.20.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000352382659912,
+   "weight_l2": 0.002878501043328819,
+   "weight_absmax": 0.0003037089481949806,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017979986987752
+  },
+  {
+   "layer": 21,
+   "tensors": {
+    "model.action_expert_depth_gate.21.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.21.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999953269958496,
+   "weight_l2": 0.00029817824248247606,
+   "weight_absmax": 5.3260162530932575e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017987035359677512
+  },
+  {
+   "layer": 22,
+   "tensors": {
+    "model.action_expert_depth_gate.22.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.22.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000036239624023,
+   "weight_l2": 0.0004732340329998639,
+   "weight_absmax": 5.774086821475066e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017985569883440116
+  },
+  {
+   "layer": 23,
+   "tensors": {
+    "model.action_expert_depth_gate.23.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.23.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000061988830566,
+   "weight_l2": 0.0008132942491227429,
+   "weight_absmax": 0.00013893662253394723,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798511510430288
+  },
+  {
+   "layer": 24,
+   "tensors": {
+    "model.action_expert_depth_gate.24.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.24.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.0000481605529785,
+   "weight_l2": 0.0007818507841785088,
+   "weight_absmax": 9.395605593454093e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798535933613987
+  },
+  {
+   "layer": 25,
+   "tensors": {
+    "model.action_expert_depth_gate.25.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.25.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.000011444091797,
+   "weight_l2": 0.00040893987452892387,
+   "weight_absmax": 5.2988241804996505e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986007829575282
+  },
+  {
+   "layer": 26,
+   "tensors": {
+    "model.action_expert_depth_gate.26.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.26.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999852180480957,
+   "weight_l2": 0.0002029964612891604,
+   "weight_absmax": 2.2793617972638458e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.0179864710532256
+  },
+  {
+   "layer": 27,
+   "tensors": {
+    "model.action_expert_depth_gate.27.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.27.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.999992847442627,
+   "weight_l2": 0.00018061150766387923,
+   "weight_absmax": 2.137662158929743e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986336296046665
+  },
+  {
+   "layer": 28,
+   "tensors": {
+    "model.action_expert_depth_gate.28.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.28.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.0,
+   "weight_l2": 0.0001620421926996752,
+   "weight_absmax": 2.195323941123206e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798620996209156
+  },
+  {
+   "layer": 29,
+   "tensors": {
+    "model.action_expert_depth_gate.29.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.29.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999990463256836,
+   "weight_l2": 0.00017094751251006584,
+   "weight_absmax": 2.468395177857019e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986226806568577
+  },
+  {
+   "layer": 30,
+   "tensors": {
+    "model.action_expert_depth_gate.30.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.30.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999988079071045,
+   "weight_l2": 0.00039322192917419263,
+   "weight_absmax": 4.352496762294322e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798623101769025
+  },
+  {
+   "layer": 31,
+   "tensors": {
+    "model.action_expert_depth_gate.31.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.31.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999818801879883,
+   "weight_l2": 0.0006210147626259432,
+   "weight_absmax": 0.00010781845048768446,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986530009803048
+  },
+  {
+   "layer": 32,
+   "tensors": {
+    "model.action_expert_depth_gate.32.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.32.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.0,
+   "weight_l2": 0.0004270552626283201,
+   "weight_absmax": 8.647864160593599e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798620996209156
+  },
+  {
+   "layer": 33,
+   "tensors": {
+    "model.action_expert_depth_gate.33.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.33.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -4.0,
+   "weight_l2": 0.0002409635684375514,
+   "weight_absmax": 2.5082727006520145e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.01798620996209156
+  },
+  {
+   "layer": 34,
+   "tensors": {
+    "model.action_expert_depth_gate.34.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.34.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999985694885254,
+   "weight_l2": 0.0012254602087411796,
+   "weight_absmax": 0.00014674532576464117,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986235228812892
+  },
+  {
+   "layer": 35,
+   "tensors": {
+    "model.action_expert_depth_gate.35.bias": {
+     "shape": [
+      1
+     ],
+     "dtype": "float32"
+    },
+    "model.action_expert_depth_gate.35.weight": {
+     "shape": [
+      1,
+      1024
+     ],
+     "dtype": "float32"
+    }
+   },
+   "bias": -3.9999985694885254,
+   "weight_l2": 0.00025455664311930837,
+   "weight_absmax": 2.7147272703587078e-05,
+   "weight_n": 1024,
+   "gate_at_zero_input": 0.017986235228812892
+  }
+ ]
+}

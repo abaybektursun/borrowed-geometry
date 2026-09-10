@@ -1,0 +1,66 @@
+{
+ "cell": "depthopen_smoke",
+ "started_utc": "2026-09-09T22:47:49Z",
+ "stages": {
+  "source": {
+   "root": "/work/depthopen/molmoact2",
+   "sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+   "seconds": 1.0
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "probe_batches": "1,2,4",
+  "probe_steps": 8,
+  "smoke_steps": 50,
+  "seed": 20260909,
+  "skip_probe": false,
+  "skip_d6": false,
+  "device_batch": 0
+ },
+ "pins": {
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "arm": "A3",
+  "arms": {
+   "A0": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "A1": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.1,
+    "what": "opened gate, noise as shipped"
+   },
+   "A2": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.0,
+    "what": "shipped gate, no depth-code noise"
+   },
+   "A3": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "A4": {
+    "gate": false,
+    "per_layer": false,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "no gate at all: the base model's own architecture, prefix at full weight"
+   }
+  }
+ },
+ "updated_utc": "2026-09-09T22:47:50Z"
+}

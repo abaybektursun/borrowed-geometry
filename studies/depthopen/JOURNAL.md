@@ -562,3 +562,31 @@ The one interval that excludes zero (A4 over A0) is that 8 %.
 entry point, and an arm with no gate never calls it, so `depth_mass` is null. POSTCHECK's `n2_base` failed the
 same way on the un-gated base checkpoint. Measuring attention on a gate-less checkpoint needs a probe hooked
 to the depth-token mask instead, which neither study has built.
+
+---
+
+## 2026-09-10 — G-known fails: 0 of 200
+
+`r4/A0/1` finished the full standard-LIBERO grid — 4 suites × 10 tasks × 5 initial states, 200 episodes, 50 s
+each — with the arm trained on 10,400 samples:
+
+| suite | successes |
+|---|---|
+| libero_spatial | 0 / 50 |
+| libero_object | 0 / 50 |
+| libero_goal | 0 / 50 |
+| libero_10 | 0 / 50 |
+| **pooled** | **0 / 200** |
+
+**G-known reads 0 of 10** on LIBERO-Object's episode-0 set against a floor of 8, and fails. Every episode ran
+its full horizon; nothing partial, nothing intermittent.
+
+So the arms cannot do the task, and every readout that compares *policies* rather than *mechanisms* is out of
+reach at this budget: **H_better is cancelled**, R5 on the arms is not run, and the ±8-point collapse band in
+R4 has nothing to be a band around. This is the pre-registered consequence, not a surprise — §5 wrote G-known
+for exactly this, and the 2026-09-10 entry above recorded before any arm ran that H_open and H_need do not
+need a competent policy while H_better does.
+
+What survives the failure is everything mechanistic: R1 (the gate is set by the flag, not learned), R2 with
+its room clause, the paired comparison across three gate strengths, R3's attention shares, and the two
+reference rows measured on the released checkpoint, which is a policy that *can* do the task.

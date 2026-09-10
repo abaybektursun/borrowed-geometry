@@ -12,15 +12,20 @@
    "studies/depthopen/results/figures/F3_attention_share.png",
    "studies/depthopen/results/figures/F3_attention_share.pdf"
   ],
+  "F4": [
+   "studies/depthopen/results/figures/F4_standard_libero.png",
+   "studies/depthopen/results/figures/F4_standard_libero.pdf"
+  ],
   "F5_camera": [
    "studies/depthopen/results/figures/F5_liberoplus_camera.png",
    "studies/depthopen/results/figures/F5_liberoplus_camera.pdf"
+  ],
+  "F5_layout": [
+   "studies/depthopen/results/figures/F5_liberoplus_layout.png",
+   "studies/depthopen/results/figures/F5_liberoplus_layout.pdf"
   ]
  },
- "skipped": [
-  "F4",
-  "F5_layout"
- ],
+ "skipped": [],
  "inputs": {
   "gate_layers": {
    "A0": 36,

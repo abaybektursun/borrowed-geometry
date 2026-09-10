@@ -1,0 +1,705 @@
+{
+ "cell": "depthopen_arm:A3",
+ "started_utc": "2026-09-10T02:31:13Z",
+ "stages": {
+  "stack": {
+   "root": "/work/depthopen/molmoact2",
+   "seconds": 262.5,
+   "apt": {
+    "packages": "ffmpeg",
+    "ffmpeg": [
+     "/usr/bin/ffmpeg",
+     "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+    ]
+   },
+   "declared": {
+    "install": [
+     "absl-py",
+     "cached_property",
+     "fiddle >= 0.2.5",
+     "omegaconf",
+     "rich",
+     "boto3",
+     "google-cloud-storage",
+     "tokenizers",
+     "packaging",
+     "cached_path>=1.6.4",
+     "transformers>=5.3.0,<6.0.0",
+     "datasets",
+     "huggingface_hub",
+     "sentencepiece",
+     "requests",
+     "einops",
+     "einops-exts",
+     "tqdm",
+     "gcsfs==2023.9.2",
+     "accelerate",
+     "imageio",
+     "imageio[pyav]",
+     "decord2",
+     "av",
+     "moviepy",
+     "ffmpeg-python",
+     "json_numpy",
+     "peft>=0.18.0,<=0.18.1",
+     "wandb",
+     "beaker-py==1.36.2",
+     "beaker-gantry==1.17.0",
+     "click",
+     "torchmetrics",
+     "smashed[remote]>=0.21.1",
+     "safetensors",
+     "moviepy",
+     "scikit-learn",
+     "msgspec>=0.14.0",
+     "openai",
+     "python-Levenshtein",
+     "editdistance"
+    ],
+    "dropped": [
+     "numpy<2.3.0,>=2.0.0",
+     "torch",
+     "torchvision"
+    ]
+   },
+   "torch_state": {
+    "v": "2.12.0+cu130",
+    "cuda": "13.0",
+    "available": true
+   },
+   "rounds": [
+    {
+     "round": 0,
+     "missing": "debugpy",
+     "installing": "debugpy"
+    },
+    {
+     "round": 1,
+     "result": "IMPORT_OK"
+    }
+   ],
+   "n_installed": 1,
+   "pythonpath": "/work/depthopen/molmoact2/experiments:/work/depthopen/molmoact2/experiments/lerobot/src:/opt/pg/repo",
+   "freeze_lines": 207,
+   "torch": "2.12.0",
+   "transformers": "5.9.0",
+   "peft": "0.18.1",
+   "lerobot": "0.5.0"
+  },
+  "data": {
+   "data_root": "/work/depthopen/lerobot_data",
+   "depth_root": "/work/depthopen/lerobot_depth",
+   "n_files": 91,
+   "total_episodes": 400,
+   "total_frames": 65218,
+   "depth_has_vae_block": true,
+   "seconds": 75.3
+  },
+  "train_progress": {
+   "step": 2600,
+   "loss": null,
+   "t": 4873.4
+  },
+  "train": {
+   "arm": "A3",
+   "flags": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "steps": 2600,
+   "seed": 20260909,
+   "device_batch_size": 4,
+   "global_batch_size": 4,
+   "seconds": 5274.7,
+   "seconds_per_step": 1.75,
+   "loss_first_half_mean": null,
+   "loss_second_half_mean": null,
+   "loss_decreasing": null,
+   "peak_reserved_gb": 40.74,
+   "n_gate_trainable": 144,
+   "gate_grad_norm_max": 0.0,
+   "checkpoint_dirs": {
+    "step2600": {
+     "n_files": 15,
+     "bytes": 28513227138,
+     "sample": [
+      ".metadata",
+      "__0_0.distcp",
+      "__0_1.distcp",
+      "__0_10.distcp",
+      "__0_11.distcp",
+      "__0_2.distcp",
+      "__0_3.distcp",
+      "__0_4.distcp"
+     ]
+    },
+    "step2600-lora-llm": {
+     "n_files": 3,
+     "bytes": 498308184,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step2600-lora-vision": {
+     "n_files": 3,
+     "bytes": 141346519,
+     "sample": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.bin"
+     ]
+    },
+    "step2600-merged": {
+     "n_files": 2,
+     "bytes": 21963025526,
+     "sample": [
+      "config.yaml",
+      "model.pt"
+     ]
+    }
+   }
+  },
+  "export": {
+   "out_dir": "/work/depthopen/hf_A3_s20260909",
+   "seconds": 282.0,
+   "released_code_adopted": {
+    "copied": [
+     "configuration_molmoact2.py",
+     "modeling_molmoact2.py",
+     "processing_molmoact2.py",
+     "image_processing_molmoact2.py",
+     "video_processing_molmoact2.py",
+     "inference.py",
+     "chat_template.jinja",
+     "processor_config.json"
+    ],
+    "missing": [],
+    "config_keys_only_in_released": [
+     "depth_mode"
+    ],
+    "config_keys_only_in_export": [],
+    "why": "the released predict_action takes enable_adaptive_depth; the export's does not"
+   },
+   "files": [
+    "chat_template.jinja",
+    "config.json",
+    "configuration_molmoact2.py",
+    "generation_config.json",
+    "image_processing_molmoact2.py",
+    "inference.py",
+    "model-00001-of-00005.safetensors",
+    "model-00002-of-00005.safetensors",
+    "model-00003-of-00005.safetensors",
+    "model-00004-of-00005.safetensors",
+    "model-00005-of-00005.safetensors",
+    "model.safetensors.index.json",
+    "modeling_molmoact2.py",
+    "norm_stats.json",
+    "processing_molmoact2.py",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "video_processing_molmoact2.py"
+   ],
+   "gate_in_config": {
+    "action_expert_depth_gate": true,
+    "action_expert_depth_gate_per_layer": true,
+    "action_expert_depth_gate_init_bias": 0.0
+   },
+   "stdout_tail": "_A3_s20260909/step2600-merged...\n2026-09-10 04:07:14.487\tip-172-31-29-178:0\tolmo.train.checkpointer:185\tINFO\tDone in 131.8 seconds\n2026-09-10 04:07:14.507\tip-172-31-29-178:0\t__main__:539\tINFO\tDropping 2 unused continuous-state action expert weights; HF MolmoAct2 supports only discrete state tokens.\n2026-09-10 04:07:14.508\tip-172-31-29-178:0\t__main__:553\tINFO\tDropping 72 unused action expert cross-attention KV projection weights; MolmoAct2 uses shared per-layer context_k_proj/context_v_proj instead.\n2026-09-10 04:09:23.438\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file configuration_molmoact2.py\n2026-09-10 04:09:23.463\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file modeling_molmoact2.py\n2026-09-10 04:09:23.464\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file inference.py\n2026-09-10 04:09:23.507\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file processing_molmoact2.py\n2026-09-10 04:09:23.535\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file image_processing_molmoact2.py\n2026-09-10 04:09:23.563\tip-172-31-29-178:0\t__main__:652\tINFO\tCopy remote-code file video_processing_molmoact2.py\n2026-09-10 04:09:23.593\tip-172-31-29-178:0\t__main__:672\tWARNING\tAdd AutoModelForImageTextToText to auto_map\n2026-09-10 04:09:23.600\tip-172-31-29-178:0\t__main__:680\tINFO\tSave tokenizer and processor to /work/depthopen/hf_A3_s20260909\n2026-09-10 04:09:23.842\tip-172-31-29-178:0\t__main__:765\tINFO\tSave generation config to /work/depthopen/hf_A3_s20260909\n"
+  },
+  "upload": {
+   "uri": "s3://pg-lineage-769063704696/depthopen/arms/v1/A3/seed20260909/hf",
+   "seconds": 39.6,
+   "bytes": 21802727088
+  },
+  "r1": {
+   "arm": "A3",
+   "init_bias_declared": 0.0,
+   "present": true,
+   "n_layers": 36,
+   "sigmoid_at_init_bias": 0.5,
+   "bias": {
+    "min": -1.6077325199148618e-05,
+    "median": 9.594231755727378e-07,
+    "max": 3.375537198735401e-05
+   },
+   "bias_offset_from_init": {
+    "min": -1.6077325199148618e-05,
+    "max": 3.375537198735401e-05,
+    "max_abs": 3.375537198735401e-05
+   },
+   "gate_at_zero_input": {
+    "min": 0.4999959806687004,
+    "median": 0.5000002398557939,
+    "max": 0.5000084388429961
+   },
+   "weight_l2": {
+    "min": 2.5494132796577424e-06,
+    "median": 3.254391484317284e-05,
+    "max": 0.000459847894192071
+   },
+   "bias_tolerance": 0.1,
+   "gate_kill_threshold": 0.05,
+   "every_bias_within_tolerance": true,
+   "every_gate_at_zero_below_kill": false,
+   "claim_within_0_003_of_sigmoid_init": true,
+   "max_abs_gate_minus_init": 8.438842996061346e-06
+  },
+  "r2_progress": {
+   "frames_done": 40,
+   "n_frames": 40,
+   "records": 480,
+   "elapsed_s": 584.1
+  },
+  "r2": {
+   "arm": "A3",
+   "remove_mode": "gate0",
+   "ladder_median_code": 60,
+   "realized_gate_on_frames": null,
+   "n_frames": 40,
+   "n_frames_usable": 40,
+   "m": 2.8503095980516493,
+   "absolute": {
+    "seed_floor": {
+     "point": 0.17548361393467835,
+     "ci95": [
+      0.15991465053521098,
+      0.19538511885330082
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.1549424212736388,
+     "ci95": [
+      0.1339677070112278,
+      0.19358586908007663
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.0011217102447214225,
+     "ci95": [
+      0.0009449434000998734,
+      0.0013632636366916512
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.003805663126210372,
+     "ci95": [
+      0.003416564882112046,
+      0.0041226227457324665
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.022690835176035762,
+     "ci95": [
+      0.020673915829199058,
+      0.02429290028909842
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_ceiling": {
+    "seed_floor": {
+     "point": 1.2045902184002315,
+     "ci95": [
+      0.9846947219048048,
+      1.6821660068573898
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.006709326952965137,
+     "ci95": [
+      0.005822552898688504,
+      0.010003907652346069
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.026459217469463482,
+     "ci95": [
+      0.020193538535594784,
+      0.03064657405578295
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.15569297903610685,
+     "ci95": [
+      0.12274286085987636,
+      0.1705836199441052
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_seed_floor": {
+    "seed_floor": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.830497297130119,
+     "ci95": [
+      0.5944716490069805,
+      1.0155431706443887
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.005631416713597659,
+     "ci95": [
+      0.005092698307409102,
+      0.0072889541065639055
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.01933329884060072,
+     "ci95": [
+      0.017073217040491077,
+      0.021825681909709328
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.12944387887422165,
+     "ci95": [
+      0.10684337430948007,
+      0.14524807367061476
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "shuffle_over_ceiling": {
+    "point": 0.006709326952965137,
+    "ci95": [
+     0.005822552898688504,
+     0.010003907652346069
+    ],
+    "n": 40,
+    "statistic": "median"
+   },
+   "shuffle_clears_margin": false,
+   "reads_the_prefix": false,
+   "g0_max": 3.4570693969726562e-06,
+   "g0_passes_1e-4": true,
+   "tail_mismatches": 0,
+   "tail_mismatches_by_cell": {},
+   "remove_cell_emits_no_depth_block": false
+  },
+  "r3": {
+   "measured": true,
+   "checks": {
+    "prob_sum_max_error": 3.5762786865234375e-07,
+    "n_calls": 7200,
+    "depth_positions_seen": [
+     103
+    ]
+   },
+   "probabilities_normalized": true,
+   "n_layers": 36,
+   "depth_mass_per_layer_median": [
+    0.16804562509059906,
+    0.2136194035410881,
+    0.22755982726812363,
+    0.2280232235789299,
+    0.1419379934668541,
+    0.16347277909517288,
+    0.14650417864322662,
+    0.16920354962348938,
+    0.15613894164562225,
+    0.04928293824195862,
+    0.12992966175079346,
+    0.1582861691713333,
+    0.09444552287459373,
+    0.11165717989206314,
+    0.08216775953769684,
+    0.07954911515116692,
+    0.029573815874755383,
+    0.04623735696077347,
+    0.06100648455321789,
+    0.04701944999396801,
+    0.020307025872170925,
+    0.01949093397706747,
+    0.029644453898072243,
+    0.060974741354584694,
+    0.1014537401497364,
+    0.2455786019563675,
+    0.20725799351930618,
+    0.18606670200824738,
+    0.1458279862999916,
+    0.17776871472597122,
+    0.24525871872901917,
+    0.2541922926902771,
+    0.14693090319633484,
+    0.10014067962765694,
+    0.15240787714719772,
+    0.23004520684480667
+   ],
+   "depth_mass": {
+    "min": 0.01949093397706747,
+    "median": 0.14616608247160912,
+    "max": 0.2541922926902771
+   },
+   "uniform_share": 0.1699674595286397,
+   "ratio_to_uniform": 0.8599650949479537,
+   "n_recorded_calls": 7200,
+   "arm": "A3",
+   "n_expert_layers": 36,
+   "n_frames": 20,
+   "cross_attention_class": "ActionExpertCrossAttention"
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "arm": "A3",
+  "steps": 2600,
+  "device_batch": 4,
+  "global_batch": 0,
+  "seed": 20260909,
+  "stages": "train,export,r1,r2,r3",
+  "from_hf_s3": "",
+  "no_upload": false
+ },
+ "pins": {
+  "arm": "A3",
+  "flags": {
+   "gate": true,
+   "per_layer": true,
+   "init_bias": 0.0,
+   "noise": 0.0,
+   "what": "opened gate, no noise: the primary treatment"
+  },
+  "molmoact2_sha": "66b87e64efd99dfd103241418113955cf64dfa9c",
+  "base": "allenai/MolmoAct2-Think",
+  "subset_repo": "allenai/MolmoAct2-LIBERO-depthopen",
+  "seed": 20260909
+ },
+ "updated_utc": "2026-09-10T04:21:51Z",
+ "verdict": {
+  "arm": "A3",
+  "flags": {
+   "gate": true,
+   "per_layer": true,
+   "init_bias": 0.0,
+   "noise": 0.0,
+   "what": "opened gate, no noise: the primary treatment"
+  },
+  "seed": 20260909,
+  "r1": {
+   "present": true,
+   "n_layers": 36,
+   "bias_min": null,
+   "bias_max": null,
+   "sigmoid_min": null,
+   "sigmoid_max": null,
+   "max_abs_bias_deviation": null,
+   "verdict": null
+  },
+  "r2": {
+   "m": 2.8503095980516493,
+   "reads_the_prefix": false,
+   "remove_mode": "gate0",
+   "n_frames_usable": 40,
+   "g0_max": 3.4570693969726562e-06,
+   "realized_gate_on_frames": null,
+   "shuffle_over_ceiling": {
+    "point": 0.006709326952965137,
+    "ci95": [
+     0.005822552898688504,
+     0.010003907652346069
+    ],
+    "n": 40,
+    "statistic": "median"
+   },
+   "ratio_to_ceiling": {
+    "seed_floor": {
+     "point": 1.2045902184002315,
+     "ci95": [
+      0.9846947219048048,
+      1.6821660068573898
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.006709326952965137,
+     "ci95": [
+      0.005822552898688504,
+      0.010003907652346069
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.026459217469463482,
+     "ci95": [
+      0.020193538535594784,
+      0.03064657405578295
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.15569297903610685,
+     "ci95": [
+      0.12274286085987636,
+      0.1705836199441052
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_seed_floor": {
+    "seed_floor": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.830497297130119,
+     "ci95": [
+      0.5944716490069805,
+      1.0155431706443887
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.005631416713597659,
+     "ci95": [
+      0.005092698307409102,
+      0.0072889541065639055
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.01933329884060072,
+     "ci95": [
+      0.017073217040491077,
+      0.021825681909709328
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.12944387887422165,
+     "ci95": [
+      0.10684337430948007,
+      0.14524807367061476
+     ],
+     "n": 40,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 40,
+     "statistic": "median"
+    }
+   }
+  },
+  "r3": {
+   "measured": true,
+   "n_layers": 36,
+   "depth_mass": {
+    "min": 0.01949093397706747,
+    "median": 0.14616608247160912,
+    "max": 0.2541922926902771
+   },
+   "uniform_share": 0.1699674595286397,
+   "ratio_to_uniform": 0.8599650949479537,
+   "probabilities_normalized": true
+  }
+ }
+}
