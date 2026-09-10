@@ -227,15 +227,24 @@ def render(cells: Dict[str, object], arms: Dict[str, Dict[str, object]],
         lines.append("| gate | measured | passes |")
         lines.append("|---|---|---|")
         lines.append(f"| G-smoke | peak {gs.get('peak_reserved_gb', '—')} GB against a "
-                     f"{gs.get('cap_gb', '—')} GB cap, {gs.get('seconds_per_step', '—')} s/step, loss "
-                     f"decreasing {_fmt(gs.get('loss_decreasing'))}, merged checkpoint "
+                     f"{gs.get('cap_gb', '—')} GB cap, {gs.get('seconds_per_step', '—')} s/step at "
+                     f"device batch {gs.get('device_batch_size', '—')}, merged checkpoint "
                      f"{_fmt(gs.get('merged_checkpoint_written'))}, reloads and acts "
-                     f"{_fmt(gs.get('reloads_and_acts'))} | {_fmt(gs.get('passes'))} |")
+                     f"{_fmt(gs.get('reloads_and_acts'))}, tensors moved "
+                     f"{gs.get('n_tensors_moved', '—')} (max abs delta "
+                     f"{_fmt(gs.get('max_abs_delta_overall'))}) | {_fmt(gs.get('passes'))} |")
+        # the gradient clause is the realized update, per amendment A6: the hooks never fire under FSDP
+        # and the base checkpoint has no gate tensors to diff against, so the number of record is the
+        # trained arm's own bias against the initialization it declared (R1's max_abs_bias_deviation)
+        realized = [(a, (row.get("r1") or {}).get("max_abs_bias_deviation"))
+                    for a, row in (arms or {}).items() if (row.get("r1") or {}).get("present")]
         lines.append(f"| G-grad | {gg.get('n_gate_trainable', '—')} of "
                      f"{gg.get('expected_trainable', '—')} gate tensors trainable, group "
-                     f"{gg.get('optimizer_groups_holding_the_gate', '—')}, gradient norms "
-                     f"{gg.get('grad_norm_min', '—')} to {gg.get('grad_norm_max', '—')} | "
-                     f"{_fmt(gg.get('passes'))} |")
+                     f"{gg.get('optimizer_groups_holding_the_gate', '—')}; hooks fired "
+                     f"{gg.get('hooks_fired', gg.get('n_gate_params_with_nonzero_grad', '—'))} "
+                     f"(A6: not readable under FSDP), realized bias move per arm "
+                     f"{ {a: _fmt(v) for a, v in realized} or '—'} | "
+                     f"{_fmt(bool(gg.get('trainable_matches_expected') and gg.get('in_action_expert_group') and any(v for _, v in realized)))} |")
         lines.append("")
 
     if arms:
