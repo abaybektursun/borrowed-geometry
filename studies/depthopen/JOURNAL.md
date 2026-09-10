@@ -596,3 +596,36 @@ A0 and A3 with the decoded depth grid inset. The arms' R5 is cancelled and both 
 LIBERO, so the two films would show the same failure twice and say nothing about depth. The drawing code is
 in place (`depthopen_figures.draw_f6`, delegating to DEPTHANCHOR's strip drawer) and the R5 job can capture a
 film at a named sample index, so the figure is one job away if a future arm can do the task.
+
+---
+
+## 2026-09-10 — the critic pass, and what it changed
+
+An independent model read the artifacts against the brief written before any arm ran
+(`handoff/critic_prompt.md`). It recomputed rule 1 for all three arms clause by clause, checked each arm's
+margin came from that arm's own file and that the three differ, verified G-inject and the equal budget field
+by field, re-derived the paired shuffle differences from `r2_records_*.json` **with its own bootstrap**, and
+recomputed both reference rows' rates and Wilson intervals from the rollout records. **Every load-bearing
+number was confirmed**, including the conclusion of each interval.
+
+It found three provenance gaps, all now fixed:
+
+1. **`CLAIMS.md` was stale** — twelve lines still said `PLANNED` for measurements sitting in the artifacts.
+   Retagged with the numbers, plus two new rows for the paired comparison the SPEC never named.
+2. **The run-to-run flip rate was never banked.** The released checkpoint's camera row ran once, not the
+   twice §9 asks for, because g6e capacity was short through the retry window. It is now recorded as
+   CANCELLED with the reason rather than quietly missing, and the closeout says so under its limits. Rule 3
+   was its only consumer and never fired.
+3. **`r3_rows_<arm>.json` holds 2,000 of the 7,200 probe rows**, so re-deriving A0's attention median from
+   that file alone gives 0.1398 rather than the 0.1441 computed from all of them. The artifact now states its
+   own cap, and the closeout warns anyone re-deriving it.
+
+It also caught a **number the study had left on the floor**: `realized_gate_on_frames` was null in every arm
+because the job read the battery's diagnostics for it while the value lives on the per-call records. SPEC R1
+asks for exactly that quantity — the gate the model actually computes on the 40 held-out frames — and it was
+recovered from the banked records without a rerun: **A0 median 0.017951, A3 median 0.500048**, matching each
+arm's weights-only reading to five decimals. And it corrected the brief itself, which had mis-grouped A4 as
+"init bias −4.0" when A4 has no gate at all.
+
+**A final self-check.** Twenty-two headline numbers in `CLOSEOUT.md` — every ratio, margin, rule verdict,
+reference-row count and the 0/200 — were re-read programmatically from `results/verdict.json` and matched.
