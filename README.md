@@ -4,7 +4,13 @@ Mechanistic-interpretability research on open models. Rules: [`CLAUDE.md`](CLAUD
 
 ## Live
 
-Nothing. The next study starts from a fresh brief.
+- **DEPTHOPEN** — [`studies/depthopen/`](studies/depthopen/), 2026-09-09/10. DEPTHANCHOR found the released
+  fine-tune's depth grid causally inert and POSTCHECK found its gate still at initialization; this study
+  fine-tunes five arms that differ only in whether the channel is open (gate init bias, depth-code noise, or
+  no gate at all) and asks whether the policy then reads the grid and whether reading it buys robustness
+  where explicit depth could help. Primary endpoint is LIBERO-plus's camera-viewpoint dimension, because
+  standard LIBERO at 97–100 % has no room for the effect. Frozen at `depthopen-freeze-1`; read
+  [`studies/depthopen/README.md`](studies/depthopen/README.md).
 
 ## Archived
 
