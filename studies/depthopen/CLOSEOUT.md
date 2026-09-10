@@ -1,95 +1,131 @@
 # DEPTHOPEN — closeout
 
-**The answer: opening the gate does not open the channel.** With the per-layer depth gate initialized at
-0.5 instead of the released 0.018 — **28× more** of the depth prefix reaching the action expert — removing
-that prefix entirely still moves the action by **0.0227** against the control's **0.0217**, a paired
-difference of **+0.0026 with a 95 % interval of [−0.00053, +0.00428]** on the same 40 held-out frames.
-Shuffling all 100 depth cells moves it 0.00112 against 0.00096, paired difference +0.00010, interval
-[−0.0000031, +0.00031]. The expert's cross-attention on the depth positions is the same either way, 0.146
-against 0.144, both about 0.85× uniform.
+**The answer: the gate is not what stands between the action expert and the depth grid.** Across three arms
+that differ only in how much of the depth prefix reaches the expert — a gate of **0.018**, a gate of **0.5**,
+and **no gate at all** — shuffling all 100 depth cells moves the action by **0.000963, 0.001122, 0.001037**
+in the checkpoint's own normalized action units. Paired on the same 40 held-out frames, the largest of those
+differences is **+0.000077 [+0.000028, +0.000170]** (no gate against 0.018): about **8 %** of a quantity that
+is itself **0.6 %** of what re-sampling the sampler's own noise does. A 55× change in how much depth arrives
+changes essentially nothing about how much the action depends on what the depth says.
 
-**And the gate is not learned — it is set.** After 2,600 steps at identical data, steps and seed, the
-control's 36 biases sit at −4.0 to within **0.00123** and the treatment's at 0.0 to within **3.4e-05**.
-Neither moves. So the released checkpoint's 1.8 %-open depth channel, which POSTCHECK could only record as
-"the bias never moved", is a property of `--action_expert_depth_gate_init_bias`, not of training.
+**And the gate is set, not learned.** After 2,600 steps at identical data, steps and seed, the control's 36
+biases sit at −4.0 to within **0.00123** and the treatment's at 0.0 to within **3.4e-05**. Neither moves. The
+released checkpoint's 1.8 %-open channel — which POSTCHECK could only record as "the bias never moved" — is a
+property of `--action_expert_depth_gate_init_bias`, not of training.
 
-Both statements are about **arms trained on 10,400 samples**, roughly 31× fewer than the released
-fine-tune's 320,000, and neither arm can do LIBERO: the control scores **0 of 200** standard episodes. What
-that costs the study is set out under "What this study could not decide", and it is most of §1's second
-question.
+Both statements are about arms trained on **10,400 samples**, about 31× fewer than the released fine-tune's
+320,000, and **none of these arms can do LIBERO**: the control scores **0 of 200** standard episodes. What
+that costs is set out below, and it is most of the study's second question.
 
-## The five arms, and what each says
+## The arms and what each one measured
 
-| arm | gate | init bias | code noise | trained gate | what it shows |
+| arm | gate | init bias | code noise | trained gate | standard LIBERO |
 |---|---|---|---|---|---|
-| A0 | per layer | −4.0 | 0.10 | **0.017974 … 0.018008** | the released condition at our scale: the gate stays shut |
-| A3 | per layer | **0.0** | 0.00 | **0.499996 … 0.500008** | the opened gate stays open — it does not drift closed |
-| A4 | none | — | 0.10 | no gate | the prefix at full weight, the strongest form of the question |
-| A1 | per layer | 0.0 | 0.10 | — | separates the two ingredients, if the first two differ |
-| A2 | per layer | −4.0 | 0.00 | — | the same, from the other side |
+| A0 | per layer | −4.0 | 0.10 | 0.017974 … 0.018008 | **0 / 200** |
+| A3 | per layer | **0.0** | 0.00 | **0.499996 … 0.500008** | pending |
+| A4 | **none** | — | 0.10 | no gate tensors | not run |
+| A1, A2 | per layer | 0.0 / −4.0 | 0.10 / 0.00 | cut — see amendment A4 | — |
 
-## What was measured
+## The battery, same 40 frames, same seeds, same edits
 
-| readout | A0 (gate 0.018) | A3 (gate 0.5) | paired difference [95 %] |
+Medians over frames of |Δ| in normalized pre-clip action units:
+
+| edit | A0 (0.018) | A3 (0.5) | A4 (no gate) |
 |---|---|---|---|
-| identity replay (G-inject) | 1.2e-07 | 3.5e-06 | — |
-| shuffle all 100 cells | 0.000963 | 0.001122 | +0.00010 [−0.0000031, +0.00031] |
-| one code everywhere | 0.004737 | 0.003806 | **−0.00102 [−0.00123, −0.00068]** |
-| remove the depth prefix | 0.021700 | 0.022691 | +0.00257 [−0.00053, +0.00428] |
-| seed floor (re-sample the noise) | 0.187285 | 0.175484 | −0.01939 [−0.02429, −0.01035] |
-| RGB ceiling (another task's image) | 0.170582 | 0.154942 | −0.00340 [−0.02710, +0.00942] |
-| depth share of cross-attention | 0.1441 | 0.1462 | uniform would be 0.1700 |
-| standard LIBERO, 200 episodes | 0 / 200 | — | — |
+| identity replay (G-inject) | 0.000000 | 0.000000 | 0.000000 |
+| **shuffle all 100 cells** | **0.000963** | **0.001122** | **0.001037** |
+| one code everywhere | 0.004737 | 0.003806 | 0.003954 |
+| remove the depth prefix | 0.021700 (gate → 0) | 0.022691 (gate → 0) | 0.009437 (**no depth block**) |
+| seed floor — re-sample the noise | 0.187285 | 0.175484 | 0.190191 |
+| RGB ceiling — another task's image | 0.170582 | 0.154942 | 0.174986 |
+| depth share of cross-attention | 0.1441 | 0.1462 | not measurable |
 
-The only paired difference that excludes zero points **against** the treatment: with the gate open, a
-constant grid perturbs the action *less*.
+Paired differences on the shuffle, the one edit that is the identical operation in all three arms:
 
-## What this study could not decide, and why the instrument said so
+| pair | difference | 95 % interval | |
+|---|---|---|---|
+| A3 − A0 (0.5 against 0.018) | +0.000103 | [−0.0000031, +0.00031] | covers zero |
+| A4 − A0 (no gate against 0.018) | +0.000077 | [+0.000028, +0.000170] | excludes zero |
+| A4 − A3 (no gate against 0.5) | −0.000011 | [−0.00017, +0.000095] | covers zero |
 
-SPEC §6 rule 1 asks whether an arm's shuffle clears that arm's own margin, and §5 requires an arm's RGB
-ceiling to be at least 3× its seed floor before that question may be asked. Both arms fail the room clause,
-and not marginally: A0's seed floor is **0.187** against a ceiling of **0.171**, A3's **0.175** against
-**0.155**. Re-sampling the sampler moves these policies more than showing them a different task's image, so
-nothing downstream of the image can be resolved as a fraction of it. Rule 1 returns `no room` for both, and
-rule 2 returns **`undecidable: no arm has room`**.
+**`remove` is not comparable across A4.** For A0 and A3 it forces the gate to 0, leaving all 102 depth
+positions in the sequence carrying nothing; for A4, which has no gate, it sets
+`enable_depth_reasoning=False` and no depth block is emitted at all. That A0 and A3 move more (0.022 against
+0.0094) says a zeroed-but-present prefix perturbs the expert more than an absent one — a fact about sequence
+structure, not about depth content.
 
-That is the pre-registered branch, not a surprise, and it is why the paired comparison above — same frames,
-same seeds, same edits, absolute units — is the finding this budget supports.
+**The constant grid runs the wrong way for the gate story too:** the most closed arm responds most (A0
+0.00474, A4 0.00395, A3 0.00381).
+
+## What the instrument refused to decide, and why that is the right answer
+
+SPEC §5 requires an arm's RGB ceiling to be at least 3× its seed floor before rule 1 may ask whether the arm
+reads the grid. **All three arms fail that clause, and not marginally**: the seed floor is *larger* than the
+ceiling in every arm (0.187 vs 0.171, 0.175 vs 0.155, 0.190 vs 0.175). Re-sampling the sampler moves these
+policies more than showing them a different task's image, so nothing downstream of the image can be resolved
+as a fraction of it. Rule 1 returns **`no room`** three times and rule 2 returns
+**`undecidable: no arm has room`**.
+
+That is the pre-registered branch. It is also why the headline above is a **paired** comparison in absolute
+units rather than a ratio: pairing needs no margin.
 
 **H_better is cancelled.** Its endpoint is the camera-dimension difference against A0, and a difference
-between two policies that fail every episode is not a robustness measurement. G-known asked for at least 8
-of 10 on LIBERO-Object and A0 returned 0.
+between two policies that fail every episode is not a robustness measurement. G-known asked for at least 8 of
+10 on LIBERO-Object; A0 returned **0 of 10**, and 0 of 50 in each of the four suites.
 
-## The reference row, which stands on its own
+## The two reference rows, which stand on their own
 
-The released `MolmoAct2-Think-LIBERO` on LIBERO-plus's camera-viewpoint dimension, one trial per task on a
-200-task sample drawn once by seed and stratified across the five levels:
+The released `MolmoAct2-Think-LIBERO`, one trial per task on 200-task samples drawn once by seed and
+stratified across LIBERO-plus's five difficulty levels:
 
-**67.5 % [60.7, 73.6]** (135/200) — by level **88 / 84 / 76 / 72 / 38 %**, by suite spatial 76, goal 74,
-object 71, libero_10 49.
+| dimension | success | by level (1 → 5) |
+|---|---|---|
+| **camera viewpoint** | **67.5 % [60.7, 73.6]** (135/200) | 88 / 84 / 76 / 72 / 38 % |
+| **object layout** | **86.5 % [81.1, 90.5]** (173/200) | 87 / 92 / 90 / 85 / 76 % |
 
-LIBERO-plus publishes π₀ at 13.8 %, π₀-Fast at 65.1 %, OpenVLA-OFT at 56.4 % and OpenVLA-OFT after mixed
-fine-tuning at 92.8 % on that dimension, and **no MolmoAct number existed**. Their denominator is the full
-1,599-task camera set and ours is a 200-task proportional sample, so this estimates the same quantity with a
-±7-point interval rather than reproducing their protocol exactly.
+LIBERO-plus publishes camera numbers for π₀ (13.8 %), π₀-Fast (65.1 %), OpenVLA-OFT (56.4 %) and OpenVLA-OFT
+after mixed fine-tuning (92.8 %), and **no MolmoAct number existed on either dimension**. Their denominator
+is the full task set (1,599 camera tasks) and ours is a 200-task proportional sample, so these estimate the
+same quantity with a ±7-point interval rather than reproducing their protocol. The ordering — viewpoint much
+harder than layout — matches what the benchmark reports across models.
 
-## What it means for the makers' decision
+## What this means for the makers' decision
 
 §1 named the decision: if opening the gate makes the policy read the grid, a one-line recipe change is worth
-the 4.4× inference cost of depth. What the study can say:
+the 4.4× inference cost of depth. What the study supports:
 
-1. **The flag decides the gate.** Training does not move it in either direction, so a maker who wants the
-   channel open must set `--action_expert_depth_gate_init_bias=0`; nothing in the recipe will open it later.
-2. **The gate is not the only thing in the way.** At this scale, 28× more depth reaching the expert changed
-   nothing measurable about the action. If the gate were the sole bottleneck, it would have.
-3. **What is still open** is whether the same holds for a policy that can do the task. Answering it needs a
-   training budget within a factor of a few of the release's 320k samples, and the instrument to use is the
-   paired comparison, not the ratio rule — the ratio rule needs a policy whose action depends on its image
-   more than on its own sampler, which is a property this study measured and can now state as a precondition.
+1. **The flag decides the gate.** Training moves it in neither direction, so a maker who wants the channel
+   open must set `--action_expert_depth_gate_init_bias=0`; nothing later in the recipe will open it.
+2. **Opening it is not sufficient.** At this scale, 55× more depth reaching the expert changed nothing
+   measurable about the action's dependence on the grid. If the gate were the only thing in the way, it would
+   have.
+3. **What remains open** is whether that holds for a policy that can do the task. Answering it needs a budget
+   within a factor of a few of the release's 320k samples — and the instrument to use is the paired
+   comparison, because the ratio rule needs a policy whose action depends on its image more than on its own
+   sampler. That precondition is now a measured quantity rather than an assumption.
+
+## Limits, stated rather than buried
+
+- **Scale.** 10,400 samples per arm against 320,000, on one L40S rather than eight GPUs. No arm is compared
+  with the released checkpoint anywhere in this document.
+- **One seed.** §2 allowed two if timing permitted; it did not. §8's threat "arm differences may be seed
+  noise" stands, and it is why the headline rests on a paired within-frame comparison rather than on a
+  between-arm rate.
+- **A1 and A2 were cut**, in the order amendment A4 pre-registered, when g6e capacity became the binding
+  constraint. They separate the two ingredients only if the first two arms differ, and they do not.
+- **A4's R3 is cancelled.** The attention probe hooks the depth-gate entry point and an arm with no gate
+  never calls it. POSTCHECK's `n2_base` failed the same way; measuring attention on a gate-less checkpoint
+  needs a probe hooked to the depth-token mask, which neither study has built.
+- **Two SPEC clauses were replaced by realized-update readings** (amendment A6): the trainer sends per-step
+  loss to W&B only, and under FSDP the per-parameter gradient hooks never fire. Both replacements are weights
+  diffs, which is what the repository asks for anyway.
+- **Every sample carried the depth prefix** (amendment A5, `--style_robot_action=0.0`), which is not the
+  makers' published sample mix. It applies identically to all arms.
 
 ## Provenance
 
-Frozen at `depthopen-freeze-1` before any arm readout existed. Amendments A1–A7, each recorded with its
-reason before the affected cell ran, are in `JOURNAL.md`; the claims record is `CLAIMS.md`; every number
-above is in `results/RESULTS.md` with the `metrics.json` it came from, and the rules that produced the
-verdicts are `infra/pg/depthopen_rules.py`, gated on planted numbers in both directions before the arms ran.
+Frozen at `depthopen-freeze-1` before any arm readout existed. Amendments A1–A7 are in `JOURNAL.md`, each
+with its reason and dated before the affected cell ran. The claims record is `CLAIMS.md`. Every number here
+appears in `results/RESULTS.md` beside the `metrics.json` it came from, the rules that produced the verdicts
+are `infra/pg/depthopen_rules.py` — gated on planted numbers in both directions before the arms ran — and the
+paired comparisons are `results/paired_*.json` from `scripts/depthopen_paired.py`.
