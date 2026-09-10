@@ -517,3 +517,48 @@ MolmoAct number on both dimensions.
 checkpoint". That is the arm where the depth prefix reaches the expert at full weight, with no scalar in the
 way at all, and its R2 is the strongest form of the study's question: 1.0 against A3's 0.5 against A0's
 0.018.
+
+---
+
+## 2026-09-10 — A4 closes the argument: 55× more depth, same action
+
+A4 trains with no gate at all, so the depth prefix reaches the action expert at full weight. Its battery,
+same 40 frames, same seeds, same edits, `remove` as `enable_depth_reasoning=False` because there is no gate
+to zero:
+
+| edit | A0 (gate 0.018) | A3 (gate 0.5) | A4 (no gate) |
+|---|---|---|---|
+| identity replay | 0.000000 | 0.000000 | 0.000000 |
+| **shuffle all 100 cells** | **0.000963** | **0.001122** | **0.001037** |
+| one code everywhere | 0.004737 | 0.003806 | 0.003954 |
+| remove the prefix | 0.021700 (gate → 0) | 0.022691 (gate → 0) | 0.009437 (**no depth block**) |
+| seed floor | 0.187285 | 0.175484 | 0.190191 |
+| RGB ceiling | 0.170582 | 0.154942 | 0.174986 |
+
+**The cross-arm number is the shuffle**, because it is the identical operation in all three arms. Paired on
+the same frames:
+
+| pair | shuffle difference | 95 % interval | |
+|---|---|---|---|
+| A3 − A0 (0.5 against 0.018) | +0.000103 | [−0.0000031, +0.00031] | covers zero |
+| A4 − A0 (no gate against 0.018) | **+0.000077** | [+0.000028, +0.000170] | excludes zero |
+| A4 − A3 (no gate against 0.5) | −0.000011 | [−0.00017, +0.000095] | covers zero |
+
+So across a **55× range** in how much of the depth prefix reaches the expert — 0.018, 0.5, 1.0 — the action's
+dependence on the grid's *content* moves by at most 8 % of a number that is itself 0.6 % of the seed floor.
+The one interval that excludes zero (A4 over A0) is that 8 %.
+
+**Two readings that would be wrong, and the numbers that forbid them.**
+
+- *"Removing the prefix matters more in the gated arms, so the gate helps."* No: `remove` is a different
+  operation in A4. For A0 and A3 it zeroes the gate, leaving all 102 depth positions in the sequence carrying
+  nothing; for A4 it emits no depth block at all, so the sequence is shorter. That A0/A3 move more (0.022
+  against 0.0094) says zeroed-but-present positions perturb the expert more than absent ones — a statement
+  about sequence structure, not about depth content.
+- *"A constant grid shows the gate working."* It shows the opposite ordering: the most closed arm responds
+  most (A0 0.00474, A4 0.00395, A3 0.00381).
+
+**A4's R3 is CANCELLED, and it is the gap POSTCHECK left open.** The attention probe hooks the depth-gate
+entry point, and an arm with no gate never calls it, so `depth_mass` is null. POSTCHECK's `n2_base` failed the
+same way on the un-gated base checkpoint. Measuring attention on a gate-less checkpoint needs a probe hooked
+to the depth-token mask instead, which neither study has built.
