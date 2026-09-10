@@ -346,3 +346,40 @@ checkpoint's closed gate is what that recipe does, not an accident of one run.
 here needs). The only `config.json` key the released code has and our export lacks is `depth_mode`; it is a
 field with default 2 in `configuration_molmoact2.py`, the released checkpoint's own value, and no line of the
 modeling or processing code reads it. So the substitution changes the inference path and nothing else.
+
+---
+
+## 2026-09-10 — A0's R2: the battery has NO ROOM at this training scale, and the numbers say why
+
+A0's edit battery on the same 40 held-out frames POSTCHECK used, through the checkpoint's own adaptive-replay
+path, `remove` as the gate forced to 0. Medians over frames of |Δ| in the checkpoint's normalized pre-clip
+action units:
+
+| cell | median \|Δa\| | ÷ seed floor | ÷ RGB ceiling |
+|---|---|---|---|
+| identity replay | **0.000000** | 0 | 0 |
+| shuffle all 100 depth cells | 0.000963 | 0.0047 | 0.0072 |
+| one code everywhere | 0.004737 | 0.023 | 0.030 |
+| remove the prefix (gate → 0) | 0.021700 | 0.108 | 0.123 |
+| **seed floor** — re-sample the flow noise | **0.187285** | 1 | 1.47 |
+| **RGB ceiling** — another task's image | **0.170582** | 0.68 | 1 |
+
+**G-inject passes**: identity replay reproduces the arm's own action to **1.2e-07**, so every ratio above is
+measuring an edit and not the injection path.
+
+**And rule 1 says `no room`, which is the pre-registered branch.** The margin `m` — the 95th percentile over
+frames of seed floor ÷ RGB ceiling — is **3.33**: for this arm, re-sampling the sampler's own noise moves the
+action *more* than swapping in a different task's image. Removal ÷ seed floor is 0.108, far below the 3 that
+§5 and §6 rule 1 require before an arm's R2 may be read as "reads" or "does not read". So A0's R2 is
+descriptive only, exactly as §5's room clause instructs, and the shuffle number is **not** evidence of
+inertness at this scale.
+
+**Why, in one sentence.** A policy trained on 10,400 samples is dominated by its own sampler: DEPTHANCHOR
+measured the released checkpoint's RGB ceiling at roughly 0.66 with a seed floor near 0.07, and this arm's
+ceiling is 0.171 with a floor of 0.187. The image barely matters yet, so nothing downstream of the image can
+be resolved. This is the same wall POSTCHECK's N1 hit on the un-gated base model, and the instrument's own
+room clause is what catches it rather than a plausible-looking small number.
+
+**What still answers.** R1 does not need room and gave the study's first real result (A0's gate does not
+move). R3 does not need room either. G-known will say whether the policy can do the task at all, and that is
+what decides whether H_better is evaluable.
