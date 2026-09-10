@@ -511,6 +511,56 @@ def run_training(src: pathlib.Path, work: pathlib.Path, argv: List[str], *,
     return out
 
 
+def weights_moved(base_snapshot: pathlib.Path, arm_dir: pathlib.Path, *,
+                  n_tensors: int = 12) -> Dict[str, object]:
+    """Did training change the model? Read from the two checkpoints' safetensors, no forward pass.
+
+    This replaces G-smoke's "loss decreasing" clause. The makers' trainer sends per-step loss to W&B and
+    this study runs with `--wandb=null`, so the console carries step headers and no loss at all — measured.
+    A weights diff is a realized effect rather than a reported one, which is the house preference anyway,
+    and "is the fine-tune broken" is carried by G-known on the closed loop.
+    """
+    from safetensors import safe_open
+    import numpy as np
+
+    def index(root: pathlib.Path) -> Dict[str, str]:
+        idx = json.loads((root / "model.safetensors.index.json").read_text())
+        return idx["weight_map"]
+
+    base_map, arm_map = index(pathlib.Path(base_snapshot)), index(pathlib.Path(arm_dir))
+    shared = sorted(set(base_map) & set(arm_map))
+    gate = [k for k in shared if "action_expert_depth_gate" in k]
+    expert = [k for k in shared if "action_expert" in k and "depth_gate" not in k]
+    llm = [k for k in shared if ".blocks." in k or "transformer" in k][:n_tensors]
+    picks = gate[:6] + expert[:n_tensors] + llm[:n_tensors]
+    rows = []
+    for key in picks:
+        vals = {}
+        for label, root, m in (("base", pathlib.Path(base_snapshot), base_map),
+                               ("arm", pathlib.Path(arm_dir), arm_map)):
+            with safe_open(str(root / m[key]), framework="np") as f:
+                vals[label] = np.asarray(f.get_tensor(key), dtype=np.float64)
+        if vals["base"].shape != vals["arm"].shape:
+            rows.append({"tensor": key, "shape_changed": [list(vals["base"].shape),
+                                                          list(vals["arm"].shape)]})
+            continue
+        delta = float(np.abs(vals["arm"] - vals["base"]).max())
+        rows.append({"tensor": key, "max_abs_delta": delta,
+                     "base_l2": float(np.linalg.norm(vals["base"])),
+                     "arm_l2": float(np.linalg.norm(vals["arm"]))})
+    moved = [r for r in rows if float(r.get("max_abs_delta") or 0.0) > 0.0]
+    gate_rows = [r for r in rows if "depth_gate" in r["tensor"]]
+    return {"n_tensors_compared": len(rows), "n_moved": len(moved),
+            "max_abs_delta_overall": max((float(r.get("max_abs_delta") or 0.0) for r in rows),
+                                         default=0.0),
+            "gate_tensors_moved": sum(1 for r in gate_rows
+                                      if float(r.get("max_abs_delta") or 0.0) > 0.0),
+            "gate_max_abs_delta": max((float(r.get("max_abs_delta") or 0.0) for r in gate_rows),
+                                      default=0.0),
+            "per_tensor": rows,
+            "passes": bool(len(moved) >= max(3, len(rows) // 3))}
+
+
 def _steps_requested(argv: Sequence[str]) -> int:
     for a in argv:
         if str(a).startswith("--max_duration="):
@@ -529,7 +579,50 @@ def checkpoint_listing(save_folder: pathlib.Path) -> Dict[str, object]:
     return out
 
 
-def convert_to_hf(src: pathlib.Path, merged: pathlib.Path, out_dir: pathlib.Path) -> Dict[str, object]:
+RELEASED_CODE_S3 = f"s3://{BUCKET}/postcheck/code/v1/think_libero"
+REMOTE_CODE_FILES = ("configuration_molmoact2.py", "modeling_molmoact2.py", "processing_molmoact2.py",
+                     "image_processing_molmoact2.py", "video_processing_molmoact2.py", "inference.py",
+                     "chat_template.jinja", "processor_config.json")
+
+
+def adopt_released_remote_code(hf_dir: pathlib.Path, work: pathlib.Path) -> Dict[str, object]:
+    """Replace the exported remote code with the RELEASED checkpoint's own inference code.
+
+    The training repo's `convert_molmoact2_to_hf` copies its own `modeling_molmoact2.py`, whose
+    `predict_action` has no `enable_adaptive_depth` argument. The released checkpoint's does, and the
+    adaptive-replay path is how every readout in this study injects a grid — DEPTHANCHOR's battery, the
+    rollout loop and the attention probe all go through it. So an arm is evaluated with the same inference
+    code the released checkpoint runs, which is also the only reading of "does the policy read the grid at
+    inference" that means anything.
+
+    The weights are untouched; only the code and the processor description are replaced. `config.json`
+    stays the export's, because that is where the arm's own gate flags live, and its keys are diffed
+    against the released config so a field the released code needs cannot go missing silently.
+    """
+    stage = pathlib.Path(work) / "released_code"
+    stage.mkdir(parents=True, exist_ok=True)
+    s3("sync", RELEASED_CODE_S3, str(stage), "--only-show-errors")
+    copied, missing = [], []
+    for name in REMOTE_CODE_FILES:
+        srcf = stage / name
+        if srcf.is_file():
+            (pathlib.Path(hf_dir) / name).write_bytes(srcf.read_bytes())
+            copied.append(name)
+        else:
+            missing.append(name)
+    exported_cfg = json.loads((pathlib.Path(hf_dir) / "config.json").read_text())
+    released_cfg = json.loads((stage / "config.json").read_text()) if (stage / "config.json").is_file() else {}
+    only_released = sorted(set(released_cfg) - set(exported_cfg))
+    only_exported = sorted(set(exported_cfg) - set(released_cfg))
+    return {"copied": copied, "missing": missing,
+            "config_keys_only_in_released": only_released,
+            "config_keys_only_in_export": only_exported,
+            "why": "the released predict_action takes enable_adaptive_depth; the export's does not"}
+
+
+def convert_to_hf(src: pathlib.Path, merged: pathlib.Path, out_dir: pathlib.Path,
+                  work: Optional[pathlib.Path] = None,
+                  adopt_released_code: bool = True) -> Dict[str, object]:
     """`convert_molmoact2_to_hf`, so this study's own instruments can read the arm."""
     exp = src / "experiments"
     env = dict(os.environ)
@@ -541,8 +634,11 @@ def convert_to_hf(src: pathlib.Path, merged: pathlib.Path, out_dir: pathlib.Path
     if proc.returncode != 0:
         raise RuntimeError(f"HF conversion failed ({proc.returncode}):\n{proc.stdout[-2000:]}\n"
                            f"{proc.stderr[-3000:]}")
+    adopted = (adopt_released_remote_code(out_dir, work or out_dir.parent)
+               if adopt_released_code else {"copied": []})
     cfg = json.loads((out_dir / "config.json").read_text())
     return {"out_dir": str(out_dir), "seconds": round(time.perf_counter() - t0, 1),
+            "released_code_adopted": adopted,
             "files": sorted(p.name for p in out_dir.iterdir()),
             "gate_in_config": {k: cfg.get(k) for k in
                                ("action_expert_depth_gate", "action_expert_depth_gate_per_layer",

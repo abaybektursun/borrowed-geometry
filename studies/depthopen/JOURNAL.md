@@ -256,3 +256,19 @@ fewer**, and the results document will carry the measured number rather than the
 This is the shape §0 already described ("the released checkpoint is a reference row, not a baseline") and
 §5's G-known already anticipated. Recording it here, before the arms, is the difference between a
 pre-registered scope limit and an excuse.
+
+**A6 (amendment): two of G-smoke's and G-grad's clauses are read as realized updates, because the
+instruments the SPEC assumed do not exist here.**
+
+- *"loss decreasing"* is not readable. The makers' trainer sends per-step loss to W&B and prints only a
+  step header to the console (`[step=10/50, eta=2 minutes]`, no metrics), and this study runs with
+  `--wandb=null`. Replaced by a **weights diff**: gate, action-expert and LLM tensors compared between the
+  base checkpoint and the arm's export, read straight out of the two safetensors files. "Is the fine-tune
+  broken" is carried by G-known on the closed loop, where it belongs.
+- *"the gate parameters receive nonzero gradient"* cannot be read from per-parameter hooks: under FSDP the
+  gradient lands on a flat parameter and **0 of 72** hooks fired while training plainly worked. Replaced by
+  the realized update — did the gate's own tensors move between the base and the export. `CLAUDE.md` asks
+  for exactly this ("audit realized effects, not intended ones"); the hook count is still banked as
+  `hooks_fired` so the artifact says what the instrument saw.
+- The same pass also fixes a counting defect: `get_param_groups` is called more than once per run, so the
+  probe recorded each gate tensor twice (144 for 36 per-layer heads). Names are deduped before counting.

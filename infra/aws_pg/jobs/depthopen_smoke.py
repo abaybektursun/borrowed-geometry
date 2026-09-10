@@ -57,6 +57,15 @@ def stage_stack(bank: Bank, work: pathlib.Path) -> pathlib.Path:
     return src
 
 
+def _snapshot_dir(repo: str) -> pathlib.Path:
+    root = pathlib.Path(os.environ.get("HF_HOME", "/opt/hf-cache/hf")) / "hub"
+    d = root / ("models--" + repo.replace("/", "--"))
+    snaps = sorted((d / "snapshots").glob("*")) if (d / "snapshots").is_dir() else []
+    if not snaps:
+        raise FileNotFoundError(f"no restored snapshot for {repo} under {root}")
+    return snaps[-1]
+
+
 def stage_d6(bank: Bank, work: pathlib.Path, data: Dict[str, object], *, n_frames: int = 4,
              repo: str = "allenai/MolmoAct2-Think-LIBERO") -> Dict[str, object]:
     """SPEC §4's pre-training check: are the depth companions the same object the released fine-tune
@@ -239,11 +248,18 @@ def stage_smoke(bank: Bank, src: pathlib.Path, work: pathlib.Path, data: Dict[st
     return {**payload, "grad_probe": probe, "save_folder": save}
 
 
-def stage_g_grad(bank: Bank, probe: Dict[str, object]) -> Dict[str, object]:
+def stage_g_grad(bank: Bank, probe: Dict[str, object],
+                 moved: Optional[Dict[str, object]] = None) -> Dict[str, object]:
     """G-grad, read from the hook record: how many gate tensors were trainable, which optimizer group
     held them, and the largest gradient norm each one saw."""
-    names = [e["name"] for e in probe.get("gate_params", [])]
-    trainable = [e for e in probe.get("gate_params", []) if e["requires_grad"]]
+    # `get_param_groups` is called more than once per run, so the record holds each tensor twice —
+    # measured: 144 entries for 36 per-layer heads. Dedupe by name before counting anything.
+    seen: Dict[str, Dict[str, object]] = {}
+    for e in probe.get("gate_params", []):
+        seen.setdefault(e["name"], e)
+    entries = list(seen.values())
+    names = [e["name"] for e in entries]
+    trainable = [e for e in entries if e["requires_grad"]]
     grads = probe.get("grad_norms", {})
     nonzero = {k: v for k, v in grads.items() if v and v > 0}
     groups = sorted(set(probe.get("group_of", {}).values()))
@@ -262,9 +278,16 @@ def stage_g_grad(bank: Bank, probe: Dict[str, object]) -> Dict[str, object]:
                                                 if e["name"].endswith("bias")])), 6)
                             if probe.get("gate_params") else None),
     }
+    # The per-parameter hooks record nothing under FSDP — the gradient lands on a flat parameter, not on
+    # the leaves the hooks sit on (measured: 0 of 72 fired while training plainly worked). So the gradient
+    # clause is read as a REALIZED update instead: did the gate's own tensors change between the base
+    # checkpoint and this arm's export?
+    verdict["gate_tensors_moved"] = (moved or {}).get("gate_tensors_moved")
+    verdict["gate_max_abs_delta"] = (moved or {}).get("gate_max_abs_delta")
+    verdict["hooks_fired"] = verdict["n_gate_params_with_nonzero_grad"]
     verdict["passes"] = bool(verdict["trainable_matches_expected"]
                              and verdict["in_action_expert_group"]
-                             and verdict["n_gate_params_with_nonzero_grad"] >= EXPECTED_GATE_TENSORS // 2)
+                             and (verdict["gate_tensors_moved"] or 0) > 0)
     bank.stage("g_grad", verdict)
     print(f"[g-grad] {json.dumps(verdict)[:400]}", flush=True)
     return verdict
@@ -278,7 +301,7 @@ def stage_export_and_reload(bank: Bank, src: pathlib.Path, work: pathlib.Path,
         raise RuntimeError(f"no merged checkpoint in {save_folder}: "
                            f"{sorted(p.name for p in save_folder.glob('*'))}")
     hf_dir = work / (merged[-1].name.replace("-merged", "-hf"))
-    conv = dt.convert_to_hf(src, merged[-1], hf_dir)
+    conv = dt.convert_to_hf(src, merged[-1], hf_dir, work=work)
     bank.stage("export", conv)
     print(f"[export] {conv['gate_in_config']}", flush=True)
 
@@ -360,8 +383,12 @@ def main() -> None:
 
     smoke = stage_smoke(bank, src, work, data, steps=args.smoke_steps, device_batch=batch,
                         global_batch=batch, seed=args.seed)
-    g_grad = stage_g_grad(bank, smoke["grad_probe"])
     reload_ok = stage_export_and_reload(bank, src, work, smoke["save_folder"])
+    base_snapshot = _snapshot_dir(dt.BASE_CKPT)
+    moved = dt.weights_moved(base_snapshot, pathlib.Path(reload_ok["hf_dir"]))
+    bank.stage("weights_moved", {k: v for k, v in moved.items() if k != "per_tensor"})
+    bank.artifact("weights_moved.json", moved)
+    g_grad = stage_g_grad(bank, smoke["grad_probe"], moved)
 
     peak = smoke.get("peak_reserved_gb") or smoke.get("peak_allocated_gb")
     g_smoke = {
@@ -369,12 +396,16 @@ def main() -> None:
         "under_cap": bool(peak is not None and peak < MEMORY_CAP_GB),
         "cap_gb": MEMORY_CAP_GB,
         "seconds_per_step": smoke.get("seconds_per_step"),
-        "loss_decreasing": smoke.get("loss_decreasing"),
+        "weights_moved": moved.get("passes"),
+        "n_tensors_moved": f"{moved.get('n_moved')}/{moved.get('n_tensors_compared')}",
+        "max_abs_delta_overall": moved.get("max_abs_delta_overall"),
+        "loss_decreasing_not_readable": ("the trainer sends per-step loss to W&B only and this study runs "
+                                         "with --wandb=null; replaced by the weights diff above"),
         "merged_checkpoint_written": any(k.endswith("-merged") for k in smoke["checkpoint_dirs"]),
         "reloads_and_acts": bool(reload_ok["action_finite"]),
         "device_batch_size": batch,
     }
-    g_smoke["passes"] = bool(g_smoke["under_cap"] and g_smoke["loss_decreasing"]
+    g_smoke["passes"] = bool(g_smoke["under_cap"] and g_smoke["weights_moved"]
                              and g_smoke["merged_checkpoint_written"] and g_smoke["reloads_and_acts"])
     bank.stage("g_smoke", g_smoke)
     bank.top("verdict", {"g_smoke": g_smoke, "g_grad": g_grad,
