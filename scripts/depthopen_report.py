@@ -89,9 +89,16 @@ def arm_rows(cells: Dict[str, object]) -> Dict[str, Dict[str, object]]:
                       ("steps", "seconds_per_step", "loss_first_half_mean", "loss_second_half_mean",
                        "loss_decreasing", "peak_reserved_gb", "n_gate_trainable",
                        "gate_grad_norm_max", "device_batch_size", "global_batch_size")},
-            "r1": {k: r1.get(k) for k in
-                   ("present", "n_layers", "bias_min", "bias_max", "sigmoid_min", "sigmoid_median",
-                    "sigmoid_max", "max_abs_bias_deviation", "verdict")},
+            # `postcheck_weights.summarize` nests these: bias{min,median,max} and
+            # gate_at_zero_input{min,median,max}. An earlier draft read flat keys and printed dashes.
+            "r1": {"present": r1.get("present"), "n_layers": r1.get("n_layers"),
+                   "init_bias_declared": r1.get("init_bias_declared"),
+                   "sigmoid_at_init_bias": r1.get("sigmoid_at_init_bias"),
+                   "bias": r1.get("bias"), "gate_at_zero_input": r1.get("gate_at_zero_input"),
+                   "bias_offset_from_init": r1.get("bias_offset_from_init"),
+                   "max_abs_gate_minus_init": r1.get("max_abs_gate_minus_init"),
+                   "weight_l2": r1.get("weight_l2"),
+                   "max_abs_bias_deviation": (r1.get("bias_offset_from_init") or {}).get("max_abs")},
             "r1_realized": r2.get("realized_gate_on_frames"),
             "r2": {"m": r2.get("m"), "remove_mode": r2.get("remove_mode"),
                    "n_frames_usable": r2.get("n_frames_usable"), "g0_max": r2.get("g0_max"),
@@ -249,19 +256,27 @@ def render(cells: Dict[str, object], arms: Dict[str, Dict[str, object]],
 
     if arms:
         lines.append("## R1 — the gate after training\n")
-        lines.append("| arm | init bias | trained bias range | sigmoid range | realized on 40 frames |"
+        lines.append("| arm | init bias | trained bias (min … median … max) | gate = sigmoid(bias) |"
+                     " max abs bias move from init | max abs gate move | head weight L2 (median) |"
                      " artifact |")
-        lines.append("|---|---|---|---|---|---|")
+        lines.append("|---|---|---|---|---|---|---|---|")
         for arm in ARM_ORDER:
             row = arms.get(arm)
             if not row:
                 continue
-            r1, realized = row["r1"], row.get("r1_realized") or {}
-            lines.append(f"| {arm} | {row['flags']['init_bias'] if row['flags']['gate'] else 'no gate'} "
-                         f"| {_fmt(r1.get('bias_min'))} … {_fmt(r1.get('bias_max'))} "
-                         f"| {_fmt(r1.get('sigmoid_min'))} … {_fmt(r1.get('sigmoid_max'))} "
-                         f"| {_fmt(realized.get('min'))} … {_fmt(realized.get('max'))} "
-                         f"| {row.get('artifact', '—')} |")
+            r1 = row["r1"]
+            b = r1.get("bias") or {}
+            g = r1.get("gate_at_zero_input") or {}
+            w = r1.get("weight_l2") or {}
+            if not r1.get("present"):
+                lines.append(f"| {arm} | no gate | — | — | — | — | — | {row.get('artifact', '—')} |")
+                continue
+            lines.append(f"| {arm} | {r1.get('init_bias_declared')} "
+                         f"| {_fmt(b.get('min'))} … {_fmt(b.get('median'))} … {_fmt(b.get('max'))} "
+                         f"| {_fmt(g.get('min'))} … {_fmt(g.get('max'))} "
+                         f"| {_fmt(r1.get('max_abs_bias_deviation'))} "
+                         f"| {_fmt(r1.get('max_abs_gate_minus_init'))} "
+                         f"| {_fmt(w.get('median'))} | {row.get('artifact', '—')} |")
         lines.append("")
 
         lines.append("## R2 — does the arm read its grid\n")

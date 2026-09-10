@@ -1,0 +1,269 @@
+{
+ "cells": [
+  "arm:A0",
+  "arm:A3",
+  "data",
+  "r5:released:camera",
+  "smoke"
+ ],
+ "arms": {
+  "A0": {
+   "arm": "A0",
+   "flags": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": -4.0,
+    "noise": 0.1,
+    "what": "the released condition reproduced at our scale: the control"
+   },
+   "artifact": "arm/A0/1/out/metrics.json",
+   "train": {
+    "steps": 2600,
+    "seconds_per_step": 1.74,
+    "loss_first_half_mean": null,
+    "loss_second_half_mean": null,
+    "loss_decreasing": null,
+    "peak_reserved_gb": 40.74,
+    "n_gate_trainable": 144,
+    "gate_grad_norm_max": 0.0,
+    "device_batch_size": 4,
+    "global_batch_size": 4
+   },
+   "r1": {
+    "present": true,
+    "n_layers": 36,
+    "init_bias_declared": -4.0,
+    "sigmoid_at_init_bias": 0.01798620996209156,
+    "bias": {
+     "min": -4.00068473815918,
+     "median": -4.0,
+     "max": -3.9987690448760986
+    },
+    "gate_at_zero_input": {
+     "min": 0.01797411962408051,
+     "median": 0.01798620996209156,
+     "max": 0.018007964866056714
+    },
+    "bias_offset_from_init": {
+     "min": -0.0006847381591796875,
+     "max": 0.0012309551239013672,
+     "max_abs": 0.0012309551239013672
+    },
+    "max_abs_gate_minus_init": 2.175490396515503e-05,
+    "weight_l2": {
+     "min": 0.0001620421926996752,
+     "median": 0.000762414159593946,
+     "max": 0.004071450327053379
+    },
+    "max_abs_bias_deviation": 0.0012309551239013672
+   },
+   "r1_realized": null,
+   "r2": {
+    "m": 3.3274204931578746,
+    "remove_mode": "gate0",
+    "n_frames_usable": 40,
+    "g0_max": 1.1920928955078125e-07,
+    "shuffle_over_ceiling": 0.007183984550054401,
+    "shuffle_ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "const_over_ceiling": 0.030118041521543862,
+    "remove_over_ceiling": 0.12318227579546151,
+    "remove_over_seed_floor": 0.10763215594879919,
+    "job_reads_flag": false
+   },
+   "r3": {
+    "measured": true,
+    "n_layers": 36,
+    "depth_mass": {
+     "min": 0.017574694007635117,
+     "median": 0.14409923925995827,
+     "max": 0.252479687333107
+    },
+    "uniform_share": 0.1699674595286397,
+    "ratio_to_uniform": 0.8478048660583609,
+    "probabilities_normalized": true
+   }
+  },
+  "A3": {
+   "arm": "A3",
+   "flags": {
+    "gate": true,
+    "per_layer": true,
+    "init_bias": 0.0,
+    "noise": 0.0,
+    "what": "opened gate, no noise: the primary treatment"
+   },
+   "artifact": "arm/A3/1/out/metrics.json",
+   "train": {
+    "steps": 2600,
+    "seconds_per_step": 1.75,
+    "loss_first_half_mean": null,
+    "loss_second_half_mean": null,
+    "loss_decreasing": null,
+    "peak_reserved_gb": 40.74,
+    "n_gate_trainable": 144,
+    "gate_grad_norm_max": 0.0,
+    "device_batch_size": 4,
+    "global_batch_size": 4
+   },
+   "r1": {
+    "present": true,
+    "n_layers": 36,
+    "init_bias_declared": 0.0,
+    "sigmoid_at_init_bias": 0.5,
+    "bias": {
+     "min": -1.6077325199148618e-05,
+     "median": 9.594231755727378e-07,
+     "max": 3.375537198735401e-05
+    },
+    "gate_at_zero_input": {
+     "min": 0.4999959806687004,
+     "median": 0.5000002398557939,
+     "max": 0.5000084388429961
+    },
+    "bias_offset_from_init": {
+     "min": -1.6077325199148618e-05,
+     "max": 3.375537198735401e-05,
+     "max_abs": 3.375537198735401e-05
+    },
+    "max_abs_gate_minus_init": 8.438842996061346e-06,
+    "weight_l2": {
+     "min": 2.5494132796577424e-06,
+     "median": 3.254391484317284e-05,
+     "max": 0.000459847894192071
+    },
+    "max_abs_bias_deviation": 3.375537198735401e-05
+   },
+   "r1_realized": null,
+   "r2": {
+    "m": 2.8503095980516493,
+    "remove_mode": "gate0",
+    "n_frames_usable": 40,
+    "g0_max": 3.4570693969726562e-06,
+    "shuffle_over_ceiling": 0.006709326952965137,
+    "shuffle_ci95": [
+     0.005822552898688504,
+     0.010003907652346069
+    ],
+    "const_over_ceiling": 0.026459217469463482,
+    "remove_over_ceiling": 0.15569297903610685,
+    "remove_over_seed_floor": 0.12944387887422165,
+    "job_reads_flag": false
+   },
+   "r3": {
+    "measured": true,
+    "n_layers": 36,
+    "depth_mass": {
+     "min": 0.01949093397706747,
+     "median": 0.14616608247160912,
+     "max": 0.2541922926902771
+    },
+    "uniform_share": 0.1699674595286397,
+    "ratio_to_uniform": 0.8599650949479537,
+    "probabilities_normalized": true
+   }
+  }
+ },
+ "released_r5": {
+  "camera": [
+   {
+    "verdict": null,
+    "artifact": "released/camera/1/out/metrics.json"
+   }
+  ]
+ },
+ "decided": {
+  "reads": {
+   "A0": {
+    "arm": "A0",
+    "verdict": "no room",
+    "shuffle_over_ceiling": 0.007183984550054401,
+    "m_arm": 3.3274204931578746,
+    "shuffle_ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "point_above_margin": false,
+    "interval_excludes_margin": true,
+    "removal_over_seed_floor": 0.10763215594879919,
+    "removal_room_threshold": 3.0,
+    "has_room": false,
+    "reads": false
+   },
+   "A3": {
+    "arm": "A3",
+    "verdict": "no room",
+    "shuffle_over_ceiling": 0.006709326952965137,
+    "m_arm": 2.8503095980516493,
+    "shuffle_ci95": [
+     0.005822552898688504,
+     0.010003907652346069
+    ],
+    "point_above_margin": false,
+    "interval_excludes_margin": true,
+    "removal_over_seed_floor": 0.12944387887422165,
+    "removal_room_threshold": 3.0,
+    "has_room": false,
+    "reads": false
+   }
+  },
+  "rule2": {
+   "verdict": "undecidable: no arm has room",
+   "why": "every arm's removal over seed floor is below the bar rule 1 sets, so no arm could have shown the difference; H_need is a claim about arms that had room and did not read",
+   "arms_reading": [],
+   "arms_with_room": [],
+   "arms_without_room": [
+    "A0",
+    "A3"
+   ],
+   "reads_by_arm": {
+    "A0": "no room",
+    "A3": "no room"
+   }
+  },
+  "rule3": {},
+  "banked_camera_flip_rate": null,
+  "prediction_grid": {
+   "A3 gate after training": {
+    "H_open_predicts": "median sigmoid stays above 0.3",
+    "H_need_predicts": "drifts below 0.1",
+    "observed": null
+   },
+   "A3 shuffle over ceiling vs m": {
+    "H_open_predicts": "above",
+    "H_need_predicts": "below",
+    "observed": "no room"
+   },
+   "A4 shuffle over ceiling vs m": {
+    "H_open_predicts": "above",
+    "H_need_predicts": "below",
+    "observed": null
+   },
+   "A0 shuffle over ceiling vs m": {
+    "H_open_predicts": "below",
+    "H_need_predicts": "below",
+    "observed": "no room"
+   },
+   "A3 attention share on depth vs A0": {
+    "H_open_predicts": "higher",
+    "H_need_predicts": "equal",
+    "observed": {
+     "A3": 0.14616608247160912,
+     "A0": 0.14409923925995827
+    }
+   },
+   "A3 minus A0 camera success": {
+    "H_open_predicts": "H_better: positive, H_harm: negative",
+    "H_need_predicts": "0",
+    "observed": null
+   },
+   "A3 minus A0 standard LIBERO": {
+    "H_open_predicts": "within 8",
+    "H_need_predicts": "within 8",
+    "observed": null
+   }
+  }
+ }
+}
