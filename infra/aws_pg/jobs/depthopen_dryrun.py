@@ -301,6 +301,12 @@ def gate_rules() -> Dict[str, object]:
     h_need = rules.rule2_hypothesis({"A0": "does not read", "A3": "does not read",
                                      "A4": "does not read"})
     a0_reads = rules.rule2_hypothesis({"A0": "reads", "A3": "reads", "A4": "no room"})
+    all_no_room = rules.rule2_hypothesis({"A0": "no room", "A3": "no room", "A4": "no room"})
+    if all_no_room["verdict"] != "undecidable: no arm has room":
+        raise AssertionError(f"rule 2 read every arm's no-room as H_need: {all_no_room}")
+    mixed = rules.rule2_hypothesis({"A0": "no room", "A3": "does not read"})
+    if mixed["verdict"] != "H_need":
+        raise AssertionError(f"rule 2 should read H_need from the arm WITH room: {mixed}")
     if (h_open["verdict"], h_need["verdict"]) != ("H_open", "H_need"):
         raise AssertionError(f"rule 2 branches: {h_open['verdict']}, {h_need['verdict']}")
     if a0_reads["verdict"] != "H_open_with_A0_reading":
@@ -346,7 +352,8 @@ def gate_rules() -> Dict[str, object]:
                       {"reads": reads_case, "quiet": quiet_case, "no_room": no_room,
                        "interval_touches": touching, "missing": cancelled}.items()},
             "rule2": {"h_open": h_open["verdict"], "h_need": h_need["verdict"],
-                      "a0_reads": a0_reads["verdict"]},
+                      "a0_reads": a0_reads["verdict"], "all_no_room": all_no_room["verdict"],
+                      "mixed_room": mixed["verdict"]},
             "rule3": {"better": better["verdict"], "harm": harm["verdict"], "same": same["verdict"],
                       "noisy": noisy["verdict"], "band_fail": band_fail["verdict"],
                       "better_interval": [round(better["camera_difference"]["lo"], 4),

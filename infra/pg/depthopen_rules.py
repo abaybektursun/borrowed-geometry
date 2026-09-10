@@ -99,13 +99,27 @@ def rule1_reads(*, shuffle_over_ceiling: Optional[float], shuffle_ci95: Optional
 
 
 def rule2_hypothesis(reads_by_arm: Dict[str, str]) -> Dict[str, object]:
-    """Rule 2 over rule 1's verdicts. `reads_by_arm` maps arm -> "reads" / "does not read" / "no room"."""
+    """Rule 2 over rule 1's verdicts. `reads_by_arm` maps arm -> "reads" / "does not read" / "no room".
+
+    H_need means "the channel stays unused whatever the initialization", which is a claim about arms that
+    HAD room to show a difference. Rule 1's own frozen text says an arm below the removal-over-floor bar is
+    "no room", NOT "does not read", so an implementation that lets those arms fall into H_need contradicts
+    the rule above it. When no arm has room, neither clause fires and the answer is that this instrument
+    cannot decide at this scale.
+    """
     reading = sorted(a for a, v in reads_by_arm.items() if v == "reads")
+    no_room = sorted(a for a, v in reads_by_arm.items() if v == "no room")
+    with_room = sorted(a for a, v in reads_by_arm.items() if v in ("reads", "does not read"))
     a0 = reads_by_arm.get("A0")
     treatment_reads = any(a in reading for a in ("A3", "A4"))
-    if not reading:
+    if not with_room:
+        holds = "undecidable: no arm has room"
+        why = ("every arm's removal over seed floor is below the bar rule 1 sets, so no arm could have "
+               "shown the difference; H_need is a claim about arms that had room and did not read")
+    elif not reading:
         holds = "H_need"
-        why = "no arm reads the grid, so LIBERO cannot decide the question"
+        why = (f"no arm reads the grid among the arms with room ({', '.join(with_room)}), so LIBERO cannot "
+               f"decide the question")
     elif treatment_reads and a0 != "reads":
         holds = "H_open"
         why = f"{', '.join(a for a in reading if a in ('A3', 'A4'))} reads and A0 does not"
@@ -117,6 +131,7 @@ def rule2_hypothesis(reads_by_arm: Dict[str, str]) -> Dict[str, object]:
         holds = "no clause fires"
         why = f"arms reading: {reading}; A0 = {a0}"
     return {"verdict": holds, "why": why, "arms_reading": reading,
+            "arms_with_room": with_room, "arms_without_room": no_room,
             "reads_by_arm": dict(sorted(reads_by_arm.items()))}
 
 

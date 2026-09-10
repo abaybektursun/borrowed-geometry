@@ -383,3 +383,47 @@ room clause is what catches it rather than a plausible-looking small number.
 **What still answers.** R1 does not need room and gave the study's first real result (A0's gate does not
 move). R3 does not need room either. G-known will say whether the policy can do the task at all, and that is
 what decides whether H_better is evaluable.
+
+---
+
+## 2026-09-10 — A3's R1: an opened gate stays open, and neither arm's gate is really trained
+
+A3 — gate on, per layer, **init bias 0.0**, no depth-code noise, the primary treatment — after the same 2,600
+steps, same batch, same seed:
+
+| quantity | A3 (init 0.0) | A0 (init −4.0) |
+|---|---|---|
+| gate layers | 36 | 36 |
+| bias median | **9.6e-07** | **−4.0** |
+| bias range | −1.61e-05 … +3.38e-05 | −4.00068 … −3.99877 |
+| max abs offset from its own initialization | **3.38e-05** | **1.23e-03** |
+| gate at zero input | **0.499996 … 0.500008** | 0.017974 … 0.018008 |
+| max abs gate minus initialization | **8.44e-06** | 2.18e-05 |
+| gate head weight L2 (median) | 3.25e-05 | 7.62e-04 |
+
+**§11's first clause, answered.** H_open predicted "A3's median sigmoid stays above 0.3"; H_need predicted
+"drifts below 0.1". Observed: **0.5000002**. The opened gate does not drift closed.
+
+**And the sharper reading, which neither hypothesis wrote down:** *neither* arm's gate moves. A0 stays at
+−4.0 to three decimals and A3 stays at 0.0 to five. In 2,600 steps this parameter is not learned — it stays
+where `--action_expert_depth_gate_init_bias` put it. So the released checkpoint's 1.8 %-open channel is a
+property of **the initialization flag**, not of training: POSTCHECK could only say "the bias never moved", and
+the two arms together say "it does not move either way, so the flag decides".
+
+That is the recipe-level answer §1 asked for, and it does not depend on R2 having room.
+
+## A rule-2 defect, found by A0's and A3's own numbers
+
+With both arms in rule 1's `no room` branch, my `rule2_hypothesis` would have returned **H_need** — "the
+channel stays unused whatever the initialization" — because it tested "no arm reads". That contradicts the
+frozen rule above it: SPEC §6 rule 1 says in its own words that an arm below the removal bar is *"no room",
+not "does not read"*. H_need is a claim about arms that had room and did not read.
+
+Fixed in the code, and this is a **bug fix rather than a rule change**: the frozen text already forbids the
+reading my implementation would have produced. `rule2_hypothesis` now returns
+`undecidable: no arm has room` when no arm clears the bar, reports `arms_with_room` and `arms_without_room`
+beside the verdict, and reads H_need only from arms that had room. The offline gate now fires that branch and
+the mixed case (one arm without room, one with) explicitly.
+
+Found because the critic brief written before the arms ran named this exact failure — "no room must not be
+read as does not read" — and then the arms produced it.
