@@ -272,3 +272,37 @@ instruments the SPEC assumed do not exist here.**
   `hooks_fired` so the artifact says what the instrument saw.
 - The same pass also fixes a counting defect: `get_param_groups` is called more than once per run, so the
   probe recorded each gate tensor twice (144 for 36 per-layer heads). Names are deduped before counting.
+
+---
+
+## 2026-09-10 — G-smoke passes; the arms are running
+
+`results/depthopen/smoke/8`, arm A3, 50 steps:
+
+| clause | measured | passes |
+|---|---|---|
+| peak memory under 46 GB | **40.74 GB** reserved (35.47 allocated) | yes |
+| seconds per step | **1.73** at `device_batch_size=4`; batch 2 was 1.36, batch 8 was not tried | recorded |
+| the merged checkpoint is written | `step50`, `step50-lora-llm`, `step50-lora-vision`, `step50-merged` | yes |
+| reloads through `predict_action` | action (10, 7), finite, mean |a| 0.53, **100 grid tokens and 1 tail token** | yes |
+| the model changed | **24 of 24** compared tensors moved, max abs delta 2.1e-4 | yes |
+
+And one number that is the study's premise rather than a gate: the reloaded A3 checkpoint's realized gate on
+a held-out frame is **0.5000037**. A3 asked for `init_bias=0.0`, sigmoid(0) = 0.5 exactly, so the gate is
+open — and the seventh decimal says it has already started to move.
+
+**G-grad, honestly.** Two of its three clauses pass from the probe: **72** distinct gate tensors (36 per-layer
+`Linear(1024, 1)` heads, weight and bias each) are trainable and they sit in the `action_expert` optimizer
+group, alone. The third clause — nonzero gradient — is not readable the way the SPEC imagined, and the
+weights diff cannot supply it either: the diff compares the arm against `MolmoAct2-Think`, and **the base
+checkpoint has no gate tensors at all**, so there is nothing to subtract. The realized-update reading comes
+from the arm's own R1 instead: the exported gate bias against the initialization it declared. A3's forward
+pass already shows 0.5000037 rather than 0.5, so the answer is "yes, and by about 1e-5 in 50 steps"; the
+number of record will be A3's R1 after 2,600 steps.
+
+**The arms.** 2,600 steps at `device_batch_size=4` — **10,400 samples**, about 75 minutes of training each,
+same steps, same batch, same seed 20260909 for every arm, computed by
+`infra/aws_pg/depthopen_launch_arms.sh` from the smoke's measured rate rather than typed. Against the
+release's 10k steps at global batch 32 (320k samples) that is **31× fewer samples**, which is what §0's
+"roughly 40×" estimated — the earlier 380× came from the 8.1 s/step measured before amendment A5 fixed the
+sample mix.

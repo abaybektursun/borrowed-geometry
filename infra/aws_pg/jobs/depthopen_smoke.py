@@ -321,14 +321,19 @@ def stage_export_and_reload(bank: Bank, src: pathlib.Path, work: pathlib.Path,
     model = AutoModelForImageTextToText.from_pretrained(str(hf_dir), trust_remote_code=True,
                                                         dtype=torch.float32).to("cuda").eval()
     actor = dam.Actor(model, processor, enable_cuda_graph=False)
-    gate = dam.gate_weights_readout(model)
+    # POSTCHECK's weights-only reader, not `dam.gate_weights_readout`: the latter returned nulls for every
+    # field on an exported checkpoint (present/per_layer only), so it said nothing about where the bias sat
+    from infra.pg import postcheck_weights as pcw
+    read = pcw.read_gate(hf_dir)
+    gate = pcw.summarize(read, init_bias=float(dt.ARMS["A3"]["init_bias"]))
     res = actor.natural(frames[0], seed=0)
     a = np.asarray(res.a_norm)
     payload = {
         "hf_dir": str(hf_dir),
         "gate_after_50_steps": {k: gate.get(k) for k in
-                                ("present", "per_layer", "n_layers", "bias_min", "bias_max",
-                                 "sigmoid_min", "sigmoid_max", "init_bias")},
+                                ("present", "n_layers", "bias_min", "bias_max", "sigmoid_min",
+                                 "sigmoid_max", "max_abs_bias_deviation", "init_bias_declared",
+                                 "verdict")},
         "action_shape": list(a.shape),
         "action_finite": bool(np.isfinite(a).all()),
         "action_abs_mean": float(np.abs(a).mean()),
