@@ -668,3 +668,26 @@ doubled once, for every arm, and A0 is re-run. A second failure stops the study 
 The second failure is here, so no arm is retrained at 5,200 steps and H_better stays cancelled. What the
 doubled run bought instead is the sharper statement about the gate: twice the training moves the worst layer's
 bias from 0.0012 to 0.0018, and the median not at all.
+
+---
+
+## 2026-09-10 — closed
+
+The last cell landed: **A3's standard-LIBERO row is 0/200**, 0 of 50 in each of the four suites, identical to
+A0. The two arms fail the same way, which is all that row can say at a floor of zero.
+
+Every cell the budget could reach is measured, `CLOSEOUT.md` carries the answer with the number that settles
+it, the critic pass is done and its three findings adopted, and the report, the six figures and the claims
+record are generated from the complete artifact set.
+
+**The study in one line:** the gate is placed by a flag and never moves, and across a 55× range in how much
+of the depth prefix reaches the action expert — 0.018, 0.5, none at all — the action's dependence on the
+grid's content does not change.
+
+**What it cost:** about 60 GPU-hours across `g6e.2xlarge`, `g6e.4xlarge` and one `g5.xlarge`, over roughly
+fifteen wall-clock hours. The binding constraint was g6e **capacity**, not quota or money: every launch in
+the second half needed a retry loop, and two cells — the second reference camera run, and arms A1 and A2 —
+were lost to it rather than to a decision. Both are recorded as CANCELLED with the reason rather than
+dropped.
+
+Handoff at `handoff/2026-09-10_closed.md`.

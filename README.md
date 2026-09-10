@@ -4,16 +4,24 @@ Mechanistic-interpretability research on open models. Rules: [`CLAUDE.md`](CLAUD
 
 ## Live
 
-- **DEPTHOPEN** — [`studies/depthopen/`](studies/depthopen/), 2026-09-09/10. DEPTHANCHOR found the released
-  fine-tune's depth grid causally inert and POSTCHECK found its gate still at initialization; this study
-  fine-tunes five arms that differ only in whether the channel is open (gate init bias, depth-code noise, or
-  no gate at all) and asks whether the policy then reads the grid and whether reading it buys robustness
-  where explicit depth could help. Primary endpoint is LIBERO-plus's camera-viewpoint dimension, because
-  standard LIBERO at 97–100 % has no room for the effect. Frozen at `depthopen-freeze-1`; read
-  [`studies/depthopen/README.md`](studies/depthopen/README.md).
+Nothing. The next study starts from a fresh brief.
 
 ## Archived
 
+- **DEPTHOPEN** — [`studies/depthopen/`](studies/depthopen/), 2026-09-09/10. DEPTHANCHOR found the released
+  MolmoAct2 fine-tune's depth grid causally inert and POSTCHECK found its per-layer gate still at
+  initialization. This study trained arms that differ only in how much of the depth prefix reaches the action
+  expert and asked whether the channel then opens. Closed with two findings. **The gate is placed by a flag,
+  not learned**: after 2,600 steps the control's bias sits at −4.0 within 0.0012 and the treatment's at 0.0
+  within 3.4e-05, and doubling the budget moves the worst of 36 layers from 0.0012 to 0.0018. **And the gate
+  is not the bottleneck**: across a 55× range in how much depth arrives — 0.018, 0.5, no gate at all —
+  shuffling the 100 depth cells moves the action 0.000963, 0.001122, 0.001037, and the largest paired
+  difference on the same 40 frames is 8 % of a quantity that is itself 0.6 % of the sampler's own noise. The
+  behavioural half is cancelled with its reason: at 10,400 samples per arm no arm can do LIBERO (0/200 for
+  both), so the edit battery has no room and H_better is not evaluable. Along the way it measured the first
+  MolmoAct numbers on LIBERO-plus — **67.5 %** camera viewpoint, **86.5 %** object layout — and corrected a
+  hand-typed file count that had cost both parents a false claim. Read
+  [`studies/depthopen/CLOSEOUT.md`](studies/depthopen/CLOSEOUT.md).
 - **POSTCHECK** — [`studies/postcheck/`](studies/postcheck/), 2026-09-09. DEPTHANCHOR's follow-up: before any
   of it is said in public, does every claim reproduce from a fresh download at a pinned revision, with new
   code where the claim allows? All five do. The gate's 36 biases sit within **0.00027** of sigmoid(-4) in the
