@@ -121,6 +121,14 @@ the 4.4× inference cost of depth. What the study supports:
   diffs, which is what the repository asks for anyway.
 - **Every sample carried the depth prefix** (amendment A5, `--style_robot_action=0.0`), which is not the
   makers' published sample mix. It applies identically to all arms.
+- **The released checkpoint's camera row ran once, not twice.** §9's runbook asks for it twice so the
+  run-to-run flip rate can be banked; g6e capacity was short through the retry window and the second run
+  never launched. Nothing here depends on it — rule 3 is the only consumer and rule 2 stopped before it —
+  but the claim is recorded as CANCELLED in `CLAIMS.md` rather than dropped.
+- **The realized gate was recovered after the fact.** The arm job read the battery's diagnostics for it and
+  the value lives on the per-call records, so `realized_gate_on_frames` is null in every arm's
+  `metrics.json`. It is recomputed from the banked records in `results/realized_gate_on_frames.json` — A0
+  median **0.017951**, A3 median **0.500048** — and the job is fixed for later runs.
 
 ## Provenance
 
@@ -129,3 +137,15 @@ with its reason and dated before the affected cell ran. The claims record is `CL
 appears in `results/RESULTS.md` beside the `metrics.json` it came from, the rules that produced the verdicts
 are `infra/pg/depthopen_rules.py` — gated on planted numbers in both directions before the arms ran — and the
 paired comparisons are `results/paired_*.json` from `scripts/depthopen_paired.py`.
+
+**Two traps for anyone re-deriving these numbers.** `r3_rows_<arm>.json` holds a **2,000-row sample** of the
+7,200 attention calls the probe recorded; the R3 medians in `metrics.json` use all of them, and re-deriving
+A0's from the sample alone gives 0.1398 rather than 0.1441. And three counts of "the depth positions" appear
+in this lineage for three different things: **100** grid codes, **102** generated tokens in the depth block
+(100 codes plus the two delimiters), and **103** key/value positions the attention probe sees. They are not
+interchangeable.
+
+An independent model checked every load-bearing number in this document against the artifacts, recomputing
+rule 1 for all three arms, the paired shuffle differences with its own bootstrap, and both Wilson intervals
+on the reference rows. It confirmed all of them and raised three provenance gaps, all three of which are
+fixed above: the stale claims record, the unbanked flip rate, and the capped R3 sample.
