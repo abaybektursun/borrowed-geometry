@@ -629,3 +629,29 @@ arm's weights-only reading to five decimals. And it corrected the brief itself, 
 
 **A final self-check.** Twenty-two headline numbers in `CLOSEOUT.md` — every ratio, margin, rule verdict,
 reference-row count and the 0/200 — were re-read programmatically from `results/verdict.json` and matched.
+
+---
+
+## 2026-09-10 — the doubling clause fires, and the gate still does not move
+
+Amendment A3 pre-registered what to do if A0 fails G-known: double the budget once and re-run. A0 returned
+**0 of 10**, so a diagnostic A0 was trained at **5,200 steps** — twice the arms' budget, 20,800 samples,
+1.81 s/step — with a labelled checkpoint path so it could not overwrite the equal-budget one every comparison
+in this study uses.
+
+| | A0 at 2,600 steps | A0 at 5,200 steps |
+|---|---|---|
+| bias median | −4.0 | **−4.000002** |
+| bias range | −4.00068 … −3.99877 | −4.00102 … −3.99816 |
+| max abs move from init | 0.00123 | **0.00184** |
+| gate at zero input | 0.017974 … 0.018008 | 0.017968 … 0.018019 |
+| gate head weight L2 (median) | 0.00076 | 0.00102 |
+
+**Doubling the budget doubles nothing that matters.** The median bias is unmoved to six decimals and the
+worst-moving layer of 36 travels 0.0018 instead of 0.0012. Taking even that largest movement as a constant
+rate — 0.0018 per 5,200 steps — a bias of −4.0 would need on the order of **ten million steps** to reach 0.
+The gate does not drift open; it is placed by the flag and it stays.
+
+The diagnostic's own G-known run (LIBERO-Object, episode 0 of each of the 10 tasks) is the last cell in
+flight. Whatever it returns, the equal-budget comparison in `CLOSEOUT.md` is unchanged: the diagnostic exists
+only to test A3's clause, and its checkpoint is banked separately under `seed20260909-steps5200`.
