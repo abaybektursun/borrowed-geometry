@@ -48,8 +48,8 @@ Paired differences on the shuffle, the one edit that is the identical operation 
 | A4 − A0 (no gate against 0.018) | +0.000077 | [+0.000028, +0.000170] | excludes zero |
 | A4 − A3 (no gate against 0.5) | −0.000011 | [−0.00017, +0.000095] | covers zero |
 
-**`remove` is not comparable across A4.** For A0 and A3 it forces the gate to 0, leaving all 102 depth
-positions in the sequence carrying nothing; for A4, which has no gate, it sets
+**`remove` is not comparable across A4.** For A0 and A3 it forces the gate to 0, leaving the depth block's
+tokens in the sequence carrying nothing; for A4, which has no gate, it sets
 `enable_depth_reasoning=False` and no depth block is emitted at all. That A0 and A3 move more (0.022 against
 0.0094) says a zeroed-but-present prefix perturbs the expert more than an absent one — a fact about sequence
 structure, not about depth content.
