@@ -8,7 +8,9 @@
 # solves for the step count that fills the target training time, and launches one job per arm with the
 # same steps, batch and seed — §2's "same steps, same seed" is enforced here rather than remembered.
 # Every arm gets its own S3 prefix and its own capacity retry loop, because g6e capacity comes and goes.
-set -euo pipefail
+# NO `set -e` around the launches: `pg run` exits non-zero when g6e capacity is short, and with -e the
+# assignment `OUT=$(pg run ...)` killed this script silently on the first shortage.
+set -uo pipefail
 export AWS_PROFILE=fuelos
 BUCKET=pg-lineage-769063704696
 PREFIX=${1:?smoke prefix, e.g. results/depthopen/smoke/3}
@@ -38,7 +40,7 @@ for ARM in "${ARMS[@]}"; do
         --type g6e.2xlarge,g6e.4xlarge \
         --weights models--allenai--MolmoAct2-Think,models--allenai--MolmoAct-7B-D-0812 \
         --budget-min 300 --s3-prefix "results/depthopen/arm/$ARM/1" \
-        --args " --arm $ARM --steps $STEPS --device-batch $BATCH --seed $SEED" --detach 2>&1 | tail -2)
+        --args " --arm $ARM --steps $STEPS --device-batch $BATCH --seed $SEED" --detach 2>&1 | tail -2 || true)
     if printf '%s' "$OUT" | grep -q launched; then
       echo "$(date -u +%H:%M) $ARM $OUT"
       break
