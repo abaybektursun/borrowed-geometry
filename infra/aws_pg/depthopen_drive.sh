@@ -78,7 +78,14 @@ for ARM in A0 A3; do
 done
 NEXT
 
-# ---- 7. then A4, A1, A2 in that order (§9 step 7); R5 on A4 only if it reads -------------------
+# ---- 7. WHAT ACTUALLY RAN, and what did not --------------------------------------------------
+# A4 ran. A1 and A2 were cut in amendment A4's pre-registered order once g6e capacity became the binding
+# constraint: they separate the two ingredients only if A0 and A3 differ, and they do not. R5 on the arms
+# was cancelled with H_better when G-known returned 0 of 10 — see CLOSEOUT.md. The released checkpoint's
+# camera row ran once rather than twice, so the run-to-run flip rate was never banked; rule 3, its only
+# consumer, never fired.
+#
+# ---- the original plan, kept for the record ---------------------------------------------------
 : <<'NEXT'
 for ARM in A4 A1 A2; do
   $PG run infra.aws_pg.jobs.depthopen_arm --type g6e.2xlarge --weights $BASE,$DEPTH \
