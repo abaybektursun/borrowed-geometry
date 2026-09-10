@@ -1,6 +1,7 @@
 {
  "cells": [
   "arm:A0",
+  "arm:A0:other",
   "arm:A3",
   "arm:A4",
   "data",
@@ -19,51 +20,74 @@
     "noise": 0.1,
     "what": "the released condition reproduced at our scale: the control"
    },
-   "artifact": "arm/A0/3/out/metrics.json",
+   "artifact": "arm/A0/1/out/metrics.json",
    "train": {
-    "steps": null,
-    "seconds_per_step": null,
+    "steps": 2600,
+    "seconds_per_step": 1.74,
     "loss_first_half_mean": null,
     "loss_second_half_mean": null,
     "loss_decreasing": null,
-    "peak_reserved_gb": null,
-    "n_gate_trainable": null,
-    "gate_grad_norm_max": null,
-    "device_batch_size": null,
-    "global_batch_size": null
+    "peak_reserved_gb": 40.74,
+    "n_gate_trainable": 144,
+    "gate_grad_norm_max": 0.0,
+    "device_batch_size": 4,
+    "global_batch_size": 4
    },
    "r1": {
-    "present": null,
-    "n_layers": null,
-    "init_bias_declared": null,
-    "sigmoid_at_init_bias": null,
-    "bias": null,
-    "gate_at_zero_input": null,
-    "bias_offset_from_init": null,
-    "max_abs_gate_minus_init": null,
-    "weight_l2": null,
-    "max_abs_bias_deviation": null
+    "present": true,
+    "n_layers": 36,
+    "init_bias_declared": -4.0,
+    "sigmoid_at_init_bias": 0.01798620996209156,
+    "bias": {
+     "min": -4.00068473815918,
+     "median": -4.0,
+     "max": -3.9987690448760986
+    },
+    "gate_at_zero_input": {
+     "min": 0.01797411962408051,
+     "median": 0.01798620996209156,
+     "max": 0.018007964866056714
+    },
+    "bias_offset_from_init": {
+     "min": -0.0006847381591796875,
+     "max": 0.0012309551239013672,
+     "max_abs": 0.0012309551239013672
+    },
+    "max_abs_gate_minus_init": 2.175490396515503e-05,
+    "weight_l2": {
+     "min": 0.0001620421926996752,
+     "median": 0.000762414159593946,
+     "max": 0.004071450327053379
+    },
+    "max_abs_bias_deviation": 0.0012309551239013672
    },
    "r1_realized": null,
    "r2": {
-    "m": null,
-    "remove_mode": null,
-    "n_frames_usable": null,
-    "g0_max": null,
-    "shuffle_over_ceiling": null,
-    "shuffle_ci95": null,
-    "const_over_ceiling": null,
-    "remove_over_ceiling": null,
-    "remove_over_seed_floor": null,
-    "job_reads_flag": null
+    "m": 3.3274204931578746,
+    "remove_mode": "gate0",
+    "n_frames_usable": 40,
+    "g0_max": 1.1920928955078125e-07,
+    "shuffle_over_ceiling": 0.007183984550054401,
+    "shuffle_ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "const_over_ceiling": 0.030118041521543862,
+    "remove_over_ceiling": 0.12318227579546151,
+    "remove_over_seed_floor": 0.10763215594879919,
+    "job_reads_flag": false
    },
    "r3": {
-    "measured": null,
-    "n_layers": null,
-    "depth_mass": null,
-    "uniform_share": null,
-    "ratio_to_uniform": null,
-    "probabilities_normalized": null
+    "measured": true,
+    "n_layers": 36,
+    "depth_mass": {
+     "min": 0.017574694007635117,
+     "median": 0.14409923925995827,
+     "max": 0.252479687333107
+    },
+    "uniform_share": 0.1699674595286397,
+    "ratio_to_uniform": 0.8478048660583609,
+    "probabilities_normalized": true
    },
    "r4": {
     "pooled": {
@@ -539,8 +563,19 @@
   "reads": {
    "A0": {
     "arm": "A0",
-    "verdict": "CANCELLED",
-    "why": "missing ['shuffle_over_ceiling', 'm_arm', 'removal_over_seed_floor']"
+    "verdict": "no room",
+    "shuffle_over_ceiling": 0.007183984550054401,
+    "m_arm": 3.3274204931578746,
+    "shuffle_ci95": [
+     0.005123387516997163,
+     0.008302000294110375
+    ],
+    "point_above_margin": false,
+    "interval_excludes_margin": true,
+    "removal_over_seed_floor": 0.10763215594879919,
+    "removal_room_threshold": 3.0,
+    "has_room": false,
+    "reads": false
    },
    "A3": {
     "arm": "A3",
@@ -581,11 +616,12 @@
    "arms_reading": [],
    "arms_with_room": [],
    "arms_without_room": [
+    "A0",
     "A3",
     "A4"
    ],
    "reads_by_arm": {
-    "A0": "CANCELLED",
+    "A0": "no room",
     "A3": "no room",
     "A4": "no room"
    }
@@ -596,7 +632,7 @@
    "A3 gate after training": {
     "H_open_predicts": "median sigmoid stays above 0.3",
     "H_need_predicts": "drifts below 0.1",
-    "observed": null
+    "observed": 0.5000002398557939
    },
    "A3 shuffle over ceiling vs m": {
     "H_open_predicts": "above",
@@ -611,14 +647,14 @@
    "A0 shuffle over ceiling vs m": {
     "H_open_predicts": "below",
     "H_need_predicts": "below",
-    "observed": "CANCELLED"
+    "observed": "no room"
    },
    "A3 attention share on depth vs A0": {
     "H_open_predicts": "higher",
     "H_need_predicts": "equal",
     "observed": {
      "A3": 0.14616608247160912,
-     "A0": null
+     "A0": 0.14409923925995827
     }
    },
    "A3 minus A0 camera success": {

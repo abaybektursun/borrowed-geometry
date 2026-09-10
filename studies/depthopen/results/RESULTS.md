@@ -18,13 +18,13 @@ Every number is read from the `metrics.json` its row names; the rule columns are
 | gate | measured | passes |
 |---|---|---|
 | G-smoke | peak 40.74 GB against a 46.0 GB cap, 1.73 s/step at device batch 4, merged checkpoint yes, reloads and acts yes, tensors moved 24/24 (max abs delta 0.0002122) | yes |
-| G-grad | 72 of 72 gate tensors trainable, group ['action_expert']; hooks fired 0 (A6: not readable under FSDP), realized bias move per arm {'A3': '3.376e-05'} | yes |
+| G-grad | 72 of 72 gate tensors trainable, group ['action_expert']; hooks fired 0 (A6: not readable under FSDP), realized bias move per arm {'A0': '0.001231', 'A3': '3.376e-05'} | yes |
 
 ## R1 — the gate after training
 
 | arm | init bias | trained bias (min … median … max) | gate = sigmoid(bias) | max abs bias move from init | max abs gate move | head weight L2 (median) | artifact |
 |---|---|---|---|---|---|---|---|
-| A0 | no gate | — | — | — | — | — | arm/A0/3/out/metrics.json |
+| A0 | -4.0 | -4.001 … -4 … -3.999 | 0.01797 … 0.01801 | 0.001231 | 2.175e-05 | 0.0007624 | arm/A0/1/out/metrics.json |
 | A3 | 0.0 | -1.608e-05 … 9.594e-07 … 3.376e-05 | 0.5 … 0.5 | 3.376e-05 | 8.439e-06 | 3.254e-05 | arm/A3/1/out/metrics.json |
 | A4 | no gate | — | — | — | — | — | arm/A4/1/out/metrics.json |
 
@@ -32,7 +32,7 @@ Every number is read from the `metrics.json` its row names; the rule columns are
 
 | arm | m | shuffle ÷ ceiling [95 %] | const ÷ ceiling | removal ÷ floor | identity max Δ | rule 1 |
 |---|---|---|---|---|---|---|
-| A0 | — | — [—, —] | — | — | — | **CANCELLED** |
+| A0 | 3.327 | 0.007184 [0.005123, 0.008302] | 0.03012 | 0.1076 | 1.192e-07 | **no room** |
 | A3 | 2.85 | 0.006709 [0.005823, 0.01] | 0.02646 | 0.1294 | 3.457e-06 | **no room** |
 | A4 | 3.188 | 0.007187 [0.005546, 0.009277] | 0.02365 | 0.04415 | 1.192e-07 | **no room** |
 
@@ -40,7 +40,7 @@ Every number is read from the `metrics.json` its row names; the rule columns are
 
 | arm | median share | min | max | uniform | ÷ uniform |
 |---|---|---|---|---|---|
-| A0 | — | — | — | — | — |
+| A0 | 0.1441 | 0.01757 | 0.2525 | 0.17 | 0.8478 |
 | A3 | 0.1462 | 0.01949 | 0.2542 | 0.17 | 0.86 |
 | A4 | — | — | — | — | — |
 
@@ -65,11 +65,11 @@ Every number is read from the `metrics.json` its row names; the rule columns are
 
 | clause | H_open predicts | H_need predicts | observed |
 |---|---|---|---|
-| A3 gate after training | median sigmoid stays above 0.3 | drifts below 0.1 | — |
+| A3 gate after training | median sigmoid stays above 0.3 | drifts below 0.1 | 0.5 |
 | A3 shuffle over ceiling vs m | above | below | no room |
 | A4 shuffle over ceiling vs m | above | below | no room |
-| A0 shuffle over ceiling vs m | below | below | CANCELLED |
-| A3 attention share on depth vs A0 | higher | equal | {"A3": 0.14616608247160912, "A0": null} |
+| A0 shuffle over ceiling vs m | below | below | no room |
+| A3 attention share on depth vs A0 | higher | equal | {"A3": 0.14616608247160912, "A0": 0.14409923925995827} |
 | A3 minus A0 camera success | H_better: positive, H_harm: negative | 0 | — |
 | A3 minus A0 standard LIBERO | within 8 | within 8 | — |
 

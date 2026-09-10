@@ -21,6 +21,9 @@ from infra.pg import depthopen_rules as rules      # noqa: E402
 from infra.pg import depthopen_train as dt         # noqa: E402
 
 ARM_ORDER = ("A0", "A1", "A2", "A3", "A4")
+# §2's equal-budget comparison. A0 also has a doubled-budget diagnostic attempt (5,200 steps) that exists
+# only to test G-known's failure clause; reading it as "the A0 row" would compare arms at unequal steps.
+CANONICAL_STEPS = 2600
 
 
 def _attempts(root: pathlib.Path) -> List[Dict[str, object]]:
@@ -56,9 +59,21 @@ def load_cells(results: pathlib.Path) -> Dict[str, object]:
         base = results / group
         if base.is_dir():
             for arm_dir in sorted(base.glob("*")):
-                got = _latest(arm_dir)
-                if got:
-                    cells[f"{key}:{arm_dir.name}"] = got
+                attempts = _attempts(arm_dir)
+                if not attempts:
+                    continue
+                if key == "arm":
+                    # the equal-budget attempt with the most readouts, never the diagnostic
+                    canonical = [a for a in attempts
+                                 if int(((a.get("args") or {}).get("steps") or 0)) == CANONICAL_STEPS]
+                    pool = canonical or attempts
+                    pool = sorted(pool, key=lambda a: len((a.get("stages") or {})))
+                    cells[f"{key}:{arm_dir.name}"] = pool[-1]
+                    others = [a for a in attempts if a is not pool[-1]]
+                    if others:
+                        cells[f"{key}:{arm_dir.name}:other"] = others
+                else:
+                    cells[f"{key}:{arm_dir.name}"] = attempts[-1]
     base = results / "r5"
     if base.is_dir():
         for model_dir in sorted(base.glob("*")):
@@ -78,6 +93,8 @@ def arm_rows(cells: Dict[str, object]) -> Dict[str, Dict[str, object]]:
     out: Dict[str, Dict[str, object]] = {}
     for arm in ARM_ORDER:
         cell = cells.get(f"arm:{arm}")
+        if isinstance(cell, list):
+            cell = cell[-1]
         r4 = cells.get(f"r4:{arm}")
         if cell is None and r4 is None:
             continue
@@ -175,7 +192,8 @@ def decide(arms: Dict[str, Dict[str, object]], released: Dict[str, object]) -> D
             banked_flip_rate=banked_flip)
 
     grid = rules.prediction_grid(
-        gate_sigmoid_median={a: (row.get("r1") or {}).get("sigmoid_median") for a, row in arms.items()},
+        gate_sigmoid_median={a: ((row.get("r1") or {}).get("gate_at_zero_input") or {}).get("median")
+                             for a, row in arms.items()},
         reads=reads,
         attention_share={a: ((row.get("r3") or {}).get("depth_mass") or {}).get("median")
                          for a, row in arms.items()},
