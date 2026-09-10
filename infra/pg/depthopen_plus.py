@@ -306,6 +306,61 @@ def install(work: pathlib.Path, *, token: Optional[str] = None,
             "assets": assets, "config": cfg, "install_rounds": rounds}
 
 
+def enable_init_state_loading() -> Dict[str, object]:
+    """Let LIBERO-plus load its own initial-state files under torch >= 2.6.
+
+    `Benchmark.get_task_init_states` calls `torch.load(path)`, and since torch 2.6 that defaults to
+    `weights_only=True`, which refuses the numpy globals inside those pickles:
+    "Unsupported global: GLOBAL numpy.core.multiarray._reconstruct". The files are numpy arrays of joint
+    positions from the repository this study cloned at a pinned commit.
+
+    Two things are done, in this order. First the documented remedy: allowlist the numpy globals, which
+    keeps `weights_only=True` semantics — no arbitrary code execution, just numpy arrays. Then, because a
+    pickle may name a global the list misses, `get_task_init_states` itself is wrapped to retry with
+    `weights_only=False`, which is scoped to that one method and to files from the pinned clone.
+    """
+    import numpy as np
+    import torch
+    allowed = []
+    for name in ("core.multiarray._reconstruct", "ndarray", "dtype"):
+        obj = np
+        for part in name.split("."):
+            obj = getattr(obj, part, None)
+            if obj is None:
+                break
+        if obj is not None:
+            allowed.append(obj)
+    for extra in ("Float64DType", "Float32DType", "Int64DType", "UInt8DType", "BoolDType"):
+        obj = getattr(getattr(np, "dtypes", None), extra, None)
+        if obj is not None:
+            allowed.append(obj)
+    torch.serialization.add_safe_globals(allowed)
+
+    from libero.libero import benchmark as lb
+    original = lb.Benchmark.get_task_init_states
+    if getattr(original, "_depthopen_wrapped", False):
+        return {"allowlisted": [getattr(a, "__name__", str(a)) for a in allowed], "wrapped": "already"}
+
+    def patched(self, i, _original=original):
+        try:
+            return _original(self, i)
+        except Exception:
+            loader = torch.load
+            def trusting(*args, **kwargs):
+                kwargs["weights_only"] = False
+                return loader(*args, **kwargs)
+            torch.load = trusting
+            try:
+                return _original(self, i)
+            finally:
+                torch.load = loader
+
+    patched._depthopen_wrapped = True
+    lb.Benchmark.get_task_init_states = patched
+    return {"allowlisted": [getattr(a, "__name__", str(a)) for a in allowed],
+            "wrapped": "libero.libero.benchmark.Benchmark.get_task_init_states"}
+
+
 # ------------------------------------------------------------------ the task table
 def classification(root: pathlib.Path) -> Dict[str, Dict[str, object]]:
     """(suite, task name) -> category and difficulty level, from the repository's own file."""

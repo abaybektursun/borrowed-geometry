@@ -70,6 +70,7 @@ def stage_env(bank: Bank, work: pathlib.Path) -> Dict[str, object]:
     base = lib.install(extra_numpy=None)
     bank.stage("env_base", base)
     lp = plus.install(work, token=_hf_token())
+    lp["init_state_loading"] = plus.enable_init_state_loading()
     bank.stage("env_plus", lp)
     print(f"[env] libero -> {lp['libero_file']}", flush=True)
     return {"base": base, "plus": lp}
