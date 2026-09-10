@@ -36,10 +36,17 @@ released checkpoint is a reference row.
 
 | cell | result |
 |---|---|
-| recon | the makers' four arm flags exist as §2 names them; the gate is inside `get_action_expert_parameters`, so `--ft_action_expert=true` keeps it trainable; the HF export carries the gate config; LIBERO-plus is real, with the numbers the SPEC quotes |
-| substrate | **379** data files (not the 378 both parents assumed), all 1,693 episodes and 273,465 rows present, **373** `data/file_index` values off by exactly one, and no video files at all — the images are parquet bytes |
-| subset | 91 whole source files → 395 episodes stratified by suite (103 / 97 / 94 / 101), rebuilt as a self-consistent LeRobot v3 dataset whose meta locates every episode |
-| offline gate | green, and every branch of every §6 rule fires on planted numbers — including "no room", H_need, H_harm and the noise-floor clause |
+| recon | the makers' four arm flags exist as §2 names them; the gate sits inside `get_action_expert_parameters`, so `--ft_action_expert=true` keeps it trainable; the HF export carries the gate config; LIBERO-plus is real, with the numbers the SPEC quotes |
+| substrate | **379** data files (not the 378 both parents assumed), all 1,693 episodes and 273,465 rows present, **373** `data/file_index` values off by exactly one, no video files at all |
+| subset | 91 whole source files → **400 episodes / 65,218 frames**, rebuilt self-consistently, image bytes hash-equal to the source, companions at 23.5 frames/s |
+| D-6 | the companions are what the released model predicts: per-frame Spearman **0.994 / 0.984 / 0.890 / 0.970** against shuffled nulls 0.26 / 0.05 / 0.58 / 0.20 |
+| G-smoke | **40.74 GB** of 48, **1.73 s/step** at batch 4, merged checkpoint written, export reloads and acts |
+| **R1** | **the gate is set by the flag, not by training.** After 2,600 steps A0 (init −4.0) sits at bias −4.0 ± 0.0012, gate 0.0180; A3 (init 0.0) sits at 9.6e-07, gate **0.5000002**. Neither moves |
+| **the paired test** | **opening the gate 28× changes nothing the action does.** On the same 40 frames: removing the depth prefix moves the action 0.0227 (A3) against 0.0217 (A0), paired difference +0.0026 with an interval covering zero; shuffling the grid +0.0001, covering zero. Attention mass on the depth positions 0.146 against 0.144, both ~0.85× uniform |
+| R2 rule 1 | **no room** for both arms — the seed floor (0.175, 0.187) exceeds the RGB ceiling (0.155, 0.171), so the ratio rule cannot say "reads" or "does not read". Identity replay reproduces each arm's action to 1e-6, so the ratios are real |
+| G-known | A0 scores **0 successes in its first 56** standard-LIBERO episodes at 10,400 samples, so H_better — which needs a control that can do the task — is cancelled |
+| **the reference row** | the released `MolmoAct2-Think-LIBERO` on LIBERO-plus camera-viewpoint: **67.5 % [60.7, 73.6]** (135/200), by level 88 / 84 / 76 / 72 / 38 %. No MolmoAct number on this benchmark existed; the published rows are π₀ 13.8, π₀-Fast 65.1, OpenVLA-OFT 56.4 |
+| offline gate | green, and every branch of every §6 rule fires on planted numbers — including the "no room" and "undecidable" branches the arms then produced |
 
 ## What this study already corrected in its parents
 
