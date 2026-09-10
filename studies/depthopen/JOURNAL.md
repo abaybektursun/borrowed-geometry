@@ -590,3 +590,9 @@ need a competent policy while H_better does.
 What survives the failure is everything mechanistic: R1 (the gate is set by the flag, not learned), R2 with
 its room clause, the paired comparison across three gate strengths, R3's attention shares, and the two
 reference rows measured on the released checkpoint, which is a policy that *can* do the task.
+
+**F6 is not drawn.** SPEC §10's last figure is two rollout films of the same perturbed LIBERO-plus task under
+A0 and A3 with the decoded depth grid inset. The arms' R5 is cancelled and both arms score 0 on standard
+LIBERO, so the two films would show the same failure twice and say nothing about depth. The drawing code is
+in place (`depthopen_figures.draw_f6`, delegating to DEPTHANCHOR's strip drawer) and the R5 job can capture a
+film at a named sample index, so the figure is one job away if a future arm can do the task.
