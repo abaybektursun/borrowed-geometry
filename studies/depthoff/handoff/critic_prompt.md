@@ -25,6 +25,13 @@ file — those are the things being checked.
 4. **Pairing must be real.** Every entry in `decided.rates` except `BROKEN` must have identical `n`, and
    `n_paired_episodes` must equal that `n`. Check `dropped_unpaired` is either empty or consists of whole
    episodes — a half-populated episode silently included would break every paired interval.
+   **And check the five initial states are distinct.** `depthanchor_libero.rollout` selects
+   `init_states[episode % len(init_states)]`, so a task shipping fewer than 5 banked states would **wrap and
+   silently duplicate** starts rather than fail — inflating the apparent sample without adding information.
+   LIBERO ships 50 per task, so this should hold, but verify it from the rows rather than assuming: for each
+   task, the 5 episodes' step counts and outcomes under ON should not repeat in the pattern a wrap would
+   produce (ep0 == ep5 == ...). This was noticed after the jobs launched, so it is a post-hoc check on the
+   artifacts rather than an assertion in the job.
 5. **The positive control must have fired.** `gates.G-control.verdict` must be `pass`, i.e. BROKEN ≤ 50 %.
    If BROKEN did not collapse, the closed loop is not sensitive to its input and **every** equivalence
    verdict in the study is cancelled, however clean it looks. Check the write-up says so rather than
