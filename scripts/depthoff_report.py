@@ -210,6 +210,41 @@ def results_md(report: Dict) -> str:
             L.append(f"- **{name}** — {p['rule3']['why']}")
         L.append("")
 
+    frag = report.get("verdict_fragility") or {}
+    if frag:
+        L += ["### How much each verdict rests on one episode", "",
+              "Added after the critic pass. The critic established that ZERO's interval upper bound landing "
+              "exactly on +5.00 is **not** a bootstrap-seed artefact — the exact 97.5th percentile is "
+              "deterministic given the discordance counts — but that it **is** movable by a single episode. "
+              "Rather than assert that, it is measured: each arm's verdict is re-run with every one of the "
+              "200 episodes flipped in turn.", "",
+              "| arm | verdict | single episode flips that would change it | changes to |",
+              "|---|---|---|---|"]
+        for name, f in frag.items():
+            L.append(f"| {name} | **{f['verdict']}** | {f['n_single_episode_flips_that_change_it']} of 200 | "
+                     f"{', '.join(f['changes_to']) or '—'} |")
+        L.append("")
+        for name, f in frag.items():
+            L.append(f"- **{name}** — {f['reading']}")
+        L.append("")
+
+    br = (report.get("pooled_rates") or {}).get("BROKEN")
+    on_r = (report.get("pooled_rates") or {}).get("ON")
+    if br and on_r:
+        L += ["### What the positive control does and does not license", "",
+              f"Swapping in another task's agentview image takes the same policy on the same suite from "
+              f"**{on_r['k']}/{on_r['n']}** to **{br['k']}/{br['n']}**. Two things follow, and only two.", "",
+              "**It does license** reading NOGEN's result as non-vacuous. The agentview image is decisively "
+              "load-bearing for these tasks, so 'removing the depth block changed nothing' cannot be "
+              "explained away as 'this loop is insensitive to everything' or 'these tasks are solved from "
+              "the wrist camera and proprioception alone'. The loop can see, and it still does not need the "
+              "depth block built from what it sees.", "",
+              "**It does not license** any claim that depth is useless to a policy in general. LIBERO is a "
+              "tabletop at a fixed camera; nothing here tests a task whose solution requires 3-D geometry "
+              "(occlusion, containers, reaching past an obstacle). The honest scope is: on LIBERO, with this "
+              "checkpoint, the depth pathway is droppable. Whether it would matter on a task that needs "
+              "geometry is untested and is a different experiment.", ""]
+
     cost = (report.get("latency") or {}).get("_depth_cost")
     if cost:
         ref = "ON2" if cost.get("on2_seconds_per_call") else "ON"
@@ -256,6 +291,46 @@ def results_md(report: Dict) -> str:
             L.append(f"| {s} | " + " | ".join(cells) + " |")
         L.append("")
     return "\n".join(L) + "\n"
+
+
+def verdict_fragility(outcomes: Dict[str, List[int]]) -> Dict[str, object]:
+    """How many single-episode flips would change each arm's frozen rule-1 verdict.
+
+    Added 2026-09-11 after the critic pass. ZERO's interval upper bound landed EXACTLY on the +5.00 margin,
+    and the critic established two things about it: the bound is NOT bootstrap-seed-fragile (it derived the
+    exact 97.5th percentile analytically from the discordance counts — a_only=8, b_only=5, n=200 puts it
+    deterministically at diff=10, i.e. 5.0 points, reproduced at 2,000,000 resamples across 500 seeds), but
+    it IS fragile to a single EPISODE: one fewer ON-only win among the discordant pairs moves the exact bound
+    to 4.50 and flips the verdict from `inconclusive` to `no_loss`.
+
+    That distinction matters and was nowhere in the write-up, so it is measured here rather than asserted.
+    A verdict that one episode can move is reported as such.
+    """
+    on = list(outcomes["ON"])
+    out: Dict[str, object] = {}
+    for name in ("ZERO", "NOGEN"):
+        if name not in outcomes:
+            continue
+        arm = list(outcomes[name])
+        base = rules.rule1(on, arm, arm_name=name)["verdict"]
+        flips: List[Dict[str, object]] = []
+        for i in range(len(arm)):
+            trial = list(arm)
+            trial[i] = 1 - trial[i]
+            v = rules.rule1(on, trial, arm_name=name)["verdict"]
+            if v != base:
+                flips.append({"episode_index": i, "was": arm[i], "becomes": trial[i], "verdict": v})
+        out[name] = {
+            "verdict": base,
+            "n_single_episode_flips_that_change_it": len(flips),
+            "changes_to": sorted({str(f["verdict"]) for f in flips}),
+            "examples": flips[:4],
+            "reading": (f"{base} is robust to any single episode flipping" if not flips else
+                        f"{base} would become {sorted({str(f['verdict']) for f in flips})} if any of "
+                        f"{len(flips)} single episodes had gone the other way — the verdict rests on one "
+                        f"episode, and that is a property of the data, not of the bootstrap seed"),
+        }
+    return out
 
 
 def trajectory_effect(rows: List[Dict[str, object]], *, seed: int = 20260911,
@@ -416,6 +491,7 @@ def main() -> int:
     if "ON" in outcomes and "ON2" in outcomes and paired["pair_ids"]:
         report["decided"] = rules.decide(outcomes)
         report["headline"] = report["decided"]["headline"]
+        report["verdict_fragility"] = verdict_fragility(outcomes)
     else:
         report["decided"] = {"verdict": "not_decidable_yet",
                              "why": "pooled ON and ON2 are both needed"}

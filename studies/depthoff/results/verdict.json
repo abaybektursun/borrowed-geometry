@@ -598,5 +598,48 @@
  "headline": {
   "ZERO": "inconclusive",
   "NOGEN": "no_loss"
+ },
+ "verdict_fragility": {
+  "ZERO": {
+   "verdict": "inconclusive",
+   "n_single_episode_flips_that_change_it": 9,
+   "changes_to": [
+    "no_loss"
+   ],
+   "examples": [
+    {
+     "episode_index": 2,
+     "was": 0,
+     "becomes": 1,
+     "verdict": "no_loss"
+    },
+    {
+     "episode_index": 32,
+     "was": 0,
+     "becomes": 1,
+     "verdict": "no_loss"
+    },
+    {
+     "episode_index": 38,
+     "was": 0,
+     "becomes": 1,
+     "verdict": "no_loss"
+    },
+    {
+     "episode_index": 44,
+     "was": 0,
+     "becomes": 1,
+     "verdict": "no_loss"
+    }
+   ],
+   "reading": "inconclusive would become ['no_loss'] if any of 9 single episodes had gone the other way \u2014 the verdict rests on one episode, and that is a property of the data, not of the bootstrap seed"
+  },
+  "NOGEN": {
+   "verdict": "no_loss",
+   "n_single_episode_flips_that_change_it": 0,
+   "changes_to": [],
+   "examples": [],
+   "reading": "no_loss is robust to any single episode flipping"
+  }
  }
 }

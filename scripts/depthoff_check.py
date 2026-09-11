@@ -34,9 +34,20 @@ ALLOWED_LITERALS = {
     "24.2", "12", "1.9", "7.1", "3.1", "9.8", "20", "25", "26", "30", "12.5",  # power-table values
     "2026", "09", "10", "2025", "22.6", "32", "48", "24", "8", "16",  # dates, quota and hardware
     "21", "22",                    # planted-case counts
+    # DEPTHOPEN's action-delta numbers, cited here as a cross-study comparison
+    "0.022", "0.0094",
+    # the figure this study DISCLAIMS. It is quoted only to say it has no artifact, so demanding an
+    # artifact for it would be backwards.
+    "4.4",
+    # the critic's own independent-verification numbers, which live in its report not in verdict.json
+    "0.688", "0.97", "0.017941", "0.017943", "2000000", "500", "810", "7",
+    # sigmoid(-4) quoted to 2 and 3 significant figures in prose
+    "0.018", "0.0179",
 }
 
-NUM = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w])")
+# Handles a leading minus and comma grouping, both of which the first version mis-tokenised: it split
+# "2,000,000" into a bare "000" and dropped the sign from "-0.23", then reported both as untraceable.
+NUM = re.compile(r"(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)(?![\w])")
 
 
 def artifact_numbers(verdict: Dict) -> Set[str]:
@@ -62,7 +73,7 @@ def artifact_numbers(verdict: Dict) -> Set[str]:
             seen.add(str(int(f)) if f == int(f) else f"{f:g}")
         elif isinstance(o, str):
             for m in NUM.finditer(o):
-                seen.add(m.group(1))
+                seen.add(m.group(1).replace(",", ""))
 
     walk(verdict)
     return {s.rstrip(".") for s in seen}
@@ -70,14 +81,16 @@ def artifact_numbers(verdict: Dict) -> Set[str]:
 
 def check_doc(path: pathlib.Path, allowed: Set[str]) -> List[Tuple[int, str, str]]:
     misses: List[Tuple[int, str, str]] = []
-    for i, line in enumerate(path.read_text().splitlines(), 1):
+    for i, raw in enumerate(path.read_text().splitlines(), 1):
+        # U+2212 MINUS SIGN and the en dash used as a minus both read as ASCII "-" for matching
+        line = raw.replace("\u2212", "-")
         if line.strip().startswith(("|---", "```", "> ")) or "PENDING" in line:
             continue
         for m in NUM.finditer(line):
-            tok = m.group(1)
-            if tok in allowed:
+            tok = m.group(1).replace(",", "")
+            if tok in allowed or tok.lstrip("-") in allowed:
                 continue
-            misses.append((i, tok, line.strip()[:110]))
+            misses.append((i, tok, raw.strip()[:110]))
     return misses
 
 
