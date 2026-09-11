@@ -4,7 +4,15 @@ Mechanistic-interpretability research on open models. Rules: [`CLAUDE.md`](CLAUD
 
 ## Live
 
-Nothing. The next study starts from a fresh brief.
+- **DEPTHOFF** — [`studies/depthoff/`](studies/depthoff/), started 2026-09-10. Can the released
+  `MolmoAct2-Think-LIBERO` still complete LIBERO tasks with its depth pathway switched off? DEPTHANCHOR and
+  POSTCHECK both showed the action expert does not *read* the depth grid, in action-delta terms; neither
+  measured whether the policy still *succeeds* without it. Five conditions paired on the same task, initial
+  state and seed — as released, an identical re-run (the noise floor), the 36 per-layer scalars forced to 0,
+  no depth block generated at all, and another task's image as the positive control. Frozen at
+  `depthoff-freeze-1` with the decision rules as code and 21 planted cases forcing every branch; the
+  equivalence margin is 5 points and an interval wider than the margin can only read `underpowered`.
+  Spec: [`studies/depthoff/SPEC.md`](studies/depthoff/SPEC.md).
 
 ## Archived
 
