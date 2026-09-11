@@ -1,0 +1,68 @@
+# DEPTHOFF — journal
+
+## 2026-09-10 — the question, the audit, and the freeze
+
+**Why this study.** DEPTHANCHOR and POSTCHECK both measured that `MolmoAct2-Think-LIBERO`'s action expert
+does not read its depth grid, in *action-delta* terms. Neither measured whether the policy still completes
+tasks with the pathway switched off. That is the sentence a deployer and a maker both want, and it is the
+one sentence this lineage could not say.
+
+**Already-done audit, before any compute.** Every prior closed-loop measurement on this checkpoint:
+
+| cell | artifact | number | why it does not answer this |
+|---|---|---|---|
+| DEPTHANCHOR C-normal | `depthanchor/results/loop/*` | 40/40 | reference only |
+| DEPTHANCHOR C-shuffle | same | 39/40 | shuffle, not removal — and offline, removal moves the action **73×** more than shuffle |
+| DEPTHANCHOR C-fresh | same | 39/40 | no edit at all; part of the noise floor story |
+| DEPTHANCHOR offline `gate0` | `results/gates/1` | removal = 1.66× the seed floor | action delta, not success |
+| POSTCHECK P3 | `postcheck/results/p3` | shuffle/ceiling 0.00146, m 0.1887 | SPEC §7 excluded closed-loop counts by design |
+| DEPTHOPEN r4 | `depthopen/results/r4/*` | 0/200, both arms | our own arms cannot do the task |
+
+So a depth-**removal** closed-loop arm has never been run on the released checkpoint. DEPTHANCHOR also
+records its own limit — *"four suites at ceiling can only refuse a collapse"* — and a **run-to-run flip rate
+of 4 of 54 (7.4 % [2.9, 17.6])** between two runs of the identical configuration. Any equivalence claim has
+to clear that floor, which is why ON2 exists.
+
+**Two checks against the live artifacts** (both unchanged since our scans, so both notes stay live):
+`allenai/MolmoAct2-Think-LIBERO` is at `593d25fcd3150e38eb05812fc3f9adb02927ec83`, last modified
+2026-05-23, and its config still reads `action_expert_depth_gate: true`, `_per_layer: true`,
+`_init_bias: -4.0`. The dataset is at `fe3ead447f44c0ea950396360b304cc2fb6be8f8`, last modified
+2026-05-10, with **379** files `file-000` … `file-378` — confirming the correction from 2026-09-09 against
+the live listing rather than only against our re-scan.
+
+**Three defects the frozen rules' planted cases caught before any GPU ran**, each now a regression test in
+`depthoff_rules.selftest()` (21 planted branches, all green):
+
+1. A paired bootstrap on perfectly concordant data returns `[0, 0]` at **any** n — 12 pairs and 12,000 look
+   identical — so the bootstrap's own width cannot be the power check. The Wilson upper bound on the
+   discordance rate can: 24.2 points at 0 of 12, 1.9 at 0 of 200.
+2. Testing power **before** decisiveness called a clear 20-point loss `underpowered`. Loss and gain are now
+   checked first; a decisive interval is decisive whatever its width.
+3. Using `max()` of the bootstrap width and the discordance bound threw away a valid equivalence result at
+   10 evenly-split discordant pairs — 3.1 points of real uncertainty against a 9.8-point bound. The bound
+   now applies only where the bootstrap degenerates (`n_discordant <= 1`).
+
+**And the offline gate caught the design fact that matters most.** At 50 paired episodes — one suite's worth
+— even perfect agreement leaves a **7.1-point** bound, wider than the frozen 5-point margin. So **no
+per-suite job can decide this question**; the verdict is only readable on the pooled 200. That is why
+`scripts/depthoff_report.py` exists, why the job's own summary field is read as progress rather than as an
+answer, and why the report labels per-suite rates `NOT_A_VERDICT`. Had the four jobs each printed their own
+verdict and nobody pooled them, the study would have reported four `underpowered` arms and concluded
+nothing.
+
+**Power, computed before the run.** Half-width is `1.96 × 100 × sqrt(d)/n` points. At n = 200 the design
+decides the 5-point margin up to **25 discordant pairs (12.5 %)**; at 30 it cannot. DEPTHANCHOR's 7.4 %
+point estimate is comfortable, its 17.6 % upper end is not — hence the pre-registered single extension to
+init states 5–9 (400 pairs, covering 26 %) if rule 1 returns `underpowered`.
+
+Frozen at `depthoff-freeze-1`, commit `78d2675e`, with the rules, the job, the offline gate and the critic
+brief all in the tree before the first rollout.
+
+### Operations
+
+First launch attempt refused: `InsufficientInstanceCapacity` on all of `g6e.2xlarge`, `g6e.4xlarge` and
+`g6e.8xlarge`. Exactly what DEPTHOPEN's handoff predicted — capacity, not cost, is the binding constraint.
+Widened to every single-GPU g6e variant (all 48 GB L40S) behind a retry loop. `g5` is not a fallback: the
+card's own recipe loads this checkpoint in **fp32**, 22.6 GB of weights, which an A10G's 24 GB cannot hold.
+The G-instance vCPU quota is 32, so 4 × `g6e.2xlarge` at 8 vCPU each is exactly the ceiling for the
+four-suite plan.
