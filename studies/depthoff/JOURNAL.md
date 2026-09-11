@@ -125,11 +125,15 @@ Read before any outcome tally, in the order SPEC §7 fixes.
 - **The trained scalar is where two prior studies said it is, now confirmed live in the closed loop:**
   realized **0.017944** against sigmoid(−4.0) = 0.017986, a difference of 4e-5. POSTCHECK read that from the
   safetensors; this is the running model applying it.
-- **ON2 is bit-identical to ON**: same 128 steps, same realized scalar to every digit, same outcome. So the
-  in-process loop is **deterministic**, the noise floor should be ~0, the design sits at maximum power
-  (a 1.9-point bound at 200 pairs), and any flip a removal arm produces is causal rather than noise. This is
-  the thing ON2 exists to establish and it could not have been assumed: DEPTHANCHOR's 7.4 % flip rate was
-  measured *across* instances.
+- **ON2 was bit-identical to ON on the first episode — and that generalised WRONGLY.** On 19 pairs, ON and
+  ON2 match step counts in only **6** of them (median absolute difference 2 steps, max 44). The in-process
+  loop is **not** deterministic. The conclusion drawn from the single episode — "any flip a removal arm
+  produces is causal rather than noise" — **does not follow**, and is retracted here. This is precisely why
+  ON2 is a measured control rather than an assumption, and it is a clean instance of the repo's second
+  failure mode: one episode is not a sample.
+  What IS true at this point: **success** agrees on every pair so far (0 discordant of 18), while
+  **trajectories** diverge. So the loop is outcome-stable and path-unstable, and rule 2's floor is doing real
+  work.
 - **ZERO took effect**: realized scalar exactly **0.000000** (claim Z-1). It also takes **more steps** than
   ON — 145 against 128, 147 against 132 — while still completing. The trajectory moves even where the outcome
   does not, which is why R5 is in the spec and why a binary-only readout would have missed it.

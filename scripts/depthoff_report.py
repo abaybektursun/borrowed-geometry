@@ -258,6 +258,96 @@ def results_md(report: Dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def trajectory_effect(rows: List[Dict[str, object]], *, seed: int = 20260911,
+                      n_resamples: int = 10_000) -> Dict[str, object]:
+    """Registered 2026-09-11 mid-run, while SUCCESS was a complete tie (0 discordant of 18, every condition
+    at 18/18), so it cannot have been shaped around an outcome. The trigger was the noise-floor control, not
+    a result: ON vs ON2 matched step counts on only 6 of 19 pairs, so the loop is NOT deterministic.
+
+    Binary success at a ceiling is a blunt instrument. |steps(arm) - steps(ON)| per episode is the same
+    question asked continuously, and ON2 gives it a matched null: whatever an identical re-run does to the
+    trajectory is the floor. If a removal arm moves the trajectory MORE than the re-run does, the depth
+    pathway measurably affects behaviour even where it does not change the outcome — a far more defensible
+    statement than "no loss" alone, and the one the early numbers point at (ON2 median 2 steps, NOGEN 4,
+    ZERO 7).
+
+    Reported, never gated: no frozen rule reads this, and it cannot change rule 1's or rule 3's verdict.
+    """
+    import numpy as np
+    steps: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        cond = str(r.get("condition") or r.get("arm"))
+        pid = str(r.get("pair_id") or f"{r['suite']}/{r['task_id']}/ep{r.get('episode', 0)}")
+        steps.setdefault(cond, {})[pid] = int(r.get("n_steps") or 0)
+    on, on2 = steps.get("ON", {}), steps.get("ON2", {})
+    out: Dict[str, object] = {}
+    for cond in ("ZERO", "NOGEN"):
+        arm = steps.get(cond, {})
+        pairs = sorted(set(on) & set(on2) & set(arm))
+        if len(pairs) < 5:
+            out[cond] = None
+            continue
+        null = np.array([abs(on2[p] - on[p]) for p in pairs], dtype=float)
+        test = np.array([abs(arm[p] - on[p]) for p in pairs], dtype=float)
+        point = float(np.median(test) - np.median(null))
+        rng = np.random.default_rng(seed)
+        idx = rng.integers(0, len(pairs), size=(n_resamples, len(pairs)))
+        draws = np.median(test[idx], axis=1) - np.median(null[idx], axis=1)
+        lo, hi = (float(v) for v in np.percentile(draws, [2.5, 97.5]))
+        out[cond] = {
+            "n_pairs": len(pairs),
+            "median_abs_step_delta_arm_vs_on": float(np.median(test)),
+            "median_abs_step_delta_on2_vs_on_null": float(np.median(null)),
+            "excess_over_null_steps": round(point, 2),
+            "ci95": [round(lo, 2), round(hi, 2)],
+            "excludes_zero": bool(lo > 0 or hi < 0),
+            "reading": ("this arm moves the trajectory further than an identical re-run does, so the depth "
+                        "pathway affects behaviour measurably" if lo > 0 else
+                        "this arm moves the trajectory no further than an identical re-run does"),
+        }
+    out["_why"] = ("ON2 supplies the matched null for a continuous measure. Success at a ceiling cannot "
+                   "resolve small effects; step count can. Never gated.")
+    return out
+
+
+def cap_mechanism(rows: List[Dict[str, object]]) -> Dict[str, object]:
+    """Registered 2026-09-11 from the first episodes, BEFORE any outcome tally: the specific mechanism by
+    which "more steps" would turn into "fewer successes".
+
+    ZERO was observed taking ~12 % more steps than ON while still completing (145 vs 128, 147 vs 132). If
+    that inflation is systematic, the way it becomes a real loss is an episode running out of horizon: ON
+    finishes inside the cap and the removal arm does not. So for each arm count the episodes where ON
+    succeeded and the arm failed AT the step cap, which separates "ran out of time" from "did the wrong
+    thing". Reported, never gated — no frozen rule reads it.
+    """
+    by: Dict[str, Dict[str, Dict[str, object]]] = {}
+    for r in rows:
+        cond = str(r.get("condition") or r.get("arm"))
+        pid = str(r.get("pair_id") or f"{r['suite']}/{r['task_id']}/ep{r.get('episode', 0)}")
+        m = r.get("meta") or {}
+        by.setdefault(cond, {})[pid] = {
+            "success": bool(r["success"]), "steps": int(r.get("n_steps") or 0),
+            "cap": int(m.get("steps_cap") or 0)}
+    on = by.get("ON", {})
+    out: Dict[str, object] = {}
+    for cond in ("ON2", "ZERO", "NOGEN"):
+        arm = by.get(cond, {})
+        both = sorted(set(on) & set(arm))
+        if not both:
+            out[cond] = None
+            continue
+        on_win = [p for p in both if on[p]["success"] and not arm[p]["success"]]
+        at_cap = [p for p in on_win if arm[p]["cap"] and arm[p]["steps"] >= arm[p]["cap"]]
+        out[cond] = {"on_succeeded_arm_failed": len(on_win),
+                     "of_those_arm_hit_the_step_cap": len(at_cap),
+                     "not_at_cap": len(on_win) - len(at_cap),
+                     "example_pair_ids_at_cap": at_cap[:5],
+                     "reading": ("no episode where ON won and this arm lost" if not on_win else
+                                 f"{len(at_cap)} of {len(on_win)} losses are the arm running out of horizon "
+                                 f"rather than acting wrongly")}
+    return out
+
+
 def determinism(rows: List[Dict[str, object]]) -> Dict[str, object]:
     """How deterministic the loop is, measured on step counts rather than on success.
 
@@ -320,6 +410,8 @@ def main() -> int:
         "latency": latency(rows),
         "steps_to_success": steps_to_success(rows),
         "determinism": determinism(rows),
+        "cap_mechanism": cap_mechanism(rows),
+        "trajectory_effect": trajectory_effect(rows),
     }
     if "ON" in outcomes and "ON2" in outcomes and paired["pair_ids"]:
         report["decided"] = rules.decide(outcomes)
