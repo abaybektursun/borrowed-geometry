@@ -1,0 +1,602 @@
+{
+ "n_rows": 810,
+ "suites": [
+  "libero_10",
+  "libero_goal",
+  "libero_object",
+  "libero_spatial"
+ ],
+ "n_paired_episodes": 200,
+ "dropped_unpaired": {},
+ "pooled_rates": {
+  "ON": {
+   "rate": 0.97,
+   "lo": 0.9361,
+   "hi": 0.9862,
+   "k": 194,
+   "n": 200
+  },
+  "ON2": {
+   "rate": 0.98,
+   "lo": 0.9497,
+   "hi": 0.9922,
+   "k": 196,
+   "n": 200
+  },
+  "ZERO": {
+   "rate": 0.955,
+   "lo": 0.9167,
+   "hi": 0.9761,
+   "k": 191,
+   "n": 200
+  },
+  "NOGEN": {
+   "rate": 0.975,
+   "lo": 0.9428,
+   "hi": 0.9893,
+   "k": 195,
+   "n": 200
+  },
+  "BROKEN": {
+   "rate": 0.0,
+   "lo": 0.0,
+   "hi": 0.2775,
+   "k": 0,
+   "n": 10
+  }
+ },
+ "per_suite_rates_NOT_A_VERDICT": {
+  "libero_10": {
+   "NOGEN": {
+    "rate": 0.98,
+    "lo": 0.895,
+    "hi": 0.9965,
+    "k": 49,
+    "n": 50
+   },
+   "ON": {
+    "rate": 0.94,
+    "lo": 0.8378,
+    "hi": 0.9794,
+    "k": 47,
+    "n": 50
+   },
+   "ON2": {
+    "rate": 0.98,
+    "lo": 0.895,
+    "hi": 0.9965,
+    "k": 49,
+    "n": 50
+   },
+   "ZERO": {
+    "rate": 0.9,
+    "lo": 0.7864,
+    "hi": 0.9565,
+    "k": 45,
+    "n": 50
+   }
+  },
+  "libero_goal": {
+   "NOGEN": {
+    "rate": 0.94,
+    "lo": 0.8378,
+    "hi": 0.9794,
+    "k": 47,
+    "n": 50
+   },
+   "ON": {
+    "rate": 0.96,
+    "lo": 0.8654,
+    "hi": 0.989,
+    "k": 48,
+    "n": 50
+   },
+   "ON2": {
+    "rate": 0.94,
+    "lo": 0.8378,
+    "hi": 0.9794,
+    "k": 47,
+    "n": 50
+   },
+   "ZERO": {
+    "rate": 0.94,
+    "lo": 0.8378,
+    "hi": 0.9794,
+    "k": 47,
+    "n": 50
+   }
+  },
+  "libero_object": {
+   "BROKEN": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.2775,
+    "k": 0,
+    "n": 10
+   },
+   "NOGEN": {
+    "rate": 1.0,
+    "lo": 0.9286,
+    "hi": 1.0,
+    "k": 50,
+    "n": 50
+   },
+   "ON": {
+    "rate": 1.0,
+    "lo": 0.9286,
+    "hi": 1.0,
+    "k": 50,
+    "n": 50
+   },
+   "ON2": {
+    "rate": 1.0,
+    "lo": 0.9286,
+    "hi": 1.0,
+    "k": 50,
+    "n": 50
+   },
+   "ZERO": {
+    "rate": 0.98,
+    "lo": 0.895,
+    "hi": 0.9965,
+    "k": 49,
+    "n": 50
+   }
+  },
+  "libero_spatial": {
+   "NOGEN": {
+    "rate": 0.98,
+    "lo": 0.895,
+    "hi": 0.9965,
+    "k": 49,
+    "n": 50
+   },
+   "ON": {
+    "rate": 0.98,
+    "lo": 0.895,
+    "hi": 0.9965,
+    "k": 49,
+    "n": 50
+   },
+   "ON2": {
+    "rate": 1.0,
+    "lo": 0.9286,
+    "hi": 1.0,
+    "k": 50,
+    "n": 50
+   },
+   "ZERO": {
+    "rate": 1.0,
+    "lo": 0.9286,
+    "hi": 1.0,
+    "k": 50,
+    "n": 50
+   }
+  }
+ },
+ "latency": {
+  "BROKEN": {
+   "episodes": 10,
+   "median_seconds_per_episode": 26.72,
+   "median_seconds_per_call": 1.2147,
+   "median_calls": 22,
+   "median_steps": 220
+  },
+  "NOGEN": {
+   "episodes": 200,
+   "median_seconds_per_episode": 13.0,
+   "median_seconds_per_call": 0.9803,
+   "median_calls": 13,
+   "median_steps": 126
+  },
+  "ON": {
+   "episodes": 200,
+   "median_seconds_per_episode": 27.62,
+   "median_seconds_per_call": 2.1763,
+   "median_calls": 13,
+   "median_steps": 126
+  },
+  "ON2": {
+   "episodes": 200,
+   "median_seconds_per_episode": 27.41,
+   "median_seconds_per_call": 2.1571,
+   "median_calls": 13,
+   "median_steps": 126
+  },
+  "ZERO": {
+   "episodes": 200,
+   "median_seconds_per_episode": 28.93,
+   "median_seconds_per_call": 2.1392,
+   "median_calls": 14,
+   "median_steps": 132
+  },
+  "_depth_cost": {
+   "on_seconds_per_call": 2.1763,
+   "nogen_seconds_per_call": 0.9803,
+   "multiple_vs_on": 2.22,
+   "saving_pct_vs_on": 54.96,
+   "why": "the inference cost of the depth block, measured. This lineage has quoted a 4.4x figure with no artifact behind it; this is the artifact, and it is a per-call wall-clock ratio on one L40S.",
+   "ordering_caveat": "ON runs first in every episode and absorbs warm-up; ON2 is the warm-up-free depth-on reference and is what the headline quotes.",
+   "on2_seconds_per_call": 2.1571,
+   "multiple": 2.2,
+   "saving_pct": 54.55,
+   "on_vs_on2_ratio": 1.009,
+   "ordering_contaminated": false
+  }
+ },
+ "steps_to_success": {
+  "ON2": {
+   "n_both_succeed": 192,
+   "median_step_delta": 0.0,
+   "mean_step_delta": 0.68,
+   "on_median_steps": 125.5,
+   "arm_median_steps": 124.0
+  },
+  "ZERO": {
+   "n_both_succeed": 186,
+   "median_step_delta": 8.0,
+   "mean_step_delta": 7.78,
+   "on_median_steps": 124.0,
+   "arm_median_steps": 129.5
+  },
+  "NOGEN": {
+   "n_both_succeed": 190,
+   "median_step_delta": 0.0,
+   "mean_step_delta": -0.23,
+   "on_median_steps": 126.0,
+   "arm_median_steps": 125.5
+  }
+ },
+ "determinism": {
+  "ON2": {
+   "n_pairs": 200,
+   "identical_step_count": 88,
+   "fraction_identical": 0.44,
+   "median_abs_step_delta": 1.0,
+   "max_abs_step_delta": 281
+  },
+  "ZERO": {
+   "n_pairs": 200,
+   "identical_step_count": 7,
+   "fraction_identical": 0.035,
+   "median_abs_step_delta": 9.0,
+   "max_abs_step_delta": 306
+  },
+  "NOGEN": {
+   "n_pairs": 200,
+   "identical_step_count": 30,
+   "fraction_identical": 0.15,
+   "median_abs_step_delta": 3.0,
+   "max_abs_step_delta": 307
+  },
+  "_reading": "ON2 matches ON's step count on 44.0% of pairs, so the loop is NOT bit-deterministic and rule 2's floor is doing real work."
+ },
+ "cap_mechanism": {
+  "ON2": {
+   "on_succeeded_arm_failed": 2,
+   "of_those_arm_hit_the_step_cap": 2,
+   "not_at_cap": 0,
+   "example_pair_ids_at_cap": [
+    "libero_goal/3/ep2",
+    "libero_goal/3/ep3"
+   ],
+   "reading": "2 of 2 losses are the arm running out of horizon rather than acting wrongly"
+  },
+  "ZERO": {
+   "on_succeeded_arm_failed": 8,
+   "of_those_arm_hit_the_step_cap": 8,
+   "not_at_cap": 0,
+   "example_pair_ids_at_cap": [
+    "libero_10/0/ep2",
+    "libero_10/6/ep2",
+    "libero_10/7/ep3",
+    "libero_10/8/ep4",
+    "libero_goal/3/ep2"
+   ],
+   "reading": "8 of 8 losses are the arm running out of horizon rather than acting wrongly"
+  },
+  "NOGEN": {
+   "on_succeeded_arm_failed": 4,
+   "of_those_arm_hit_the_step_cap": 4,
+   "not_at_cap": 0,
+   "example_pair_ids_at_cap": [
+    "libero_10/8/ep4",
+    "libero_goal/2/ep2",
+    "libero_goal/3/ep2",
+    "libero_goal/9/ep1"
+   ],
+   "reading": "4 of 4 losses are the arm running out of horizon rather than acting wrongly"
+  }
+ },
+ "trajectory_effect": {
+  "ZERO": {
+   "n_pairs": 200,
+   "median_abs_step_delta_arm_vs_on": 9.0,
+   "median_abs_step_delta_on2_vs_on_null": 1.0,
+   "excess_over_null_steps": 8.0,
+   "ci95": [
+    6.0,
+    9.0
+   ],
+   "excludes_zero": true,
+   "reading": "this arm moves the trajectory further than an identical re-run does, so the depth pathway affects behaviour measurably"
+  },
+  "NOGEN": {
+   "n_pairs": 200,
+   "median_abs_step_delta_arm_vs_on": 3.0,
+   "median_abs_step_delta_on2_vs_on_null": 1.0,
+   "excess_over_null_steps": 2.0,
+   "ci95": [
+    1.0,
+    3.0
+   ],
+   "excludes_zero": true,
+   "reading": "this arm moves the trajectory further than an identical re-run does, so the depth pathway affects behaviour measurably"
+  },
+  "_why": "ON2 supplies the matched null for a continuous measure. Success at a ceiling cannot resolve small effects; step count can. Never gated."
+ },
+ "decided": {
+  "frozen": {
+   "delta_points": 5.0,
+   "on_floor": 0.9,
+   "broken_ceiling": 0.5,
+   "bootstrap_n": 10000,
+   "seed": 20260910
+  },
+  "gates": {
+   "G-instrument": {
+    "gate": "G-instrument",
+    "floor": 0.9,
+    "on": {
+     "rate": 0.97,
+     "lo": 0.9361,
+     "hi": 0.9862,
+     "k": 194,
+     "n": 200
+    },
+    "verdict": "pass",
+    "published_per_suite": [
+     98.4,
+     100.0,
+     98.0,
+     96.6
+    ],
+    "why": "ON clears the floor, so the closed loop reproduces the released policy's behaviour"
+   },
+   "G-control": {
+    "gate": "G-control",
+    "ceiling": 0.5,
+    "broken": {
+     "rate": 0.0,
+     "lo": 0.0,
+     "hi": 0.2775,
+     "k": 0,
+     "n": 10
+    },
+    "verdict": "pass",
+    "why": "swapping the image collapses the loop, so the loop is sensitive to its input"
+   },
+   "G-floor": {
+    "a_only": 2,
+    "b_only": 4,
+    "n_discordant": 6,
+    "rate": 0.03,
+    "mcnemar_exact_p": 0.6875,
+    "n_pairs": 200
+   }
+  },
+  "arms": {
+   "ZERO": {
+    "rule1": {
+     "rule": 1,
+     "arm": "ZERO",
+     "delta_points": 5.0,
+     "diff_on_minus_arm": {
+      "point": 1.5,
+      "lo": -2.0,
+      "hi": 5.0,
+      "half_width": 3.5,
+      "n_pairs": 200
+     },
+     "discordance": {
+      "a_only": 8,
+      "b_only": 5,
+      "n_discordant": 13,
+      "rate": 0.065,
+      "mcnemar_exact_p": 0.581055,
+      "n_pairs": 200
+     },
+     "discordance_bound_points": 10.8,
+     "deciding_half_width": 3.5,
+     "on": {
+      "rate": 0.97,
+      "lo": 0.9361,
+      "hi": 0.9862,
+      "k": 194,
+      "n": 200
+     },
+     "arm_rate": {
+      "rate": 0.955,
+      "lo": 0.9167,
+      "hi": 0.9761,
+      "k": 191,
+      "n": 200
+     },
+     "verdict": "inconclusive",
+     "why": "the interval [-2.00, 5.00] pts straddles a margin edge without clearing it"
+    },
+    "rule2": {
+     "rule": 2,
+     "arm": "ZERO",
+     "d_null_on_vs_on2": {
+      "a_only": 2,
+      "b_only": 4,
+      "n_discordant": 6,
+      "rate": 0.03,
+      "mcnemar_exact_p": 0.6875,
+      "n_pairs": 200
+     },
+     "d_test_on_vs_arm": {
+      "a_only": 8,
+      "b_only": 5,
+      "n_discordant": 13,
+      "rate": 0.065,
+      "mcnemar_exact_p": 0.581055,
+      "n_pairs": 200
+     },
+     "gap_points": {
+      "point": 3.5,
+      "lo": 1.0,
+      "hi": 6.5,
+      "excludes_zero": true,
+      "n_pairs": 200
+     },
+     "verdict": "real_effect",
+     "why": "this arm flips outcomes more often than re-running the identical configuration does"
+    },
+    "rule3": {
+     "rule": 3,
+     "arm": "ZERO",
+     "verdict": "inconclusive",
+     "why": "rule 1 returned 'inconclusive', rule 2 'real_effect'",
+     "reads": [
+      "G-instrument",
+      "G-control",
+      "rule1",
+      "rule2"
+     ],
+     "rule1": "inconclusive",
+     "rule2": "real_effect"
+    }
+   },
+   "NOGEN": {
+    "rule1": {
+     "rule": 1,
+     "arm": "NOGEN",
+     "delta_points": 5.0,
+     "diff_on_minus_arm": {
+      "point": -0.5,
+      "lo": -3.5,
+      "hi": 2.5,
+      "half_width": 3.0,
+      "n_pairs": 200
+     },
+     "discordance": {
+      "a_only": 4,
+      "b_only": 5,
+      "n_discordant": 9,
+      "rate": 0.045,
+      "mcnemar_exact_p": 1.0,
+      "n_pairs": 200
+     },
+     "discordance_bound_points": 8.33,
+     "deciding_half_width": 3.0,
+     "on": {
+      "rate": 0.97,
+      "lo": 0.9361,
+      "hi": 0.9862,
+      "k": 194,
+      "n": 200
+     },
+     "arm_rate": {
+      "rate": 0.975,
+      "lo": 0.9428,
+      "hi": 0.9893,
+      "k": 195,
+      "n": 200
+     },
+     "verdict": "no_loss",
+     "why": "the interval [-3.50, 2.50] pts lies inside +/-5.0 pts and the deciding half-width 3.00 pts is tighter than the margin: success is equivalent with the depth pathway off"
+    },
+    "rule2": {
+     "rule": 2,
+     "arm": "NOGEN",
+     "d_null_on_vs_on2": {
+      "a_only": 2,
+      "b_only": 4,
+      "n_discordant": 6,
+      "rate": 0.03,
+      "mcnemar_exact_p": 0.6875,
+      "n_pairs": 200
+     },
+     "d_test_on_vs_arm": {
+      "a_only": 4,
+      "b_only": 5,
+      "n_discordant": 9,
+      "rate": 0.045,
+      "mcnemar_exact_p": 1.0,
+      "n_pairs": 200
+     },
+     "gap_points": {
+      "point": 1.5,
+      "lo": -1.0,
+      "hi": 4.5,
+      "excludes_zero": false,
+      "n_pairs": 200
+     },
+     "verdict": "within_noise_floor",
+     "why": "this arm flips outcomes no more often than re-running the identical configuration does, so the manipulation is inside the instrument's own noise floor"
+    },
+    "rule3": {
+     "rule": 3,
+     "arm": "NOGEN",
+     "verdict": "no_loss",
+     "why": "the paired rate difference is inside the frozen margin and the arm flips no more outcomes than an identical re-run, so the depth pathway can be switched off at inference without losing task success",
+     "reads": [
+      "G-instrument",
+      "G-control",
+      "rule1",
+      "rule2"
+     ],
+     "rule1": "no_loss",
+     "rule2": "within_noise_floor"
+    }
+   }
+  },
+  "headline": {
+   "ZERO": "inconclusive",
+   "NOGEN": "no_loss"
+  },
+  "rates": {
+   "ON": {
+    "rate": 0.97,
+    "lo": 0.9361,
+    "hi": 0.9862,
+    "k": 194,
+    "n": 200
+   },
+   "ON2": {
+    "rate": 0.98,
+    "lo": 0.9497,
+    "hi": 0.9922,
+    "k": 196,
+    "n": 200
+   },
+   "ZERO": {
+    "rate": 0.955,
+    "lo": 0.9167,
+    "hi": 0.9761,
+    "k": 191,
+    "n": 200
+   },
+   "NOGEN": {
+    "rate": 0.975,
+    "lo": 0.9428,
+    "hi": 0.9893,
+    "k": 195,
+    "n": 200
+   },
+   "BROKEN": {
+    "rate": 0.0,
+    "lo": 0.0,
+    "hi": 0.2775,
+    "k": 0,
+    "n": 10
+   }
+  }
+ },
+ "headline": {
+  "ZERO": "inconclusive",
+  "NOGEN": "no_loss"
+ }
+}

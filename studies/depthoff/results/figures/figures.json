@@ -1,0 +1,11 @@
+{
+ "drawn": {
+  "F1_rates": "studies/depthoff/results/figures/F1_rates.png",
+  "F2_paired_differences": "studies/depthoff/results/figures/F2_paired_differences.png",
+  "F3_discordance": "studies/depthoff/results/figures/F3_discordance.png",
+  "F4_per_suite": "studies/depthoff/results/figures/F4_per_suite.png",
+  "F5_cost": "studies/depthoff/results/figures/F5_cost.png"
+ },
+ "skipped": [],
+ "source": "results/verdict.json only \u2014 no figure recomputes a number"
+}
