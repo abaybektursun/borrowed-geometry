@@ -123,6 +123,23 @@ follow, both registered here:
    once. This is written before any number exists; it is not a response to a result. Any further extension
    would be an exploratory deviation and would be dated and labelled as one.
 
+**Pre-registered contingency if a suite cannot be launched** (written 2026-09-10 while `libero_10` was still
+retrying against `InsufficientInstanceCapacity`, before any result existed). Power by pooled episode count:
+
+| pooled pairs | bound at 0 discordant | max discordant still powered |
+|---|---|---|
+| 50 (one suite) | 7.14 pts | **none — cannot decide at all** |
+| 100 (two suites) | 3.70 pts | 6 (6.0 %) |
+| 150 (three suites) | 2.50 pts | 14 (9.3 %) |
+| 200 (four suites) | 1.88 pts | 26 (13.0 %) |
+
+So the question is still decidable on **three** suites provided discordance stays under about 9 %, and on two
+provided it stays under 6 %. If `libero_10` never gets capacity the study reports on the suites it has and
+states the missing one as a scope limit — `libero_10` is the long-horizon suite and the one where depth is
+most plausibly load-bearing, so its absence weakens the claim in a specific, nameable direction rather than
+uniformly. It is recorded as cancelled with its reason, never dropped silently. The pooled verdict is not
+read below 100 pairs.
+
 **Rule 2 — the flip floor.** `real_effect` only if the bootstrap interval on `d_test − d_null` excludes 0.
 If ON-vs-ZERO disagrees no more often than ON-vs-ON2 does, the manipulation changes outcomes no more than
 re-running the same configuration does, which is the strongest available form of "no loss".
