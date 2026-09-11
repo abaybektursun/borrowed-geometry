@@ -96,14 +96,33 @@ def latency(rows: List[Dict[str, object]]) -> Dict[str, object]:
             "median_steps": int(np.median(steps)) if steps else None,
         }
     on = out.get("ON", {}).get("median_seconds_per_call")
+    on2 = out.get("ON2", {}).get("median_seconds_per_call")
     nogen = out.get("NOGEN", {}).get("median_seconds_per_call")
     if on and nogen:
-        out["_depth_cost"] = {"on_seconds_per_call": on, "nogen_seconds_per_call": nogen,
-                              "multiple": round(on / nogen, 3),
-                              "saving_pct": round(100.0 * (on - nogen) / on, 2),
-                              "why": "the inference cost of the depth block, measured. This lineage has "
-                                     "quoted a 4.4x figure with no artifact behind it; this is the "
-                                     "artifact, and it is a per-call wall-clock ratio on one L40S."}
+        # ORDERING CONFOUND, found on the job's first two rollouts: conditions run ON, ON2, ZERO, NOGEN
+        # within each episode, so ON is always first and absorbs any warm-up. The very first episode showed
+        # ON at 47 s against ON2 at 26 s for BIT-IDENTICAL work (same 128 steps, same scalar). ON2 is the
+        # warm-up-free depth-on reference, so the headline multiple is quoted against ON2 and both are
+        # reported. If they disagree materially the ordering is contaminating the measurement and the
+        # ON-based figure must not be quoted.
+        cost = {"on_seconds_per_call": on, "nogen_seconds_per_call": nogen,
+                "multiple_vs_on": round(on / nogen, 3),
+                "saving_pct_vs_on": round(100.0 * (on - nogen) / on, 2),
+                "why": "the inference cost of the depth block, measured. This lineage has quoted a 4.4x "
+                       "figure with no artifact behind it; this is the artifact, and it is a per-call "
+                       "wall-clock ratio on one L40S.",
+                "ordering_caveat": "ON runs first in every episode and absorbs warm-up; ON2 is the "
+                                   "warm-up-free depth-on reference and is what the headline quotes."}
+        if on2:
+            cost["on2_seconds_per_call"] = on2
+            cost["multiple"] = round(on2 / nogen, 3)
+            cost["saving_pct"] = round(100.0 * (on2 - nogen) / on2, 2)
+            cost["on_vs_on2_ratio"] = round(on / on2, 3)
+            cost["ordering_contaminated"] = bool(abs(on / on2 - 1.0) > 0.10)
+        else:
+            cost["multiple"] = cost["multiple_vs_on"]
+            cost["saving_pct"] = cost["saving_pct_vs_on"]
+        out["_depth_cost"] = cost
     return out
 
 
@@ -193,12 +212,21 @@ def results_md(report: Dict) -> str:
 
     cost = (report.get("latency") or {}).get("_depth_cost")
     if cost:
+        ref = "ON2" if cost.get("on2_seconds_per_call") else "ON"
+        refsec = cost.get("on2_seconds_per_call") or cost["on_seconds_per_call"]
         L += ["## The measured inference cost of the depth block", "",
-              f"Per action call, median wall clock on one L40S: ON **{cost['on_seconds_per_call']:.4f} s**, "
-              f"NOGEN **{cost['nogen_seconds_per_call']:.4f} s** — the depth block costs "
-              f"**{cost['multiple']:.2f}×**, so switching it off saves **{cost['saving_pct']:.1f} %**.", "",
+              f"Per action call, median wall clock on one L40S: {ref} (depth on) "
+              f"**{refsec:.4f} s**, NOGEN (depth off) **{cost['nogen_seconds_per_call']:.4f} s** — the "
+              f"depth block costs **{cost['multiple']:.2f}×**, so switching it off saves "
+              f"**{cost['saving_pct']:.1f} %**.", "",
               "This replaces the 4.4× figure quoted in DEPTHOPEN's SPEC §1, which has no artifact anywhere "
               "in this lineage.", ""]
+        if cost.get("on2_seconds_per_call"):
+            L += [f"Quoted against **ON2**, not ON: conditions run ON, ON2, ZERO, NOGEN within each "
+                  f"episode, so ON runs first and absorbs warm-up. ON is "
+                  f"{cost['on_seconds_per_call']:.4f} s/call, {cost['on_vs_on2_ratio']:.2f}× ON2 for "
+                  f"bit-identical work; ordering contaminated: "
+                  f"**{cost.get('ordering_contaminated')}**.", ""]
 
     r5 = report.get("steps_to_success") or {}
     if any(r5.values()):
