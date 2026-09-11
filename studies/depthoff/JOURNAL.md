@@ -78,6 +78,28 @@ noise floor we expect. With a perfectly deterministic floor (`d_null` = 0) and n
 would make any single flip read as a real effect was checked and is unfounded — the bootstrap's lower bound
 sits at exactly 0 for small counts, so `excludes_zero` stays false. No amendment needed.
 
+### 2026-09-11 — rule 3's strict branch fires on ZERO, and is NOT amended
+
+Recorded **while `libero_10` was still running**, at 187 of 200 pairs, so the decision is on record before the
+final numbers exist.
+
+Rule 3 requires rule 1 `no_loss` **and** rule 2 `within_noise_floor`. ZERO has come in with rule 1 =
+`no_loss` (+1.07 pts, interval [−2.14, +4.28], comfortably inside the frozen ±5) but rule 2 = `real_effect`
+(10 flips against the ON-vs-ON2 floor's 4). So rule 3 returns **`inconclusive`**.
+
+**Before unblinding I predicted this branch might be too strict**, tested it, and left it alone because the
+planted small-flip case came out `no_loss` (the bootstrap's lower bound sits at 0 for small counts). It is now
+firing on real data. **The frozen rule stands and is not being amended** — amending rule 3 after seeing which
+branch ZERO landed in is exactly the post-hoc rule-shaping the freeze exists to prevent, and `CLAUDE.md` is
+explicit that a rule found wrong afterwards gets a dated exploratory deviation while the frozen rule still
+decides the headline.
+
+So the headline for ZERO is `inconclusive`. Reported alongside it, labelled as the rule's own components
+rather than as a competing verdict: ZERO is **equivalent on the success rate within the frozen margin** and
+**distinguishable from a re-run at the level of individual episode flips**. Both halves are true and the
+frozen label is the conservative summary of them. A future study wanting a finer label should register
+`no_loss_small_effect` in its own spec, before its data.
+
 ### Operations
 
 First launch attempt refused: `InsufficientInstanceCapacity` on all of `g6e.2xlarge`, `g6e.4xlarge` and
