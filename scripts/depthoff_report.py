@@ -230,6 +230,46 @@ def results_md(report: Dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def determinism(rows: List[Dict[str, object]]) -> Dict[str, object]:
+    """How deterministic the loop is, measured on step counts rather than on success.
+
+    Success is coarse: two rollouts can differ throughout and still both succeed. Step count is a much
+    finer probe of the same question, so ON vs ON2 on `n_steps` characterises the noise floor far better
+    than the success discordance alone. If every ON/ON2 pair has an identical step count the process is
+    bit-deterministic in-process, and then any flip a removal arm produces is causal rather than noise —
+    which is exactly what rule 2 needs to know. Reported, never gated: nothing in the frozen rules reads it.
+    """
+    import numpy as np
+    steps: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        cond = str(r.get("condition") or r.get("arm"))
+        pid = str(r.get("pair_id") or f"{r['suite']}/{r['task_id']}/ep{r.get('episode', 0)}")
+        steps.setdefault(cond, {})[pid] = int(r.get("n_steps") or 0)
+    on = steps.get("ON", {})
+    out: Dict[str, object] = {}
+    for cond in ("ON2", "ZERO", "NOGEN"):
+        arm = steps.get(cond, {})
+        both = sorted(set(on) & set(arm))
+        if not both:
+            out[cond] = None
+            continue
+        same = sum(1 for p in both if on[p] == arm[p])
+        d = [abs(arm[p] - on[p]) for p in both]
+        out[cond] = {"n_pairs": len(both), "identical_step_count": same,
+                     "fraction_identical": round(same / len(both), 4),
+                     "median_abs_step_delta": float(np.median(d)),
+                     "max_abs_step_delta": int(max(d))}
+    if out.get("ON2"):
+        out["_reading"] = (
+            "ON2 identical on every pair = the in-process loop is bit-deterministic, so a removal arm's "
+            "flips are causal, not noise. ON2 differing on some pairs = a genuine noise floor, which is "
+            "what rule 2 compares against."
+            if out["ON2"]["fraction_identical"] == 1.0 else
+            f"ON2 matches ON's step count on {out['ON2']['fraction_identical'] * 100:.1f}% of pairs, so the "
+            f"loop is NOT bit-deterministic and rule 2's floor is doing real work.")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="studies/depthoff/results")
@@ -251,6 +291,7 @@ def main() -> int:
         "per_suite_rates_NOT_A_VERDICT": per_suite_rates(rows),
         "latency": latency(rows),
         "steps_to_success": steps_to_success(rows),
+        "determinism": determinism(rows),
     }
     if "ON" in outcomes and "ON2" in outcomes and paired["pair_ids"]:
         report["decided"] = rules.decide(outcomes)
