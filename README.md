@@ -4,17 +4,27 @@ Mechanistic-interpretability research on open models. Rules: [`CLAUDE.md`](CLAUD
 
 ## Live
 
-- **DEPTHOFF** — [`studies/depthoff/`](studies/depthoff/), started 2026-09-10. Can the released
-  `MolmoAct2-Think-LIBERO` still complete LIBERO tasks with its depth pathway switched off? DEPTHANCHOR and
-  POSTCHECK both showed the action expert does not *read* the depth grid, in action-delta terms; neither
-  measured whether the policy still *succeeds* without it. Five conditions paired on the same task, initial
-  state and seed — as released, an identical re-run (the noise floor), the 36 per-layer scalars forced to 0,
-  no depth block generated at all, and another task's image as the positive control. Frozen at
-  `depthoff-freeze-1` with the decision rules as code and 21 planted cases forcing every branch; the
-  equivalence margin is 5 points and an interval wider than the margin can only read `underpowered`.
-  Spec: [`studies/depthoff/SPEC.md`](studies/depthoff/SPEC.md).
+Nothing. The next study starts from a fresh brief.
 
 ## Archived
+
+- **DEPTHOFF** — [`studies/depthoff/`](studies/depthoff/), 2026-09-10/11. **The released
+  `MolmoAct2-Think-LIBERO` completes just as many standard LIBERO tasks with its depth block not generated at
+  all — 195 of 200 against 194 of 200 — and that saves 54.5 % of per-call inference time.** DEPTHANCHOR and
+  POSTCHECK had both shown the action expert does not *read* the depth grid in action-delta terms; neither
+  measured whether the policy still *succeeds* without it, and DEPTHANCHOR's 40-episode closed loop could
+  only refuse a collapse. Five conditions paired on the same task, initial state and seed across 200
+  episodes: as released, an identical re-run (the measured noise floor), the 36 per-layer scalars forced to 0,
+  no depth block generated, and another task's image as a positive control. The frozen rule returns
+  `no_loss` for not generating the block, and **no single one of the 200 episodes, flipped, would change
+  that**. The result is not a vacuous null: swapping the camera image takes the same policy from 194/200 to
+  **0/10**, so the image is load-bearing and the depth block built from it is not. Two further findings —
+  silencing the pathway saves **no** compute because the block is still generated, and it is worse on every
+  axis (`inconclusive`, +8 median steps, 13 flips against the floor's 6); and the depth pathway measurably
+  changes *how* the policy moves while not changing *whether* it finishes. Also measured: the depth block's
+  real inference cost is **2.20×**, against the **4.4×** DEPTHOPEN's spec asserted with no artifact behind it
+  anywhere in this lineage. Read
+  [`studies/depthoff/CLOSEOUT.md`](studies/depthoff/CLOSEOUT.md).
 
 - **DEPTHOPEN** — [`studies/depthopen/`](studies/depthopen/), 2026-09-09/10. DEPTHANCHOR found the released
   MolmoAct2 fine-tune's depth grid causally inert and POSTCHECK found its per-layer gate still at
