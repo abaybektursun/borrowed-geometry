@@ -20,8 +20,13 @@ file — those are the things being checked.
    verdict, that is a finding.
 3. **ZERO must have actually taken effect.** Check `stages.summary.realized_gate_median.ZERO` is `0.0`
    and `ON` is ≈0.018 in every suite job. A ZERO arm reporting ~0.018 means `force_gate` did not apply and
-   the arm measured nothing. Likewise `NOGEN` should report `null` (no scalar is computed when no depth
-   block exists).
+   the arm measured nothing.
+   **NOGEN is the opposite of what this brief originally said, and the correction is load-bearing.** NOGEN
+   also reports ≈0.0179, because the gate head still computes a value from pooled NON-depth states and just
+   has no depth positions to multiply it into. So the realized scalar is NOT evidence about NOGEN in either
+   direction. The evidence that the depth block is absent is `meta.n_short_grid_calls == meta.calls` — every
+   call returned a grid whose length is not 100, i.e. empty — against 0 for ON. Check the write-up uses that
+   and not the scalar.
 4. **Pairing must be real.** Every entry in `decided.rates` except `BROKEN` must have identical `n`, and
    `n_paired_episodes` must equal that `n`. Check `dropped_unpaired` is either empty or consists of whole
    episodes — a half-populated episode silently included would break every paired interval.
