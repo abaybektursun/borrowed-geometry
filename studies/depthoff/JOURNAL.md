@@ -103,3 +103,43 @@ With quota-valid types, capacity appeared immediately. All four suites launched 
 
 4 × `g6e.2xlarge` = 32 vCPU, exactly the quota ceiling, so the four-suite plan uses the whole budget and
 nothing else can run beside it.
+
+Measured rollout rates once running: **20–27 s** for the three 220-step suites (≈1.5 h each) and **69 s** for
+`libero_10` at its 520-step horizon (≈3.8 h), against budgets of 240–420 min. Comfortable.
+
+**A sequencing mistake, recorded because the timing happened to save it.** `depthoff_loop` runs the paired
+conditions first and the BROKEN positive control last. That is backwards: G-control's *absence* cancels every
+equivalence verdict in the study (rule 3 → `cancelled_control`), so it is the single highest-value-per-rollout
+cell and should run **first**. `libero_object` needs ~93 min of its 300-min budget, so the margin is wide and
+nothing was lost — but had capacity forced a shorter budget, the study would have spent four instances on 800
+paired rollouts and then been unable to read any of them. The general rule for next time: **order cells by
+what their absence cancels, not by what the narrative order is.** DEPTHOPEN ordered by "which measurement
+decides the question", which is close but not the same thing.
+
+## 2026-09-11 — instrument checks from the first banked episodes
+
+Read before any outcome tally, in the order SPEC §7 fixes.
+
+- **The first-GPU known number lands.** ON completes `libero_object/0/ep0` in 128 steps, 13 calls,
+  `check_success` true — consistent with DEPTHANCHOR's 10/10 on this suite.
+- **The trained scalar is where two prior studies said it is, now confirmed live in the closed loop:**
+  realized **0.017944** against sigmoid(−4.0) = 0.017986, a difference of 4e-5. POSTCHECK read that from the
+  safetensors; this is the running model applying it.
+- **ON2 is bit-identical to ON**: same 128 steps, same realized scalar to every digit, same outcome. So the
+  in-process loop is **deterministic**, the noise floor should be ~0, the design sits at maximum power
+  (a 1.9-point bound at 200 pairs), and any flip a removal arm produces is causal rather than noise. This is
+  the thing ON2 exists to establish and it could not have been assumed: DEPTHANCHOR's 7.4 % flip rate was
+  measured *across* instances.
+- **ZERO took effect**: realized scalar exactly **0.000000** (claim Z-1). It also takes **more steps** than
+  ON — 145 against 128, 147 against 132 — while still completing. The trajectory moves even where the outcome
+  does not, which is why R5 is in the spec and why a binary-only readout would have missed it.
+- **Claim N-1 was wrong as pre-registered, and corrected the same hour.** It expected NOGEN's realized scalar
+  to be null. NOGEN reports **0.017934**: the gate head still computes a value from pooled NON-depth states
+  and simply has no depth positions to multiply it into. The scalar is not evidence about NOGEN in either
+  direction. The evidence that the depth block is absent is `n_short_grid_calls == calls` — **13 of 13**
+  against **0** for ON. Both `CLAIMS.md` and the critic brief now read that instead; left unfixed, the brief
+  would have had the critic chase a defect that does not exist.
+- **An ordering confound in the cost measurement, found the same way.** ON runs first in every episode and
+  absorbs warm-up: 47 s against ON2's 26 s for bit-identical work. Quoting the depth-block cost as ON ÷ NOGEN
+  would have inflated it — and that figure is precisely the one this study exists to put an artifact under.
+  The headline is now ON2 ÷ NOGEN, with both reported and an `ordering_contaminated` flag at 10 %.
