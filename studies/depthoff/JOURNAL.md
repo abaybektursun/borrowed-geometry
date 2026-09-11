@@ -82,7 +82,24 @@ sits at exactly 0 for small counts, so `excludes_zero` stays false. No amendment
 
 First launch attempt refused: `InsufficientInstanceCapacity` on all of `g6e.2xlarge`, `g6e.4xlarge` and
 `g6e.8xlarge`. Exactly what DEPTHOPEN's handoff predicted — capacity, not cost, is the binding constraint.
-Widened to every single-GPU g6e variant (all 48 GB L40S) behind a retry loop. `g5` is not a fallback: the
-card's own recipe loads this checkpoint in **fp32**, 22.6 GB of weights, which an A10G's 24 GB cannot hold.
-The G-instance vCPU quota is 32, so 4 × `g6e.2xlarge` at 8 vCPU each is exactly the ceiling for the
-four-suite plan.
+`g5` is not a fallback: the card's own recipe loads this checkpoint in **fp32**, 22.6 GB of weights, which an
+A10G's 24 GB cannot hold.
+
+**A misleading error worth recording.** Widening the fallback list to `g6e.12xlarge` and `g6e.16xlarge` made
+the next attempt report `VcpuLimitExceeded` — with *nothing running*. Those types need 48 and 64 vCPU against
+a 32-vCPU G quota, so they can never launch, and because the launcher reported only the *last* error their
+quota failure masked what the smaller types had actually said. Fixed twice over: the type list now contains
+only types that fit the quota (`g6e.2xlarge` 8, `g6e.4xlarge` 16, `g6e.xlarge` 4), and the launcher counts
+every distinct reason rather than the first.
+
+With quota-valid types, capacity appeared immediately. All four suites launched inside four minutes:
+
+| suite | instance | attempt |
+|---|---|---|
+| libero_object | `i-0399a508f3328c44b` | 1 |
+| libero_spatial | `i-06d49ce08055d9caa` | 1 |
+| libero_goal | `i-074e22b8008c6e5f9` | 1 |
+| libero_10 | `i-05c95e5531e147226` | 2 (first refused on capacity) |
+
+4 × `g6e.2xlarge` = 32 vCPU, exactly the quota ceiling, so the four-suite plan uses the whole budget and
+nothing else can run beside it.
