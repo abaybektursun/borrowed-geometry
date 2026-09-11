@@ -58,6 +58,26 @@ init states 5–9 (400 pairs, covering 26 %) if rule 1 returns `underpowered`.
 Frozen at `depthoff-freeze-1`, commit `78d2675e`, with the rules, the job, the offline gate and the critic
 brief all in the tree before the first rollout.
 
+**The calibration ON must reproduce**, pulled from DEPTHANCHOR's banked rollouts before ours land:
+
+| suite | DEPTHANCHOR C-normal | published |
+|---|---|---|
+| libero_spatial | 10/10 | 98.4 |
+| libero_object | 10/10 | 100 |
+| libero_goal | 10/10 | 98.0 |
+| libero_10 | 20/20 | 96.6 |
+| **pooled** | **50/50 = 100 %** | ~98.25 |
+
+DEPTHANCHOR ran **initial state 0 only**, one episode per task. We run states 0–4, which samples harder
+starts, so ON is expected slightly below 100 % rather than at it. The G-instrument floor of 90 % has room
+for that without being loose enough to pass a broken loop.
+
+**Rules swept across the effect-size range before unblinding**, to check no branch is degenerate at the
+noise floor we expect. With a perfectly deterministic floor (`d_null` = 0) and n = 200: 3 flips → `no_loss`,
+8 flips → `inconclusive`, 15 flips → `inconclusive`, 40 flips → `loss`. The worry that a deterministic floor
+would make any single flip read as a real effect was checked and is unfounded — the bootstrap's lower bound
+sits at exactly 0 for small counts, so `excludes_zero` stays false. No amendment needed.
+
 ### Operations
 
 First launch attempt refused: `InsufficientInstanceCapacity` on all of `g6e.2xlarge`, `g6e.4xlarge` and
