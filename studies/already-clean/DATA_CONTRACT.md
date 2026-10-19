@@ -1,0 +1,184 @@
+# D1 data contract — files exchanged between the harvest (GPU) and explain/verdict (laptop) sides
+
+Status: draft 2026-10-19, written before any code. Amends `SPEC_D1.md` §2.1 where marked AMEND; the spec is
+not frozen, so these amendments are edits, dated here. Every path below is relative to a job's `out/`
+(`s3://pg-lineage-769063704696/results/neurons/<wave>/<cell>/<attempt>/out/`). Arrays are `.npz`
+(numpy, no pickle). Text records are `.jsonl`. No file is ever read from `job.log`.
+
+## 0. Identifiers
+
+- `model_key` ∈ {`Q4B`, `Q4`, `G4`, `O7`} (SPEC §4.1). `revision` = the resolved commit sha (from the local
+  HF-cache snapshot directory name, or the Hub for O7), never a branch name alone; the branch name
+  (`stage1-step1000`) is recorded beside it.
+- Pole id string: `L{layer:02d}N{neuron}{sign}` with sign `+` (a > 0 pole) or `-` (a < 0 pole),
+  e.g. `L12N4051+`. Pole axis in arrays: index 0 = positive pole, 1 = negative pole.
+- Global token index `tok`: an int64 index into `tokens.npy` of the corpus for that model's tokenizer.
+  `doc_id` and `pos_in_doc` are derived from `doc_offsets.npy` (`doc_id = searchsorted(doc_offsets, tok,
+  'right') - 1`). `-1` marks an empty slot.
+
+## 1. Corpus job (`infra/aws_pg/jobs/neurons_corpus.py`, science in `infra/pg/neurons_corpus.py`)
+
+Writes `corpus/`:
+
+- `manifest.json`: `dataset_repo`, `dataset_commit` (HF sha), `n_dirs_total`, `k`, `dirs` (50), `shards`
+  (path, bytes_consumed, sha256_of_consumed_bytes, n_docs_selected per band), `tokens_per_shard`
+  (default 1,000,000; verification runs use a smaller value and say so), `bands` (see below),
+  `tokenizers` {name: {repo, revision, n_tokens, sha256_of_tokens_npy, eos_id, bos_id}},
+  `zstandard_version`, `created_utc`.
+- `docs.jsonl.gz`: one line per selected document in corpus order: `{"i": int, "shard": str, "band": 1|2|3,
+  "text": str}` (gzip, stdlib; the laptop has no zstandard).
+- `tok/<tokname>/tokens.npy` int32, documents concatenated in corpus order with the tokenizer's EOS after
+  each document; `tok/<tokname>/doc_offsets.npy` int64 of length n_docs + 1 (start of each doc, final end);
+  `tok/<tokname>/tokenizer/` from `save_pretrained`. `tokname` ∈ {`olmo3`, `qwen3`, `gemma3`}.
+  A model's harvest uses the `tokname` of its own tokenizer (Q4B and Q4 share `qwen3`).
+
+**Corpus order and bands (AMEND §4.2 so that 10M ⊂ 20M ⊂ 50M are prefixes of one token stream).**
+Documents are selected with the OLMo-3 tokenizer. For each shard in order, documents are read in file
+order and assigned to bands by the shard's running OLMo token count: band 1 = documents that fill the
+first 20% of `tokens_per_shard` (200k of 1M), band 2 = the next 20% (to 400k), band 3 = the rest (to 1M).
+A document that straddles a boundary belongs to the band where it starts; the band's budget is exceeded by
+at most one document. Corpus order = all band-1 documents (shard order, then file order), then all band-2,
+then all band-3. So the 10M corpus is band 1, the 20M corpus is bands 1–2, the 50M corpus is bands 1–3,
+and each is a prefix of the stream under every tokenizer. `manifest.bands` records the document index
+where each band starts and the token index where it starts under each tokenizer.
+
+## 2. Harvest job (`infra/aws_pg/jobs/neurons_harvest.py`, science in `infra/pg/neurons_harvest.py`)
+
+One checkpoint per invocation. Arguments: `--model-key --repo --revision --corpus <local or s3 path to
+corpus/> --tokname --max-tokens N --snapshot-bands 1,2 --poles poles.json --positions positions.npz
+--probe-texts texts.jsonl --sample-neurons 300 --seed 0 --wikitext-parity 2.2444 --batch 8 --window 2048
+--out`. Model loading through `AutoModelForCausalLM` (for `G4`, the text tower of
+`Gemma3ForConditionalGeneration`; the loaded MLP module's `act_fn` class name is logged). bf16, SDPA,
+`inference_mode`. BOS prepended to every window when the tokenizer defines one; BOS positions are excluded
+from all statistics.
+
+Hooks: forward hooks on each layer's `mlp.gate_proj` and `mlp.up_proj` capture `g` and `u`;
+`a = act_fn(g) * u` is recomputed; a forward pre-hook on `mlp.down_proj` captures the model's own input
+to `down_proj`. **G0** compares them: per layer `max|recomputed − actual| / max|actual|` over the first 8
+windows; pass iff ≤ 1e-2 at every layer. G0 runs at the start of every harvest job and a failure aborts
+the job (fail-loud, no harvest written).
+
+Writes:
+
+- `manifest.json`: `model_key`, `repo`, `revision`, `branch`, `transformers`, `torch`, `act_fn`,
+  `n_layers`, `width`, `hidden`, `corpus_manifest_sha256`, `tokname`, `tokens_sha256`, `n_tokens_scored`
+  (BOS excluded), `n_windows`, `batch`, `window`, `tokens_per_second` (forward + hooks, wall clock),
+  `started_utc`, `finished_utc`, `args`, and `topk_K`, `hist_edges` spec.
+- `controls.json`: `G0` {per-layer `ratio`, `pass`}, `G1` {`wikitext_mean_nll`, `banked`, `tolerance`,
+  `pass`} present only when `--wikitext-parity` is given (Q4), `nll_corpus_first_120k` (mean next-token
+  NLL on the first 120k scored tokens, every model). (AMEND: replaces `pass_through.json` + `nll.json`.)
+- `metrics.json`: rewritten every 50 batches and at the end: `n_tokens_scored`, `tokens_per_second`,
+  `batches_done`, `complete: bool`, `G0_pass`, `G1_pass_or_null`, `dead_poles` (max_abs == 0), per-layer
+  `mean_max_abs`. A reader checks `complete` before using anything else.
+- `topk/layer_{l:02d}.npz`: `tok` int64 [N, 2, K], `a` f32, `g` f32, `u` f32, K = 50 (`-1` / NaN when a
+  pole has fewer than K nonzero tokens). Positive pole sorted by `a` descending; negative pole by `a`
+  ascending. Exact (running top-K merged per batch on the GPU), not sampled.
+- `stats/layer_{l:02d}.npz`: `max_abs` f32 [N, 2]; `hist` int32 [N, 2, B] counts of log10|a| over fixed
+  edges `hist_edges` f32 [B + 1] from 1e-6 to 1e4, B = 400 (bin ratio 10^(10/400) ≈ 1.059; `|a| < 1e-6`
+  counts in bin 0, `|a| ≥ 1e4` in bin B−1); `n_pole_tokens` int64 [N, 2] (tokens with a > 0 / a < 0);
+  `q99`, `q999`, `q9999` f32 [N, 2] = upper edge of the bin holding that quantile of |a| over the pole's
+  tokens (resolution 5.9%, stated in every figure that uses them); `density` int64 [N, 2] = count of
+  tokens with |a| ≥ 0.01·max_abs (from the histogram, same resolution); `top_same_token_frac` f32 [N, 2]
+  (fraction of the top-K that is the most common token id among them); `sign_counts` int16 [N, 2, 4]
+  over the top-K for (g ≥ 0, u ≥ 0), (g ≥ 0, u < 0), (g < 0, u ≥ 0), (g < 0, u < 0); the double-negative
+  share of a pole is `sign_counts[..., 3] / K`.
+- `snapshots/band{b}/topk/…` and `snapshots/band{b}/stats/…`: the same two directories frozen at the end
+  of band b when `--snapshot-bands` names it (so one 50M run yields the 10M and 20M readings). (AMEND:
+  replaces the separate 10M/20M harvests for the final checkpoint.)
+- `poles/` only when `--poles` is given (`poles.json` = list of pole id strings, copied into `out/`):
+  - `exemplar_a.npz` when `--positions` is given: `positions.npz` holds `tok` int64 [P, E] (E positions
+    per pole, −1 padded); output `a`, `g`, `u` f32 [P, E] at exactly those token positions at this
+    checkpoint. (AMEND: replaces `sparse/`; exemplar sets are fixed positions, so presence at any
+    checkpoint is read here without a second forward.)
+  - `top1000.npz`: `tok` int64 [P, 1000], `a` f32 — exact running top-1000 by |a| in the pole's sign.
+  - `vocab.json`: per pole the top-10 promoted and top-10 suppressed vocabulary items by
+    `W_U @ (gamma_final ⊙ W_down[:, i])` (final norm gain folded in; stated), as `{pole: {"promoted":
+    [[token_str, score]…], "suppressed": […]}}`. Same for every pole in `--poles`.
+  - `probe/scores.npz` when `--probe-texts` is given (`texts.jsonl`: `{"text_id": str, "text": str}`):
+    `text_ids` str array [T], `max_a` f32 [T, P], `min_a` f32 [T, P], `argmax_tok` int32 [T, P],
+    `argmin_tok` int32 [T, P] (positions within the text, BOS excluded), `n_tokens` int32 [T];
+    `probe/tokens.json` `{text_id: [token strings]}`. Each text is one forward of its own, BOS prepended.
+- `samples/contexts.jsonl`: for every pole in `--poles`, or for `--sample-neurons` neurons drawn uniformly
+  with `--seed` stratified over layers (both poles), one line: `{"pole": str, "max_abs": f, "q99": f,
+  "q999": f, "q9999": f, "density": int, "sign_counts": [4], "topk": [{"rank": int, "tok": int, "doc": int,
+  "pos": int, "a": f, "g": f, "u": f, "before": str, "token": str, "after": str}, …]}` with `before` = the
+  64 tokens before, `after` = the 16 after, decoded with the model's own tokenizer, document-bounded.
+  `samples/first_batch.json`: 10 contexts for 3 poles from the first batch with raw values (SPEC §9.1).
+  `samples/sample_draw.json`: the seed and the drawn neuron list.
+
+## 3. Explain side (`infra/pg/neurons_explain.py`, `infra/pg/neurons_llm.py`), laptop, no GPU
+
+Reads `topk/`, `stats/`, `poles/vocab.json`, `samples/contexts.jsonl` and `corpus/tok/<tokname>/` fetched
+from S3 into a local `bank/` directory (banked arrays, allowed on the laptop). Renders contexts from
+`tokens.npy` with the saved tokenizer when a pole is not in `samples/`.
+
+LLM calls go through `neurons_llm.py` with one request/response format and three backends:
+`anthropic` (Messages API), `openai_compat` (OpenRouter and the first-party open-weights hosts; provider
+and quantization pinned in the request), and `manual` (requests are written to a file and answered by a
+Claude Code subagent; this is how every verification run today is done). The pipeline never knows which
+backend answered beyond the logged `model` string.
+
+- `explain/requests/<batch>.jsonl`: `{"id": str, "role": "explainer"|"second_reader"|"writer"|
+  "writer_job"|"clusterer"|"judge", "model": str, "temperature": f, "max_tokens": int, "system": str,
+  "user": str, "schema": {json schema of the expected JSON answer}}`. `id` = `<role>:<pole or cluster
+  id>:<sample index>`.
+- `explain/responses/<batch>.jsonl`: `{"id": str, "model": str, "text": str, "utc": str}`; `text` must be
+  one JSON object valid under `schema`; invalid or missing answers fail the collect step loudly, listing
+  the ids.
+- `explain/calls.jsonl`: one line per request/response pair: `id, role, model, backend, temperature,
+  prompt_sha256, response_sha256, utc`.
+- Prompts are files under `infra/pg/neurons_prompts/<role>.md` with `{placeholders}`; their SHA-256 goes
+  into `explain/manifest.json`.
+- `explain/explanations.jsonl` (Agent 1 and 3): `{"pole", "sample", "explanation", "jobs": [{"name",
+  "related_to_others": bool, "reasoning"}], "class": "ONE"|"TWO-REL"|"UNREL"|"UNK", "confidence": f}`.
+- `explain/texts.jsonl` (Agent 2; the GPU probe input): `{"text_id": "<pole>:<kind>:<k>", "pole": str,
+  "kind": "pos"|"near"|"distant"|"max"|"job_pos", "job": int|null, "text": str}`.
+- `explain/shuffle.json`: for every pole the same-layer shuffle pole drawn with a logged seed (its texts
+  are also scored at that pole; `texts.jsonl` carries both poles in `--poles`).
+- Q2: `explain/clusters.jsonl` `{"pole", "sample", "clusters": [{"c": int, "name": str, "exemplar_ranks":
+  [ints into the T_15 top-50]}], "pairs": [[c1, c2, "related"|"unrelated"]]}`;
+  `explain/judgments.jsonl` `{"cluster": "<pole>:c<idx>", "decoy_type": "random"|"hard", "decoy_pole",
+  "t_before", "sample", "shown_order": ["true","decoy"] shuffled, "answer": "A"|"B", "correct": bool}`;
+  positive controls carry `"control": true`.
+
+## 4. Verdict (`infra/pg/neurons_verdict.py`), laptop
+
+Reads only banked files from §2 and §3 plus `probe/scores.npz`. Refuses to run (non-zero exit, message
+naming the file) unless `studies/already-clean/JOURNAL.md` contains a `## PREDICTIONS` entry whose date
+precedes the `started_utc` of every confirmation artifact it is given. Writes `verdict/metrics.json`,
+`verdict/grid.md` (SPEC §11 filled), `verdict/samples/` (one passing and one failing pole per class and
+model). Scores: `score(text, pole) = max_a / max_abs` (positive pole) or `min_a / (−max_abs)` (negative
+pole), from `probe/scores.npz` and `stats/`. θ_s, classes, `p_u`, `b`, `v`, H_MIG exactly as SPEC §6–7.
+
+## 5. Scale of the verification runs (today)
+
+`tokens_per_shard = 60,000` (3M-token corpus; bands 12k / 24k / 60k per shard), `--max-tokens 2,000,000`
+per checkpoint for Q4, Q4B, G4; 1,000,000 for the two O7 revisions; `--sample-neurons 10`; ten poles
+explained through the manual backend; one scoring job. Every gate is exercised with an input that makes it
+fail (G0 with a deliberately wrong `act_fn`; G1 with a wrong banked value; the PREDICTIONS refusal; a
+malformed LLM answer) and the failure is recorded in `studies/already-clean/VERIFY.md`.
+
+## 6. Additions after the explain-side build and review (2026-10-19, matching branch `neurons/explain` c3b82d32)
+
+- Request ids: explainer / second_reader / writer `<role>:<pole>:<sample>`; `writer_job:<pole>:j<k>`; clusterer and
+  judge ids are opaque `<role>:<batch>:<int>` from a per-batch random permutation; the mapping and the per-cluster
+  request count live in `explain/plans/<batch>-clusterer.jsonl` and `explain/plans/<batch>-judge.jsonl`, never in
+  the request.
+- `explain/responses/<batch>.backend.json`: backend name, model string, utc, for the whole batch.
+- `explain/clusters.jsonl` clusters carry `echo: bool` (the one cluster holding exactly the contexts with g < 0 and
+  u < 0; excluded from m, main, births, the parent test and every count).
+- `explain/judgments.jsonl` rows carry `id`, `draw`, `control` on every row.
+- `explain/probe_poles.json` (the pole list the scoring job takes as `--poles`), `explain/positions.npz` and
+  `explain/positions_poles.json` (the T_15 top-50 positions of S, the input W3 takes as `--positions`).
+- `verdict/theta.json` and `verdict/judge_gate.json` with `created_utc` and the SHA-256 of their inputs;
+  `verdict/samples/q1_<model>_poles.jsonl`, `verdict/samples/q2_clusters.jsonl`.
+- The explain side reads these harvest `manifest.json` fields and nothing else from it: `tokname`, `n_layers`,
+  `n_tokens_scored`, `tokens_sha256`, `revision`, `branch`, `started_utc`.
+- `poles/vocab.json` is computed once per neuron in the positive write direction `W_U @ (gamma ⊙ W_down[:, i])`;
+  for the negative pole the explain side swaps promoted and suppressed (the negative pole writes `−W_down[:, i]`).
+- Judge records exclude every context whose activating token lies in the same document within 64 tokens before or
+  16 after any exemplar of the cluster (the rendered window), not only exact exemplar positions.
+- B4 operationalized: a cluster from clustering sample 1 enters the primary count only if some non-echo cluster
+  in sample 2 holds a strict majority of its exemplars; the exclusion rate is reported.
+- Open until the first live API call: whether the response's `model` field equals the requested id (logged and
+  asserted at that point).
