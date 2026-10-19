@@ -105,6 +105,17 @@ def test_single_token_suppressor():
     assert not NV.single_token_suppressor({"promoted": [["a", 0.5]], "suppressed": [["b", -0.9]]})
 
 
+def test_pole_vocab_flips_the_negative_pole_and_the_suppressor_flag_follows():
+    """vocab.json is the neuron's positive write direction (DATA_CONTRACT §6). A neuron that strongly
+    promotes "a" makes its negative pole a single-token suppressor of "a"."""
+    neuron = {"promoted": [["a", 0.9], ["c", 0.2]], "suppressed": [["b", -0.3]]}
+    vocab = {"L35N7+": neuron, "L35N7-": neuron}
+    assert NV.pole_vocab(vocab, "L35N7+") == neuron
+    assert NV.pole_vocab(vocab, "L35N7-") == {"promoted": [["b", 0.3]], "suppressed": [["a", -0.9], ["c", -0.2]]}
+    assert not NV.single_token_suppressor(NV.pole_vocab(vocab, "L35N7+"))
+    assert NV.single_token_suppressor(NV.pole_vocab(vocab, "L35N7-"))
+
+
 def test_a_nan_or_missing_probe_value_raises_naming_text_and_pole(tmp_path):
     corpus = F.build_corpus(tmp_path)
     harvest = F.build_harvest(tmp_path / "h", corpus, poles=["L00N0+"])

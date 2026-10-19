@@ -20,7 +20,7 @@ TOKNAME = "toy"
 K = 50
 
 
-def build_corpus(root: Path, n_docs: int = 40, seed: int = 0) -> Path:
+def build_corpus(root: Path, n_docs: int = 400, seed: int = 0) -> Path:
     from tokenizers import Tokenizer, models, pre_tokenizers
     from transformers import PreTrainedTokenizerFast
     vocab = {w: i for i, w in enumerate(["<unk>", EOS, *WORDS])}

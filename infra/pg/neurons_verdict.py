@@ -137,6 +137,18 @@ def probe_scores(harvest) -> tuple[dict, dict, np.ndarray, np.ndarray]:
             z["max_a"], z["min_a"])
 
 
+def pole_vocab(vocab: dict, pole: str) -> dict:
+    """The pole's own output view from `poles/vocab.json`. The file holds, per neuron, the positive
+    write direction W_U @ (gamma ⊙ W_down[:, i]) (DATA_CONTRACT §6). The negative pole writes
+    -W_down[:, i], so its promoted items are the neuron's suppressed items with the sign flipped, and
+    its suppressed items are the neuron's promoted items with the sign flipped."""
+    entry = vocab[pole]
+    if parse_pole(pole)[2] == 0:
+        return entry
+    return {"promoted": [[t, -s] for t, s in entry["suppressed"]],
+            "suppressed": [[t, -s] for t, s in entry["promoted"]]}
+
+
 def input_hashes(paths: dict) -> dict:
     return {name: {"path": str(p), "sha256": file_sha256(p)} for name, p in paths.items()}
 
@@ -251,7 +263,8 @@ def cohen_kappa(a: list[str], b: list[str]) -> float | None:
 
 
 def single_token_suppressor(vocab: dict) -> bool:
-    """§2.3 banked flag: the strongest W_out·W_U entry is negative and at least twice the second."""
+    """§2.3 banked flag: the strongest W_out·W_U entry is negative and at least twice the second.
+    `vocab` is the pole's own view (`pole_vocab`)."""
     entries = sorted([s for _, s in vocab["promoted"]] + [s for _, s in vocab["suppressed"]],
                      key=abs, reverse=True)
     return entries[0] < 0 and abs(entries[0]) >= 2 * abs(entries[1])
@@ -809,7 +822,7 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
                "rare": is_rare(st["density"], st["max_abs"]), "label": a1["class"],
                "n_jobs": len(a1["jobs"]), "explanation": a1["explanation"], "jobs": a1["jobs"],
                "double_negative_share": st["double_negative_share"],
-               "suppressor": single_token_suppressor(vocab[pole]) if layer == n_layers - 1 else None}
+               "suppressor": single_token_suppressor(pole_vocab(vocab, pole)) if layer == n_layers - 1 else None}
         if pole in agent[1]:
             rec["label_2"], rec["n_jobs_2"] = agent[1][pole]["class"], len(agent[1][pole]["jobs"])
         if st["max_abs"] > 0:

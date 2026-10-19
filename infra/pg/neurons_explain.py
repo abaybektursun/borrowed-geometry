@@ -32,7 +32,7 @@ import numpy as np
 
 from infra.pg import neurons_llm as llm
 from infra.pg.neurons_verdict import (GRID_LABELS, HARVEST_FILES, T_CONTROL_BEFORE, grid_cluster_tables,
-                                      layer_file, parse_pole, pole_id, pole_stats, read_json)
+                                      layer_file, parse_pole, pole_id, pole_stats, pole_vocab, read_json)
 
 PROMPT_DIR = Path(__file__).parent / "neurons_prompts"
 TEMPERATURE = 1.0          # every role; see neurons_llm.anthropic_kwargs
@@ -231,7 +231,7 @@ def explainer_values(harvest, corpus_dir, pole: str) -> dict:
     layer, neuron, s = parse_pole(pole)
     st = pole_stats(harvest, pole)
     man = read_json(Path(harvest) / HARVEST_FILES["manifest"])
-    vocab = read_json(Path(harvest) / HARVEST_FILES["vocab"])[pole]
+    vocab = pole_vocab(read_json(Path(harvest) / HARVEST_FILES["vocab"]), pole)
     ctxs = pole_contexts(harvest, corpus_dir, pole, N_EXPLAIN_CONTEXTS)
     sc = st["sign_counts"]
     return {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
@@ -498,11 +498,25 @@ def layer_token_strings(harvest, corpus_dir, layer: int) -> dict[str, set]:
     return out
 
 
-def record(harvest, corpus_dir, pole: str, exclude: set, length: int) -> list[str]:
-    """A judge record: the pole's top contexts at a checkpoint without the excluded positions, as
-    marked text with no numbers."""
+def exemplar_windows(offsets, exemplars) -> np.ndarray:
+    """[k, 2] inclusive token ranges: for each exemplar e, e - 64 .. e + 16 clipped to e's document
+    (the window its context renders). SPEC §2.4 as amended 2026-10-19."""
+    e = np.asarray(sorted(exemplars), dtype=np.int64)
+    doc = np.searchsorted(offsets, e, side="right") - 1
+    return np.stack([np.maximum(e - BEFORE, offsets[doc]), np.minimum(e + AFTER, offsets[doc + 1] - 1)], axis=1)
+
+
+def in_windows(tok, windows: np.ndarray) -> np.ndarray:
+    """True where a global token index lies inside any window (the -1 padding never does)."""
+    t = np.asarray(tok)[..., None]
+    return ((t >= windows[:, 0]) & (t <= windows[:, 1])).any(-1)
+
+
+def record(harvest, corpus_dir, pole: str, windows: np.ndarray, length: int) -> list[str]:
+    """A judge record: the pole's top contexts at a checkpoint without any context whose activating
+    token lies in an exemplar's window, as marked text with no numbers."""
     return [marked(c) for c in pole_contexts(harvest, corpus_dir, pole, N_TOPK)
-            if c["tok"] not in exclude][:length]
+            if not in_windows(c["tok"], windows)][:length]
 
 
 def bullet(lines: list[str]) -> str:
@@ -512,8 +526,9 @@ def bullet(lines: list[str]) -> str:
 def cmd_prepare_judge(a) -> None:
     """§2.4 parent test: for every late-born primary cluster, its record at t_before against a random
     same-layer decoy (two draws) and the hard decoy (most shared top-50 token strings at T_15); for
-    every pole's main cluster, the positive control at T_14. Exemplar positions are removed from both
-    records; both records have the same length. Two judge samples, shown order drawn per call.
+    every pole's main cluster, the positive control at T_14. Every context inside an exemplar's
+    rendered window (same document, 64 tokens before to 16 after) is removed from both records;
+    both records have the same length. Two judge samples, shown order drawn per call.
     Request ids are a random permutation and each batch file is in random order; plans/ holds the
     mapping and, per request, how many requests of the same cluster its file holds."""
     explain = Path(a.out) / "explain"
@@ -536,20 +551,21 @@ def cmd_prepare_judge(a) -> None:
         top = pole_contexts(end, a.corpus, pole, N_TOPK)
         items = [(r, r["t_before"], False) for r in tables[pole] if r["status"] == "late_primary"]
         items += [(r, T_CONTROL_BEFORE, True) for r in tables[pole] if r["is_main"]]
+        offsets = harvest_corpus(end, a.corpus)[1]
         for r, tb, control in items:
-            exclude = {int(pos[pole][k]) for k in r["ranks"]}
+            windows = exemplar_windows(offsets, [int(pos[pole][k]) for k in r["ranks"]])
             exemplars = [marked(top[k]) for k in sorted(r["ranks"])[:N_JUDGE_EXEMPLARS]]
-            true_rec = record(grid[tb], a.corpus, pole, exclude, N_JUDGE_RECORD)
+            true_rec = record(grid[tb], a.corpus, pole, windows, N_JUDGE_RECORD)
             if not true_rec:
                 raise ValueError(f"{r['cluster']}: no context left in its record at {GRID_LABELS[tb]}")
             tk = layer_file(str(grid[tb]), "topk", layer)["tok"][:, :, :N_TOPK]
-            avail = ((tk >= 0) & ~np.isin(tk, list(exclude))).sum(-1)
+            avail = ((tk >= 0) & ~in_windows(tk, windows)).sum(-1)
             eligible = [p for p in by_overlap if avail[parse_pole(p)[1], parse_pole(p)[2]] >= len(true_rec)]
             draws = sorted(eligible)
             picks = rng.choice(len(draws), size=2, replace=False)
             for dtype, dpole, draw in (("random", draws[picks[0]], 0), ("random", draws[picks[1]], 1),
                                        ("hard", eligible[0], 0)):
-                recs = {"true": true_rec, "decoy": record(grid[tb], a.corpus, dpole, exclude, len(true_rec))}
+                recs = {"true": true_rec, "decoy": record(grid[tb], a.corpus, dpole, windows, len(true_rec))}
                 for sample in (0, 1):
                     order = ["true", "decoy"] if rng.random() < 0.5 else ["decoy", "true"]
                     values = {"exemplars": bullet(exemplars), "record_a": bullet(recs[order[0]]),

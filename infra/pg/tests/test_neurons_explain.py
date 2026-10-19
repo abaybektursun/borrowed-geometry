@@ -366,6 +366,14 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
         _, n, s = NV.parse_pole(pole)
         ranks = clusters[(pole, int(c[1:]))]["exemplar_ranks"]
         return {NE.marked(NE.render(*NE.harvest_corpus(grid[t], corpus), int(end_tok[n, s, k]))) for k in ranks}
+
+    def window_contexts(cluster, t):                               # every top-50 context at t in a window
+        pole, c = cluster.split(":")
+        _, n, s = NV.parse_pole(pole)
+        offsets = NE.harvest_corpus(grid[t], corpus)[1]
+        windows = NE.exemplar_windows(offsets, [int(end_tok[n, s, k]) for k in clusters[(pole, int(c[1:]))]["exemplar_ranks"]])
+        return {NE.marked(x) for q in (NV.pole_id(0, m, sg) for m in range(6) for sg in (0, 1))
+                for x in NE.pole_contexts(grid[t], corpus, q, 50) if NE.in_windows(x["tok"], windows)}
     for r in reqs:
         plan = plans[r["id"]]
         assert not re.search(r"\d", r["user"]), r["id"]               # no numbers anywhere the judge looks
@@ -374,7 +382,7 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
         a_lines, b_lines = rec_a.splitlines(), rec_b.splitlines()
         assert len(a_lines) == len(b_lines) == 20
         t = int(plan["t_before"][2:])
-        assert not exemplar_contexts(plan["cluster"], t) & {x[2:] for x in a_lines + b_lines}
+        assert not window_contexts(plan["cluster"], t) & {x[2:] for x in a_lines + b_lines}
         assert 1 < len(exemplars.splitlines()) <= 1 + 10
     # each exclusion had something to remove: at T_3 and T_14 every pole's top five are L00N0+ exemplars
     for t, cluster in ((3, "L00N0+:c1"), (14, "L00N0+:c0")):
@@ -385,3 +393,51 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
     NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "manual"])
     for j in llm.read_jsonl(explain / "judgments.jsonl"):
         assert j["correct"] == (j["shown_order"][0] == "true")
+
+
+def test_judge_records_drop_every_context_in_an_exemplar_window(bank, tmp_path):
+    """SPEC §2.4 as amended: a record context 10 tokens after (or before) an exemplar in the same
+    document is removed; one 100 tokens away, or just across the document boundary, stays."""
+    corpus, harvest = bank
+    tokens, offsets, tok = NE.corpus(str(corpus), F.TOKNAME)
+    d = int(np.argmax(np.diff(offsets)))
+    start, end = int(offsets[d]), int(offsets[d + 1])
+    assert end - start > 103                                         # room for the 100-token case
+    copy = tmp_path / "h"
+    shutil.copytree(harvest, copy)
+    tk = NV.load_npz(copy / "topk" / "layer_00.npz")
+    near, far, before = start + 12, start + 102, end - 12
+    across = end                                                     # first token of the next document
+    tk["tok"][1, 0, :4] = [near, far, before, across]
+    np.savez(copy / "topk" / "layer_00.npz", **tk)
+
+    def shown(tok_index):
+        return NE.marked(NE.render(tokens, offsets, tok, tok_index))
+    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [start + 2]), 50)
+    assert shown(near) not in rec and shown(far) in rec                # 10 after: removed; 100 after: kept
+    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [end - 2]), 50)
+    assert shown(before) not in rec and shown(across) in rec           # 10 before: removed; next document: kept
+    w = NE.exemplar_windows(offsets, [start + 2, end - 2])
+    assert w.tolist() == [[start, start + 18], [end - 66, end - 1]]   # clipped at the document's edges
+    assert not NE.in_windows(-1, w)
+
+
+def test_negative_pole_shows_the_neurons_vocabulary_swapped(bank, tmp_path):
+    """vocab.json holds the neuron's positive write direction; the negative pole's prompt shows the
+    neuron's suppressed items as promoted (sign flipped) and its promoted items as suppressed."""
+    corpus, _ = bank
+    harvest = F.build_harvest(tmp_path / "h", corpus, n_layers=4, n_neurons=8, poles=["L03N7-", "L03N7+"])
+    vocab = NV.read_json(harvest / "poles" / "vocab.json")["L03N7-"]
+    (tmp_path / "p.json").write_text(json.dumps(["L03N7-", "L03N7+"]))
+    NE.main(["prepare", "--harvest", str(harvest), "--corpus", str(corpus), "--out", str(tmp_path / "o"),
+             "--batch", "v", "--roles", "explainer", "--poles", str(tmp_path / "p.json"), "--model", "test-model"])
+    users = {r["id"]: r["user"] for r in llm.read_jsonl(llm.requests_path(tmp_path / "o" / "explain", "v-explainer"))}
+
+    def listed(user, which):
+        line = next(x for x in user.splitlines() if x.startswith(f"Output vocabulary, most {which}: "))
+        return [(json.loads(m.group(1)), float(m.group(2))) for m in re.finditer(r'("[^"]*") \(([+-][\d.e+-]+)\)', line)]
+    neg, pos = users["explainer:L03N7-:0"], users["explainer:L03N7+:0"]
+    assert [t for t, _ in listed(neg, "promoted")] == [t for t, _ in vocab["suppressed"]]
+    assert [t for t, _ in listed(neg, "suppressed")] == [t for t, _ in vocab["promoted"]]
+    assert all(s > 0 for _, s in listed(neg, "promoted")) and all(s < 0 for _, s in listed(neg, "suppressed"))
+    assert [t for t, _ in listed(pos, "promoted")] == [t for t, _ in vocab["promoted"]]
