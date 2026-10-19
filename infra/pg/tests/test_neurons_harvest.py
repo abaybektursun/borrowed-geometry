@@ -144,7 +144,6 @@ def test_g0_passes_on_the_module_and_fails_on_a_wrong_activation(model, corpus, 
     with torch.inference_mode():
         good = NH.g0_ratios(model, tap, acts, x)
         bad = NH.g0_ratios(model, tap, [NH.WRONG_ACT[NH.act_name(acts[0])]] * 2, x)
-    tap.remove()
     assert NH.g0_pass(good) and max(good) < 1e-6
     assert not NH.g0_pass(bad), bad
     c = json.loads((run1 / "controls.json").read_text())["G0"]
@@ -155,6 +154,32 @@ def test_g1_fails_on_a_wrong_banked_value():
     assert NH.g1_pass(2.2444 + 0.01, 2.2444)
     assert not NH.g1_pass(2.2444, 2.2444 + 0.1)
     assert not NH.g1_pass(2.2444, 2.2444 - 0.03)
+
+
+def test_g1_runs_on_the_tapped_model(model, monkeypatch):
+    """G1 is the STAGEDIFF B3 call through StageForward (no BOS). It runs a plain forward of the same model
+    after the tap has been used; verify/2 died there when the hooks stayed registered."""
+    import math
+    import sys
+    import types
+    from infra.pg.matrix_forward import _StubTok
+
+    class NoBosTok(_StubTok):
+        bos_token_id = None
+
+        def _ids(self, text, add_special_tokens):
+            return super()._ids(text, False)
+
+    monkeypatch.setitem(sys.modules, "datasets", types.SimpleNamespace(
+        load_dataset=lambda *a, **k: {"text": ["Paris is the capital of France. " * 6, "", "Rain falls. " * 4]}))
+    tap = NH.MLPTap(model.model.layers)
+    x = torch.randint(3, 200, (2, 17))
+    with torch.inference_mode():
+        NH.g0_ratios(model, tap, [lay.mlp.act_fn for lay in model.model.layers], x)
+        r = NH.g1_wikitext(model, NoBosTok(), "cpu")
+    assert tap.fired == [0, 1] and math.isfinite(r["mean_nll"]) and r["n_dropped_leading_targets"] == 1
+    assert r["forward"] == "text shell" and r["n_tokens"] == len(NoBosTok().encode(
+        "Paris is the capital of France. " * 6 + "\n\n" + "Rain falls. " * 4, False)) - 1
 
 
 POLES = ["L00N3+", "L00N3-", "L01N10+", "L01N60-"]

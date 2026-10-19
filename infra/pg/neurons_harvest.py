@@ -149,20 +149,17 @@ WRONG_ACT = {"silu": lambda x: F.gelu(x, approximate="tanh"), "gelu_tanh": F.sil
 
 class MLPTap:
     """Forward hooks on every layer's mlp.gate_proj and mlp.up_proj (outputs g, u) and a forward pre-hook on
-    mlp.down_proj (its input, the model's own a). `run(fn, call)` calls `fn(layer, g, u, a_model)` once per
-    layer during `call()` and asserts every layer fired once, in order."""
+    mlp.down_proj (its input, the model's own a). The hooks exist only inside `run(fn, call)`, which calls
+    `fn(layer, g, u, a_model)` once per layer during `call()` and asserts every layer fired once, in order;
+    any other forward of the model (G1) runs without them."""
 
     def __init__(self, layers):
+        self.layers = layers
         self.n = len(layers)
         self.fn, self.fired, self._gu = None, [], {}
-        self.handles = []
         for lyr, layer in enumerate(layers):
-            mlp = layer.mlp
             for name in ("gate_proj", "up_proj", "down_proj", "act_fn"):
-                assert hasattr(mlp, name), f"layer {lyr}: {type(mlp).__name__} has no {name}"
-            self.handles += [mlp.gate_proj.register_forward_hook(self._keep("g")),
-                             mlp.up_proj.register_forward_hook(self._keep("u")),
-                             mlp.down_proj.register_forward_pre_hook(self._down(lyr))]
+                assert hasattr(layer.mlp, name), f"layer {lyr}: {type(layer.mlp).__name__} has no {name}"
 
     def _keep(self, key):
         def hook(module, args, output):
@@ -178,14 +175,18 @@ class MLPTap:
 
     def run(self, fn, call):
         self.fn, self.fired = fn, []
+        handles = []
+        for lyr, layer in enumerate(self.layers):
+            mlp = layer.mlp
+            handles += [mlp.gate_proj.register_forward_hook(self._keep("g")),
+                        mlp.up_proj.register_forward_hook(self._keep("u")),
+                        mlp.down_proj.register_forward_pre_hook(self._down(lyr))]
         out = call()
+        for h in handles:
+            h.remove()
         assert self.fired == list(range(self.n)), f"MLP hooks fired for layers {self.fired}"
         self.fn = None
         return out
-
-    def remove(self):
-        for h in self.handles:
-            h.remove()
 
 
 def forward(model, x, logits: bool):
@@ -707,7 +708,6 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                 timing["probe_s"] = time.time() - t
 
         write_metrics(n_batches, True)
-    tap.remove()
     manifest.update({"tokens_per_second": n_scored / timing["harvest_loop_s"], "timing_s": timing,
                      "wall_s": time.time() - t_start, "finished_utc": utc()})
     dump(out / "manifest.json", manifest)
