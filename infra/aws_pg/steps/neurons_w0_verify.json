@@ -27,7 +27,7 @@
  {
   "name": "o7_final",
   "module": "infra.aws_pg.jobs.neurons_harvest",
-  "args": "--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 --corpus /work/out/corpus/corpus --tokname olmo3 --max-tokens 1000000 --poles /work/out/o7_s1000/samples/sample_draw.json --positions-from /work/out/o7_s1000 --probe-texts s3://pg-lineage-769063704696/results/neurons/w0/verify/1/probe_smoke.jsonl"
+  "args": "--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 --corpus /work/out/corpus/corpus --tokname olmo3 --max-tokens 1000000 --poles /work/out/o7_s1000/samples/sample_draw.json --positions-from /work/out/o7_s1000 --probe-texts s3://pg-lineage-769063704696/results/neurons/w0/verify/2/probe_smoke.jsonl"
  },
  {
   "name": "c0",

@@ -1,14 +1,15 @@
 """D1 corpus (N2): SPEC_D1 §4.2 as amended by DATA_CONTRACT §1.
 
 Source `allenai/dolma3_mix-6T-1025-7B` at one resolved commit. The `data/*` directories are sorted and
-50 are taken at evenly spaced indices `floor(i * n_dirs / 50)`; from each, the lexicographically first
-`.jsonl.zst` shard. Each shard is read through `HfFileSystem` (HTTP range reads) and a zstandard stream,
-and reading stops as soon as the shard's OLMo-3 token budget is filled. The SHA-256 of exactly the
-compressed bytes consumed is recorded, so the record can be checked against the first `bytes_consumed`
-bytes of the file.
+50 are taken at evenly spaced indices `floor(i * n_dirs / 50)`. A directory's shard files are its
+`.jsonl.zst` and `.jsonl.gz` files (the mix holds both) in lexicographic order; the directory is read from
+its first shard and, only when that file ends before the budget, on into the next. Each file is read
+through `HfFileSystem` (HTTP range reads) and a zstandard or gzip stream, and reading stops as soon as the
+directory's OLMo-3 token budget is filled. The SHA-256 of exactly the compressed bytes consumed is recorded
+per file, so the record can be checked against the first `bytes_consumed` bytes of each file.
 
-Selection uses the OLMo-3 tokenizer. A document's count is its token count plus one EOS. Per shard, a
-document belongs to band 1 if the shard's running count at its start is below 20 % of
+Selection uses the OLMo-3 tokenizer. A document's count is its token count plus one EOS. Per directory
+("shard" below), a document belongs to band 1 if the shard's running count at its start is below 20 % of
 `tokens_per_shard`, band 2 below 40 %, band 3 below 100 %; reading stops at the first document that
 would start at or past 100 %. Corpus order is all band-1 documents (shard order, file order), then
 band 2, then band 3, so band 1, bands 1-2 and bands 1-3 are prefixes of one token stream under every
@@ -31,6 +32,7 @@ import numpy as np
 DATASET = "allenai/dolma3_mix-6T-1025-7B"
 N_DIRS = 50
 BAND_FRACS = (0.2, 0.4)          # band 1 ends at 20 % of tokens_per_shard, band 2 at 40 %, band 3 at 100 %
+SHARD_SUFFIXES = (".jsonl.zst", ".jsonl.gz")
 TOKENIZERS = {                   # tokname -> repo; olmo3 comes from the Hub at a named revision,
     "olmo3": "allenai/Olmo-3-1025-7B",          # the other two from the instance's HF-cache snapshot
     "qwen3": "Qwen/Qwen3-4B-Base",
@@ -103,15 +105,31 @@ def select_docs(lines, encode, tokens_per_shard: int) -> list:
     raise AssertionError(f"shard ended at {count} tokens, before its budget {tokens_per_shard}")
 
 
-def read_shard(raw, encode, tokens_per_shard: int) -> tuple[list, int, str]:
-    """Stream-decompress a .jsonl.zst file object and select its documents. Returns (docs, bytes consumed,
-    sha256 of the consumed compressed bytes)."""
+def decompressed(src, path: str):
     import zstandard
-    src = HashingReader(raw)
-    text = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(src), encoding="utf-8")
-    docs = select_docs(text, encode, tokens_per_shard)
-    text.close()
-    return docs, src.n, src.h.hexdigest()
+    if path.endswith(".jsonl.zst"):
+        return zstandard.ZstdDecompressor().stream_reader(src)
+    assert path.endswith(".jsonl.gz"), f"not a shard file: {path}"
+    return gzip.GzipFile(fileobj=src, mode="rb")
+
+
+def read_shard(open_file, paths: list, encode, tokens_per_shard: int) -> tuple[list, list]:
+    """Select one directory's documents from its shard files in order, opening the next file only when
+    the previous one ends before the budget. Returns (docs, [{path, bytes_consumed,
+    sha256_of_consumed_bytes} per file opened])."""
+    opened = []
+
+    def lines():
+        for path in paths:
+            src = HashingReader(open_file(path))
+            opened.append((path, src))
+            yield from io.TextIOWrapper(decompressed(src, path), encoding="utf-8")
+
+    docs = select_docs(lines(), encode, tokens_per_shard)
+    recs = [{"path": p, "bytes_consumed": s.n, "sha256_of_consumed_bytes": s.h.hexdigest()} for p, s in opened]
+    for _, s in opened:
+        s.close()
+    return docs, recs
 
 
 def order_by_band(per_shard: list) -> list:
@@ -205,32 +223,35 @@ def build(out_dir, tokens_per_shard: int, olmo_revision: str, n_dirs: int = N_DI
         return olmo(text, add_special_tokens=False)["input_ids"]
 
     fs = HfFileSystem()
+    def open_file(path):
+        return fs.open(f"datasets/{DATASET}@{commit}/{path}", "rb")
+
     per_shard, shard_recs = [], []
     t0 = time.time()
     for d in chosen:
         files = sorted((e for e in api.list_repo_tree(DATASET, path_in_repo=d, repo_type="dataset",
                                                       revision=commit)
-                        if isinstance(e, RepoFile) and e.path.endswith(".jsonl.zst")),
+                        if isinstance(e, RepoFile) and e.path.endswith(SHARD_SUFFIXES)),
                        key=lambda e: e.path)
-        assert files, f"{d}: no .jsonl.zst shard"
-        f0 = files[0]
-        with fs.open(f"datasets/{DATASET}@{commit}/{f0.path}", "rb") as raw:
-            docs, n_bytes, digest = read_shard(raw, encode_olmo, tokens_per_shard)
+        assert files, f"{d}: no {SHARD_SUFFIXES} shard file"
+        docs, recs = read_shard(open_file, [f.path for f in files], encode_olmo, tokens_per_shard)
+        meta = {f.path: f for f in files}
+        for r in recs:
+            r.update(file_size=meta[r["path"]].size,
+                     file_lfs_sha256=meta[r["path"]].lfs.sha256 if meta[r["path"]].lfs else None)
         per_shard.append(docs)
-        shard_recs.append({"path": f0.path, "file_size": f0.size,
-                           "file_lfs_sha256": f0.lfs.sha256 if f0.lfs else None,
-                           "bytes_consumed": n_bytes, "sha256_of_consumed_bytes": digest,
+        shard_recs.append({"dir": d, "n_files_in_dir": len(files), "files": recs,
                            "n_docs_selected": {str(b): sum(1 for x in docs if x[0] == b) for b in (1, 2, 3)},
                            "olmo3_tokens_selected": sum(len(x[2]) + 1 for x in docs)})
-        print(f"[corpus] {len(shard_recs)}/{len(chosen)} {f0.path}: {len(docs)} docs, {n_bytes} bytes read",
-              flush=True)
+        print(f"[corpus] {len(shard_recs)}/{len(chosen)} {d}: {len(docs)} docs from {len(recs)} file(s), "
+              f"{sum(r['bytes_consumed'] for r in recs)} bytes read", flush=True)
     read_s = time.time() - t0
 
     ordered = order_by_band(per_shard)
     bands = band_bounds([b for _, b, _, _ in ordered])
     with gzip.open(out_dir / "docs.jsonl.gz", "wt", encoding="utf-8") as f:
         for i, (s, b, text, _) in enumerate(ordered):
-            f.write(json.dumps({"i": i, "shard": shard_recs[s]["path"], "band": b, "text": text}) + "\n")
+            f.write(json.dumps({"i": i, "shard": shard_recs[s]["dir"], "band": b, "text": text}) + "\n")
 
     tok_recs, offsets = {}, {}
     for name, (tok, rec) in toks.items():
@@ -243,7 +264,9 @@ def build(out_dir, tokens_per_shard: int, olmo_revision: str, n_dirs: int = N_DI
         "dataset_repo": DATASET, "dataset_commit": commit, "n_dirs_total": len(dirs),
         "k": len(dirs) / n_dirs,
         "dir_rule": f"sorted data/* directories at indices floor(i * n_dirs_total / {n_dirs}), i = 0..{n_dirs - 1}",
-        "dirs": chosen, "shards": shard_recs, "tokens_per_shard": tokens_per_shard,
+        "dirs": chosen, "shard_rule": f"files ending {SHARD_SUFFIXES} in lexicographic order; the next file "
+                                    "is opened only when the previous one ends before the budget",
+        "shards": shard_recs, "tokens_per_shard": tokens_per_shard,
         "band_rule": "per shard, band of a document = where the running OLMo-3 count (tokens + 1 EOS per "
                      "document) stands at its start: < 20 % band 1, < 40 % band 2, else band 3; corpus "
                      "order = band 1 of every shard, then band 2, then band 3",

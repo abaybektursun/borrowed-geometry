@@ -1,9 +1,11 @@
 """Offline gate for the D1 corpus: band assignment and the streamed shard read, on synthetic shards."""
+import gzip
 import hashlib
 import io
 import json
 
 import numpy as np
+import pytest
 import zstandard
 
 from infra.pg import neurons_corpus as NC
@@ -45,13 +47,36 @@ def test_bands_are_nested_prefixes():
     assert [b for _, b, _, _ in ordered] == sorted(b for _, b, _, _ in ordered)
 
 
-def test_streamed_read_hashes_exactly_the_consumed_bytes():
+def compress(lines, path):
+    data = ("\n".join(lines) + "\n").encode()
+    return zstandard.ZstdCompressor().compress(data) if path.endswith(".zst") else gzip.compress(data)
+
+
+@pytest.mark.parametrize("path", ["d/shard_0.jsonl.zst", "d/part-0.jsonl.gz"])
+def test_streamed_read_hashes_exactly_the_consumed_bytes(path):
     lines = shard(7, 20_000, words=(20, 80))
-    raw = zstandard.ZstdCompressor().compress(("\n".join(lines) + "\n").encode())
-    docs, n, digest = NC.read_shard(io.BytesIO(raw), encode, 3_000)
+    raw = compress(lines, path)
+    docs, recs = NC.read_shard(lambda p: io.BytesIO(raw), [path, "d/never_opened.jsonl.zst"], encode, 3_000)
     assert docs == NC.select_docs(iter(lines), encode, 3_000)
-    assert 0 < n < len(raw), (n, len(raw))                          # stopped early
-    assert digest == hashlib.sha256(raw[:n]).hexdigest()
+    assert len(recs) == 1 and recs[0]["path"] == path
+    n = recs[0]["bytes_consumed"]
+    assert 0 < n < len(raw), (n, len(raw))                          # stopped early, next file never opened
+    assert recs[0]["sha256_of_consumed_bytes"] == hashlib.sha256(raw[:n]).hexdigest()
+
+
+def test_short_first_file_continues_into_the_next():
+    a, b = shard(1, 30), shard(2, 2_000)
+    files = {"d/a-0000.jsonl.gz": compress(a, ".gz"), "d/shard_0.jsonl.zst": compress(b, ".zst")}
+    paths = sorted(files)
+    budget = sum(len(encode(json.loads(x)["text"])) + 1 for x in a) + 500
+    docs, recs = NC.read_shard(lambda p: io.BytesIO(files[p]), paths, encode, budget)
+    assert docs == NC.select_docs(iter(a + b), encode, budget)
+    assert [r["path"] for r in recs] == paths
+    assert recs[0]["bytes_consumed"] == len(files[paths[0]])         # the short file was read to its end
+    assert recs[0]["sha256_of_consumed_bytes"] == hashlib.sha256(files[paths[0]]).hexdigest()
+    n = recs[1]["bytes_consumed"]
+    assert 0 < n <= len(files[paths[1]]) and recs[1]["sha256_of_consumed_bytes"] == \
+        hashlib.sha256(files[paths[1]][:n]).hexdigest()
 
 
 def test_pick_dirs_spreads_over_the_sorted_list():
