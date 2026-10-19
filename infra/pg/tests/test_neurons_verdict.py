@@ -34,7 +34,7 @@ def test_theta_s_on_known_scores_and_its_gate():
     assert NV.theta_gate(NV.theta_s(scores)) == "fail_ceiling"       # > 0.5: W1-C does not start
     assert NV.theta_s([0.3 * s for s in scores]) == pytest.approx(0.29403)
     assert NV.theta_gate(0.29403) == "pass"
-    assert NV.theta_gate(NV.theta_s([0.0] * 100)) == "void_floor"
+    assert NV.theta_gate(NV.theta_s([0.0] * 100)) == "fail_floor"
     with pytest.raises(ValueError, match="at least 100"):
         NV.theta_s(scores[:99])
 

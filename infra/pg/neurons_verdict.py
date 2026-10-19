@@ -5,7 +5,7 @@ probe scores. Writes `<out>/verdict/`.
 
 Subcommands:
     theta       θ_s from the discovery set's shuffled-pole scores (§6.1) -> verdict/theta.json.
-                Exit 3 when the θ_s gate fails (θ_s > 0.5: W1-C does not start; θ_s <= 0: VOID).
+                Exit 3 when the θ_s gate fails (θ_s > 0.5: W1-C does not start; θ_s <= 0: no readout).
     judge-gate  positive-control accuracy on the development discovery set (§6.3 validity gate)
                 -> verdict/judge_gate.json.
     unblind     Q1 classes per model and the Q2 readouts on S -> verdict/metrics.json,
@@ -150,9 +150,9 @@ def theta_s(shuffled_scores) -> float:
 
 def theta_gate(theta: float) -> str:
     """pass iff 0 < θ_s <= 0.5. Above 0.5 the corpus is too small (§6.1, §14). At or below 0 a
-    zero-activation text would count as strong, so the instrument is VOID."""
+    zero-activation text would count as strong, so the readout does not count."""
     if theta <= 0:
-        return "void_floor"
+        return "fail_floor"
     if theta > THETA_CEILING:
         return "fail_ceiling"
     return "pass"
