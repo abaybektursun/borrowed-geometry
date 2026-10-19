@@ -1,0 +1,49 @@
+# Manual backend: answering a requests file with Claude Code subagents
+
+The manual backend is how every D1 verification run is answered today. `neurons_explain.py prepare*`
+writes `explain/requests/<batch>.jsonl`; subagents write `explain/responses/<batch>.jsonl`;
+`neurons_explain.py collect* --backend manual` validates every answer and logs it to
+`explain/calls.jsonl`. Nothing else differs from the API backends.
+
+## What the answering agent does
+
+1. Read `explain/requests/<batch>.jsonl`. Each line is
+   `{"id", "role", "model", "temperature", "max_tokens", "system", "user", "schema"}`.
+2. For each line, act as the role: follow `system` as the instructions and treat `user` as the input.
+   Produce one JSON object that is valid under `schema`.
+3. Append one line per request to `explain/responses/<batch>.jsonl`:
+   `{"id": <the request id>, "model": <the model id you are running as>, "text": <the JSON object as a string>, "utc": <YYYY-MM-DDTHH:MM:SSZ>}`.
+   `text` is the JSON object only: no prose, no code fences. `model` must equal the request's `model`
+   and must be the model actually answering; spawn the agent on that model (Opus for `claude-opus-*`).
+4. Answer every line. Do not edit the requests file. Do not write any other file.
+
+`collect` fails, listing every id, on a missing answer, an extra or repeated id, a model string
+different from the request's, text that is not JSON, or JSON that breaks the schema (for the
+clusterer also: the clusters must partition the listed ranks and relate every pair once). Fix the
+named lines in the responses file and run `collect` again; nothing is logged until every line passes.
+
+## Role isolation
+
+- One agent per batch file, and each batch file holds one role. Explainer and second reader are
+  answered by different agents (the second reader is an independent sample). Clusterer samples s0
+  and s1 by different agents.
+- Judge: one fresh agent per request line. Within a sample file the true record of a cluster appears
+  in three requests (two random decoys, one hard decoy) while each decoy record appears once, so an
+  agent that sees two judge lines of one cluster can find the true record by repetition. No agent
+  answers two judge lines. Judge agents append to the same responses file, so run them one at a
+  time.
+- The writer (`writer`, `writer_job`) agent sees only its requests file, whose `user` text is one
+  sentence. It must never see contexts, activations, explainer or clusterer requests, or any harvest
+  or corpus file.
+- No answering agent reads `explain/plans/` (it records which judge record is true),
+  `explanations.jsonl`, `texts.jsonl`, `clusters.jsonl`, `judgments.jsonl`, another batch's requests or
+  responses, the study spec or the essay. Give each agent only the path of its requests file, the
+  path of its responses file, and this runbook.
+
+## Brief to paste into the subagent
+
+> Read `<explain>/requests/<batch>.jsonl` [judge: read only line N]. For each line, follow `system`
+> as your instructions and answer `user` as the input. Write one line per request to
+> `<explain>/responses/<batch>.jsonl`: `{"id": ..., "model": "<your model id>", "text": "<one JSON
+> object valid under the line's schema>", "utc": "<now, UTC>"}`. Write nothing else, read no other
+> file, and answer every line.

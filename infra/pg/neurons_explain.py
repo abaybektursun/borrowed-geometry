@@ -1,0 +1,553 @@
+"""D1 explain side, N3 (SPEC_D1 §2.2-§2.4; DATA_CONTRACT §3). Laptop only: banked files and LLM calls.
+
+Inputs: a harvest `out/` directory (topk/, stats/, poles.json, poles/vocab.json, samples/contexts.jsonl,
+manifest.json) and the corpus directory `corpus/` (tok/<tokname>/tokens.npy, doc_offsets.npy,
+tokenizer/). Outputs go under `<out>/explain/`. Each batch file holds one role (and one sample for
+the clusterer and the judge), so one answering agent sees one role only.
+
+Subcommands, in pipeline order:
+    render            print one pole's contexts (64 tokens before, 16 after, document-bounded)
+    prepare           explainer and second-reader requests for a pole list
+    collect           -> explanations.jsonl
+    prepare-writer    writer requests (sentence only) and writer_job requests for UNREL candidates
+    collect-writer    -> texts.jsonl, shuffle.json (same-layer shuffle pole, logged seed), probe_poles.json
+    positions         T_15 top-50 positions of S -> positions.npz, positions_poles.json (W3 input)
+    prepare-clusters  two clustering samples of each pole's T_15 top-50
+    collect-clusters  -> clusters.jsonl (each answer must partition the top-50)
+    prepare-judge     2AFC parent tests and positive controls; births from neurons_verdict
+    collect-judge     -> judgments.jsonl
+`explain/plans/` holds what the judge must not see (which record is true); it is never shown to an
+answering agent.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from infra.pg import neurons_llm as llm
+from infra.pg.neurons_verdict import (GRID_LABELS, HARVEST_FILES, T_CONTROL_BEFORE, grid_cluster_tables,
+                                      layer_file, parse_pole, pole_id, pole_stats, read_json)
+
+PROMPT_DIR = Path(__file__).parent / "neurons_prompts"
+TEMPERATURE = 1.0          # every role; see neurons_llm.anthropic_kwargs
+MAX_TOKENS = {"explainer": 16000, "second_reader": 16000, "writer": 16000, "writer_job": 8000,
+              "clusterer": 16000, "judge": 8000}
+SAMPLE_INDEX = {"explainer": 0, "second_reader": 1}
+N_EXPLAIN_CONTEXTS = 30    # §2.2
+N_TOPK = 50                # §2.1
+BEFORE, AFTER = 64, 16     # §2.1
+N_JUDGE_EXEMPLARS = 10     # §2.4
+N_JUDGE_RECORD = 20        # §2.4
+PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
+
+
+def _strings(n: int) -> dict:
+    return {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "string"}}
+
+
+def _object(props: dict) -> dict:
+    return {"type": "object", "additionalProperties": False, "required": list(props), "properties": props}
+
+
+EXPLAINER_SCHEMA = _object({
+    "explanation": {"type": "string"},
+    "jobs": {"type": "array", "minItems": 1, "items": _object({
+        "name": {"type": "string"}, "related_to_others": {"type": "boolean"}, "reasoning": {"type": "string"}})},
+    "class": {"type": "string", "enum": ["ONE", "TWO-REL", "UNREL", "UNK"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1}})
+WRITER_SCHEMA = _object({"positives": _strings(5), "near_misses": _strings(5),
+                         "distant_concept": {"type": "string"}, "distant": _strings(5),
+                         "max": {"type": "string"}})
+WRITER_JOB_SCHEMA = _object({"positives": _strings(5)})
+CLUSTERER_SCHEMA = _object({
+    "clusters": {"type": "array", "minItems": 1, "items": _object({
+        "c": {"type": "integer", "minimum": 0}, "name": {"type": "string"},
+        "exemplar_ranks": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}}})},
+    "pairs": {"type": "array", "items": _object({
+        "a": {"type": "integer", "minimum": 0}, "b": {"type": "integer", "minimum": 0},
+        "relation": {"type": "string", "enum": ["related", "unrelated"]}})}})
+JUDGE_SCHEMA = _object({"answer": {"type": "string", "enum": ["A", "B"]}, "reason": {"type": "string"}})
+SCHEMAS = {"explainer": EXPLAINER_SCHEMA, "second_reader": EXPLAINER_SCHEMA, "writer": WRITER_SCHEMA,
+           "writer_job": WRITER_JOB_SCHEMA, "clusterer": CLUSTERER_SCHEMA, "judge": JUDGE_SCHEMA}
+
+
+# --- prompts and the explain manifest --------------------------------------------------------
+
+def load_prompt(role: str) -> tuple[str, str, str]:
+    """(system text, user template, SHA-256 of the file) from neurons_prompts/<role>.md."""
+    text = (PROMPT_DIR / f"{role}.md").read_text(encoding="utf-8")
+    head, sep, user = text.partition("<!-- user -->")
+    if not sep or not head.startswith("<!-- system -->"):
+        raise ValueError(f"{role}.md: expected '<!-- system -->' ... '<!-- user -->' ...")
+    system = head[len("<!-- system -->"):].strip()
+    if PLACEHOLDER_RE.search(system):
+        raise ValueError(f"{role}.md: the system part has a placeholder")
+    return system, user.strip(), llm.sha256_text(text)
+
+
+def fill(template: str, values: dict) -> str:
+    """Replace every {name} in the template; an unknown placeholder or an unused value raises."""
+    used = set()
+
+    def sub(m):
+        used.add(m.group(1))
+        return str(values[m.group(1)])
+    out = PLACEHOLDER_RE.sub(sub, template)
+    unused = set(values) - used
+    if unused:
+        raise ValueError(f"values not used by the template: {sorted(unused)}")
+    return out
+
+
+def build_request(role: str, rid: str, model: str, values: dict) -> dict:
+    system, user, _ = load_prompt(role)
+    return llm.make_request(rid, role, model, TEMPERATURE, MAX_TOKENS[role], system, fill(user, values),
+                            SCHEMAS[role])
+
+
+def ensure_manifest(explain: Path) -> dict:
+    """Create explain/manifest.json (started_utc, prompt SHA-256s) or check the prompts against it."""
+    hashes = {role: load_prompt(role)[2] for role in llm.ROLES}
+    if hashes["second_reader"] != hashes["explainer"]:
+        raise ValueError("second_reader.md must equal explainer.md: the second reader is an "
+                         "independent sample of the explainer's call")
+    path = explain / "manifest.json"
+    if path.exists():
+        m = read_json(path)
+        changed = sorted(r for r in hashes if m["prompts"].get(r) != hashes[r])
+        if changed:
+            raise ValueError(f"{path}: prompts {changed} changed since {m['started_utc']}; "
+                             f"use a new explain directory")
+        return m
+    m = {"started_utc": llm.utc_now(), "prompts": hashes, "prompt_dir": str(PROMPT_DIR),
+         "seeds": {}, "batches": []}
+    explain.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(m, indent=1))
+    return m
+
+
+def note_in_manifest(explain: Path, batches: list[dict] = (), seeds: dict | None = None) -> None:
+    path = explain / "manifest.json"
+    m = read_json(path)
+    m["batches"] += list(batches)
+    for k, v in (seeds or {}).items():
+        if k in m["seeds"] and m["seeds"][k] != v:
+            raise ValueError(f"{path}: seed {k} already recorded as {m['seeds'][k]}")
+        m["seeds"][k] = v
+    path.write_text(json.dumps(m, indent=1))
+
+
+def write_batch(explain: Path, batch: str, requests: list[dict]) -> None:
+    llm.write_requests(explain, batch, requests)
+    note_in_manifest(explain, [{"batch": batch, "n": len(requests), "utc": llm.utc_now(),
+                                "roles": sorted({r["role"] for r in requests}),
+                                "models": sorted({r["model"] for r in requests})}])
+
+
+# --- contexts --------------------------------------------------------------------------------
+
+@lru_cache(maxsize=None)
+def corpus(corpus_dir: str, tokname: str):
+    """(tokens memmap, doc_offsets, tokenizer) for one tokenizer of the corpus."""
+    from transformers import AutoTokenizer
+    base = Path(corpus_dir) / "tok" / tokname
+    return (np.load(base / "tokens.npy", mmap_mode="r"), np.load(base / "doc_offsets.npy"),
+            AutoTokenizer.from_pretrained(str(base / "tokenizer")))
+
+
+def harvest_corpus(harvest, corpus_dir):
+    return corpus(str(corpus_dir), read_json(Path(harvest) / HARVEST_FILES["manifest"])["tokname"])
+
+
+def render(tokens, offsets, tokenizer, tok: int) -> dict:
+    """The context of global token `tok`: up to 64 tokens before and 16 after, inside its document."""
+    doc = int(np.searchsorted(offsets, tok, side="right") - 1)
+    start, end = int(offsets[doc]), int(offsets[doc + 1])
+    if not start <= tok < end:
+        raise ValueError(f"token {tok} outside the corpus")
+    lo, hi = max(start, tok - BEFORE), min(end, tok + 1 + AFTER)
+
+    def dec(a, b):
+        return tokenizer.decode([int(x) for x in tokens[a:b]])
+    return {"doc": doc, "pos": tok - start, "before": dec(lo, tok), "token": dec(tok, tok + 1),
+            "after": dec(tok + 1, hi)}
+
+
+@lru_cache(maxsize=None)
+def sampled_contexts(harvest: str) -> dict:
+    """samples/contexts.jsonl by pole; empty when the harvest wrote none."""
+    path = Path(harvest) / HARVEST_FILES["contexts"]
+    return {row["pole"]: row for row in llm.read_jsonl(path)} if path.exists() else {}
+
+
+def pole_contexts(harvest, corpus_dir, pole: str, n: int) -> list[dict]:
+    """The pole's top-n contexts in rank order: rank, tok, a, g, u, doc, pos, before, token, after.
+    Taken from samples/contexts.jsonl when the pole is there (checked against topk/), else rendered
+    from tokens.npy with the saved tokenizer."""
+    layer, neuron, s = parse_pole(pole)
+    tk = layer_file(str(harvest), "topk", layer)
+    toks = [int(t) for t in tk["tok"][neuron, s][:n] if t >= 0]
+    sampled = sampled_contexts(str(harvest)).get(pole)
+    if sampled is not None:
+        rows = sampled["topk"][:len(toks)]
+        if [r["tok"] for r in rows] != toks:
+            raise ValueError(f"{harvest}: samples/contexts.jsonl tokens of {pole} differ from topk/")
+        return [{**r, "rank": i} for i, r in enumerate(rows)]
+    tokens, offsets, tokenizer = harvest_corpus(harvest, corpus_dir)
+    return [{"rank": i, "tok": t, "a": float(tk["a"][neuron, s, i]), "g": float(tk["g"][neuron, s, i]),
+             "u": float(tk["u"][neuron, s, i]), **render(tokens, offsets, tokenizer, t)}
+            for i, t in enumerate(toks)]
+
+
+def one_line(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\n", "↵")
+
+
+def marked(ctx: dict) -> str:
+    return one_line(ctx["before"]) + "⟦" + one_line(ctx["token"]) + "⟧" + one_line(ctx["after"])
+
+
+def regime(g: float, u: float) -> str:
+    return f"g{'+' if g >= 0 else '-'} u{'+' if u >= 0 else '-'}"
+
+
+# --- explainer and second reader -------------------------------------------------------------
+
+def fmt_vocab(items) -> str:
+    return ", ".join(f"{json.dumps(t, ensure_ascii=False)} ({s:+.3g})" for t, s in items)
+
+
+def explainer_values(harvest, corpus_dir, pole: str) -> dict:
+    layer, neuron, s = parse_pole(pole)
+    st = pole_stats(harvest, pole)
+    man = read_json(Path(harvest) / HARVEST_FILES["manifest"])
+    vocab = read_json(Path(harvest) / HARVEST_FILES["vocab"])[pole]
+    ctxs = pole_contexts(harvest, corpus_dir, pole, N_EXPLAIN_CONTEXTS)
+    sc = st["sign_counts"]
+    return {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
+            "layer": layer, "n_layers": man["n_layers"], "n_tokens_scored": man["n_tokens_scored"],
+            "n_pole_tokens": st["n_pole_tokens"], "max_abs": f"{st['max_abs']:.4g}",
+            "q99": f"{st['q99']:.4g}", "q999": f"{st['q999']:.4g}", "q9999": f"{st['q9999']:.4g}",
+            "density": st["density"], "same_token_frac": f"{st['same_token_frac']:.2f}",
+            "regimes": (f"- g>=0, u>=0: {sc[0]}\n- g>=0, u<0: {sc[1]}\n- g<0, u>=0: {sc[2]}\n"
+                        f"- g<0, u<0 (double negative): {sc[3]} (share {st['double_negative_share']:.2f})"),
+            "promoted": fmt_vocab(vocab["promoted"]), "suppressed": fmt_vocab(vocab["suppressed"]),
+            "n_contexts": len(ctxs),
+            "contexts": "\n".join(f"#{c['rank']} a={c['a']:+.4g} ({regime(c['g'], c['u'])}) | {marked(c)}"
+                                  for c in ctxs)}
+
+
+def cmd_render(a) -> None:
+    for ctx in pole_contexts(a.harvest, a.corpus, a.pole, a.n):
+        print(json.dumps({**ctx, "marked": marked(ctx)}, ensure_ascii=False))
+
+
+def cmd_prepare(a) -> None:
+    explain = Path(a.out) / "explain"
+    ensure_manifest(explain)
+    poles = read_json(a.poles)
+    roles = a.roles.split(",")
+    if not set(roles) <= set(SAMPLE_INDEX):
+        raise ValueError(f"prepare makes explainer and second_reader requests, got {roles}")
+    for role in roles:
+        write_batch(explain, f"{a.batch}-{role}",
+                    [build_request(role, f"{role}:{p}:{SAMPLE_INDEX[role]}", a.model,
+                                   explainer_values(a.harvest, a.corpus, p)) for p in poles])
+
+
+def cmd_collect(a) -> None:
+    explain = Path(a.out) / "explain"
+    rows = []
+    for role in a.roles.split(","):
+        for rid, x in sorted(llm.collect(explain, f"{a.batch}-{role}", a.backend).items()):
+            _, pole, sample = rid.split(":")
+            rows.append({"pole": pole, "sample": int(sample), "explanation": x["explanation"],
+                         "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"]})
+    llm.append_jsonl(explain / "explanations.jsonl", rows)
+
+
+# --- writer ----------------------------------------------------------------------------------
+
+def cmd_prepare_writer(a) -> None:
+    explain = Path(a.out) / "explain"
+    ensure_manifest(explain)
+    first = [r for r in llm.read_jsonl(explain / "explanations.jsonl") if r["sample"] == 0]
+    write_batch(explain, f"{a.batch}-writer",
+                [build_request("writer", f"writer:{r['pole']}:0", a.model, {"explanation": r["explanation"]})
+                 for r in first])
+    jobs = [build_request("writer_job", f"writer_job:{r['pole']}:j{k}", a.model, {"job": j["name"]})
+            for r in first if r["class"] == "UNREL" for k, j in enumerate(r["jobs"])
+            if not j["related_to_others"]]
+    if jobs:
+        write_batch(explain, f"{a.batch}-writer_job", jobs)
+
+
+def text_row(pole: str, kind: str, k: int, job: int | None, text: str) -> dict:
+    return {"text_id": f"{pole}:{kind}:{k}", "pole": pole, "kind": kind, "job": job, "text": text}
+
+
+def draw_shuffle(harvest, poles: list[str], seed: int) -> dict[str, str]:
+    """§5 shuffle: for each pole, a pole drawn uniformly from the same layer, excluding the pole's own
+    neuron and dead poles (max|a| = 0, which have no score)."""
+    rng = np.random.default_rng(seed)
+    pairs = {}
+    for pole in sorted(poles):
+        layer, neuron, _ = parse_pole(pole)
+        max_abs = layer_file(str(harvest), "stats", layer)["max_abs"]
+        cands = [pole_id(layer, n, s) for n in range(max_abs.shape[0]) for s in (0, 1)
+                 if n != neuron and max_abs[n, s] > 0]
+        pairs[pole] = cands[int(rng.integers(len(cands)))]
+    return pairs
+
+
+def cmd_collect_writer(a) -> None:
+    explain = Path(a.out) / "explain"
+    texts = []
+    for rid, x in sorted(llm.collect(explain, f"{a.batch}-writer", a.backend).items()):
+        pole = rid.split(":")[1]
+        for kind, key in (("pos", "positives"), ("near", "near_misses"), ("distant", "distant")):
+            texts += [text_row(pole, kind, k, None, t) for k, t in enumerate(x[key])]
+        texts.append(text_row(pole, "max", 0, None, x["max"]))
+    if llm.requests_path(explain, f"{a.batch}-writer_job").exists():
+        for rid, x in sorted(llm.collect(explain, f"{a.batch}-writer_job", a.backend).items()):
+            _, pole, jk = rid.split(":")
+            j = int(jk[1:])
+            texts += [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
+    poles = sorted({t["pole"] for t in texts})
+    pairs = draw_shuffle(a.harvest, poles, a.seed)
+    llm.write_jsonl_new(explain / "texts.jsonl", texts)
+    for name, obj in (("shuffle.json", {"seed": a.seed, "harvest": str(a.harvest), "pairs": pairs}),
+                      ("probe_poles.json", sorted(set(poles) | set(pairs.values())))):
+        if (explain / name).exists():
+            raise FileExistsError(f"{explain / name} exists")
+        (explain / name).write_text(json.dumps(obj, indent=1))
+    note_in_manifest(explain, seeds={"shuffle": a.seed})
+
+
+# --- clusters --------------------------------------------------------------------------------
+
+def cmd_positions(a) -> None:
+    """W3 input: the T_15 top-50 token positions of every pole of S, rank order, -1 padded."""
+    explain = Path(a.out) / "explain"
+    ensure_manifest(explain)
+    poles = read_json(a.poles)
+    tok = np.full((len(poles), N_TOPK), -1, dtype=np.int64)
+    for i, pole in enumerate(poles):
+        layer, neuron, s = parse_pole(pole)
+        row = layer_file(str(a.harvest), "topk", layer)["tok"][neuron, s][:N_TOPK]
+        tok[i, :len(row)] = row
+    for name in ("positions.npz", "positions_poles.json"):
+        if (explain / name).exists():
+            raise FileExistsError(f"{explain / name} exists")
+    np.savez(explain / "positions.npz", tok=tok)
+    (explain / "positions_poles.json").write_text(json.dumps(poles))
+
+
+def positions(explain: Path) -> dict[str, np.ndarray]:
+    tok = np.load(explain / "positions.npz")["tok"]
+    return dict(zip(read_json(explain / "positions_poles.json"), tok))
+
+
+def check_positions(explain: Path, harvest) -> dict[str, np.ndarray]:
+    """The exemplar columns are ranks only if `harvest` is the T_15 harvest positions.npz came from."""
+    pos = positions(explain)
+    for pole, row in pos.items():
+        layer, neuron, s = parse_pole(pole)
+        if not np.array_equal(layer_file(str(harvest), "topk", layer)["tok"][neuron, s][:N_TOPK], row):
+            raise ValueError(f"{harvest}: top-50 of {pole} differs from {explain / 'positions.npz'}")
+    return pos
+
+
+def cmd_prepare_clusters(a) -> None:
+    explain = Path(a.out) / "explain"
+    ensure_manifest(explain)
+    pos = check_positions(explain, a.harvest)
+    man = read_json(Path(a.harvest) / HARVEST_FILES["manifest"])
+    for sample in (0, 1):
+        reqs = []
+        for pole in pos:
+            layer, neuron, s = parse_pole(pole)
+            ctxs = pole_contexts(a.harvest, a.corpus, pole, N_TOPK)
+            max_abs = pole_stats(a.harvest, pole)["max_abs"]
+            lines = [f"#{c['rank']} ({abs(c['a']) / max_abs:.2f} of max, {regime(c['g'], c['u'])}) | {marked(c)}"
+                     for c in ctxs]
+            reqs.append(build_request("clusterer", f"clusterer:{pole}:{sample}", a.model,
+                                      {"pole": pole, "sign_word": "positive" if s == 0 else "negative",
+                                       "neuron": neuron, "layer": layer, "n_layers": man["n_layers"],
+                                       "n_contexts": len(ctxs), "contexts": "\n".join(lines)}))
+        write_batch(explain, f"{a.batch}-clusterer-s{sample}", reqs)
+
+
+def partition_errors(answer: dict, n_valid: int) -> list[str]:
+    """A clustering answer must partition ranks 0..n-1, number clusters 0..m-1, and relate every pair once."""
+    errors = []
+    cs = [c["c"] for c in answer["clusters"]]
+    if sorted(cs) != list(range(len(cs))):
+        errors.append(f"cluster numbers {sorted(cs)} are not 0..{len(cs) - 1}")
+    ranks = sorted(r for c in answer["clusters"] for r in c["exemplar_ranks"])
+    if ranks != list(range(n_valid)):
+        errors.append(f"exemplar_ranks do not cover 0..{n_valid - 1} exactly once")
+    want = {(i, j) for i in range(len(cs)) for j in range(i + 1, len(cs))}
+    got = [tuple(sorted((p["a"], p["b"]))) for p in answer["pairs"]]
+    if sorted(got) != sorted(want):
+        errors.append(f"pairs {sorted(got)} != every pair of clusters once {sorted(want)}")
+    return errors
+
+
+def cmd_collect_clusters(a) -> None:
+    explain = Path(a.out) / "explain"
+    n_valid = {pole: int((row >= 0).sum()) for pole, row in positions(explain).items()}
+    rows = []
+    for sample in (0, 1):
+        answers = llm.collect(explain, f"{a.batch}-clusterer-s{sample}", a.backend,
+                              check=lambda req, x: partition_errors(x, n_valid[req["id"].split(":")[1]]))
+        for rid, x in sorted(answers.items()):
+            rows.append({"pole": rid.split(":")[1], "sample": sample,
+                         "clusters": [{"c": c["c"], "name": c["name"], "exemplar_ranks": c["exemplar_ranks"]}
+                                      for c in sorted(x["clusters"], key=lambda c: c["c"])],
+                         "pairs": [[p["a"], p["b"], p["relation"]] for p in x["pairs"]]})
+    llm.write_jsonl_new(explain / "clusters.jsonl", rows)
+
+
+# --- judge -----------------------------------------------------------------------------------
+
+def layer_token_strings(harvest, corpus_dir, layer: int) -> dict[str, set]:
+    """Per pole of the layer: the set of token strings of its top-50 (for the hard decoy)."""
+    tokens, _, tokenizer = harvest_corpus(harvest, corpus_dir)
+    tk = layer_file(str(harvest), "topk", layer)["tok"]
+    cache: dict[int, str] = {}
+    out = {}
+    for n in range(tk.shape[0]):
+        for s in (0, 1):
+            ids = [int(tokens[t]) for t in tk[n, s, :N_TOPK] if t >= 0]
+            for i in ids:
+                if i not in cache:
+                    cache[i] = tokenizer.decode([i])
+            out[pole_id(layer, n, s)] = {cache[i] for i in ids}
+    return out
+
+
+def record(harvest, corpus_dir, pole: str, exclude: set, length: int) -> list[str]:
+    """A judge record: the pole's top contexts at a checkpoint without the excluded positions, as
+    marked text with no numbers."""
+    return [marked(c) for c in pole_contexts(harvest, corpus_dir, pole, N_TOPK)
+            if c["tok"] not in exclude][:length]
+
+
+def bullet(lines: list[str]) -> str:
+    return "\n".join(f"- {x}" for x in lines)
+
+
+def cmd_prepare_judge(a) -> None:
+    """§2.4 parent test: for every late-born primary cluster, its record at t_before against a random
+    same-layer decoy (two draws) and the hard decoy (most shared top-50 token strings at T_15); for
+    every pole's main cluster, the positive control at T_14. Exemplar positions are removed from both
+    records; both records have the same length. Two judge samples, shown order drawn per call."""
+    explain = Path(a.out) / "explain"
+    ensure_manifest(explain)
+    grid = a.grid.split(",")
+    end = grid[-1]
+    pos = check_positions(explain, end)
+    tables = grid_cluster_tables(grid, explain)
+    rng = np.random.default_rng(a.seed)
+    note_in_manifest(explain, seeds={"judge": a.seed})
+    strings: dict[int, dict] = {}
+    plans, reqs = [], {0: [], 1: []}
+    count: dict[str, int] = {}                 # opaque per-cluster request index; meaning is in plans/
+    for pole in sorted(tables):
+        layer, neuron, _ = parse_pole(pole)
+        if layer not in strings:
+            strings[layer] = layer_token_strings(end, a.corpus, layer)
+        mine = strings[layer][pole]
+        by_overlap = sorted((p for p in strings[layer] if parse_pole(p)[1] != neuron),
+                            key=lambda p: (-len(mine & strings[layer][p]), p))
+        top = pole_contexts(end, a.corpus, pole, N_TOPK)
+        items = [(r, r["t_before"], False) for r in tables[pole] if r["status"] == "late_primary"]
+        items += [(r, T_CONTROL_BEFORE, True) for r in tables[pole] if r["is_main"]]
+        for r, tb, control in items:
+            exclude = {int(pos[pole][k]) for k in r["ranks"]}
+            exemplars = [marked(top[k]) for k in sorted(r["ranks"])[:N_JUDGE_EXEMPLARS]]
+            true_rec = record(grid[tb], a.corpus, pole, exclude, N_JUDGE_RECORD)
+            if not true_rec:
+                raise ValueError(f"{r['cluster']}: no context left in its record at {GRID_LABELS[tb]}")
+            tk = layer_file(str(grid[tb]), "topk", layer)["tok"][:, :, :N_TOPK]
+            avail = ((tk >= 0) & ~np.isin(tk, list(exclude))).sum(-1)
+            eligible = [p for p in by_overlap if avail[parse_pole(p)[1], parse_pole(p)[2]] >= len(true_rec)]
+            draws = sorted(eligible)
+            picks = rng.choice(len(draws), size=2, replace=False)
+            decoys = [("random", draws[picks[0]], 0), ("random", draws[picks[1]], 1), ("hard", eligible[0], 0)]
+            for dtype, dpole, draw in decoys:
+                recs = {"true": true_rec, "decoy": record(grid[tb], a.corpus, dpole, exclude, len(true_rec))}
+                for sample in (0, 1):
+                    order = ["true", "decoy"] if rng.random() < 0.5 else ["decoy", "true"]
+                    k = count[r["cluster"]] = count.get(r["cluster"], -1) + 1
+                    rid = f"judge:{r['cluster']}:{k}"
+                    reqs[sample].append(build_request("judge", rid, a.model, {
+                        "exemplars": bullet(exemplars), "record_a": bullet(recs[order[0]]),
+                        "record_b": bullet(recs[order[1]])}))
+                    plans.append({"id": rid, "cluster": r["cluster"], "control": control,
+                                  "decoy_type": dtype, "decoy_pole": dpole, "draw": draw,
+                                  "t_before": GRID_LABELS[tb], "sample": sample, "shown_order": order})
+    for sample in (0, 1):
+        write_batch(explain, f"{a.batch}-judge-s{sample}", reqs[sample])
+    llm.write_jsonl_new(explain / "plans" / f"{a.batch}-judge.jsonl", plans)
+
+
+def cmd_collect_judge(a) -> None:
+    explain = Path(a.out) / "explain"
+    plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-judge.jsonl")}
+    rows = []
+    for sample in (0, 1):
+        for rid, x in sorted(llm.collect(explain, f"{a.batch}-judge-s{sample}", a.backend).items()):
+            p = plans[rid]
+            truth = "A" if p["shown_order"][0] == "true" else "B"
+            rows.append({"id": rid, "cluster": p["cluster"], "control": p["control"],
+                         "decoy_type": p["decoy_type"], "decoy_pole": p["decoy_pole"],
+                         "t_before": p["t_before"], "sample": p["sample"], "shown_order": p["shown_order"],
+                         "answer": x["answer"], "correct": x["answer"] == truth})
+    llm.append_jsonl(explain / "judgments.jsonl", rows)
+
+
+# --- CLI -------------------------------------------------------------------------------------
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="neurons_explain")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def cmd(name, fn, help, *args):
+        p = sub.add_parser(name, help=help)
+        p.set_defaults(fn=fn)
+        for arg in args:
+            kw = {"required": True}
+            if arg == "--seed" or arg == "--n":
+                kw["type"] = int
+            if arg == "--backend":
+                kw["choices"] = llm.BACKENDS
+            p.add_argument(arg, **kw)
+        return p
+
+    cmd("render", cmd_render, "print a pole's contexts", "--harvest", "--corpus", "--pole", "--n")
+    cmd("prepare", cmd_prepare, "explainer/second-reader requests",
+        "--harvest", "--corpus", "--out", "--batch", "--roles", "--poles", "--model")
+    cmd("collect", cmd_collect, "-> explanations.jsonl", "--out", "--batch", "--roles", "--backend")
+    cmd("prepare-writer", cmd_prepare_writer, "writer and writer_job requests", "--out", "--batch", "--model")
+    cmd("collect-writer", cmd_collect_writer, "-> texts.jsonl, shuffle.json",
+        "--out", "--batch", "--backend", "--harvest", "--seed")
+    cmd("positions", cmd_positions, "T_15 top-50 positions of S", "--harvest", "--out", "--poles")
+    cmd("prepare-clusters", cmd_prepare_clusters, "two clustering samples",
+        "--harvest", "--corpus", "--out", "--batch", "--model")
+    cmd("collect-clusters", cmd_collect_clusters, "-> clusters.jsonl", "--out", "--batch", "--backend")
+    cmd("prepare-judge", cmd_prepare_judge, "parent tests and positive controls",
+        "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
+    cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
+    a = ap.parse_args(argv)
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

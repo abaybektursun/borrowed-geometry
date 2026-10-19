@@ -1,0 +1,389 @@
+"""D1 LLM calls: one request/response format (DATA_CONTRACT §3) and three backends.
+
+Request line, `explain/requests/<batch>.jsonl`:
+    {"id", "role", "model", "temperature", "max_tokens", "system", "user", "schema"}
+Response line, `explain/responses/<batch>.jsonl`:
+    {"id", "model", "text", "utc"}; `text` is one JSON object valid under the request's schema.
+Call log, `explain/calls.jsonl`, one line per request/response pair:
+    {"id", "role", "model", "backend", "temperature", "prompt_sha256", "response_sha256", "utc"}
+
+Backends:
+    manual         a Claude Code subagent answers the requests file and writes the responses file
+                   (runbook: neurons_prompts/MANUAL_BACKEND.md).
+    anthropic      Messages API through the `anthropic` SDK; key from ANTHROPIC_API_KEY.
+    openai_compat  OpenAI-style chat completions at --base-url (OpenRouter, first-party hosts);
+                   key from the environment variable named by --key-env.
+Every backend ends in the same `collect`, which validates every answer against its request's schema
+and raises listing every missing or invalid id. There are no retries: a transport error raises.
+The API backends write `responses/<batch>.backend.json` (backend name and settings); `collect`
+checks it against the backend it is told, so the logged backend is the one that answered.
+
+CLI (API backends only; the manual backend has no run step):
+    python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --backend anthropic --effort high
+    python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --backend openai_compat \
+        --base-url https://openrouter.ai/api/v1 --key-env OPENROUTER_API_KEY \
+        [--provider-order p1,p2] [--quantizations bf16]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROLES = ("explainer", "second_reader", "writer", "writer_job", "clusterer", "judge")
+BACKENDS = ("manual", "anthropic", "openai_compat")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+REQUEST_KEYS = ("id", "role", "model", "temperature", "max_tokens", "system", "user", "schema")
+RESPONSE_KEYS = ("id", "model", "text", "utc")
+SCHEMA_KEYWORDS = frozenset({"type", "properties", "required", "additionalProperties", "enum",
+                             "items", "minItems", "maxItems", "minimum", "maximum"})
+# Structured outputs reject numeric and array-length constraints; `collect` enforces them instead.
+API_DROPPED_KEYWORDS = ("minItems", "maxItems", "minimum", "maximum")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def prompt_sha256(req: dict) -> str:
+    """SHA-256 of the exact prompt the model sees: [system, user] as canonical JSON."""
+    return sha256_text(json.dumps([req["system"], req["user"]], ensure_ascii=False))
+
+
+def read_jsonl(path) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def write_jsonl_new(path, rows) -> None:
+    """Write a new JSONL file; an existing file is never overwritten."""
+    path = Path(path)
+    if path.exists():
+        raise FileExistsError(f"{path} exists; refusing to overwrite")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def append_jsonl(path, rows) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def schema_errors(schema: dict, value, path: str = "$") -> list[str]:
+    """Validate `value` against the JSON-schema subset in SCHEMA_KEYWORDS. Returns error strings.
+    A schema keyword outside the subset raises, so a schema is never half-checked."""
+    unknown = set(schema) - SCHEMA_KEYWORDS
+    if unknown:
+        raise ValueError(f"unsupported schema keywords {sorted(unknown)} at {path}")
+    errors = []
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{path}: {value!r} not in {schema['enum']}")
+    kind = schema.get("type")
+    if kind == "object":
+        if not isinstance(value, dict):
+            return errors + [f"{path}: expected object, got {type(value).__name__}"]
+        props = schema.get("properties", {})
+        errors += [f"{path}: missing key {k!r}" for k in schema.get("required", []) if k not in value]
+        if schema.get("additionalProperties") is False:
+            errors += [f"{path}: unexpected key {k!r}" for k in value if k not in props]
+        for k, sub in props.items():
+            if k in value:
+                errors += schema_errors(sub, value[k], f"{path}.{k}")
+    elif kind == "array":
+        if not isinstance(value, list):
+            return errors + [f"{path}: expected array, got {type(value).__name__}"]
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            errors.append(f"{path}: {len(value)} items < minItems {schema['minItems']}")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{path}: {len(value)} items > maxItems {schema['maxItems']}")
+        for i, item in enumerate(value):
+            errors += schema_errors(schema["items"], item, f"{path}[{i}]")
+    elif kind == "string":
+        if not isinstance(value, str):
+            errors.append(f"{path}: expected string, got {type(value).__name__}")
+    elif kind in ("integer", "number"):
+        ok = isinstance(value, int) if kind == "integer" else isinstance(value, (int, float))
+        if not ok or isinstance(value, bool):
+            return errors + [f"{path}: expected {kind}, got {type(value).__name__}"]
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{path}: {value} < minimum {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{path}: {value} > maximum {schema['maximum']}")
+    elif kind == "boolean":
+        if not isinstance(value, bool):
+            errors.append(f"{path}: expected boolean, got {type(value).__name__}")
+    elif kind is not None:
+        raise ValueError(f"unsupported schema type {kind!r} at {path}")
+    return errors
+
+
+def check_schema(schema: dict, path: str = "$") -> None:
+    """Raise if any node of the schema tree uses a keyword outside SCHEMA_KEYWORDS."""
+    unknown = set(schema) - SCHEMA_KEYWORDS
+    if unknown:
+        raise ValueError(f"unsupported schema keywords {sorted(unknown)} at {path}")
+    for name, sub in schema.get("properties", {}).items():
+        check_schema(sub, f"{path}.{name}")
+    if "items" in schema:
+        check_schema(schema["items"], f"{path}[]")
+
+
+def api_schema(schema: dict) -> dict:
+    """The schema sent to an API: the same tree without API_DROPPED_KEYWORDS."""
+    out = {}
+    for k, v in schema.items():
+        if k in API_DROPPED_KEYWORDS:
+            continue
+        if k == "properties":
+            v = {name: api_schema(sub) for name, sub in v.items()}
+        elif k == "items":
+            v = api_schema(v)
+        out[k] = v
+    return out
+
+
+def make_request(id: str, role: str, model: str, temperature: float, max_tokens: int,
+                 system: str, user: str, schema: dict) -> dict:
+    if role not in ROLES:
+        raise ValueError(f"unknown role {role!r}")
+    if not isinstance(model, str) or not model:
+        raise ValueError(f"{id}: model id must be a non-empty string")
+    if not id.startswith(role + ":"):
+        raise ValueError(f"{id}: id must start with the role {role!r}")
+    check_schema(schema)
+    return {"id": id, "role": role, "model": model, "temperature": float(temperature),
+            "max_tokens": int(max_tokens), "system": system, "user": user, "schema": schema}
+
+
+def requests_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "requests" / f"{batch}.jsonl"
+
+
+def responses_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.jsonl"
+
+
+def backend_sidecar_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.backend.json"
+
+
+def write_requests(explain_dir, batch: str, requests: list[dict]) -> Path:
+    ids = [r["id"] for r in requests]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise ValueError(f"batch {batch}: duplicate request ids {dup}")
+    for r in requests:
+        if tuple(r) != REQUEST_KEYS:
+            raise ValueError(f"{r.get('id')}: request keys {tuple(r)} != {REQUEST_KEYS}")
+    path = requests_path(explain_dir, batch)
+    write_jsonl_new(path, requests)
+    return path
+
+
+def collect(explain_dir, batch: str, backend: str, check=None) -> dict[str, dict]:
+    """Validate every answer of `batch`, log each pair to calls.jsonl, return {id: answer object}.
+    Raises listing every missing, extra, duplicated, model-mismatched or schema-invalid answer.
+    `check(request, answer)` returns error strings for rules a JSON schema cannot state; they are
+    validated before anything is logged."""
+    if backend not in BACKENDS:
+        raise ValueError(f"unknown backend {backend!r}")
+    explain_dir = Path(explain_dir)
+    sidecar = backend_sidecar_path(explain_dir, batch)
+    if backend == "manual" and sidecar.exists():
+        raise ValueError(f"{sidecar} exists: batch {batch} was answered by an API backend, not manual")
+    if backend != "manual":
+        written_by = json.loads(sidecar.read_text())["backend"]
+        if written_by != backend:
+            raise ValueError(f"{sidecar} names backend {written_by!r}, collect was told {backend!r}")
+    requests = read_jsonl(requests_path(explain_dir, batch))
+    responses = read_jsonl(responses_path(explain_dir, batch))
+    by_id: dict[str, dict] = {}
+    problems = []
+    for resp in responses:
+        rid = resp.get("id")
+        if tuple(sorted(resp)) != tuple(sorted(RESPONSE_KEYS)):
+            problems.append(f"{rid}: response keys {sorted(resp)} != {sorted(RESPONSE_KEYS)}")
+        if rid in by_id:
+            problems.append(f"{rid}: answered more than once")
+        by_id[rid] = resp
+    request_ids = {r["id"] for r in requests}
+    problems += [f"{rid}: no such request in batch {batch}" for rid in by_id if rid not in request_ids]
+    answers = {}
+    for req in requests:
+        rid = req["id"]
+        resp = by_id.get(rid)
+        if resp is None:
+            problems.append(f"{rid}: missing answer")
+            continue
+        if resp.get("model") != req["model"]:
+            problems.append(f"{rid}: answered by model {resp.get('model')!r}, request names {req['model']!r}")
+        try:
+            obj = json.loads(resp.get("text", ""))
+        except json.JSONDecodeError as e:  # recorded as a problem; collect raises below
+            problems.append(f"{rid}: text is not JSON ({e.msg} at char {e.pos})")
+            continue
+        errs = schema_errors(req["schema"], obj)
+        if not errs and check is not None:
+            errs = check(req, obj)
+        if errs:
+            problems.append(f"{rid}: " + "; ".join(errs))
+            continue
+        answers[rid] = obj
+    if problems:
+        raise ValueError(f"collect {batch}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+    calls = explain_dir / "calls.jsonl"
+    logged = {row["id"] for row in read_jsonl(calls)} if calls.exists() else set()
+    again = sorted(request_ids & logged)
+    if again:
+        raise ValueError(f"collect {batch}: ids already in {calls}: {again[:10]} (n={len(again)})")
+    append_jsonl(calls, [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"],
+                          "backend": backend, "temperature": req["temperature"],
+                          "prompt_sha256": prompt_sha256(req),
+                          "response_sha256": sha256_text(by_id[req["id"]]["text"]),
+                          "utc": by_id[req["id"]]["utc"]} for req in requests])
+    return answers
+
+
+# --- anthropic -------------------------------------------------------------------------------
+
+def anthropic_kwargs(req: dict, effort: str) -> dict:
+    """Messages API arguments. Current Claude models reject sampling parameters, so no temperature
+    is sent and only temperature-1.0 requests (the model's own sampling) are accepted."""
+    if effort not in EFFORTS:
+        raise ValueError(f"effort {effort!r} not in {EFFORTS}")
+    if req["temperature"] != 1.0:
+        raise ValueError(f"{req['id']}: the anthropic backend cannot set temperature "
+                         f"{req['temperature']}; only 1.0 requests are answerable")
+    return {"model": req["model"], "max_tokens": req["max_tokens"], "system": req["system"],
+            "messages": [{"role": "user", "content": req["user"]}],
+            "output_config": {"effort": effort,
+                              "format": {"type": "json_schema", "schema": api_schema(req["schema"])}}}
+
+
+def anthropic_client():
+    import anthropic
+    return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], max_retries=0)
+
+
+def call_anthropic(client, req: dict, effort: str) -> dict:
+    msg = client.messages.create(**anthropic_kwargs(req, effort))
+    if msg.stop_reason != "end_turn":
+        raise RuntimeError(f"{req['id']}: stop_reason {msg.stop_reason!r}")
+    texts = [b.text for b in msg.content if b.type == "text"]
+    if len(texts) != 1:
+        raise RuntimeError(f"{req['id']}: {len(texts)} text blocks in the response")
+    return {"id": req["id"], "model": msg.model, "text": texts[0], "utc": utc_now()}
+
+
+# --- openai_compat ---------------------------------------------------------------------------
+
+def provider_object(order: list[str], quantizations: list[str] | None) -> dict:
+    """OpenRouter provider pinning: only the named providers, in order, never a fallback."""
+    if not order:
+        raise ValueError("provider order must name at least one provider")
+    out = {"order": list(order), "allow_fallbacks": False}
+    if quantizations:
+        out["quantizations"] = list(quantizations)
+    return out
+
+
+def openai_payload(req: dict, provider: dict | None) -> dict:
+    payload = {"model": req["model"],
+               "messages": [{"role": "system", "content": req["system"]},
+                            {"role": "user", "content": req["user"]}],
+               "temperature": req["temperature"], "max_tokens": req["max_tokens"],
+               "response_format": {"type": "json_schema",
+                                   "json_schema": {"name": req["role"], "strict": True,
+                                                   "schema": api_schema(req["schema"])}}}
+    if provider is not None:
+        payload["provider"] = provider
+    return payload
+
+
+def call_openai_compat(base_url: str, key: str, req: dict, provider: dict | None) -> dict:
+    body = json.dumps(openai_payload(req, provider)).encode("utf-8")
+    http = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", data=body, method="POST",
+                                  headers={"Authorization": f"Bearer {key}",
+                                           "Content-Type": "application/json"})
+    with urllib.request.urlopen(http, timeout=600) as f:
+        data = json.load(f)
+    choice = data["choices"][0]
+    if choice["finish_reason"] != "stop":
+        raise RuntimeError(f"{req['id']}: finish_reason {choice['finish_reason']!r}")
+    return {"id": req["id"], "model": data["model"], "text": choice["message"]["content"], "utc": utc_now()}
+
+
+# --- run (API backends) ----------------------------------------------------------------------
+
+def run_batch(explain_dir, batch: str, backend: str, settings: dict) -> Path:
+    """Answer every request of `batch` through an API backend, appending each response as it
+    arrives. Ids already in the responses file are skipped, so a run stopped by a transport error
+    is resumed by running it again; the error itself is never caught."""
+    if backend == "manual" or backend not in BACKENDS:
+        raise ValueError(f"run needs an API backend, got {backend!r}")
+    sidecar = backend_sidecar_path(explain_dir, batch)
+    record = {"backend": backend, **settings}
+    if sidecar.exists():
+        if json.loads(sidecar.read_text()) != record:
+            raise ValueError(f"{sidecar} records different backend settings; refusing to mix")
+    else:
+        sidecar.parent.mkdir(parents=True, exist_ok=True)
+        sidecar.write_text(json.dumps(record, indent=1))
+    if backend == "anthropic":
+        client = anthropic_client()
+        call = lambda r: call_anthropic(client, r, settings["effort"])  # noqa: E731
+    else:
+        key = os.environ[settings["key_env"]]
+        call = lambda r: call_openai_compat(settings["base_url"], key, r, settings["provider"])  # noqa: E731
+    out = responses_path(explain_dir, batch)
+    done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
+    for req in read_jsonl(requests_path(explain_dir, batch)):
+        if req["id"] not in done:
+            append_jsonl(out, [call(req)])
+    return out
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="neurons_llm")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    run = sub.add_parser("run", help="answer one batch through an API backend")
+    run.add_argument("--explain", required=True, help="the explain/ directory")
+    run.add_argument("--batch", required=True)
+    run.add_argument("--backend", required=True, choices=("anthropic", "openai_compat"))
+    run.add_argument("--effort", choices=EFFORTS, help="anthropic: required")
+    run.add_argument("--base-url", help="openai_compat: required")
+    run.add_argument("--key-env", help="openai_compat: name of the env var holding the key")
+    run.add_argument("--provider-order", help="openai_compat: comma-separated provider slugs")
+    run.add_argument("--quantizations", help="openai_compat: comma-separated, needs --provider-order")
+    a = ap.parse_args(argv)
+    if a.backend == "anthropic":
+        if a.effort is None:
+            ap.error("--effort is required for the anthropic backend")
+        settings = {"effort": a.effort}
+    else:
+        if a.base_url is None or a.key_env is None:
+            ap.error("--base-url and --key-env are required for openai_compat")
+        if a.quantizations and not a.provider_order:
+            ap.error("--quantizations needs --provider-order")
+        provider = (provider_object(a.provider_order.split(","),
+                                    a.quantizations.split(",") if a.quantizations else None)
+                    if a.provider_order else None)
+        settings = {"base_url": a.base_url, "key_env": a.key_env, "provider": provider}
+    print(run_batch(Path(a.explain), a.batch, a.backend, settings))
+
+
+if __name__ == "__main__":
+    main()
