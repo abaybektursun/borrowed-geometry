@@ -67,7 +67,7 @@ STATUSES = ("echo", "never_born", "earliest", "formed_before_step_1000", "readin
             "unmatched_in_sample_1", "late_primary")
 READOUTS = ("p_u", "b", "v", "H_MIG", "hard-decoy")          # §11 rows the PREDICTIONS entry must name
 JOURNAL_SUFFIX = ("studies", "already-clean", "JOURNAL.md")
-HARVEST_FILES = {"manifest": "manifest.json", "poles": "poles.json", "vocab": "poles/vocab.json",
+HARVEST_FILES = {"manifest": "manifest.json", "poles": "poles/poles.json", "vocab": "poles/vocab.json",
                  "exemplar": "poles/exemplar_a.npz", "probe": "poles/probe/scores.npz",
                  "contexts": "samples/contexts.jsonl"}
 POLE_RE = re.compile(r"^L(\d{2,})N(\d+)([+-])$")

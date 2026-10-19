@@ -1,6 +1,6 @@
 """D1 explain side, N3 (SPEC_D1 §2.2-§2.4; DATA_CONTRACT §3). Laptop only: banked files and LLM calls.
 
-Inputs: a harvest `out/` directory (topk/, stats/, poles.json, poles/vocab.json, samples/contexts.jsonl,
+Inputs: a harvest `out/` directory (topk/, stats/, poles/poles.json, poles/vocab.json, samples/contexts.jsonl,
 manifest.json) and the corpus directory `corpus/` (tok/<tokname>/tokens.npy, doc_offsets.npy,
 tokenizer/). Outputs go under `<out>/explain/`. Each batch file holds one role (and one sample for
 the clusterer and the judge), so one answering agent sees one role only.

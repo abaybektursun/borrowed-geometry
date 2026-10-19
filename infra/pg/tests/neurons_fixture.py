@@ -44,7 +44,7 @@ def silu(x):
 def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int = 6, seed: int = 0,
                   branch: str = "main", started_utc: str = "2026-10-20T00:00:00Z",
                   poles: list[str] = (), dead: tuple[str, ...] = ()) -> Path:
-    """A harvest out/: manifest.json, topk/, stats/, poles.json and poles/vocab.json for `poles`."""
+    """A harvest out/: manifest.json, topk/, stats/, poles/poles.json and poles/vocab.json for `poles`."""
     n_tok = len(np.load(corpus / "tok" / TOKNAME / "tokens.npy"))
     rng = np.random.default_rng(seed)
     for layer in range(n_layers):
@@ -81,8 +81,8 @@ def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int 
         "tokens_sha256": "f" * 64,
         "n_layers": n_layers, "width": n_neurons, "hidden": 8, "n_tokens_scored": n_tok,
         "started_utc": started_utc, "finished_utc": started_utc, "topk_K": K}))
-    (out / "poles.json").write_text(json.dumps(list(poles)))
     (out / "poles").mkdir(exist_ok=True)
+    (out / "poles" / "poles.json").write_text(json.dumps(list(poles)))
     (out / "poles" / "vocab.json").write_text(json.dumps({
         p: {"promoted": [[w, round(1.0 - 0.05 * i, 3)] for i, w in enumerate(WORDS[:10])],
             "suppressed": [[w, round(-0.5 + 0.02 * i, 3)] for i, w in enumerate(WORDS[10:20])]}
@@ -100,7 +100,7 @@ def set_stats(harvest: Path, layer: int, **fields) -> None:
 
 
 def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc="2026-10-21T00:00:00Z") -> Path:
-    """A probe-scoring harvest out/: manifest, poles.json and poles/probe/scores.npz with
+    """A probe-scoring harvest out/: manifest, poles/poles.json and poles/probe/scores.npz with
     max_a/min_a from fn(text_row, pole) -> (max_a, min_a)."""
     vals = np.array([[fn(t, p) for p in poles] for t in texts], dtype=np.float32)   # [T, P, 2]
     (out / "poles" / "probe").mkdir(parents=True, exist_ok=True)
@@ -108,7 +108,7 @@ def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc=
              max_a=vals[:, :, 0], min_a=vals[:, :, 1],
              argmax_tok=np.zeros(vals.shape[:2], np.int32), argmin_tok=np.zeros(vals.shape[:2], np.int32),
              n_tokens=np.full(len(texts), 12, np.int32))
-    (out / "poles.json").write_text(json.dumps(poles))
+    (out / "poles" / "poles.json").write_text(json.dumps(poles))
     (out / "manifest.json").write_text(json.dumps({"started_utc": started_utc, "branch": "main",
                                                    "revision": "0" * 40}))
     return out
