@@ -8,6 +8,7 @@ files. No model, no downloads.
 from __future__ import annotations
 
 import json
+import shutil
 
 import numpy as np
 import pytest
@@ -26,6 +27,8 @@ def test_score_by_pole_sign():
     assert NV.score(-0.1, -2.0, 6.0, 0) < 0                           # a text that never fires positive
     with pytest.raises(ValueError, match="dead pole"):
         NV.score(1.0, 0.0, 0.0, 0)
+    with pytest.raises(ValueError, match="non-finite"):
+        NV.score(float("nan"), 0.0, 6.0, 0)
 
 
 def test_theta_s_on_known_scores_and_its_gate():
@@ -43,6 +46,7 @@ def test_pass_rule_and_the_essay_rule():
     th = 0.2
     pos, near, dist = [0.5, 0.5, 0.5, 0.0, 0.0], [0.3, 0.3, 0.0, 0.0, 0.0], [0.3, 0.0, 0.0, 0.0, 0.0]
     assert NV.explanation_passes(pos, near, dist, th)
+    assert NV.explanation_passes([0.2, 0.2, 0.2, 0, 0], near, dist, th)          # a score at θ_s is strong
     assert not NV.explanation_passes([0.5, 0.5, 0, 0, 0], near, dist, th)       # 2/5 positives
     assert not NV.explanation_passes(pos, [0.3] * 3 + [0, 0], dist, th)         # 3/5 near misses
     assert not NV.explanation_passes(pos, near, [0.3, 0.3, 0, 0, 0], th)        # 2/5 distant
@@ -53,8 +57,11 @@ def test_pass_rule_and_the_essay_rule():
     assert NV.essay_rule([0.29] * 5, [0.3] + [0] * 4) == "lose"
 
 
+WORDS = ("first", "second", "third", "fourth")
+
+
 def J(*related):
-    return [{"name": f"job {i}", "related_to_others": r, "reasoning": ""} for i, r in enumerate(related)]
+    return [{"name": f"the {WORDS[i]} job", "related_to_others": r, "reasoning": ""} for i, r in enumerate(related)]
 
 
 def test_class_assignment_on_constructed_cases():
@@ -98,11 +105,27 @@ def test_single_token_suppressor():
     assert not NV.single_token_suppressor({"promoted": [["a", 0.5]], "suppressed": [["b", -0.9]]})
 
 
+def test_a_nan_or_missing_probe_value_raises_naming_text_and_pole(tmp_path):
+    corpus = F.build_corpus(tmp_path)
+    harvest = F.build_harvest(tmp_path / "h", corpus, poles=["L00N0+"])
+    texts = [{"text_id": "L00N0+:pos:0"}, {"text_id": "L00N0+:pos:1"}]
+    probe = F.write_probe(tmp_path / "p", texts, ["L00N0+", "L00N1-"],
+                          lambda t, p: (float("nan"), 0.0) if (t["text_id"], p) == ("L00N0+:pos:1", "L00N1-") else (1.0, -1.0))
+    sc = NV.scorer(harvest, probe)
+    assert sc("L00N0+:pos:0", "L00N1-") > 0
+    with pytest.raises(ValueError, match=r"non-finite probe value for text L00N0\+:pos:1 at pole L00N1-"):
+        sc("L00N0+:pos:1", "L00N1-")
+    with pytest.raises(ValueError, match=r"no probe value for text L00N0\+:pos:9 at pole L00N0\+"):
+        sc("L00N0+:pos:9", "L00N0+")
+    with pytest.raises(ValueError, match="no probe value"):
+        sc("L00N0+:pos:0", "L01N2+")
+
+
 # --- presence and births ---------------------------------------------------------------------
 
 def test_birth_requires_staying_present():
     assert NV.birth([0, 1, 0, 1, 1, 0]) == 3
-    assert NV.birth([0] * 15 + [1]) == 15                             # last grid point: no next point
+    assert NV.birth([0] * 15 + [1]) == 15                             # T_15 only: birth T_15 (amended)
     assert NV.birth([0, 1, 0, 1, 0]) is None
     assert NV.late_flags([0, 3, None, 0]) == [False, True, False, False]
     pct, raw = NV.presence([0.0, 2.0, 5.0], [0.0, 1.0, 1.0], [0.0, 10.0, 10.0])
@@ -121,9 +144,9 @@ def table_case():
     med[7:, 4] = 9.0                                       # c4: born T_7, split in sample 1
     mag = np.repeat(med, 10, axis=1)
     max_abs = np.where(np.arange(T) <= 4, 6.0, 20.0)
-    c0 = [{"c": i, "name": f"c{i}", "exemplar_ranks": list(range(10 * i, 10 * i + 10))} for i in range(5)]
-    c1 = c0[:4] + [{"c": 4, "name": "a", "exemplar_ranks": list(range(40, 45))},
-                   {"c": 5, "name": "b", "exemplar_ranks": list(range(45, 50))}]
+    c0 = [{"c": i, "name": f"c{i}", "echo": False, "exemplar_ranks": list(range(10 * i, 10 * i + 10))} for i in range(5)]
+    c1 = c0[:4] + [{"c": 4, "name": "a", "echo": False, "exemplar_ranks": list(range(40, 45))},
+                   {"c": 5, "name": "b", "echo": False, "exemplar_ranks": list(range(45, 50))}]
     return mag, np.full(T, 4.0), max_abs, c0, c1
 
 
@@ -138,9 +161,52 @@ def test_cluster_table_statuses_including_a_scale_drift_exclusion():
     assert by[1]["t_before"] == 5 and by[1]["r_at_birth"] == pytest.approx(6.0 / 20.0)
     assert by[0]["is_main"] and sum(r["is_main"] for r in rows) == 1
     assert by[1]["split_changed_10m"] and not by[0]["split_changed_10m"]   # c1 never reaches 7 on 10M
-    mag[:, 30:40] = np.nan
+    bad = mag.copy()
+    bad[:, 30:40] = np.nan
     with pytest.raises(ValueError, match="non-finite"):
-        NV.cluster_table("L00N0+", c0, c1, mag, q999, max_abs)
+        NV.cluster_table("L00N0+", c0, c1, bad, q999, max_abs)
+
+
+def test_echo_clusters_take_no_part_in_main_births_or_counts():
+    mag, q999, max_abs, c0, c1 = table_case()
+    mag = np.concatenate([mag, np.zeros((16, 10))], axis=1)
+    mag[9:, 50:] = 50.0                                     # an echo: the largest, born T_9
+    echo = {"c": 5, "name": "echo", "echo": True, "exemplar_ranks": list(range(50, 60))}
+    rows = NV.cluster_table("L00N0+", c0 + [echo], c1 + [{**echo, "c": 6}], mag, q999, max_abs)
+    by = {r["c"]: r for r in rows}
+    assert by[5]["status"] == "echo" and not by[5]["is_main"] and by[0]["is_main"]
+    assert by[1]["status"] == "late_primary" and NV.vestigial_counts(rows) == NV.vestigial_counts(rows[:5])
+    only_echo = NV.cluster_table("L00N0+", [echo], [echo], mag, q999, max_abs)
+    assert [r["status"] for r in only_echo] == ["echo"] and not any(r["is_main"] for r in only_echo)
+
+
+def test_undefined_growth_is_excluded_and_counted():
+    mag, q999, max_abs, c0, c1 = table_case()
+    rows = NV.cluster_table("L00N0+", c0, c1, mag, q999, max_abs)
+    assert NV.vestigial_counts(rows) == (0, 4, 0)
+    zero = max_abs.copy()
+    zero[NV.T_LATE_HALF] = 0.0
+    rows = NV.cluster_table("L00N0+", c0, c1, mag, q999, zero)
+    assert all(r["growth_last_half"] is None for r in rows)
+    assert NV.vestigial_counts(rows) == (0, 0, 4)
+    at_birth = max_abs.copy()
+    at_birth[6] = 0.0                                       # c1 is present at T_6 with max|a| = 0 there
+    with pytest.raises(ValueError, match="stats and exemplar files disagree"):
+        NV.cluster_table("L00N0+", c0, c1, mag, q999, at_birth)
+
+
+def test_vestigial_counts_born_at_or_before_main_and_shrinking():
+    T = len(NV.GRID_STEPS)
+    med = np.zeros((T, 3))
+    med[3:, 0] = 10.0                                      # main, born T_3
+    med[2:, 1] = 8.0                                       # born before main ...
+    med[-1, 1] = 6.0                                       # ... and shrinking T_12 -> T_15: vestigial
+    med[5:, 2] = 4.0                                       # born after main: not vestigial
+    mag = np.repeat(med, 10, axis=1)
+    cs = [{"c": i, "name": "", "echo": False, "exemplar_ranks": list(range(10 * i, 10 * i + 10))} for i in range(3)]
+    rows = NV.cluster_table("L00N0+", cs, cs, mag, np.full(T, 1.0), np.full(T, 20.0))
+    assert [r["birth_pct"] for r in rows] == [3, 2, 5] and rows[0]["is_main"]
+    assert NV.vestigial_counts(rows) == (1, 2, 0)
 
 
 def test_signed_magnitude_counts_only_the_pole_direction():
@@ -157,26 +223,59 @@ def synthetic(p_u, seed, n=400, a_ctrl=0.95):
     return [[x] for x in acc], list(rng.binomial(4, a_ctrl, n) / 4)
 
 
-@pytest.mark.parametrize("truth,rule", [(0.05, "H_RG"), (0.30, "H_SP")])
-def test_p_u_recovery_on_random_synthetic_judgments(truth, rule):
-    """n = 400 clusters, a_ctrl = 0.95, four judgments each, seed 0 (the first seed run)."""
-    clusters, ctrl = synthetic(truth, seed=0)
-    r = NV.p_u_bootstrap(clusters, ctrl, n_boot=NV.N_BOOT, seed=0)
-    assert r["ci95"][0] <= truth <= r["ci95"][1]
-    assert NV.p_u_rule(r["ci95"]) == rule
+@pytest.mark.parametrize("truth", [0.05, 0.30])
+def test_p_u_recovery_over_seeds(truth):
+    """Power and coverage at n = 400 clusters, a_ctrl = 0.95, four judgments each, data seeds 0-199
+    (bootstrap seed = data seed, 10,000 draws). Coverage >= 0.90; at 0.05 H_RG fires in 55-85% of
+    datasets (SPEC §15.7: about 70%); at 0.30 H_SP fires in at least 85%. 200 seeds, not 50: on
+    seeds 0-49 coverage at 0.05 is 0.88 (binomial sd about 0.036 around a rate near 0.93), so a
+    50-seed test of a 0.90 floor measures sampling noise as much as the estimator."""
+    covered, rules = 0, []
+    for seed in range(200):
+        r = NV.p_u_bootstrap(*synthetic(truth, seed), n_boot=NV.N_BOOT, seed=seed)
+        covered += r["ci95"][0] <= truth <= r["ci95"][1]
+        rules.append(NV.p_u_rule(r["ci95"]))
+    assert covered / 200 >= 0.90
+    if truth == 0.05:
+        assert 0.55 <= rules.count("H_RG") / 200 <= 0.85 and "H_SP" not in rules
+    else:
+        assert rules.count("H_SP") / 200 >= 0.85 and "H_RG" not in rules
+
+
+def test_p_u_regression_pin():
+    """A regression pin on the exact output for data seed 0, bootstrap seed 0. Not a power claim."""
+    r = NV.p_u_bootstrap(*synthetic(0.05, 0), n_boot=NV.N_BOOT, seed=0)
+    assert (r["A"], r["a_ctrl"]) == pytest.approx((0.9275, 0.948125))
+    assert r["point"] == pytest.approx(0.04602510460251047, abs=1e-12)
+    assert r["ci95"] == pytest.approx([0.005722052493984807, 0.08551724137931024], abs=1e-12)
+    assert "p_RG" not in r and "p_SP" not in r                        # p_u carries no p-value (§7)
 
 
 @pytest.mark.parametrize("truth,rule", [(0.05, "H_RG"), (0.30, "H_SP")])
-def test_p_u_recovery_at_the_expected_realization(truth, rule):
+def test_p_u_at_the_expected_realization(truth, rule):
     """Exact proportions: related clusters at accuracy 0.95 (3/4 or 4/4), unrelated at 0.5 (2/4),
     controls at 0.95. A and a_ctrl equal their §7 values, so the point is the truth."""
     n_un = int(round(400 * truth))
-    related = [[0.75] if i % 5 == 0 else [1.0] for i in range(400 - n_un)]
-    clusters = related + [[0.5]] * n_un
+    clusters = [[0.75] if i % 5 == 0 else [1.0] for i in range(400 - n_un)] + [[0.5]] * n_un
     ctrl = [0.75 if i % 5 == 0 else 1.0 for i in range(400)]
     r = NV.p_u_bootstrap(clusters, ctrl, n_boot=NV.N_BOOT, seed=0)
     assert r["a_ctrl"] == pytest.approx(0.95) and r["point"] == pytest.approx(truth)
     assert r["ci95"][0] <= truth <= r["ci95"][1] and NV.p_u_rule(r["ci95"]) == rule
+
+
+def test_p_u_moves_clusters_with_their_pole_and_takes_weights():
+    """200 poles x 3 identical clusters: resampling poles widens the interval by about sqrt(3)
+    against 600 poles x 1 cluster with the same accuracies."""
+    rng = np.random.default_rng(2)
+    acc = rng.binomial(4, 0.85, 200) / 4
+    grouped = NV.p_u_bootstrap([[x] * 3 for x in acc], [1.0] * 200, n_boot=4000, seed=0)
+    flat = NV.p_u_bootstrap([[x] for x in np.repeat(acc, 3)], [1.0] * 600, n_boot=4000, seed=0)
+    width = lambda r: r["ci95"][1] - r["ci95"][0]  # noqa: E731
+    assert grouped["point"] == pytest.approx(flat["point"]) and 1.4 < width(grouped) / width(flat) < 2.1
+    same = NV.p_u_bootstrap([[x] for x in acc], [1.0] * 200, n_boot=500, seed=1, weights=np.ones(200))
+    assert same == NV.p_u_bootstrap([[x] for x in acc], [1.0] * 200, n_boot=500, seed=1)
+    heavy = NV.p_u_bootstrap([[1.0], [0.5]], [1.0, 1.0], n_boot=100, seed=0, weights=[3.0, 1.0])
+    assert heavy["A"] == pytest.approx(0.875)
 
 
 def test_p_u_refuses_a_chance_level_control():
@@ -186,23 +285,44 @@ def test_p_u_refuses_a_chance_level_control():
     assert NV.p_u_rule([0.05, 0.15]) == "mixed" and NV.p_u_rule([0.1, 0.2]) == "mixed"
 
 
-def test_birth_order_permutation_test_on_a_planted_ordering():
+def test_birth_order_permutation_test_and_interval():
     rng = np.random.default_rng(1)
     planted = [([1, 4, 7], 0)] * 100                                 # main always earliest of three
     r = NV.birth_order_test(planted, n_perm=NV.N_PERM, seed=0)
-    assert r["b"] == 1.0 and r["null_mean"] == pytest.approx(1 / 3, abs=0.01)
+    assert r["b"] == 1.0 and r["null_mean"] == pytest.approx(1 / 3, abs=0.01) and r["ci95"] == [1.0, 1.0]
     assert r["supports_main_oldest"] and r["p"] == pytest.approx(1 / (NV.N_PERM + 1))
     shuffled = [([1, 4, 7], int(rng.integers(3))) for _ in range(100)]   # main at a random rank
     r = NV.birth_order_test(shuffled, n_perm=NV.N_PERM, seed=0)
     assert not r["supports_main_oldest"] and r["drift_share"] == pytest.approx(1 - r["b"])
-    tie = NV.birth_order_test([([2, 2], 1)] * 10, n_perm=100, seed=0)   # a tie counts as earliest
-    assert tie["b"] == 1.0 and tie["null_mean"] == 1.0 and not tie["supports_main_oldest"]
+    assert r["ci95"][0] < r["b"] < r["ci95"][1]
+    # The null permutes within each pole: 50 poles where every birth ties (main always earliest) and
+    # 50 two-cluster poles with main the later one. Within-pole expectation (1 + 0.5) / 2 = 0.75.
+    mixed = [([1, 1, 1, 1], 0)] * 50 + [([1, 5], 1)] * 50
+    r = NV.birth_order_test(mixed, n_perm=NV.N_PERM, seed=0)
+    assert r["b"] == 0.5 and r["null_mean"] == pytest.approx(0.75, abs=0.005) and r["p"] == 1.0
 
 
 def test_vestigial_rule():
     assert NV.vestigial([(3, 3)] * 50, n_boot=1000)["label"] == "H_VEST"
     r = NV.vestigial([(1, 3)] * 50, n_boot=1000)
     assert r["label"] == "not H_VEST" and r["v"] == pytest.approx(1 / 3)
+
+
+def test_stratum_weights():
+    w, info = NV.stratum_weights(["a", "b", "c"], {"a": "UNREL", "b": "UNREL", "c": "ONE"},
+                                 {"ONE": 90, "TWO-REL": 7, "UNREL": 3, "UNK": 0})
+    assert w.tolist() == [1.5, 1.5, 90.0] and info["unrepresented_strata"] == ["TWO-REL"]
+    with pytest.raises(ValueError, match="without a Q1 class"):
+        NV.stratum_weights(["a"], {"a": "RARE"}, {"ONE": 1})
+
+
+def test_g2_against_its_line(tmp_path):
+    e = tmp_path / "explain"
+    e.mkdir()
+    rows = [{"pole": f"L00N{i}+", "sample": 0, "confidence": 0.9 if i < 2 else 0.2} for i in range(10)]
+    llm.write_jsonl_new(e / "explanations.jsonl", rows + [{"pole": "L00N0+", "sample": 1, "confidence": 0.9}])
+    g = NV.g2_readout(e)
+    assert g["n_poles"] == 10 and g["share"] == 0.2 and not g["within_line"]
 
 
 # --- §9.3 gate -------------------------------------------------------------------------------
@@ -213,130 +333,48 @@ def manifest(path, started):
     return path
 
 
+def refused(capsys, journal, manifests, needle):
+    with pytest.raises(SystemExit) as e:
+        NV.predictions_gate(journal, manifests)
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and needle in err, err
+
+
 def test_predictions_gate_refuses_and_accepts(tmp_path, capsys):
-    journal = tmp_path / "JOURNAL.md"
     m1 = manifest(tmp_path / "a" / "manifest.json", "2026-10-20T00:00:00Z")
     m2 = manifest(tmp_path / "b" / "manifest.json", "2026-10-21T09:00:00Z")
-    journal.write_text("# journal\n## 2026-10-19 notes\n")
-    with pytest.raises(SystemExit) as e:
-        NV.predictions_gate(journal, [m1, m2])
-    assert e.value.code == 2 and str(journal) in capsys.readouterr().err
-    journal.write_text("## PREDICTIONS 2026-10-20T12:00Z\n")
-    with pytest.raises(SystemExit) as e:
-        NV.predictions_gate(journal, [m1, m2])
-    assert e.value.code == 2 and str(m1) in capsys.readouterr().err
-    journal.write_text("## PREDICTIONS 2026-10-20\n")                 # date only = end of that day
-    with pytest.raises(SystemExit):
-        NV.predictions_gate(journal, [manifest(tmp_path / "c" / "manifest.json", "2026-10-20T23:00:00Z")])
-    assert str(tmp_path / "c") in capsys.readouterr().err
-    journal.write_text("text\n## PREDICTIONS (2026-10-19T08:30Z)\nH_RG ...\n## PREDICTIONS 2026-10-25\n")
-    assert NV.predictions_gate(journal, [m1, m2]).isoformat() == "2026-10-19T08:30:00+00:00"
-    with pytest.raises(SystemExit):
-        NV.predictions_gate(journal, [tmp_path / "missing.json"])
+    ok = "## PREDICTIONS 2026-10-01T00:00Z"
+    j = F.git_journal(tmp_path / "r1", "## 2026-10-19 notes", body=["text"])
+    refused(capsys, j, [m1], "no '## PREDICTIONS' heading")
+    j = F.git_journal(tmp_path / "r2", "## PREDICTIONS 2026-10-01T10:00")                 # no zone
+    refused(capsys, j, [m1], "explicit zone")
+    j = F.git_journal(tmp_path / "r3", "## PREDICTIONS 2026-10-01")                       # date only
+    refused(capsys, j, [m1], "explicit zone")
+    j = F.git_journal(tmp_path / "r4", ok, body=["(to be written)"])                      # empty
+    refused(capsys, j, [m1], "no line for ['p_u', 'b', 'v', 'H_MIG', 'hard-decoy']")
+    j = F.git_journal(tmp_path / "r5", ok, commit_date=None)                               # never committed
+    refused(capsys, j, [m1], "not in any commit")
+    j = F.git_journal(tmp_path / "r6", ok)
+    j.write_text(j.read_text().replace("- v: low", "- v: high"))                           # edited after commit
+    refused(capsys, j, [m1], "uncommitted changes")
+    j = F.git_journal(tmp_path / "r7", ok, commit_date="2026-10-20T06:00:00+00:00")         # committed late
+    refused(capsys, j, [m1, m2], f"{m1}: started_utc 2026-10-20T00:00:00Z does not follow the PREDICTIONS commit")
+    j = F.git_journal(tmp_path / "r8", "## PREDICTIONS 2026-10-19T20:00-10:00")            # 06:00Z on the 20th
+    refused(capsys, j, [m1], "PREDICTIONS heading time")
+    j = F.git_journal(tmp_path / "r9", "## PREDICTIONS 2026-09-01T00:00Z",                # a stub first,
+                      body=["(stub)", "", ok, *F.READOUT_LINES])                           # the real entry after
+    refused(capsys, j, [m1], "no line for")                                               # no fall-through
+    other = tmp_path / "r10" / "JOURNAL.md"
+    other.parent.mkdir()
+    other.write_text("## PREDICTIONS 2026-10-01T00:00Z\n")
+    refused(capsys, other, [m1], "studies/already-clean/JOURNAL.md")
+    j = F.git_journal(tmp_path / "r11", "## PREDICTIONS 2026-10-01T02:00+02:00")           # 00:00Z
+    got = NV.predictions_gate(j, [m1, m2])
+    assert got["heading_utc"] == "2026-10-01T00:00:00+00:00" and got["commit_utc"] == "2026-10-01T00:00:00+00:00"
+    refused(capsys, j, [tmp_path / "missing.json"], "manifest not found")
 
 
-# --- unblind end to end on synthetic banked files --------------------------------------------
-
-POLES = ["L00N0+", "L00N0-", "L00N1+", "L00N2-", "L01N0+", "L01N1-", "L01N3+", "L01N4-"]
-PLAN = {"L00N0+": ("ONE", "pass"), "L00N0-": ("ONE", "fail"), "L00N1+": ("TWO-REL", "pass"),
-        "L00N2-": ("UNREL", "both"), "L01N0+": ("UNREL", "one"), "L01N1-": ("UNK", "pass"),
-        "L01N3+": ("ONE", "pass"), "L01N4-": ("ONE", "pass")}
-EXPECTED = {"L00N0+": "ONE", "L00N0-": "UNK", "L00N1+": "TWO-REL", "L00N2-": "UNREL", "L01N0+": "UNK",
-            "L01N1-": "UNK", "L01N3+": "ONE", "L01N4-": "RARE"}
-JOURNAL = "# JOURNAL\n\n## PREDICTIONS 2026-10-01T00:00Z\n\nH_RG ...\n"
-
-
-def explanation(req):
-    pole = req["id"].split(":")[1]
-    label = PLAN[pole][0]
-    jobs = {"ONE": J(False), "TWO-REL": J(True, True), "UNREL": J(False, False), "UNK": J(False)}[label]
-    if req["role"] == "second_reader" and pole == "L01N3+":
-        label = "UNK"
-    return {"explanation": f"sentence for {pole}", "jobs": jobs, "class": label, "confidence": 0.5}
-
-
-def writer(req):
-    return {"positives": ["p"] * 5, "near_misses": ["n"] * 5, "distant_concept": "c", "distant": ["d"] * 5,
-            "max": "m"}
-
-
-@pytest.fixture(scope="module")
-def q1_bank(tmp_path_factory):
-    root = tmp_path_factory.mktemp("q1")
-    corpus = F.build_corpus(root)
-    harvest = F.build_harvest(root / "harvest", corpus, poles=POLES)
-    st = NV.load_npz(harvest / "stats" / "layer_01.npz")
-    st["density"][4, 1] = 10                                          # L01N4- is RARE
-    F.set_stats(harvest, 1, density=st["density"])
-    out = root / "w2"
-    (root / "poles.json").write_text(json.dumps(POLES))
-    NE.main(["prepare", "--harvest", str(harvest), "--corpus", str(corpus), "--out", str(out), "--batch", "a",
-             "--roles", "explainer,second_reader", "--poles", str(root / "poles.json"), "--model", "test-model"])
-    explain = out / "explain"
-    for role in ("explainer", "second_reader"):
-        F.answer_batch(explain, f"a-{role}", explanation)
-    NE.main(["collect", "--out", str(out), "--batch", "a", "--roles", "explainer,second_reader", "--backend", "manual"])
-    NE.main(["prepare-writer", "--out", str(out), "--batch", "w", "--model", "test-model"])
-    F.answer_batch(explain, "w-writer", writer)
-    F.answer_batch(explain, "w-writer_job", lambda r: {"positives": ["j"] * 5})
-    NE.main(["collect-writer", "--out", str(out), "--batch", "w", "--backend", "manual",
-             "--harvest", str(harvest), "--seed", "11"])
-    texts = llm.read_jsonl(explain / "texts.jsonl")
-
-    def activation(t, pole):
-        """Designed probe values: the explained pole fires per PLAN; every other pole gets a
-        deterministic value in [0, 0.2) of its max|a| (the shuffle null)."""
-        _, _, s = NV.parse_pole(pole)
-        max_abs = NV.pole_stats(harvest, pole)["max_abs"]
-        v = (sum(map(ord, t["text_id"] + pole)) % 97) / 97 * 0.2
-        if pole == t["pole"]:
-            outcome = PLAN[pole][1]
-            v = {"pos": 0.8, "max": 0.9, "distant": 0.0,
-                 "near": 0.8 if outcome == "fail" else 0.05}.get(t["kind"])
-            if t["kind"] == "job_pos":
-                v = 0.8 if outcome == "both" or t["job"] == 0 else 0.05
-        return (v * max_abs, -0.01) if s == 0 else (0.01, -v * max_abs)
-    probe = F.write_probe(root / "probe", texts, NV.read_json(explain / "probe_poles.json"), activation)
-    return root, harvest, probe, out
-
-
-def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
-    root, harvest, probe, out = q1_bank
-    v = tmp_path / "v"
-    NV.main(["theta", "--stats", str(harvest), "--probe", str(probe), "--explain", str(out), "--out", str(v)])
-    theta = NV.read_json(v / "verdict" / "theta.json")
-    # shuffle values lie in [0, 0.2); the designed weak (0.05) and strong (0.8) texts straddle θ_s
-    assert theta["gate"] == "pass" and theta["n_scores"] == 8 * 15 and 0.05 < theta["theta_s"] < 0.2
-    journal = tmp_path / "JOURNAL.md"
-    journal.write_text("## PREDICTIONS 2026-10-20T12:00Z\n")          # after the probe job started
-    args = ["unblind", "--journal", str(journal), "--theta", str(v / "verdict" / "theta.json"),
-            "--q1", f"TOY={harvest},{probe},{out}", "--seed", "0", "--out", str(v)]
-    with pytest.raises(SystemExit) as e:
-        NV.main(args)
-    assert e.value.code == 2 and "refusing to run" in capsys.readouterr().err
-    journal.write_text(JOURNAL)
-    NV.main(args)
-    metrics = NV.read_json(v / "verdict" / "metrics.json")
-    q1 = metrics["q1"]["TOY"]
-    got = {r["pole"]: r["class"] for r in llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY.jsonl") if r["pole"]}
-    assert all(EXPECTED[p] == c for p, c in got.items())
-    assert {c: q1["fractions"][c]["k"] for c in NV.CLASSES} == {"ONE": 2, "TWO-REL": 1, "UNREL": 1, "UNK": 3, "RARE": 1}
-    assert q1["kappa_label"] < 1 and q1["n_rated_twice"] == 8
-    assert q1["strong_rates"]["pos"]["rate"] == 1.0 and q1["strong_rates"]["distant"]["rate"] == 0.0
-    assert q1["essay_rule"]["win"] >= 5
-    grid = (v / "verdict" / "grid.md").read_text()
-    assert "| Q1 fractions (descriptive)" in grid and "PENDING (no Q2 input)" in grid
-    samples = llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY.jsonl")
-    one_pass = next(s for s in samples if s["class"] == "ONE" and s["which"] == "passing")
-    assert "⟦" in one_pass["explainer_saw"] and len(one_pass["texts"]["pos"]) == 5
-    with pytest.raises(FileExistsError):
-        NV.main(args)                                                 # the grid is filled once
-    bad = tmp_path / "theta_fail.json"
-    bad.write_text(json.dumps({**theta, "gate": "fail_ceiling"}))
-    with pytest.raises(SystemExit) as e:
-        NV.main([*args[:3], "--theta", str(bad), *args[5:-1], str(tmp_path / "v2")])
-    assert e.value.code == 2 and "theta_fail.json" in capsys.readouterr().err
-
+# --- judge gate ------------------------------------------------------------------------------
 
 S = ["L00N0+", "L00N1-", "L00N2+"]
 
@@ -350,57 +388,235 @@ def design(t, pole):
     return mag, 1.0, 10.0
 
 
-def test_unblind_q2_end_to_end(tmp_path):
-    corpus = F.build_corpus(tmp_path)
-    grid = F.build_grid(tmp_path / "grid", corpus, S, design)
-    out = tmp_path / "w4"
-    (tmp_path / "S.json").write_text(json.dumps(S))
-    NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(out), "--poles", str(tmp_path / "S.json")])
+def judged_dir(out, grid, corpus, batch, right_random, seed):
+    """positions, two clustering samples (two halves plus the echo), the judge plan and answers in
+    which each pole's late cluster gets right_random[pole] of its four random-decoy judgments right;
+    controls and hard decoys are always right."""
+    (out / "S.json").parent.mkdir(parents=True, exist_ok=True)
+    (out / "S.json").write_text(json.dumps(S))
+    NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(out), "--poles", str(out / "S.json")])
     NE.main(["prepare-clusters", "--harvest", str(grid[-1]), "--corpus", str(corpus), "--out", str(out),
-             "--batch", "c", "--model", "test-model"])
+             "--batch", "c", "--model", "test-model", "--seed", str(seed)])
     explain = out / "explain"
+    cplans = F.plans_by_id(explain, "c-clusterer")
     for s in (0, 1):
-        F.answer_batch(explain, f"c-clusterer-s{s}", lambda r: {
-            "clusters": [{"c": 0, "name": "a", "exemplar_ranks": list(range(25))},
-                         {"c": 1, "name": "b", "exemplar_ranks": list(range(25, 50))}],
-            "pairs": [{"a": 0, "b": 1, "relation": "related"}]})
+        F.answer_batch(explain, f"c-clusterer-s{s}", lambda r: F.two_halves(cplans[r["id"]]))
     NE.main(["collect-clusters", "--out", str(out), "--batch", "c", "--backend", "manual"])
     NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(out),
-             "--batch", "j", "--model", "test-model", "--seed", "5"])
-    plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / "j-judge.jsonl")}
-    right_random = {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}            # correct random-decoy judgments
+             "--batch", batch, "--model", "test-model", "--seed", str(seed)])
+    plans = F.plans_by_id(explain, f"{batch}-judge")
 
     def answer(req):
         p = plans[req["id"]]
         truth = "A" if p["shown_order"][0] == "true" else "B"
-        pole = p["cluster"].split(":")[0]
-        correct = p["control"] or p["decoy_type"] == "hard" or 2 * p["draw"] + p["sample"] < right_random[pole]
+        correct = p["control"] or p["decoy_type"] == "hard" or 2 * p["draw"] + p["sample"] < right_random[p["cluster"].split(":")[0]]
         return {"answer": truth if correct else ("B" if truth == "A" else "A"), "reason": "r"}
     for s in (0, 1):
-        F.answer_batch(explain, f"j-judge-s{s}", answer)
-    NE.main(["collect-judge", "--out", str(out), "--batch", "j", "--backend", "manual"])
+        F.answer_batch(explain, f"{batch}-judge-s{s}", answer)
+    NE.main(["collect-judge", "--out", str(out), "--batch", batch, "--backend", "manual"])
+    return explain
+
+
+@pytest.fixture(scope="module")
+def q2_bank(tmp_path_factory):
+    root = tmp_path_factory.mktemp("q2")
+    corpus = F.build_corpus(root)
+    grid = F.build_grid(root / "grid", corpus, S, design)
+    dev = judged_dir(root / "dev", grid, corpus, "jd", {p: 4 for p in S}, seed=6)
+    NV.main(["judge-gate", "--explain", str(dev.parent), "--out", str(root / "v")])   # before the S judge batch
+    s_dir = judged_dir(root / "w4", grid, corpus, "j", {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}, seed=5)
+    return root, corpus, grid, dev, s_dir
+
+
+def test_judge_gate_requires_the_full_control_plan(q2_bank, tmp_path):
+    root, _, _, dev, _ = q2_bank
+    gate = NV.read_json(root / "v" / "verdict" / "judge_gate.json")
+    assert gate["gate"] == "pass" and gate["a_ctrl"] == 1.0 and gate["f_ctrl"] == 0.0 and gate["n_poles"] == 3
+    assert gate["created_utc"] and set(gate["inputs"]) >= {"judgments", "clusters", "plan:jd-judge.jsonl"}
+    assert len(gate["inputs"]["judgments"]["sha256"]) == 64
+    short = tmp_path / "short"
+    shutil.copytree(dev.parent, short)
+    rows = llm.read_jsonl(short / "explain" / "judgments.jsonl")
+    dropped = next(r for r in rows if r["control"])
+    (short / "explain" / "judgments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows if r is not dropped))
+    with pytest.raises(ValueError, match=f"missing \\['{dropped['id']}'\\]"):
+        NV.main(["judge-gate", "--explain", str(short), "--out", str(tmp_path / "v1")])
+    plan = short / "explain" / "plans" / "jd-judge.jsonl"
+    plans = llm.read_jsonl(plan)
+    cut = [p for p in plans if not (p["control"] and p["cluster"].startswith("L00N1-") and p["decoy_type"] == "hard")]
+    plan.write_text("".join(json.dumps(p) + "\n" for p in cut))
+    with pytest.raises(ValueError, match=r"L00N1-: planned controls \{'random': 4\}"):
+        NV.main(["judge-gate", "--explain", str(short), "--out", str(tmp_path / "v2")])
+
+
+# --- unblind end to end on synthetic banked files --------------------------------------------
+
+POLES = ["L00N0+", "L00N0-", "L00N1+", "L00N2-", "L01N0+", "L01N1-", "L01N3+", "L01N4-"]
+PLAN = {"L00N0+": ("ONE", "pass"), "L00N0-": ("ONE", "fail"), "L00N1+": ("TWO-REL", "pass"),
+        "L00N2-": ("UNREL", "both"), "L01N0+": ("UNREL", "one"), "L01N1-": ("UNK", "pass"),
+        "L01N3+": ("ONE", "pass"), "L01N4-": ("ONE", "pass")}
+EXPECTED = {"L00N0+": "ONE", "L00N0-": "UNK", "L00N1+": "TWO-REL", "L00N2-": "UNREL", "L01N0+": "UNK",
+            "L01N1-": "UNK", "L01N3+": "ONE", "L01N4-": "RARE"}
+
+
+def explanation(req):
+    pole = req["id"].split(":")[1]
+    label = PLAN[pole][0]
+    jobs = {"ONE": J(False), "TWO-REL": J(True, True), "UNREL": J(False, False), "UNK": J(False)}[label]
+    confidence = 0.5
+    if req["role"] == "second_reader":
+        confidence = 0.4
+        if pole == "L01N3+":
+            label = "UNK"
+    return {"explanation": "fires on boats at sea", "jobs": jobs, "class": label, "confidence": confidence}
+
+
+def writer(req):
+    return {"positives": ["p"] * 5, "near_misses": ["n"] * 5, "distant_concept": "c", "distant": ["d"] * 5,
+            "max": "m"}
+
+
+def explained_dir(out, harvest, corpus, poles_file, probe_dir):
+    """prepare -> answers -> collect -> writer -> texts -> designed probe scores."""
+    NE.main(["prepare", "--harvest", str(harvest), "--corpus", str(corpus), "--out", str(out), "--batch", "a",
+             "--roles", "explainer,second_reader", "--poles", str(poles_file), "--model", "test-model"])
+    explain = out / "explain"
+    for role in ("explainer", "second_reader"):
+        F.answer_batch(explain, f"a-{role}", explanation)
+    NE.main(["collect", "--out", str(out), "--batch", "a", "--roles", "explainer,second_reader", "--backend", "manual"])
+    NE.main(["prepare-writer", "--out", str(out), "--batch", "w", "--model", "test-model"])
+    F.answer_batch(explain, "w-writer", writer)
+    F.answer_batch(explain, "w-writer_job", lambda r: {"positives": ["j"] * 5})
+    NE.main(["collect-writer", "--out", str(out), "--batch", "w", "--backend", "manual",
+             "--harvest", str(harvest), "--seed", "11"])
+
+    def activation(t, pole):
+        """The explained pole fires per PLAN; every other pole gets a deterministic value in
+        [0, 0.2) of its max|a| (the shuffle null)."""
+        _, _, s = NV.parse_pole(pole)
+        max_abs = NV.pole_stats(harvest, pole)["max_abs"]
+        v = (sum(map(ord, t["text_id"] + pole)) % 97) / 97 * 0.2
+        if pole == t["pole"]:
+            outcome = PLAN[pole][1]
+            v = {"pos": 0.8, "max": 0.9, "distant": 0.0, "near": 0.8 if outcome == "fail" else 0.05}.get(t["kind"])
+            if t["kind"] == "job_pos":
+                v = 0.8 if outcome == "both" or t["job"] == 0 else 0.05
+        return (v * max_abs, -0.01) if s == 0 else (0.01, -v * max_abs)
+    F.write_probe(probe_dir, llm.read_jsonl(explain / "texts.jsonl"), NV.read_json(explain / "probe_poles.json"),
+                  activation)
+    return explain
+
+
+@pytest.fixture(scope="module")
+def q1_bank(tmp_path_factory):
+    """Discovery directory, θ_s, then the audit directory (after θ_s, as the run orders them)."""
+    root = tmp_path_factory.mktemp("q1")
+    corpus = F.build_corpus(root)
+    harvest = F.build_harvest(root / "harvest", corpus, poles=POLES)
+    st = NV.load_npz(harvest / "stats" / "layer_01.npz")
+    st["density"][4, 1] = 10                                          # L01N4- is RARE
+    F.set_stats(harvest, 1, density=st["density"])
+    (root / "poles.json").write_text(json.dumps(POLES))
+    explained_dir(root / "disc", harvest, corpus, root / "poles.json", root / "probe_disc")
+    NV.main(["theta", "--stats", str(harvest), "--probe", str(root / "probe_disc"), "--explain", str(root / "disc"),
+             "--out", str(root / "v")])
+    explained_dir(root / "w2", harvest, corpus, root / "poles.json", root / "probe")
+    journal = F.git_journal(root / "repo", "## PREDICTIONS 2026-10-01T00:00Z")
+    return root, harvest, journal
+
+
+def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
+    root, harvest, journal = q1_bank
+    theta_path = root / "v" / "verdict" / "theta.json"
+    theta = NV.read_json(theta_path)
+    # shuffle values lie in [0, 0.2); the designed weak (0.05) and strong (0.8) texts straddle θ_s
+    assert theta["gate"] == "pass" and theta["n_scores"] == 8 * 15 and 0.05 < theta["theta_s"] < 0.2
+    assert theta["created_utc"] and len(theta["inputs"]["texts"]["sha256"]) == 64
     v = tmp_path / "v"
-    NV.main(["judge-gate", "--explain", str(out), "--out", str(v)])
-    assert NV.read_json(v / "verdict" / "judge_gate.json")["gate"] == "pass"
-    (v / "verdict" / "theta.json").write_text(json.dumps({"theta_s": 0.2, "gate": "pass"}))
-    journal = tmp_path / "JOURNAL.md"
-    journal.write_text(JOURNAL)
-    NV.main(["unblind", "--journal", str(journal), "--theta", str(v / "verdict" / "theta.json"),
-             "--judge-gate", str(v / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
-             "--q2-explain", str(out), "--seed", "0", "--out", str(v)])
-    q2 = NV.read_json(v / "verdict" / "metrics.json")["q2"]
+    args = ["unblind", "--journal", str(journal), "--theta", str(theta_path),
+            "--q1", f"TOY={harvest},{root / 'probe'},{root / 'w2'}", "--seed", "0", "--out", str(v)]
+    NV.main(args)
+    metrics = NV.read_json(v / "verdict" / "metrics.json")
+    q1 = metrics["q1"]["TOY"]
+    poles = llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY_poles.jsonl")
+    assert {r["pole"]: r["class"] for r in poles} == EXPECTED                       # every pole
+    assert {c: q1["fractions"][c]["k"] for c in NV.CLASSES} == {"ONE": 2, "TWO-REL": 1, "UNREL": 1, "UNK": 3, "RARE": 1}
+    assert q1["kappa_label"] < 1 and q1["n_rated_twice"] == 8
+    assert q1["strong_rates"]["pos"]["n"] == 35 and q1["strong_rates_including_rare"]["pos"]["n"] == 40
+    assert q1["strong_rates"]["pos"]["rate"] == 1.0 and q1["strong_rates"]["distant"]["rate"] == 0.0
+    assert q1["essay_rule"] == {"win": 7, "tie": 1, "lose": 0}
+    assert all(t["strong"] == (t["score"] >= theta["theta_s"]) for r in poles if "texts" in r
+               for rows in r["texts"].values() for t in rows)
+    assert metrics["G2"].startswith("PENDING") and "holm" not in metrics
+    grid = (v / "verdict" / "grid.md").read_text()
+    assert "| Q1 fractions (descriptive)" in grid and "PENDING (no Q2 input)" in grid
+    gallery = llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY.jsonl")
+    one_pass = next(s for s in gallery if s["class"] == "ONE" and s["which"] == "passing")
+    assert "⟦" in one_pass["explainer_saw"] and len(one_pass["texts"]["pos"]) == 5
+    with pytest.raises(FileExistsError):
+        NV.main(args)                                                 # the grid is filled once
+    bad = tmp_path / "theta_fail.json"
+    bad.write_text(json.dumps({**theta, "gate": "fail_ceiling"}))
+    with pytest.raises(SystemExit) as e:
+        NV.main([*args[:3], "--theta", str(bad), *args[5:-1], str(tmp_path / "v2")])
+    assert e.value.code == 2 and "theta_fail.json" in capsys.readouterr().err
+    late = tmp_path / "theta_late.json"                               # θ_s written after the audit started
+    late.write_text(json.dumps({**theta, "created_utc": "2100-01-01T00:00:00Z"}))
+    with pytest.raises(SystemExit) as e:
+        NV.main([*args[:3], "--theta", str(late), *args[5:-1], str(tmp_path / "v3")])
+    assert e.value.code == 2 and "after" in capsys.readouterr().err
+
+
+def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
+    root, _, grid, dev, s_dir = q2_bank
+    v = tmp_path / "v"
+    (v / "verdict").mkdir(parents=True)
+    (v / "verdict" / "theta.json").write_text(json.dumps({"theta_s": 0.2, "gate": "pass", "created_utc": "2026-10-01T00:00:00Z"}))
+    t0 = tmp_path / "t0" / "explain"
+    t0.mkdir(parents=True)
+    llm.write_jsonl_new(t0 / "explanations.jsonl",
+                        [{"pole": p, "sample": 0, "confidence": 0.2} for p in ("L00N0+", "L00N1-", "L00N2+")])
+    journal = F.git_journal(tmp_path / "repo", "## PREDICTIONS 2026-10-01T00:00Z")
+    args = ["unblind", "--journal", str(journal), "--theta", str(v / "verdict" / "theta.json"),
+            "--judge-gate", str(root / "v" / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
+            "--q2-explain", str(s_dir.parent), "--t0-explanations", str(t0.parent), "--seed", "0", "--out", str(v)]
+    NV.main(args)
+    metrics = NV.read_json(v / "verdict" / "metrics.json")
+    q2 = metrics["q2"]
+    n_echo = sum(bool(p["double_negative_ranks"]) for p in F.plans_by_id(s_dir, "c-clusterer").values() if p["sample"] == 0)
+    assert q2["echo_clusters"] == n_echo and q2["poles_all_echo"] == []
     assert q2["status_counts"]["late_primary"] == 3 and q2["status_counts"]["earliest"] == 3
-    assert q2["p_u"]["A"] == pytest.approx(0.5) and q2["p_u"]["a_ctrl"] == 1.0
-    assert q2["p_u"]["point"] == pytest.approx(1.0) and q2["p_u"]["underpowered"]
+    assert q2["p_u"]["A"] == pytest.approx(0.5) and q2["p_u"]["a_ctrl"] == 1.0 and q2["f_ctrl"] == 0.0
+    assert q2["p_u"]["point"] == pytest.approx(1.0) and q2["p_u"]["underpowered"] and "p_RG" not in q2["p_u"]
     assert q2["flags"]["n_flagged"] == 1 and q2["H_MIG"]["count"] == 0
     assert q2["hard"]["accuracy"] == 1.0 and q2["hard"]["measurable"]
-    assert q2["birth_order"]["b"] == 1.0 and q2["vestigial"]["v"] == 0.0
+    assert q2["birth_order"]["b"] == 1.0 and q2["birth_order"]["ci95"] == [1.0, 1.0] and q2["vestigial"]["v"] == 0.0
+    assert q2["vestigial"]["n_excluded_growth_undefined"] == 0
+    assert set(metrics["holm"]) == {"b", "v"}                         # always both, never p_u (§7)
     assert q2["r_at_birth"]["median_late_primary"] == pytest.approx(0.5)
+    assert metrics["G2"]["share"] == 0.0 and metrics["G2"]["within_line"]
+    assert q2["population_weighted"].startswith("PENDING")
     grid_md = (v / "verdict" / "grid.md").read_text()
-    assert "| `p_u` (§6.3)" in grid_md and "H_SP" in grid_md
+    assert "| `p_u` (§6.3)" in grid_md and "Holm" in grid_md
     parent = llm.read_jsonl(v / "verdict" / "samples" / "q2_parent.jsonl")
     assert any(s.get("correct") is False and "Record A" in s["judge_saw"] for s in parent)
+    clusters = llm.read_jsonl(v / "verdict" / "samples" / "q2_clusters.jsonl")
+    assert all(len(r["judgments"]) == 6 for r in clusters if r["status"] == "late_primary")
+    # population weights from Q1 classes (§4.4)
+    gate = NV.read_json(root / "v" / "verdict" / "judge_gate.json")
+    strata = {"L00N0+": "ONE", "L00N1-": "UNREL", "L00N2+": "UNK"}
+    weighted, _ = NV.q2_readouts(grid, s_dir, gate, 0, False, None, strata,
+                                 {"ONE": 90, "TWO-REL": 7, "UNREL": 2, "UNK": 1})
+    pw = weighted["population_weighted"]
+    assert pw["strata"]["unrepresented_strata"] == ["TWO-REL"]
+    assert pw["p_u"]["A"] == pytest.approx((90 * 1.0 + 2 * 0.5 + 1 * 0.0) / 93)
     # judge validity gate failed: the parent test is not read
-    failed, _ = NV.q2_readouts(grid, explain, {"gate": "fail", "a_ctrl": 0.7}, 0, False, None)
+    failed, _ = NV.q2_readouts(grid, s_dir, {"gate": "fail", "a_ctrl": 0.7}, 0, False, None)
     assert failed["p_u"]["valid"] is False and failed["H_MIG"]["valid"] is False
     assert failed["birth_order"]["b"] == 1.0                          # birth order is still read
+    # a judge gate written after the S judge batch is refused
+    late = tmp_path / "gate_late.json"
+    late.write_text(json.dumps({**gate, "created_utc": "2100-01-01T00:00:00Z"}))
+    with pytest.raises(SystemExit) as e:
+        NV.main([*args[:5], "--judge-gate", str(late), *args[7:-1], str(tmp_path / "v2")])
+    assert e.value.code == 2 and "after the first S judge batch" in capsys.readouterr().err

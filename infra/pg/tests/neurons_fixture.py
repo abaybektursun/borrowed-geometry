@@ -4,6 +4,8 @@ has no digits, so any digit in a judge prompt would come from the pipeline."""
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -76,6 +78,7 @@ def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int 
                  top_same_token_frac=np.full((n_neurons, 2), 0.1, dtype=np.float32), sign_counts=sign_counts)
     (out / "manifest.json").write_text(json.dumps({
         "model_key": "TOY", "repo": "toy/none", "revision": "0" * 40, "branch": branch, "tokname": TOKNAME,
+        "tokens_sha256": "f" * 64,
         "n_layers": n_layers, "width": n_neurons, "hidden": 8, "n_tokens_scored": n_tok,
         "started_utc": started_utc, "finished_utc": started_utc, "topk_K": K}))
     (out / "poles.json").write_text(json.dumps(list(poles)))
@@ -106,7 +109,8 @@ def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc=
              argmax_tok=np.zeros(vals.shape[:2], np.int32), argmin_tok=np.zeros(vals.shape[:2], np.int32),
              n_tokens=np.full(len(texts), 12, np.int32))
     (out / "poles.json").write_text(json.dumps(poles))
-    (out / "manifest.json").write_text(json.dumps({"started_utc": started_utc, "branch": "main"}))
+    (out / "manifest.json").write_text(json.dumps({"started_utc": started_utc, "branch": "main",
+                                                   "revision": "0" * 40}))
     return out
 
 
@@ -137,3 +141,41 @@ def build_grid(root: Path, corpus: Path, S: list[str], design) -> list[Path]:
         np.savez(h / "poles" / "exemplar_a.npz", a=a, g=np.ones_like(a), u=a)
         dirs.append(h)
     return dirs
+
+
+READOUT_LINES = ["- p_u: upper bound below 0.10", "- b: above the permutation band", "- v: low",
+                 "- H_MIG: about zero", "- hard-decoy: far above 0.5"]
+
+
+def git_journal(root: Path, heading: str, body: list[str] = READOUT_LINES,
+                commit_date: str | None = "2026-10-01T00:00:00+00:00") -> Path:
+    """`<root>/studies/already-clean/JOURNAL.md` in a git repository at `root`, committed at
+    `commit_date` (committer and author date) unless it is None."""
+    path = root / "studies" / "already-clean" / "JOURNAL.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(["# JOURNAL", "", heading, *body, "", "## Later notes", "text", ""]))
+    if not (root / ".git").exists():
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+    if commit_date is not None:
+        env = {**os.environ, "GIT_COMMITTER_DATE": commit_date, "GIT_AUTHOR_DATE": commit_date}
+        cfg = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+               "-c", "core.hooksPath=/dev/null"]
+        subprocess.run(["git", "-C", str(root), "add", str(path)], check=True)
+        subprocess.run(["git", "-C", str(root), *cfg, "commit", "-q", "-m", "journal"], check=True, env=env)
+    return path
+
+
+def plans_by_id(explain: Path, name: str) -> dict:
+    return {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{name}.jsonl")}
+
+
+def two_halves(plan: dict) -> dict:
+    """A clustering answer: ranks 0-24 and 25-49, with the double-negative ranks in an echo cluster."""
+    echo = set(plan["double_negative_ranks"])
+    groups = [[r for r in range(25) if r not in echo], [r for r in range(25, 50) if r not in echo]]
+    clusters = [{"c": i, "name": f"half {i}", "echo": False, "exemplar_ranks": g} for i, g in enumerate(groups)]
+    if echo:
+        clusters.append({"c": 2, "name": "echo", "echo": True, "exemplar_ranks": sorted(echo)})
+    m = len(clusters)
+    return {"clusters": clusters,
+            "pairs": [{"a": i, "b": j, "relation": "related"} for i in range(m) for j in range(i + 1, m)]}

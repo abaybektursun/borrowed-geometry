@@ -46,7 +46,8 @@ API_DROPPED_KEYWORDS = ("minItems", "maxItems", "minimum", "maximum")
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """UTC with microseconds, so the order of two artifacts made in the same second is still strict."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def sha256_text(text: str) -> str:
@@ -193,25 +194,21 @@ def write_requests(explain_dir, batch: str, requests: list[dict]) -> Path:
     return path
 
 
-def collect(explain_dir, batch: str, backend: str, check=None) -> dict[str, dict]:
-    """Validate every answer of `batch`, log each pair to calls.jsonl, return {id: answer object}.
-    Raises listing every missing, extra, duplicated, model-mismatched or schema-invalid answer.
-    `check(request, answer)` returns error strings for rules a JSON schema cannot state; they are
-    validated before anything is logged."""
+def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict, list[dict], list[str]]:
+    """(answers, call-log rows, problems) for one batch; nothing is written."""
     if backend not in BACKENDS:
         raise ValueError(f"unknown backend {backend!r}")
-    explain_dir = Path(explain_dir)
+    problems = []
     sidecar = backend_sidecar_path(explain_dir, batch)
     if backend == "manual" and sidecar.exists():
-        raise ValueError(f"{sidecar} exists: batch {batch} was answered by an API backend, not manual")
+        problems.append(f"{sidecar} exists: batch {batch} was answered by an API backend, not manual")
     if backend != "manual":
         written_by = json.loads(sidecar.read_text())["backend"]
         if written_by != backend:
-            raise ValueError(f"{sidecar} names backend {written_by!r}, collect was told {backend!r}")
+            problems.append(f"{sidecar} names backend {written_by!r}, collect was told {backend!r}")
     requests = read_jsonl(requests_path(explain_dir, batch))
     responses = read_jsonl(responses_path(explain_dir, batch))
     by_id: dict[str, dict] = {}
-    problems = []
     for resp in responses:
         rid = resp.get("id")
         if tuple(sorted(resp)) != tuple(sorted(RESPONSE_KEYS)):
@@ -242,19 +239,42 @@ def collect(explain_dir, batch: str, backend: str, check=None) -> dict[str, dict
             problems.append(f"{rid}: " + "; ".join(errs))
             continue
         answers[rid] = obj
+    rows = [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"], "backend": backend,
+             "temperature": req["temperature"], "prompt_sha256": prompt_sha256(req),
+             "response_sha256": sha256_text(by_id[req["id"]]["text"]), "utc": by_id[req["id"]]["utc"]}
+            for req in requests if req["id"] in by_id]
+    return answers, rows, problems
+
+
+def collect_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None) -> dict[str, dict]:
+    """Validate every answer of every batch, then log all pairs to calls.jsonl; returns
+    {batch: {id: answer object}}. Raises listing every missing, extra, duplicated, model-mismatched
+    or schema-invalid answer across all batches, and nothing is logged unless every batch passes.
+    `check(request, answer)` returns error strings for rules a JSON schema cannot state;
+    `cross_check({batch: answers})` returns error strings for rules across answers."""
+    explain_dir = Path(explain_dir)
+    out, rows, problems = {}, [], []
+    for batch in batches:
+        answers, batch_rows, batch_problems = _validate(explain_dir, batch, backend, check)
+        out[batch] = answers
+        rows += batch_rows
+        problems += batch_problems
+    if not problems and cross_check is not None:
+        problems = cross_check(out)
     if problems:
-        raise ValueError(f"collect {batch}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+        raise ValueError(f"collect {batches}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
     calls = explain_dir / "calls.jsonl"
     logged = {row["id"] for row in read_jsonl(calls)} if calls.exists() else set()
-    again = sorted(request_ids & logged)
+    again = sorted({r["id"] for r in rows} & logged)
     if again:
-        raise ValueError(f"collect {batch}: ids already in {calls}: {again[:10]} (n={len(again)})")
-    append_jsonl(calls, [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"],
-                          "backend": backend, "temperature": req["temperature"],
-                          "prompt_sha256": prompt_sha256(req),
-                          "response_sha256": sha256_text(by_id[req["id"]]["text"]),
-                          "utc": by_id[req["id"]]["utc"]} for req in requests])
-    return answers
+        raise ValueError(f"collect {batches}: ids already in {calls}: {again[:10]} (n={len(again)})")
+    append_jsonl(calls, rows)
+    return out
+
+
+def collect(explain_dir, batch: str, backend: str, check=None) -> dict[str, dict]:
+    """collect_many for one batch."""
+    return collect_many(explain_dir, [batch], backend, check)[batch]
 
 
 # --- anthropic -------------------------------------------------------------------------------

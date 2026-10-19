@@ -18,9 +18,12 @@ writes `explain/requests/<batch>.jsonl`; subagents write `explain/responses/<bat
 4. Answer every line. Do not edit the requests file. Do not write any other file.
 
 `collect` fails, listing every id, on a missing answer, an extra or repeated id, a model string
-different from the request's, text that is not JSON, or JSON that breaks the schema (for the
-clusterer also: the clusters must partition the listed ranks and relate every pair once). Fix the
-named lines in the responses file and run `collect` again; nothing is logged until every line passes.
+different from the request's, text that is not JSON, or JSON that breaks the schema. It also fails on
+role rules: an explanation or job sentence carrying ⟦ ⟧, a digit, the word "context" or an activation
+value; a second-reader answer identical to the explainer's; clusters that do not partition the listed
+ranks, relate every pair once, or put exactly the g- u- contexts in the one echo cluster. Fix the
+named lines in the responses file and run `collect` again. All batches of one collect are validated
+before anything is logged, so a failed collect leaves `calls.jsonl` unchanged.
 
 ## Role isolation
 
@@ -29,11 +32,14 @@ named lines in the responses file and run `collect` again; nothing is logged unt
   and s1 by different agents.
 - Judge: one fresh agent per request line. Within a sample file the true record of a cluster appears
   in three requests (two random decoys, one hard decoy) while each decoy record appears once, so an
-  agent that sees two judge lines of one cluster can find the true record by repetition. No agent
-  answers two judge lines. Judge agents append to the same responses file, so run them one at a
-  time.
-- The writer (`writer`, `writer_job`) agent sees only its requests file, whose `user` text is one
-  sentence. It must never see contexts, activations, explainer or clusterer requests, or any harvest
+  agent that sees two judge lines of one cluster can find the true record by repetition
+  (`plans/<batch>-judge.jsonl` gives `cluster_requests_in_file` for each request). Request ids are a
+  random permutation and the file is in random order, but only one-line-per-agent removes the
+  repetition. No agent answers two judge lines. Judge agents append to the same responses file, so
+  run them one at a time.
+- Writer (`writer`, `writer_job`): one fresh agent per request line as well, so that one pole's
+  near misses and distant texts are not shaped by other poles' explanations. Its `user` text is one
+  sentence; it must never see contexts, activations, explainer or clusterer requests, or any harvest
   or corpus file.
 - No answering agent reads `explain/plans/` (it records which judge record is true),
   `explanations.jsonl`, `texts.jsonl`, `clusters.jsonl`, `judgments.jsonl`, another batch's requests or
@@ -42,7 +48,7 @@ named lines in the responses file and run `collect` again; nothing is logged unt
 
 ## Brief to paste into the subagent
 
-> Read `<explain>/requests/<batch>.jsonl` [judge: read only line N]. For each line, follow `system`
+> Read `<explain>/requests/<batch>.jsonl` [judge and writer: read only line N]. For each line, follow `system`
 > as your instructions and answer `user` as the input. Write one line per request to
 > `<explain>/responses/<batch>.jsonl`: `{"id": ..., "model": "<your model id>", "text": "<one JSON
 > object valid under the line's schema>", "utc": "<now, UTC>"}`. Write nothing else, read no other

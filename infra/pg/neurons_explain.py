@@ -16,14 +16,15 @@ Subcommands, in pipeline order:
     collect-clusters  -> clusters.jsonl (each answer must partition the top-50)
     prepare-judge     2AFC parent tests and positive controls; births from neurons_verdict
     collect-judge     -> judgments.jsonl
-`explain/plans/` holds what the judge must not see (which record is true); it is never shown to an
-answering agent.
+`explain/plans/` maps the opaque clusterer and judge request ids to poles, clusters, decoys and the
+shown order; it is never shown to an answering agent.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import re
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
@@ -44,6 +45,10 @@ BEFORE, AFTER = 64, 16     # §2.1
 N_JUDGE_EXEMPLARS = 10     # §2.4
 N_JUDGE_RECORD = 20        # §2.4
 PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
+# What may not reach the blind writer from an explanation or a job sentence (SPEC §2.2, B2 of the review).
+LEAK_RES = (("a context marker", re.compile(r"[⟦⟧]")), ("a digit", re.compile(r"\d")),
+            ("the word 'context'", re.compile(r"context", re.IGNORECASE)),
+            ("an activation value (a=, g=, u=)", re.compile(r"\b[agu]\s*=")))
 
 
 def _strings(n: int) -> dict:
@@ -66,7 +71,7 @@ WRITER_SCHEMA = _object({"positives": _strings(5), "near_misses": _strings(5),
 WRITER_JOB_SCHEMA = _object({"positives": _strings(5)})
 CLUSTERER_SCHEMA = _object({
     "clusters": {"type": "array", "minItems": 1, "items": _object({
-        "c": {"type": "integer", "minimum": 0}, "name": {"type": "string"},
+        "c": {"type": "integer", "minimum": 0}, "name": {"type": "string"}, "echo": {"type": "boolean"},
         "exemplar_ranks": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}}})},
     "pairs": {"type": "array", "items": _object({
         "a": {"type": "integer", "minimum": 0}, "b": {"type": "integer", "minimum": 0},
@@ -260,11 +265,32 @@ def cmd_prepare(a) -> None:
                                    explainer_values(a.harvest, a.corpus, p)) for p in poles])
 
 
+def leak_errors(req: dict, answer: dict) -> list[str]:
+    """The explanation and every job sentence reach the blind writer, so none may carry a context
+    marker, a digit, the word 'context' or an activation value."""
+    texts = [("explanation", answer["explanation"])] + [(f"job {k}", j["name"]) for k, j in enumerate(answer["jobs"])]
+    return [f"{where} of {req['id'].split(':')[1]} contains {what}: {text!r}"
+            for where, text in texts for what, pattern in LEAK_RES if pattern.search(text)]
+
+
+def same_as_explainer(answers: dict) -> list[str]:
+    """Second-reader answers equal (as JSON objects) to the explainer's answer for the same pole."""
+    first = {rid.split(":")[1]: x for b, xs in answers.items() if b.endswith("-explainer") for rid, x in xs.items()}
+    return [f"{rid}: identical to the explainer's answer; the second reader must be an independent sample"
+            for b, xs in answers.items() if b.endswith("-second_reader")
+            for rid, x in sorted(xs.items()) if first.get(rid.split(":")[1]) == x]
+
+
 def cmd_collect(a) -> None:
     explain = Path(a.out) / "explain"
+    roles = a.roles.split(",")
+    if "second_reader" in roles and "explainer" not in roles:
+        raise ValueError("collect the second reader together with the explainer, so the two can be compared")
+    answers = llm.collect_many(explain, [f"{a.batch}-{role}" for role in roles], a.backend,
+                               check=leak_errors, cross_check=same_as_explainer)
     rows = []
-    for role in a.roles.split(","):
-        for rid, x in sorted(llm.collect(explain, f"{a.batch}-{role}", a.backend).items()):
+    for batch in answers.values():
+        for rid, x in sorted(batch.items()):
             _, pole, sample = rid.split(":")
             rows.append({"pole": pole, "sample": int(sample), "explanation": x["explanation"],
                          "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"]})
@@ -307,17 +333,20 @@ def draw_shuffle(harvest, poles: list[str], seed: int) -> dict[str, str]:
 
 def cmd_collect_writer(a) -> None:
     explain = Path(a.out) / "explain"
+    batches = [f"{a.batch}-writer"]
+    if llm.requests_path(explain, f"{a.batch}-writer_job").exists():
+        batches.append(f"{a.batch}-writer_job")
+    answers = llm.collect_many(explain, batches, a.backend)
     texts = []
-    for rid, x in sorted(llm.collect(explain, f"{a.batch}-writer", a.backend).items()):
+    for rid, x in sorted(answers[f"{a.batch}-writer"].items()):
         pole = rid.split(":")[1]
         for kind, key in (("pos", "positives"), ("near", "near_misses"), ("distant", "distant")):
             texts += [text_row(pole, kind, k, None, t) for k, t in enumerate(x[key])]
         texts.append(text_row(pole, "max", 0, None, x["max"]))
-    if llm.requests_path(explain, f"{a.batch}-writer_job").exists():
-        for rid, x in sorted(llm.collect(explain, f"{a.batch}-writer_job", a.backend).items()):
-            _, pole, jk = rid.split(":")
-            j = int(jk[1:])
-            texts += [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
+    for rid, x in sorted(answers.get(f"{a.batch}-writer_job", {}).items()):
+        _, pole, jk = rid.split(":")
+        j = int(jk[1:])
+        texts += [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
     poles = sorted({t["pole"] for t in texts})
     pairs = draw_shuffle(a.harvest, poles, a.seed)
     llm.write_jsonl_new(explain / "texts.jsonl", texts)
@@ -363,24 +392,39 @@ def check_positions(explain: Path, harvest) -> dict[str, np.ndarray]:
     return pos
 
 
+def opaque_ids(role: str, batch: str, n: int, rng) -> list[str]:
+    """`<role>:<batch>:<int>` with the integers a random permutation of 0..n-1: the id says nothing
+    about the pole, cluster, decoy or sample it stands for; plans/ holds the mapping."""
+    return [f"{role}:{batch}:{int(k)}" for k in rng.permutation(n)]
+
+
 def cmd_prepare_clusters(a) -> None:
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     pos = check_positions(explain, a.harvest)
     man = read_json(Path(a.harvest) / HARVEST_FILES["manifest"])
+    rng = np.random.default_rng(a.seed)
+    note_in_manifest(explain, seeds={f"clusterer:{a.batch}": a.seed})
+    specs = []
+    for pole in pos:
+        layer, neuron, s = parse_pole(pole)
+        ctxs = pole_contexts(a.harvest, a.corpus, pole, N_TOPK)
+        max_abs = pole_stats(a.harvest, pole)["max_abs"]
+        lines = [f"#{c['rank']} ({abs(c['a']) / max_abs:.2f} of max, {regime(c['g'], c['u'])}) | {marked(c)}"
+                 for c in ctxs]
+        values = {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
+                  "layer": layer, "n_layers": man["n_layers"], "n_contexts": len(ctxs), "contexts": "\n".join(lines)}
+        double_negative = [c["rank"] for c in ctxs if c["g"] < 0 and c["u"] < 0]
+        specs += [(pole, sample, values, len(ctxs), double_negative) for sample in (0, 1)]
+    ids = opaque_ids("clusterer", a.batch, len(specs), rng)
+    plans, reqs = [], {0: [], 1: []}
+    for rid, (pole, sample, values, n_valid, double_negative) in zip(ids, specs):
+        reqs[sample].append(build_request("clusterer", rid, a.model, values))
+        plans.append({"id": rid, "pole": pole, "sample": sample, "n_valid": n_valid,
+                      "double_negative_ranks": double_negative})
     for sample in (0, 1):
-        reqs = []
-        for pole in pos:
-            layer, neuron, s = parse_pole(pole)
-            ctxs = pole_contexts(a.harvest, a.corpus, pole, N_TOPK)
-            max_abs = pole_stats(a.harvest, pole)["max_abs"]
-            lines = [f"#{c['rank']} ({abs(c['a']) / max_abs:.2f} of max, {regime(c['g'], c['u'])}) | {marked(c)}"
-                     for c in ctxs]
-            reqs.append(build_request("clusterer", f"clusterer:{pole}:{sample}", a.model,
-                                      {"pole": pole, "sign_word": "positive" if s == 0 else "negative",
-                                       "neuron": neuron, "layer": layer, "n_layers": man["n_layers"],
-                                       "n_contexts": len(ctxs), "contexts": "\n".join(lines)}))
-        write_batch(explain, f"{a.batch}-clusterer-s{sample}", reqs)
+        write_batch(explain, f"{a.batch}-clusterer-s{sample}", [reqs[sample][i] for i in rng.permutation(len(reqs[sample]))])
+    llm.write_jsonl_new(explain / "plans" / f"{a.batch}-clusterer.jsonl", plans)
 
 
 def partition_errors(answer: dict, n_valid: int) -> list[str]:
@@ -399,19 +443,41 @@ def partition_errors(answer: dict, n_valid: int) -> list[str]:
     return errors
 
 
+def echo_errors(answer: dict, double_negative: list[int]) -> list[str]:
+    """§2.4 as amended: the double-negative contexts (g < 0, u < 0) form one cluster flagged echo,
+    and the echo cluster holds exactly those contexts."""
+    echoes = [c for c in answer["clusters"] if c["echo"]]
+    if len(echoes) > 1:
+        return [f"{len(echoes)} clusters flagged echo; at most one"]
+    held = sorted(echoes[0]["exemplar_ranks"]) if echoes else []
+    if held != sorted(double_negative):
+        return [f"the echo cluster holds ranks {held}; the double-negative ranks are {sorted(double_negative)}"]
+    return []
+
+
 def cmd_collect_clusters(a) -> None:
     explain = Path(a.out) / "explain"
-    n_valid = {pole: int((row >= 0).sum()) for pole, row in positions(explain).items()}
+    plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-clusterer.jsonl")}
+
+    def check(req, x):
+        plan = plans[req["id"]]
+        return [f"{plan['pole']} sample {plan['sample']}: {e}"
+                for e in partition_errors(x, plan["n_valid"]) + echo_errors(x, plan["double_negative_ranks"])]
+    answers = llm.collect_many(explain, [f"{a.batch}-clusterer-s{s}" for s in (0, 1)], a.backend, check=check)
     rows = []
-    for sample in (0, 1):
-        answers = llm.collect(explain, f"{a.batch}-clusterer-s{sample}", a.backend,
-                              check=lambda req, x: partition_errors(x, n_valid[req["id"].split(":")[1]]))
-        for rid, x in sorted(answers.items()):
-            rows.append({"pole": rid.split(":")[1], "sample": sample,
-                         "clusters": [{"c": c["c"], "name": c["name"], "exemplar_ranks": c["exemplar_ranks"]}
+    for batch in answers.values():
+        for rid, x in answers_in_plan_order(batch, plans):
+            rows.append({"pole": plans[rid]["pole"], "sample": plans[rid]["sample"],
+                         "clusters": [{"c": c["c"], "name": c["name"], "echo": c["echo"],
+                                       "exemplar_ranks": c["exemplar_ranks"]}
                                       for c in sorted(x["clusters"], key=lambda c: c["c"])],
                          "pairs": [[p["a"], p["b"], p["relation"]] for p in x["pairs"]]})
     llm.write_jsonl_new(explain / "clusters.jsonl", rows)
+
+
+def answers_in_plan_order(answers: dict, plans: dict) -> list:
+    order = {rid: i for i, rid in enumerate(plans)}
+    return sorted(answers.items(), key=lambda kv: order[kv[0]])
 
 
 # --- judge -----------------------------------------------------------------------------------
@@ -447,7 +513,9 @@ def cmd_prepare_judge(a) -> None:
     """§2.4 parent test: for every late-born primary cluster, its record at t_before against a random
     same-layer decoy (two draws) and the hard decoy (most shared top-50 token strings at T_15); for
     every pole's main cluster, the positive control at T_14. Exemplar positions are removed from both
-    records; both records have the same length. Two judge samples, shown order drawn per call."""
+    records; both records have the same length. Two judge samples, shown order drawn per call.
+    Request ids are a random permutation and each batch file is in random order; plans/ holds the
+    mapping and, per request, how many requests of the same cluster its file holds."""
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     grid = a.grid.split(",")
@@ -455,11 +523,10 @@ def cmd_prepare_judge(a) -> None:
     pos = check_positions(explain, end)
     tables = grid_cluster_tables(grid, explain)
     rng = np.random.default_rng(a.seed)
-    note_in_manifest(explain, seeds={"judge": a.seed})
+    note_in_manifest(explain, seeds={f"judge:{a.batch}": a.seed})
     strings: dict[int, dict] = {}
-    plans, reqs = [], {0: [], 1: []}
-    count: dict[str, int] = {}                 # opaque per-cluster request index; meaning is in plans/
-    for pole in sorted(tables):
+    specs = []
+    for pole in sorted(p for p, t in tables.items() if any(r["is_main"] for r in t)):
         layer, neuron, _ = parse_pole(pole)
         if layer not in strings:
             strings[layer] = layer_token_strings(end, a.corpus, layer)
@@ -480,34 +547,38 @@ def cmd_prepare_judge(a) -> None:
             eligible = [p for p in by_overlap if avail[parse_pole(p)[1], parse_pole(p)[2]] >= len(true_rec)]
             draws = sorted(eligible)
             picks = rng.choice(len(draws), size=2, replace=False)
-            decoys = [("random", draws[picks[0]], 0), ("random", draws[picks[1]], 1), ("hard", eligible[0], 0)]
-            for dtype, dpole, draw in decoys:
+            for dtype, dpole, draw in (("random", draws[picks[0]], 0), ("random", draws[picks[1]], 1),
+                                       ("hard", eligible[0], 0)):
                 recs = {"true": true_rec, "decoy": record(grid[tb], a.corpus, dpole, exclude, len(true_rec))}
                 for sample in (0, 1):
                     order = ["true", "decoy"] if rng.random() < 0.5 else ["decoy", "true"]
-                    k = count[r["cluster"]] = count.get(r["cluster"], -1) + 1
-                    rid = f"judge:{r['cluster']}:{k}"
-                    reqs[sample].append(build_request("judge", rid, a.model, {
-                        "exemplars": bullet(exemplars), "record_a": bullet(recs[order[0]]),
-                        "record_b": bullet(recs[order[1]])}))
-                    plans.append({"id": rid, "cluster": r["cluster"], "control": control,
-                                  "decoy_type": dtype, "decoy_pole": dpole, "draw": draw,
-                                  "t_before": GRID_LABELS[tb], "sample": sample, "shown_order": order})
+                    values = {"exemplars": bullet(exemplars), "record_a": bullet(recs[order[0]]),
+                              "record_b": bullet(recs[order[1]])}
+                    specs.append((values, {"cluster": r["cluster"], "control": control, "decoy_type": dtype,
+                                           "decoy_pole": dpole, "draw": draw, "t_before": GRID_LABELS[tb],
+                                           "sample": sample, "shown_order": order}))
+    ids = opaque_ids("judge", a.batch, len(specs), rng)
+    per_file = Counter((plan["cluster"], plan["sample"]) for _, plan in specs)
+    plans, reqs = [], {0: [], 1: []}
+    for rid, (values, plan) in zip(ids, specs):
+        reqs[plan["sample"]].append(build_request("judge", rid, a.model, values))
+        plans.append({"id": rid, **plan, "cluster_requests_in_file": per_file[(plan["cluster"], plan["sample"])]})
     for sample in (0, 1):
-        write_batch(explain, f"{a.batch}-judge-s{sample}", reqs[sample])
+        write_batch(explain, f"{a.batch}-judge-s{sample}", [reqs[sample][i] for i in rng.permutation(len(reqs[sample]))])
     llm.write_jsonl_new(explain / "plans" / f"{a.batch}-judge.jsonl", plans)
 
 
 def cmd_collect_judge(a) -> None:
     explain = Path(a.out) / "explain"
     plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-judge.jsonl")}
+    answers = llm.collect_many(explain, [f"{a.batch}-judge-s{s}" for s in (0, 1)], a.backend)
     rows = []
-    for sample in (0, 1):
-        for rid, x in sorted(llm.collect(explain, f"{a.batch}-judge-s{sample}", a.backend).items()):
+    for batch in answers.values():
+        for rid, x in answers_in_plan_order(batch, plans):
             p = plans[rid]
             truth = "A" if p["shown_order"][0] == "true" else "B"
             rows.append({"id": rid, "cluster": p["cluster"], "control": p["control"],
-                         "decoy_type": p["decoy_type"], "decoy_pole": p["decoy_pole"],
+                         "decoy_type": p["decoy_type"], "decoy_pole": p["decoy_pole"], "draw": p["draw"],
                          "t_before": p["t_before"], "sample": p["sample"], "shown_order": p["shown_order"],
                          "answer": x["answer"], "correct": x["answer"] == truth})
     llm.append_jsonl(explain / "judgments.jsonl", rows)
@@ -540,7 +611,7 @@ def main(argv=None) -> None:
         "--out", "--batch", "--backend", "--harvest", "--seed")
     cmd("positions", cmd_positions, "T_15 top-50 positions of S", "--harvest", "--out", "--poles")
     cmd("prepare-clusters", cmd_prepare_clusters, "two clustering samples",
-        "--harvest", "--corpus", "--out", "--batch", "--model")
+        "--harvest", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-clusters", cmd_collect_clusters, "-> clusters.jsonl", "--out", "--batch", "--backend")
     cmd("prepare-judge", cmd_prepare_judge, "parent tests and positive controls",
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed")

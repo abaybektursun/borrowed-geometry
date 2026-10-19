@@ -113,8 +113,8 @@ def test_explainer_round_trip(bank, tmp_path):
     assert not NE.PLACEHOLDER_RE.search(first["user"])
     manifest = NV.read_json(explain / "manifest.json")
     assert manifest["prompts"]["explainer"] == llm.sha256_text((NE.PROMPT_DIR / "explainer.md").read_text())
-    for role in ("explainer", "second_reader"):
-        F.answer_batch(explain, f"d1-{role}", _explanation)
+    F.answer_batch(explain, "d1-explainer", _explanation)
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
     NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
              "--backend", "manual"])
     rows = llm.read_jsonl(explain / "explanations.jsonl")
@@ -136,17 +136,74 @@ def test_malformed_explainer_answer_fails_collect_naming_the_id(bank, tmp_path):
     assert not (explain / "explanations.jsonl").exists() and not (explain / "calls.jsonl").exists()
 
 
+@pytest.mark.parametrize("leak,needle", [("Fires on ⟦boat⟧ tokens.", "a context marker"),
+                                         ("Fires on the 3rd word.", "a digit"),
+                                         ("Fires in a legal Context.", "the word 'context'"),
+                                         ("Fires when a = high on boats.", "an activation value")])
+def test_explanation_that_would_leak_to_the_writer_fails_collect(bank, tmp_path, leak, needle):
+    explain = _prepare_explain(bank, tmp_path)
+
+    def leaky(req):
+        x = _explanation(req)
+        if req["id"] == "explainer:L01N3-:0":
+            x["explanation"] = leak
+        return x
+    F.answer_batch(explain, "d1-explainer", leaky)
+    with pytest.raises(ValueError, match=re.escape(f"explanation of L01N3- contains {needle}")):
+        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer", "--backend", "manual"])
+
+
+def test_job_sentence_with_a_digit_fails_collect(bank, tmp_path):
+    explain = _prepare_explain(bank, tmp_path)
+
+    def leaky(req):
+        x = _explanation(req)
+        if req["id"] == "explainer:L00N1-:0":
+            x["jobs"][1]["name"] = "Bread in 2 kitchens."
+        return x
+    F.answer_batch(explain, "d1-explainer", leaky)
+    with pytest.raises(ValueError, match="job 1 of L00N1- contains a digit"):
+        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer", "--backend", "manual"])
+
+
+def test_second_reader_identical_to_the_explainer_fails(bank, tmp_path):
+    explain = _prepare_explain(bank, tmp_path)
+    for role in ("explainer", "second_reader"):
+        F.answer_batch(explain, f"d1-{role}", _explanation)            # same answer for every pole
+    with pytest.raises(ValueError, match=r"second_reader:L00N0\+:1: identical to the explainer's answer"):
+        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
+                 "--backend", "manual"])
+    assert not (explain / "calls.jsonl").exists()
+    with pytest.raises(ValueError, match="together with the explainer"):
+        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "second_reader", "--backend", "manual"])
+
+
+def test_a_failed_multi_batch_collect_logs_nothing_and_can_be_rerun(bank, tmp_path):
+    explain = _prepare_explain(bank, tmp_path)
+    F.answer_batch(explain, "d1-explainer", _explanation)
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 2.0})
+    with pytest.raises(ValueError, match=r"second_reader:L00N0\+:1: \$\.confidence: 2\.0 > maximum 1"):
+        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
+                 "--backend", "manual"])
+    assert not (explain / "calls.jsonl").exists() and not (explain / "explanations.jsonl").exists()
+    llm.responses_path(explain, "d1-second_reader").unlink()
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
+    NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
+             "--backend", "manual"])
+    assert len(llm.read_jsonl(explain / "calls.jsonl")) == 8
+
+
 VALID = {"explainer": {"explanation": "e", "jobs": [{"name": "n", "related_to_others": False, "reasoning": "r"}],
                        "class": "ONE", "confidence": 0.5},
          "writer": {"positives": ["a"] * 5, "near_misses": ["b"] * 5, "distant_concept": "c",
                     "distant": ["d"] * 5, "max": "m"},
          "writer_job": {"positives": ["a"] * 5},
-         "clusterer": {"clusters": [{"c": 0, "name": "n", "exemplar_ranks": [0, 1]}], "pairs": []},
+         "clusterer": {"clusters": [{"c": 0, "name": "n", "echo": False, "exemplar_ranks": [0, 1]}], "pairs": []},
          "judge": {"answer": "A", "reason": "r"}}
 INVALID = {"explainer": {**VALID["explainer"], "class": "MANY"},
            "writer": {**VALID["writer"], "positives": ["a"] * 4},
            "writer_job": {"positives": ["a"] * 6},
-           "clusterer": {"clusters": [{"c": -1, "name": "n", "exemplar_ranks": [0]}], "pairs": []},
+           "clusterer": {"clusters": [{"c": 0, "name": "n", "exemplar_ranks": [0]}], "pairs": []},  # no echo flag
            "judge": {"answer": "C", "reason": "r"}}
 
 
@@ -215,94 +272,116 @@ def design(t, pole):
     return mag, 1.0, 10.0
 
 
-def two_clusters(req):
-    return {"clusters": [{"c": 0, "name": "first", "exemplar_ranks": list(range(25))},
-                         {"c": 1, "name": "second", "exemplar_ranks": list(range(25, 50))}],
-            "pairs": [{"a": 0, "b": 1, "relation": "related"}]}
-
-
 @pytest.fixture(scope="module")
 def grid(bank, tmp_path_factory):
     corpus, _ = bank
     root = tmp_path_factory.mktemp("grid")
     dirs = F.build_grid(root, corpus, S, design)
-    # Put the late cluster's exemplar positions at the top of every pole's T_3 record, so the
-    # exclusion has something to remove (T_3 is that cluster's t_before).
-    end_tok = NV.layer_file(str(dirs[-1]), "topk", 0)["tok"]
-    path = dirs[3] / "topk" / "layer_00.npz"
-    tk = NV.load_npz(path)
-    for n in range(tk["tok"].shape[0]):
-        for s in (0, 1):
-            tk["tok"][n, s, :5] = end_tok[0, 0, 25:30]
-    np.savez(path, **tk)
+    end = NV.load_npz(dirs[-1] / "topk" / "layer_00.npz")
+    end["g"][0, 0] = np.abs(end["g"][0, 0]) + 0.1                    # L00N0+: no double-negative context
+    end["g"][2, 0, 30] = -1.0                                         # L00N2+: rank 30 is double negative
+    end["u"] = end["a"] / F.silu(end["g"])
+    np.savez(dirs[-1] / "topk" / "layer_00.npz", **end)
+    # Put L00N0+'s late exemplars (ranks 25-29) at the top of every pole at T_3 (the late cluster's
+    # t_before) and its main exemplars (ranks 0-4) at the top of every pole at T_14 (the control's),
+    # so each exclusion has something to remove.
+    for t, ranks in ((3, slice(25, 30)), (14, slice(0, 5))):
+        tk = NV.load_npz(dirs[t] / "topk" / "layer_00.npz")
+        tk["tok"][:, :, :5] = end["tok"][0, 0, ranks]
+        np.savez(dirs[t] / "topk" / "layer_00.npz", **tk)
     NV.layer_file.cache_clear()
     return dirs
 
 
-def _clusters(tmp_path, corpus, grid, answer=two_clusters):
+def _clusters(tmp_path, corpus, grid, answer=F.two_halves):
     (tmp_path / "S.json").write_text(json.dumps(S))
     NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(tmp_path), "--poles", str(tmp_path / "S.json")])
     NE.main(["prepare-clusters", "--harvest", str(grid[-1]), "--corpus", str(corpus), "--out", str(tmp_path),
-             "--batch", "c1", "--model", "test-model"])
+             "--batch", "c1", "--model", "test-model", "--seed", "9"])
     explain = tmp_path / "explain"
+    plans = F.plans_by_id(explain, "c1-clusterer")
     for s in (0, 1):
-        F.answer_batch(explain, f"c1-clusterer-s{s}", answer)
-    return explain
+        F.answer_batch(explain, f"c1-clusterer-s{s}", lambda r: answer(plans[r["id"]]))
+    return explain, plans
 
 
 def test_cluster_answers_must_partition_the_top50(bank, grid, tmp_path):
     corpus, _ = bank
 
-    def bad(req):
-        x = two_clusters(req)
-        if req["id"] == "clusterer:L00N1-:0":
-            x["clusters"][1]["exemplar_ranks"] = list(range(24, 50))      # rank 24 twice
+    def bad(plan):
+        x = F.two_halves(plan)
+        if plan["pole"] == "L00N1-" and plan["sample"] == 0:
+            x["clusters"][1]["exemplar_ranks"] = [24] + x["clusters"][1]["exemplar_ranks"]   # rank 24 twice
         return x
-    explain = _clusters(tmp_path, corpus, grid, bad)
-    req = llm.read_jsonl(llm.requests_path(explain, "c1-clusterer-s0"))[0]
-    assert len(re.findall(r"^#\d+ \(", req["user"], re.M)) == 50
-    with pytest.raises(ValueError, match=r"clusterer:L00N1-:0: exemplar_ranks do not cover 0\.\.49"):
+    explain, plans = _clusters(tmp_path, corpus, grid, bad)
+    reqs = llm.read_jsonl(llm.requests_path(explain, "c1-clusterer-s0"))
+    assert len(re.findall(r"^#\d+ \(", reqs[0]["user"], re.M)) == 50
+    assert all(re.fullmatch(r"clusterer:c1:\d+", r["id"]) for r in reqs)        # opaque ids (B3)
+    assert sorted(int(i.rsplit(":", 1)[1]) for i in plans) == list(range(2 * len(S)))
+    with pytest.raises(ValueError, match=r"L00N1- sample 0: exemplar_ranks do not cover 0\.\.49"):
         NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
     assert not (explain / "calls.jsonl").exists()
 
 
+def test_echo_cluster_must_hold_exactly_the_double_negative_contexts(bank, grid, tmp_path):
+    corpus, _ = bank
+    explain, plans = _clusters(tmp_path, corpus, grid, lambda plan: F.two_halves({**plan, "double_negative_ranks": []}))
+    dn = {p["pole"]: p["double_negative_ranks"] for p in plans.values()}
+    assert dn["L00N0+"] == [] and dn["L00N1-"] == [] and 30 in dn["L00N2+"]
+    with pytest.raises(ValueError, match=r"L00N2\+ sample 0: the echo cluster holds ranks \[\]"):
+        NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+
+
 def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_path):
     corpus, _ = bank
-    explain = _clusters(tmp_path, corpus, grid)
+    explain, _ = _clusters(tmp_path, corpus, grid)
     NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    clusters = {(r["pole"], c["c"]): c for r in llm.read_jsonl(explain / "clusters.jsonl") if r["sample"] == 0
+                for c in r["clusters"]}
+    assert clusters[("L00N2+", 2)]["echo"] and 30 in clusters[("L00N2+", 2)]["exemplar_ranks"]
     NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(tmp_path),
              "--batch", "j1", "--model", "test-model", "--seed", "3"])
-    plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / "j1-judge.jsonl")}
+    plans = F.plans_by_id(explain, "j1-judge")
     reqs = [r for s in (0, 1) for r in llm.read_jsonl(llm.requests_path(explain, f"j1-judge-s{s}"))]
     assert len(reqs) == len(plans) == len(S) * 12                     # (4 random + 2 hard) x (test + control)
+    assert all(re.fullmatch(r"judge:j1:\d+", r["id"]) for r in reqs)                # opaque ids (B3)
+    assert sorted(int(i.rsplit(":", 1)[1]) for i in plans) == list(range(len(plans)))
+    assert {p["cluster_requests_in_file"] for p in plans.values()} == {3}           # B4: shown in plans/
+    for s in (0, 1):                                                  # B4: file order is not plan order
+        in_file = [r["id"] for r in llm.read_jsonl(llm.requests_path(explain, f"j1-judge-s{s}"))]
+        assert in_file != [i for i, p in plans.items() if p["sample"] == s] and sorted(in_file) != in_file
+    assert NV.read_json(explain / "manifest.json")["seeds"]["judge:j1"] == 3
+    assert {tuple(p["shown_order"]) for p in plans.values()} == {("true", "decoy"), ("decoy", "true")}
+    assert not any(p["cluster"].endswith(":c2") for p in plans.values())   # the echo cluster is never judged
     for pole in S:
         late = [p for p in plans.values() if p["cluster"] == f"{pole}:c1"]
         ctrl = [p for p in plans.values() if p["cluster"] == f"{pole}:c0"]
         assert {p["t_before"] for p in late} == {"T_3"} and all(not p["control"] for p in late)
         assert {p["t_before"] for p in ctrl} == {"T_14"} and all(p["control"] for p in ctrl)
         assert sorted(p["decoy_type"] for p in late) == ["hard"] * 2 + ["random"] * 4
-    t3 = grid[3]
     end_tok = NV.layer_file(str(grid[-1]), "topk", 0)["tok"]
 
-    def exemplar_contexts(pole):                                     # the late cluster's E_c, rendered
+    def exemplar_contexts(cluster, t):                             # E_c rendered as the judge would see it
+        pole, c = cluster.split(":")
         _, n, s = NV.parse_pole(pole)
-        return {NE.marked(NE.render(*NE.harvest_corpus(t3, corpus), int(t))) for t in end_tok[n, s, 25:50]}
+        ranks = clusters[(pole, int(c[1:]))]["exemplar_ranks"]
+        return {NE.marked(NE.render(*NE.harvest_corpus(grid[t], corpus), int(end_tok[n, s, k]))) for k in ranks}
     for r in reqs:
+        plan = plans[r["id"]]
         assert not re.search(r"\d", r["user"]), r["id"]               # no numbers anywhere the judge looks
         head, rec_b = r["user"].split("\n\nRecord B:\n")
         exemplars, rec_a = head.split("\n\nRecord A:\n")
         a_lines, b_lines = rec_a.splitlines(), rec_b.splitlines()
         assert len(a_lines) == len(b_lines) == 20
-        cluster = plans[r["id"]]["cluster"]
-        if cluster.endswith(":c1"):
-            assert not exemplar_contexts(cluster.split(":")[0]) & {x[2:] for x in a_lines + b_lines}
-            assert len(exemplars.splitlines()) == 1 + 10
-    # the exclusion had something to remove: at T_3 every pole's top five are L00N0+'s exemplars
-    for pole in ("L00N0+", "L00N3+"):
-        assert {NE.marked(c) for c in NE.pole_contexts(t3, corpus, pole, 5)} <= exemplar_contexts("L00N0+")
+        t = int(plan["t_before"][2:])
+        assert not exemplar_contexts(plan["cluster"], t) & {x[2:] for x in a_lines + b_lines}
+        assert 1 < len(exemplars.splitlines()) <= 1 + 10
+    # each exclusion had something to remove: at T_3 and T_14 every pole's top five are L00N0+ exemplars
+    for t, cluster in ((3, "L00N0+:c1"), (14, "L00N0+:c0")):
+        for pole in ("L00N0+", "L00N3+"):
+            assert {NE.marked(c) for c in NE.pole_contexts(grid[t], corpus, pole, 5)} <= exemplar_contexts(cluster, t)
     for s in (0, 1):                                                  # answer "A" everywhere
         F.answer_batch(explain, f"j1-judge-s{s}", lambda r: {"answer": "A", "reason": "r"})
     NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "manual"])
     for j in llm.read_jsonl(explain / "judgments.jsonl"):
         assert j["correct"] == (j["shown_order"][0] == "true")
-    assert all(re.fullmatch(r"judge:L\d\dN\d+[+-]:c\d+:\d+", r["id"]) for r in reqs)   # ids carry no tags

@@ -1,4 +1,4 @@
-"""D1 verdict (SPEC_D1 §2.3, §2.4, §6, §7, §11; DATA_CONTRACT §4): pure functions plus a CLI.
+"""D1 verdict (SPEC_D1 §2.3, §2.4, §5, §6, §7, §11; DATA_CONTRACT §4): pure functions plus a CLI.
 
 Reads only banked files: harvest `out/` directories (DATA_CONTRACT §2), explain directories (§3) and
 probe scores. Writes `<out>/verdict/`.
@@ -7,17 +7,17 @@ Subcommands:
     theta       θ_s from the discovery set's shuffled-pole scores (§6.1) -> verdict/theta.json.
                 Exit 3 when the θ_s gate fails (θ_s > 0.5: W1-C does not start; θ_s <= 0: no readout).
     judge-gate  positive-control accuracy on the development discovery set (§6.3 validity gate)
-                -> verdict/judge_gate.json.
+                -> verdict/judge_gate.json. Requires every planned control judgment.
     unblind     Q1 classes per model and the Q2 readouts on S -> verdict/metrics.json,
-                verdict/grid.md (§11), verdict/samples/. Refuses (exit 2, naming the file) unless
-                the journal has a `## PREDICTIONS` heading dated before the `started_utc` of every
-                confirmation manifest it is given.
+                verdict/grid.md (§11), verdict/samples/. Refuses (exit 2, naming the file) unless the
+                PREDICTIONS gate passes (`predictions_gate`).
 
 Rules implemented here, by function:
     score, theta_s, theta_gate, explanation_passes, essay_rule, is_rare, job_supported,
     assign_class, wilson, cohen_kappa, single_token_suppressor            (Q1, §2.3, §6.1, §6.2)
     signed_magnitude, presence, birth, late_flags, cluster_table           (Q2 births, §2.4, B3, B4)
-    p_u_value, p_u_bootstrap, p_u_rule, birth_order_test, vestigial, holm  (§6.3-§6.6, §7)
+    p_u_value, p_u_bootstrap, p_u_rule, pooled_share, birth_order_test,
+    vestigial_counts, vestigial, stratum_weights, holm                     (§6.3-§6.6, §7, §4.4)
     predictions_gate                                                       (§9.3)
 """
 from __future__ import annotations
@@ -26,14 +26,16 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
-from datetime import date, datetime, time, timezone
+from collections import Counter
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from infra.pg.neurons_llm import read_jsonl, write_jsonl_new
+from infra.pg.neurons_llm import read_jsonl, utc_now, write_jsonl_new
 
 GRID_STEPS = (0, 1000, 2000, 3000, 5000, 8000, 12000, 20000, 35000, 60000, 100000, 180000,
               320000, 560000, 1000000, 1413814)                       # §4.3, T_0 .. T_15
@@ -41,24 +43,30 @@ GRID_LABELS = tuple(f"T_{i}" for i in range(len(GRID_STEPS)))
 T_FIRST_TRAINED = 1        # births at T_1 have only T_0 (random init) before them (§2.4)
 T_LATE_HALF = 12           # T_12 = step 320k, start of the growth window (§2.4)
 T_CONTROL_BEFORE = 14      # T_14, the positive control's earlier record (§2.4)
+K_TOPK = 50                # DATA_CONTRACT §2: top-K, and the denominator of the double-negative share
 RARE_DENSITY = 50          # §2.3
 THETA_PERCENTILE = 99      # §6.1
 THETA_CEILING = 0.5        # §6.1: above it the corpus is too small; W1-C does not start
 THETA_MIN_SCORES = 100     # a 99th percentile needs at least 100 values
+THETA_BAND = 0.1           # §5 width control: classes at θ_s ± 0.1
 ESSAY_STRONG = 0.30        # the essay's strong threshold (essay.md 637), reported only
 RAW_PRESENCE = 0.3         # §2.4 raw-ratio presence reading
 CTRL_GATE = 0.80           # §5 / §6.3 validity gate
+CTRL_PLAN = {"random": 4, "hard": 2}   # judgments per control and per late-born cluster (§2.4)
 PU_RG_UPPER = 0.10         # §6.3
 PU_SP_LOWER = 0.20         # §6.3
 VEST_LOWER = 0.5           # §6.5
+G2_LINE = 0.10             # §5 G2: confident explanations of T_0 poles in at most 10% of poles
 DOUBLE_NEGATIVE_SPLIT = 0.8  # §7 stability split
 MIN_CLUSTERS_POWERED = 200   # §7
 N_BOOT = 10_000
 N_PERM = 10_000
 CLASSES = ("ONE", "TWO-REL", "UNREL", "UNK", "RARE")
 TEST_KINDS = ("pos", "near", "distant")
-STATUSES = ("never_born", "earliest", "formed_before_step_1000", "readings_disagree",
+STATUSES = ("echo", "never_born", "earliest", "formed_before_step_1000", "readings_disagree",
             "unmatched_in_sample_1", "late_primary")
+READOUTS = ("p_u", "b", "v", "H_MIG", "hard-decoy")          # §11 rows the PREDICTIONS entry must name
+JOURNAL_SUFFIX = ("studies", "already-clean", "JOURNAL.md")
 HARVEST_FILES = {"manifest": "manifest.json", "poles": "poles.json", "vocab": "poles/vocab.json",
                  "exemplar": "poles/exemplar_a.npz", "probe": "poles/probe/scores.npz",
                  "contexts": "samples/contexts.jsonl"}
@@ -112,7 +120,7 @@ def pole_stats(harvest, pole: str, kind: str = "stats") -> dict:
             "q999": float(st["q999"][neuron, s]), "q9999": float(st["q9999"][neuron, s]),
             "density": int(st["density"][neuron, s]), "n_pole_tokens": int(st["n_pole_tokens"][neuron, s]),
             "same_token_frac": float(st["top_same_token_frac"][neuron, s]), "sign_counts": sc,
-            "double_negative_share": sc[3] / sum(sc) if sum(sc) else 0.0}
+            "double_negative_share": sc[3] / K_TOPK}
 
 
 def harvest_poles(harvest) -> list[str]:
@@ -129,10 +137,16 @@ def probe_scores(harvest) -> tuple[dict, dict, np.ndarray, np.ndarray]:
             z["max_a"], z["min_a"])
 
 
+def input_hashes(paths: dict) -> dict:
+    return {name: {"path": str(p), "sha256": file_sha256(p)} for name, p in paths.items()}
+
+
 # --- Q1: scores, θ_s, legibility, classes (§2.3, §6.1, §6.2) ---------------------------------
 
 def score(max_a: float, min_a: float, max_abs: float, sign_index: int) -> float:
     """§2.2: max over the text of a / corpus max|a| (positive pole); min / -max|a| (negative)."""
+    if not (np.isfinite(max_a) and np.isfinite(min_a)):
+        raise ValueError(f"non-finite probe value (max_a {max_a}, min_a {min_a})")
     if not max_abs > 0:
         raise ValueError(f"max_abs {max_abs}: a dead pole has no score")
     return float(max_a / max_abs) if sign_index == 0 else float(min_a / -max_abs)
@@ -246,9 +260,8 @@ def single_token_suppressor(vocab: dict) -> bool:
 # --- Q2: presence, births, clusters (§2.4) ---------------------------------------------------
 
 def signed_magnitude(a, sign_index: int) -> np.ndarray:
-    """Activation in the pole's own direction, clipped at 0: max(a, 0) on the positive pole,
-    max(-a, 0) on the negative pole. An exemplar whose activation has the other sign at a checkpoint
-    contributes 0 to this pole there."""
+    """a⁺ = activation in the pole's own direction, clipped at 0 (§2.4 as amended 2026-10-19):
+    max(a, 0) on the positive pole, max(-a, 0) on the negative pole."""
     s = 1.0 if sign_index == 0 else -1.0
     return np.maximum(s * np.asarray(a, dtype=float), 0.0)
 
@@ -263,7 +276,7 @@ def presence(med, q999, max_abs) -> tuple[np.ndarray, np.ndarray]:
 
 def birth(present) -> int | None:
     """§2.4: the first grid index t at which the cluster is present and stays present at the next
-    grid point. At the last grid point there is no next point; presence there suffices."""
+    grid point. At T_15 there is no next point; presence there is birth = T_15 (amended 2026-10-19)."""
     p = [bool(x) for x in present]
     for t in range(len(p)):
         if p[t] and (t == len(p) - 1 or p[t + 1]):
@@ -288,12 +301,15 @@ def majority_matched(ranks: list[int], others: list[list[int]]) -> bool:
 
 def cluster_table(pole: str, clusters0: list[dict], clusters1: list[dict], mag: np.ndarray,
                   q999, max_abs, q999_alt=None, max_abs_alt=None) -> list[dict]:
-    """One row per sample-0 cluster of `pole`. `mag` [T, E] is the signed magnitude at the pole's
-    exemplar columns (column = rank in the T_15 top-50) at every grid point; q999 and max_abs are the
-    pole's stats per grid point. `*_alt` are the same stats on the 10M prefix (B2), optional."""
+    """One row per sample-0 cluster of `pole`. `mag` [T, E] is the pole-direction activation at the
+    pole's exemplar columns (column = rank in the T_15 top-50) at every grid point; q999 and max_abs
+    are the pole's stats per grid point; `*_alt` the same on the 10M prefix (B2), optional.
+    Echo clusters (§2.4 as amended: the double-negative regime) get status `echo` and take no part in
+    main, late-born, matching or any count. A pole whose clusters are all echoes has no main."""
     if mag.shape[0] != len(GRID_STEPS):
         raise ValueError(f"{pole}: {mag.shape[0]} grid points, expected {len(GRID_STEPS)}")
     max_abs = np.asarray(max_abs, dtype=float)
+    others = [d["exemplar_ranks"] for d in clusters1 if not d["echo"]]
     rows = []
     for c in clusters0:
         ranks = list(c["exemplar_ranks"])
@@ -303,26 +319,33 @@ def cluster_table(pole: str, clusters0: list[dict], clusters1: list[dict], mag: 
         med = np.median(sub, axis=1)
         pct, raw = presence(med, q999, max_abs)
         row = {"cluster": f"{pole}:c{c['c']}", "pole": pole, "c": c["c"], "name": c["name"],
-               "ranks": ranks, "med": med.tolist(), "present_pct": pct.tolist(),
+               "echo": c["echo"], "ranks": ranks, "med": med.tolist(), "present_pct": pct.tolist(),
                "present_raw": raw.tolist(), "birth_pct": birth(pct), "birth_raw": birth(raw),
-               "matched": majority_matched(ranks, [d["exemplar_ranks"] for d in clusters1]),
-               "peak_end": float(sub[-1].max())}
+               "matched": majority_matched(ranks, others), "peak_end": float(sub[-1].max()),
+               "is_main": False, "late_pct": False, "late_raw": False, "r_at_birth": None,
+               "growth_last_half": None, "status": "echo", "t_before": None}
         if q999_alt is not None:
             row["birth_pct_alt"] = birth(presence(med, q999_alt, max_abs_alt)[0])
         rows.append(row)
-    main = max(range(len(rows)), key=lambda i: (rows[i]["peak_end"], -rows[i]["c"]))
-    late_pct = late_flags([r["birth_pct"] for r in rows])
-    late_raw = late_flags([r["birth_raw"] for r in rows])
-    late_alt = late_flags([r["birth_pct_alt"] for r in rows]) if q999_alt is not None else None
-    for i, r in enumerate(rows):
+    jobs = [r for r in rows if not r["echo"]]
+    if not jobs:
+        return rows
+    max(jobs, key=lambda r: (r["peak_end"], -r["c"]))["is_main"] = True
+    late_pct = late_flags([r["birth_pct"] for r in jobs])
+    late_raw = late_flags([r["birth_raw"] for r in jobs])
+    late_alt = late_flags([r["birth_pct_alt"] for r in jobs]) if q999_alt is not None else None
+    for i, r in enumerate(jobs):
         b = r["birth_pct"]
-        r["is_main"] = i == main
         r["late_pct"], r["late_raw"] = late_pct[i], late_raw[i]
         if late_alt is not None:
             r["split_changed_10m"] = late_alt[i] != late_pct[i]
-        r["r_at_birth"] = None if b is None else float(r["med"][b] / max_abs[b])
-        ratio = np.asarray(r["med"]) / max_abs
-        r["growth_last_half"] = float(ratio[-1] - ratio[T_LATE_HALF])
+        if b is not None:
+            if not max_abs[b] > 0:
+                raise ValueError(f"{r['cluster']}: exemplars present at {GRID_LABELS[b]} but max|a| there "
+                                 f"is {max_abs[b]}; the stats and exemplar files disagree")
+            r["r_at_birth"] = float(r["med"][b] / max_abs[b])
+        if max_abs[T_LATE_HALF] > 0 and max_abs[-1] > 0:      # else growth is undefined (§2.4)
+            r["growth_last_half"] = float(r["med"][-1] / max_abs[-1] - r["med"][T_LATE_HALF] / max_abs[T_LATE_HALF])
         if b is None:
             r["status"] = "never_born"
         elif not late_pct[i]:
@@ -340,13 +363,18 @@ def cluster_table(pole: str, clusters0: list[dict], clusters1: list[dict], mag: 
 
 
 def check_grid(grid_dirs: list) -> None:
-    """The grid directories must be T_0 .. T_15 in order: each manifest's branch is stage1-step<n>."""
+    """The grid directories must be T_0 .. T_15 in order (each manifest's branch is stage1-step<n>)
+    and scored on one corpus (equal tokens_sha256 and n_tokens_scored, §4.2)."""
     if len(grid_dirs) != len(GRID_STEPS):
         raise ValueError(f"{len(grid_dirs)} grid directories, expected {len(GRID_STEPS)}")
+    first = read_json(Path(grid_dirs[0]) / HARVEST_FILES["manifest"])
     for g, step in zip(grid_dirs, GRID_STEPS):
-        branch = read_json(Path(g) / HARVEST_FILES["manifest"])["branch"]
-        if branch != f"stage1-step{step}":
-            raise ValueError(f"{g}: branch {branch!r}, grid position expects stage1-step{step}")
+        m = read_json(Path(g) / HARVEST_FILES["manifest"])
+        if m["branch"] != f"stage1-step{step}":
+            raise ValueError(f"{g}: branch {m['branch']!r}, grid position expects stage1-step{step}")
+        for key in ("tokens_sha256", "n_tokens_scored"):
+            if m[key] != first[key]:
+                raise ValueError(f"{g}: {key} {m[key]!r} differs from {grid_dirs[0]} ({first[key]!r})")
 
 
 def grid_cluster_tables(grid_dirs: list, explain: Path, b2: bool = False) -> dict[str, list[dict]]:
@@ -358,13 +386,8 @@ def grid_cluster_tables(grid_dirs: list, explain: Path, b2: bool = False) -> dic
         if harvest_poles(g) != order:
             raise ValueError(f"{g}: poles.json differs from {explain / 'positions_poles.json'}")
     a = np.stack([load_npz(Path(g) / HARVEST_FILES["exemplar"])["a"] for g in grid_dirs])  # [T, P, E]
-    by_pole: dict[str, dict[int, list]] = {}
-    for row in read_jsonl(explain / "clusters.jsonl"):
-        by_pole.setdefault(row["pole"], {})[row["sample"]] = row["clusters"]
     tables = {}
-    for pole, samples in sorted(by_pole.items()):
-        if set(samples) != {0, 1}:
-            raise ValueError(f"{pole}: clustering samples {sorted(samples)}, need 0 and 1")
+    for pole, samples in sorted(clusters_by_pole(explain).items()):
         _, _, s = parse_pole(pole)
         st = [pole_stats(g, pole) for g in grid_dirs]
         alt = [pole_stats(g, pole, "snapshots/band1/stats") for g in grid_dirs] if b2 else None
@@ -373,6 +396,16 @@ def grid_cluster_tables(grid_dirs: list, explain: Path, b2: bool = False) -> dic
             [x["q999"] for x in st], [x["max_abs"] for x in st],
             [x["q999"] for x in alt] if b2 else None, [x["max_abs"] for x in alt] if b2 else None)
     return tables
+
+
+def clusters_by_pole(explain: Path) -> dict[str, dict[int, list[dict]]]:
+    by_pole: dict[str, dict[int, list]] = {}
+    for row in read_jsonl(explain / "clusters.jsonl"):
+        by_pole.setdefault(row["pole"], {})[row["sample"]] = row["clusters"]
+    for pole, samples in by_pole.items():
+        if set(samples) != {0, 1}:
+            raise ValueError(f"{pole}: clustering samples {sorted(samples)}, need 0 and 1")
+    return by_pole
 
 
 # --- Q2: parent test, birth order, vestigial (§6.3-§6.6) -------------------------------------
@@ -385,17 +418,19 @@ def p_u_value(A: float, a_ctrl: float) -> float:
 
 
 def p_u_bootstrap(cluster_acc: list[list[float]], ctrl_acc: list[float | None],
-                  n_boot: int = N_BOOT, seed: int = 0) -> dict:
-    """§6.3 with its 95% interval: one entry per pole of S. cluster_acc[i] lists the per-cluster
-    accuracies (random decoy) of pole i's late-born clusters; ctrl_acc[i] is pole i's positive-control
-    accuracy. Each draw resamples poles with replacement; clusters move with their pole and a_ctrl is
-    recomputed over the same resampled poles."""
+                  n_boot: int = N_BOOT, seed: int = 0, weights=None) -> dict:
+    """§6.3 with its 95% interval; p_u carries no p-value (§7 as amended). One entry per pole of S:
+    cluster_acc[i] lists the per-cluster accuracies (random decoy) of pole i's late-born clusters;
+    ctrl_acc[i] is pole i's positive-control accuracy. Each draw resamples poles with replacement;
+    clusters move with their pole and a_ctrl is recomputed over the same resampled poles. `weights`
+    (one per pole) gives the population-weighted estimate (§4.4); None weighs poles equally."""
     if len(cluster_acc) != len(ctrl_acc) or not cluster_acc:
         raise ValueError("one entry per pole in both lists")
-    S = np.array([sum(x) for x in cluster_acc], dtype=float)
-    n = np.array([len(x) for x in cluster_acc], dtype=float)
-    C = np.array([0.0 if c is None else c for c in ctrl_acc])
-    m = np.array([c is not None for c in ctrl_acc], dtype=float)
+    w = np.ones(len(cluster_acc)) if weights is None else np.asarray(weights, dtype=float)
+    S = w * np.array([sum(x) for x in cluster_acc], dtype=float)
+    n = w * np.array([len(x) for x in cluster_acc], dtype=float)
+    C = w * np.array([0.0 if c is None else c for c in ctrl_acc])
+    m = w * np.array([c is not None for c in ctrl_acc], dtype=float)
     A, a_ctrl = S.sum() / n.sum(), C.sum() / m.sum()
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(S), size=(n_boot, len(S)))
@@ -408,10 +443,8 @@ def p_u_bootstrap(cluster_acc: list[list[float]], ctrl_acc: list[float | None],
     pu = np.clip((a_b - A_b) / (a_b - 0.5), 0.0, 1.0)
     lo, hi = np.percentile(pu, [2.5, 97.5])
     return {"A": float(A), "a_ctrl": float(a_ctrl), "point": p_u_value(A, a_ctrl),
-            "ci95": [float(lo), float(hi)], "n_clusters": int(n.sum()), "n_poles": len(S),
-            "n_boot": n_boot, "seed": seed,
-            "p_RG": float((1 + (pu >= PU_RG_UPPER).sum()) / (1 + n_boot)),
-            "p_SP": float((1 + (pu <= PU_SP_LOWER).sum()) / (1 + n_boot))}
+            "ci95": [float(lo), float(hi)], "n_clusters": int(sum(len(x) for x in cluster_acc)),
+            "n_poles": len(S), "n_boot": n_boot, "seed": seed}
 
 
 def p_u_rule(ci95) -> str:
@@ -424,43 +457,80 @@ def p_u_rule(ci95) -> str:
     return "mixed"
 
 
-def birth_order_test(poles: list[tuple[list[int], int]], n_perm: int = N_PERM, seed: int = 0) -> dict:
+def pooled_share(k, n, weights=None, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float, list, np.ndarray]:
+    """sum(w k) / sum(w n) over poles with a 95% interval from resampling poles. Returns
+    (point, [lo, hi], bootstrap draws)."""
+    k, n = np.asarray(k, dtype=float), np.asarray(n, dtype=float)
+    w = np.ones(len(k)) if weights is None else np.asarray(weights, dtype=float)
+    if (w * n).sum() == 0:
+        raise ValueError("pooled share over zero items")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(k), size=(n_boot, len(k)))
+    den = (w * n)[idx].sum(1)
+    if (den == 0).any():
+        raise ValueError("a bootstrap draw holds no item")
+    draws = (w * k)[idx].sum(1) / den
+    lo, hi = np.percentile(draws, [2.5, 97.5])
+    return float((w * k).sum() / (w * n).sum()), [float(lo), float(hi)], draws
+
+
+def birth_order_test(poles: list[tuple[list[int], int]], n_perm: int = N_PERM, seed: int = 0,
+                     n_boot: int = N_BOOT) -> dict:
     """§6.4. poles = [(births of the pole's born clusters, index of main)], poles with >= 2 births.
-    b = share of poles whose main has the earliest birth (ties count as earliest). Null: births
-    permuted within each pole, so main's birth is a uniform draw from the pole's births."""
+    b = share of poles whose main has the earliest birth (ties count as earliest), with a 95% interval
+    from resampling poles (§7). Null: births permuted within each pole, so main's birth is a uniform
+    draw from that pole's births."""
     eligible = [(np.asarray(b), mi) for b, mi in poles if len(b) >= 2]
     if not eligible:
         raise ValueError("no pole with two or more born clusters")
-    b_obs = float(np.mean([b[mi] == b.min() for b, mi in eligible]))
+    hits = np.array([b[mi] == b.min() for b, mi in eligible], dtype=float)
+    b_obs, ci, _ = pooled_share(hits, np.ones(len(hits)), None, n_boot, seed)
     rng = np.random.default_rng(seed)
     null = np.zeros(n_perm)
     for b, _ in eligible:
         null += b[rng.integers(0, len(b), size=n_perm)] == b.min()
     null /= len(eligible)
     band_hi = float(np.percentile(null, 97.5))
-    return {"b": b_obs, "n_poles": len(eligible), "null_mean": float(null.mean()),
+    return {"b": b_obs, "ci95": ci, "n_poles": len(eligible), "null_mean": float(null.mean()),
             "null_97_5": band_hi, "gap_to_null_mean": b_obs - float(null.mean()),
             "supports_main_oldest": b_obs > band_hi, "drift_share": 1 - b_obs,
-            "p": float((1 + (null >= b_obs).sum()) / (1 + n_perm)), "n_perm": n_perm, "seed": seed}
+            "p": float((1 + (null >= b_obs).sum()) / (1 + n_perm)), "n_perm": n_perm,
+            "n_boot": n_boot, "seed": seed}
+
+
+def vestigial_counts(rows: list[dict]) -> tuple[int, int, int] | None:
+    """§6.5 per pole: (non-main clusters born at or before main and shrinking, non-main born clusters
+    with a defined growth, non-main born clusters whose growth is undefined because max|a| is 0 at
+    T_12 or T_15). None when the pole has no born main."""
+    main = next((r for r in rows if r["is_main"]), None)
+    if main is None or main["birth_pct"] is None:
+        return None
+    nonmain = [r for r in rows if not r["is_main"] and not r["echo"] and r["birth_pct"] is not None]
+    defined = [r for r in nonmain if r["growth_last_half"] is not None]
+    k = sum(r["birth_pct"] <= main["birth_pct"] and r["growth_last_half"] < 0 for r in defined)
+    return k, len(defined), len(nonmain) - len(defined)
 
 
 def vestigial(per_pole: list[tuple[int, int]], n_boot: int = N_BOOT, seed: int = 0) -> dict:
-    """§6.5. per_pole = [(non-main clusters born at or before main and shrinking, non-main born
-    clusters)]. v pools over poles; the interval resamples poles."""
-    k = np.array([x for x, _ in per_pole], dtype=float)
-    n = np.array([y for _, y in per_pole], dtype=float)
-    if n.sum() == 0:
-        raise ValueError("no non-main born cluster")
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(k), size=(n_boot, len(k)))
-    n_b = n[idx].sum(1)
-    if (n_b == 0).any():
-        raise ValueError("a bootstrap draw holds no non-main cluster")
-    v_b = k[idx].sum(1) / n_b
-    lo, hi = np.percentile(v_b, [2.5, 97.5])
-    return {"v": float(k.sum() / n.sum()), "ci95": [float(lo), float(hi)],
-            "n_clusters": int(n.sum()), "label": "H_VEST" if lo > VEST_LOWER else "not H_VEST",
-            "p": float((1 + (v_b <= VEST_LOWER).sum()) / (1 + n_boot)), "n_boot": n_boot, "seed": seed}
+    """§6.5. per_pole = [(vestigial non-main clusters, non-main clusters)]. v pools over poles; the
+    interval resamples poles. H_VEST iff the lower bound > 0.5."""
+    k = [x for x, _ in per_pole]
+    n = [y for _, y in per_pole]
+    v, ci, draws = pooled_share(k, n, None, n_boot, seed)
+    return {"v": v, "ci95": ci, "n_clusters": int(sum(n)), "label": "H_VEST" if ci[0] > VEST_LOWER else "not H_VEST",
+            "p": float((1 + (draws <= VEST_LOWER).sum()) / (1 + n_boot)), "n_boot": n_boot, "seed": seed}
+
+
+def stratum_weights(poles: list[str], strata: dict[str, str], population: dict[str, int]) -> tuple[np.ndarray, dict]:
+    """§4.4 population weights: a pole of class k weighs N_k / n_k, where N_k is the class count over
+    the classified audit poles and n_k the count in S."""
+    missing = [p for p in poles if p not in strata or strata[p] == "RARE"]
+    if missing:
+        raise ValueError(f"S poles without a Q1 class (or RARE): {missing[:10]}")
+    n_s = Counter(strata[p] for p in poles)
+    w = np.array([population[strata[p]] / n_s[strata[p]] for p in poles])
+    return w, {"population": population, "sample": dict(n_s),
+               "unrepresented_strata": sorted(k for k, N in population.items() if N > 0 and n_s.get(k, 0) == 0)}
 
 
 def holm(pvals: dict[str, float]) -> dict[str, float]:
@@ -475,30 +545,70 @@ def holm(pvals: dict[str, float]) -> dict[str, float]:
 
 # --- §9.3 blind gate -------------------------------------------------------------------------
 
-HEADING_RE = re.compile(r"^##\s+PREDICTIONS\b(.*)$", re.MULTILINE)
-STAMP_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?Z?)?")
+STAMP_RE = re.compile(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?")
 
 
-def predictions_time(journal_text: str) -> datetime | None:
-    """Earliest dated `## PREDICTIONS` heading. A date without a time counts as the end of that UTC
-    day, so it precedes only artifacts started on a later day."""
-    times = []
-    for h in HEADING_RE.finditer(journal_text):
-        m = STAMP_RE.search(h.group(1))
-        if m is None:
-            continue
-        d = date.fromisoformat(m.group(1))
-        if m.group(2) is None:
-            times.append(datetime.combine(d, time(23, 59, 59), tzinfo=UTC))
-        else:
-            times.append(datetime(d.year, d.month, d.day, int(m.group(2)), int(m.group(3)),
-                                  int(m.group(4) or 0), tzinfo=UTC))
-    return min(times) if times else None
+def predictions_section(lines: list[str]) -> tuple[int, int] | None:
+    """(first line, end) of the first `## PREDICTIONS` section; it ends at the next level-1 or
+    level-2 heading."""
+    start = next((i for i, line in enumerate(lines) if line.startswith("## PREDICTIONS")), None)
+    if start is None:
+        return None
+    end = next((j for j in range(start + 1, len(lines)) if re.match(r"#{1,2} ", lines[j])), len(lines))
+    return start, end
+
+
+def heading_time(heading: str) -> datetime | None:
+    """The heading's timestamp in UTC; None unless it carries an explicit zone (Z or ±hh:mm)."""
+    m = STAMP_RE.search(heading)
+    if m is None or m.group(3) is None:
+        return None
+    zone = "+00:00" if m.group(3) == "Z" else m.group(3)
+    return datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}{zone}").astimezone(UTC)
+
+
+def missing_readouts(body: list[str]) -> list[str]:
+    """§11 readouts with no line of their own: a line names a readout when it starts (after an
+    optional list marker and backtick) with the readout's name followed by a space, colon, '=' or '('."""
+    return [name for name in READOUTS
+            if not any(re.match(rf"\s*(?:[-*]\s+)?`?{re.escape(name)}`?(?=[\s:=(]|$)", line) for line in body)]
+
+
+def git(repo, *args) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def committed_time(journal: Path, lines: list[str], start: int, end: int) -> datetime:
+    """Latest commit time (committer date, UTC) among the commits that changed the count of the exact
+    heading line (`git log -S`) and the commits that last touched each line of the section
+    (`git blame`). Refuses when the section differs from HEAD or the heading is in no commit."""
+    top = git(journal.parent, "rev-parse", "--show-toplevel")
+    if top.returncode:
+        refuse(f"{journal}: not inside a git repository ({top.stderr.strip()})")
+    repo = Path(top.stdout.strip())
+    rel = journal.resolve().relative_to(repo.resolve()).as_posix()
+    head = git(repo, "show", f"HEAD:{rel}")
+    if head.returncode:
+        refuse(f"{journal}: not in any commit")
+    committed = head.stdout.splitlines()
+    span = predictions_section(committed)
+    if span is None or committed[span[0]:span[1]] != lines[start:end]:
+        refuse(f"{journal}: the PREDICTIONS section has uncommitted changes")
+    log = git(repo, "log", "--format=%cI", "-S", lines[start], "--", rel)
+    if log.returncode or not log.stdout.strip():
+        refuse(f"{journal}: the PREDICTIONS heading is in no commit")
+    times = [datetime.fromisoformat(t).astimezone(UTC) for t in log.stdout.split()]
+    blame = git(repo, "blame", "--porcelain", "-L", f"{span[0] + 1},{span[1]}", "HEAD", "--", rel)
+    if blame.returncode:
+        refuse(f"{journal}: git blame failed ({blame.stderr.strip()})")
+    times += [datetime.fromtimestamp(int(line.split()[1]), UTC) for line in blame.stdout.splitlines()
+              if line.startswith("committer-time ")]
+    return max(times)
 
 
 def parse_utc(stamp: str) -> datetime:
     dt = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
 
 
 def refuse(message: str) -> None:
@@ -506,15 +616,31 @@ def refuse(message: str) -> None:
     sys.exit(2)
 
 
-def predictions_gate(journal, manifests: list) -> datetime:
-    """Exit 2 unless `journal` has a dated `## PREDICTIONS` heading earlier than the started_utc of
-    every manifest. Returns the PREDICTIONS time."""
+def predictions_gate(journal, manifests: list) -> dict:
+    """Exit 2 unless all hold for the first `## PREDICTIONS` section of
+    `.../studies/already-clean/JOURNAL.md` (a later section never stands in for it):
+    (a) its heading carries a timestamp with an explicit zone; (b) it has a line for each §11
+    readout; (c) it equals HEAD's version and its heading and lines are committed; and both the
+    heading timestamp and the latest commit time precede the started_utc of every manifest.
+    Returns {"heading_utc", "commit_utc"}."""
     journal = Path(journal)
+    if journal.resolve().parts[-3:] != JOURNAL_SUFFIX:
+        refuse(f"{journal}: the journal must be {'/'.join(JOURNAL_SUFFIX)}")
     if not journal.is_file():
         refuse(f"{journal}: journal not found")
-    when = predictions_time(journal.read_text(encoding="utf-8"))
-    if when is None:
-        refuse(f"{journal}: no '## PREDICTIONS' heading carrying a date (YYYY-MM-DD[THH:MMZ])")
+    lines = journal.read_text(encoding="utf-8").splitlines()
+    span = predictions_section(lines)
+    if span is None:
+        refuse(f"{journal}: no '## PREDICTIONS' heading")
+    start, end = span
+    heading_utc = heading_time(lines[start])
+    if heading_utc is None:
+        refuse(f"{journal}: the PREDICTIONS heading needs a timestamp with an explicit zone "
+               f"(YYYY-MM-DDTHH:MMZ or ±hh:mm): {lines[start]!r}")
+    missing = missing_readouts(lines[start + 1:end])
+    if missing:
+        refuse(f"{journal}: the PREDICTIONS section has no line for {missing} (each line starts with the readout name)")
+    commit_utc = committed_time(journal, lines, start, end)
     if not manifests:
         refuse("no confirmation manifests given")
     for path in manifests:
@@ -524,10 +650,11 @@ def predictions_gate(journal, manifests: list) -> datetime:
         started = read_json(path).get("started_utc")
         if started is None:
             refuse(f"{path}: no started_utc")
-        if not when < parse_utc(started):
-            refuse(f"{path}: started_utc {started} does not follow the PREDICTIONS entry "
-                   f"({when.isoformat()}) in {journal}")
-    return when
+        for name, when in (("heading", heading_utc), ("commit", commit_utc)):
+            if not when < parse_utc(started):
+                refuse(f"{path}: started_utc {started} does not follow the PREDICTIONS {name} time "
+                       f"({when.isoformat()}) in {journal}")
+    return {"heading_utc": heading_utc.isoformat(), "commit_utc": commit_utc.isoformat()}
 
 
 # --- CLI: θ_s (discovery) --------------------------------------------------------------------
@@ -542,12 +669,21 @@ def texts_by_pole(explain: Path) -> dict[str, dict[str, list[dict]]]:
 
 
 def scorer(stats_dir, probe_dir):
+    """score(text_id, pole) from the probe file and the stats harvest; a missing or non-finite probe
+    value raises, naming the text and the pole."""
+    if read_json(Path(probe_dir) / HARVEST_FILES["manifest"])["revision"] != \
+            read_json(Path(stats_dir) / HARVEST_FILES["manifest"])["revision"]:
+        raise ValueError(f"{probe_dir} and {stats_dir} are different model revisions")
     tix, pix, max_a, min_a = probe_scores(probe_dir)
 
     def sc(text_id: str, pole: str) -> float:
+        if text_id not in tix or pole not in pix:
+            raise ValueError(f"{probe_dir}: no probe value for text {text_id} at pole {pole}")
+        hi, lo = max_a[tix[text_id], pix[pole]], min_a[tix[text_id], pix[pole]]
+        if not (np.isfinite(hi) and np.isfinite(lo)):
+            raise ValueError(f"{probe_dir}: non-finite probe value for text {text_id} at pole {pole}")
         _, _, s = parse_pole(pole)
-        return score(max_a[tix[text_id], pix[pole]], min_a[tix[text_id], pix[pole]],
-                     pole_stats(stats_dir, pole)["max_abs"], s)
+        return score(hi, lo, pole_stats(stats_dir, pole)["max_abs"], s)
     return sc
 
 
@@ -565,12 +701,15 @@ def cmd_theta(a) -> None:
     gate = theta_gate(theta)
     out = Path(a.out) / "verdict"
     out.mkdir(parents=True, exist_ok=True)
-    record = {"theta_s": theta, "gate": gate, "percentile": THETA_PERCENTILE,
+    record = {"theta_s": theta, "gate": gate, "created_utc": utc_now(), "percentile": THETA_PERCENTILE,
               "method": "numpy.percentile linear", "n_scores": len(vals),
               "shuffled_scores_quantiles": {q: float(np.percentile(vals, q)) for q in (50, 90, 99)},
-              "inputs": {"stats": str(a.stats), "probe": str(a.probe), "explain": str(explain),
-                         "texts_sha256": file_sha256(explain / "texts.jsonl"),
-                         "scores_sha256": file_sha256(Path(a.probe) / HARVEST_FILES["probe"])}}
+              "inputs": input_hashes({
+                  "texts": explain / "texts.jsonl", "shuffle": explain / "shuffle.json",
+                  "explain_manifest": explain / "manifest.json",
+                  "scores": Path(a.probe) / HARVEST_FILES["probe"], "probe_poles": Path(a.probe) / HARVEST_FILES["poles"],
+                  "probe_manifest": Path(a.probe) / HARVEST_FILES["manifest"],
+                  "stats_manifest": Path(a.stats) / HARVEST_FILES["manifest"]})}
     path = out / "theta.json"
     if path.exists():
         raise FileExistsError(f"{path} exists; θ_s is frozen once")
@@ -580,36 +719,68 @@ def cmd_theta(a) -> None:
         sys.exit(3)
 
 
-# --- CLI: judge validity gate (development discovery) ----------------------------------------
+# --- judge plans, judge validity gate (development discovery) --------------------------------
 
-def control_accuracy(judgments: list[dict], decoy_type: str) -> dict[str, float]:
-    """Per pole: mean correctness of its positive-control judgments against `decoy_type`."""
+def judge_plans(explain: Path) -> list[dict]:
+    paths = sorted((explain / "plans").glob("*-judge.jsonl"))
+    if not paths:
+        raise ValueError(f"{explain / 'plans'}: no judge plan")
+    return [row for p in paths for row in read_jsonl(p)]
+
+
+def check_judgments_match_plans(explain: Path, judgments: list[dict], control_only: bool = False) -> None:
+    """Every planned judgment (or every planned control judgment) has exactly one judgment row."""
+    planned = {p["id"] for p in judge_plans(explain) if p["control"] or not control_only}
+    got = [j["id"] for j in judgments if j["control"] or not control_only]
+    missing = sorted(planned - set(got))
+    extra = sorted(set(got) - planned)
+    repeated = sorted({i for i in got if got.count(i) > 1})
+    if missing or extra or repeated:
+        raise ValueError(f"{explain}: judgments do not match plans/: missing {missing[:20]} (n={len(missing)}), "
+                         f"unplanned {extra[:20]}, repeated {repeated[:20]}")
+
+
+def control_accuracy(judgments: list[dict], decoy_type: str) -> dict[str, list[bool]]:
+    """Per pole: the correctness of its positive-control judgments against `decoy_type`."""
     acc: dict[str, list[bool]] = {}
     for j in judgments:
         if j["control"] and j["decoy_type"] == decoy_type:
             acc.setdefault(j["cluster"].split(":")[0], []).append(j["correct"])
-    return {pole: float(np.mean(v)) for pole, v in acc.items()}
+    return acc
 
 
 def cmd_judge_gate(a) -> None:
-    judgments = read_jsonl(Path(a.explain) / "explain" / "judgments.jsonl")
-    ctrl = control_accuracy(judgments, "random")
-    if not ctrl:
-        raise ValueError("no positive-control judgments: the validity gate cannot be read")
-    hard = control_accuracy(judgments, "hard")
-    a_ctrl = float(np.mean(list(ctrl.values())))
-    record = {"a_ctrl": a_ctrl, "n_poles": len(ctrl), "gate": "pass" if a_ctrl >= CTRL_GATE else "fail",
-              "threshold": CTRL_GATE,
-              "hard_ctrl": float(np.mean(list(hard.values()))) if hard else None,
-              "inputs": {"explain": str(a.explain),
-                         "judgments_sha256": file_sha256(Path(a.explain) / "explain" / "judgments.jsonl")}}
+    """§6.3 validity gate on the development discovery set. Every pole with a non-echo cluster must
+    have its full control plan (4 random-decoy and 2 hard-decoy judgments) planned and judged; only
+    then is a_ctrl computed."""
+    explain = Path(a.explain) / "explain"
+    judgments = read_jsonl(explain / "judgments.jsonl")
+    poles = sorted(p for p, s in clusters_by_pole(explain).items() if any(not c["echo"] for c in s[0]))
+    plans = judge_plans(explain)
+    problems = []
+    for pole in poles:
+        planned = Counter(p["decoy_type"] for p in plans if p["control"] and p["cluster"].split(":")[0] == pole)
+        if dict(planned) != CTRL_PLAN:
+            problems.append(f"{pole}: planned controls {dict(planned)}, need {CTRL_PLAN}")
+    if problems:
+        raise ValueError(f"{explain}: incomplete control plan:\n  " + "\n  ".join(problems))
+    check_judgments_match_plans(explain, judgments, control_only=True)
+    ctrl, hard = control_accuracy(judgments, "random"), control_accuracy(judgments, "hard")
+    a_ctrl = float(np.mean([np.mean(ctrl[p]) for p in poles]))
+    record = {"a_ctrl": a_ctrl, "n_poles": len(poles), "gate": "pass" if a_ctrl >= CTRL_GATE else "fail",
+              "threshold": CTRL_GATE, "created_utc": utc_now(),
+              "f_ctrl": float(np.mean([sum(ctrl[p]) <= 1 for p in poles])),
+              "hard_ctrl": float(np.mean([np.mean(hard[p]) for p in poles])),
+              "inputs": input_hashes({"judgments": explain / "judgments.jsonl", "clusters": explain / "clusters.jsonl",
+                                      "explain_manifest": explain / "manifest.json",
+                                      **{f"plan:{p.name}": p for p in sorted((explain / "plans").glob("*-judge.jsonl"))}})}
     out = Path(a.out) / "verdict"
     out.mkdir(parents=True, exist_ok=True)
     path = out / "judge_gate.json"
     if path.exists():
         raise FileExistsError(f"{path} exists; the gate is read once")
     path.write_text(json.dumps(record, indent=1))
-    print(json.dumps(record))
+    print(json.dumps({k: record[k] for k in ("a_ctrl", "n_poles", "gate", "f_ctrl")}))
 
 
 # --- CLI: unblind, Q1 ------------------------------------------------------------------------
@@ -627,6 +798,9 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
         agent[row["sample"]][row["pole"]] = row
     n_layers = read_json(Path(stats_dir) / HARVEST_FILES["manifest"])["n_layers"]
     vocab = read_json(Path(stats_dir) / HARVEST_FILES["vocab"])
+    bands = {"class": theta, "class_theta_plus": theta + THETA_BAND}
+    if theta - THETA_BAND > 0:                      # at or below 0 every non-negative text is strong
+        bands["class_theta_minus"] = theta - THETA_BAND
     records = []
     for pole, a1 in sorted(agent[0].items()):
         layer, _, _ = parse_pole(pole)
@@ -642,10 +816,15 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
             kinds = texts[pole]
             rec["texts"] = {k: [{"text_id": t["text_id"], "text": t["text"], "score": sc(t["text_id"], pole)}
                                 for t in rows] for k, rows in kinds.items()}
+            for rows in rec["texts"].values():
+                for t in rows:
+                    t["strong"] = t["score"] >= theta
             rec["shuffle_pole"] = shuffle[pole]
-            rec["shuffled"] = [sc(t["text_id"], shuffle[pole]) for k in TEST_KINDS for t in kinds[k]]
-        for name, th in (("class", theta), ("class_theta_minus", theta - 0.1),
-                         ("class_theta_plus", theta + 0.1)):
+            rec["shuffled"] = [{"text_id": t["text_id"], "score": sc(t["text_id"], shuffle[pole])}
+                               for k in TEST_KINDS for t in kinds[k]]
+            for t in rec["shuffled"]:
+                t["strong"] = t["score"] >= theta
+        for name, th in bands.items():
             if st["max_abs"] == 0:
                 rec[name] = "RARE"
                 continue
@@ -667,15 +846,18 @@ def fractions(classes: list[str]) -> dict:
                            "wilson95": list(wilson(classes.count(c), n))} for c in CLASSES}}
 
 
-def q1_metrics(records: list[dict]) -> dict:
+def q1_metrics(records: list[dict], theta: float) -> dict:
     classes = [r["class"] for r in records]
     out = {"fractions": fractions(classes),
            "by_depth_tercile": {str(t): fractions([r["class"] for r in records if r["tercile"] == t])
                                 for t in range(3) if any(r["tercile"] == t for r in records)},
-           "band_theta_minus_0.1": fractions([r["class_theta_minus"] for r in records]),
+           "band_theta_minus_0.1": (fractions([r["class_theta_minus"] for r in records])
+                                    if theta - THETA_BAND > 0 else f"not computed: θ_s - {THETA_BAND} <= 0"),
            "band_theta_plus_0.1": fractions([r["class_theta_plus"] for r in records]),
            "essay_rule": {k: sum(r.get("essay_rule") == k for r in records) for k in ("win", "tie", "lose")},
-           "single_token_suppressors": sum(bool(r["suppressor"]) for r in records)}
+           "single_token_suppressors": sum(bool(r["suppressor"]) for r in records),
+           "strong_rates": strong_rates([r for r in records if not r["rare"]]),
+           "strong_rates_including_rare": strong_rates(records)}
     dn = [r["class"] for r in records if r["double_negative_share"] >= DOUBLE_NEGATIVE_SPLIT]
     rest = [r["class"] for r in records if r["double_negative_share"] < DOUBLE_NEGATIVE_SPLIT]
     out["double_negative_ge_0.8"] = fractions(dn) if dn else {"n": 0}
@@ -689,16 +871,14 @@ def q1_metrics(records: list[dict]) -> dict:
     return out
 
 
-def strong_rates(records: list[dict], theta: float) -> dict:
+def strong_rates(records: list[dict]) -> dict:
     """F2: strong rates of positives, near misses, distant and shuffled texts, with Wilson intervals."""
-    out = {}
-    for kind in TEST_KINDS:
-        flags = [t["score"] >= theta for r in records if "texts" in r for t in r["texts"][kind]]
-        out[kind] = {"k": sum(flags), "n": len(flags), "rate": sum(flags) / len(flags),
-                     "wilson95": list(wilson(sum(flags), len(flags)))}
-    flags = [s >= theta for r in records if "texts" in r for s in r["shuffled"]]
-    out["shuffled"] = {"k": sum(flags), "n": len(flags), "rate": sum(flags) / len(flags),
-                       "wilson95": list(wilson(sum(flags), len(flags)))}
+    def rate(flags):
+        return {"k": sum(flags), "n": len(flags), "rate": sum(flags) / len(flags),
+                "wilson95": list(wilson(sum(flags), len(flags)))}
+    scored = [r for r in records if "texts" in r]
+    out = {kind: rate([t["strong"] for r in scored for t in r["texts"][kind]]) for kind in TEST_KINDS}
+    out["shuffled"] = rate([t["strong"] for r in scored for t in r["shuffled"]])
     out["packing_rate_distant"] = out["distant"]["rate"]
     return out
 
@@ -715,24 +895,24 @@ def judged(judgments: list[dict]) -> tuple[dict, dict]:
         target.setdefault(j["decoy_type"], []).append(j["correct"])
     for name, group in (("cluster", tests), ("control of", ctrls)):
         for key, d in group.items():
-            if len(d.get("random", [])) != 4 or len(d.get("hard", [])) != 2:
-                raise ValueError(f"{name} {key}: {len(d.get('random', []))} random and "
-                                 f"{len(d.get('hard', []))} hard judgments; the plan makes 4 and 2")
+            got = {t: len(d.get(t, [])) for t in CTRL_PLAN}
+            if got != CTRL_PLAN:
+                raise ValueError(f"{name} {key}: judgments {got}; the plan makes {CTRL_PLAN}")
     return tests, ctrls
 
 
 def center_birth_curve(grid_dirs: list, center_explain: Path, poles: list[str]) -> dict:
-    """§2.4 (exploratory): each pole's blind-maximum sentence scored at every grid point; the first
-    grid point where it reaches 0.3 of its T_15 score."""
+    """§2.4 (exploratory): each pole's blind-maximum sentence and five positives scored at every grid
+    point; the first grid point where the blind maximum reaches 0.3 of its T_15 score."""
     texts = texts_by_pole(center_explain)
     scorers = [scorer(g, g) for g in grid_dirs]
     per_pole = {}
     for pole in poles:
-        tid = texts[pole]["max"][0]["text_id"]
-        curve = [sc(tid, pole) for sc in scorers]
+        curve = [sc(texts[pole]["max"][0]["text_id"], pole) for sc in scorers]
+        positives = [float(np.mean([sc(t["text_id"], pole) for t in texts[pole]["pos"]])) for sc in scorers]
         final = curve[-1]
         first = next((t for t, v in enumerate(curve) if v >= RAW_PRESENCE * final), None) if final > 0 else None
-        per_pole[pole] = {"curve": curve, "first_t": first,
+        per_pole[pole] = {"curve": curve, "positives_mean_curve": positives, "first_t": first,
                           "nondecreasing": bool(np.all(np.diff(curve) >= 0))}
     firsts = [v["first_t"] for v in per_pole.values() if v["first_t"] is not None]
     return {"per_pole": per_pole, "median_first_t": float(np.median(firsts)) if firsts else None,
@@ -740,28 +920,43 @@ def center_birth_curve(grid_dirs: list, center_explain: Path, poles: list[str]) 
             float(np.mean([v["nondecreasing"] for v in per_pole.values()]))}
 
 
+def g2_readout(t0_explain: Path) -> dict:
+    """§5 G2: share of T_0 sampled poles whose explainer confidence exceeds 0.5, against the 10% line."""
+    conf = [r["confidence"] for r in read_jsonl(t0_explain / "explanations.jsonl") if r["sample"] == 0]
+    if not conf:
+        raise ValueError(f"{t0_explain}: no explainer rows")
+    k = sum(c > 0.5 for c in conf)
+    return {"n_poles": len(conf), "k_confidence_gt_0.5": k, "share": k / len(conf),
+            "wilson95": list(wilson(k, len(conf))), "line": G2_LINE, "within_line": k / len(conf) <= G2_LINE,
+            "input": str(t0_explain / "explanations.jsonl")}
+
+
 def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
-                center_explain: Path | None) -> tuple[dict, dict]:
+                center_explain: Path | None, strata: dict[str, str] | None = None,
+                population: dict[str, int] | None = None) -> tuple[dict, dict]:
     tables = grid_cluster_tables(grid_dirs, explain, b2)
-    poles = sorted(tables)
-    rows = [r for p in poles for r in tables[p]]
-    tests, ctrls = judged(read_jsonl(explain / "judgments.jsonl"))
+    poles = sorted(p for p, t in tables.items() if any(r["is_main"] for r in t))
+    rows = [r for p in poles for r in tables[p] if not r["echo"]]
+    judgments = read_jsonl(explain / "judgments.jsonl")
+    check_judgments_match_plans(explain, judgments)
+    tests, ctrls = judged(judgments)
     primary = {r["cluster"]: r for r in rows if r["status"] == "late_primary"}
     if set(tests) != set(primary):
         raise ValueError(f"judged clusters != late-born primary clusters: missing "
                          f"{sorted(set(primary) - set(tests))[:5]}, extra {sorted(set(tests) - set(primary))[:5]}")
     if set(ctrls) != set(poles):
-        raise ValueError(f"poles without a positive control: {sorted(set(poles) - set(ctrls))[:5]}")
+        raise ValueError(f"control poles != poles with a main: {sorted(set(poles) ^ set(ctrls))[:5]}")
     for key, r in primary.items():
         r["acc_random"] = float(np.mean(tests[key]["random"]))
         r["acc_hard"] = float(np.mean(tests[key]["hard"]))
         r["flagged"] = sum(tests[key]["random"]) <= 1
     born = [r for r in rows if r["birth_pct"] is not None]
-    m = {}
-    for row in read_jsonl(explain / "clusters.jsonl"):
-        m.setdefault(row["pole"], {})[row["sample"]] = len(row["clusters"])
+    m = {p: {s: sum(not c["echo"] for c in cs) for s, cs in samples.items()}
+         for p, samples in clusters_by_pole(explain).items() if p in poles}
+    echo = [r for t in tables.values() for r in t if r["echo"]]
     out = {"n_poles": len(poles), "n_clusters": len(rows),
-           "status_counts": {s: sum(r["status"] == s for r in rows) for s in STATUSES},
+           "poles_all_echo": sorted(set(tables) - set(poles)), "echo_clusters": len(echo),
+           "status_counts": {s: sum(r["status"] == s for r in rows) for s in STATUSES if s != "echo"},
            "share_born_T_1": sum(r["birth_pct"] == T_FIRST_TRAINED for r in born) / len(born),
            "B3_late_split_agreement": float(np.mean([r["late_pct"] == r["late_raw"] for r in born])),
            "B4_m_within_1": float(np.mean([abs(v[0] - v[1]) <= 1 for v in m.values()])),
@@ -769,11 +964,12 @@ def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
            "B2_split_changed_10m": (float(np.mean([r["split_changed_10m"] for r in born])) if b2
                                     else "PENDING (run with --b2)")}
     out["pivot_more_than_half_born_T_1"] = out["share_born_T_1"] > 0.5
+    ctrl_acc = [float(np.mean(ctrls[p]["random"])) for p in poles]
+    cluster_acc = [[primary[r["cluster"]]["acc_random"] for r in tables[p] if r["cluster"] in primary] for p in poles]
+    out["f_ctrl"] = float(np.mean([sum(ctrls[p]["random"]) <= 1 for p in poles]))
     if gate["gate"] == "pass":
-        pu = p_u_bootstrap([[r["acc_random"] for r in tables[p] if r["cluster"] in primary] for p in poles],
-                           [float(np.mean(ctrls[p]["random"])) for p in poles], N_BOOT, seed)
-        pu.update(rule=p_u_rule(pu["ci95"]), valid=True,
-                  underpowered=pu["n_clusters"] < MIN_CLUSTERS_POWERED)
+        pu = p_u_bootstrap(cluster_acc, ctrl_acc, N_BOOT, seed)
+        pu.update(rule=p_u_rule(pu["ci95"]), valid=True, underpowered=pu["n_clusters"] < MIN_CLUSTERS_POWERED)
         flagged = [r for r in primary.values() if r["flagged"]]
         hard_ctrl = float(np.mean([np.mean(ctrls[p]["hard"]) for p in poles]))
         out["p_u"] = pu
@@ -787,30 +983,50 @@ def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
     else:
         reason = f"judge validity gate failed: a_ctrl {gate['a_ctrl']:.3f} < {CTRL_GATE} on the development discovery set"
         out["p_u"] = out["hard"] = out["H_MIG"] = out["flags"] = {"valid": False, "reason": reason}
-    order, vest = [], []
+    order, order_poles, vest, vest_poles, undefined = [], [], [], [], 0
     for p in poles:
         main = next(r for r in tables[p] if r["is_main"])
-        if main["birth_pct"] is None:
-            continue
-        b = [r for r in tables[p] if r["birth_pct"] is not None]
-        order.append(([r["birth_pct"] for r in b], b.index(main)))
-        nonmain = [r for r in b if not r["is_main"]]
-        vest.append((sum(r["birth_pct"] <= main["birth_pct"] and r["growth_last_half"] < 0 for r in nonmain),
-                     len(nonmain)))
+        if main["birth_pct"] is not None:
+            b = [r for r in tables[p] if not r["echo"] and r["birth_pct"] is not None]
+            if len(b) >= 2:
+                order.append(([r["birth_pct"] for r in b], b.index(main)))
+                order_poles.append(p)
+        counts = vestigial_counts(tables[p])
+        if counts is not None:
+            undefined += counts[2]
+            if counts[1]:
+                vest.append(counts[:2])
+                vest_poles.append(p)
     out["birth_order"] = birth_order_test(order, N_PERM, seed)
     out["vestigial"] = vestigial(vest, N_BOOT, seed)
+    out["vestigial"]["n_excluded_growth_undefined"] = undefined
     late_r = [primary[k]["r_at_birth"] for k in primary]
     out["r_at_birth"] = {"median_late_primary": float(np.median(late_r)) if late_r else None,
                          "median_all_born": float(np.median([r["r_at_birth"] for r in born]))}
     out["center_birth_curve"] = (center_birth_curve(grid_dirs, center_explain, poles)
                                  if center_explain is not None else "PENDING (run with --center-texts)")
+    if strata is None:
+        out["population_weighted"] = "PENDING (run with --q2-strata)"
+    else:
+        w, info = stratum_weights(poles, strata, population)
+        wpole = dict(zip(poles, w))
+        weighted = {"strata": info}
+        if gate["gate"] == "pass":
+            pw = p_u_bootstrap(cluster_acc, ctrl_acc, N_BOOT, seed, weights=w)
+            weighted["p_u"] = {**pw, "rule": p_u_rule(pw["ci95"])}
+        hits = [float(b[i] == min(b)) for b, i in order]
+        bw, bci, _ = pooled_share(hits, [1.0] * len(hits), [wpole[p] for p in order_poles], N_BOOT, seed)
+        vw, vci, _ = pooled_share([k for k, _ in vest], [n for _, n in vest], [wpole[p] for p in vest_poles], N_BOOT, seed)
+        weighted["b"] = {"b": bw, "ci95": bci}
+        weighted["v"] = {"v": vw, "ci95": vci, "label": "H_VEST" if vci[0] > VEST_LOWER else "not H_VEST"}
+        out["population_weighted"] = weighted
     return out, tables
 
 
 # --- CLI: unblind, samples and grid ----------------------------------------------------------
 
 def q1_samples(records: list[dict], requests: dict) -> list[dict]:
-    """One passing and one failing pole per class (§10), or a line saying none exists."""
+    """The gallery: one passing and one failing pole per class (§10), or a line saying none exists."""
     out = []
     for cls in CLASSES:
         for which, want in (("passing", True), ("failing", False)):
@@ -824,8 +1040,8 @@ def q1_samples(records: list[dict], requests: dict) -> list[dict]:
 
 
 def q2_samples(explain: Path, tables: dict) -> list[dict]:
-    """One correct and one wrong judgment, for tests and for controls, with the judge's text, the
-    truth and the cluster's birth table."""
+    """The gallery: one correct and one wrong judgment, for tests and for controls, with the judge's
+    text, the truth and the cluster's birth table."""
     requests = requests_by_id(explain)
     rows = {r["cluster"]: r for t in tables.values() for r in t}
     out = []
@@ -855,11 +1071,12 @@ def grid_markdown(metrics: dict) -> str:
                f"{p['n_clusters']} clusters" + (" (underpowered)" if p["underpowered"] else ""), p["rule"])
               if p.get("valid") else (p["reason"], "not valid"))
         b = q2["birth_order"]
-        bo = (f"b = {b['b']:.3f}; null mean {b['null_mean']:.3f}, 97.5th {b['null_97_5']:.3f}; "
-              f"p = {b['p']:.4f}; {b['n_poles']} poles",
+        bo = (f"b = {b['b']:.3f} {fmt_ci(b['ci95'])}; null mean {b['null_mean']:.3f}, 97.5th "
+              f"{b['null_97_5']:.3f}; p = {b['p']:.4f} (Holm {metrics['holm']['b']:.4f}); {b['n_poles']} poles",
               "main oldest (above band)" if b["supports_main_oldest"] else "drift (inside band)")
         v = q2["vestigial"]
-        ve = (f"v = {v['v']:.3f} {fmt_ci(v['ci95'])}; {v['n_clusters']} clusters", v["label"])
+        ve = (f"v = {v['v']:.3f} {fmt_ci(v['ci95'])}; p = {v['p']:.4f} (Holm {metrics['holm']['v']:.4f}); "
+              f"{v['n_clusters']} clusters, {v['n_excluded_growth_undefined']} excluded (growth undefined)", v["label"])
         m = q2["H_MIG"]
         mig = ((f"{m['count']} poles ({m['share_of_S']:.3f} of S)", "count") if "count" in m
                else (m["reason"], "not valid"))
@@ -877,11 +1094,13 @@ def grid_markdown(metrics: dict) -> str:
     q1_text = "; ".join(f"{k}: " + ", ".join(f"{cls} {v['fractions'][cls]['p']:.3f} "
                                                f"{fmt_ci(v['fractions'][cls]['wilson95'])}" for cls in CLASSES)
                         for k, v in sorted(q1.items())) or "PENDING (no Q1 input)"
+    pred = metrics["predictions"]
     lines = ["# D1 prediction grid (SPEC_D1 §11), filled once", "",
-             f"PREDICTIONS entry: {metrics['predictions_utc']}. θ_s = {metrics['theta']['theta_s']:.4f} "
-             f"(gate {metrics['theta']['gate']}). Judge validity gate: "
+             f"PREDICTIONS entry: heading {pred['heading_utc']}, committed {pred['commit_utc']}. "
+             f"θ_s = {metrics['theta']['theta_s']:.4f} (gate {metrics['theta']['gate']}). Judge validity gate: "
              f"{metrics['judge_gate']['gate'] if metrics['judge_gate'] else 'not given'}. "
-             f"Holm-adjusted p: {json.dumps(metrics['holm'])}.", "",
+             f"G2: {metrics['G2'] if isinstance(metrics['G2'], str) else round(metrics['G2']['share'], 3)}. "
+             f"Population-weighted Q2 estimates: metrics.json q2.population_weighted.", "",
              "| readout | H_RG predicts | H_SP predicts | H_VEST predicts | observed | label |",
              "|---|---|---|---|---|---|",
              f"| `p_u` (§6.3) | upper bound < 0.10 | lower bound > 0.20 | — | {pu[0]} | {pu[1]} |",
@@ -896,6 +1115,13 @@ def grid_markdown(metrics: dict) -> str:
     return "\n".join(lines)
 
 
+def first_judge_batch_utc(explain: Path) -> str:
+    utcs = [b["utc"] for b in read_json(explain / "manifest.json")["batches"] if "judge" in b["roles"]]
+    if not utcs:
+        raise ValueError(f"{explain}: no judge batch in the manifest")
+    return min(utcs, key=parse_utc)
+
+
 def cmd_unblind(a) -> None:
     q1_args = [(k, *v.split(",")) for k, v in (x.split("=", 1) for x in a.q1)]
     grid = a.q2_grid.split(",") if a.q2_grid else None
@@ -903,6 +1129,8 @@ def cmd_unblind(a) -> None:
         raise ValueError("give --q1 and/or --q2-grid")
     if (grid is None) != (a.q2_explain is None) or (grid is not None and a.judge_gate is None):
         raise ValueError("--q2-grid, --q2-explain and --judge-gate go together")
+    if a.q2_strata is not None and a.q2_strata not in {k for k, *_ in q1_args}:
+        raise ValueError(f"--q2-strata {a.q2_strata} names no --q1 model")
     manifests = [Path(probe) / HARVEST_FILES["manifest"] for _, _, probe, _ in q1_args]
     manifests += [Path(e) / "explain" / "manifest.json" for _, _, _, e in q1_args]
     if grid is not None:
@@ -910,43 +1138,53 @@ def cmd_unblind(a) -> None:
         manifests.append(Path(a.q2_explain) / "explain" / "manifest.json")
     if a.center_texts:
         manifests.append(Path(a.center_texts) / "explain" / "manifest.json")
-    when = predictions_gate(a.journal, manifests)
+    predictions = predictions_gate(a.journal, manifests)
     theta_rec = read_json(a.theta)
     if theta_rec["gate"] != "pass":
         refuse(f"{a.theta}: θ_s gate is {theta_rec['gate']}; the instrument does not run")
+    for _, _, _, e in q1_args:
+        started = read_json(Path(e) / "explain" / "manifest.json")["started_utc"]
+        if not parse_utc(theta_rec["created_utc"]) < parse_utc(started):
+            refuse(f"{a.theta}: θ_s was written {theta_rec['created_utc']}, after {e} started ({started})")
     gate = read_json(a.judge_gate) if a.judge_gate else None
+    if gate is not None:
+        first = first_judge_batch_utc(Path(a.q2_explain) / "explain")
+        if not parse_utc(gate["created_utc"]) < parse_utc(first):
+            refuse(f"{a.judge_gate}: written {gate['created_utc']}, after the first S judge batch ({first})")
     out = Path(a.out) / "verdict"
     if (out / "metrics.json").exists():
         raise FileExistsError(f"{out / 'metrics.json'} exists; the grid is filled once")
-    metrics = {"created_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "predictions_utc": when.isoformat(), "gated_manifests": [str(m) for m in manifests],
-               "theta": theta_rec, "judge_gate": gate, "q1": {}}
-    samples = {}
+    metrics = {"created_utc": utc_now(), "predictions": predictions,
+               "gated_manifests": [str(m) for m in manifests], "theta": theta_rec, "judge_gate": gate,
+               "q1": {}, "G2": g2_readout(Path(a.t0_explanations) / "explain") if a.t0_explanations
+               else "PENDING (run with --t0-explanations)"}
+    samples, q1_classes = {}, {}
     for key, stats, probe, explain in q1_args:
         e = Path(explain) / "explain"
         recs = q1_records(stats, probe, e, theta_rec["theta_s"])
-        metrics["q1"][key] = {**q1_metrics(recs), "strong_rates": strong_rates(recs, theta_rec["theta_s"]),
-                              "inputs": {"stats": stats, "probe": probe, "explain": explain,
-                                         "explanations_sha256": file_sha256(e / "explanations.jsonl"),
-                                         "texts_sha256": file_sha256(e / "texts.jsonl"),
-                                         "scores_sha256": file_sha256(Path(probe) / HARVEST_FILES["probe"])}}
+        q1_classes[key] = {r["pole"]: r["class"] for r in recs}
+        metrics["q1"][key] = {**q1_metrics(recs, theta_rec["theta_s"]),
+                              "inputs": input_hashes({"explanations": e / "explanations.jsonl",
+                                                      "texts": e / "texts.jsonl",
+                                                      "scores": Path(probe) / HARVEST_FILES["probe"]})}
         samples[f"q1_{key}"] = q1_samples(recs, requests_by_id(e))
-    pvals = {}
+        samples[f"q1_{key}_poles"] = recs
     if grid is not None:
         e = Path(a.q2_explain) / "explain"
         center = Path(a.center_texts) / "explain" if a.center_texts else None
-        q2, tables = q2_readouts(grid, e, gate, a.seed, a.b2, center)
-        q2["inputs"] = {"grid": grid, "explain": a.q2_explain,
-                        "judgments_sha256": file_sha256(e / "judgments.jsonl"),
-                        "clusters_sha256": file_sha256(e / "clusters.jsonl")}
+        strata = q1_classes[a.q2_strata] if a.q2_strata else None
+        population = (dict(Counter(c for c in strata.values() if c != "RARE")) if strata is not None else None)
+        q2, tables = q2_readouts(grid, e, gate, a.seed, a.b2, center, strata, population)
+        q2["inputs"] = {"grid": grid, **input_hashes({"judgments": e / "judgments.jsonl",
+                                                      "clusters": e / "clusters.jsonl"})}
         metrics["q2"] = q2
+        metrics["holm"] = holm({"b": q2["birth_order"]["p"], "v": q2["vestigial"]["p"]})
         samples["q2_parent"] = q2_samples(e, tables)
-        samples["q2_births"] = [r for t in tables.values() for r in t]
-        pvals["b"] = q2["birth_order"]["p"]
-        pvals["v"] = q2["vestigial"]["p"]
-        if q2["p_u"].get("valid") and q2["p_u"]["rule"] != "mixed":
-            pvals["p_u"] = q2["p_u"]["p_RG" if q2["p_u"]["rule"] == "H_RG" else "p_SP"]
-    metrics["holm"] = holm(pvals)
+        by_cluster: dict[str, list] = {}
+        for j in read_jsonl(e / "judgments.jsonl"):
+            by_cluster.setdefault(j["cluster"], []).append(j)
+        samples["q2_clusters"] = [{**r, "judgments": by_cluster.get(r["cluster"], [])}
+                                  for t in tables.values() for r in t]
     out.mkdir(parents=True, exist_ok=True)
     for name, rows in samples.items():
         write_jsonl_new(out / "samples" / f"{name}.jsonl", rows)
@@ -967,14 +1205,16 @@ def main(argv=None) -> None:
     j.add_argument("--explain", required=True)
     j.add_argument("--out", required=True)
     u = sub.add_parser("unblind", help="classes, p_u, b, v, H_MIG, grid (§6, §11)")
-    u.add_argument("--journal", required=True)
+    u.add_argument("--journal", required=True, help="studies/already-clean/JOURNAL.md in its git repository")
     u.add_argument("--theta", required=True, help="verdict/theta.json from the discovery set")
     u.add_argument("--judge-gate", help="verdict/judge_gate.json (required with --q2-grid)")
     u.add_argument("--q1", action="append", default=[], metavar="KEY=STATS,PROBE,EXPLAIN")
     u.add_argument("--q2-grid", help="comma-separated harvest out/ dirs T_0..T_15")
     u.add_argument("--q2-explain", help="directory holding explain/ for S")
+    u.add_argument("--q2-strata", help="the --q1 KEY whose classes weight S to the population (§4.4)")
     u.add_argument("--b2", action="store_true", help="recompute births on snapshots/band1 (10M)")
     u.add_argument("--center-texts", help="directory holding explain/texts.jsonl for the center curve")
+    u.add_argument("--t0-explanations", help="directory holding explain/explanations.jsonl from a T_0 harvest (G2)")
     u.add_argument("--seed", type=int, required=True)
     u.add_argument("--out", required=True)
     a = ap.parse_args(argv)

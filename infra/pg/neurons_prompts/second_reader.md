@@ -36,7 +36,11 @@ Read the contexts with these facts in mind:
   one job grown outward, or two related jobs, not unrelated jobs.
 
 Then decide:
-- explanation: one sentence naming what drives this pole, specific enough to lose.
+- explanation: one sentence naming what drives this pole, specific enough to lose. The explanation and
+  every job sentence below are given to an agent that has never seen the contexts, so they must
+  describe the job in plain words: no ⟦ ⟧ markers, no digits (spell out a number if you need one), no
+  word "context", and no activation values such as a=, g= or u=. An answer that breaks this is
+  rejected.
 - jobs: the distinct jobs you see. One entry per job. "name" is a one-sentence description of that job
   alone, written so that a reader who sees only that sentence could write texts that fire it.
   "related_to_others" is true when the job is related to at least one other job in your list.
