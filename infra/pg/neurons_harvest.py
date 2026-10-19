@@ -94,14 +94,14 @@ def draw_neurons(n_layers: int, width: int, n: int, seed: int) -> list:
 
 
 def positions_from(src_dir, poles: list) -> np.ndarray:
-    """tok [P, E] for `poles` from a previous harvest's out dir: its poles/top1000.npz when that harvest had
-    the same --poles (E = 1000), else its topk/ (E = K_TOP)."""
+    """tok [P, K_TOP] for `poles` from a previous harvest's out dir: its poles/positions.npz when it has one
+    (that harvest had the same --poles), else its topk/ top-K. Every grid directory gets the same columns."""
     src = pathlib.Path(src_dir)
-    top = src / "poles" / "top1000.npz"
-    if top.exists():
+    pos = src / "poles" / "positions.npz"
+    if pos.exists():
         prev = json.loads((src / "poles" / "poles.json").read_text())
-        assert prev == poles, f"{src}: top1000 was harvested for other poles"
-        return np.load(top)["tok"]
+        assert prev == poles, f"{src}: positions.npz was written for other poles"
+        return np.load(pos)["tok"]
     cache = {}
     rows = []
     for p in poles:
@@ -688,7 +688,13 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                 c = pole_neurons[lyr].index(n)
                 ptok[j], pa[j] = arr["tok"][c, s], arr["a"][c, s]
             np.savez_compressed(pdir / "top1000.npz", tok=ptok, a=pa)
-            if positions is not None:
+            if positions is None:
+                # T_15 rule (DATA_CONTRACT §7): the poles' own final top-K, whose values are the exemplar record
+                rows = [final[lyr][0] for lyr, _, _ in map(parse_pole, poles)]
+                idx = [(n, s) for _, n, s in map(parse_pole, poles)]
+                positions = np.stack([r["tok"][n, s] for r, (n, s) in zip(rows, idx)])
+                ea, eg, eu = (np.stack([r[k][n, s] for r, (n, s) in zip(rows, idx)]) for k in ("a", "g", "u"))
+            else:
                 ea, eg, eu = (np.full(positions.shape, np.nan, np.float32) for _ in range(3))
                 for st in states:
                     if st.ex is not None:
@@ -696,8 +702,8 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                         ea[st.ex.p, st.ex.e] = st.ex.a.cpu().numpy()
                         eg[st.ex.p, st.ex.e] = st.ex.g.cpu().numpy()
                         eu[st.ex.p, st.ex.e] = st.ex.u.cpu().numpy()
-                np.savez_compressed(pdir / "positions.npz", tok=positions)
-                np.savez_compressed(pdir / "exemplar_a.npz", a=ea, g=eg, u=eu)
+            np.savez_compressed(pdir / "positions.npz", tok=positions)
+            np.savez_compressed(pdir / "exemplar_a.npz", a=ea, g=eg, u=eu)
             dump(pdir / "vocab.json", vocab_table(model, layers, tower.norm, tok, list(poles)))
             if probe_texts is not None:
                 t = time.time()

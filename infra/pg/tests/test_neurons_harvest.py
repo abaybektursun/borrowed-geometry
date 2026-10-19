@@ -209,6 +209,41 @@ def test_exemplar_a_equals_topk_values(run1, run2):
                                                           for p in POLES]), rtol=1e-5, atol=1e-6)
 
 
+@pytest.fixture(scope="module")
+def run3(tmp_path_factory, model, corpus):
+    out = tmp_path_factory.mktemp("run3")
+    harvest(out, model, corpus, poles=POLES)
+    return out
+
+
+def test_t15_rule_exemplar_is_own_topk(run3):
+    """--poles without positions (T_15): positions.npz = the poles' own top-K tok, exemplar_a = its a, g, u."""
+    pos = np.load(run3 / "poles" / "positions.npz")["tok"]
+    ex = np.load(run3 / "poles" / "exemplar_a.npz")
+    assert pos.shape == (len(POLES), K) and pos.dtype == np.int64
+    for j, p in enumerate(POLES):
+        lyr, n, s = NH.parse_pole(p)
+        tk = np.load(run3 / "topk" / f"layer_{lyr:02d}.npz")
+        assert np.array_equal(pos[j], tk["tok"][n, s])
+        for key in ("a", "g", "u"):
+            assert ex[key].dtype == np.float32
+            np.testing.assert_array_equal(ex[key][j], tk[key][n, s])
+    assert json.loads((run3 / "poles" / "poles.json").read_text()) == POLES
+
+
+def test_positions_from_prefers_poles_positions(run1, run3, tmp_path):
+    assert np.array_equal(NH.positions_from(run3, POLES), np.load(run3 / "poles" / "positions.npz")["tok"])
+    (tmp_path / "poles").mkdir()
+    (tmp_path / "topk").symlink_to(run1 / "topk")
+    planted = NH.positions_from(run1, POLES) + 1
+    np.savez(tmp_path / "poles" / "positions.npz", tok=planted)
+    (tmp_path / "poles" / "poles.json").write_text(json.dumps(POLES))
+    assert np.array_equal(NH.positions_from(tmp_path, POLES), planted)
+    assert np.array_equal(NH.positions_from(run1, POLES), np.stack(
+        [np.load(run1 / "topk" / f"layer_{NH.parse_pole(p)[0]:02d}.npz")["tok"][NH.parse_pole(p)[1], NH.parse_pole(p)[2]]
+         for p in POLES]))
+
+
 def test_probe_scores_equal_a_direct_forward(model, run2):
     sc = np.load(run2 / "poles" / "probe" / "scores.npz")
     tok = ByteTok()

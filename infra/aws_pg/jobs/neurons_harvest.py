@@ -5,7 +5,9 @@
 
 Weights: without `--revision` the single snapshot of `--repo` in the HF cache (`pg run --weights`); with
 `--revision` (O7 branches) a Hub download after `hf_online_setup()`, timed, and deleted after the harvest.
-`--corpus`, `--probe-texts`: an S3 URI or a local path (a previous pipeline step's output).
+`--corpus`, `--poles`, `--positions`, `--probe-texts`: an S3 URI or a local path (a previous pipeline step's output).
+`--poles` without `--positions`/`--positions-from` writes the poles' own top-50 as poles/positions.npz and
+poles/exemplar_a.npz (DATA_CONTRACT §7, the T_15 rule).
 """
 import argparse
 import json
@@ -64,7 +66,7 @@ def main():
     ap.add_argument("--snapshot-bands", default="")
     ap.add_argument("--poles", default=None, help="JSON list of pole ids, or a samples/sample_draw.json")
     ap.add_argument("--positions", default=None, help="positions.npz with tok [P, E]")
-    ap.add_argument("--positions-from", default=None, help="a previous harvest's out dir (poles/top1000.npz or topk/)")
+    ap.add_argument("--positions-from", default=None, help="a previous harvest's out dir (poles/positions.npz, else topk/)")
     ap.add_argument("--probe-texts", default=None)
     ap.add_argument("--sample-neurons", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
