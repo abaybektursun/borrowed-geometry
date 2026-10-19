@@ -182,3 +182,26 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   in sample 2 holds a strict majority of its exemplars; the exclusion rate is reported.
 - Open until the first live API call: whether the response's `model` field equals the requested id (logged and
   asserted at that point).
+
+## 7. After the W0 harvest run (2026-10-19, branches `neurons/harvest` 042fac19 and `neurons/explain` e092cd81)
+
+- `poles/poles.json` is where the harvest writes the pole list and where the explain side reads it
+  (`HARVEST_FILES["poles"]`, changed from `poles.json` at `out/`).
+- The T_15 exemplar record. `grid_cluster_tables` reads `poles/exemplar_a.npz` from every grid directory,
+  T_15 included, and its columns are the T_15 top-50 ranks. T_15 cannot take `--positions` (its top-50 is
+  known only after its own harvest), so the harvest job, when `--poles` is given and no `--positions` or
+  `--positions-from`, writes `poles/positions.npz` (`tok` int64 [P, 50]: the pole's own top-50 token
+  positions, rank order, −1 padded) and `poles/exemplar_a.npz` (`a`, `g`, `u` there, which equal the
+  top-50 values). `--positions-from <dir>` takes `<dir>/poles/positions.npz` when it exists, else
+  `<dir>/topk/` top-50; it no longer takes `top1000.npz`, so every grid directory has E = 50 and the same
+  columns. `neurons_explain positions` must reproduce T_15's `poles/positions.npz` from `topk/`, and
+  `check_positions` fails otherwise.
+- `check_grid` requires exactly the 16 grid directories in order (`manifest.branch` = `stage1-step<n>`,
+  equal `tokens_sha256` and `n_tokens_scored`). A two-point grid cannot exercise the W3 path, so the W0
+  Q2 verification is a 16-point grid at 524,288 tokens per checkpoint on the W0 3M corpus.
+- One run cannot serve both pole lists: the grid directories' `poles/poles.json` must equal the Q2 set S
+  (`positions_poles.json`), while the Q1 scoring directory's must equal `probe_poles.json` (S ∪ shuffle
+  poles). The Q1 scoring is therefore its own step (`--poles probe_poles.json --probe-texts texts.jsonl`)
+  on the final checkpoint, and `neurons_verdict theta --stats <T_15 grid dir> --probe <that step>`.
+- W0 Q1 explain loop runs on O7 at `stage1-step1413814` (the only W0 directory with `poles/vocab.json`;
+  the Q4B step was run without `--poles`), with the 20 poles of its `samples/sample_draw.json`.
