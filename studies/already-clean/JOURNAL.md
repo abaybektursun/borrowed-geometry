@@ -523,3 +523,8 @@ Every explanation line carries its model id. Spend on the remainder ≈ $18 (lis
 budget left ≈ $22 of $200. Still to run, at the measured rates: writer and job writer on Sonnet ≈ $17.5 (or Gemini
 3.7 Flash ≈ $5.5), second reader on Flash ≈ $6.5, clusterer and judge on Flash ≈ $17. The writer step waits for the
 user's choice between a ≈ $20 top-up (full plan) and the cut plan (Flash writer, no second reader) that fits ≈ $22.
+
+Correction to the budget line above, from the banked usage lines at list prices: total spend ≈ $179 (Opus ≈ $140 across
+2,121 calls, Sonnet $28.6 across 907, Gemini 3.7 Flash $4.9, DeepSeek-V4-Pro $3.5, DeepSeek Flash $1.1, plus four
+Kimi-K3 explainer calls, $0.13, from a flagship-candidate launch the user stopped at 17:14Z; that round's directory
+and the unused round 10–12 step files are removed). Left ≈ $21 of $200. Full remaining plan ≈ $41; cut plan ≈ $22.5.
