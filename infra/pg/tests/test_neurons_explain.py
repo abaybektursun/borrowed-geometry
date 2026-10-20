@@ -63,43 +63,77 @@ def _prepare_explain(bank, out, batch="d1"):
 def test_render_is_document_bounded_and_marks_the_right_token(bank):
     corpus, _ = bank
     tokens, offsets, tok = NE.corpus(str(corpus), F.TOKNAME)
-    lengths = np.diff(offsets)
-    d = int(np.argmax(lengths))                                       # a document longer than 80 tokens
+    d = int(np.argmax(np.diff(offsets)))                              # the long document (700 tokens)
     start, end = int(offsets[d]), int(offsets[d + 1])
-    near_start = NE.render(tokens, offsets, tok, start + 2)
+    near_start = NE.render(tokens, offsets, tok, start + 2, 256)
     assert near_start["doc"] == d and near_start["pos"] == 2
     assert near_start["before"].split() == [tok.decode([int(t)]) for t in tokens[start:start + 2]]
     assert near_start["token"] == tok.decode([int(tokens[start + 2])])
-    near_end = NE.render(tokens, offsets, tok, end - 3)
+    near_end = NE.render(tokens, offsets, tok, end - 3, 256)
     assert near_end["after"].split() == [tok.decode([int(t)]) for t in tokens[end - 2:end]]
     assert near_end["after"].split()[-1] == F.EOS                     # the document's own EOS, then stop
-    middle = NE.render(tokens, offsets, tok, start + 80)
-    assert len(middle["before"].split()) == 64 and len(middle["after"].split()) == min(16, end - start - 81)
-    prev = NE.render(tokens, offsets, tok, start)                      # first token: nothing before it
+    for before in (64, 256):
+        middle = NE.render(tokens, offsets, tok, start + 300, before)
+        assert len(middle["before"].split()) == before and len(middle["after"].split()) == 16
+    prev = NE.render(tokens, offsets, tok, start, 256)                 # first token: nothing before it
     assert prev["before"] == "" and prev["pos"] == 0
 
 
-def test_pole_contexts_from_topk_and_from_samples(bank, tmp_path):
+def test_each_role_renders_at_its_width_from_tokens(bank, tmp_path):
+    """SPEC §2.1 as amended: the explainer (and clusterer) see 256 tokens before, the judge 64; the
+    harvest's samples/contexts.jsonl (64 before) is not read."""
     corpus, harvest = bank
     tokens, offsets, tok = NE.corpus(str(corpus), F.TOKNAME)
-    ctxs = NE.pole_contexts(harvest, corpus, "L00N0+", 30)
-    top = NV.layer_file(str(harvest), "topk", 0)["tok"][0, 0]
-    assert [c["rank"] for c in ctxs] == list(range(30)) and [c["tok"] for c in ctxs] == top[:30].tolist()
-    assert ctxs[0]["token"] == tok.decode([int(tokens[top[0]])])
-    assert NE.marked(ctxs[0]).count("⟦") == 1 and "⟦" + ctxs[0]["token"] + "⟧" in NE.marked(ctxs[0])
+    d = int(np.argmax(np.diff(offsets)))
+    deep = int(offsets[d]) + 400
     copy = tmp_path / "h"
     shutil.copytree(harvest, copy)
-    rows = [{"rank": i, "tok": int(t), "doc": 0, "pos": 0, "a": 1.0, "g": 1.0, "u": 1.0,
-             "before": "SAMPLED", "token": "x", "after": ""} for i, t in enumerate(top)]
+    tk = NV.load_npz(copy / "topk" / "layer_00.npz")
+    tk["tok"][0, 0, 0] = deep
+    np.savez(copy / "topk" / "layer_00.npz", **tk)
     (copy / "samples").mkdir()
-    (copy / "samples" / "contexts.jsonl").write_text(json.dumps({"pole": "L00N0+", "topk": rows}) + "\n")
-    assert NE.pole_contexts(copy, corpus, "L00N0+", 5)[0]["before"] == "SAMPLED"
-    wrong = tmp_path / "w"
-    shutil.copytree(copy, wrong)
-    rows[3]["tok"] += 1
-    (wrong / "samples" / "contexts.jsonl").write_text(json.dumps({"pole": "L00N0+", "topk": rows}) + "\n")
-    with pytest.raises(ValueError, match="differ from topk"):
-        NE.pole_contexts(wrong, corpus, "L00N0+", 5)
+    (copy / "samples" / "contexts.jsonl").write_text(json.dumps({"pole": "L00N0+", "topk": [{"before": "SAMPLED"}]}) + "\n")
+    ctxs = NE.pole_contexts(copy, corpus, "L00N0+", 30, NE.EXPLAIN_BEFORE)
+    assert [c["rank"] for c in ctxs] == list(range(30)) and ctxs[0]["tok"] == deep
+    assert len(ctxs[0]["before"].split()) == 256 and "SAMPLED" not in ctxs[0]["before"]
+    values = NE.explainer_values(copy, corpus, "L00N0+")
+    first = next(x for x in values["contexts"].splitlines() if x.startswith("#0 "))
+    assert len(first.split(" | ", 1)[1].split("⟦")[0].split()) == 256
+    judge_line = NE.record(copy, corpus, "L00N0+", np.zeros((0, 2), dtype=np.int64), 1)[0]
+    assert len(judge_line.split("⟦")[0].split()) == 64
+
+
+def test_x7_flags_base64_and_other_scripts_in_the_explainer_view(tmp_path):
+    """X7 (§0c): a context whose marked token or its sixteen neighbours hold Base64 or a non-Latin
+    script gets a "decoded:" or "transliterated:" line; plain contexts get none."""
+    import base64
+    b64 = base64.b64encode(b"product name").decode()
+    corpus = F.build_corpus(tmp_path, n_docs=60, extra_words=(b64, "привет", "প্রিয়", "東京"))
+    base = corpus / "tok" / F.TOKNAME
+    tokens = np.load(base / "tokens.npy")
+    offsets = np.load(base / "doc_offsets.npy")
+    vocab = json.loads((base / "tokenizer" / "tokenizer.json").read_text())["model"]["vocab"]
+    s1, s2 = int(offsets[10]) + 5, int(offsets[20]) + 5
+    tokens[s1 - 2], tokens[s2 + 3], tokens[s2 + 4], tokens[s2 + 5] = vocab[b64], vocab["привет"], vocab["প্রিয়"], vocab["東京"]
+    np.save(base / "tokens.npy", tokens)
+    harvest = F.build_harvest(tmp_path / "h", corpus, poles=["L00N0+"])
+    tk = NV.load_npz(harvest / "topk" / "layer_00.npz")
+    tk["tok"][0, 0, :3] = [s1, s2, int(offsets[30]) + 5]
+    np.savez(harvest / "topk" / "layer_00.npz", **tk)
+    lines = NE.explainer_values(harvest, corpus, "L00N0+")["contexts"].splitlines()
+    by_rank, rank = {}, None
+    for line in lines:
+        if line.startswith("#"):
+            rank = int(line[1:].split()[0])
+            by_rank[rank] = []
+        else:
+            by_rank[rank].append(line.strip())
+    assert by_rank[0] == ["decoded: product name"]
+    assert by_rank[1] == ["transliterated: " + by_rank[1][0].split("transliterated: ")[1]]
+    assert "privet" in by_rank[1][0] and "priya" in by_rank[1][0] and "(BENGALI, CYRILLIC)" in by_rank[1][0]
+    assert "CJK script, not transliterated" in by_rank[1][0]
+    assert by_rank[2] == []
+    assert NE.encoding_notes("internationalization getElementById plain words") == []
 
 
 def test_explainer_round_trip(bank, tmp_path):
@@ -113,6 +147,8 @@ def test_explainer_round_trip(bank, tmp_path):
     assert not NE.PLACEHOLDER_RE.search(first["user"])
     manifest = NV.read_json(explain / "manifest.json")
     assert manifest["prompts"]["explainer"] == llm.sha256_text((NE.PROMPT_DIR / "explainer.md").read_text())
+    assert manifest["prompt_version"] == "v2" and manifest["context_before"]["explainer"] == 256
+    assert "groups of nouns at all" in first["system"] and "summary motif" in first["system"]
     F.answer_batch(explain, "d1-explainer", _explanation)
     F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
     NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
@@ -365,7 +401,8 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
         pole, c = cluster.split(":")
         _, n, s = NV.parse_pole(pole)
         ranks = clusters[(pole, int(c[1:]))]["exemplar_ranks"]
-        return {NE.marked(NE.render(*NE.harvest_corpus(grid[t], corpus), int(end_tok[n, s, k]))) for k in ranks}
+        return {NE.marked(NE.render(*NE.harvest_corpus(grid[t], corpus), int(end_tok[n, s, k]), NE.JUDGE_BEFORE))
+                for k in ranks}
 
     def window_contexts(cluster, t):                               # every top-50 context at t in a window
         pole, c = cluster.split(":")
@@ -373,7 +410,7 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
         offsets = NE.harvest_corpus(grid[t], corpus)[1]
         windows = NE.exemplar_windows(offsets, [int(end_tok[n, s, k]) for k in clusters[(pole, int(c[1:]))]["exemplar_ranks"]])
         return {NE.marked(x) for q in (NV.pole_id(0, m, sg) for m in range(6) for sg in (0, 1))
-                for x in NE.pole_contexts(grid[t], corpus, q, 50) if NE.in_windows(x["tok"], windows)}
+                for x in NE.pole_contexts(grid[t], corpus, q, 50, NE.JUDGE_BEFORE) if NE.in_windows(x["tok"], windows)}
     for r in reqs:
         plan = plans[r["id"]]
         assert not re.search(r"\d", r["user"]), r["id"]               # no numbers anywhere the judge looks
@@ -387,7 +424,7 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
     # each exclusion had something to remove: at T_3 and T_14 every pole's top five are L00N0+ exemplars
     for t, cluster in ((3, "L00N0+:c1"), (14, "L00N0+:c0")):
         for pole in ("L00N0+", "L00N3+"):
-            assert {NE.marked(c) for c in NE.pole_contexts(grid[t], corpus, pole, 5)} <= exemplar_contexts(cluster, t)
+            assert {NE.marked(c) for c in NE.pole_contexts(grid[t], corpus, pole, 5, NE.JUDGE_BEFORE)} <= exemplar_contexts(cluster, t)
     for s in (0, 1):                                                  # answer "A" everywhere
         F.answer_batch(explain, f"j1-judge-s{s}", lambda r: {"answer": "A", "reason": "r"})
     NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "manual"])
@@ -396,29 +433,33 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
 
 
 def test_judge_records_drop_every_context_in_an_exemplar_window(bank, tmp_path):
-    """SPEC §2.4 as amended: a record context 10 tokens after (or before) an exemplar in the same
-    document is removed; one 100 tokens away, or just across the document boundary, stays."""
+    """SPEC §2.1 and §2.4 as amended: the window is the explainer's, 256 tokens before an exemplar to
+    16 after, in its document. Record contexts 10 after or 100 before an exemplar are removed; 100
+    after, 300 before, or just across the document boundary, they stay."""
     corpus, harvest = bank
     tokens, offsets, tok = NE.corpus(str(corpus), F.TOKNAME)
-    d = int(np.argmax(np.diff(offsets)))
-    start, end = int(offsets[d]), int(offsets[d + 1])
-    assert end - start > 103                                         # room for the 100-token case
+    d = int(np.argmax(np.diff(offsets)))                              # the long document, the corpus's last
+    start = int(offsets[d])
+    e = start + 500
+    after10, after100, before100, before300 = e + 10, e + 100, e - 100, e - 300
+    across = start                                                   # first token of the long document ...
+    prev_end = start                                                 # ... after an exemplar ending the one before
     copy = tmp_path / "h"
     shutil.copytree(harvest, copy)
     tk = NV.load_npz(copy / "topk" / "layer_00.npz")
-    near, far, before = start + 12, start + 102, end - 12
-    across = end                                                     # first token of the next document
-    tk["tok"][1, 0, :4] = [near, far, before, across]
+    tk["tok"][1, 0, :5] = [after10, after100, before100, before300, across]
     np.savez(copy / "topk" / "layer_00.npz", **tk)
 
     def shown(tok_index):
-        return NE.marked(NE.render(tokens, offsets, tok, tok_index))
-    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [start + 2]), 50)
-    assert shown(near) not in rec and shown(far) in rec                # 10 after: removed; 100 after: kept
-    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [end - 2]), 50)
-    assert shown(before) not in rec and shown(across) in rec           # 10 before: removed; next document: kept
-    w = NE.exemplar_windows(offsets, [start + 2, end - 2])
-    assert w.tolist() == [[start, start + 18], [end - 66, end - 1]]   # clipped at the document's edges
+        return NE.marked(NE.render(tokens, offsets, tok, tok_index, NE.JUDGE_BEFORE))
+    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [e]), 50)
+    assert shown(after10) not in rec and shown(before100) not in rec   # inside the window: removed
+    assert shown(after100) in rec and shown(before300) in rec           # outside it: kept
+    rec = NE.record(copy, corpus, "L00N1+", NE.exemplar_windows(offsets, [prev_end - 2]), 50)
+    assert shown(across) in rec                                        # two tokens on, another document: kept
+    w = NE.exemplar_windows(offsets, [start + 2, e, prev_end - 2])
+    prev_start = int(offsets[d - 1])
+    assert w.tolist() == [[max(prev_start, prev_end - 258), prev_end - 1], [start, start + 18], [e - 256, e + 16]]
     assert not NE.in_windows(-1, w)
 
 

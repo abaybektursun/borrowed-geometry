@@ -1,12 +1,13 @@
 """D1 explain side, N3 (SPEC_D1 §2.2-§2.4; DATA_CONTRACT §3). Laptop only: banked files and LLM calls.
 
-Inputs: a harvest `out/` directory (topk/, stats/, poles/poles.json, poles/vocab.json, samples/contexts.jsonl,
-manifest.json) and the corpus directory `corpus/` (tok/<tokname>/tokens.npy, doc_offsets.npy,
-tokenizer/). Outputs go under `<out>/explain/`. Each batch file holds one role (and one sample for
+Inputs: a harvest `out/` directory (topk/, stats/, poles/poles.json, poles/vocab.json, manifest.json)
+and the corpus directory `corpus/` (tok/<tokname>/tokens.npy, doc_offsets.npy, tokenizer/). Every
+context is rendered from tokens.npy at the width its role needs (SPEC §2.1 as amended: 256 tokens
+before for the explainer and clusterer, 64 for the judge, 16 after for all). Outputs go under `<out>/explain/`. Each batch file holds one role (and one sample for
 the clusterer and the judge), so one answering agent sees one role only.
 
 Subcommands, in pipeline order:
-    render            print one pole's contexts (64 tokens before, 16 after, document-bounded)
+    render            print one pole's contexts (--before tokens before, 16 after, document-bounded)
     prepare           explainer and second-reader requests for a pole list
     collect           -> explanations.jsonl
     prepare-writer    writer requests (sentence only) and writer_job requests for UNREL candidates
@@ -22,8 +23,11 @@ shown order; it is never shown to an answering agent.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
+import unicodedata
+import urllib.parse
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -41,7 +45,11 @@ MAX_TOKENS = {"explainer": 16000, "second_reader": 16000, "writer": 16000, "writ
 SAMPLE_INDEX = {"explainer": 0, "second_reader": 1}
 N_EXPLAIN_CONTEXTS = 30    # §2.2
 N_TOPK = 50                # §2.1
-BEFORE, AFTER = 64, 16     # §2.1
+EXPLAIN_BEFORE = 256       # §2.1 as amended: explainer and clusterer contexts, and the judge's exclusion window
+JUDGE_BEFORE = 64          # §2.1: the judge's exemplars and records, so two records fit one call
+AFTER = 16                 # §2.1
+NOTE_WINDOW = 16           # X7: tokens either side of the marked token searched for encodings
+PROMPT_VERSION = "v2"      # §2.2 as amended
 N_JUDGE_EXEMPLARS = 10     # §2.4
 N_JUDGE_RECORD = 20        # §2.4
 PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -125,11 +133,13 @@ def ensure_manifest(explain: Path) -> dict:
     if path.exists():
         m = read_json(path)
         changed = sorted(r for r in hashes if m["prompts"].get(r) != hashes[r])
-        if changed:
-            raise ValueError(f"{path}: prompts {changed} changed since {m['started_utc']}; "
-                             f"use a new explain directory")
+        if changed or m["prompt_version"] != PROMPT_VERSION:
+            raise ValueError(f"{path}: prompts {changed} changed since {m['started_utc']} (prompt version "
+                             f"{m['prompt_version']} -> {PROMPT_VERSION}); use a new explain directory")
         return m
-    m = {"started_utc": llm.utc_now(), "prompts": hashes, "prompt_dir": str(PROMPT_DIR),
+    m = {"started_utc": llm.utc_now(), "prompt_version": PROMPT_VERSION, "prompts": hashes,
+         "prompt_dir": str(PROMPT_DIR), "context_before": {"explainer": EXPLAIN_BEFORE, "clusterer": EXPLAIN_BEFORE,
+                                                            "judge": JUDGE_BEFORE, "after": AFTER},
          "seeds": {}, "batches": []}
     explain.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(m, indent=1))
@@ -169,13 +179,13 @@ def harvest_corpus(harvest, corpus_dir):
     return corpus(str(corpus_dir), read_json(Path(harvest) / HARVEST_FILES["manifest"])["tokname"])
 
 
-def render(tokens, offsets, tokenizer, tok: int) -> dict:
-    """The context of global token `tok`: up to 64 tokens before and 16 after, inside its document."""
+def render(tokens, offsets, tokenizer, tok: int, before: int, after: int = AFTER) -> dict:
+    """The context of global token `tok`: up to `before` tokens before and `after` after, inside its document."""
     doc = int(np.searchsorted(offsets, tok, side="right") - 1)
     start, end = int(offsets[doc]), int(offsets[doc + 1])
     if not start <= tok < end:
         raise ValueError(f"token {tok} outside the corpus")
-    lo, hi = max(start, tok - BEFORE), min(end, tok + 1 + AFTER)
+    lo, hi = max(start, tok - before), min(end, tok + 1 + after)
 
     def dec(a, b):
         return tokenizer.decode([int(x) for x in tokens[a:b]])
@@ -183,29 +193,15 @@ def render(tokens, offsets, tokenizer, tok: int) -> dict:
             "after": dec(tok + 1, hi)}
 
 
-@lru_cache(maxsize=None)
-def sampled_contexts(harvest: str) -> dict:
-    """samples/contexts.jsonl by pole; empty when the harvest wrote none."""
-    path = Path(harvest) / HARVEST_FILES["contexts"]
-    return {row["pole"]: row for row in llm.read_jsonl(path)} if path.exists() else {}
-
-
-def pole_contexts(harvest, corpus_dir, pole: str, n: int) -> list[dict]:
-    """The pole's top-n contexts in rank order: rank, tok, a, g, u, doc, pos, before, token, after.
-    Taken from samples/contexts.jsonl when the pole is there (checked against topk/), else rendered
-    from tokens.npy with the saved tokenizer."""
+def pole_contexts(harvest, corpus_dir, pole: str, n: int, before: int) -> list[dict]:
+    """The pole's top-n contexts in rank order: rank, tok, a, g, u, doc, pos, before, token, after,
+    rendered from tokens.npy with the saved tokenizer, `before` tokens before the marked token."""
     layer, neuron, s = parse_pole(pole)
     tk = layer_file(str(harvest), "topk", layer)
     toks = [int(t) for t in tk["tok"][neuron, s][:n] if t >= 0]
-    sampled = sampled_contexts(str(harvest)).get(pole)
-    if sampled is not None:
-        rows = sampled["topk"][:len(toks)]
-        if [r["tok"] for r in rows] != toks:
-            raise ValueError(f"{harvest}: samples/contexts.jsonl tokens of {pole} differ from topk/")
-        return [{**r, "rank": i} for i, r in enumerate(rows)]
     tokens, offsets, tokenizer = harvest_corpus(harvest, corpus_dir)
     return [{"rank": i, "tok": t, "a": float(tk["a"][neuron, s, i]), "g": float(tk["g"][neuron, s, i]),
-             "u": float(tk["u"][neuron, s, i]), **render(tokens, offsets, tokenizer, t)}
+             "u": float(tk["u"][neuron, s, i]), **render(tokens, offsets, tokenizer, t, before)}
             for i, t in enumerate(toks)]
 
 
@@ -221,6 +217,76 @@ def regime(g: float, u: float) -> str:
     return f"g{'+' if g >= 0 else '-'} u{'+' if u >= 0 else '-'}"
 
 
+# --- X7: decode the noise (SPEC §0c) ---------------------------------------------------------
+
+B64_RE = re.compile(r"[A-Za-z0-9+/]{8,}={0,2}")
+URL_RE = re.compile(r"(?:%[0-9A-Fa-f]{2}){2,}")
+ROMAN = {**dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+                    "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch \" y ' e yu ya".split(), strict=True)),
+         **dict(zip("αβγδεζηθικλμνξοπρσςτυφχψω", "a v g d e z i th i k l m n x o p r s s t y f ch ps o".split(), strict=True)),
+         **dict(zip("অআইঈউঊঋএঐওঔ", "a a i i u u ri e oi o ou".split(), strict=True)),
+         **{c: r + "a" for c, r in zip("কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ",
+                                       "k kh g gh ng ch chh j jh ny t th d dh n t th d dh n p ph b bh m y r l sh sh s h".split(),
+                                       strict=True)},
+         **dict(zip("ািীুূৃেৈোৌ", "a i i u u ri e oi o ou".split(), strict=True)),
+         "্": "", "ং": "ng", "ঃ": "h", "ঁ": "n", "ৎ": "t"}
+BN_CONSONANTS = set("কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ")
+BN_SIGNS = set("ািীুূৃেৈোৌ্")              # vowel signs and the virama replace a consonant's inherent "a"
+ROMANIZED = ("CYRILLIC", "GREEK", "BENGALI")
+
+
+def romanize(text: str) -> str:
+    out, after_consonant = [], False
+    for ch in unicodedata.normalize("NFD", text):
+        if ch in BN_SIGNS:
+            if after_consonant:
+                out[-1] = out[-1][:-1]
+            out.append(ROMAN[ch])
+            after_consonant = False
+        elif ch.lower() in ROMAN:
+            out.append(ROMAN[ch.lower()])
+            after_consonant = ch in BN_CONSONANTS
+        elif unicodedata.category(ch) != "Mn":                 # combining accents are dropped
+            out.append(ch)
+            after_consonant = False
+    return "".join(out)
+
+
+def readable(text: str) -> bool:
+    return "�" not in text and len(text.strip()) >= 2 and all(c.isprintable() or c.isspace() for c in text)
+
+
+def base64_text(s: str) -> str | None:
+    """The UTF-8 text a Base64 run decodes to, or None. Only runs with mixed case, a digit, + or / or
+    padding are tried; the length rule keeps b64decode from raising."""
+    core = s.rstrip("=")
+    if len(core) % 4 == 1 or not (re.search(r"[0-9+/=]", s) or (re.search(r"[A-Z]", s) and re.search(r"[a-z]", s))):
+        return None
+    text = base64.b64decode(core + "=" * (-len(core) % 4)).decode("utf-8", errors="replace")
+    return text if readable(text) else None
+
+
+def encoding_notes(text: str) -> list[str]:
+    """X7: a "decoded:" line for Base64 or URL-encoded runs that decode to readable UTF-8 and a
+    "transliterated:" line for letters outside the Latin script (romanized for Cyrillic, Greek and
+    Bengali; other scripts are named and marked not transliterated)."""
+    notes = []
+    decoded = [d for d in (base64_text(m.group()) for m in B64_RE.finditer(text)) if d]
+    decoded += [d for d in (urllib.parse.unquote(m.group(), errors="replace") for m in URL_RE.finditer(text)) if readable(d)]
+    if decoded:
+        notes.append("decoded: " + " | ".join(one_line(d)[:200] for d in decoded))
+    scripts = sorted({unicodedata.name(c, "").split(" ")[0] for c in text if unicodedata.category(c).startswith("L")}
+                     - {"LATIN", ""})
+    if scripts:
+        parts = []
+        if set(scripts) & set(ROMANIZED):
+            parts.append(f"{one_line(romanize(text))[:300]} ({', '.join(x for x in scripts if x in ROMANIZED)})")
+        if set(scripts) - set(ROMANIZED):
+            parts.append(f"{', '.join(x for x in scripts if x not in ROMANIZED)} script, not transliterated")
+        notes.append("transliterated: " + "; ".join(parts))
+    return notes
+
+
 # --- explainer and second reader -------------------------------------------------------------
 
 def fmt_vocab(items) -> str:
@@ -232,7 +298,13 @@ def explainer_values(harvest, corpus_dir, pole: str) -> dict:
     st = pole_stats(harvest, pole)
     man = read_json(Path(harvest) / HARVEST_FILES["manifest"])
     vocab = pole_vocab(read_json(Path(harvest) / HARVEST_FILES["vocab"]), pole)
-    ctxs = pole_contexts(harvest, corpus_dir, pole, N_EXPLAIN_CONTEXTS)
+    ctxs = pole_contexts(harvest, corpus_dir, pole, N_EXPLAIN_CONTEXTS, EXPLAIN_BEFORE)
+    tokens, offsets, tokenizer = harvest_corpus(harvest, corpus_dir)
+    lines = []
+    for c in ctxs:
+        lines.append(f"#{c['rank']} a={c['a']:+.4g} ({regime(c['g'], c['u'])}) | {marked(c)}")
+        near = render(tokens, offsets, tokenizer, c["tok"], NOTE_WINDOW, NOTE_WINDOW)
+        lines += [f"   {note}" for note in encoding_notes(near["before"] + near["token"] + near["after"])]
     sc = st["sign_counts"]
     return {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
             "layer": layer, "n_layers": man["n_layers"], "n_tokens_scored": man["n_tokens_scored"],
@@ -242,13 +314,11 @@ def explainer_values(harvest, corpus_dir, pole: str) -> dict:
             "regimes": (f"- g>=0, u>=0: {sc[0]}\n- g>=0, u<0: {sc[1]}\n- g<0, u>=0: {sc[2]}\n"
                         f"- g<0, u<0 (double negative): {sc[3]} (share {st['double_negative_share']:.2f})"),
             "promoted": fmt_vocab(vocab["promoted"]), "suppressed": fmt_vocab(vocab["suppressed"]),
-            "n_contexts": len(ctxs),
-            "contexts": "\n".join(f"#{c['rank']} a={c['a']:+.4g} ({regime(c['g'], c['u'])}) | {marked(c)}"
-                                  for c in ctxs)}
+            "n_contexts": len(ctxs), "contexts": "\n".join(lines)}
 
 
 def cmd_render(a) -> None:
-    for ctx in pole_contexts(a.harvest, a.corpus, a.pole, a.n):
+    for ctx in pole_contexts(a.harvest, a.corpus, a.pole, a.n, a.before):
         print(json.dumps({**ctx, "marked": marked(ctx)}, ensure_ascii=False))
 
 
@@ -408,7 +478,7 @@ def cmd_prepare_clusters(a) -> None:
     specs = []
     for pole in pos:
         layer, neuron, s = parse_pole(pole)
-        ctxs = pole_contexts(a.harvest, a.corpus, pole, N_TOPK)
+        ctxs = pole_contexts(a.harvest, a.corpus, pole, N_TOPK, EXPLAIN_BEFORE)
         max_abs = pole_stats(a.harvest, pole)["max_abs"]
         lines = [f"#{c['rank']} ({abs(c['a']) / max_abs:.2f} of max, {regime(c['g'], c['u'])}) | {marked(c)}"
                  for c in ctxs]
@@ -499,11 +569,11 @@ def layer_token_strings(harvest, corpus_dir, layer: int) -> dict[str, set]:
 
 
 def exemplar_windows(offsets, exemplars) -> np.ndarray:
-    """[k, 2] inclusive token ranges: for each exemplar e, e - 64 .. e + 16 clipped to e's document
-    (the window its context renders). SPEC §2.4 as amended 2026-10-19."""
+    """[k, 2] inclusive token ranges: for each exemplar e, e - 256 .. e + 16 clipped to e's document
+    (the window the explainer renders around it). SPEC §2.1 and §2.4 as amended."""
     e = np.asarray(sorted(exemplars), dtype=np.int64)
     doc = np.searchsorted(offsets, e, side="right") - 1
-    return np.stack([np.maximum(e - BEFORE, offsets[doc]), np.minimum(e + AFTER, offsets[doc + 1] - 1)], axis=1)
+    return np.stack([np.maximum(e - EXPLAIN_BEFORE, offsets[doc]), np.minimum(e + AFTER, offsets[doc + 1] - 1)], axis=1)
 
 
 def in_windows(tok, windows: np.ndarray) -> np.ndarray:
@@ -515,7 +585,7 @@ def in_windows(tok, windows: np.ndarray) -> np.ndarray:
 def record(harvest, corpus_dir, pole: str, windows: np.ndarray, length: int) -> list[str]:
     """A judge record: the pole's top contexts at a checkpoint without any context whose activating
     token lies in an exemplar's window, as marked text with no numbers."""
-    return [marked(c) for c in pole_contexts(harvest, corpus_dir, pole, N_TOPK)
+    return [marked(c) for c in pole_contexts(harvest, corpus_dir, pole, N_TOPK, JUDGE_BEFORE)
             if not in_windows(c["tok"], windows)][:length]
 
 
@@ -548,7 +618,7 @@ def cmd_prepare_judge(a) -> None:
         mine = strings[layer][pole]
         by_overlap = sorted((p for p in strings[layer] if parse_pole(p)[1] != neuron),
                             key=lambda p: (-len(mine & strings[layer][p]), p))
-        top = pole_contexts(end, a.corpus, pole, N_TOPK)
+        top = pole_contexts(end, a.corpus, pole, N_TOPK, JUDGE_BEFORE)
         items = [(r, r["t_before"], False) for r in tables[pole] if r["status"] == "late_primary"]
         items += [(r, T_CONTROL_BEFORE, True) for r in tables[pole] if r["is_main"]]
         offsets = harvest_corpus(end, a.corpus)[1]
@@ -611,14 +681,14 @@ def main(argv=None) -> None:
         p.set_defaults(fn=fn)
         for arg in args:
             kw = {"required": True}
-            if arg == "--seed" or arg == "--n":
+            if arg in ("--seed", "--n", "--before"):
                 kw["type"] = int
             if arg == "--backend":
                 kw["choices"] = llm.BACKENDS
             p.add_argument(arg, **kw)
         return p
 
-    cmd("render", cmd_render, "print a pole's contexts", "--harvest", "--corpus", "--pole", "--n")
+    cmd("render", cmd_render, "print a pole's contexts", "--harvest", "--corpus", "--pole", "--n", "--before")
     cmd("prepare", cmd_prepare, "explainer/second-reader requests",
         "--harvest", "--corpus", "--out", "--batch", "--roles", "--poles", "--model")
     cmd("collect", cmd_collect, "-> explanations.jsonl", "--out", "--batch", "--roles", "--backend")

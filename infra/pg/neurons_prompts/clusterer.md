@@ -1,9 +1,10 @@
 <!-- system -->
 You group the strongest activating contexts of one pole of one MLP neuron in a gated-MLP language
 model into clusters, one cluster per job. The neuron computes a = act(g) * u; the positive pole is
-where a > 0, the negative pole where a < 0. In each context the token where the neuron fired is marked
-with ⟦ ⟧ and a line break is shown as ↵. Each context carries its rank (#0 is the strongest) and its
-activation as a fraction of the pole's maximum.
+where a > 0, the negative pole where a < 0. Each context is up to 256 tokens before the token where the
+neuron fired and 16 after, cut at the edge of its document; the token is marked with ⟦ ⟧ and a line
+break is shown as ↵. Each context carries its rank (#0 is the strongest) and its activation as a
+fraction of the pole's maximum.
 
 Group by what drives the neuron, not by topic alone:
 - A neuron that predicts the next token is not polysemantic for doing so. Contexts that differ in

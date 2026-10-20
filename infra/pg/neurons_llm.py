@@ -11,18 +11,18 @@ Backends:
     manual         a Claude Code subagent answers the requests file and writes the responses file
                    (runbook: neurons_prompts/MANUAL_BACKEND.md).
     anthropic      Messages API through the `anthropic` SDK; key from ANTHROPIC_API_KEY.
-    openai_compat  OpenAI-style chat completions at --base-url (OpenRouter, first-party hosts);
-                   key from the environment variable named by --key-env.
+    openai_compat  OpenAI-style chat completions at the settings file's base_url (DeepInfra,
+                   OpenRouter, first-party hosts); key from the env var the settings file names.
 Every backend ends in the same `collect`, which validates every answer against its request's schema
 and raises listing every missing or invalid id. There are no retries: a transport error raises.
-The API backends write `responses/<batch>.backend.json` (backend name and settings); `collect`
-checks it against the backend it is told, so the logged backend is the one that answered.
+The API backends write `responses/<batch>.backend.json` (backend, settings, the model ids the
+responses reported) and `responses/<batch>.usage.jsonl` (latency and token counts per call); `collect`
+checks the sidecar against the backend it is told, so the logged backend is the one that answered.
 
 CLI (API backends only; the manual backend has no run step):
-    python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --backend anthropic --effort high
-    python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --backend openai_compat \
-        --base-url https://openrouter.ai/api/v1 --key-env OPENROUTER_API_KEY \
-        [--provider-order p1,p2] [--quantizations bf16]
+    python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --settings infra/pg/settings/deepinfra.json
+The settings file names the backend, the per-role model ids, the temperature and the env var that holds
+the key; the key itself is never written, printed or logged.
 """
 from __future__ import annotations
 
@@ -30,6 +30,8 @@ import argparse
 import hashlib
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -298,17 +300,25 @@ def anthropic_client():
     return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], max_retries=0)
 
 
-def call_anthropic(client, req: dict, effort: str) -> dict:
+def call_anthropic(client, req: dict, effort: str) -> tuple[dict, dict]:
+    t0 = time.monotonic()
     msg = client.messages.create(**anthropic_kwargs(req, effort))
+    latency = time.monotonic() - t0
     if msg.stop_reason != "end_turn":
         raise RuntimeError(f"{req['id']}: stop_reason {msg.stop_reason!r}")
     texts = [b.text for b in msg.content if b.type == "text"]
     if len(texts) != 1:
         raise RuntimeError(f"{req['id']}: {len(texts)} text blocks in the response")
-    return {"id": req["id"], "model": msg.model, "text": texts[0], "utc": utc_now()}
+    utc = utc_now()
+    return ({"id": req["id"], "model": msg.model, "text": texts[0], "utc": utc},
+            {"id": req["id"], "model": msg.model, "latency_s": round(latency, 3),
+             "prompt_tokens": msg.usage.input_tokens, "completion_tokens": msg.usage.output_tokens, "utc": utc})
 
 
 # --- openai_compat ---------------------------------------------------------------------------
+
+RESPONSE_FORMATS = ("json_schema", "json_object", "none")
+
 
 def provider_object(order: list[str], quantizations: list[str] | None) -> dict:
     """OpenRouter provider pinning: only the named providers, in order, never a fallback."""
@@ -320,59 +330,116 @@ def provider_object(order: list[str], quantizations: list[str] | None) -> dict:
     return out
 
 
-def openai_payload(req: dict, provider: dict | None) -> dict:
+def openai_payload(req: dict, provider: dict | None, response_format: str) -> dict:
+    """Chat-completions body. `response_format` is the backend's structured-output mode from its
+    settings file: json_schema (strict schema), json_object (any JSON object; collect checks the
+    schema), or none (the prompt alone asks for JSON)."""
+    if response_format not in RESPONSE_FORMATS:
+        raise ValueError(f"response_format {response_format!r} not in {RESPONSE_FORMATS}")
     payload = {"model": req["model"],
                "messages": [{"role": "system", "content": req["system"]},
                             {"role": "user", "content": req["user"]}],
-               "temperature": req["temperature"], "max_tokens": req["max_tokens"],
-               "response_format": {"type": "json_schema",
-                                   "json_schema": {"name": req["role"], "strict": True,
-                                                   "schema": api_schema(req["schema"])}}}
+               "temperature": req["temperature"], "max_tokens": req["max_tokens"]}
+    if response_format == "json_schema":
+        payload["response_format"] = {"type": "json_schema",
+                                      "json_schema": {"name": req["role"], "strict": True,
+                                                      "schema": api_schema(req["schema"])}}
+    elif response_format == "json_object":
+        payload["response_format"] = {"type": "json_object"}
     if provider is not None:
         payload["provider"] = provider
     return payload
 
 
-def call_openai_compat(base_url: str, key: str, req: dict, provider: dict | None) -> dict:
-    body = json.dumps(openai_payload(req, provider)).encode("utf-8")
-    http = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", data=body, method="POST",
-                                  headers={"Authorization": f"Bearer {key}",
-                                           "Content-Type": "application/json"})
-    with urllib.request.urlopen(http, timeout=600) as f:
-        data = json.load(f)
+def call_openai_compat(settings: dict, key: str, req: dict) -> tuple[dict, dict]:
+    """One chat-completions call. The key goes only into the Authorization header; an HTTP error is
+    re-raised with the server's error body (which never contains the request headers)."""
+    url = settings["base_url"].rstrip("/") + "/chat/completions"
+    body = json.dumps(openai_payload(req, settings.get("provider"), settings["response_format"])).encode("utf-8")
+    http = urllib.request.Request(url, data=body, method="POST",
+                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(http, timeout=600) as f:
+            data = json.load(f)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{req['id']}: HTTP {e.code} from {url}: {e.read().decode('utf-8', 'replace')[:2000]}") from e
+    latency = time.monotonic() - t0
     choice = data["choices"][0]
     if choice["finish_reason"] != "stop":
-        raise RuntimeError(f"{req['id']}: finish_reason {choice['finish_reason']!r}")
-    return {"id": req["id"], "model": data["model"], "text": choice["message"]["content"], "utc": utc_now()}
+        raise RuntimeError(f"{req['id']}: finish_reason {choice['finish_reason']!r} "
+                           f"(usage {data.get('usage')})")
+    utc = utc_now()
+    return ({"id": req["id"], "model": data["model"], "text": choice["message"]["content"], "utc": utc},
+            {"id": req["id"], "model": data["model"], "latency_s": round(latency, 3),
+             "prompt_tokens": data["usage"]["prompt_tokens"],
+             "completion_tokens": data["usage"]["completion_tokens"], "utc": utc})
 
 
 # --- run (API backends) ----------------------------------------------------------------------
 
-def run_batch(explain_dir, batch: str, backend: str, settings: dict) -> Path:
-    """Answer every request of `batch` through an API backend, appending each response as it
-    arrives. Ids already in the responses file are skipped, so a run stopped by a transport error
-    is resumed by running it again; the error itself is never caught."""
-    if backend == "manual" or backend not in BACKENDS:
-        raise ValueError(f"run needs an API backend, got {backend!r}")
+SETTINGS_KEYS = {"anthropic": {"backend", "effort", "models", "temperature"},
+                 "openai_compat": {"backend", "base_url", "key_env", "models", "temperature", "response_format"}}
+
+
+def load_settings(path) -> dict:
+    """A backend settings file (infra/pg/settings/*.json): backend, per-role model ids, temperature,
+    and the backend's own fields. The key is never in it, only the name of the env var holding it."""
+    settings = json.loads(Path(path).read_text())
+    backend = settings.get("backend")
+    if backend not in SETTINGS_KEYS:
+        raise ValueError(f"{path}: backend {backend!r} is not an API backend")
+    missing = SETTINGS_KEYS[backend] - set(settings)
+    extra = set(settings) - SETTINGS_KEYS[backend] - {"provider", "notes"}
+    if missing or extra:
+        raise ValueError(f"{path}: missing {sorted(missing)}, unknown {sorted(extra)}")
+    if set(settings["models"]) != set(ROLES):
+        raise ValueError(f"{path}: models must name every role {ROLES}")
+    return settings
+
+
+def usage_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.usage.jsonl"
+
+
+def run_batch(explain_dir, batch: str, settings: dict) -> Path:
+    """Answer every request of `batch` through the API backend of `settings`, appending each
+    response (and its latency and token counts to responses/<batch>.usage.jsonl) as it arrives.
+    Every request's model and temperature must equal the settings' for its role. Ids already in the
+    responses file are skipped, so a run stopped by a transport error is resumed by running it
+    again; the error itself is never caught. The sidecar responses/<batch>.backend.json holds the
+    settings and the model ids the responses reported."""
+    backend = settings["backend"]
+    requests = read_jsonl(requests_path(explain_dir, batch))
+    wrong = [r["id"] for r in requests if r["model"] != settings["models"][r["role"]]
+             or r["temperature"] != settings["temperature"]]
+    if wrong:
+        raise ValueError(f"batch {batch}: model or temperature differs from the settings for {wrong[:10]}")
     sidecar = backend_sidecar_path(explain_dir, batch)
-    record = {"backend": backend, **settings}
+    record = {"backend": backend, "settings": settings, "reported_models": [], "utc": utc_now()}
     if sidecar.exists():
-        if json.loads(sidecar.read_text()) != record:
+        old = json.loads(sidecar.read_text())
+        if old["backend"] != backend or old["settings"] != settings:
             raise ValueError(f"{sidecar} records different backend settings; refusing to mix")
-    else:
-        sidecar.parent.mkdir(parents=True, exist_ok=True)
-        sidecar.write_text(json.dumps(record, indent=1))
+        record = old
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.write_text(json.dumps(record, indent=1))
     if backend == "anthropic":
         client = anthropic_client()
         call = lambda r: call_anthropic(client, r, settings["effort"])  # noqa: E731
     else:
         key = os.environ[settings["key_env"]]
-        call = lambda r: call_openai_compat(settings["base_url"], key, r, settings["provider"])  # noqa: E731
+        call = lambda r: call_openai_compat(settings, key, r)  # noqa: E731
     out = responses_path(explain_dir, batch)
     done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
-    for req in read_jsonl(requests_path(explain_dir, batch)):
+    for req in requests:
         if req["id"] not in done:
-            append_jsonl(out, [call(req)])
+            response, usage = call(req)
+            append_jsonl(out, [response])
+            append_jsonl(usage_path(explain_dir, batch), [usage])
+            if response["model"] not in record["reported_models"]:
+                record["reported_models"] = sorted(record["reported_models"] + [response["model"]])
+                sidecar.write_text(json.dumps(record, indent=1))
     return out
 
 
@@ -382,27 +449,9 @@ def main(argv=None) -> None:
     run = sub.add_parser("run", help="answer one batch through an API backend")
     run.add_argument("--explain", required=True, help="the explain/ directory")
     run.add_argument("--batch", required=True)
-    run.add_argument("--backend", required=True, choices=("anthropic", "openai_compat"))
-    run.add_argument("--effort", choices=EFFORTS, help="anthropic: required")
-    run.add_argument("--base-url", help="openai_compat: required")
-    run.add_argument("--key-env", help="openai_compat: name of the env var holding the key")
-    run.add_argument("--provider-order", help="openai_compat: comma-separated provider slugs")
-    run.add_argument("--quantizations", help="openai_compat: comma-separated, needs --provider-order")
+    run.add_argument("--settings", required=True, help="backend settings file, e.g. infra/pg/settings/deepinfra.json")
     a = ap.parse_args(argv)
-    if a.backend == "anthropic":
-        if a.effort is None:
-            ap.error("--effort is required for the anthropic backend")
-        settings = {"effort": a.effort}
-    else:
-        if a.base_url is None or a.key_env is None:
-            ap.error("--base-url and --key-env are required for openai_compat")
-        if a.quantizations and not a.provider_order:
-            ap.error("--quantizations needs --provider-order")
-        provider = (provider_object(a.provider_order.split(","),
-                                    a.quantizations.split(",") if a.quantizations else None)
-                    if a.provider_order else None)
-        settings = {"base_url": a.base_url, "key_env": a.key_env, "provider": provider}
-    print(run_batch(Path(a.explain), a.batch, a.backend, settings))
+    print(run_batch(Path(a.explain), a.batch, load_settings(a.settings)))
 
 
 if __name__ == "__main__":

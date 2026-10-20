@@ -577,7 +577,8 @@ def explained_dir(out, harvest, corpus, poles_file, probe_dir):
         v = (sum(map(ord, t["text_id"] + pole)) % 97) / 97 * 0.2
         if pole == t["pole"]:
             outcome = PLAN[pole][1]
-            v = {"pos": 0.8, "max": 0.9, "distant": 0.0, "near": 0.8 if outcome == "fail" else 0.05}.get(t["kind"])
+            v = {"pos": 0.8, "max": 1.2 if pole == "L00N0+" else 0.9, "distant": 0.0,
+                 "near": 0.8 if outcome == "fail" else 0.05}.get(t["kind"])
             if t["kind"] == "job_pos":
                 v = 0.8 if outcome == "both" or t["job"] == 0 else 0.05
         return (v * max_abs, -0.01) if s == 0 else (0.01, -v * max_abs)
@@ -620,6 +621,14 @@ def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
     poles = llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY_poles.jsonl")
     assert {r["pole"]: r["class"] for r in poles} == EXPECTED                       # every pole
     assert {c: q1["fractions"][c]["k"] for c in NV.CLASSES} == {"ONE": 2, "TWO-REL": 1, "UNREL": 1, "UNK": 3, "RARE": 1}
+    # §2.3 as amended: UNK = UNK-N (explainer said UNK) + UNK-F (an explanation was given and failed)
+    assert (q1["fractions"]["UNK-N"]["k"], q1["fractions"]["UNK-F"]["k"]) == (1, 2)
+    assert {r["pole"]: r["unk_part"] for r in poles if r["class"] == "UNK"} == \
+        {"L01N1-": "UNK-N", "L00N0-": "UNK-F", "L01N0+": "UNK-F"}
+    assert q1["unk_reasons"] == {"explainer said UNK": 1, "failed §6.1": 1, "UNREL support clause failed": 1}
+    # X3: one of the two ONE poles has a blind maximum above the corpus max
+    assert (q1["X3_blind_max_ge_corpus_max"]["ONE"]["k"], q1["X3_blind_max_ge_corpus_max"]["ONE"]["n"]) == (1, 2)
+    assert q1["X3_blind_max_ge_corpus_max"]["UNK-F"]["k"] == 0
     assert q1["kappa_label"] < 1 and q1["n_rated_twice"] == 8
     assert q1["strong_rates"]["pos"]["n"] == 35 and q1["strong_rates_including_rare"]["pos"]["n"] == 40
     assert q1["strong_rates"]["pos"]["rate"] == 1.0 and q1["strong_rates"]["distant"]["rate"] == 0.0
@@ -628,7 +637,7 @@ def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
                for rows in r["texts"].values() for t in rows)
     assert metrics["G2"].startswith("PENDING") and "holm" not in metrics
     grid = (v / "verdict" / "grid.md").read_text()
-    assert "| Q1 fractions (descriptive)" in grid and "PENDING (no Q2 input)" in grid
+    assert "| Q1 fractions (descriptive)" in grid and "PENDING (no Q2 input)" in grid and "(UNK-N 1, UNK-F 2)" in grid
     gallery = llm.read_jsonl(v / "verdict" / "samples" / "q1_TOY.jsonl")
     one_pass = next(s for s in gallery if s["class"] == "ONE" and s["which"] == "passing")
     assert "⟦" in one_pass["explainer_saw"] and len(one_pass["texts"]["pos"]) == 5

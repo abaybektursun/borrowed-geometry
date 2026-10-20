@@ -20,18 +20,23 @@ TOKNAME = "toy"
 K = 50
 
 
-def build_corpus(root: Path, n_docs: int = 400, seed: int = 0) -> Path:
+def build_corpus(root: Path, n_docs: int = 400, seed: int = 0, long_doc: int = 700,
+                 extra_words: tuple[str, ...] = ()) -> Path:
+    """Random word documents of 30-120 tokens, then one document of `long_doc` tokens (so a 256-token
+    context can be told from a 64-token one). `extra_words` join the vocabulary but never appear in
+    the random text; a test plants them."""
     from tokenizers import Tokenizer, models, pre_tokenizers
     from transformers import PreTrainedTokenizerFast
-    vocab = {w: i for i, w in enumerate(["<unk>", EOS, *WORDS])}
+    base_vocab = ["<unk>", EOS, *WORDS]
+    vocab = {w: i for i, w in enumerate(base_vocab + list(extra_words))}
     tk = Tokenizer(models.WordLevel(vocab=vocab, unk_token="<unk>"))
     tk.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
     base = root / "corpus" / "tok" / TOKNAME
     PreTrainedTokenizerFast(tokenizer_object=tk, unk_token="<unk>", eos_token=EOS).save_pretrained(
         str(base / "tokenizer"))
     rng = np.random.default_rng(seed)
-    docs = [list(rng.integers(2, len(vocab), size=int(rng.integers(30, 120)))) + [vocab[EOS]]
-            for _ in range(n_docs)]
+    lengths = [int(rng.integers(30, 120)) for _ in range(n_docs)] + [long_doc]
+    docs = [list(rng.integers(2, len(base_vocab), size=n)) + [vocab[EOS]] for n in lengths]
     np.save(base / "tokens.npy", np.concatenate(docs).astype(np.int32))
     np.save(base / "doc_offsets.npy", np.cumsum([0] + [len(d) for d in docs]).astype(np.int64))
     return root / "corpus"

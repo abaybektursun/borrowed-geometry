@@ -63,14 +63,15 @@ N_BOOT = 10_000
 DEGENERATE_LIMIT = 0.01    # p_u: redrawn draws allowed, as a share of the bootstrap draws
 N_PERM = 10_000
 CLASSES = ("ONE", "TWO-REL", "UNREL", "UNK", "RARE")
+UNK_PARTS = ("UNK-N", "UNK-F")   # §2.3 as amended: explainer said UNK / an explanation was given and failed
+BLIND_MAX_CENTER = 1.0           # X3: a blind maximum at or above the corpus max
 TEST_KINDS = ("pos", "near", "distant")
 STATUSES = ("echo", "never_born", "earliest", "formed_before_step_1000", "readings_disagree",
             "unmatched_in_sample_1", "late_primary")
 READOUTS = ("p_u", "b", "v", "H_MIG", "hard-decoy")          # §11 rows the PREDICTIONS entry must name
 JOURNAL_SUFFIX = ("studies", "already-clean", "JOURNAL.md")
 HARVEST_FILES = {"manifest": "manifest.json", "poles": "poles/poles.json", "vocab": "poles/vocab.json",
-                 "exemplar": "poles/exemplar_a.npz", "probe": "poles/probe/scores.npz",
-                 "contexts": "samples/contexts.jsonl"}
+                 "exemplar": "poles/exemplar_a.npz", "probe": "poles/probe/scores.npz"}
 POLE_RE = re.compile(r"^L(\d{2,})N(\d+)([+-])$")
 UTC = timezone.utc
 
@@ -872,32 +873,77 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
             if name == "class":
                 rec["passes"], rec["job_support"] = passes, support
                 rec["essay_rule"] = essay_rule(s["pos"], s["near"])
+                rec["blind_max_score"] = s["max"][0]
+                rec["unk_part"] = unk_part(rec["class"], rec["label"])
+                rec["unk_reason"] = unk_reason(rec, passes, support) if rec["class"] == "UNK" else None
         records.append(rec)
     return records
 
 
-def fractions(classes: list[str]) -> dict:
+def unk_part(cls: str, label: str) -> str | None:
+    """§2.3 as amended: UNK-N when the explainer's own class is UNK, UNK-F for every other UNK (an
+    explanation was given and did not survive the rules)."""
+    if cls != "UNK":
+        return None
+    return "UNK-N" if label == "UNK" else "UNK-F"
+
+
+def unk_reason(rec: dict, passes: bool, support: dict) -> str:
+    """Why an UNK-F pole is UNK: its explanation failed §6.1, an UNREL label lacked two supported
+    unrelated jobs, or the label disagrees with the job list."""
+    if rec["label"] == "UNK":
+        return "explainer said UNK"
+    if rec["label"] in ("ONE", "TWO-REL") and not passes:
+        return "failed §6.1"
+    if rec["label"] == "UNREL":
+        return "UNREL support clause failed"
+    return "label and job list disagree"
+
+
+def fractions(classes: list[str], labels: list[str]) -> dict:
+    """Class fractions with Wilson intervals; UNK is also split into UNK-N and UNK-F (§2.3), and the
+    two parts add up to UNK."""
     n = len(classes)
+    parts = [unk_part(c, lab) for c, lab in zip(classes, labels, strict=True)]
     return {"n": n, **{c: {"k": classes.count(c), "p": classes.count(c) / n,
-                           "wilson95": list(wilson(classes.count(c), n))} for c in CLASSES}}
+                           "wilson95": list(wilson(classes.count(c), n))} for c in CLASSES},
+            **{u: {"k": parts.count(u), "p": parts.count(u) / n, "wilson95": list(wilson(parts.count(u), n))}
+               for u in UNK_PARTS}}
+
+
+def blind_max_by_class(records: list[dict]) -> dict:
+    """X3 (§0c, exploratory): per class, the share of scored poles whose blind-maximum sentence
+    scores at least 1.0 of the corpus max."""
+    out = {}
+    for c in CLASSES + UNK_PARTS:
+        hits = [r["blind_max_score"] >= BLIND_MAX_CENTER for r in records if "blind_max_score" in r
+                and (r["class"] == c or r.get("unk_part") == c)]
+        out[c] = ({"k": sum(hits), "n": len(hits), "share": sum(hits) / len(hits),
+                   "wilson95": list(wilson(sum(hits), len(hits)))} if hits else {"n": 0})
+    return out
 
 
 def q1_metrics(records: list[dict], theta: float) -> dict:
-    classes = [r["class"] for r in records]
-    out = {"fractions": fractions(classes),
-           "by_depth_tercile": {str(t): fractions([r["class"] for r in records if r["tercile"] == t])
+    classes, labels = [r["class"] for r in records], [r["label"] for r in records]
+
+    def sub(rows):
+        return fractions([r["class"] for r in rows], [r["label"] for r in rows])
+    out = {"fractions": fractions(classes, labels),
+           "by_depth_tercile": {str(t): sub([r for r in records if r["tercile"] == t])
                                 for t in range(3) if any(r["tercile"] == t for r in records)},
-           "band_theta_minus_0.1": (fractions([r["class_theta_minus"] for r in records])
+           "band_theta_minus_0.1": (fractions([r["class_theta_minus"] for r in records], labels)
                                     if theta - THETA_BAND > 0 else f"not computed: θ_s - {THETA_BAND} <= 0"),
-           "band_theta_plus_0.1": fractions([r["class_theta_plus"] for r in records]),
+           "band_theta_plus_0.1": fractions([r["class_theta_plus"] for r in records], labels),
+           "unk_reasons": dict(Counter(r["unk_reason"] for r in records if r["class"] == "UNK")),
+           "X3_blind_max_ge_corpus_max": blind_max_by_class(records),
            "essay_rule": {k: sum(r.get("essay_rule") == k for r in records) for k in ("win", "tie", "lose")},
            "single_token_suppressors": sum(bool(r["suppressor"]) for r in records),
            "strong_rates": strong_rates([r for r in records if not r["rare"]]),
            "strong_rates_including_rare": strong_rates(records)}
-    dn = [r["class"] for r in records if r["double_negative_share"] >= DOUBLE_NEGATIVE_SPLIT]
-    rest = [r["class"] for r in records if r["double_negative_share"] < DOUBLE_NEGATIVE_SPLIT]
-    out["double_negative_ge_0.8"] = fractions(dn) if dn else {"n": 0}
-    out["double_negative_lt_0.8"] = fractions(rest) if rest else {"n": 0}
+    dn = [r for r in records if r["double_negative_share"] >= DOUBLE_NEGATIVE_SPLIT]
+    rest = [r for r in records if r["double_negative_share"] < DOUBLE_NEGATIVE_SPLIT]
+    out["double_negative_ge_0.8"] = sub(dn) if dn else {"n": 0}
+    out["double_negative_lt_0.8"] = sub(rest) if rest else {"n": 0}
     pairs = [(r["label"], r["label_2"]) for r in records if "label_2" in r]
     if pairs:
         out["kappa_label"] = cohen_kappa([x for x, _ in pairs], [y for _, y in pairs])
@@ -1131,6 +1177,7 @@ def grid_markdown(metrics: dict) -> str:
                f"{c['share_nondecreasing']:.3f}", "exploratory"))
     q1_text = "; ".join(f"{k}: " + ", ".join(f"{cls} {v['fractions'][cls]['p']:.3f} "
                                                f"{fmt_ci(v['fractions'][cls]['wilson95'])}" for cls in CLASSES)
+                        + f" (UNK-N {v['fractions']['UNK-N']['k']}, UNK-F {v['fractions']['UNK-F']['k']})"
                         for k, v in sorted(q1.items())) or "PENDING (no Q1 input)"
     pred = metrics["predictions"]
     lines = ["# D1 prediction grid (SPEC_D1 §11), filled once", "",

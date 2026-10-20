@@ -6,7 +6,9 @@ API backends' request construction (no API is called; no keys are read except a 
 """
 from __future__ import annotations
 
+import io
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -140,36 +142,110 @@ def test_openai_compat_request_construction():
     req = _req(0, model="qwen/qwen3-235b")
     provider = llm.provider_object(["fireworks"], ["bf16"])
     assert provider == {"order": ["fireworks"], "allow_fallbacks": False, "quantizations": ["bf16"]}
-    p = llm.openai_payload(req, provider)
+    p = llm.openai_payload(req, provider, "json_schema")
     assert p["messages"][0] == {"role": "system", "content": "sys"} and p["temperature"] == 1.0
     assert p["response_format"]["json_schema"]["schema"] == llm.api_schema(SCHEMA)
     assert p["provider"]["allow_fallbacks"] is False
-    assert "provider" not in llm.openai_payload(req, None)
+    assert "provider" not in llm.openai_payload(req, None, "json_schema")
+    assert llm.openai_payload(req, None, "json_object")["response_format"] == {"type": "json_object"}
+    assert "response_format" not in llm.openai_payload(req, None, "none")
+    with pytest.raises(ValueError, match="response_format"):
+        llm.openai_payload(req, None, "xml")
     with pytest.raises(ValueError, match="at least one provider"):
         llm.provider_object([], None)
 
 
+def settings_for(backend, model, **extra):
+    return {"backend": backend, "models": {r: model for r in llm.ROLES}, "temperature": 1.0, **extra}
+
+
+def test_settings_file_is_checked_and_deepinfra_names_every_role(tmp_path):
+    s = llm.load_settings(Path(llm.__file__).parent / "settings" / "deepinfra.json")
+    assert s["backend"] == "openai_compat" and s["base_url"] == "https://api.deepinfra.com/v1/openai"
+    assert s["key_env"] == "NEURONS_API_KEY_1" and set(s["models"].values()) == {"deepseek-ai/DeepSeek-V4.1-Flash-1017"}
+    assert not any("sk-" in str(v) for v in s.values())                # a name, never a key
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"backend": "openai_compat", "models": {}, "temperature": 1.0}))
+    with pytest.raises(ValueError, match="missing"):
+        llm.load_settings(bad)
+    bad.write_text(json.dumps(settings_for("manual", "m")))
+    with pytest.raises(ValueError, match="not an API backend"):
+        llm.load_settings(bad)
+
+
 def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
-    """The anthropic path end to end with a stub in place of the SDK client: responses appended per
-    call, backend recorded, collect accepts it and logs backend=anthropic."""
+    """The anthropic path end to end with a stub in place of the SDK client: responses and usage
+    appended per call, backend and reported model recorded, collect accepts it."""
     reqs = [_req(i, model="claude-opus-5-5") for i in range(2)]
     llm.write_requests(tmp_path, "b", reqs)
     sent = []
 
     def create(**kw):
         sent.append(kw)
-        return SimpleNamespace(stop_reason="end_turn", model=kw["model"], content=[
-            SimpleNamespace(type="thinking", thinking=""),
-            SimpleNamespace(type="text", text=json.dumps({"answer": "B", "items": [3, 4], "p": 1}))])
+        return SimpleNamespace(stop_reason="end_turn", model=kw["model"], usage=SimpleNamespace(input_tokens=7, output_tokens=3),
+                               content=[SimpleNamespace(type="thinking", thinking=""),
+                                        SimpleNamespace(type="text", text=json.dumps({"answer": "B", "items": [3, 4], "p": 1}))])
     monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=create)))
-    llm.run_batch(tmp_path, "b", "anthropic", {"effort": "medium"})
+    settings = settings_for("anthropic", "claude-opus-5-5", effort="medium")
+    llm.run_batch(tmp_path, "b", settings)
     assert len(sent) == 2 and all("temperature" not in kw for kw in sent)
-    llm.run_batch(tmp_path, "b", "anthropic", {"effort": "medium"})   # resume: nothing left to send
+    llm.run_batch(tmp_path, "b", settings)                            # resume: nothing left to send
     assert len(sent) == 2
     with pytest.raises(ValueError, match="different backend settings"):
-        llm.run_batch(tmp_path, "b", "anthropic", {"effort": "high"})
+        llm.run_batch(tmp_path, "b", {**settings, "effort": "high"})
+    with pytest.raises(ValueError, match="differs from the settings"):
+        llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-sonnet-5-5", effort="medium"))
+    assert json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())["reported_models"] == ["claude-opus-5-5"]
+    assert [u["prompt_tokens"] for u in llm.read_jsonl(llm.usage_path(tmp_path, "b"))] == [7, 7]
     assert len(llm.collect(tmp_path, "b", "anthropic")) == 2
     assert {c["backend"] for c in llm.read_jsonl(tmp_path / "calls.jsonl")} == {"anthropic"}
+
+
+def test_openai_compat_run_never_writes_or_prints_the_key(tmp_path, monkeypatch, capsys):
+    """DeepInfra's path with urlopen stubbed: the key travels only in the Authorization header; it is
+    in no file written and nothing printed. An HTTP error carries the server's body."""
+    secret = "TESTKEY-not-a-real-key-0123456789"
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", secret)
+    model = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    llm.write_requests(tmp_path, "b", [_req(0, model=model)])
+    seen = []
+
+    class Reply:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return io.BytesIO(json.dumps(self.body).encode())
+
+        def __exit__(self, *a):
+            return False
+
+    def urlopen(http, timeout):
+        seen.append((http.full_url, http.get_header("Authorization"), json.loads(http.data)))
+        return Reply({"model": model, "usage": {"prompt_tokens": 11, "completion_tokens": 5},
+                      "choices": [{"finish_reason": "stop",
+                                   "message": {"content": json.dumps({"answer": "A", "items": [1, 2], "p": 0.5})}}]})
+    monkeypatch.setattr(llm.urllib.request, "urlopen", urlopen)
+    settings = settings_for("openai_compat", model, base_url="https://api.deepinfra.com/v1/openai",
+                            key_env="NEURONS_API_KEY_TEST", response_format="json_object")
+    llm.run_batch(tmp_path, "b", settings)
+    url, auth, body = seen[0]
+    assert url == "https://api.deepinfra.com/v1/openai/chat/completions" and auth == f"Bearer {secret}"
+    assert body["response_format"] == {"type": "json_object"} and secret not in json.dumps(body)
+    assert len(llm.collect(tmp_path, "b", "openai_compat")) == 1
+    usage = llm.read_jsonl(llm.usage_path(tmp_path, "b"))[0]
+    assert (usage["prompt_tokens"], usage["completion_tokens"], usage["model"]) == (11, 5, model)
+    assert all(secret not in f.read_text() for f in tmp_path.rglob("*") if f.is_file())
+    out = capsys.readouterr()
+    assert secret not in out.out and secret not in out.err
+
+    def refuse(http, timeout):
+        raise llm.urllib.error.HTTPError(http.full_url, 400, "Bad Request", {}, io.BytesIO(b'{"error": "unknown field"}'))
+    monkeypatch.setattr(llm.urllib.request, "urlopen", refuse)
+    llm.write_requests(tmp_path, "c", [_req(1, model=model)])
+    with pytest.raises(RuntimeError, match="HTTP 400 .*unknown field") as e:
+        llm.run_batch(tmp_path, "c", settings)
+    assert secret not in str(e.value)
 
 
 def test_call_anthropic_raises_on_refusal():
