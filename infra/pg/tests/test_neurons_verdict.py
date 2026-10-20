@@ -260,6 +260,24 @@ def test_p_u_regression_pin():
     assert r["point"] == pytest.approx(0.04602510460251047, abs=1e-12)
     assert r["ci95"] == pytest.approx([0.005722052493984807, 0.08551724137931024], abs=1e-12)
     assert "p_RG" not in r and "p_SP" not in r                        # p_u carries no p-value (§7)
+    assert r["degenerate_draws"] == 0                                 # every pole has a cluster: no redraw
+
+
+def test_p_u_conditional_bootstrap_redraws_degenerate_draws():
+    """The W0 case: one pole of four has no late-born cluster, so a draw of four poles holds none with
+    probability (1/4)^4 = 0.39%. Such draws are redrawn and counted; the interval is finite."""
+    r = NV.p_u_bootstrap([[1.0, 0.75], [0.5], [0.75], []], [1.0, 0.75, 1.0, 1.0], n_boot=NV.N_BOOT, seed=0)
+    assert 0 < r["degenerate_draws"] <= NV.DEGENERATE_LIMIT * NV.N_BOOT
+    assert all(np.isfinite(r["ci95"])) and r["ci95"][0] <= r["point"] <= r["ci95"][1]
+
+
+def test_p_u_refuses_when_degenerate_draws_exceed_one_percent():
+    with pytest.raises(ValueError, match=r"no late-born cluster or no control: 10000 degenerate draws exceed 1%"):
+        NV.p_u_bootstrap([[]] * 5, [1.0] * 5, n_boot=NV.N_BOOT, seed=0)        # no pole has a late-born cluster
+    # Only one pole of twenty has late-born clusters: a draw misses it with probability
+    # (19/20)^20 = 36%, far above the 1% limit, so this also refuses.
+    with pytest.raises(ValueError, match="degenerate draws exceed 1%"):
+        NV.p_u_bootstrap([[1.0]] + [[]] * 19, [1.0] * 20, n_boot=NV.N_BOOT, seed=0)
 
 
 @pytest.mark.parametrize("truth,rule", [(0.05, "H_RG"), (0.30, "H_SP")])

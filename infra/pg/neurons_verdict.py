@@ -60,6 +60,7 @@ G2_LINE = 0.10             # §5 G2: confident explanations of T_0 poles in at m
 DOUBLE_NEGATIVE_SPLIT = 0.8  # §7 stability split
 MIN_CLUSTERS_POWERED = 200   # §7
 N_BOOT = 10_000
+DEGENERATE_LIMIT = 0.01    # p_u: redrawn draws allowed, as a share of the bootstrap draws
 N_PERM = 10_000
 CLASSES = ("ONE", "TWO-REL", "UNREL", "UNK", "RARE")
 TEST_KINDS = ("pos", "near", "distant")
@@ -447,7 +448,10 @@ def p_u_bootstrap(cluster_acc: list[list[float]], ctrl_acc: list[float | None],
     cluster_acc[i] lists the per-cluster accuracies (random decoy) of pole i's late-born clusters;
     ctrl_acc[i] is pole i's positive-control accuracy. Each draw resamples poles with replacement;
     clusters move with their pole and a_ctrl is recomputed over the same resampled poles. `weights`
-    (one per pole) gives the population-weighted estimate (§4.4); None weighs poles equally."""
+    (one per pole) gives the population-weighted estimate (§4.4); None weighs poles equally.
+    The bootstrap is conditional: a draw that holds no late-born cluster or no control (possible
+    when some poles of S have no late-born primary) is redrawn, and the number of redrawn draws is
+    returned as `degenerate_draws`. More than 1% of n_boot redrawn (DEGENERATE_LIMIT) refuses."""
     if len(cluster_acc) != len(ctrl_acc) or not cluster_acc:
         raise ValueError("one entry per pole in both lists")
     w = np.ones(len(cluster_acc)) if weights is None else np.asarray(weights, dtype=float)
@@ -455,12 +459,20 @@ def p_u_bootstrap(cluster_acc: list[list[float]], ctrl_acc: list[float | None],
     n = w * np.array([len(x) for x in cluster_acc], dtype=float)
     C = w * np.array([0.0 if c is None else c for c in ctrl_acc])
     m = w * np.array([c is not None for c in ctrl_acc], dtype=float)
-    A, a_ctrl = S.sum() / n.sum(), C.sum() / m.sum()
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(S), size=(n_boot, len(S)))
+    degenerate = 0
+    while True:
+        bad = np.flatnonzero((n[idx].sum(1) == 0) | (m[idx].sum(1) == 0))
+        if bad.size == 0:
+            break
+        degenerate += bad.size
+        if degenerate > DEGENERATE_LIMIT * n_boot:
+            raise ValueError(f"a bootstrap draw holds no late-born cluster or no control: {degenerate} "
+                             f"degenerate draws exceed {DEGENERATE_LIMIT:.0%} of {n_boot}")
+        idx[bad] = rng.integers(0, len(S), size=(bad.size, len(S)))
+    A, a_ctrl = S.sum() / n.sum(), C.sum() / m.sum()
     n_b, m_b = n[idx].sum(1), m[idx].sum(1)
-    if (n_b == 0).any() or (m_b == 0).any():
-        raise ValueError("a bootstrap draw holds no late-born cluster or no control")
     A_b, a_b = S[idx].sum(1) / n_b, C[idx].sum(1) / m_b
     if (a_b <= 0.5).any():
         raise ValueError(f"{int((a_b <= 0.5).sum())} draws have a_ctrl <= 0.5: p_u is undefined")
@@ -468,7 +480,7 @@ def p_u_bootstrap(cluster_acc: list[list[float]], ctrl_acc: list[float | None],
     lo, hi = np.percentile(pu, [2.5, 97.5])
     return {"A": float(A), "a_ctrl": float(a_ctrl), "point": p_u_value(A, a_ctrl),
             "ci95": [float(lo), float(hi)], "n_clusters": int(sum(len(x) for x in cluster_acc)),
-            "n_poles": len(S), "n_boot": n_boot, "seed": seed}
+            "n_poles": len(S), "n_boot": n_boot, "seed": seed, "degenerate_draws": degenerate}
 
 
 def p_u_rule(ci95) -> str:
@@ -1092,7 +1104,9 @@ def grid_markdown(metrics: dict) -> str:
     else:
         p = q2["p_u"]
         pu = ((f"p_u = {p['point']:.3f} {fmt_ci(p['ci95'])}; A = {p['A']:.3f}, a_ctrl = {p['a_ctrl']:.3f}, "
-               f"{p['n_clusters']} clusters" + (" (underpowered)" if p["underpowered"] else ""), p["rule"])
+               f"{p['n_clusters']} clusters" + (" (underpowered)" if p["underpowered"] else "")
+               + f"; pole bootstrap conditional on a late-born cluster and a control in each draw, "
+               f"{p['degenerate_draws']} of {p['n_boot']} draws redrawn (refused above 1%)", p["rule"])
               if p.get("valid") else (p["reason"], "not valid"))
         b = q2["birth_order"]
         bo = (f"b = {b['b']:.3f} {fmt_ci(b['ci95'])}; null mean {b['null_mean']:.3f}, 97.5th "
