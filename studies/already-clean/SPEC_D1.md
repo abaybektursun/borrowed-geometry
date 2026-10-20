@@ -185,6 +185,10 @@ judge's model ids are decided the same way, one variable at a time on the discov
 explain manifest and `verdict discovery` report of the frozen version; the frozen version is a (prompt SHA-256,
 model id per role) pair. The leak check on explanations refuses only the ⟦ ⟧ marker, activation values and
 references to a shown context (DATA_CONTRACT §9); refused answers are re-asked by `explain reject`.
+**Frozen 2026-10-20 (tag `already-clean-freeze-2026-10-20`, JOURNAL 16:48Z):** prompt v3 (explainer and second reader
+SHA-256 `e36cf31d…`, writer `ed68dcec…`, job writer `3ab19637…`; explain 53cc6515), explainer, second reader, writer and
+job writer on `anthropic/claude-opus-5-5`; discovery pass 73/118 = 61.9% against v2's 71/119 under the same probe rule;
+the clusterer and judge are tuned on `S_gate` at W4 (§4.4) and are not part of this freeze.
 
 - **Agent 1, the explainer.** Sees, for one pole: the 30 strongest contexts, `stats/`, the SwiGLU regime
   split of the top-50, and the top-10 vocabulary items by `W_out[:, i]·W_U` (promoted and suppressed
@@ -446,7 +450,9 @@ discovery set (the best achievable null for "fires on an unrelated text"). A tex
 are strong, and at most 1 of 5 distant texts is strong. The essay's comparison reading (strong = 0.30;
 win if strong positives outnumber strong near misses, tie if equal) is computed and reported beside ours,
 labelled as the essay's rule; it is never used to decide. If `θ_s` on the discovery set exceeds 0.5 the
-corpus is too small for the instrument and W1-C does not start.
+corpus is too small for the instrument and W1-C does not start. **Set 2026-10-20T16:44:57Z: θ_s = 0.3153**
+(`bank/w1/q4b_disc_v3/verdict/theta.json`, 99th percentile of 1,785 shuffled-pole scores under the position-≥ 1 probe
+rule; JOURNAL 16:48Z).
 
 6.2 **Audit result (Q1).** Per model, the fractions ONE, TWO-REL, UNREL, UNK, RARE over the 600 poles with
 Wilson 95% intervals, by depth tercile, and the inter-rater kappa. There is no pass/fail; the result is
@@ -549,7 +555,7 @@ capacity on the first try). Every run's `corpus/` pull must include `tok/<toknam
 |---|---|---|---|
 | W0 substrate | dry-run of N1–N4 on a 4-layer stub (`matrix_forward.stub_text_model`) with samples written; `seed`: corpus manifest built on a CPU instance; smoke+preflight on Q4; smoke on O7 two revisions | N1, N2, N5 | dry-run green with samples; G0, G1 passed; throughput logged; first-batch samples in the journal |
 | W1-D discovery harvest | Q4B 50M corpus, all neurons top-50 + stats; discovery poles' probe texts come later | N1 | STATUS exit=0; samples opened |
-| W2-D discovery explain | Agents 1–3 on the 120 discovery poles; Agent 2 texts; a W1-D rescoring job for the texts and the shuffle; set `θ_s`; freeze §6. **W0 amendment:** the explainer and writer prompts are iterated here, on the discovery set only, before `θ_s` is set: each version's SHA-256 and its pass rate are logged in `JOURNAL.md`; the target is the pass rate the essay reports for its own test (76% positives strong, 11% near misses, 1% distant, essay.md 637–643), the stop is three versions or no gain, and whatever version is frozen is the version for every confirmation cell. W0's first-pass prompt passed 12 of 20 on O7 | N3, GPU rescoring (one short job) | `θ_s` set and written; freeze tag |
+| W2-D discovery explain | Agents 1–3 on the 120 discovery poles; Agent 2 texts; a W1-D rescoring job for the texts and the shuffle; set `θ_s`; freeze §6. **W0 amendment:** the explainer and writer prompts are iterated here, on the discovery set only, before `θ_s` is set: each version's SHA-256 and its pass rate are logged in `JOURNAL.md`; the target is the pass rate the essay reports for its own test (76% positives strong, 11% near misses, 1% distant, essay.md 637–643), the stop is three versions or no gain, and whatever version is frozen is the version for every confirmation cell. W0's first-pass prompt passed 12 of 20 on O7. **Done 2026-10-20:** v2 and v3 on Opus 5.5 scored like for like (59.7%, 61.9%); v3 frozen; θ_s = 0.3153; tag `already-clean-freeze-2026-10-20`; the two scoring jobs ran on vast.ai (`infra/vast`, cell `pipeline_job`) after a night without g6e capacity | N3, GPU rescoring (one short job) | `θ_s` set and written; freeze tag |
 | W1-C audit harvests | G4 50M; O7 `T_15` 50M (Q4B's W1-D harvest is reused; its audit sample is disjoint from the discovery set) | N1 | exit=0; samples opened |
 | W2-C audit explain + score | Agents 1–3 on 600 poles × 3 models; one scoring job per model (texts + shuffle) | N3, N1 probe | all texts scored; classes computed by N4 but not read |
 | W3 development | pipeline job(s) over `T_0 … T_15` on the 20M corpus; **W0 amendment:** `T_15` first with `--poles S ∪ S_gate` (it writes its own exemplar record), then `T_0 … T_14` with `--positions-from` the `T_15` directory; the Q1 scoring of `S`'s texts is its own short step on `T_15` with `--poles probe_poles.json --probe-texts`, because one directory cannot carry both pole lists; two jobs of 8 checkpoints each so no job exceeds one budget | N5 + `pipeline.py` | `pipeline_status.json` complete; per-checkpoint G0; samples opened at the first checkpoint |
@@ -648,6 +654,9 @@ clustering 600 × 2 + 40 × 2 = 1,280; judge ≈ 750 clusters × 6 + 640 positiv
 ≈ 16,000 calls. W0 measured the explainer at about 5k input tokens per pole (30 contexts of 64 + 16 tokens)
 and the judge at about 5k per line; 256-token contexts (§2.1) roughly triple the explainer and clusterer
 input. Logged per call. W0 answered every line with Claude Code subagents (manual backend) at zero API cost.
+**Measured at W2-D (DeepInfra, Opus 5.5 for the four Q1 roles):** 120 poles cost about $20 (3.9M input, 0.24M output
+tokens, 388 calls), $0.17 per pole; W2-C's 1,840 poles project to about $310. The GPU lane gained a second provider:
+vast.ai through `infra/vast` (one L40S rental for both W2-D scoring rounds, 12 billed minutes, $0.18).
 
 ## 13. Literature record (queries and status)
 
