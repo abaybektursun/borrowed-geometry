@@ -25,6 +25,18 @@ ranks, relate every pair once, or put exactly the g- u- contexts in the one echo
 named lines in the responses file and run `collect` again. All batches of one collect are validated
 before anything is logged, so a failed collect leaves `calls.jsonl` unchanged.
 
+## Redoing refused answers
+
+`collect` writes nothing until every answer passes, and `run` (or the manual agent) only answers ids
+that have no response line yet, so a refused answer has to be moved aside before it can be asked again.
+The loop is collect → reject → run → collect: `neurons_explain reject --out <OUT> --batch <B> --roles
+<r1,r2> --backend <backend> [--max-attempts 3]` applies exactly the checks `collect` applies for those
+roles (schema, the role's check, the cross-check), moves every refused answer line from
+`responses/<batch>.jsonl` to `responses/<batch>.rejected.jsonl` with the reason and the time, and leaves
+missing answers, the usage file and clean batches untouched; `neurons_llm run-many` (or the manual agent)
+then answers only the moved ids, and `collect` runs again. An id rejected `--max-attempts` times is not
+rejected again: `reject` refuses and names it, and the answer goes to a person, not to another round.
+
 ## Role isolation
 
 - One agent per batch file, and each batch file holds one role. Explainer and second reader are

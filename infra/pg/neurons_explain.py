@@ -17,6 +17,8 @@ Subcommands, in pipeline order:
     collect-clusters  -> clusters.jsonl (each answer must partition the top-50)
     prepare-judge     2AFC parent tests and positive controls; births from neurons_verdict
     collect-judge     -> judgments.jsonl
+    reject            move answers collect refuses to responses/<batch>.rejected.jsonl, so `run` asks
+                      for them again (collect -> reject -> run -> collect, at most --max-attempts rounds)
 `explain/plans/` maps the opaque clusterer and judge request ids to poles, clusters, decoys and the
 shown order; it is never shown to an answering agent.
 """
@@ -348,21 +350,57 @@ def leak_errors(req: dict, answer: dict) -> list[str]:
             for where, text in texts for what, pattern in LEAK_RES if pattern.search(text)]
 
 
-def same_as_explainer(answers: dict) -> list[str]:
-    """Second-reader answers equal (as JSON objects) to the explainer's answer for the same pole."""
+def same_as_explainer(answers: dict) -> list[tuple[str, str, str]]:
+    """(batch, id, reason) for second-reader answers equal (as JSON objects) to the explainer's answer
+    for the same pole."""
     first = {rid.split(":")[1]: x for b, xs in answers.items() if b.endswith("-explainer") for rid, x in xs.items()}
-    return [f"{rid}: identical to the explainer's answer; the second reader must be an independent sample"
+    return [(b, rid, "identical to the explainer's answer; the second reader must be an independent sample")
             for b, xs in answers.items() if b.endswith("-second_reader")
             for rid, x in sorted(xs.items()) if first.get(rid.split(":")[1]) == x]
 
 
+def role_batches(batch: str, role: str) -> list[str]:
+    """The batch files `prepare*` writes for one role: one per sample for the clusterer and judge."""
+    if role not in llm.ROLES:
+        raise ValueError(f"unknown role {role!r}")
+    return [f"{batch}-{role}-s{s}" for s in (0, 1)] if role in ("clusterer", "judge") else [f"{batch}-{role}"]
+
+
+def validation(explain: Path, batch: str, roles: list[str]):
+    """(batch files, check, cross_check) for `roles`: the one table both collect and reject use, so an
+    answer reject moves is exactly an answer collect refuses. Beyond the schema, the explainer and
+    second reader are checked for leaks to the writer and for copies, the clusterer for a partition
+    of the top-50 with the echo cluster; the writer, writer_job and judge have the schema only."""
+    if "second_reader" in roles and "explainer" not in roles:
+        raise ValueError("the second reader is checked together with the explainer, so the two can be compared")
+    cluster_plans = (llm.read_jsonl(explain / "plans" / f"{batch}-clusterer.jsonl") if "clusterer" in roles else [])
+    plans = {row["id"]: row for row in cluster_plans}
+
+    def check(req, x):
+        if req["role"] in ("explainer", "second_reader"):
+            return leak_errors(req, x)
+        if req["role"] == "clusterer":
+            plan = plans[req["id"]]
+            return [f"{plan['pole']} sample {plan['sample']}: {e}"
+                    for e in partition_errors(x, plan["n_valid"]) + echo_errors(x, plan["double_negative_ranks"])]
+        return []
+    return [b for r in roles for b in role_batches(batch, r)], check, same_as_explainer
+
+
+def cmd_reject(a) -> None:
+    """Move refused answers out of the responses files so `run` (or the manual agent) answers them again."""
+    explain = Path(a.out) / "explain"
+    batches, check, cross_check = validation(explain, a.batch, a.roles.split(","))
+    rejected = llm.reject_many(explain, batches, a.backend, check, cross_check, a.max_attempts)
+    for b in batches:
+        ids = rejected.get(b, [])
+        print(f"{b}: {len(ids)} rejected: {', '.join(ids)}" if ids else f"{b}: nothing to reject; responses unchanged")
+
+
 def cmd_collect(a) -> None:
     explain = Path(a.out) / "explain"
-    roles = a.roles.split(",")
-    if "second_reader" in roles and "explainer" not in roles:
-        raise ValueError("collect the second reader together with the explainer, so the two can be compared")
-    answers = llm.collect_many(explain, [f"{a.batch}-{role}" for role in roles], a.backend,
-                               check=leak_errors, cross_check=same_as_explainer)
+    batches, check, cross_check = validation(explain, a.batch, a.roles.split(","))
+    answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     flag = {r["pole"]: r["encoding_flag"] for r in llm.read_jsonl(explain / "plans" / f"{a.batch}-explainer-view.jsonl")}
     rows = []
     for batch in answers.values():
@@ -410,10 +448,9 @@ def draw_shuffle(harvest, poles: list[str], seed: int) -> dict[str, str]:
 
 def cmd_collect_writer(a) -> None:
     explain = Path(a.out) / "explain"
-    batches = [f"{a.batch}-writer"]
-    if llm.requests_path(explain, f"{a.batch}-writer_job").exists():
-        batches.append(f"{a.batch}-writer_job")
-    answers = llm.collect_many(explain, batches, a.backend)
+    roles = ["writer"] + (["writer_job"] if llm.requests_path(explain, f"{a.batch}-writer_job").exists() else [])
+    batches, check, cross_check = validation(explain, a.batch, roles)
+    answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     texts = []
     for rid, x in sorted(answers[f"{a.batch}-writer"].items()):
         pole = rid.split(":")[1]
@@ -545,12 +582,8 @@ def echo_errors(answer: dict, double_negative: list[int]) -> list[str]:
 def cmd_collect_clusters(a) -> None:
     explain = Path(a.out) / "explain"
     plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-clusterer.jsonl")}
-
-    def check(req, x):
-        plan = plans[req["id"]]
-        return [f"{plan['pole']} sample {plan['sample']}: {e}"
-                for e in partition_errors(x, plan["n_valid"]) + echo_errors(x, plan["double_negative_ranks"])]
-    answers = llm.collect_many(explain, [f"{a.batch}-clusterer-s{s}" for s in (0, 1)], a.backend, check=check)
+    batches, check, cross_check = validation(explain, a.batch, ["clusterer"])
+    answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     rows = []
     for batch in answers.values():
         for rid, x in answers_in_plan_order(batch, plans):
@@ -674,7 +707,8 @@ def cmd_prepare_judge(a) -> None:
 def cmd_collect_judge(a) -> None:
     explain = Path(a.out) / "explain"
     plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-judge.jsonl")}
-    answers = llm.collect_many(explain, [f"{a.batch}-judge-s{s}" for s in (0, 1)], a.backend)
+    batches, check, cross_check = validation(explain, a.batch, ["judge"])
+    answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     rows = []
     for batch in answers.values():
         for rid, x in answers_in_plan_order(batch, plans):
@@ -719,6 +753,9 @@ def main(argv=None) -> None:
     cmd("prepare-judge", cmd_prepare_judge, "parent tests and positive controls",
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
+    cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
+        "--out", "--batch", "--roles", "--backend").add_argument(
+        "--max-attempts", type=int, default=3, help="rejections allowed per id before reject refuses (default 3)")
     a = ap.parse_args(argv)
     a.fn(a)
 

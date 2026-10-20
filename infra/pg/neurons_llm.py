@@ -23,7 +23,9 @@ CLI (API backends only; the manual backend has no run step):
     python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --settings infra/pg/settings/deepinfra.json
     python -m infra.pg.neurons_llm run-many --explain OUT/explain --batches B1,B2 --settings ... [--concurrency 8]
 Requests run `--concurrency` at a time; HTTP 429 and 5xx are retried with backoff 2, 4, 8, 16, 32 s
-(six attempts), and the attempts are logged per id in the usage file.
+(six attempts), and the attempts are logged per id in the usage file. Answers collect refuses are moved
+aside by `reject_many` (CLI: `neurons_explain reject`), after which `run` asks for them again: collect ->
+reject -> run -> collect, at most max_attempts rounds per id.
 The settings file names the backend, the per-role model ids, the temperature and the env var that holds
 the key; the key itself is never written, printed or logged.
 """
@@ -36,6 +38,7 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -200,49 +203,59 @@ def write_requests(explain_dir, batch: str, requests: list[dict]) -> Path:
     return path
 
 
-def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict, list[dict], list[str]]:
+def _problem(batch: str, rid: str | None, kind: str, reason: str) -> dict:
+    """kind: "batch" (the backend record; asking again cannot fix it), "missing" (no answer yet) or
+    "answer" (an answer line that fails; reject moves it so the request is asked again)."""
+    return {"batch": batch, "id": rid, "kind": kind, "reason": reason}
+
+
+def problem_text(p: dict) -> str:
+    return p["reason"] if p["id"] is None else f"{p['id']}: {p['reason']}"
+
+
+def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict, list[dict], list[dict]]:
     """(answers, call-log rows, problems) for one batch; nothing is written."""
     if backend not in BACKENDS:
         raise ValueError(f"unknown backend {backend!r}")
     problems = []
     sidecar = backend_sidecar_path(explain_dir, batch)
     if backend == "manual" and sidecar.exists():
-        problems.append(f"{sidecar} exists: batch {batch} was answered by an API backend, not manual")
+        problems.append(_problem(batch, None, "batch", f"{sidecar} exists: batch {batch} was answered by an API backend, not manual"))
     if backend != "manual":
         written_by = json.loads(sidecar.read_text())["backend"]
         if written_by != backend:
-            problems.append(f"{sidecar} names backend {written_by!r}, collect was told {backend!r}")
+            problems.append(_problem(batch, None, "batch", f"{sidecar} names backend {written_by!r}, collect was told {backend!r}"))
     requests = read_jsonl(requests_path(explain_dir, batch))
     responses = read_jsonl(responses_path(explain_dir, batch))
     by_id: dict[str, dict] = {}
     for resp in responses:
         rid = resp.get("id")
         if tuple(sorted(resp)) != tuple(sorted(RESPONSE_KEYS)):
-            problems.append(f"{rid}: response keys {sorted(resp)} != {sorted(RESPONSE_KEYS)}")
+            problems.append(_problem(batch, rid, "answer", f"response keys {sorted(resp)} != {sorted(RESPONSE_KEYS)}"))
         if rid in by_id:
-            problems.append(f"{rid}: answered more than once")
+            problems.append(_problem(batch, rid, "answer", "answered more than once"))
         by_id[rid] = resp
     request_ids = {r["id"] for r in requests}
-    problems += [f"{rid}: no such request in batch {batch}" for rid in by_id if rid not in request_ids]
+    problems += [_problem(batch, rid, "answer", f"no such request in batch {batch}") for rid in by_id if rid not in request_ids]
     answers = {}
     for req in requests:
         rid = req["id"]
         resp = by_id.get(rid)
         if resp is None:
-            problems.append(f"{rid}: missing answer")
+            problems.append(_problem(batch, rid, "missing", "missing answer"))
             continue
         if resp.get("model") != req["model"]:
-            problems.append(f"{rid}: answered by model {resp.get('model')!r}, request names {req['model']!r}")
+            problems.append(_problem(batch, rid, "answer", f"answered by model {resp.get('model')!r}, request names {req['model']!r}"))
         try:
             obj = json.loads(resp.get("text", ""))
         except json.JSONDecodeError as e:  # recorded as a problem; collect raises below
-            problems.append(f"{rid}: text is not JSON ({e.msg} at char {e.pos})")
+            problems.append(_problem(batch, rid, "answer", f"text is not JSON ({e.msg} at char {e.pos})"))
             continue
         errs = schema_errors(req["schema"], obj)
         if not errs and check is not None:
             errs = check(req, obj)
         if errs:
-            problems.append(f"{rid}: " + "; ".join(errs))
+            problems.append(_problem(batch, rid, "answer", "; ".join(errs)))
             continue
         answers[rid] = obj
     rows = [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"], "backend": backend,
@@ -252,12 +265,10 @@ def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict,
     return answers, rows, problems
 
 
-def collect_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None) -> dict[str, dict]:
-    """Validate every answer of every batch, then log all pairs to calls.jsonl; returns
-    {batch: {id: answer object}}. Raises listing every missing, extra, duplicated, model-mismatched
-    or schema-invalid answer across all batches, and nothing is logged unless every batch passes.
+def validate_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None) -> tuple[dict, list, list]:
+    """(answers by batch, call-log rows, problems) over several batches; nothing is written.
     `check(request, answer)` returns error strings for rules a JSON schema cannot state;
-    `cross_check({batch: answers})` returns error strings for rules across answers."""
+    `cross_check({batch: answers})` returns (batch, id, reason) for rules across the valid answers."""
     explain_dir = Path(explain_dir)
     out, rows, problems = {}, [], []
     for batch in batches:
@@ -265,10 +276,19 @@ def collect_many(explain_dir, batches: list[str], backend: str, check=None, cros
         out[batch] = answers
         rows += batch_rows
         problems += batch_problems
-    if not problems and cross_check is not None:
-        problems = cross_check(out)
+    if cross_check is not None:
+        problems += [_problem(b, rid, "answer", reason) for b, rid, reason in cross_check(out)]
+    return out, rows, problems
+
+
+def collect_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None) -> dict[str, dict]:
+    """Validate every answer of every batch, then log all pairs to calls.jsonl; returns
+    {batch: {id: answer object}}. Raises listing every missing, extra, duplicated, model-mismatched
+    or schema-invalid answer across all batches, and nothing is logged unless every batch passes."""
+    explain_dir = Path(explain_dir)
+    out, rows, problems = validate_many(explain_dir, batches, backend, check, cross_check)
     if problems:
-        raise ValueError(f"collect {batches}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+        raise ValueError(f"collect {batches}: {len(problems)} problem(s)\n  " + "\n  ".join(map(problem_text, problems)))
     calls = explain_dir / "calls.jsonl"
     logged = {row["id"] for row in read_jsonl(calls)} if calls.exists() else set()
     again = sorted({r["id"] for r in rows} & logged)
@@ -281,6 +301,48 @@ def collect_many(explain_dir, batches: list[str], backend: str, check=None, cros
 def collect(explain_dir, batch: str, backend: str, check=None) -> dict[str, dict]:
     """collect_many for one batch."""
     return collect_many(explain_dir, [batch], backend, check)[batch]
+
+
+def rejected_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.rejected.jsonl"
+
+
+def reject_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None,
+                max_attempts: int = 3) -> dict[str, list[str]]:
+    """Move every answer line that collect's validation refuses from responses/<batch>.jsonl to
+    responses/<batch>.rejected.jsonl, with the reason and the utc of the rejection, so that `run`
+    asks for it again. Missing answers are not rejections. Refuses on a batch-level problem, and,
+    before anything is written, when an id to reject already has `max_attempts` rejected lines.
+    A batch with nothing to reject is left byte-identical; kept lines keep their bytes. Returns
+    {batch: [rejected ids]}."""
+    explain_dir = Path(explain_dir)
+    _, _, problems = validate_many(explain_dir, batches, backend, check, cross_check)
+    fixed = [problem_text(p) for p in problems if p["kind"] == "batch"]
+    if fixed:
+        raise ValueError(f"reject {batches}: asking again cannot fix: {fixed}")
+    reasons: dict[str, dict[str, list[str]]] = {}
+    for p in problems:
+        if p["kind"] == "answer":
+            reasons.setdefault(p["batch"], {}).setdefault(p["id"], []).append(p["reason"])
+    over = []
+    for batch, by_id in reasons.items():
+        path = rejected_path(explain_dir, batch)
+        prior = Counter(r["id"] for r in read_jsonl(path)) if path.exists() else Counter()
+        over += [f"{rid} in {batch} ({prior[rid]} rejected)" for rid in sorted(by_id) if prior[rid] >= max_attempts]
+    if over:
+        raise ValueError(f"reject: ids already rejected {max_attempts} times; not asking again: {over}")
+    utc = utc_now()
+    for batch, by_id in reasons.items():
+        path = responses_path(explain_dir, batch)
+        raw = [line for line in path.read_text(encoding="utf-8").splitlines(keepends=True) if line.strip()]
+        parsed = [json.loads(line) for line in raw]
+        append_jsonl(rejected_path(explain_dir, batch),
+                     [{**obj, "reason": "; ".join(by_id[obj.get("id")]), "rejected_utc": utc}
+                      for obj in parsed if obj.get("id") in by_id])
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text("".join(line for line, obj in zip(raw, parsed) if obj.get("id") not in by_id), encoding="utf-8")
+        os.replace(tmp, path)
+    return {batch: sorted(by_id) for batch, by_id in reasons.items()}
 
 
 # --- anthropic -------------------------------------------------------------------------------

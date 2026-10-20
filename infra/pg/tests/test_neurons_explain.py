@@ -7,6 +7,7 @@ and the judge's records. No downloads, no model.
 """
 from __future__ import annotations
 
+import io
 import json
 import re
 import shutil
@@ -516,3 +517,97 @@ def test_check_positions_reads_the_harvests_own_positions_and_requires_agreement
     NV.layer_file.cache_clear()
     with pytest.raises(ValueError, match=r"top-50 of L00N2\+ differs from"):
         NE.check_positions(explain, end)
+
+
+# --- reject: re-asking answers collect refuses -----------------------------------------------
+
+class _Reply:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return io.BytesIO(json.dumps(self.body).encode())
+
+    def __exit__(self, *a):
+        return False
+
+
+def _explainer_endpoint(leaky: dict, asked: list):
+    """A stand-in for the API: answers explainer and second_reader requests by pole; a pole in `leaky`
+    gets a digit in its explanation for as many explainer calls as its count says."""
+    def urlopen(http, timeout):
+        body = json.loads(http.data)
+        role = body["response_format"]["json_schema"]["name"]
+        pole = re.search(r"^Pole (\S+):", body["messages"][1]["content"], re.M).group(1)
+        asked.append(f"{role}:{pole}")
+        x = _explanation({"id": f"{role}:{pole}:0", "role": role})
+        if role == "second_reader":
+            x["confidence"] = 0.3
+        if role == "explainer" and leaky.get(pole, 0) > 0:
+            leaky[pole] -= 1
+            x["explanation"] = "Fires on the 2nd word of a sentence."
+        return _Reply({"model": "test-model", "usage": {"prompt_tokens": 9, "completion_tokens": 4},
+                       "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(x)}}]})
+    return urlopen
+
+
+def _api_round(explain, monkeypatch, leaky, asked):
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    monkeypatch.setattr(llm.urllib.request, "urlopen", _explainer_endpoint(leaky, asked))
+    settings = {"backend": "openai_compat", "base_url": "https://api.example/v1", "key_env": "NEURONS_API_KEY_TEST",
+                "models": {r: "test-model" for r in llm.ROLES}, "temperature": 1.0, "response_format": "json_schema"}
+    for role in ("explainer", "second_reader"):
+        llm.run_batch(explain, f"d1-{role}", settings, concurrency=4)
+
+
+def test_reject_moves_the_leaky_answer_and_the_resumed_run_asks_only_for_it(bank, tmp_path, monkeypatch, capsys):
+    explain = _prepare_explain(bank, tmp_path)
+    leaky, asked = {"L01N3-": 1}, []
+    _api_round(explain, monkeypatch, leaky, asked)
+    args = ["--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "openai_compat"]
+    with pytest.raises(ValueError, match="explanation of L01N3- contains a digit"):
+        NE.main(["collect", *args])
+    NE.main(["reject", *args])
+    out = capsys.readouterr().out
+    assert "d1-explainer: 1 rejected: explainer:L01N3-:0" in out and "d1-second_reader: nothing to reject" in out
+    rejected = llm.read_jsonl(llm.rejected_path(explain, "d1-explainer"))
+    assert [r["id"] for r in rejected] == ["explainer:L01N3-:0"] and "contains a digit" in rejected[0]["reason"]
+    assert rejected[0]["rejected_utc"] and "2nd word" in rejected[0]["text"]
+    assert "explainer:L01N3-:0" not in {r["id"] for r in llm.read_jsonl(llm.responses_path(explain, "d1-explainer"))}
+    asked.clear()
+    _api_round(explain, monkeypatch, leaky, asked)                     # resume: only the rejected id
+    assert asked == ["explainer:L01N3-"]
+    usage = [u["id"] for u in llm.read_jsonl(llm.usage_path(explain, "d1-explainer"))]
+    assert usage.count("explainer:L01N3-:0") == 2                     # both calls stay in the cost record
+    NE.main(["collect", *args])
+    assert len(llm.read_jsonl(explain / "explanations.jsonl")) == 8
+
+
+def test_reject_on_a_clean_batch_changes_nothing(bank, tmp_path, monkeypatch, capsys):
+    explain = _prepare_explain(bank, tmp_path)
+    _api_round(explain, monkeypatch, {}, [])
+    path = llm.responses_path(explain, "d1-explainer")
+    rows = path.read_text().splitlines(keepends=True)
+    path.write_text("".join(rows[:-1]))                                # one answer missing: not a rejection
+    before = {r: llm.responses_path(explain, f"d1-{r}").read_bytes() for r in ("explainer", "second_reader")}
+    NE.main(["reject", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
+             "--backend", "openai_compat"])
+    assert capsys.readouterr().out.count("nothing to reject; responses unchanged") == 2
+    assert {r: llm.responses_path(explain, f"d1-{r}").read_bytes() for r in before} == before
+    assert not llm.rejected_path(explain, "d1-explainer").exists()
+
+
+def test_reject_refuses_past_the_attempts_cap(bank, tmp_path, monkeypatch, capsys):
+    explain = _prepare_explain(bank, tmp_path)
+    leaky, asked = {"L00N0+": 5}, []                                   # this pole keeps leaking
+    args = ["--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "openai_compat",
+            "--max-attempts", "2"]
+    for _ in range(2):                                                 # two rejections are allowed
+        _api_round(explain, monkeypatch, leaky, asked)
+        NE.main(["reject", *args])
+    _api_round(explain, monkeypatch, leaky, asked)
+    before = llm.responses_path(explain, "d1-explainer").read_bytes()
+    with pytest.raises(ValueError, match=r"already rejected 2 times; not asking again: \['explainer:L00N0\+:0 in d1-explainer"):
+        NE.main(["reject", *args])
+    assert llm.responses_path(explain, "d1-explainer").read_bytes() == before
+    assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-explainer"))) == 2
