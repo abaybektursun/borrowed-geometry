@@ -205,3 +205,19 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   on the final checkpoint, and `neurons_verdict theta --stats <T_15 grid dir> --probe <that step>`.
 - W0 Q1 explain loop runs on O7 at `stage1-step1413814` (the only W0 directory with `poles/vocab.json`;
   the Q4B step was run without `--poles`), with the 20 poles of its `samples/sample_draw.json`.
+
+## 8. W1 additions (2026-10-20)
+
+- `stats/layer_{l:02d}.npz` gains `pos0_share` float32 [N, 2]: the pre-exclusion share of each pole's top-50
+  that sat at window position 0 (SPEC §4.2 W0 amendment); window position 0 is excluded from `topk/` and
+  `stats/` otherwise. The verdict banks `pos0_share` per pole in the Q1 records.
+- With `--sample-neurons` and no `--poles`, the harvest writes `poles/` for the sampled poles (SPEC §15 item 10).
+- Corpus manifest gains `n_duplicates_skipped` per directory (dedupe by text SHA-256 before selection).
+- The explain side renders every context from `tok/<tokname>/tokens.npy` (256 before, 16 after for the
+  explainer and clusterer; 64 before for the judge's records); `samples/contexts.jsonl` is a harvest-side
+  check only. The corpus pull must include `tok/<tokname>/tokenizer/`.
+- Backend: `openai_compat` against DeepInfra (`https://api.deepinfra.com/v1/openai`), key from the environment
+  variable named in `infra/pg/settings/deepinfra.json`, every role on `deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+  temperature 1.0, `response_format` json_schema; the sidecar records the reported model id and
+  `responses/<batch>.usage.jsonl` the latency and token counts. First live call 2026-10-20: reported model id
+  equals the requested id; `max_tokens` 400 truncates a writer answer, the roles' limits (§2.2) stand.

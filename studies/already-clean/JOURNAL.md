@@ -18,7 +18,7 @@ artifact path; a number without one is a note, not a result.
   sampled neurons per model. Nothing read today is a confirmation number; every number is verification of
   the instrument.
 
-## PREDICTIONS 2026-10-19T22:00:00Z — verification run only (written before any explain or probe artifact existed)
+## W0 verification predictions, 2026-10-19T22:00:00Z (written before any explain or probe artifact existed; this was the PREDICTIONS entry the W0 unblinds were gated on)
 
 Readout lines required by the gate (SPEC §11 names), stated for today's ten-pole verification only:
 
@@ -66,3 +66,33 @@ tokens θ_s was 0.2989, just under the 0.3 predicted for Q4B; the step-1000 exem
 |a_final|/max_abs at step-1000 positions 0.0104 over 20 poles, all below 0.3); the judge positive control was
 computable after all, on a 16-point mini grid: a_ctrl 1.00 on 4 poles. The p_u, b, v, H_MIG and hard-decoy
 rows of the grid filled on 4 poles and are not readouts.
+
+## PREDICTIONS 2026-10-20T03:00:00Z — the real run (written before W1 harvests finished and before any W2-C, W3 or W4 artifact existed)
+
+Model backend for every agent role: `deepseek-ai/DeepSeek-V4.1-Flash-1017` on DeepInfra through
+`openai_compat`, first live call logged 2026-10-20 (explain notes §10.7). Prompt v2 (SPEC §2.2) is the
+starting text; whatever version is frozen at W2-D is the version for every confirmation cell. These are my
+predictions for the §11 grid, one line per readout, with a probability where I have one.
+
+- p_u: H_RG. Upper bound of `p_u` below 0.10 on `S` (600 OLMo poles), with `a_ctrl` at or above 0.90 on
+  `S_gate`. Probability 0.65; mixed 0.30; H_SP 0.05. If mixed, the point estimate is below 0.15.
+- b: inside the permutation band, not above it. The main cluster is not reliably the earliest-born on a 7B
+  base model; W0's four poles had main clusters first present at steps 100k–560k. Probability 0.60 that `b`
+  is inside the band (drift share above 0.4).
+- v: low. `v` below 0.30 with upper bound below 0.5; H_VEST is not the label. Probability 0.85.
+- H_MIG: a count below 5% of `S` (fewer than 30 poles).
+- hard-decoy: control accuracy against the hard decoy at or above 0.85; on flagged clusters near 0.5. The
+  hard row is measurable.
+- Q1 fractions (descriptive): O7 ONE 0.45–0.65, TWO-REL 0.05–0.15, UNREL below 0.05, UNK 0.20–0.40 with
+  UNK-F the larger part; Q4B within 0.10 of O7 on every class; G4 ONE within 0.10 of Q4B once window
+  position 0 is excluded. Distant-text strong rate below 0.03 on every model; shuffled strong rate below
+  0.02. The essay's 90 / 7 / 2–4 will not be reached by this instrument on 4B–7B base models at 50M tokens;
+  the gap is reported as observer-side first (SPEC §0b item 1, §14).
+- r(c) at birth: median well below 1, between 0.3 and 0.6.
+- center birth curve: monotone in most poles; ONE poles reach 0.3 of their `T_15` blind-maximum score
+  earlier than TWO-REL and UNK poles.
+- X1 (exploratory): the forward prediction of the next offshoot from the `T_12` record beats the shuffled
+  rate by at least 0.2 on `S`. Probability 0.55. X2: steering-lens agreement above shuffled on poles that
+  pass §6.1, probability 0.7.
+- Instrument: `θ_s` on the Q4B discovery set between 0.20 and 0.40 at 50M tokens; the judge gate passes
+  on `S_gate` at the first attempt; prompt v2 passes between 55% and 75% of discovery poles.

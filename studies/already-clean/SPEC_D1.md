@@ -173,6 +173,10 @@ grid directory then has the same 50 exemplar columns (DATA_CONTRACT §7). The gr
 Agents are Anthropic API calls with model id `claude-opus-5-5` (from this session's environment list,
 2026-10-19; logged per call with temperature, prompt SHA-256 and response). Three roles, strictly
 separated by what they see:
+**W0/W1 amendment:** the run uses the open-weights backend on DeepInfra, every role on
+`deepseek-ai/DeepSeek-V4.1-Flash-1017`, temperature 1.0, first live call logged 2026-10-20 (DATA_CONTRACT
+§8); Agent 3 is an independent second call. The Anthropic backend stays available and is used only if a key
+arrives; a change of model id mid-run is a dated amendment and a reason to redo the discovery calibration.
 
 - **Agent 1, the explainer.** Sees, for one pole: the 30 strongest contexts, `stats/`, the SwiGLU regime
   split of the top-50, and the top-10 vocabulary items by `W_out[:, i]·W_U` (promoted and suppressed
