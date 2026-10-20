@@ -96,3 +96,17 @@ predictions for the §11 grid, one line per readout, with a probability where I 
   pass §6.1, probability 0.7.
 - Instrument: `θ_s` on the Q4B discovery set between 0.20 and 0.40 at 50M tokens; the judge gate passes
   on `S_gate` at the first attempt; prompt v2 passes between 55% and 75% of discovery poles.
+
+## 2026-10-20T03:15:00Z — W1 launched
+
+Harvest side 504fd4f5 (dedupe, window-0 exclusion with `pos0_share`, drawn poles get `poles/`, second G0
+failing input u×1.1, G1 on C0); explain side d281852c (prompt v2, 256-token contexts, UNK-N/UNK-F, X3, X7,
+DeepInfra backend with concurrency, first live call logged). Three runs: A `w1/q4b/1` (i-0a07b9818f3e96277,
+corpus 50M + Q4B all tokens, 360 neurons, bands 1–2, then C0 for G1), B `w1/g4/1` (i-0cb046a6767ac80c9,
+300 neurons), C `w1/o7_t15/1` (i-07718818479596449, 320 neurons), launched 02:56–03:11Z, about 12.5 GPU-h,
+expected done 07:00–07:30Z. Corpus: 34,789 documents after 44,807 duplicate copies were skipped; olmo3
+50,540,791 tokens, qwen3 52,468,404, gemma3 53,540,348; band ends under olmo3 10.43M / 20.57M / 50.54M.
+G0 on A's q4b passed (0.00496); the swap fails 33/36 layers and u×1.1 fails 36/36. Note on the blind
+protocol: B and C are confirmation harvests (W1-C) and started before the §6 freeze tag; no confirmation
+number is read before W5 and sample checks on them follow the first-ten-poles rule (§9.3). The freeze tag
+is set after W2-D sets θ_s and the prompt version.
