@@ -55,6 +55,9 @@ EXPLAIN_BEFORE = 256       # §2.1 as amended: explainer and clusterer contexts,
 JUDGE_BEFORE = 64          # §2.1: the judge's exemplars and records, so two records fit one call
 AFTER = 16                 # §2.1
 NOTE_WINDOW = 16           # X7: tokens either side of the marked token searched for encodings
+WRITER_ROLES = ("writer", "writer_job")
+WRITER_FILES = ("texts.jsonl", "shuffle.json", "probe_poles.json")      # what collect-writer derives
+MIN_TEXT_TOKENS = 2        # the probe scores text positions >= 1, so a text needs two tokens
 PROMPT_VERSION = "v3"      # W2-D prompt version 3 (§9.2: at most three versions, each logged)
 N_JUDGE_EXEMPLARS = 10     # §2.4
 N_JUDGE_RECORD = 20        # §2.4
@@ -396,19 +399,47 @@ def role_batches(batch: str, role: str) -> list[str]:
     return [f"{batch}-{role}-s{s}" for s in (0, 1)] if role in ("clusterer", "judge") else [f"{batch}-{role}"]
 
 
-def validation(explain: Path, batch: str, roles: list[str]):
+def writer_texts(rid: str, x: dict) -> list[dict]:
+    """The texts.jsonl rows of one writer or writer_job answer."""
+    role, pole, tag = rid.split(":")
+    if role == "writer":
+        rows = [text_row(pole, kind, k, None, t) for kind, key in (("pos", "positives"), ("near", "near_misses"),
+                                                                  ("distant", "distant")) for k, t in enumerate(x[key])]
+        return rows + [text_row(pole, "max", 0, None, x["max"])]
+    j = int(tag[1:])
+    return [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
+
+
+def short_texts(req: dict, x: dict, tokenizer) -> list[str]:
+    """Writer texts the probe cannot score: fewer than MIN_TEXT_TOKENS tokens under the scored model's
+    tokenizer (the probe excludes each text's first token)."""
+    out = []
+    for row in writer_texts(req["id"], x):
+        n = len(tokenizer.encode(row["text"], add_special_tokens=False))
+        if n < MIN_TEXT_TOKENS:
+            out.append(f"text {row['text_id']} has {n} token(s) under the scored model's tokenizer; "
+                       f"the probe needs at least {MIN_TEXT_TOKENS}")
+    return out
+
+
+def validation(explain: Path, batch: str, roles: list[str], tokenizer=None):
     """(batch files, check, cross_check) for `roles`: the one table both collect and reject use, so an
     answer reject moves is exactly an answer collect refuses. Beyond the schema, the explainer and
     second reader are checked for leaks to the writer and for copies, the clusterer for a partition
-    of the top-50 with the echo cluster; the writer, writer_job and judge have the schema only."""
+    of the top-50 with the echo cluster, the writer and writer_job for texts of at least two tokens
+    under the scored model's `tokenizer`; the judge has the schema only."""
     if "second_reader" in roles and "explainer" not in roles:
         raise ValueError("the second reader is checked together with the explainer, so the two can be compared")
+    if set(roles) & set(WRITER_ROLES) and tokenizer is None:
+        raise ValueError("writer answers are checked with the scored model's tokenizer: give --harvest and --corpus")
     cluster_plans = (llm.read_jsonl(explain / "plans" / f"{batch}-clusterer.jsonl") if "clusterer" in roles else [])
     plans = {row["id"]: row for row in cluster_plans}
 
     def check(req, x):
         if req["role"] in ("explainer", "second_reader"):
             return leak_errors(req, x)
+        if req["role"] in WRITER_ROLES:
+            return short_texts(req, x, tokenizer)
         if req["role"] == "clusterer":
             plan = plans[req["id"]]
             return [f"{plan['pole']} sample {plan['sample']}: {e}"
@@ -420,7 +451,10 @@ def validation(explain: Path, batch: str, roles: list[str]):
 def cmd_reject(a) -> None:
     """Move refused answers out of the responses files so `run` (or the manual agent) answers them again."""
     explain = Path(a.out) / "explain"
-    batches, check, cross_check = validation(explain, a.batch, a.roles.split(","))
+    if (a.harvest is None) != (a.corpus is None):
+        raise ValueError("--harvest and --corpus go together")
+    tokenizer = harvest_corpus(a.harvest, a.corpus)[2] if a.harvest else None
+    batches, check, cross_check = validation(explain, a.batch, a.roles.split(","), tokenizer)
     rejected, gave_up = llm.reject_many(explain, batches, a.backend, check, cross_check, a.max_attempts)
     for b in batches:
         ids = rejected.get(b, [])
@@ -493,24 +527,12 @@ def draw_shuffle(harvest, poles: list[str], seed: int) -> dict[str, str]:
 def cmd_collect_writer(a) -> None:
     explain = Path(a.out) / "explain"
     roles = ["writer"] + (["writer_job"] if llm.requests_path(explain, f"{a.batch}-writer_job").exists() else [])
-    batches, check, cross_check = validation(explain, a.batch, roles)
+    batches, check, cross_check = validation(explain, a.batch, roles, harvest_corpus(a.harvest, a.corpus)[2])
     answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     # A pole whose writer or writer_job declined gets no texts (the verdict counts it as UNK-N).
     gone = {rid.split(":")[1] for b in batches for rid in llm.declined(explain, b)}
-    texts = []
-    for rid, x in sorted(answers[f"{a.batch}-writer"].items()):
-        pole = rid.split(":")[1]
-        if pole in gone:
-            continue
-        for kind, key in (("pos", "positives"), ("near", "near_misses"), ("distant", "distant")):
-            texts += [text_row(pole, kind, k, None, t) for k, t in enumerate(x[key])]
-        texts.append(text_row(pole, "max", 0, None, x["max"]))
-    for rid, x in sorted(answers.get(f"{a.batch}-writer_job", {}).items()):
-        _, pole, jk = rid.split(":")
-        if pole in gone:
-            continue
-        j = int(jk[1:])
-        texts += [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
+    texts = [row for b in batches for rid, x in sorted(answers[b].items()) if rid.split(":")[1] not in gone
+             for row in writer_texts(rid, x)]
     poles = sorted({t["pole"] for t in texts})
     # The shuffle is drawn over every pole that reached the writer step, so a decline does not move
     # any other pole's partner.
@@ -526,8 +548,6 @@ def cmd_collect_writer(a) -> None:
     print_declined(explain, batches)
 
 
-WRITER_ROLES = ("writer", "writer_job")
-WRITER_FILES = ("texts.jsonl", "shuffle.json", "probe_poles.json")      # what collect-writer derives
 
 
 def cmd_fork_writer(a) -> None:
@@ -844,7 +864,7 @@ def main(argv=None) -> None:
     cmd("collect", cmd_collect, "-> explanations.jsonl", "--out", "--batch", "--roles", "--backend")
     cmd("prepare-writer", cmd_prepare_writer, "writer and writer_job requests", "--out", "--batch", "--model")
     cmd("collect-writer", cmd_collect_writer, "-> texts.jsonl, shuffle.json",
-        "--out", "--batch", "--backend", "--harvest", "--seed")
+        "--out", "--batch", "--backend", "--harvest", "--corpus", "--seed")
     cmd("positions", cmd_positions, "T_15 top-50 positions of S", "--harvest", "--out", "--poles")
     cmd("prepare-clusters", cmd_prepare_clusters, "two clustering samples",
         "--harvest", "--corpus", "--out", "--batch", "--model", "--seed")
@@ -853,9 +873,11 @@ def main(argv=None) -> None:
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
     cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
-    cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
-        "--out", "--batch", "--roles", "--backend").add_argument(
-        "--max-attempts", type=int, default=3, help="rejections allowed per id before reject refuses (default 3)")
+    r = cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
+            "--out", "--batch", "--roles", "--backend")
+    r.add_argument("--max-attempts", type=int, default=3, help="attempts per id before it is declined (default 3)")
+    r.add_argument("--harvest", help="with --corpus: the scored model's tokenizer, needed for writer roles")
+    r.add_argument("--corpus", help="with --harvest")
     a = ap.parse_args(argv)
     a.fn(a)
 

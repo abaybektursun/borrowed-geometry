@@ -317,7 +317,7 @@ def test_writer_sees_only_the_sentence_and_texts_carry_a_shuffle(bank, tmp_path)
     F.answer_batch(explain, "w1-writer", _writer)
     F.answer_batch(explain, "w1-writer_job", lambda r: {"positives": ["rain on the town"] * 5})
     NE.main(["collect-writer", "--out", str(tmp_path), "--batch", "w1", "--backend", "manual",
-             "--harvest", str(harvest), "--seed", "7"])
+             "--harvest", str(harvest), "--corpus", str(corpus), "--seed", "7"])
     texts = llm.read_jsonl(explain / "texts.jsonl")
     assert len(texts) == 4 * 16 + 2 * 5
     assert {t["text_id"] for t in texts if t["kind"] == "job_pos"} == {f"L00N1-:job_pos:{k}" for k in range(10)}
@@ -674,7 +674,7 @@ def test_fork_writer_redoes_the_writer_on_a_copy_and_leaves_the_source_alone(ban
     F.answer_batch(explain, "d1-writer", _writer)
     F.answer_batch(explain, "d1-writer_job", lambda r: {"positives": ["rain on the town"] * 5})
     NE.main(["collect-writer", "--out", str(src), "--batch", "d1", "--backend", "manual", "--harvest", str(harvest),
-             "--seed", "0"])
+             "--corpus", str(corpus), "--seed", "0"])
     before = {p: p.read_bytes() for p in src.rglob("*") if p.is_file()}
     dst = tmp_path / "dst"
     NE.main(["fork-writer", "--source", str(src), "--out", str(dst)])
@@ -693,7 +693,7 @@ def test_fork_writer_redoes_the_writer_on_a_copy_and_leaves_the_source_alone(ban
     F.answer_batch(fork, "d1-writer", _writer, model="other-writer")
     F.answer_batch(fork, "d1-writer_job", lambda r: {"positives": ["rain on the town"] * 5}, model="other-writer")
     NE.main(["collect-writer", "--out", str(dst), "--batch", "d1", "--backend", "manual", "--harvest", str(harvest),
-             "--seed", "0"])
+             "--corpus", str(corpus), "--seed", "0"])
     assert len(llm.read_jsonl(fork / "texts.jsonl")) == len(llm.read_jsonl(explain / "texts.jsonl"))
     assert NV.read_json(fork / "shuffle.json")["pairs"] == NV.read_json(explain / "shuffle.json")["pairs"]
     with pytest.raises(FileExistsError):
@@ -746,12 +746,12 @@ def test_a_content_filter_once_is_rejected_and_asked_again(bank, tmp_path, monke
     assert {u["finish_reason"] for u in llm.read_jsonl(llm.usage_path(explain, "d1-writer"))} == {"stop", "content_filter"}
     args = ["--out", str(tmp_path), "--batch", "d1", "--backend", "openai_compat"]
     with pytest.raises(ValueError, match=r"writer:L00N1-:0: text is not JSON"):
-        NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--seed", "0"])
-    NE.main(["reject", *args, "--roles", "writer,writer_job"])
+        NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--corpus", str(bank[0]), "--seed", "0"])
+    NE.main(["reject", *args, "--roles", "writer,writer_job", "--harvest", str(bank[1]), "--corpus", str(bank[0])])
     asked.clear()
     _writer_round(explain, monkeypatch, filtered, asked)
     assert asked == [f"writer:{RAIN}"]                                 # only the filtered id is asked again
-    NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--seed", "0"])
+    NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--corpus", str(bank[0]), "--seed", "0"])
     assert "L00N1-" in {t["pole"] for t in llm.read_jsonl(explain / "texts.jsonl")}
     assert not llm.declined(explain, "d1-writer")
 
@@ -763,14 +763,14 @@ def test_a_content_filter_three_times_is_declined_and_the_pole_is_unk_n(bank, tm
     args = ["--out", str(tmp_path), "--batch", "d1", "--backend", "openai_compat"]
     for _ in range(3):
         _writer_round(explain, monkeypatch, filtered, asked)
-        NE.main(["reject", *args, "--roles", "writer,writer_job"])
+        NE.main(["reject", *args, "--roles", "writer,writer_job", "--harvest", str(bank[1]), "--corpus", str(bank[0])])
     gave_up = llm.declined(explain, "d1-writer")
     assert list(gave_up) == ["writer:L00N1-:0"] and gave_up["writer:L00N1-:0"]["finish_reason"] == "content_filter"
     assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-writer"))) == 3
     asked.clear()
     _writer_round(explain, monkeypatch, filtered, asked)
     assert asked == []                                                 # run does not ask a declined id
-    NE.main(["collect-writer", *args, "--harvest", str(harvest), "--seed", "0"])
+    NE.main(["collect-writer", *args, "--harvest", str(harvest), "--corpus", str(corpus), "--seed", "0"])
     assert "declined: writer:L00N1-:0: writer declined (provider content filter, 3 attempts)" in capsys.readouterr().out
     texts = llm.read_jsonl(explain / "texts.jsonl")
     text_poles = {t["pole"] for t in texts}
@@ -786,3 +786,22 @@ def test_a_content_filter_three_times_is_declined_and_the_pole_is_unk_n(bank, tm
     assert rain["unk_reason"] == "writer declined (provider content filter, 3 attempts)"
     q1 = NV.q1_metrics(list(recs.values()), 0.3)
     assert q1["declined"]["n"] == 1 and q1["fractions"]["n"] == 4 and q1["fractions"]["UNK-N"]["k"] >= 1
+
+
+
+def test_a_writer_text_of_one_token_is_refused_and_rejected(bank, tmp_path):
+    """The probe excludes each text's first token, so a text needs two tokens under the scored model's
+    tokenizer; a one-character text is refused by collect-writer, naming its text_id, and moved by reject."""
+    corpus, harvest = bank
+    explain = _writer_dir(bank, tmp_path)
+    F.answer_batch(explain, "d1-writer",
+                   lambda r: {**_writer(r), "positives": ["x"] + _writer(r)["positives"][1:]} if r["id"] == "writer:L00N0+:0"
+                   else _writer(r))
+    F.answer_batch(explain, "d1-writer_job", lambda r: {"positives": ["rain on the town"] * 5})
+    args = ["--out", str(tmp_path), "--batch", "d1", "--backend", "manual"]
+    with pytest.raises(ValueError, match=r"writer:L00N0\+:0: text L00N0\+:pos:0 has 1 token\(s\) under the scored model's tokenizer"):
+        NE.main(["collect-writer", *args, "--harvest", str(harvest), "--corpus", str(corpus), "--seed", "0"])
+    with pytest.raises(ValueError, match="give --harvest and --corpus"):
+        NE.main(["reject", *args, "--roles", "writer,writer_job"])
+    NE.main(["reject", *args, "--roles", "writer,writer_job", "--harvest", str(harvest), "--corpus", str(corpus)])
+    assert [r["id"] for r in llm.read_jsonl(llm.rejected_path(explain, "d1-writer"))] == ["writer:L00N0+:0"]

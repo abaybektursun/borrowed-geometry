@@ -570,8 +570,8 @@ def explanation(req):
 
 
 def writer(req):
-    return {"positives": ["p"] * 5, "near_misses": ["n"] * 5, "distant_concept": "c", "distant": ["d"] * 5,
-            "max": "m"}
+    return {"positives": ["the boat sailed"] * 5, "near_misses": ["the boat in a park"] * 5, "distant_concept": "bread",
+            "distant": ["the bread on the hill"] * 5, "max": "the ship sails the sea"}
 
 
 def explained_dir(out, harvest, corpus, poles_file, probe_dir):
@@ -584,9 +584,9 @@ def explained_dir(out, harvest, corpus, poles_file, probe_dir):
     NE.main(["collect", "--out", str(out), "--batch", "a", "--roles", "explainer,second_reader", "--backend", "manual"])
     NE.main(["prepare-writer", "--out", str(out), "--batch", "w", "--model", "test-model"])
     F.answer_batch(explain, "w-writer", writer)
-    F.answer_batch(explain, "w-writer_job", lambda r: {"positives": ["j"] * 5})
+    F.answer_batch(explain, "w-writer_job", lambda r: {"positives": ["rain on the town"] * 5})
     NE.main(["collect-writer", "--out", str(out), "--batch", "w", "--backend", "manual",
-             "--harvest", str(harvest), "--seed", "11"])
+             "--harvest", str(harvest), "--corpus", str(corpus), "--seed", "11"])
 
     def activation(t, pole):
         """The explained pole fires per PLAN; every other pole gets a deterministic value in
