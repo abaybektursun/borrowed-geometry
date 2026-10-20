@@ -413,3 +413,29 @@ and not read before W5. Scoring fallback ready: vast manifests `neurons_w2c_{q4b
 489c925d; `pg_git_sha` 17057bd0, the code that ships; O7 downloads `stage1-step1413814` from the hub with
 `HF_ONLINE=1`; G4 from the S3 cache, one snapshot `cc012e0a…`), preflight tier 1 stamped 489c925d. The AWS
 manifests (d5b8177e) stay the first choice if g6e capacity is back.
+
+## 2026-10-20T17:05:00Z — W2-C explain waves stopped by the provider (HTTP 402); W3 grid job a rented on vast.ai
+
+At 16:57:21Z all three waves failed in the explainer batch with `HTTP 402 Payment Required: "You need positive
+balance to do inference"` from DeepInfra; `llm run-many` keeps every finished answer and a rerun resumes. Banked
+before the stop (explainer only; no second reader, writer or text yet): Q4B 387 of 600, G4 379 of 600, O7 358 of
+640 answers, about 17.6M input tokens, list-price cost about $84 (the provider's dashboard showed $39.32 for
+all Opus calls at 17:00Z, so its prices or its lag differ from the list; the 402 is what counts). The user's
+reading: Opus 5.5 is too expensive for the audit; choose a cheaper model. Cost structure per pole: two 17k-token
+reads (explainer and second reader) plus a small writer call, so the input price sets the bill: Opus $4/M →
+$0.17 per pole; Sonnet 5.5 $2/M; DeepSeek-V4-Pro $1.30/M; GLM-5.3 $0.90/M; Kimi-K2.6 and gemini-3.7-flash
+$0.75/M; DeepSeek-V4.1-Flash $0.20/M (its explainer passed 22.7% against Opus's 45.4% on the discovery set with
+the same writer, round d1 vs d2). Plan, pending balance: one discovery round per candidate on the same 120
+poles with prompt v3 (about $3–5 each), scored in one vast rental, then the cheapest candidate within five
+points of Opus's 61.9% becomes the frozen model by a dated amendment of §2.2 (the spec names a model change as
+a reason to redo the discovery calibration, which this is); the partial Opus answers stay banked and unused.
+W3 does not depend on the API: `verdict draw-s` (explain ac4e00dc) drew S = all 600 audit poles and S_gate =
+all 40 extra poles (no RARE pole in O7; the §4.4 class order is vacuous at 600 of 600, so the draw reads
+stats only); `grid_poles.json` (640) uploaded as `results/neurons/w3/grid/1/poles.json` and its mirror. AWS
+again had no g6e capacity (17:00Z), so job a runs on vast: manifest `neurons_w3_grid_a.json` (harvest
+bb6c2a68; T_15 then T_0..T_6 at 20,570,743 tokens, snapshot band 1, O7 downloaded per checkpoint with
+`HF_ONLINE=1`), budget ceiling raised to the user's credit ($36, harvest 8e6e8ac5), offer 56664170 (the same
+L40S, machine 53018, $0.82/h, 4.9 Gb/s), instance 56924269, label `mendeleev_neurons_w3_grid_a`, rented
+17:03Z; expected 15.1 GPU-h (≈ $12.5 with bandwidth), bound 21 billed hours. Job b (`T_7..T_14`, prefix
+`grid/1b`) takes T_15's `positions.npz` by S3 URI and launches once job a's T_15 step lands in `live_out/`
+(about two hours). Watchdog running from this session; the reaper backstop is live.
