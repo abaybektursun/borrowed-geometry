@@ -177,10 +177,12 @@ def test_malformed_explainer_answer_fails_collect_naming_the_id(bank, tmp_path):
     assert not (explain / "explanations.jsonl").exists() and not (explain / "calls.jsonl").exists()
 
 
-@pytest.mark.parametrize("leak,needle", [("Fires on ⟦boat⟧ tokens.", "a context marker"),
-                                         ("Fires on the 3rd word.", "a digit"),
-                                         ("Fires in a legal Context.", "the word 'context'"),
-                                         ("Fires when a = high on boats.", "an activation value")])
+@pytest.mark.parametrize("leak,needle", [("fires on ⟦the⟧ token", "a context marker"),
+                                         ("strongest in context 3", "a reference to a shown context"),
+                                         ("see contexts #2 and #4", "a reference to a shown context"),
+                                         ("the contexts shown above", "a reference to a shown context"),
+                                         ("peaks at a=12.4", "an activation value"),
+                                         ("u = -3", "an activation value")])
 def test_explanation_that_would_leak_to_the_writer_fails_collect(bank, tmp_path, leak, needle):
     explain = _prepare_explain(bank, tmp_path)
 
@@ -194,17 +196,45 @@ def test_explanation_that_would_leak_to_the_writer_fails_collect(bank, tmp_path,
         NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer", "--backend", "manual"])
 
 
-def test_job_sentence_with_a_digit_fails_collect(bank, tmp_path):
+def test_job_sentence_pointing_at_a_shown_context_fails_collect(bank, tmp_path):
     explain = _prepare_explain(bank, tmp_path)
 
     def leaky(req):
         x = _explanation(req)
         if req["id"] == "explainer:L00N1-:0":
-            x["jobs"][1]["name"] = "Bread in 2 kitchens."
+            x["jobs"][1]["name"] = "Bread, as in context 2."
         return x
     F.answer_batch(explain, "d1-explainer", leaky)
-    with pytest.raises(ValueError, match="job 1 of L00N1- contains a digit"):
+    with pytest.raises(ValueError, match="job 1 of L00N1- contains a reference to a shown context"):
         NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer", "--backend", "manual"])
+
+
+# The explanation and job sentences refused by the first leak check on the W2-D wave
+# (bank/w1/q4b_disc, batch d1, 2026-10-20): descriptions of the job, not leaks.
+W2D_D1_REJECTED = [
+    "This neuron fires on technical and scientific vocabulary describing mixtures, alloys, and chemical compositions, with a strong preference for the morpheme 'eutectic' or similar compositional-suffix words ('miscible', 'clathrate hydrates', 'mixture', '50/50', '70:30' ratios) in materials-science, metallurgy, and chemistry prose.",
+    "Fires on words describing the mixing or compositional nature of substances in materials-science and chemistry text, such as 'eutectic', 'miscible', 'mixture', 'clathrate hydrate', and numeric mixture ratios like '70:30' or '50/50'.",
+    "This neuron strongly suppresses when the current token is the start of a common technical/mathematical compound term whose completion is highly predictable from the surrounding context — e.g. the first word of a fixed phrase like \"evaluating expression\", \"value of\", \"solve for x\", \"equation\" — signaling that a formulaic keyword phrase is expected next.",
+    "This neuron fires on the midpoint of a citation or reference marker—initials like J.R.R., author surnames, or reference tags such as SSL, CSS3, or SQL—where the model is about to complete a known bibliographic or technical abbreviation rather than the surrounding prose.",
+    "Firing at a digit position where a number is being parsed or continued within an arithmetic, percentage, or measurement context.",
+    "This neuron fires on the punctuation marks inside legal statute citations and software version numbers — the hyphen in section numbers like 6-3-1005 and the decimal point in versions like 4.5 — i.e., on separator characters inside numeric/legal reference tokens.",
+    "This neuron fires on the line breaks and punctuation that separate labeled key-value fields in B2B supplier and manufacturer listing pages (company profiles, product spec sheets and FAQ sections), where the next thing expected is another field label such as country, industry, certification or main markets.",
+    "This neuron fires on the word 'styl' or 'styling' and its compounds, especially in the context of web styling (CSS, stylesheets, Stylus) and appearance styling such as hairstyling.",
+    "The neuron fires strongly inside random alphanumeric strings (gift-card codes, hashes, tokens, base64 blobs, code/URL fragments), tracking the lowercase/uppercase letter-and-digit character inside a long random string rather than any content word.",
+    "This neuron fires on an adjective describing something appetizing or appealing — words like juicy, busty, or picturesque that praise the sensory quality of food, bodies, or scenery right before a noun — and it is most active in code contexts where a collection is being assigned, which is an artifact of the negative pole's coverage rather than the shared job.",
+    "This neuron fires on the word fragment that begins a short label or link marker attached to a document description, such as the tail of \"Transcript\", \"JSTOR\", \"Topics\", \"Questions\", \"FB2\", or \"Additional info for\" when a catalog or listing entry transitions into a new linked item.",
+    "This neuron detects a rate or quantity expressed per unit of time — a recurring frequency or capacity figure (per day, per month, per year, monthly, annually, daily) where the context states how much of something occurs or is produced over a repeating time period.",
+    "Firing on numeric digits and decimal values within arithmetic, unit-conversion, or tabular math contexts where a number is being computed or read off.",
+    "This neuron fires when the text is inside the structured 'company/manufacturer product listing' boilerplate of B2B trade pages — the labeled key-value fields (Place of Origin, Brand Name, Certification, Business Type, Main Markets, Year Established) and the factory/about-us/FAQ blocks that follow, especially at the field labels and separators where a new spec field is about to be introduced.",
+    "This neuron fires strongly on random alphanumeric identifier strings — redeem codes, database tokens, Base64 blobs, hashes and URLs — and marks the position inside such a high-entropy string where the model expects more arbitrary letters and digits to continue rather than a space or word boundary.",
+]
+
+
+@pytest.mark.parametrize("sentence", W2D_D1_REJECTED)
+def test_job_descriptions_with_digits_or_the_word_context_pass_the_leak_check(sentence):
+    answer = {"explanation": sentence, "jobs": [{"name": sentence, "related_to_others": False, "reasoning": ""}],
+              "class": "ONE", "confidence": 0.5}
+    assert NE.leak_errors({"id": "explainer:L00N0+:0"}, answer) == []
 
 
 def test_second_reader_identical_to_the_explainer_fails(bank, tmp_path):
@@ -534,7 +564,7 @@ class _Reply:
 
 def _explainer_endpoint(leaky: dict, asked: list):
     """A stand-in for the API: answers explainer and second_reader requests by pole; a pole in `leaky`
-    gets a digit in its explanation for as many explainer calls as its count says."""
+    gets an explanation pointing at a shown context for as many explainer calls as its count says."""
     def urlopen(http, timeout):
         body = json.loads(http.data)
         role = body["response_format"]["json_schema"]["name"]
@@ -545,7 +575,7 @@ def _explainer_endpoint(leaky: dict, asked: list):
             x["confidence"] = 0.3
         if role == "explainer" and leaky.get(pole, 0) > 0:
             leaky[pole] -= 1
-            x["explanation"] = "Fires on the 2nd word of a sentence."
+            x["explanation"] = "Fires on the word marked in context 2."
         return _Reply({"model": "test-model", "usage": {"prompt_tokens": 9, "completion_tokens": 4},
                        "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(x)}}]})
     return urlopen
@@ -565,14 +595,14 @@ def test_reject_moves_the_leaky_answer_and_the_resumed_run_asks_only_for_it(bank
     leaky, asked = {"L01N3-": 1}, []
     _api_round(explain, monkeypatch, leaky, asked)
     args = ["--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "openai_compat"]
-    with pytest.raises(ValueError, match="explanation of L01N3- contains a digit"):
+    with pytest.raises(ValueError, match="explanation of L01N3- contains a reference to a shown context"):
         NE.main(["collect", *args])
     NE.main(["reject", *args])
     out = capsys.readouterr().out
     assert "d1-explainer: 1 rejected: explainer:L01N3-:0" in out and "d1-second_reader: nothing to reject" in out
     rejected = llm.read_jsonl(llm.rejected_path(explain, "d1-explainer"))
-    assert [r["id"] for r in rejected] == ["explainer:L01N3-:0"] and "contains a digit" in rejected[0]["reason"]
-    assert rejected[0]["rejected_utc"] and "2nd word" in rejected[0]["text"]
+    assert [r["id"] for r in rejected] == ["explainer:L01N3-:0"] and "a reference to a shown context" in rejected[0]["reason"]
+    assert rejected[0]["rejected_utc"] and "context 2" in rejected[0]["text"]
     assert "explainer:L01N3-:0" not in {r["id"] for r in llm.read_jsonl(llm.responses_path(explain, "d1-explainer"))}
     asked.clear()
     _api_round(explain, monkeypatch, leaky, asked)                     # resume: only the rejected id

@@ -55,10 +55,15 @@ PROMPT_VERSION = "v2"      # §2.2 as amended
 N_JUDGE_EXEMPLARS = 10     # §2.4
 N_JUDGE_RECORD = 20        # §2.4
 PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
-# What may not reach the blind writer from an explanation or a job sentence (SPEC §2.2, B2 of the review).
-LEAK_RES = (("a context marker", re.compile(r"[⟦⟧]")), ("a digit", re.compile(r"\d")),
-            ("the word 'context'", re.compile(r"context", re.IGNORECASE)),
-            ("an activation value (a=, g=, u=)", re.compile(r"\b[agu]\s*=")))
+# What may not reach the blind writer from an explanation or a job sentence (SPEC §2.2, B2 of the review):
+# pointers at the material the explainer was shown, or at activation values. Digits and the word
+# "context" in a description of the job ("B2B", "4.5", "in the context of web styling") are allowed.
+LEAK_RES = (("a context marker", re.compile(r"[⟦⟧]")),
+            ("an activation value", re.compile(r"\b[agu]\s*=\s*-?\d")),
+            ("a reference to a shown context", re.compile(r"\bcontexts?\s*#?\s*\d+", re.IGNORECASE)),
+            ("a reference to a shown context", re.compile(r"#\d+")),
+            ("a reference to a shown context",
+             re.compile(r"\bcontexts?\s+(above|shown|provided|given|listed|supplied|I saw|I was shown)\b", re.IGNORECASE)))
 
 
 def _strings(n: int) -> dict:
@@ -343,8 +348,10 @@ def cmd_prepare(a) -> None:
 
 
 def leak_errors(req: dict, answer: dict) -> list[str]:
-    """The explanation and every job sentence reach the blind writer, so none may carry a context
-    marker, a digit, the word 'context' or an activation value."""
+    """The explanation and every job sentence reach the blind writer, who must never see the shown
+    material or an activation (SPEC §2.2). The check refuses exactly those leaks: the ⟦ ⟧ marker, an
+    activation value such as a=12.4 or u = -3, and a reference to a shown context ("context 3",
+    "#2", "the contexts shown above"). Digits and the word "context" used to describe the job pass."""
     texts = [("explanation", answer["explanation"])] + [(f"job {k}", j["name"]) for k, j in enumerate(answer["jobs"])]
     return [f"{where} of {req['id'].split(':')[1]} contains {what}: {text!r}"
             for where, text in texts for what, pattern in LEAK_RES if pattern.search(text)]
