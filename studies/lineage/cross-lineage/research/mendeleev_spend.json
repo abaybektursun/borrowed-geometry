@@ -110,7 +110,65 @@
     "auto_respawn": false,
     "created_utc": "2026-10-20T17:03:28Z",
     "status": "open",
-    "realized_usd": null,
-    "load_min": 1.1
+    "realized_usd": 1.645,
+    "load_min": 1.1,
+    "billing": {
+      "gpu": {
+        "usd": 1.496,
+        "hours": 1.902
+      },
+      "storage": {
+        "usd": 0.064,
+        "hours": 1.914
+      },
+      "other": {
+        "usd": 0.085,
+        "hours": 31.57
+      }
+    },
+    "unbilled_loading_hours": 0.012
+  },
+  {
+    "rental": "neurons_w2d_q4b_probe_r6to9",
+    "session": "W2-D",
+    "instance_id": 56930774,
+    "offer_id": "56735564",
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-20T17:58:37Z",
+    "status": "done",
+    "realized_usd": 0.377,
+    "load_min": 2.3,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 0.354,
+        "hours": 0.483
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.525
+      },
+      "other": {
+        "usd": 0.014,
+        "hours": 3.62
+      }
+    },
+    "unbilled_loading_hours": 0.042
+  },
+  {
+    "rental": "neurons_w3_grid_b",
+    "session": "W3",
+    "instance_id": 56937511,
+    "offer_id": "51838778",
+    "machine_id": 149412,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-20T18:57:26Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
