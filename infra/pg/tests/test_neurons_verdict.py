@@ -686,9 +686,12 @@ def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_pa
             "--explain", str(root / "disc"), "--out", str(tmp_path)]
     NV.main(args)
     report = NV.read_json(tmp_path / "verdict" / "discovery.json")
-    assert set(report) == {"set", "created_utc", "theta", "pass_rate", "fractions", "declined",
-                           "X7_pass_rate_by_encoding_flag", "strong_rates", "X3_blind_max_ge_corpus_max", "prompts",
-                           "batches", "inputs"}
+    assert set(report) == {"set", "created_utc", "theta", "pass_rate", "fractions", "declined", "agreement",
+                           "by_explainer_model", "X7_pass_rate_by_encoding_flag", "strong_rates",
+                           "X3_blind_max_ge_corpus_max", "prompts", "batches", "inputs"}
+    assert list(report["by_explainer_model"]) == ["test-model"]                  # one explainer model here
+    assert report["by_explainer_model"]["test-model"]["fractions"] == report["fractions"]
+    assert report["agreement"]["kappa_models"]["cross_model_pairs"] == 0
     assert report["declined"] == {"n": 0, "poles": {}, "second_reader": 0}
     assert report["inputs"]["probe_rule"] == F.PROBE_RULE and report["inputs"]["probe_excluded_positions"] == "text position 0"
     assert report["set"] == "discovery" and report["theta"]["created_utc"] == NV.read_json(theta_path)["created_utc"]

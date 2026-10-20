@@ -533,6 +533,12 @@ def load_settings(path) -> dict:
     return settings
 
 
+def response_models(explain_dir, batch) -> dict[str, str]:
+    """{id: the model id its response line reports} for one batch."""
+    path = responses_path(explain_dir, batch)
+    return {r["id"]: r["model"] for r in read_jsonl(path)} if path.exists() else {}
+
+
 def usage_path(explain_dir, batch) -> Path:
     return Path(explain_dir) / "responses" / f"{batch}.usage.jsonl"
 
@@ -563,29 +569,38 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
     """Answer every request of `batch` through the API backend of `settings`, `concurrency` requests
     at a time, appending each response (and its latency, token counts and attempts to
     responses/<batch>.usage.jsonl) as it arrives. Only this thread writes files. Every request's model
-    and temperature must equal the settings' for its role. On any failure, requests not yet started
-    are cancelled, finished answers are kept, and the run raises; ids already in the responses file
-    are skipped, so running it again resumes. The sidecar responses/<batch>.backend.json holds the
-    settings and the model ids the responses reported."""
+    and temperature must equal the settings' for its role, checked on the requests still to be sent
+    (answered lines are skipped and never checked or sent again, so a batch can be resumed on another
+    model). On any failure, requests not yet started are cancelled, finished answers are kept, and the
+    run raises; ids already answered or declined are skipped, so running it again resumes. The sidecar
+    responses/<batch>.backend.json holds the first settings, any later settings of a resumed batch
+    (later_settings), and the model ids the responses reported."""
     if concurrency < 1:
         raise ValueError(f"concurrency {concurrency} < 1")
     backend = settings["backend"]
-    requests = read_jsonl(requests_path(explain_dir, batch))
     for role, model in settings["models"].items():                    # before any request is sent
         refuse_opus(model, f"settings ({role})")
-    for req in requests:
+    out = responses_path(explain_dir, batch)
+    done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
+    done |= set(declined(explain_dir, batch))                          # declined ids are not asked again
+    # Only the requests still to be sent are checked: answered lines (another model, Opus included)
+    # are a record and are never sent again.
+    pending = [r for r in read_jsonl(requests_path(explain_dir, batch)) if r["id"] not in done]
+    for req in pending:
         refuse_opus(req["model"], req["id"])
-    wrong = [r["id"] for r in requests if r["model"] != settings["models"][r["role"]]
+    wrong = [r["id"] for r in pending if r["model"] != settings["models"][r["role"]]
              or r["temperature"] != settings["temperature"]]
     if wrong:
         raise ValueError(f"batch {batch}: model or temperature differs from the settings for {wrong[:10]}")
     sidecar = backend_sidecar_path(explain_dir, batch)
     record = {"backend": backend, "settings": settings, "reported_models": [], "utc": utc_now()}
     if sidecar.exists():
-        old = json.loads(sidecar.read_text())
-        if old["backend"] != backend or old["settings"] != settings:
-            raise ValueError(f"{sidecar} records different backend settings; refusing to mix")
-        record = old
+        record = json.loads(sidecar.read_text())
+        if record["backend"] != backend:
+            raise ValueError(f"{sidecar} records backend {record['backend']!r}; refusing to mix backends")
+        later = record["later_settings"] if "later_settings" in record else []
+        if settings != record["settings"] and settings not in [r["settings"] for r in later]:
+            record["later_settings"] = later + [{"settings": settings, "utc": utc_now()}]   # a resumed, mixed batch
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text(json.dumps(record, indent=1))
     if backend == "anthropic":
@@ -594,12 +609,9 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
     else:
         key = os.environ[settings["key_env"]]
         call = lambda r: call_openai_compat(settings, key, r)  # noqa: E731
-    out = responses_path(explain_dir, batch)
-    done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
-    done |= set(declined(explain_dir, batch))                          # declined ids are not asked again
     errors = []
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        futures = [pool.submit(call_with_retry, call, req) for req in requests if req["id"] not in done]
+        futures = [pool.submit(call_with_retry, call, req) for req in pending]
         for fut in as_completed(futures):
             if fut.cancelled():
                 continue

@@ -826,3 +826,80 @@ def test_prepare_never_writes_a_request_naming_opus(bank, tmp_path):
     with pytest.raises(ValueError, match="Opus is not called through the API"):
         NE.main(["prepare-writer", "--out", str(tmp_path / "sonnet"), "--batch", "d9", "--model", "anthropic/claude-opus-5-5"])
     assert not llm.requests_path(explain, "d9-writer").exists()
+
+
+def test_a_c1_batch_with_opus_answers_resumes_on_other_models(bank, tmp_path, monkeypatch, capsys):
+    """SPEC_D1 §2.2 model policy amendment: banked Opus explainer answers are kept; the rest of the
+    explainer runs on model X, the second reader on Flash, the writer on X; nothing answered is sent
+    again, no Opus id is sent, and each pole's record names the model that answered it."""
+    corpus, harvest = bank
+    explain = _prepare_explain(bank, tmp_path, batch="c1")
+    opus, x, flash = "anthropic/claude-opus-5-5", "vendor/model-x", "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    path = llm.requests_path(explain, "c1-explainer")                  # the legacy state: requests written for Opus
+    reqs = [{**r, "model": opus} for r in llm.read_jsonl(path)]
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in reqs))
+    answered = [r for r in reqs if r["id"] in ("explainer:L00N0+:0", "explainer:L00N1-:0")]
+    llm.append_jsonl(llm.responses_path(explain, "c1-explainer"), [
+        {"id": r["id"], "model": opus, "text": json.dumps(_explanation(r)), "utc": "2026-10-20T16:00:00Z"} for r in answered])
+    opus_settings = {"backend": "openai_compat", "base_url": "https://api.example/v1", "key_env": "NEURONS_API_KEY_TEST",
+                     "models": {r: opus for r in llm.ROLES}, "temperature": 1.0, "response_format": "json_schema"}
+    llm.backend_sidecar_path(explain, "c1-explainer").write_text(json.dumps(
+        {"backend": "openai_compat", "settings": opus_settings, "reported_models": [opus], "utc": "2026-10-20T16:00:00Z"}))
+    out = ["--out", str(tmp_path), "--batch", "c1"]
+    with pytest.raises(ValueError, match="2 lines are answered"):
+        NE.main(["remodel", *out, "--roles", "explainer", "--model", x])
+    with pytest.raises(ValueError, match="Opus is not called through the API"):
+        NE.main(["remodel", *out, "--roles", "explainer", "--model", opus, "--unanswered-only"])
+    NE.main(["remodel", *out, "--roles", "explainer", "--model", x, "--unanswered-only"])
+    NE.main(["remodel", *out, "--roles", "second_reader", "--model", flash])
+    printed = capsys.readouterr().out
+    assert f"c1-explainer: 2 lines set to {x} (from {{'{opus}': 2}}); 2 answered lines untouched" in printed
+    assert "c1-second_reader: 4 lines set to" in printed and "0 answered lines untouched" in printed
+    m = NV.read_json(explain / "manifest.json")
+    assert [(r["batch"], r["changed"], r["answered_untouched"]) for r in m["remodels"]] == [("c1-explainer", 2, 2),
+                                                                                          ("c1-second_reader", 4, 0)]
+    sent = []
+
+    def urlopen(http, timeout):
+        body = json.loads(http.data)
+        role, user = body["response_format"]["json_schema"]["name"], body["messages"][1]["content"]
+        sent.append((role, body["model"]))
+        if role in ("explainer", "second_reader"):
+            pole = re.search(r"^Pole (\S+):", user, re.M).group(1)
+            x_ = {**_explanation({"id": f"{role}:{pole}:0", "role": role}), "confidence": 0.3 if role == "second_reader" else 0.5}
+        else:
+            x_ = _writer({}) if role == "writer" else {"positives": ["rain on the town"] * 5}
+        return _Reply({"model": body["model"], "usage": {"prompt_tokens": 9, "completion_tokens": 9},
+                       "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(x_)}}]})
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    monkeypatch.setattr(llm.urllib.request, "urlopen", urlopen)
+    mixed = {**opus_settings, "models": {"explainer": x, "writer": x, "writer_job": x,
+                                         "second_reader": flash, "clusterer": flash, "judge": flash}}
+    settings_file = tmp_path / "mixed.json"
+    settings_file.write_text(json.dumps(mixed))
+    llm.main(["run-many", "--explain", str(explain), "--batches", "c1-explainer,c1-second_reader",
+              "--settings", str(settings_file)])
+    assert sorted(sent) == sorted([("explainer", x)] * 2 + [("second_reader", flash)] * 4)   # no Opus, nothing re-sent
+    side = NV.read_json(llm.backend_sidecar_path(explain, "c1-explainer"))
+    assert side["settings"]["models"]["explainer"] == opus and side["later_settings"][0]["settings"] == mixed
+    assert side["reported_models"] == sorted([opus, x])
+    NE.main(["collect", *out, "--roles", "explainer,second_reader", "--backend", "openai_compat"])
+    rows = {(r["pole"], r["sample"]): r["model"] for r in llm.read_jsonl(explain / "explanations.jsonl")}
+    assert rows[("L00N0+", 0)] == opus and rows[("L01N2+", 0)] == x and rows[("L00N0+", 1)] == flash
+    m = NV.read_json(explain / "manifest.json")["models_by_role"]
+    assert m["answered"]["explainer"] == {opus: 2, x: 2} and m["answered"]["second_reader"] == {flash: 4}
+    NE.main(["prepare-writer", *out, "--model", x])
+    sent.clear()
+    llm.main(["run-many", "--explain", str(explain), "--batches", "c1-writer,c1-writer_job", "--settings", str(settings_file)])
+    assert {m_ for _, m_ in sent} == {x}
+    NE.main(["collect-writer", *out, "--backend", "openai_compat", "--harvest", str(harvest), "--corpus", str(corpus),
+             "--seed", "0"])
+    texts = llm.read_jsonl(explain / "texts.jsonl")
+    assert {t["model"] for t in texts} == {x}
+    probe = F.write_probe(tmp_path / "probe", texts, NV.read_json(explain / "probe_poles.json"), lambda t, p: (0.5, -0.5))
+    recs = NV.q1_records(harvest, probe, explain, 0.3)
+    q1 = json.loads(json.dumps(NV.q1_metrics(recs, 0.3)))
+    by = q1["by_explainer_model"]
+    assert set(by) == {opus, x} and by[opus]["n"] == by[x]["n"] == 2
+    assert by[opus]["fractions"]["n"] + by[x]["fractions"]["n"] == q1["fractions"]["n"] == 4
+    assert q1["kappa_models"] == {"explainer": {opus: 2, x: 2}, "second_reader": {flash: 4}, "cross_model_pairs": 4}

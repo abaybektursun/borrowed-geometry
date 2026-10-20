@@ -193,10 +193,14 @@ def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
     assert len(sent) == 2 and all("temperature" not in kw for kw in sent)
     llm.run_batch(tmp_path, "b", settings)                            # resume: nothing left to send
     assert len(sent) == 2
-    with pytest.raises(ValueError, match="different backend settings"):
-        llm.run_batch(tmp_path, "b", {**settings, "effort": "high"})
-    with pytest.raises(ValueError, match="differs from the settings"):
-        llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-haiku-5-5", effort="medium"))
+    llm.run_batch(tmp_path, "b", {**settings, "effort": "high"})       # a resumed batch on other settings is recorded
+    side = json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())
+    assert side["settings"] == settings and [r["settings"]["effort"] for r in side["later_settings"]] == ["high"]
+    with pytest.raises(ValueError, match="refusing to mix backends"):
+        llm.run_batch(tmp_path, "b", settings_for("openai_compat", "claude-sonnet-5-5", base_url="https://x",
+                                                  key_env="K", response_format="json_object"))
+    llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-haiku-5-5", effort="medium"))
+    assert len(sent) == 2                                             # every line answered: nothing checked or sent
     assert json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())["reported_models"] == ["claude-sonnet-5-5"]
     assert [u["prompt_tokens"] for u in llm.read_jsonl(llm.usage_path(tmp_path, "b"))] == [7, 7]
     assert len(llm.collect(tmp_path, "b", "anthropic")) == 2

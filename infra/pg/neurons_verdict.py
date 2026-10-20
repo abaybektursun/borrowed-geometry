@@ -41,7 +41,8 @@ from pathlib import Path
 import numpy as np
 
 from infra.pg.neurons_llm import (backend_sidecar_path, decline_text, declined_path, declined_rows, read_jsonl,
-                                  rejected_path, requests_path, responses_path, utc_now, write_jsonl_new)
+                                  rejected_path, requests_path, response_models, responses_path, utc_now,
+                                  write_jsonl_new)
 
 GRID_STEPS = (0, 1000, 2000, 3000, 5000, 8000, 12000, 20000, 35000, 60000, 100000, 180000,
               320000, 560000, 1000000, 1413814)                       # §4.3, T_0 .. T_15
@@ -880,15 +881,15 @@ def cmd_discovery(a) -> None:
         raise ValueError(f"{a.theta}: θ_s gate is {theta_rec['gate']}")
     recs = q1_records(a.stats, a.probe, explain, theta_rec["theta_s"])
     q1 = q1_metrics(recs, theta_rec["theta_s"])
-    scored = [r["passes"] for r in recs if "passes" in r and not r["rare"]]
     manifest = read_json(explain / "manifest.json")
     report = {"set": "discovery", "created_utc": utc_now(),
               "theta": {"theta_s": theta_rec["theta_s"], "gate": theta_rec["gate"],
                         "created_utc": theta_rec["created_utc"], "file": str(a.theta)},
-              "pass_rate": {"k": sum(scored), "n": len(scored), "rate": sum(scored) / len(scored),
-                            "wilson95": list(wilson(sum(scored), len(scored))),
-                            "over": "scored poles that are not RARE"},
+              "pass_rate": pass_rate(recs),
               "fractions": q1["fractions"],
+              "agreement": {k: q1[k] for k in ("kappa_label", "job_count_agreement", "n_rated_twice", "kappa_models")
+                            if k in q1},
+              "by_explainer_model": q1["by_explainer_model"],
               "declined": q1["declined"],
               "X7_pass_rate_by_encoding_flag": q1["X7_pass_rate_by_encoding_flag"],
               "strong_rates": q1["strong_rates"],
@@ -977,8 +978,19 @@ def requests_by_id(explain: Path) -> dict[str, dict]:
     return {r["id"]: r for p in sorted((explain / "requests").glob("*.jsonl")) for r in read_jsonl(p)}
 
 
+def answering_models(explain: Path) -> dict[str, str]:
+    """{request id: model} over every batch: the model the response line reports; a declined id (no
+    response) carries the model its request names."""
+    out = {}
+    for path in sorted((explain / "requests").glob("*.jsonl")):
+        answered = response_models(explain, path.stem)
+        out.update({r["id"]: answered[r["id"]] if r["id"] in answered else r["model"] for r in read_jsonl(path)})
+    return out
+
+
 def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
     sc = scorer(stats_dir, probe_dir)
+    models = answering_models(explain)
     texts = texts_by_pole(explain)
     shuffle = read_json(explain / "shuffle.json")["pairs"]
     agent = {0: {}, 1: {}}
@@ -1000,11 +1012,13 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
                "n_jobs": len(a1["jobs"]), "explanation": a1["explanation"], "jobs": a1["jobs"],
                "double_negative_share": st["double_negative_share"], "pos0_share": pole_pos0_share(stats_dir, pole),
                "encoding_flag": a1["encoding_flag"], "declined": a1.get("declined") or writer_gave_up.get(pole),
+               "explainer_model": models[f"explainer:{pole}:0"],
                "suppressor": single_token_suppressor(pole_vocab(vocab, pole)) if layer == n_layers - 1 else None}
         if pole in agent[1] and "declined" in agent[1][pole]:
             rec["second_reader_declined"] = agent[1][pole]["declined"]
         elif pole in agent[1]:
             rec["label_2"], rec["n_jobs_2"] = agent[1][pole]["class"], len(agent[1][pole]["jobs"])
+            rec["second_reader_model"] = models[f"second_reader:{pole}:1"]
         if st["max_abs"] > 0 and not rec["declined"]:
             kinds = texts[pole]
             rec["texts"] = {k: [{"text_id": t["text_id"], "text": t["text"], "score": sc(t["text_id"], pole)}
@@ -1137,13 +1151,44 @@ def q1_metrics(records: list[dict], theta: float) -> dict:
     rest = [r for r in records if r["double_negative_share"] < DOUBLE_NEGATIVE_SPLIT]
     out["double_negative_ge_0.8"] = sub(dn) if dn else {"n": 0}
     out["double_negative_lt_0.8"] = sub(rest) if rest else {"n": 0}
-    pairs = [(r["label"], r["label_2"]) for r in records if "label_2" in r]
-    if pairs:
-        out["kappa_label"] = cohen_kappa([x for x, _ in pairs], [y for _, y in pairs])
-        out["job_count_agreement"] = float(np.mean([r["n_jobs"] == r["n_jobs_2"]
-                                                    for r in records if "label_2" in r]))
-        out["n_rated_twice"] = len(pairs)
+    out.update(agreement(records))
+    out["by_explainer_model"] = {
+        model: {"n": len(rows), "fractions": sub(rows), "pass_rate": pass_rate(rows),
+                "strong_rates": (strong_rates([r for r in rows if not r["rare"]])
+                                 if any("texts" in r and not r["rare"] for r in rows) else {"n": 0}),
+                **agreement(rows)}
+        for model, rows in sorted(group_by(records, "explainer_model").items())}
     return out
+
+
+def group_by(records: list[dict], key: str) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for r in records:
+        out.setdefault(r[key], []).append(r)
+    return out
+
+
+def pass_rate(records: list[dict]) -> dict:
+    """§6.1 pass rate over the scored poles that are not RARE, with a Wilson interval."""
+    scored = [r["passes"] for r in records if "passes" in r and not r["rare"]]
+    if not scored:
+        return {"n": 0}
+    return {"k": sum(scored), "n": len(scored), "rate": sum(scored) / len(scored),
+            "wilson95": list(wilson(sum(scored), len(scored))), "over": "scored poles that are not RARE"}
+
+
+def agreement(records: list[dict]) -> dict:
+    """§6.2 inter-rater kappa between the explainer's label and the second reader's, labelled with both
+    models; pairs answered by different models are counted as cross-model (2026-10-20 amendment)."""
+    rated = [r for r in records if "label_2" in r]
+    if not rated:
+        return {"n_rated_twice": 0}
+    return {"kappa_label": cohen_kappa([r["label"] for r in rated], [r["label_2"] for r in rated]),
+            "job_count_agreement": float(np.mean([r["n_jobs"] == r["n_jobs_2"] for r in rated])),
+            "n_rated_twice": len(rated),
+            "kappa_models": {"explainer": dict(Counter(r["explainer_model"] for r in rated)),
+                             "second_reader": dict(Counter(r["second_reader_model"] for r in rated)),
+                             "cross_model_pairs": sum(r["explainer_model"] != r["second_reader_model"] for r in rated)}}
 
 
 def strong_rates(records: list[dict]) -> dict:

@@ -21,6 +21,8 @@ Subcommands, in pipeline order:
                       for them again (collect -> reject -> run -> collect, at most --max-attempts rounds)
     fork-writer       copy an explain directory without its writer step, to redo the writer (another
                       model) on the same explanations; the source is never written
+    remodel           set the model of a role's request lines (all, or only the unanswered ones), so a
+                      batch can be resumed on another model; recorded in the manifest
 `explain/plans/` maps the opaque clusterer and judge request ids to poles, clusters, decoys and the
 shown order; it is never shown to an answering agent.
 """
@@ -168,6 +170,23 @@ def note_in_manifest(explain: Path, batches: list[dict] = (), seeds: dict | None
         if k in m["seeds"] and m["seeds"][k] != v:
             raise ValueError(f"{path}: seed {k} already recorded as {m['seeds'][k]}")
         m["seeds"][k] = v
+    path.write_text(json.dumps(m, indent=1))
+
+
+def record_models(explain: Path) -> None:
+    """explain/manifest.json "models_by_role": per role, every model that answered (from the response
+    lines) and every model the request lines name, with counts. A mixed batch is recorded as mixed."""
+    answered: dict[str, Counter] = {}
+    requested: dict[str, Counter] = {}
+    for path in sorted((explain / "requests").glob("*.jsonl")):
+        for r in llm.read_jsonl(path):
+            requested.setdefault(r["role"], Counter())[r["model"]] += 1
+        for rid, model in llm.response_models(explain, path.stem).items():
+            answered.setdefault(rid.split(":")[0], Counter())[model] += 1
+    path = explain / "manifest.json"
+    m = read_json(path)
+    m["models_by_role"] = {"answered": {k: dict(v) for k, v in sorted(answered.items())},
+                           "requested": {k: dict(v) for k, v in sorted(requested.items())}, "utc": llm.utc_now()}
     path.write_text(json.dumps(m, indent=1))
 
 
@@ -476,18 +495,22 @@ def cmd_collect(a) -> None:
     answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     flag = {r["pole"]: r["encoding_flag"] for r in llm.read_jsonl(explain / "plans" / f"{a.batch}-explainer-view.jsonl")}
     rows = []
-    for batch in answers.values():
+    for b, batch in answers.items():
+        models = llm.response_models(explain, b)                      # the model each answer came from
         for rid, x in sorted(batch.items()):
             _, pole, sample = rid.split(":")
             rows.append({"pole": pole, "sample": int(sample), "explanation": x["explanation"],
                          "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"],
-                         "encoding_flag": flag[pole]})
+                         "encoding_flag": flag[pole], "model": models[rid]})
     for b in batches:                                   # a declined id is an explanation that was not given
+        asked = {r["id"]: r["model"] for r in llm.read_jsonl(llm.requests_path(explain, b))}
         for rid, row in sorted(llm.declined(explain, b).items()):
             _, pole, sample = rid.split(":")
             rows.append({"pole": pole, "sample": int(sample), "explanation": "", "jobs": [], "class": "UNK",
-                         "confidence": 0.0, "encoding_flag": flag[pole], "declined": llm.decline_text(row)})
+                         "confidence": 0.0, "encoding_flag": flag[pole], "model": asked[rid],
+                         "declined": llm.decline_text(row)})
     llm.append_jsonl(explain / "explanations.jsonl", rows)
+    record_models(explain)
     print_declined(explain, batches)
 
 
@@ -533,8 +556,9 @@ def cmd_collect_writer(a) -> None:
     answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
     # A pole whose writer or writer_job declined gets no texts (the verdict counts it as UNK-N).
     gone = {rid.split(":")[1] for b in batches for rid in llm.declined(explain, b)}
-    texts = [row for b in batches for rid, x in sorted(answers[b].items()) if rid.split(":")[1] not in gone
-             for row in writer_texts(rid, x)]
+    models = {b: llm.response_models(explain, b) for b in batches}
+    texts = [{**row, "model": models[b][rid]} for b in batches for rid, x in sorted(answers[b].items())
+             if rid.split(":")[1] not in gone for row in writer_texts(rid, x)]
     poles = sorted({t["pole"] for t in texts})
     # The shuffle is drawn over every pole that reached the writer step, so a decline does not move
     # any other pole's partner.
@@ -547,9 +571,44 @@ def cmd_collect_writer(a) -> None:
             raise FileExistsError(f"{explain / name} exists")
         (explain / name).write_text(json.dumps(obj, indent=1))
     note_in_manifest(explain, seeds={"shuffle": a.seed})
+    record_models(explain)
     print_declined(explain, batches)
 
 
+
+
+def cmd_remodel(a) -> None:
+    """Set the model of the named roles' request lines to --model, so `run` sends them to another model
+    (SPEC_D1 §2.2 model policy amendment). With --unanswered-only, lines that already have an answer
+    keep their model (the record of who answered); without it, a role with any answered line is
+    refused. An Opus id is refused as prepare refuses it. Prints per role the lines changed and the
+    answered lines left untouched; the explain manifest records each operation."""
+    llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)
+    explain = Path(a.out) / "explain"
+    done = []
+    for role in a.roles.split(","):
+        for batch in role_batches(a.batch, role):
+            path = llm.requests_path(explain, batch)
+            reqs = llm.read_jsonl(path)
+            answered = set(llm.response_models(explain, batch))
+            if answered and not a.unanswered_only:
+                raise ValueError(f"{batch}: {len(answered)} lines are answered; their model is the record of who "
+                                 f"answered them; use --unanswered-only")
+            change = [r for r in reqs if r["id"] not in answered]
+            old = Counter(r["model"] for r in change)
+            for r in change:
+                r["model"] = a.model
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in reqs), encoding="utf-8")
+            tmp.replace(path)
+            done.append({"batch": batch, "role": role, "old_models": dict(old), "new_model": a.model,
+                         "changed": len(change), "answered_untouched": len(reqs) - len(change), "utc": llm.utc_now()})
+            print(f"{batch}: {len(change)} lines set to {a.model} (from {dict(old)}); "
+                  f"{len(reqs) - len(change)} answered lines untouched")
+    m = read_json(explain / "manifest.json")
+    m["remodels"] = (m["remodels"] if "remodels" in m else []) + done
+    (explain / "manifest.json").write_text(json.dumps(m, indent=1))
+    record_models(explain)
 
 
 def cmd_fork_writer(a) -> None:
@@ -713,6 +772,7 @@ def cmd_collect_clusters(a) -> None:
                                       for c in sorted(x["clusters"], key=lambda c: c["c"])],
                          "pairs": [[p["a"], p["b"], p["relation"]] for p in x["pairs"]]})
     llm.write_jsonl_new(explain / "clusters.jsonl", rows)
+    record_models(explain)
     print_declined(explain, batches)
 
 
@@ -841,6 +901,7 @@ def cmd_collect_judge(a) -> None:
                          "t_before": p["t_before"], "sample": p["sample"], "shown_order": p["shown_order"],
                          "answer": x["answer"], "correct": x["answer"] == truth})
     llm.append_jsonl(explain / "judgments.jsonl", rows)
+    record_models(explain)
     print_declined(explain, batches)
 
 
@@ -877,6 +938,8 @@ def main(argv=None) -> None:
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
     cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
+    rm = cmd("remodel", cmd_remodel, "set the model of a role's request lines", "--out", "--batch", "--roles", "--model")
+    rm.add_argument("--unanswered-only", action="store_true", help="change only lines without an answer")
     r = cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
             "--out", "--batch", "--roles", "--backend")
     r.add_argument("--max-attempts", type=int, default=3, help="attempts per id before it is declined (default 3)")
