@@ -228,3 +228,21 @@ must be earned by predicting the near misses. Three versions at most; the versio
 measured. Also found (explain agent, §10.11 of verify/EXPLAIN.md): the X7 pre-pass emits false
 "decoded:" lines for random identifiers and lists "MODIFIER"/"MICRO" as scripts; fixed before the next
 round, so the v2 X7 split is not read.
+
+## 2026-10-20T08:05:00Z — Round d2: prompt v2, explainer and second reader on Opus 5.5 via DeepInfra
+
+Same 120 discovery poles, same prompt text (v2), same writer (DeepSeek-V4.1-Flash), explainer and second
+reader on `anthropic/claude-opus-5-5` through DeepInfra (`settings/deepinfra_opus_explainer.json`,
+temperature 1.0 and json_schema accepted by the endpoint; explain 84a493a0 with the X7 pre-pass fixed).
+Calls: 120 + 120 explainer-role calls, 1,804,706 prompt tokens each (Anthropic tokenization) and about
+59,000 completion tokens each, ≈ $17 at the listed $4 / $20 per million; writer 125 calls (five rejected for
+four or six items, re-asked), 22 job-text calls for the TWO-REL/UNREL poles (110 job texts). Collected 240
+explanations, 2,030 texts, 239 probe poles. Descriptive, before the probe: self-declared classes ONE 197 /
+TWO-REL 23 / UNREL 18 / UNK 2 (v2-DeepSeek: 218 / 19 / 0 / 3), two readers agree on the class for 113 of 120
+poles (v2-DeepSeek: 102), one job on 199 answers. The three diagnosed poles read at source: `L33N7506+` is
+now "the opening subword fragment of a rare, often French word that the next token must complete, most
+typically a lone 'sa'/'Sa' beginning saignée, sauter, saucisse" (ONE 0.5); `L00N2993-` is "the word
+Holocaust itself, whole-word or the 'ocaust' piece, regardless of surrounding topic" (ONE 0.85); `L02N80+`
+is UNK 0.05, "fires essentially never, once in fifty million tokens, a dead or vestigial pole". Scoring job
+`w2d/q4b_probe/2` launched 08:05Z (manifest identical to round 1 with the prefix changed; stored at the
+prefix's `steps.json`). The pass rate decides; nothing is concluded from the sentences reading well.
