@@ -8,8 +8,15 @@ batch and the job aborts if any layer differs by more than 1e-2 of that layer's 
 
 The stream. Windows of `window` corpus tokens taken in order from `tokens.npy`, a BOS prepended when the
 tokenizer defines one; BOS positions never enter any statistic. Global token index `tok` = position in
-`tokens.npy`. When a band boundary falls inside a batch, the batch is split there, so a band snapshot holds
-exactly the tokens before the boundary.
+`tokens.npy`. Window position 0 (the first corpus token of a window, which has no preceding corpus
+context; on Gemma it is the token after BOS) is excluded from topk/ and stats/ (SPEC §4.2.3); a separate
+running top-K over those positions gives `stats/pos0_share`, the share of each pole's pre-exclusion top-K
+that sat there. When a band boundary falls inside a batch, the batch is split there, so a band snapshot
+holds exactly the tokens before the boundary.
+
+Poles. `--poles`, or with `--sample-neurons` the drawn neurons' poles, are the pole list: `poles/` holds
+poles.json, vocab.json, top1000.npz, positions.npz and exemplar_a.npz for them (without `--positions`,
+the positions are the poles' own final top-K, DATA_CONTRACT §7).
 
 Per layer, on the GPU: exact running top-K per pole (merged per batch), a histogram of log10|a| per pole
 over fixed edges, and for `--poles` an exact running top-1000 and the values at given positions.
@@ -145,6 +152,7 @@ def act_name(act) -> str:
 
 
 WRONG_ACT = {"silu": lambda x: F.gelu(x, approximate="tanh"), "gelu_tanh": F.silu}
+WRONG_U_SCALE = 1.1
 
 
 class MLPTap:
@@ -195,13 +203,15 @@ def forward(model, x, logits: bool):
 
 
 # ------------------------------------------------------------------------------------------ gates
-def g0_ratios(model, tap, acts, x) -> list:
-    """Per layer max|act(g) * u - a_model| / max|a_model| over one forward of `x` (fp32 recomputation)."""
+def g0_ratios(model, tap, acts, x, u_scale: float = 1.0) -> list:
+    """Per layer max|act(g) * u_scale * u - a_model| / max|a_model| over one forward of `x` (fp32
+    recomputation). u_scale = 1 is the gate; u_scale = 1.1 is its second registered failing input, whose
+    power does not depend on |g| (the activation swap's does)."""
     out = {}
 
     def fn(lyr, g, u, a_model):
         am = a_model.float()
-        out[lyr] = float((acts[lyr](g.float()) * u.float() - am).abs().max() / am.abs().max())
+        out[lyr] = float((acts[lyr](g.float()) * (u_scale * u.float()) - am).abs().max() / am.abs().max())
     tap.run(fn, lambda: forward(model, x, False))
     return [out[lyr] for lyr in range(tap.n)]
 
@@ -304,9 +314,9 @@ class Exemplars:
         self.filled = torch.zeros(m, dtype=torch.bool, device=device)
 
     def update(self, a, g, u, tok):
-        t0, T = tok[0], a.shape[0]
-        hit = (self.tok >= t0) & (self.tok < t0 + T)
-        r = (self.tok - t0).clamp(0, T - 1)
+        """tok: [T] ascending global indices of the rows of a, g, u (window position 0 is not among them)."""
+        r = torch.searchsorted(tok, self.tok).clamp(max=tok.numel() - 1)
+        hit = tok[r] == self.tok
         self.a = torch.where(hit, a[r, self.neuron], self.a)
         self.g = torch.where(hit, g[r, self.neuron], self.g)
         self.u = torch.where(hit, u[r, self.neuron], self.u)
@@ -316,6 +326,7 @@ class Exemplars:
 class LayerState:
     def __init__(self, n: int, device, pole_neurons=None, exemplars=None):
         self.topk = TopK(n, K_TOP, device)
+        self.pos0 = TopK(n, K_TOP, device)          # window position 0 only; for stats/pos0_share
         self.hist = Hist(n, device)
         self.pole_neurons = None if pole_neurons is None else torch.tensor(pole_neurons, device=device)
         self.ptop = None if pole_neurons is None else TopK(len(pole_neurons), K_POLES, device)
@@ -331,7 +342,7 @@ class LayerState:
             self.ex.update(a, g, u, tok)
 
     def snapshot(self):
-        return self.topk.arrays(), self.hist.array()
+        return self.topk.arrays(), self.hist.array(), self.pos0.arrays()
 
 
 # ------------------------------------------------------------------------------------------ finalize
@@ -358,7 +369,19 @@ def sign_counts(g: np.ndarray, u: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return np.stack([(c & valid).sum(-1) for c in cats], -1).astype(np.int16)
 
 
-def finalize_layer(tk: dict, hist: np.ndarray, tokens: np.ndarray, edges: np.ndarray) -> tuple[dict, dict]:
+def pos0_share(tk: dict, p0: dict) -> np.ndarray:
+    """Share of each pole's pre-exclusion top-K (top-K over window position 0 and the rest together) that sat
+    at window position 0; NaN for a pole with no token of its sign."""
+    sign = np.array([1.0, -1.0], np.float32).reshape(1, 2, 1)
+    s = np.concatenate([np.where(np.isnan(x), -np.inf, x * sign) for x in (tk["a"], p0["a"])], -1)
+    k = tk["a"].shape[-1]
+    order = np.argsort(-s, axis=-1, kind="stable")[..., :k]
+    valid = np.take_along_axis(s, order, -1) > 0
+    n = valid.sum(-1)
+    return np.where(n > 0, ((order >= k) & valid).sum(-1) / np.maximum(n, 1), np.nan).astype(np.float32)
+
+
+def finalize_layer(tk: dict, hist: np.ndarray, p0: dict, tokens: np.ndarray, edges: np.ndarray) -> tuple[dict, dict]:
     valid = tk["tok"] >= 0
     max_abs = np.where(valid[..., 0], np.abs(tk["a"][..., 0]), 0).astype(np.float32)
     thr_bin = hist_bin(torch.from_numpy(0.01 * max_abs)).numpy()
@@ -369,19 +392,19 @@ def finalize_layer(tk: dict, hist: np.ndarray, tokens: np.ndarray, edges: np.nda
              "q99": hist_quantile_edge(hist, 0.99, edges), "q999": hist_quantile_edge(hist, 0.999, edges),
              "q9999": hist_quantile_edge(hist, 0.9999, edges), "density": density.astype(np.int64),
              "top_same_token_frac": same_token_frac(tk["tok"], tokens),
-             "sign_counts": sign_counts(tk["g"], tk["u"], valid)}
+             "sign_counts": sign_counts(tk["g"], tk["u"], valid), "pos0_share": pos0_share(tk, p0)}
     topk = {k: (v if k == "tok" else v.astype(np.float32)) for k, v in tk.items()}
     return topk, stats
 
 
 def write_layers(root, layer_states: dict, tokens: np.ndarray) -> dict:
-    """topk/ and stats/ under `root` from {layer: (topk arrays, hist)}; returns {layer: (topk, stats)}."""
+    """topk/ and stats/ under `root` from {layer: (topk arrays, hist, pos0 arrays)}; returns {layer: (topk, stats)}."""
     root = pathlib.Path(root)
     (root / "topk").mkdir(parents=True, exist_ok=True)
     (root / "stats").mkdir(parents=True, exist_ok=True)
     edges, out = hist_edges(), {}
-    for lyr, (tk, hist) in sorted(layer_states.items()):
-        topk, stats = finalize_layer(tk, hist, tokens, edges)
+    for lyr, (tk, hist, p0) in sorted(layer_states.items()):
+        topk, stats = finalize_layer(tk, hist, p0, tokens, edges)
         np.savez_compressed(root / "topk" / f"layer_{lyr:02d}.npz", **topk)
         np.savez_compressed(root / "stats" / f"layer_{lyr:02d}.npz", **stats)
         out[lyr] = (topk, stats)
@@ -467,24 +490,22 @@ def probe_scores(model, tap, acts, tok, bos, texts: list, poles: list, device) -
 
 
 # ------------------------------------------------------------------------------------------ run
-def segments(t0: int, t1: int, marks: dict) -> list:
-    """Row ranges of a batch covering tokens [t0, t1), cut at every band end inside it:
-    [(r0, r1, band whose end is r1, or None)]."""
+def segments(toks: list, t0: int, t1: int, marks: dict) -> list:
+    """A batch covering tokens [t0, t1), cut at every band end inside it. `toks` are the batch's ascending
+    token-index arrays (rest rows, position-0 rows). Returns [([(r0, r1) per array], band ending there or
+    None)]; a range may be empty."""
     cuts = sorted((e, b) for b, e in marks.items() if t0 < e <= t1)
-    segs, r = [], 0
-    for e, b in cuts:
-        segs.append((r, e - t0, b))
-        r = e - t0
-    if r < t1 - t0:
-        segs.append((r, t1 - t0, None))
-    return segs
+    edges = [[0] + [int(np.searchsorted(v, e)) for e, _ in cuts] + [len(v)] for v in toks]
+    bands = [b for _, b in cuts] + [None]
+    return [([(ed[k], ed[k + 1]) for ed in edges], bands[k]) for k in range(len(bands))]
 
 
 def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: str, branch=None,
-        max_tokens: int, window: int = 2048, batch: int = 8, snapshot_bands=(), poles=None, positions=None,
+        max_tokens, window: int = 2048, batch: int = 8, snapshot_bands=(), poles=None, positions=None,
         probe_texts=None, sample_neurons: int = 0, seed: int = 0, wikitext_parity=None, device="cuda",
         nll_tokens: int = NLL_TOKENS, extra_manifest=None) -> dict:
-    """Harvest one checkpoint into `out` (DATA_CONTRACT §2). `corpus` is `neurons_corpus.load_tok(...)`."""
+    """Harvest one checkpoint into `out` (DATA_CONTRACT §2). `corpus` is `neurons_corpus.load_tok(...)`.
+    `max_tokens` None = every full window of the corpus."""
     import transformers
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -502,12 +523,13 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
     assert vocab_sha256(tok) == corpus["record"]["vocab_sha256"], \
         "model tokenizer vocabulary differs from the corpus tokenizer's: token ids would not mean the same"
     bos = tok.bos_token_id
-    n_windows = max_tokens // window
-    n_scored = n_windows * window
-    assert n_windows >= 1 and n_scored <= tokens.size, f"{n_scored} tokens asked, corpus has {tokens.size}"
+    n_windows = (tokens.size if max_tokens is None else max_tokens) // window
+    n_windowed = n_windows * window
+    n_scored = n_windows * (window - 1)            # tokens entering topk/ and stats/: window position 0 excluded
+    assert n_windows >= 1 and n_windowed <= tokens.size, f"{n_windowed} tokens asked, corpus has {tokens.size}"
     marks = {int(b): corpus["band_end"][int(b)] for b in snapshot_bands}
     for b, e in marks.items():
-        assert e <= n_scored, f"band {b} ends at token {e}, past the {n_scored} scored tokens"
+        assert e <= n_windowed, f"band {b} ends at token {e}, past the {n_windowed} windowed tokens"
 
     if poles is None:
         assert sample_neurons > 0, "give --poles or --sample-neurons"
@@ -516,12 +538,15 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
     else:
         assert sample_neurons == 0, "--poles and --sample-neurons are exclusive"
         drawn, selected = None, list(poles)
+    from_poles_arg = poles is not None
+    poles = selected                                 # the pole list for poles/, drawn or given
     parsed = {p: parse_pole(p) for p in selected}
     for lyr, n, _ in parsed.values():
         assert lyr < L and n < width, f"pole outside the model: L{lyr} N{n}"
     if positions is not None:
-        assert poles is not None and positions.shape[0] == len(poles), "positions need one row per --poles"
-        assert positions.max() < n_scored, "a position lies past the scored tokens"
+        assert positions.shape[0] == len(poles), "positions need one row per pole"
+        assert positions.max() < n_windowed, "a position lies past the windowed tokens"
+        assert not (positions[positions >= 0] % window == 0).any(), "a position sits at window position 0"
 
     manifest = {"model_key": model_key, "repo": repo, "revision": revision, "branch": branch,
                 "transformers": transformers.__version__, "torch": torch.__version__,
@@ -530,7 +555,8 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                 "dtype": str(next(model.parameters()).dtype), "attn": model.config._attn_implementation,
                 "corpus_manifest_sha256": corpus["manifest_sha256"], "tokname": corpus["tokname"],
                 "tokens_sha256": corpus["tokens_sha256"], "bos_id": bos, "n_tokens_scored": n_scored,
-                "n_windows": n_windows, "batch": batch, "window": window, "topk_K": K_TOP,
+                "n_tokens_windowed": n_windowed, "excluded_positions": "BOS and window position 0",
+                "max_tokens_arg": max_tokens, "n_windows": n_windows, "batch": batch, "window": window, "topk_K": K_TOP,
                 "poles_K": K_POLES, "hist_edges": {"lo_log10": HIST_LO, "hi_log10": HIST_HI, "bins": HIST_B,
                                                    "below_lo": "bin 0", "at_or_above_hi": "bin B-1"},
                 "density_rule": "every token in the bin holding 0.01*max_abs and above (bin resolution)",
@@ -552,10 +578,13 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
         x0 = windows(0, min(batch, n_windows))
         ratios = g0_ratios(model, tap, acts, x0)
         wrong = g0_ratios(model, tap, [WRONG_ACT[act]] * L, x0)
+        wrong2 = g0_ratios(model, tap, acts, x0, u_scale=WRONG_U_SCALE)
         controls["G0"] = {"ratio": ratios, "pass": g0_pass(ratios), "tol": G0_TOL, "n_windows": int(x0.shape[0]),
                           "failing_input": {"act": {"silu": "gelu_tanh", "gelu_tanh": "silu"}[act],
                                             "ratio": wrong, "pass": g0_pass(wrong),
-                                            "n_layers_over_tol": sum(r > G0_TOL for r in wrong)}}
+                                            "n_layers_over_tol": sum(r > G0_TOL for r in wrong)},
+                          "failing_input_2": {"u_scale": WRONG_U_SCALE, "ratio": wrong2, "pass": g0_pass(wrong2),
+                                              "n_layers_over_tol": sum(r > G0_TOL for r in wrong2)}}
         dump(out / "controls.json", controls)
         assert controls["G0"]["pass"], f"G0 FAILED: per-layer ratios {ratios}"
         if wikitext_parity is not None:
@@ -567,16 +596,15 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
 
         # ---- state ----------------------------------------------------------------------------
         pole_neurons, ex_entries = {}, {}
-        if poles is not None:
-            for j, p in enumerate(poles):
-                lyr, n, _ = parse_pole(p)
-                pole_neurons.setdefault(lyr, [])
-                if n not in pole_neurons[lyr]:
-                    pole_neurons[lyr].append(n)
-                if positions is not None:
-                    for e, t in enumerate(positions[j]):
-                        if t >= 0:
-                            ex_entries.setdefault(lyr, []).append((j, e, n, int(t)))
+        for j, p in enumerate(poles):
+            lyr, n, _ = parse_pole(p)
+            pole_neurons.setdefault(lyr, [])
+            if n not in pole_neurons[lyr]:
+                pole_neurons[lyr].append(n)
+            if positions is not None:
+                for e, t in enumerate(positions[j]):
+                    if t >= 0:
+                        ex_entries.setdefault(lyr, []).append((j, e, n, int(t)))
         states = []
         for lyr in range(L):
             ex = None
@@ -589,7 +617,7 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
         nll_sum, nll_n = 0.0, 0
         timing = {"harvest_loop_s": 0.0, "snapshot_write_s": 0.0, "metrics_write_s": 0.0}
         n_batches = math.ceil(n_windows / batch)
-        done_tokens = 0
+        done_tokens = 0                              # tokens entered into topk/ and stats/
 
         def write_metrics(batches_done, complete):
             t = time.time()
@@ -608,17 +636,23 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
             w0, w1 = bi * batch, min((bi + 1) * batch, n_windows)
             t0, t1 = w0 * window, w1 * window
             x = windows(w0, w1)
-            tokv = torch.arange(t0, t1, device=device)
-            segs = segments(t0, t1, marks)
+            starts = np.arange(w0, w1) * window
+            tok_rest = (starts[:, None] + np.arange(1, window)[None]).reshape(-1)
+            segs = segments([tok_rest, starts], t0, t1, marks)
+            tok_rest_d, tok0_d = torch.from_numpy(tok_rest).to(device), torch.from_numpy(starts).to(device)
             snaps = {}
 
             def on_layer(lyr, g, u, a_model):
                 n = g.shape[-1]
-                g = g[:, off:].reshape(-1, n).float()
-                u = u[:, off:].reshape(-1, n).float()
-                a = acts[lyr](g) * u
-                for r0, r1, band in segs:
-                    states[lyr].update(a[r0:r1], g[r0:r1], u[r0:r1], tokv[r0:r1])
+                g, u = g[:, off:], u[:, off:]                    # [B, window, n]: corpus positions
+                g0, u0 = g[:, 0].float(), u[:, 0].float()        # window position 0
+                g, u = g[:, 1:].reshape(-1, n).float(), u[:, 1:].reshape(-1, n).float()
+                a, a0 = acts[lyr](g) * u, acts[lyr](g0) * u0
+                for ((r0, r1), (q0, q1)), band in segs:
+                    if r1 > r0:
+                        states[lyr].update(a[r0:r1], g[r0:r1], u[r0:r1], tok_rest_d[r0:r1])
+                    if q1 > q0:
+                        states[lyr].pos0.update(a0[q0:q1], g0[q0:q1], u0[q0:q1], tok0_d[q0:q1])
                     if band is not None:
                         snaps.setdefault(band, {})[lyr] = states[lyr].snapshot()
 
@@ -636,7 +670,7 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
             if device != "cpu":
                 torch.cuda.synchronize()
             timing["harvest_loop_s"] += time.time() - t_b
-            done_tokens = t1
+            done_tokens = w1 * (window - 1)
             for band, by_layer in snaps.items():
                 t = time.time()
                 assert sorted(by_layer) == list(range(L)), f"band {band} snapshot missing layers"
@@ -675,43 +709,43 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                     "density": int(stats["density"][n, s]), "sign_counts": stats["sign_counts"][n, s].tolist(),
                     "topk": pole_contexts(topk, n, s, tokens, offsets, dec)}) + "\n")
         dump(out / "samples" / "sample_draw.json", {"seed": seed, "rule": SAMPLE_RULE, "neurons": drawn,
-                                                    "poles": selected, "from_poles_arg": poles is not None})
+                                                    "poles": selected, "from_poles_arg": from_poles_arg})
 
-        if poles is not None:
-            pdir = out / "poles"
-            dump(pdir / "poles.json", list(poles))
-            ptok = np.full((len(poles), K_POLES), -1, np.int64)
-            pa = np.full((len(poles), K_POLES), np.nan, np.float32)
-            for j, p in enumerate(poles):
-                lyr, n, s = parse_pole(p)
-                arr = states[lyr].ptop.arrays()
-                c = pole_neurons[lyr].index(n)
-                ptok[j], pa[j] = arr["tok"][c, s], arr["a"][c, s]
-            np.savez_compressed(pdir / "top1000.npz", tok=ptok, a=pa)
-            if positions is None:
-                # T_15 rule (DATA_CONTRACT §7): the poles' own final top-K, whose values are the exemplar record
-                rows = [final[lyr][0] for lyr, _, _ in map(parse_pole, poles)]
-                idx = [(n, s) for _, n, s in map(parse_pole, poles)]
-                positions = np.stack([r["tok"][n, s] for r, (n, s) in zip(rows, idx)])
-                ea, eg, eu = (np.stack([r[k][n, s] for r, (n, s) in zip(rows, idx)]) for k in ("a", "g", "u"))
-            else:
-                ea, eg, eu = (np.full(positions.shape, np.nan, np.float32) for _ in range(3))
-                for st in states:
-                    if st.ex is not None:
-                        assert bool(st.ex.filled.all()), "an exemplar position was never reached"
-                        ea[st.ex.p, st.ex.e] = st.ex.a.cpu().numpy()
-                        eg[st.ex.p, st.ex.e] = st.ex.g.cpu().numpy()
-                        eu[st.ex.p, st.ex.e] = st.ex.u.cpu().numpy()
-            np.savez_compressed(pdir / "positions.npz", tok=positions)
-            np.savez_compressed(pdir / "exemplar_a.npz", a=ea, g=eg, u=eu)
-            dump(pdir / "vocab.json", vocab_table(model, layers, tower.norm, tok, list(poles)))
-            if probe_texts is not None:
-                t = time.time()
-                arrays, strings = probe_scores(model, tap, acts, tok, bos, probe_texts, list(poles), device)
-                (pdir / "probe").mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(pdir / "probe" / "scores.npz", **arrays)
-                dump(pdir / "probe" / "tokens.json", strings)
-                timing["probe_s"] = time.time() - t
+        # ---- poles/ for the pole list (given or drawn) ------------------------------------------
+        pdir = out / "poles"
+        dump(pdir / "poles.json", list(poles))
+        ptok = np.full((len(poles), K_POLES), -1, np.int64)
+        pa = np.full((len(poles), K_POLES), np.nan, np.float32)
+        for j, p in enumerate(poles):
+            lyr, n, s = parse_pole(p)
+            arr = states[lyr].ptop.arrays()
+            c = pole_neurons[lyr].index(n)
+            ptok[j], pa[j] = arr["tok"][c, s], arr["a"][c, s]
+        np.savez_compressed(pdir / "top1000.npz", tok=ptok, a=pa)
+        if positions is None:
+            # T_15 rule (DATA_CONTRACT §7): the poles' own final top-K, whose values are the exemplar record
+            rows = [final[lyr][0] for lyr, _, _ in map(parse_pole, poles)]
+            idx = [(n, s) for _, n, s in map(parse_pole, poles)]
+            positions = np.stack([r["tok"][n, s] for r, (n, s) in zip(rows, idx)])
+            ea, eg, eu = (np.stack([r[k][n, s] for r, (n, s) in zip(rows, idx)]) for k in ("a", "g", "u"))
+        else:
+            ea, eg, eu = (np.full(positions.shape, np.nan, np.float32) for _ in range(3))
+            for st in states:
+                if st.ex is not None:
+                    assert bool(st.ex.filled.all()), "an exemplar position was never reached"
+                    ea[st.ex.p, st.ex.e] = st.ex.a.cpu().numpy()
+                    eg[st.ex.p, st.ex.e] = st.ex.g.cpu().numpy()
+                    eu[st.ex.p, st.ex.e] = st.ex.u.cpu().numpy()
+        np.savez_compressed(pdir / "positions.npz", tok=positions)
+        np.savez_compressed(pdir / "exemplar_a.npz", a=ea, g=eg, u=eu)
+        dump(pdir / "vocab.json", vocab_table(model, layers, tower.norm, tok, list(poles)))
+        if probe_texts is not None:
+            t = time.time()
+            arrays, strings = probe_scores(model, tap, acts, tok, bos, probe_texts, list(poles), device)
+            (pdir / "probe").mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(pdir / "probe" / "scores.npz", **arrays)
+            dump(pdir / "probe" / "tokens.json", strings)
+            timing["probe_s"] = time.time() - t
 
         write_metrics(n_batches, True)
     manifest.update({"tokens_per_second": n_scored / timing["harvest_loop_s"], "timing_s": timing,

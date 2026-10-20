@@ -59,7 +59,8 @@ def harvest(tmp, model, corpus, **kw):
 
 
 def brute_force(model, corpus):
-    """[n_scored, width] per layer: the model's own down_proj input, BOS dropped, same batches as the job."""
+    """[n_windowed, width] per layer: the model's own down_proj input, BOS dropped, same batches as the job;
+    row index = global token index (window position 0 included; the caller masks it)."""
     caps = {}
     hs = [lay.mlp.down_proj.register_forward_pre_hook(
         lambda m, a, lyr=lyr: caps.setdefault(lyr, []).append(a[0][:, 1:].reshape(-1, a[0].shape[-1])))
@@ -75,14 +76,14 @@ def brute_force(model, corpus):
     return {lyr: torch.cat(v).numpy() for lyr, v in caps.items()}
 
 
-def exact_topk(A, n_tok):
-    """Brute force over A[:n_tok]: per neuron and pole the K largest |a| of that sign, as (tok, a)."""
-    A = A[:n_tok]
+def exact_topk(A, keep):
+    """Brute force over the rows `keep`: per neuron and pole the K largest |a| of that sign, as (tok, a)."""
+    rows = np.flatnonzero(keep)
     out_tok = np.full((A.shape[1], 2, K), -1)
     out_a = np.full((A.shape[1], 2, K), np.nan)
     for n in range(A.shape[1]):
         for s, sign in ((0, 1), (1, -1)):
-            idx = [i for i in np.argsort(-sign * A[:, n], kind="stable") if sign * A[i, n] > 0][:K]
+            idx = [i for i in rows[np.argsort(-sign * A[rows, n], kind="stable")] if sign * A[i, n] > 0][:K]
             out_tok[n, s, :len(idx)] = idx
             out_a[n, s, :len(idx)] = A[idx, n]
     return out_tok, out_a
@@ -97,16 +98,18 @@ def run1(tmp_path_factory, model, corpus):
 
 def test_topk_equals_brute_force_and_band_snapshots(run1, model, corpus):
     A = brute_force(model, corpus)
+    t = np.arange(WINDOW * N_WINDOWS)
     for lyr in range(2):
         for root, n_tok in ((run1, WINDOW * N_WINDOWS), (run1 / "snapshots" / "band1", 70),
                             (run1 / "snapshots" / "band2", 150)):
+            keep = (t < n_tok) & (t % WINDOW != 0)                   # window position 0 excluded
             got = np.load(root / "topk" / f"layer_{lyr:02d}.npz")
-            want_tok, want_a = exact_topk(A[lyr], n_tok)
+            want_tok, want_a = exact_topk(A[lyr], keep)
             assert np.array_equal(got["tok"], want_tok), (root, lyr)
             np.testing.assert_allclose(got["a"], want_a, rtol=1e-5, atol=1e-6)
-            assert got["tok"].max() < n_tok
+            assert got["tok"].max() < n_tok and not (got["tok"][got["tok"] >= 0] % WINDOW == 0).any()
             st = np.load(root / "stats" / f"layer_{lyr:02d}.npz")
-            a = A[lyr][:n_tok]
+            a = A[lyr][keep]
             np.testing.assert_allclose(st["max_abs"][:, 0], np.clip(a.max(0), 0, None), rtol=1e-5)
             np.testing.assert_allclose(st["max_abs"][:, 1], np.clip(-a.min(0), 0, None), rtol=1e-5)
             assert np.array_equal(st["n_pole_tokens"][:, 0], (a > 0).sum(0))
@@ -118,6 +121,23 @@ def test_topk_equals_brute_force_and_band_snapshots(run1, model, corpus):
                 lo = edges[NH.hist_bin(torch.from_numpy(thr)).numpy()]
                 exact = (pole >= thr).sum(0)
                 assert np.all(st["density"][:, s] >= exact) and np.all(st["density"][:, s] <= (pole >= lo).sum(0))
+
+
+def test_pos0_share_is_the_pre_exclusion_topk_share(run1, model, corpus):
+    """stats/pos0_share = share of the top-K over all tokens (position 0 included) that sat at position 0."""
+    A = brute_force(model, corpus)
+    t = np.arange(WINDOW * N_WINDOWS)
+    seen_nonzero = False
+    for lyr in range(2):
+        for root, n_tok in ((run1, WINDOW * N_WINDOWS), (run1 / "snapshots" / "band1", 70)):
+            full_tok, _ = exact_topk(A[lyr], t < n_tok)
+            valid = full_tok >= 0
+            want = ((full_tok % WINDOW == 0) & valid).sum(-1) / valid.sum(-1)
+            got = np.load(root / "stats" / f"layer_{lyr:02d}.npz")["pos0_share"]
+            assert got.dtype == np.float32 and got.shape == want.shape
+            np.testing.assert_allclose(got, want, rtol=1e-6)
+            seen_nonzero |= bool((got > 0).any())
+    assert seen_nonzero, "no pole had position 0 in its pre-exclusion top-K: the test cannot fail"
 
 
 def test_histogram_quantiles_bracket_exact():
@@ -148,6 +168,46 @@ def test_g0_passes_on_the_module_and_fails_on_a_wrong_activation(model, corpus, 
     assert not NH.g0_pass(bad), bad
     c = json.loads((run1 / "controls.json").read_text())["G0"]
     assert c["pass"] and not c["failing_input"]["pass"] and c["failing_input"]["n_layers_over_tol"] >= 1
+
+
+def test_g0_second_failing_input_has_power_at_small_g():
+    """At small |g| (early checkpoints: stage1-step1000 moved 3/32 layers) silu and gelu_tanh nearly agree,
+    so the activation swap loses power; scaling u by 1.1 fails every layer whatever |g| is."""
+    from transformers import LlamaConfig, LlamaForCausalLM
+    torch.manual_seed(1)
+    small = LlamaForCausalLM(LlamaConfig(hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                                         num_attention_heads=4, num_key_value_heads=4, vocab_size=256,
+                                         max_position_embeddings=64, initializer_range=0.002)).eval()
+    tap = NH.MLPTap(small.model.layers)
+    acts = [lay.mlp.act_fn for lay in small.model.layers]
+    x = torch.randint(3, 256, (2, 17))
+    with torch.inference_mode():
+        good = NH.g0_ratios(small, tap, acts, x)
+        swap = NH.g0_ratios(small, tap, [NH.WRONG_ACT["silu"]] * 2, x)
+        scaled = NH.g0_ratios(small, tap, acts, x, u_scale=NH.WRONG_U_SCALE)
+    assert NH.g0_pass(good)
+    assert NH.g0_pass(swap), swap                               # the swap cannot fail here
+    assert not NH.g0_pass(scaled) and min(scaled) > 5 * NH.G0_TOL, scaled
+
+
+def test_drawn_poles_get_the_poles_directory(run1):
+    """--sample-neurons without --poles: the drawn poles are the pole list for poles/."""
+    draw = json.loads((run1 / "samples" / "sample_draw.json").read_text())
+    assert json.loads((run1 / "poles" / "poles.json").read_text()) == draw["poles"] and not draw["from_poles_arg"]
+    pos = np.load(run1 / "poles" / "positions.npz")["tok"]
+    ex = np.load(run1 / "poles" / "exemplar_a.npz")
+    assert np.array_equal(pos, topk_positions(run1, draw["poles"]))
+    for j, p in enumerate(draw["poles"]):
+        lyr, n, s = NH.parse_pole(p)
+        tk = np.load(run1 / "topk" / f"layer_{lyr:02d}.npz")
+        for key in ("a", "g", "u"):
+            np.testing.assert_array_equal(ex[key][j], tk[key][n, s])
+    assert sorted(json.loads((run1 / "poles" / "vocab.json").read_text())) == sorted(draw["poles"])
+    top = np.load(run1 / "poles" / "top1000.npz")
+    assert top["tok"].shape == (len(draw["poles"]), NH.K_POLES)
+    np.testing.assert_array_equal(top["a"][:, :K], np.stack([ex["a"][j] for j in range(len(draw["poles"]))]))
+    c = json.loads((run1 / "controls.json").read_text())["G0"]
+    assert c["failing_input_2"]["u_scale"] == 1.1 and not c["failing_input_2"]["pass"]
 
 
 def test_g1_fails_on_a_wrong_banked_value():
@@ -187,10 +247,15 @@ TEXTS = [{"text_id": "t0", "text": "The cat sat on the mat."}, {"text_id": "t1",
          {"text_id": "t2", "text": "Ab"}]
 
 
+def topk_positions(root, poles):
+    return np.stack([np.load(root / "topk" / f"layer_{NH.parse_pole(p)[0]:02d}.npz")["tok"][NH.parse_pole(p)[1],
+                                                                                      NH.parse_pole(p)[2]] for p in poles])
+
+
 @pytest.fixture(scope="module")
 def run2(tmp_path_factory, model, corpus, run1):
     out = tmp_path_factory.mktemp("run2")
-    harvest(out, model, corpus, poles=POLES, positions=NH.positions_from(run1, POLES), probe_texts=TEXTS)
+    harvest(out, model, corpus, poles=POLES, positions=topk_positions(run1, POLES), probe_texts=TEXTS)
     return out
 
 
@@ -235,13 +300,16 @@ def test_positions_from_prefers_poles_positions(run1, run3, tmp_path):
     assert np.array_equal(NH.positions_from(run3, POLES), np.load(run3 / "poles" / "positions.npz")["tok"])
     (tmp_path / "poles").mkdir()
     (tmp_path / "topk").symlink_to(run1 / "topk")
-    planted = NH.positions_from(run1, POLES) + 1
+    planted = topk_positions(run1, POLES) + 1
     np.savez(tmp_path / "poles" / "positions.npz", tok=planted)
     (tmp_path / "poles" / "poles.json").write_text(json.dumps(POLES))
     assert np.array_equal(NH.positions_from(tmp_path, POLES), planted)
-    assert np.array_equal(NH.positions_from(run1, POLES), np.stack(
-        [np.load(run1 / "topk" / f"layer_{NH.parse_pole(p)[0]:02d}.npz")["tok"][NH.parse_pole(p)[1], NH.parse_pole(p)[2]]
-         for p in POLES]))
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    (bare / "topk").symlink_to(run1 / "topk")
+    assert np.array_equal(NH.positions_from(bare, POLES), topk_positions(run1, POLES))
+    with pytest.raises(AssertionError):                       # run1's positions.npz belongs to its drawn poles
+        NH.positions_from(run1, POLES)
 
 
 def test_probe_scores_equal_a_direct_forward(model, run2):
@@ -296,4 +364,4 @@ def test_contexts_file_matches_topk(run1, corpus):
             d = r["doc"]
             assert corpus["doc_offsets"][d] <= r["tok"] < corpus["doc_offsets"][d + 1]
     m = json.loads((run1 / "metrics.json").read_text())
-    assert m["complete"] and m["n_tokens_scored"] == WINDOW * N_WINDOWS
+    assert m["complete"] and m["n_tokens_scored"] == (WINDOW - 1) * N_WINDOWS

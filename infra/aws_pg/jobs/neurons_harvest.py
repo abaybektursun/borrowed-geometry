@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--revision", default=None, help="Hub branch or sha to download; absent = the cached snapshot")
     ap.add_argument("--corpus", required=True)
     ap.add_argument("--tokname", required=True, choices=["olmo3", "qwen3", "gemma3"])
-    ap.add_argument("--max-tokens", type=int, required=True)
+    ap.add_argument("--max-tokens", required=True, help="an integer, or 'all' for every full window of the corpus")
     ap.add_argument("--snapshot-bands", default="")
     ap.add_argument("--poles", default=None, help="JSON list of pole ids, or a samples/sample_draw.json")
     ap.add_argument("--positions", default=None, help="positions.npz with tok [P, E]")
@@ -107,7 +107,7 @@ def main():
     extra["load_s"] = round(time.time() - t0, 1)
     bands = [int(b) for b in a.snapshot_bands.split(",") if b]
     man = NH.run(out, model=model, tok=tok, corpus=corpus, model_key=a.model_key, repo=a.repo, revision=sha,
-                 branch=a.revision, max_tokens=a.max_tokens, window=a.window, batch=a.batch, snapshot_bands=bands,
+                 branch=a.revision, max_tokens=None if a.max_tokens == "all" else int(a.max_tokens), window=a.window, batch=a.batch, snapshot_bands=bands,
                  poles=poles, positions=positions, probe_texts=texts, sample_neurons=a.sample_neurons, seed=a.seed,
                  wikitext_parity=a.wikitext_parity, device="cuda", extra_manifest=extra)
     if a.revision:
