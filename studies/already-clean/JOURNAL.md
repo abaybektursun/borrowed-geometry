@@ -266,3 +266,28 @@ plus output ≈ $20. Next, one variable at a time, on the d2 explanations withou
 writer on Opus 5.5 (round d2w, a copy of the d2 directory with the writer artifacts removed, scored by a
 third probe job). Then prompt v3 with the chosen models, measured the same way; the version frozen is the
 one measured.
+
+## 2026-10-20T08:30:00Z — d2 failures read; round d2w (Opus writer) launched; prompt v3 commissioned
+
+The 65 d2 failures (Opus explainer, DeepSeek writer): 25 with no strong positive, 28 with one or two, 12
+with three or more strong positives that lost on the near-miss or distant clause; median best positive 0.37
+of the corpus maximum; failures by depth tercile 12 / 30 / 23 against passes 23 / 14 / 17 (layer 0 poles
+pass most). Read at source, two instrument-side causes and one limit: (1) **near misses that keep the
+trigger**: for "the word Holocaust, whole word or the 'ocaust' piece, regardless of topic" the writer's near
+miss was "a holocaust of ash and smoke"; for "'comes' in 'when it comes to'" it was "When it comes to my
+grandmother's house"; both fire at 0.7–0.9 and a right explanation loses. (2) **texts not where the pole
+lives**: "second piece of a familiar multi-token name inside lists of proper names" written as one ordinary
+sentence scores 0.19; the strongest corpus examples sit in lists, SEO prose, code. (3) **jobs a standalone
+text cannot carry**: `L20N1886+` fires on the end-of-document separator; the writer typed the separator
+string into prose and scored 0.09. That pole is UNK-F under this instrument although its job is clean; the
+count of such explanations is a readout to add at W5 (observer-side, §0b item 1).
+
+Round d2w: `explain fork-writer` (bede6f84) copied `q4b_disc_opus` without the writer step; the writer and
+job writer ran on `anthropic/claude-opus-5-5` (142 calls, 123,180 prompt and 75,222 completion tokens, zero
+rejections); 2,030 texts, 239 probe poles; scoring job `w2d/q4b_probe/3` launched 08:26Z
+(i-015a0b00939813b0e, g6e.4xlarge; the 2xlarge had no capacity). Prompt v3 commissioned on the explain
+worktree with the changes the failures ask for: the format sentence matched to the narrowed leak check; a
+first step that names the literal tokens and their shape; the test stated as a number with self-written near
+misses before a ONE label; the kind of text named; untestable jobs declared; writer positives placed where
+the explanation says and near misses that must not contain the named thing. v3 is measured on the same 120
+poles with the chosen models before anything is frozen.
