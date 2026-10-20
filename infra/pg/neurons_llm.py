@@ -21,6 +21,9 @@ checks the sidecar against the backend it is told, so the logged backend is the 
 
 CLI (API backends only; the manual backend has no run step):
     python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --settings infra/pg/settings/deepinfra.json
+    python -m infra.pg.neurons_llm run-many --explain OUT/explain --batches B1,B2 --settings ... [--concurrency 8]
+Requests run `--concurrency` at a time; HTTP 429 and 5xx are retried with backoff 2, 4, 8, 16, 32 s
+(six attempts), and the attempts are logged per id in the usage file.
 The settings file names the backend, the per-role model ids, the temperature and the env var that holds
 the key; the key itself is never written, printed or logged.
 """
@@ -33,6 +36,7 @@ import os
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -300,9 +304,19 @@ def anthropic_client():
     return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], max_retries=0)
 
 
+class Retryable(RuntimeError):
+    """HTTP 429 or 5xx: the request may be sent again (call_with_retry)."""
+
+
 def call_anthropic(client, req: dict, effort: str) -> tuple[dict, dict]:
+    import anthropic
     t0 = time.monotonic()
-    msg = client.messages.create(**anthropic_kwargs(req, effort))
+    try:
+        msg = client.messages.create(**anthropic_kwargs(req, effort))
+    except anthropic.APIStatusError as e:
+        if e.status_code == 429 or e.status_code >= 500:
+            raise Retryable(f"{req['id']}: HTTP {e.status_code}: {e.message}") from e
+        raise
     latency = time.monotonic() - t0
     if msg.stop_reason != "end_turn":
         raise RuntimeError(f"{req['id']}: stop_reason {msg.stop_reason!r}")
@@ -363,7 +377,8 @@ def call_openai_compat(settings: dict, key: str, req: dict) -> tuple[dict, dict]
         with urllib.request.urlopen(http, timeout=600) as f:
             data = json.load(f)
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{req['id']}: HTTP {e.code} from {url}: {e.read().decode('utf-8', 'replace')[:2000]}") from e
+        kind = Retryable if e.code == 429 or e.code >= 500 else RuntimeError
+        raise kind(f"{req['id']}: HTTP {e.code} from {url}: {e.read().decode('utf-8', 'replace')[:2000]}") from e
     latency = time.monotonic() - t0
     choice = data["choices"][0]
     if choice["finish_reason"] != "stop":
@@ -402,13 +417,38 @@ def usage_path(explain_dir, batch) -> Path:
     return Path(explain_dir) / "responses" / f"{batch}.usage.jsonl"
 
 
-def run_batch(explain_dir, batch: str, settings: dict) -> Path:
-    """Answer every request of `batch` through the API backend of `settings`, appending each
-    response (and its latency and token counts to responses/<batch>.usage.jsonl) as it arrives.
-    Every request's model and temperature must equal the settings' for its role. Ids already in the
-    responses file are skipped, so a run stopped by a transport error is resumed by running it
-    again; the error itself is never caught. The sidecar responses/<batch>.backend.json holds the
+RETRY_ATTEMPTS = 6        # per request, on HTTP 429 and 5xx
+RETRY_BASE_S = 2.0        # backoff 2, 4, 8, 16, 32 s between attempts
+
+
+def backoff_sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def call_with_retry(call, req: dict) -> tuple[dict, dict]:
+    """call(req) with up to RETRY_ATTEMPTS attempts on Retryable errors, exponential backoff; the
+    attempt count goes into the usage row. Any other error, or the last Retryable, raises."""
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
+        try:
+            response, usage = call(req)
+        except Retryable as e:
+            if attempt == RETRY_ATTEMPTS:
+                raise RuntimeError(f"{req['id']}: gave up after {RETRY_ATTEMPTS} attempts: {e}") from e
+            backoff_sleep(RETRY_BASE_S * 2 ** (attempt - 1))
+            continue
+        return response, {**usage, "attempts": attempt}
+
+
+def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> Path:
+    """Answer every request of `batch` through the API backend of `settings`, `concurrency` requests
+    at a time, appending each response (and its latency, token counts and attempts to
+    responses/<batch>.usage.jsonl) as it arrives. Only this thread writes files. Every request's model
+    and temperature must equal the settings' for its role. On any failure, requests not yet started
+    are cancelled, finished answers are kept, and the run raises; ids already in the responses file
+    are skipped, so running it again resumes. The sidecar responses/<batch>.backend.json holds the
     settings and the model ids the responses reported."""
+    if concurrency < 1:
+        raise ValueError(f"concurrency {concurrency} < 1")
     backend = settings["backend"]
     requests = read_jsonl(requests_path(explain_dir, batch))
     wrong = [r["id"] for r in requests if r["model"] != settings["models"][r["role"]]
@@ -432,14 +472,26 @@ def run_batch(explain_dir, batch: str, settings: dict) -> Path:
         call = lambda r: call_openai_compat(settings, key, r)  # noqa: E731
     out = responses_path(explain_dir, batch)
     done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
-    for req in requests:
-        if req["id"] not in done:
-            response, usage = call(req)
+    errors = []
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futures = [pool.submit(call_with_retry, call, req) for req in requests if req["id"] not in done]
+        for fut in as_completed(futures):
+            if fut.cancelled():
+                continue
+            if fut.exception() is not None:
+                errors.append(fut.exception())
+                for other in futures:
+                    other.cancel()
+                continue
+            response, usage = fut.result()
             append_jsonl(out, [response])
             append_jsonl(usage_path(explain_dir, batch), [usage])
             if response["model"] not in record["reported_models"]:
                 record["reported_models"] = sorted(record["reported_models"] + [response["model"]])
                 sidecar.write_text(json.dumps(record, indent=1))
+    if errors:
+        raise RuntimeError(f"batch {batch}: {len(errors)} request(s) failed; finished answers are kept "
+                           f"and a rerun resumes. First: {errors[0]}") from errors[0]
     return out
 
 
@@ -447,11 +499,17 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="neurons_llm")
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="answer one batch through an API backend")
-    run.add_argument("--explain", required=True, help="the explain/ directory")
     run.add_argument("--batch", required=True)
-    run.add_argument("--settings", required=True, help="backend settings file, e.g. infra/pg/settings/deepinfra.json")
+    many = sub.add_parser("run-many", help="answer several batches in sequence (one wave, one command)")
+    many.add_argument("--batches", required=True, help="comma-separated batch names")
+    for p in (run, many):
+        p.add_argument("--explain", required=True, help="the explain/ directory")
+        p.add_argument("--settings", required=True, help="backend settings file, e.g. infra/pg/settings/deepinfra.json")
+        p.add_argument("--concurrency", type=int, default=8, help="requests in flight at once (default 8)")
     a = ap.parse_args(argv)
-    print(run_batch(Path(a.explain), a.batch, load_settings(a.settings)))
+    settings = load_settings(a.settings)
+    for batch in (a.batch,) if a.cmd == "run" else a.batches.split(","):
+        print(run_batch(Path(a.explain), batch, settings, a.concurrency))
 
 
 if __name__ == "__main__":

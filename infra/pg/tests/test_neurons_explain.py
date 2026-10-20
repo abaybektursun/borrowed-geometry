@@ -96,8 +96,9 @@ def test_each_role_renders_at_its_width_from_tokens(bank, tmp_path):
     ctxs = NE.pole_contexts(copy, corpus, "L00N0+", 30, NE.EXPLAIN_BEFORE)
     assert [c["rank"] for c in ctxs] == list(range(30)) and ctxs[0]["tok"] == deep
     assert len(ctxs[0]["before"].split()) == 256 and "SAMPLED" not in ctxs[0]["before"]
-    values = NE.explainer_values(copy, corpus, "L00N0+")
+    values, flagged = NE.explainer_values(copy, corpus, "L00N0+")
     first = next(x for x in values["contexts"].splitlines() if x.startswith("#0 "))
+    assert flagged is False
     assert len(first.split(" | ", 1)[1].split("⟦")[0].split()) == 256
     judge_line = NE.record(copy, corpus, "L00N0+", np.zeros((0, 2), dtype=np.int64), 1)[0]
     assert len(judge_line.split("⟦")[0].split()) == 64
@@ -120,7 +121,9 @@ def test_x7_flags_base64_and_other_scripts_in_the_explainer_view(tmp_path):
     tk = NV.load_npz(harvest / "topk" / "layer_00.npz")
     tk["tok"][0, 0, :3] = [s1, s2, int(offsets[30]) + 5]
     np.savez(harvest / "topk" / "layer_00.npz", **tk)
-    lines = NE.explainer_values(harvest, corpus, "L00N0+")["contexts"].splitlines()
+    values, flagged = NE.explainer_values(harvest, corpus, "L00N0+")
+    assert flagged is True
+    lines = values["contexts"].splitlines()
     by_rank, rank = {}, None
     for line in lines:
         if line.startswith("#"):
@@ -155,6 +158,7 @@ def test_explainer_round_trip(bank, tmp_path):
              "--backend", "manual"])
     rows = llm.read_jsonl(explain / "explanations.jsonl")
     assert sorted((r["pole"], r["sample"]) for r in rows) == sorted((p, s) for p in POLES for s in (0, 1))
+    assert all(r["encoding_flag"] is False for r in rows)          # X7: the toy corpus has no encodings
     assert len(llm.read_jsonl(explain / "calls.jsonl")) == 8
 
 
@@ -482,3 +486,33 @@ def test_negative_pole_shows_the_neurons_vocabulary_swapped(bank, tmp_path):
     assert [t for t, _ in listed(neg, "suppressed")] == [t for t, _ in vocab["promoted"]]
     assert all(s > 0 for _, s in listed(neg, "promoted")) and all(s < 0 for _, s in listed(neg, "suppressed"))
     assert [t for t, _ in listed(pos, "promoted")] == [t for t, _ in vocab["promoted"]]
+
+
+def test_check_positions_reads_the_harvests_own_positions_and_requires_agreement(bank, grid, tmp_path):
+    """DATA_CONTRACT §7: with T_15's poles/positions.npz present, the explain directory's positions must
+    equal it, and it must equal T_15's topk/; without it, topk/ decides."""
+    _clusters(tmp_path, bank[0], grid)
+    explain = tmp_path / "explain"
+    end = tmp_path / "T15"
+    shutil.copytree(grid[-1], end)
+    assert set(NE.check_positions(explain, end)) == set(S)              # positions.npz == topk == explain
+    own = NV.load_npz(end / "poles" / "positions.npz")
+    own["tok"][1, 7] += 1                                             # the harvest's file disagrees with topk/
+    np.savez(end / "poles" / "positions.npz", **own)
+    with pytest.raises(ValueError, match=r"positions of L00N1- differ from .*explain/positions.npz"):
+        NE.check_positions(explain, end)
+    mine = NV.load_npz(explain / "positions.npz")                     # the same change in the explain directory:
+    mine["tok"][1, 7] += 1                                            # it agrees with the harvest's file, which
+    np.savez(explain / "positions.npz", **mine)                       # still disagrees with topk/
+    with pytest.raises(ValueError, match=r"positions of L00N1- differ from the same harvest's topk/"):
+        NE.check_positions(explain, end)
+    mine["tok"][1, 7] -= 1
+    np.savez(explain / "positions.npz", **mine)
+    (end / "poles" / "positions.npz").unlink()                        # absent: topk/ decides
+    assert set(NE.check_positions(explain, end)) == set(S)
+    tk = NV.load_npz(end / "topk" / "layer_00.npz")
+    tk["tok"][2, 0, 3] += 1
+    np.savez(end / "topk" / "layer_00.npz", **tk)
+    NV.layer_file.cache_clear()
+    with pytest.raises(ValueError, match=r"top-50 of L00N2\+ differs from"):
+        NE.check_positions(explain, end)

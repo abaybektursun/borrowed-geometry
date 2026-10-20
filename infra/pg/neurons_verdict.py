@@ -125,6 +125,16 @@ def pole_stats(harvest, pole: str, kind: str = "stats") -> dict:
             "double_negative_share": sc[3] / K_TOPK}
 
 
+def pole_pos0_share(harvest, pole: str) -> float:
+    """DATA_CONTRACT §8: the pre-exclusion share of the pole's top-50 at window position 0. A stats
+    file without the field raises, naming the file."""
+    layer, neuron, s = parse_pole(pole)
+    st = layer_file(str(harvest), "stats", layer)
+    if "pos0_share" not in st:
+        raise ValueError(f"{Path(harvest) / 'stats' / f'layer_{layer:02d}.npz'}: no pos0_share (DATA_CONTRACT §8)")
+    return float(st["pos0_share"][neuron, s])
+
+
 def harvest_poles(harvest) -> list[str]:
     return read_json(Path(harvest) / HARVEST_FILES["poles"])
 
@@ -845,7 +855,8 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
         rec = {"pole": pole, "layer": layer, "tercile": min(2, 3 * layer // n_layers),
                "rare": is_rare(st["density"], st["max_abs"]), "label": a1["class"],
                "n_jobs": len(a1["jobs"]), "explanation": a1["explanation"], "jobs": a1["jobs"],
-               "double_negative_share": st["double_negative_share"],
+               "double_negative_share": st["double_negative_share"], "pos0_share": pole_pos0_share(stats_dir, pole),
+               "encoding_flag": a1["encoding_flag"],
                "suppressor": single_token_suppressor(pole_vocab(vocab, pole)) if layer == n_layers - 1 else None}
         if pole in agent[1]:
             rec["label_2"], rec["n_jobs_2"] = agent[1][pole]["class"], len(agent[1][pole]["jobs"])
@@ -911,6 +922,28 @@ def fractions(classes: list[str], labels: list[str]) -> dict:
                for u in UNK_PARTS}}
 
 
+def pos0_by_class(records: list[dict]) -> dict:
+    """DATA_CONTRACT §8: the distribution of pos0_share per class (min, quartiles, max, mean)."""
+    out = {}
+    for c in CLASSES + UNK_PARTS:
+        x = [r["pos0_share"] for r in records if r["class"] == c or r.get("unk_part") == c]
+        out[c] = ({"n": len(x), "mean": float(np.mean(x)),
+                   "quantiles_0_25_50_75_100": [float(q) for q in np.percentile(x, [0, 25, 50, 75, 100])]}
+                  if x else {"n": 0})
+    return out
+
+
+def pass_rate_by_encoding_flag(records: list[dict]) -> dict:
+    """X7 (§0c): §6.1 pass rate of poles whose explainer view carried a decoded or transliterated line,
+    against poles whose view did not."""
+    out = {}
+    for name, flag in (("flagged", True), ("unflagged", False)):
+        hits = [r["passes"] for r in records if "passes" in r and r["encoding_flag"] is flag]
+        out[name] = ({"k": sum(hits), "n": len(hits), "rate": sum(hits) / len(hits),
+                      "wilson95": list(wilson(sum(hits), len(hits)))} if hits else {"n": 0})
+    return out
+
+
 def blind_max_by_class(records: list[dict]) -> dict:
     """X3 (§0c, exploratory): per class, the share of scored poles whose blind-maximum sentence
     scores at least 1.0 of the corpus max."""
@@ -936,6 +969,8 @@ def q1_metrics(records: list[dict], theta: float) -> dict:
            "band_theta_plus_0.1": fractions([r["class_theta_plus"] for r in records], labels),
            "unk_reasons": dict(Counter(r["unk_reason"] for r in records if r["class"] == "UNK")),
            "X3_blind_max_ge_corpus_max": blind_max_by_class(records),
+           "X7_pass_rate_by_encoding_flag": pass_rate_by_encoding_flag(records),
+           "pos0_share_by_class": pos0_by_class(records),
            "essay_rule": {k: sum(r.get("essay_rule") == k for r in records) for k in ("win", "tie", "lose")},
            "single_token_suppressors": sum(bool(r["suppressor"]) for r in records),
            "strong_rates": strong_rates([r for r in records if not r["rare"]]),

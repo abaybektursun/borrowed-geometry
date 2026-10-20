@@ -80,7 +80,8 @@ def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int 
                  n_pole_tokens=np.full((n_neurons, 2), 5000, dtype=np.int64),
                  q99=(0.05 * max_abs).astype(np.float32), q999=(0.2 * max_abs).astype(np.float32),
                  q9999=(0.5 * max_abs).astype(np.float32), density=density,
-                 top_same_token_frac=np.full((n_neurons, 2), 0.1, dtype=np.float32), sign_counts=sign_counts)
+                 top_same_token_frac=np.full((n_neurons, 2), 0.1, dtype=np.float32), sign_counts=sign_counts,
+                 pos0_share=(np.arange(2 * n_neurons, dtype=np.float32).reshape(n_neurons, 2) / 100))
     (out / "manifest.json").write_text(json.dumps({
         "model_key": "TOY", "repo": "toy/none", "revision": "0" * 40, "branch": branch, "tokname": TOKNAME,
         "tokens_sha256": "f" * 64,
@@ -148,6 +149,9 @@ def build_grid(root: Path, corpus: Path, S: list[str], design, grid_poles: list[
         np.savez(path, **st)
         np.savez(h / "poles" / "exemplar_a.npz", a=a, g=np.ones_like(a), u=a)
         dirs.append(h)
+    end_tok = np.load(dirs[-1] / "topk" / "layer_00.npz")["tok"]          # T_15 writes its own positions
+    np.savez(dirs[-1] / "poles" / "positions.npz",
+             tok=np.stack([end_tok[parse_pole(p)[1], parse_pole(p)[2], :K] for p in grid_poles]))
     return dirs
 
 

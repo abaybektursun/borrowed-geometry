@@ -132,6 +132,25 @@ def test_a_nan_or_missing_probe_value_raises_naming_text_and_pole(tmp_path):
         sc("L00N0+:pos:0", "L01N2+")
 
 
+
+def test_pos0_share_missing_from_the_stats_file_is_an_error_naming_it(tmp_path):
+    corpus = F.build_corpus(tmp_path, n_docs=30)
+    harvest = F.build_harvest(tmp_path / "h", corpus, poles=["L01N2+"])
+    assert NV.pole_pos0_share(harvest, "L01N2+") == pytest.approx(0.04)
+    st = NV.load_npz(harvest / "stats" / "layer_01.npz")
+    del st["pos0_share"]
+    np.savez(harvest / "stats" / "layer_01.npz", **st)
+    NV.layer_file.cache_clear()
+    with pytest.raises(ValueError, match=r"stats/layer_01.npz: no pos0_share"):
+        NV.pole_pos0_share(harvest, "L01N2+")
+
+
+def test_pass_rate_by_encoding_flag():
+    recs = [{"passes": True, "encoding_flag": True}, {"passes": False, "encoding_flag": True},
+            {"passes": True, "encoding_flag": False}, {"encoding_flag": True}]          # the last is unscored
+    r = NV.pass_rate_by_encoding_flag(recs)
+    assert (r["flagged"]["k"], r["flagged"]["n"], r["unflagged"]["k"], r["unflagged"]["n"]) == (1, 2, 1, 1)
+
 # --- presence and births ---------------------------------------------------------------------
 
 def test_birth_requires_staying_present():
@@ -629,6 +648,12 @@ def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
     # X3: one of the two ONE poles has a blind maximum above the corpus max
     assert (q1["X3_blind_max_ge_corpus_max"]["ONE"]["k"], q1["X3_blind_max_ge_corpus_max"]["ONE"]["n"]) == (1, 2)
     assert q1["X3_blind_max_ge_corpus_max"]["UNK-F"]["k"] == 0
+    # DATA_CONTRACT §8: pos0_share banked per pole (fixture value = (2 * neuron + sign) / 100)
+    assert {r["pole"]: r["pos0_share"] for r in poles}["L01N3+"] == pytest.approx(0.06)
+    assert q1["pos0_share_by_class"]["ONE"]["n"] == 2 and q1["pos0_share_by_class"]["RARE"]["quantiles_0_25_50_75_100"][2] == pytest.approx(0.09)
+    # X7: no encodings in the toy corpus, so every pole is unflagged
+    assert q1["X7_pass_rate_by_encoding_flag"]["flagged"] == {"n": 0}
+    assert q1["X7_pass_rate_by_encoding_flag"]["unflagged"]["n"] == 8
     assert q1["kappa_label"] < 1 and q1["n_rated_twice"] == 8
     assert q1["strong_rates"]["pos"]["n"] == 35 and q1["strong_rates_including_rare"]["pos"]["n"] == 40
     assert q1["strong_rates"]["pos"]["rate"] == 1.0 and q1["strong_rates"]["distant"]["rate"] == 0.0

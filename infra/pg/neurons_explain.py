@@ -293,18 +293,21 @@ def fmt_vocab(items) -> str:
     return ", ".join(f"{json.dumps(t, ensure_ascii=False)} ({s:+.3g})" for t, s in items)
 
 
-def explainer_values(harvest, corpus_dir, pole: str) -> dict:
+def explainer_values(harvest, corpus_dir, pole: str) -> tuple[dict, bool]:
+    """(the explainer prompt's values, whether any context got an X7 decoded or transliterated line)."""
     layer, neuron, s = parse_pole(pole)
     st = pole_stats(harvest, pole)
     man = read_json(Path(harvest) / HARVEST_FILES["manifest"])
     vocab = pole_vocab(read_json(Path(harvest) / HARVEST_FILES["vocab"]), pole)
     ctxs = pole_contexts(harvest, corpus_dir, pole, N_EXPLAIN_CONTEXTS, EXPLAIN_BEFORE)
     tokens, offsets, tokenizer = harvest_corpus(harvest, corpus_dir)
-    lines = []
+    lines, flagged = [], False
     for c in ctxs:
         lines.append(f"#{c['rank']} a={c['a']:+.4g} ({regime(c['g'], c['u'])}) | {marked(c)}")
         near = render(tokens, offsets, tokenizer, c["tok"], NOTE_WINDOW, NOTE_WINDOW)
-        lines += [f"   {note}" for note in encoding_notes(near["before"] + near["token"] + near["after"])]
+        notes = encoding_notes(near["before"] + near["token"] + near["after"])
+        flagged = flagged or bool(notes)
+        lines += [f"   {note}" for note in notes]
     sc = st["sign_counts"]
     return {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
             "layer": layer, "n_layers": man["n_layers"], "n_tokens_scored": man["n_tokens_scored"],
@@ -314,7 +317,7 @@ def explainer_values(harvest, corpus_dir, pole: str) -> dict:
             "regimes": (f"- g>=0, u>=0: {sc[0]}\n- g>=0, u<0: {sc[1]}\n- g<0, u>=0: {sc[2]}\n"
                         f"- g<0, u<0 (double negative): {sc[3]} (share {st['double_negative_share']:.2f})"),
             "promoted": fmt_vocab(vocab["promoted"]), "suppressed": fmt_vocab(vocab["suppressed"]),
-            "n_contexts": len(ctxs), "contexts": "\n".join(lines)}
+            "n_contexts": len(ctxs), "contexts": "\n".join(lines)}, flagged
 
 
 def cmd_render(a) -> None:
@@ -329,10 +332,12 @@ def cmd_prepare(a) -> None:
     roles = a.roles.split(",")
     if not set(roles) <= set(SAMPLE_INDEX):
         raise ValueError(f"prepare makes explainer and second_reader requests, got {roles}")
+    views = {p: explainer_values(a.harvest, a.corpus, p) for p in poles}
     for role in roles:
         write_batch(explain, f"{a.batch}-{role}",
-                    [build_request(role, f"{role}:{p}:{SAMPLE_INDEX[role]}", a.model,
-                                   explainer_values(a.harvest, a.corpus, p)) for p in poles])
+                    [build_request(role, f"{role}:{p}:{SAMPLE_INDEX[role]}", a.model, views[p][0]) for p in poles])
+    llm.write_jsonl_new(explain / "plans" / f"{a.batch}-explainer-view.jsonl",
+                        [{"pole": p, "encoding_flag": views[p][1]} for p in poles])
 
 
 def leak_errors(req: dict, answer: dict) -> list[str]:
@@ -358,12 +363,14 @@ def cmd_collect(a) -> None:
         raise ValueError("collect the second reader together with the explainer, so the two can be compared")
     answers = llm.collect_many(explain, [f"{a.batch}-{role}" for role in roles], a.backend,
                                check=leak_errors, cross_check=same_as_explainer)
+    flag = {r["pole"]: r["encoding_flag"] for r in llm.read_jsonl(explain / "plans" / f"{a.batch}-explainer-view.jsonl")}
     rows = []
     for batch in answers.values():
         for rid, x in sorted(batch.items()):
             _, pole, sample = rid.split(":")
             rows.append({"pole": pole, "sample": int(sample), "explanation": x["explanation"],
-                         "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"]})
+                         "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"],
+                         "encoding_flag": flag[pole]})
     llm.append_jsonl(explain / "explanations.jsonl", rows)
 
 
@@ -453,11 +460,21 @@ def positions(explain: Path) -> dict[str, np.ndarray]:
 
 
 def check_positions(explain: Path, harvest) -> dict[str, np.ndarray]:
-    """The exemplar columns are ranks only if `harvest` is the T_15 harvest positions.npz came from."""
+    """The exemplar columns are ranks only if `harvest` is the T_15 harvest positions.npz came from.
+    When the harvest wrote its own `poles/positions.npz` (DATA_CONTRACT §7), the explain directory's
+    positions must equal it and it must equal `topk/` for every pole; otherwise they must equal `topk/`."""
     pos = positions(explain)
+    own_path = Path(harvest) / "poles" / "positions.npz"
+    own = dict(zip(read_json(Path(harvest) / HARVEST_FILES["poles"]), np.load(own_path)["tok"])) if own_path.exists() else None
     for pole, row in pos.items():
         layer, neuron, s = parse_pole(pole)
-        if not np.array_equal(layer_file(str(harvest), "topk", layer)["tok"][neuron, s][:N_TOPK], row):
+        top = layer_file(str(harvest), "topk", layer)["tok"][neuron, s][:N_TOPK]
+        if own is not None:
+            if pole not in own or not np.array_equal(own[pole], row):
+                raise ValueError(f"{own_path}: positions of {pole} differ from {explain / 'positions.npz'}")
+            if not np.array_equal(own[pole], top):
+                raise ValueError(f"{own_path}: positions of {pole} differ from the same harvest's topk/")
+        elif not np.array_equal(top, row):
             raise ValueError(f"{harvest}: top-50 of {pole} differs from {explain / 'positions.npz'}")
     return pos
 

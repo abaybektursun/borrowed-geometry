@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import io
 import json
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -246,6 +248,106 @@ def test_openai_compat_run_never_writes_or_prints_the_key(tmp_path, monkeypatch,
     with pytest.raises(RuntimeError, match="HTTP 400 .*unknown field") as e:
         llm.run_batch(tmp_path, "c", settings)
     assert secret not in str(e.value)
+
+
+MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+
+
+class Reply:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return io.BytesIO(json.dumps(self.body).encode())
+
+    def __exit__(self, *a):
+        return False
+
+
+def stub_endpoint(fail: dict, delays: dict, log: list):
+    """urlopen stand-in: the request named in `fail` gets its listed HTTP codes first; `delays` (s)
+    make later requests finish before earlier ones."""
+    lock = threading.Lock()
+
+    def urlopen(http, timeout):
+        body = json.loads(http.data)
+        rid = body["messages"][1]["content"]
+        with lock:
+            codes = fail.get(rid, [])
+            code = codes.pop(0) if codes else None
+            log.append((rid, code))
+        if code is not None:
+            raise llm.urllib.error.HTTPError(http.full_url, code, "x", {}, io.BytesIO(b'{"error": "busy"}'))
+        time.sleep(delays.get(rid, 0.0))
+        return Reply({"model": MODEL, "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+                      "choices": [{"finish_reason": "stop",
+                                   "message": {"content": json.dumps({"answer": "A", "items": [1, 2], "p": 0.5})}}]})
+    return urlopen
+
+
+def deepinfra_like(tmp_path):
+    return settings_for("openai_compat", MODEL, base_url="https://api.deepinfra.com/v1/openai",
+                        key_env="NEURONS_API_KEY_TEST", response_format="json_schema")
+
+
+def batch_of(tmp, name, n):
+    reqs = [llm.make_request(f"judge:{name}:{i}", "judge", MODEL, 1.0, 100, "sys", f"user {i}", SCHEMA) for i in range(n)]
+    llm.write_requests(tmp, name, reqs)
+    return reqs
+
+
+def test_concurrent_run_handles_out_of_order_answers_and_a_429(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    sleeps = []
+    monkeypatch.setattr(llm, "backoff_sleep", sleeps.append)
+    settings = deepinfra_like(tmp_path)
+    results = {}
+    for concurrency, where in ((8, tmp_path / "par"), (1, tmp_path / "seq")):
+        reqs = batch_of(where, "b", 10)
+        log = []
+        delays = {f"user {i}": (10 - i) * 0.01 for i in range(10)}     # later requests answer first
+        monkeypatch.setattr(llm.urllib.request, "urlopen", stub_endpoint({"user 3": [429]}, delays, log))
+        llm.run_batch(where, "b", settings, concurrency=concurrency)
+        order = [r["id"] for r in llm.read_jsonl(llm.responses_path(where, "b"))]
+        attempts = {u["id"]: u["attempts"] for u in llm.read_jsonl(llm.usage_path(where, "b"))}
+        assert attempts == {r["id"]: 2 if r["id"] == "judge:b:3" else 1 for r in reqs}
+        results[concurrency] = (llm.collect(where, "b", "openai_compat"), order,
+                                json.loads(llm.backend_sidecar_path(where, "b").read_text())["reported_models"])
+    assert sleeps == [2.0, 2.0]                                       # one backoff per run
+    assert results[8][0] == results[1][0] and results[8][2] == results[1][2] == [MODEL]
+    assert results[8][1] != [f"judge:b:{i}" for i in range(10)]       # answers arrived out of order
+    assert results[1][1] == [f"judge:b:{i}" for i in range(10)]       # sequential: retried in place, in order
+
+
+def test_retry_gives_up_after_six_attempts_naming_the_id_and_keeps_finished_answers(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    sleeps = []
+    monkeypatch.setattr(llm, "backoff_sleep", sleeps.append)
+    batch_of(tmp_path, "b", 4)
+    log = []
+    monkeypatch.setattr(llm.urllib.request, "urlopen", stub_endpoint({"user 2": [503] * 6}, {}, log))
+    with pytest.raises(RuntimeError, match=r"judge:b:2: gave up after 6 attempts: .*HTTP 503"):
+        llm.run_batch(tmp_path, "b", deepinfra_like(tmp_path), concurrency=1)
+    assert sleeps == [2.0, 4.0, 8.0, 16.0, 32.0]
+    kept = {r["id"] for r in llm.read_jsonl(llm.responses_path(tmp_path, "b"))}
+    assert "judge:b:2" not in kept and {"judge:b:0", "judge:b:1"} <= kept
+    batch_of(tmp_path, "c", 1)
+    monkeypatch.setattr(llm.urllib.request, "urlopen", stub_endpoint({"user 0": [400]}, {}, log))
+    with pytest.raises(RuntimeError, match=r"HTTP 400"):              # not retryable: one attempt, no sleep
+        llm.run_batch(tmp_path, "c", deepinfra_like(tmp_path), concurrency=4)
+    assert sleeps == [2.0, 4.0, 8.0, 16.0, 32.0]
+
+
+def test_run_many_answers_every_batch_in_one_command(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    monkeypatch.setattr(llm.urllib.request, "urlopen", stub_endpoint({}, {}, []))
+    settings = tmp_path / "s.json"
+    settings.write_text(json.dumps(deepinfra_like(tmp_path)))
+    for name in ("a", "b"):
+        batch_of(tmp_path, name, 3)
+    llm.main(["run-many", "--explain", str(tmp_path), "--batches", "a,b", "--settings", str(settings), "--concurrency", "2"])
+    assert all(len(llm.collect(tmp_path, name, "openai_compat")) == 3 for name in ("a", "b"))
+    assert capsys.readouterr().out.count("responses") == 2
 
 
 def test_call_anthropic_raises_on_refusal():
