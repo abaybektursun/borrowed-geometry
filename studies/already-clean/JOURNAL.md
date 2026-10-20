@@ -174,3 +174,22 @@ the two readers agree on the class for 102 of 120 poles; confidence mode 0.6; `e
 §6.1 pass rule on the probe scores decides, and the prediction for v2 was a 55–75% pass rate. Scoring job
 launched at 07:33Z on `w2d/q4b_probe/1` (Q4B, 131,072 corpus tokens for the shuffled-pole background +
 the 1,920 texts on 239 poles).
+
+## 2026-10-20T07:50:00Z — θ_s set; prompt v2 pass rate on the discovery set
+
+Scoring job `w2d/q4b_probe/1` done (STATUS exit=0 at 07:42Z, 0.17 GPU-h, G0 pass, acked; `pg ps` empty).
+`verdict theta` on the 120 discovery poles' shuffle partners: **θ_s = 0.3057** (99th percentile of 1,800
+shuffled scores; median 0.021, 90th 0.092), gate pass (< 0.5), created 07:45:24Z, inputs recorded by
+SHA-256 in `bank/w1/q4b_disc/verdict/theta.json`. Inside the predicted 0.20–0.40.
+
+Prompt v2 (explainer prompt as in d281852c; SHA-256s to be recorded by the `discovery` report) on Q4B,
+DeepSeek-V4.1-Flash: **§6.1 pass 27 of 120 (22.5%, Wilson 16–31%)**. Classes computed, not read from the
+explainer: ONE 23 (19.2%), TWO-REL 3, UNREL 0, UNK-F 93 (77.5%; 92 failed §6.1, 1 label/job-list
+disagreement), RARE 1. Strong rates: positives 181/595 = 30.4%, near misses 9.2%, distant 1.2%, shuffled
+1.0%. The explainer's own labels were ONE 110 / TWO-REL 9 / UNK 1: the readers claim one job on nearly
+every pole and the probe confirms one in four. Two readers' label kappa 0.11, job-count agreement 0.875.
+X3: 4 of 23 ONE poles have a blind-maximum text at or above the corpus maximum. X7: pass 9/57 flagged vs
+18/63 unflagged. Pass rate by depth tercile 17% / 20% / 20%; at θ_s ± 0.1 the ONE share moves 26% ↔ 13%.
+The prediction (55–75% pass) was wrong by a factor of three. Pre-mortem row "most discovery poles UNK on
+the first prompt" applies: iterate on the discovery set only, at most three versions, and if the rate
+stays below half, say so and proceed. Diagnosis before any change (next entry).
