@@ -170,6 +170,42 @@ def test_a_probe_without_the_text_position_rule_is_refused(tmp_path):
     with pytest.raises(ValueError, match=r"new/manifest.json: probe_excluded_positions is None"):
         NV.scorer(harvest, new)
 
+
+def test_draw_s_takes_every_non_rare_pole_from_stats_only(tmp_path, capsys, monkeypatch):
+    """§4.4: S = the non-RARE audit poles, S_gate = the non-RARE extra poles, grid_poles = their union;
+    RARE comes from stats/ alone (here one pole with density 10 and one dead pole)."""
+    corpus = F.build_corpus(tmp_path, n_docs=30)
+    harvest = F.build_harvest(tmp_path / "h", corpus, n_layers=2, n_neurons=6, dead=("L01N5-",))
+    st = NV.load_npz(harvest / "stats" / "layer_00.npz")
+    st["density"][2, 0] = 10                                          # L00N2+: fewer than 50 tokens above 1%
+    F.set_stats(harvest, 0, density=st["density"])
+    NV.layer_file.cache_clear()
+    audit, extra = ["L01N1-", "L00N2+", "L00N0+", "L00N1-"], ["L01N5-", "L01N3+"]
+    (tmp_path / "audit.json").write_text(json.dumps(audit))
+    (tmp_path / "extra.json").write_text(json.dumps(extra))
+    args = ["draw-s", "--stats", str(harvest), "--audit", str(tmp_path / "audit.json"), "--extra",
+            str(tmp_path / "extra.json"), "--seed", "0", "--out", str(tmp_path / "w3")]
+    NV.main(args)
+    draw = tmp_path / "w3" / "draw"
+    S, S_gate, grid = (NV.read_json(draw / f) for f in ("S.json", "S_gate.json", "grid_poles.json"))
+    assert S == ["L00N0+", "L00N1-", "L01N1-"] and S_gate == ["L01N3+"]
+    assert grid == ["L00N0+", "L00N1-", "L01N1-", "L01N3+"] and set(grid) == set(S) | set(S_gate)  # the W3 --poles
+    record = NV.read_json(draw / "draw.json")
+    assert record["counts"] == {"audit": 4, "extra": 2, "rare_excluded_audit": 1, "rare_excluded_extra": 1,
+                                "S": 3, "S_gate": 1, "grid_poles": 4}
+    assert record["rare_excluded"]["audit"]["L00N2+"]["density"] == 10
+    assert record["rare_excluded"]["extra"] == {"L01N5-": {"density": 0, "max_abs": 0.0}}
+    assert record["seed"] == 0 and "no random step" in record["rule"] and len(record["inputs"]["audit"]["sha256"]) == 64
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == record["counts"]
+    with pytest.raises(FileExistsError):
+        NV.main(args)                                                 # drawn once
+    (tmp_path / "extra2.json").write_text(json.dumps(["L00N0+"]))
+    with pytest.raises(ValueError, match="share poles"):
+        NV.main([*args[:5], "--extra", str(tmp_path / "extra2.json"), *args[7:-1], str(tmp_path / "w3b")])
+    monkeypatch.setattr(NV, "S_SIZE", 2)
+    with pytest.raises(ValueError, match=r"3 non-RARE audit poles > \|S\| = 2"):
+        NV.main([*args[:-1], str(tmp_path / "w3c")])
+
 # --- presence and births ---------------------------------------------------------------------
 
 def test_birth_requires_staying_present():

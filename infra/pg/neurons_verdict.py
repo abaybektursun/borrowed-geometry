@@ -5,6 +5,8 @@ probe scores. Writes `<out>/verdict/`.
 
 Subcommands:
     theta       θ_s from the discovery set's shuffled-pole scores (§6.1) -> verdict/theta.json.
+    draw-s      S and S_gate for the W3 grid (§4.4) from the audit and extra pole lists, excluding RARE
+                poles by the harvest's stats only -> draw/S.json, S_gate.json, grid_poles.json, draw.json.
     discovery   the discovery set's report for one prompt version (§9.2 W2-D): pass rate, classes,
                 strong rates, X3, X7, prompt SHA-256s, models and batch counts -> verdict/discovery.json
                 and verdict/discovery_samples.jsonl. No timing gates (θ_s is set on this same set).
@@ -63,6 +65,7 @@ VEST_LOWER = 0.5           # §6.5
 G2_LINE = 0.10             # §5 G2: confident explanations of T_0 poles in at most 10% of poles
 DOUBLE_NEGATIVE_SPLIT = 0.8  # §7 stability split
 MIN_CLUSTERS_POWERED = 200   # §7
+S_SIZE = 600               # §4.4 (as amended at W0): the development sample S
 N_BOOT = 10_000
 DEGENERATE_LIMIT = 0.01    # p_u: redrawn draws allowed, as a share of the bootstrap draws
 N_PERM = 10_000
@@ -791,6 +794,54 @@ def cmd_theta(a) -> None:
         sys.exit(3)
 
 
+# --- CLI: draw S and S_gate (W3 input) -------------------------------------------------------
+
+DRAW_RULE = ("S = every audit pole that is not RARE; S_gate = every extra pole that is not RARE; "
+             "grid_poles = S ∪ S_gate. RARE (§2.3) is read from the harvest's stats/ only (max|a| = 0, or "
+             "fewer than 50 tokens with |a| >= 0.01 max|a|). The audit sample has 600 poles and §4.4 sets "
+             "|S| = 600 with RARE excluded, so the class order of §4.4 (UNREL and UNK first, then TWO-REL, "
+             "then ONE at random) selects every non-RARE pole and needs no explanation or class; no random "
+             "step is taken and the seed is recorded only. Population weights stay with unblind "
+             "(stratum_weights, §4.4).")
+
+
+def cmd_draw_s(a) -> None:
+    """§4.4 development sample S and gate set S_gate, blind by construction (DRAW_RULE): no
+    explanation, class or score is read, only stats/ through pole_stats and is_rare. More than S_SIZE
+    non-RARE audit poles would need the class order, so it refuses instead of inventing one."""
+    out = Path(a.out) / "draw"
+    if out.exists():
+        raise FileExistsError(f"{out} exists; S is drawn once")
+    audit, extra = read_json(a.audit), read_json(a.extra)
+    for name, poles in (("audit", audit), ("extra", extra)):
+        if len(set(poles)) != len(poles):
+            raise ValueError(f"{name} pole list repeats a pole")
+    if set(audit) & set(extra):
+        raise ValueError(f"audit and extra share poles: {sorted(set(audit) & set(extra))[:5]}")
+
+    def split(poles):
+        stats = {p: pole_stats(a.stats, p) for p in poles}
+        rare = {p: {"density": stats[p]["density"], "max_abs": stats[p]["max_abs"]}
+                for p in poles if is_rare(stats[p]["density"], stats[p]["max_abs"])}
+        return sorted((p for p in poles if p not in rare), key=parse_pole), rare
+    S, rare_audit = split(audit)
+    S_gate, rare_extra = split(extra)
+    if len(S) > S_SIZE:
+        raise ValueError(f"{len(S)} non-RARE audit poles > |S| = {S_SIZE}: the §4.4 class order would decide, "
+                         f"and draw-s reads no class")
+    grid = sorted(S + S_gate, key=parse_pole)
+    counts = {"audit": len(audit), "extra": len(extra), "rare_excluded_audit": len(rare_audit),
+              "rare_excluded_extra": len(rare_extra), "S": len(S), "S_gate": len(S_gate), "grid_poles": len(grid)}
+    record = {"rule": DRAW_RULE, "seed": a.seed, "created_utc": utc_now(), "counts": counts,
+              "rare_excluded": {"audit": rare_audit, "extra": rare_extra},
+              "inputs": {"stats": str(a.stats), **input_hashes({"audit": Path(a.audit), "extra": Path(a.extra),
+                                                                "stats_manifest": Path(a.stats) / HARVEST_FILES["manifest"]})}}
+    out.mkdir(parents=True)
+    for name, obj in (("S.json", S), ("S_gate.json", S_gate), ("grid_poles.json", grid), ("draw.json", record)):
+        (out / name).write_text(json.dumps(obj, indent=1))
+    print(json.dumps(counts))
+
+
 # --- CLI: discovery report (W2-D prompt iteration) -------------------------------------------
 
 def batch_counts(explain: Path) -> dict:
@@ -1429,6 +1480,12 @@ def main(argv=None) -> None:
     t.add_argument("--probe", required=True, help="harvest out/ with poles/probe/scores.npz")
     t.add_argument("--explain", required=True, help="directory holding explain/")
     t.add_argument("--out", required=True)
+    w = sub.add_parser("draw-s", help="S and S_gate for the W3 grid (§4.4), RARE excluded by stats only")
+    w.add_argument("--stats", required=True, help="the W1 harvest out/ with stats/ (O7 T_15, 50M)")
+    w.add_argument("--audit", required=True, help="audit_poles.json")
+    w.add_argument("--extra", required=True, help="extra_poles.json (the development discovery set)")
+    w.add_argument("--seed", type=int, required=True, help="recorded; the draw takes no random step")
+    w.add_argument("--out", required=True)
     d = sub.add_parser("discovery", help="the discovery set's report for one prompt version (§9.2 W2-D)")
     d.add_argument("--theta", required=True, help="verdict/theta.json set on this discovery set")
     d.add_argument("--stats", required=True, help="harvest out/ with stats/ (corpus max|a|)")
@@ -1452,7 +1509,8 @@ def main(argv=None) -> None:
     u.add_argument("--seed", type=int, required=True)
     u.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    {"theta": cmd_theta, "discovery": cmd_discovery, "judge-gate": cmd_judge_gate, "unblind": cmd_unblind}[a.cmd](a)
+    {"theta": cmd_theta, "draw-s": cmd_draw_s, "discovery": cmd_discovery, "judge-gate": cmd_judge_gate,
+     "unblind": cmd_unblind}[a.cmd](a)
 
 
 if __name__ == "__main__":
