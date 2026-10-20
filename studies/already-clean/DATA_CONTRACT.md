@@ -252,3 +252,14 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   `probe_poles.json` uploaded next to `steps.json`; the step is `neurons_w2d_q4b_probe.json` (harvest f0eb3b9c),
   Q4B on the W1 corpus at 131,072 tokens with `--poles` and `--probe-texts`; `out/probe/poles/probe/scores.npz`
   is what `verdict theta` and `verdict discovery` read.
+- Probe rule (harvest 62d865d3, W2-D amendment of SPEC §2.2): `max_a`, `min_a`, `argmax_tok`, `argmin_tok` in
+  `poles/probe/scores.npz` are taken over text positions ≥ 1 for every model; `argmax_tok`/`argmin_tok` index the
+  text's own tokens (always ≥ 1); `n_tokens` is the full count; a text under two tokens fails the job with its
+  `text_id` in the message. `scores.npz` carries `probe_rule` (string array equal to `neurons_harvest.PROBE_RULE`);
+  the probe job's manifest carries `probe_excluded_positions: "text position 0"` and `probe_rule` (null for jobs
+  without probe texts). Probe outputs before this commit (`w2d/q4b_probe/1..3`) lack the field and are refused by
+  the verdict from the matching explain commit on. `pg run` ships the harvest worktree's working tree (tar of
+  `infra/`, `configs/`, `scripts/`); `pg_git_sha` is HEAD plus `-dirty` when tracked files differ.
+- W2-C probe manifests (harvest d5b8177e): `neurons_w2c_{q4b,g4,o7}_probe.json`, prefixes
+  `results/neurons/w2c/<cell>_probe/1/`; weights `models--Qwen--Qwen3-4B-Base`, `models--google--gemma-3-4b-pt`,
+  O7 downloaded in-job (`--no-weights`; 14.6 GB in about 2 minutes); budget 90 min each (≈ 25 min expected).
