@@ -29,7 +29,10 @@ reject -> run -> collect, at most max_attempts rounds per id; an id that reaches
 declined (responses/<batch>.declined.jsonl) and not asked again. A provider decline (finish_reason
 content_filter or refusal) is recorded as an empty answer, not raised.
 The settings file names the backend, the per-role model ids, the temperature and the env var that holds
-the key; the key itself is never written, printed or logged.
+the key; the key itself is never written, printed or logged. Opus is never called through an API
+(SPEC_D1 §2.2 model policy, 2026-10-20): load_settings and run_batch refuse any Opus id before a request
+is sent, and make_request refuses a provider-routed one (anthropic/claude-opus...); the manual backend
+(Claude Code subagents) stays allowed.
 """
 from __future__ import annotations
 
@@ -37,6 +40,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -167,10 +171,23 @@ def api_schema(schema: dict) -> dict:
     return out
 
 
+OPUS_RULE = "Opus is not called through the API (SPEC_D1 §2.2 model policy, 2026-10-20); use the manual backend"
+OPUS_ROUTED = re.compile(r"^anthropic/claude-opus", re.IGNORECASE)        # a provider-routed Opus id
+OPUS_ANY = re.compile(r"^(anthropic[/.])?claude-opus", re.IGNORECASE)     # any Opus id an API could be called with
+
+
+def refuse_opus(model: str, where: str, pattern=OPUS_ANY) -> None:
+    if pattern.match(model):
+        raise ValueError(f"{where}: model {model!r}: {OPUS_RULE}")
+
+
 def make_request(id: str, role: str, model: str, temperature: float, max_tokens: int,
                  system: str, user: str, schema: dict) -> dict:
+    """One request line. A provider-routed Opus id (anthropic/claude-opus...) is refused, so no request
+    file names it; a bare claude-opus id stays allowed for the manual backend and is refused by `run`."""
     if role not in ROLES:
         raise ValueError(f"unknown role {role!r}")
+    refuse_opus(model, id, OPUS_ROUTED)
     if not isinstance(model, str) or not model:
         raise ValueError(f"{id}: model id must be a non-empty string")
     if not id.startswith(role + ":"):
@@ -504,11 +521,15 @@ def load_settings(path) -> dict:
     if backend not in SETTINGS_KEYS:
         raise ValueError(f"{path}: backend {backend!r} is not an API backend")
     missing = SETTINGS_KEYS[backend] - set(settings)
-    extra = set(settings) - SETTINGS_KEYS[backend] - {"provider", "notes"}
+    extra = set(settings) - SETTINGS_KEYS[backend] - {"provider", "notes", "retired"}
     if missing or extra:
         raise ValueError(f"{path}: missing {sorted(missing)}, unknown {sorted(extra)}")
+    if "retired" in settings:
+        raise ValueError(f"{path}: retired ({settings['retired']})")
     if set(settings["models"]) != set(ROLES):
         raise ValueError(f"{path}: models must name every role {ROLES}")
+    for role, model in settings["models"].items():
+        refuse_opus(model, f"{path} ({role})")
     return settings
 
 
@@ -550,6 +571,10 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
         raise ValueError(f"concurrency {concurrency} < 1")
     backend = settings["backend"]
     requests = read_jsonl(requests_path(explain_dir, batch))
+    for role, model in settings["models"].items():                    # before any request is sent
+        refuse_opus(model, f"settings ({role})")
+    for req in requests:
+        refuse_opus(req["model"], req["id"])
     wrong = [r["id"] for r in requests if r["model"] != settings["models"][r["role"]]
              or r["temperature"] != settings["temperature"]]
     if wrong:

@@ -805,3 +805,24 @@ def test_a_writer_text_of_one_token_is_refused_and_rejected(bank, tmp_path):
         NE.main(["reject", *args, "--roles", "writer,writer_job"])
     NE.main(["reject", *args, "--roles", "writer,writer_job", "--harvest", str(harvest), "--corpus", str(corpus)])
     assert [r["id"] for r in llm.read_jsonl(llm.rejected_path(explain, "d1-writer"))] == ["writer:L00N0+:0"]
+
+
+
+def test_prepare_never_writes_a_request_naming_opus(bank, tmp_path):
+    corpus, harvest = bank
+    (tmp_path / "poles.json").write_text(json.dumps(POLES))
+    base = ["prepare", "--harvest", str(harvest), "--corpus", str(corpus), "--batch", "d9",
+            "--roles", "explainer,second_reader", "--poles", str(tmp_path / "poles.json")]
+    with pytest.raises(ValueError, match=r"d9: --model: model 'anthropic/claude-opus-5-5': Opus is not called through the API"):
+        NE.main([*base, "--out", str(tmp_path / "opus"), "--model", "anthropic/claude-opus-5-5"])
+    assert not (tmp_path / "opus").exists()                            # nothing written, not even the manifest
+    NE.main([*base, "--out", str(tmp_path / "sonnet"), "--model", "anthropic/claude-sonnet-5-5"])
+    explain = tmp_path / "sonnet" / "explain"
+    assert {r["model"] for r in llm.read_jsonl(llm.requests_path(explain, "d9-explainer"))} == {"anthropic/claude-sonnet-5-5"}
+    F.answer_batch(explain, "d9-explainer", _explanation, model="anthropic/claude-sonnet-5-5")
+    F.answer_batch(explain, "d9-second_reader", lambda r: {**_explanation(r), "confidence": 0.3}, model="anthropic/claude-sonnet-5-5")
+    NE.main(["collect", "--out", str(tmp_path / "sonnet"), "--batch", "d9", "--roles", "explainer,second_reader",
+             "--backend", "manual"])
+    with pytest.raises(ValueError, match="Opus is not called through the API"):
+        NE.main(["prepare-writer", "--out", str(tmp_path / "sonnet"), "--batch", "d9", "--model", "anthropic/claude-opus-5-5"])
+    assert not llm.requests_path(explain, "d9-writer").exists()

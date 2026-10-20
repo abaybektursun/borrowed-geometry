@@ -178,7 +178,7 @@ def test_settings_file_is_checked_and_deepinfra_names_every_role(tmp_path):
 def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
     """The anthropic path end to end with a stub in place of the SDK client: responses and usage
     appended per call, backend and reported model recorded, collect accepts it."""
-    reqs = [_req(i, model="claude-opus-5-5") for i in range(2)]
+    reqs = [_req(i, model="claude-sonnet-5-5") for i in range(2)]
     llm.write_requests(tmp_path, "b", reqs)
     sent = []
 
@@ -188,7 +188,7 @@ def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
                                content=[SimpleNamespace(type="thinking", thinking=""),
                                         SimpleNamespace(type="text", text=json.dumps({"answer": "B", "items": [3, 4], "p": 1}))])
     monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=create)))
-    settings = settings_for("anthropic", "claude-opus-5-5", effort="medium")
+    settings = settings_for("anthropic", "claude-sonnet-5-5", effort="medium")
     llm.run_batch(tmp_path, "b", settings)
     assert len(sent) == 2 and all("temperature" not in kw for kw in sent)
     llm.run_batch(tmp_path, "b", settings)                            # resume: nothing left to send
@@ -196,8 +196,8 @@ def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="different backend settings"):
         llm.run_batch(tmp_path, "b", {**settings, "effort": "high"})
     with pytest.raises(ValueError, match="differs from the settings"):
-        llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-sonnet-5-5", effort="medium"))
-    assert json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())["reported_models"] == ["claude-opus-5-5"]
+        llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-haiku-5-5", effort="medium"))
+    assert json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())["reported_models"] == ["claude-sonnet-5-5"]
     assert [u["prompt_tokens"] for u in llm.read_jsonl(llm.usage_path(tmp_path, "b"))] == [7, 7]
     assert len(llm.collect(tmp_path, "b", "anthropic")) == 2
     assert {c["backend"] for c in llm.read_jsonl(tmp_path / "calls.jsonl")} == {"anthropic"}
@@ -358,20 +358,59 @@ def test_call_anthropic_raises_on_refusal():
         llm.call_anthropic(client, req, "high")
 
 
+SETTINGS_DIR = Path(llm.__file__).parent / "settings"
+
+
+@pytest.mark.parametrize("name,refusal", [("deepinfra_opus_explainer.json", "Opus is not called through the API"),
+                                          ("deepinfra_opus_explainer_writer.json", "retired")])
+def test_settings_naming_opus_are_refused(name, refusal):
+    with pytest.raises(ValueError, match=refusal) as e:
+        llm.load_settings(SETTINGS_DIR / name)
+    assert name in str(e.value)
+
+
 @pytest.mark.parametrize("name,model,roles", [
-    ("deepinfra_opus_explainer.json", "anthropic/claude-opus-5-5", ("explainer", "second_reader")),
     ("deepinfra_sonnet_explainer.json", "anthropic/claude-sonnet-5-5", ("explainer", "second_reader")),
-    ("deepinfra_opus_explainer_writer.json", "anthropic/claude-opus-5-5",
-     ("explainer", "second_reader", "writer", "writer_job"))])
-def test_explainer_model_settings_and_a_run_refuses_a_batch_prepared_with_another_model(tmp_path, name, model, roles):
-    s = llm.load_settings(Path(llm.__file__).parent / "settings" / name)
+    ("deepinfra_flash_second_reader.json", MODEL, llm.ROLES),
+    ("deepinfra.json", MODEL, llm.ROLES)])
+def test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model(tmp_path, name, model, roles):
+    s = llm.load_settings(SETTINGS_DIR / name)
     assert {r: s["models"][r] for r in llm.ROLES} == {r: model if r in roles else MODEL for r in llm.ROLES}
     assert (s["base_url"], s["key_env"], s["temperature"], s["response_format"]) == \
         ("https://api.deepinfra.com/v1/openai", "NEURONS_API_KEY_1", 1.0, "json_schema")
-    llm.write_requests(tmp_path, "d2-explainer", [llm.make_request("explainer:L00N0+:0", "explainer", MODEL, 1.0, 100,
+    other = "qwen/other-model"
+    llm.write_requests(tmp_path, "d2-explainer", [llm.make_request("explainer:L00N0+:0", "explainer", other, 1.0, 100,
                                                                    "sys", "user", SCHEMA)])
     with pytest.raises(ValueError, match=r"model or temperature differs from the settings for \['explainer:L00N0\+:0'\]"):
         llm.run_batch(tmp_path, "d2-explainer", s)                    # refused before any call or key read
+
+
+def test_opus_is_never_called_through_an_api(tmp_path, monkeypatch):
+    """SPEC_D1 §2.2 model policy (2026-10-20): settings or requests naming Opus are refused before any
+    request is sent, on both API backends; a request file never names a provider-routed Opus id; a
+    non-Opus Anthropic id (Sonnet) passes."""
+    sent = []
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda http, timeout: sent.append(http) or Reply(
+        {"model": json.loads(http.data)["model"], "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+         "choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"answer": "A", "items": [1, 2], "p": 0.5})}}]}))
+    with pytest.raises(ValueError, match=r"explainer:L00N0\+:0: model 'anthropic/claude-opus-5-5': Opus is not called"):
+        llm.make_request("explainer:L00N0+:0", "explainer", "anthropic/claude-opus-5-5", 1.0, 100, "s", "u", SCHEMA)
+    opus = settings_for("openai_compat", "anthropic/Claude-Opus-5-5", base_url="https://api.example/v1",
+                        key_env="NEURONS_API_KEY_TEST", response_format="json_schema")
+    llm.write_requests(tmp_path, "a", [_req(0, model=MODEL)])
+    with pytest.raises(ValueError, match=r"settings \(explainer\): model 'anthropic/Claude-Opus-5-5': Opus is not called"):
+        llm.run_batch(tmp_path, "a", opus)
+    bare = settings_for("anthropic", "claude-opus-5-5", effort="high")    # the Anthropic API's own id
+    llm.write_requests(tmp_path, "b", [_req(0, model="claude-opus-5-5")])  # allowed in a file, for the manual backend
+    with pytest.raises(ValueError, match=r"model 'claude-opus-5-5': Opus is not called"):
+        llm.run_batch(tmp_path, "b", bare)
+    assert sent == [] and not llm.backend_sidecar_path(tmp_path, "b").exists()
+    sonnet = settings_for("openai_compat", "anthropic/claude-sonnet-5-5", base_url="https://api.example/v1",
+                          key_env="NEURONS_API_KEY_TEST", response_format="json_schema")
+    llm.write_requests(tmp_path, "c", [_req(0, model="anthropic/claude-sonnet-5-5")])
+    llm.run_batch(tmp_path, "c", sonnet)
+    assert len(sent) == 1 and len(llm.collect(tmp_path, "c", "openai_compat")) == 1
 
 
 def test_a_provider_decline_is_an_empty_answer_and_other_finish_reasons_raise(tmp_path, monkeypatch):

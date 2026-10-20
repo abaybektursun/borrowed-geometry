@@ -359,6 +359,7 @@ def cmd_render(a) -> None:
 
 
 def cmd_prepare(a) -> None:
+    llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)   # before anything is written
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     poles = read_json(a.poles)
@@ -493,6 +494,7 @@ def cmd_collect(a) -> None:
 # --- writer ----------------------------------------------------------------------------------
 
 def cmd_prepare_writer(a) -> None:
+    llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)   # before anything is written
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     first = [r for r in llm.read_jsonl(explain / "explanations.jsonl") if r["sample"] == 0 and "declined" not in r]
@@ -640,6 +642,7 @@ def opaque_ids(role: str, batch: str, n: int, rng) -> list[str]:
 
 
 def cmd_prepare_clusters(a) -> None:
+    llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)   # before anything is written
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     pos = check_positions(explain, a.harvest)
@@ -769,6 +772,7 @@ def cmd_prepare_judge(a) -> None:
     both records have the same length. Two judge samples, shown order drawn per call.
     Request ids are a random permutation and each batch file is in random order; plans/ holds the
     mapping and, per request, how many requests of the same cluster its file holds."""
+    llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)   # before anything is written
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     grid = a.grid.split(",")
