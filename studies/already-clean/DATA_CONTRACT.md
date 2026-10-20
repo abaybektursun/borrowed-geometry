@@ -221,3 +221,34 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   temperature 1.0, `response_format` json_schema; the sidecar records the reported model id and
   `responses/<batch>.usage.jsonl` the latency and token counts. First live call 2026-10-20: reported model id
   equals the requested id; `max_tokens` 400 truncates a writer answer, the roles' limits (§2.2) stand.
+
+## 9. W2-D additions (2026-10-20, branch `neurons/explain` 1e0c7059 → 84a493a0)
+
+- `explain reject --out --batch --roles --backend [--max-attempts 3]`: applies the same validation as that
+  role's collect (schema; `leak_errors` for explainer and second reader; the clusterer's partition and echo
+  checks; truncated or invalid JSON for every role) and moves each refused response line from
+  `responses/<batch>.jsonl` to `responses/<batch>.rejected.jsonl` with `reason` and `utc`; usage lines stay.
+  `llm run` then re-asks only the ids without a response. Loop: collect → reject → run → collect, at most
+  `--max-attempts` rejections per id, then it raises and names the id.
+- `leak_errors` (52d90981) refuses only: the ⟦ ⟧ marker; an activation value (`\b[agu]\s*=\s*-?\d`); a
+  reference to a shown context (`contexts? #?\d+`, `#\d+`, `contexts? (above|shown|provided|given|listed|
+  supplied|I saw|I was shown)`), case-insensitive. The W0 bare-digit and bare-"context" patterns are gone.
+- `verdict discovery --theta --stats --probe --explain --out` (b5554cf1) writes `<out>/verdict/discovery.json`
+  (`set: "discovery"`, θ_s and its created_utc, §6.1 pass rate with Wilson 95%, class fractions from
+  `q1_metrics`, strong rates, X3, X7, per-role prompt SHA-256 from the requests, model id and backend from the
+  sidecars, request/response/rejected counts per batch) and `discovery_samples.jsonl` (per-pole records).
+  It applies no blind-protocol timing gate and refuses to overwrite. It is the W2-D prompt-version report.
+- X7 pre-pass (84a493a0): a `decoded:` line needs at least four characters with at least 90% ASCII letters,
+  digits, spaces or common punctuation; script names come from Unicode block ranges for CJK, Cyrillic, Greek,
+  Arabic, Hebrew, Devanagari, Bengali, Thai, Hangul and Japanese kana only. The 240 `d1` answers were produced
+  with the old pre-pass (15 false `decoded:` lines); their X7 split is not read.
+- Settings files: `infra/pg/settings/deepinfra_opus_explainer.json` and `deepinfra_sonnet_explainer.json`
+  (explainer and second reader on `anthropic/claude-opus-5-5` or `anthropic/claude-sonnet-5-5`, every other
+  role on `deepseek-ai/DeepSeek-V4.1-Flash-1017`; same base URL, key variable, temperature 1.0, json_schema).
+  A run refuses a batch whose requests name a model the settings do not. `prepare --model` names the explainer
+  and second reader; `prepare-writer --model` names the writer. DeepInfra's usage object carries
+  `estimated_cost` (USD) per call, kept in `responses/<batch>.usage.jsonl`.
+- Scoring job for a discovery round: `results/neurons/w2d/q4b_probe/<n>/` with `texts.jsonl` and
+  `probe_poles.json` uploaded next to `steps.json`; the step is `neurons_w2d_q4b_probe.json` (harvest f0eb3b9c),
+  Q4B on the W1 corpus at 131,072 tokens with `--poles` and `--probe-texts`; `out/probe/poles/probe/scores.npz`
+  is what `verdict theta` and `verdict discovery` read.
