@@ -67,7 +67,7 @@ tokens θ_s was 0.2989, just under the 0.3 predicted for Q4B; the step-1000 exem
 computable after all, on a 16-point mini grid: a_ctrl 1.00 on 4 poles. The p_u, b, v, H_MIG and hard-decoy
 rows of the grid filled on 4 poles and are not readouts.
 
-## PREDICTIONS 2026-10-20T03:00:00Z — the real run (written before W1 harvests finished and before any W2-C, W3 or W4 artifact existed)
+## PREDICTIONS 2026-10-20T02:58:11Z — the real run (written before W1 harvests finished and before any W2-C, W3 or W4 artifact existed)
 
 Model backend for every agent role: `deepseek-ai/DeepSeek-V4.1-Flash-1017` on DeepInfra through
 `openai_compat`, first live call logged 2026-10-20 (explain notes §10.7). Prompt v2 (SPEC §2.2) is the
