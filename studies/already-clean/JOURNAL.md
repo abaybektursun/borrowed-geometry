@@ -552,3 +552,12 @@ respawned from the banked manifest at 19:00Z on offer 56821107: RTX PRO 5000 Bla
 $0.70/h, 3.2 Gb/s, free download; instance 56937684. Its probe read 22.3 MB/s; `stage1-step20000` downloaded in
 74 s (198 MB/s) and the T_7 harvest started at 19:03Z. Cost of the failed attempt: storage cents. Projected program
 spend ≈ $24 of the $36 ceiling (credit $33.82); the respawn is the cheaper host of the two.
+
+## 2026-10-20T21:56:00Z — W3 progress; audit writer step on hold
+
+Job a (L40S): `t15` and `t00` done (3,334 and 3,307 tokens/s), `t01` running; job b (RTX PRO 5000, respawned host):
+`t07` and `t08` done (4,551 and 4,575 tokens/s), `t09` running. Credit $29.43. Each checkpoint downloads in 51–74 s.
+The W2-C writer step has not started: the user has not yet chosen between a ≈ $20 API top-up (writer and job writer
+on Sonnet 5.5, second reader on Flash) and the cut plan that fits the ≈ $21 left (Gemini 3.7 Flash writer, no second
+reader). Explanations for all 1,840 audit poles are collected and banked (per-pole model recorded); nothing else is
+blocked on the API until W4.
