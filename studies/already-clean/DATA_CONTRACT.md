@@ -292,3 +292,9 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   `verdict theta --out <root>` writes `<root>/verdict/theta.json`. Correction to §9 above: the usage lines record
   `prompt_tokens`, `completion_tokens`, `latency_s` and `attempts` per call; no provider cost field is kept, and costs
   in the journal are list prices times those counts.
+- W2-C vast manifests (harvest 489c925d): `neurons_w2c_{q4b,g4,o7}_probe.json`, one `pipeline_job` cell `probe` each,
+  `steps_s3` at `results/mdl/neurons/w2c/<cell>_probe/1/steps.json` (the AWS step with every input path moved under the
+  mirror), `pg_git_sha` 17057bd0; Q4B and G4 weights from the S3 cache (`weights_mode: s3`), O7 in-job hub download
+  (`weights_mode: download` with no `weights_hf_repo`, env `HF_ONLINE=1`, `HF_HOME=/workspace/hf`,
+  `HF_HUB_CACHE=/workspace/hf/hub`; `hf_online_setup` uses the shipped `HF_TOKEN` and does not call SSM; the checkpoint is
+  deleted after the harvest as on AWS). Disk 60 / 60 / 80 GB; bounds 1.5 billed hours, 30 min load backstop.

@@ -401,3 +401,15 @@ Cost record for the discovery calibration (list prices from recorded token count
 prompt and completion tokens, not a provider cost field): d1 $0.52 (DeepSeek), d2 $16.84, d2w's writer
 calls $2.00 on top of d2's explanations, d3 $20.47; about $40 in all, 1,520 calls. Projection for W2-C from
 d3's rate ($0.17 per pole for all four roles): 1,840 poles ≈ $310.
+
+## 2026-10-20T16:53:00Z — W2-C explain waves launched (S3 begins)
+
+The three audit explain waves started at 16:50:36–16:50:41Z, after θ_s (16:44:57Z) and the freeze tag, with the
+frozen version: `bank/w2c/{q4b,g4,o7}`, batch `c1`, poles `bank/w1/{q4b,g4}_split/audit_poles.json` (600 each) and
+`bank/w2c/o7_all_poles.json` (600 audit + 40 `S_gate` = 640), explainer and second reader then writer and job
+writer on `anthropic/claude-opus-5-5`, concurrency 8 per wave, the reject loop up to four rounds with the
+three-attempt declined cap. First-ten-poles rule for any sample check; classes are computed by the scoring jobs
+and not read before W5. Scoring fallback ready: vast manifests `neurons_w2c_{q4b,g4,o7}_probe.json` (harvest
+489c925d; `pg_git_sha` 17057bd0, the code that ships; O7 downloads `stage1-step1413814` from the hub with
+`HF_ONLINE=1`; G4 from the S3 cache, one snapshot `cc012e0a…`), preflight tier 1 stamped 489c925d. The AWS
+manifests (d5b8177e) stay the first choice if g6e capacity is back.
