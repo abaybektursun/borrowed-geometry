@@ -334,3 +334,24 @@ v3 comparison is like for like. Also confirmed in `neurons_verdict.score`: every
 W1 50M-token harvest's `max_abs`, never by the probe job's own statistics. W2-C probe manifests committed on
 `neurons/harvest` (d5b8177e); the O7 model is downloaded in-job (14.6 GB in 117 s); three scoring jobs of
 about 25 minutes each.
+
+## 2026-10-20T16:40:00Z — Rounds 4 and 5 move to vast.ai after a night without AWS capacity
+
+Round d3's writer half finished at 08:40Z (one round of rejects; `L15N7963-` declined after three attempts on a
+six-item list, so the round has 2,024 texts for 237 probe poles and one UNK-N). Both scoring launches then
+failed: `pg run` got `InsufficientInstanceCapacity` for g6e.2xlarge and g6e.4xlarge in every availability zone
+at 08:48Z (round 5) and 08:54Z (round 4), nothing was started, and the two STATUS waiters sat on an empty
+prefix until 16:11Z. No GPU spend. The user's call: use the vast.ai lane. The `infra/vast` harness (controller,
+lifecycle, run_cells, watchdog, reaper Lambda on its 5-minute schedule, image `shackleton:mdl-v1` with the AMI
+pins) is intact; two gaps closed on `neurons/harvest`: a cell shim `infra/vast/cells/pipeline_job.py`
+(e4278745) that runs `infra.aws_pg.jobs.pipeline` on a steps.json, so the job module and its arguments are the
+AWS lane's, and the rental manifest `neurons_w2d_q4b_probe_r5r4.json` (95c6c6db; weights from the S3 cache,
+`HF_HUB_CACHE=/workspace/hf/hub`, `PG_GIT_SHA=e4278745`, cells `probe_r5` then `probe_r4`, bounds 1.5 billed
+hours). Preflight ran at tier 1 only (static checks; the Ubuntu box that runs the container and GPU tiers is
+unreachable), stamp 95c6c6db = HEAD. The box's AWS user is scoped to `results/mdl/*`, so the Q4B corpus,
+texts, poles and steps were mirrored to `results/mdl/neurons/…` (server-side copies; the step arguments point at
+the mirror) and the outputs are copied back to `results/neurons/w2d/q4b_probe/{5,4}/out/` afterwards. Rented
+offer 56664170: one L40S (the AWS lane's GPU), machine 53018, Texas, $0.803/h, 4.9 Gb/s down; instance
+56919948, label `mendeleev_neurons_w2d_q4b_probe_r5r4`, loading at 16:36Z. Watchdog running from this
+session. Differences from the AWS lane to keep in mind when reading these two rounds: run_cells disables TF32
+(no effect on a bf16 forward), and `pg_git_sha` comes from the manifest, not from the launcher.
