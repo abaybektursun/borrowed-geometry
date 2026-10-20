@@ -644,3 +644,48 @@ Most flags are genuine non-Latin text: 319 transliterated lines, CJK 236.
 - **Untested against the live endpoint.** Anthropic's own API rejects `temperature` for Opus 5.5, and
   whether DeepInfra forwards `temperature` and `response_format: json_schema` for these ids is unknown.
   Make the first call one request.
+
+### 10.13 Redoing only the writer: `fork-writer` (commit `bede6f84`)
+
+104 passed (llm 19, explain 48, verdict 37).
+
+A plain copy with the writer files deleted is not enough. The copy's `calls.jsonl` keeps the old writer and
+writer_job rows (142 in d2), and `collect-writer` refuses those ids as already logged. The manifest's batch
+list still names the DeepSeek writer batches. `verdict/theta.json` and the discovery files belong to the old
+texts.
+
+`neurons_explain fork-writer --source <dir> --out <new dir>` copies `explain/` without the writer step:
+- it drops the writer batches' files, their call rows, their manifest entries, `texts.jsonl`,
+  `shuffle.json`, `probe_poles.json` and the shuffle seed;
+- it records `forked_from`;
+- it never writes the source and refuses an existing target.
+
+Then `prepare-writer` with the new model, `run-many`, `collect-writer --seed 0` (the same seed redraws the
+same shuffle poles; the test checks it), a new probe job, and `theta` and `discovery` into the new directory.
+
+Settings file `deepinfra_opus_explainer_writer.json`: explainer, second_reader, writer and writer_job on
+Opus 5.5; clusterer and judge on DeepSeek-V4.1-Flash.
+
+### 10.14 Prompt v3 (commit `9e53d341`)
+
+104 passed. `prepare` records `prompt_version: "v3"` and these SHA-256s (checked against the files):
+- explainer and second_reader `e36cf31d162ba668cae09a57d2f60df593342eb09b83609503ce611ee206bd4e`
+- writer `ed68dcecb5cd325468c85b513baeb489af0fa18781394157e0d35b8cc604b52b`
+- writer_job `3ab19637704e40a3ffd885c84827f3b6bc8c4b76a6586c780f08fe34e223ee43`
+
+v3 contents:
+- **The test as a number.** A positive counts at 0.3 of the max |a|; the explanation passes with at
+  least three of five positives and at most two near misses.
+- **The token form first.** The marked tokens' literal strings, word pieces and shapes are written down
+  before any meaning is read.
+- **Where the pole lives.** The kind of text the strongest contexts come from is named when the pole
+  depends on it.
+- **Untestable jobs.** A job a short text cannot carry is said in plain words.
+- **Before choosing ONE.** The explainer writes two near misses of its own; confidence is defined as the
+  pass probability.
+- **Format sentence.** It matches the leak check at `52d90981`.
+- **Writer and writer_job.** Positives put the named thing in its exact token form and structure.
+  writer_job gets that positive rule only, since it writes no near misses.
+- **Writer near misses.** They must not contain the named word, piece, phrase or symbol.
+
+Schemas and code paths are unchanged, apart from `PROMPT_VERSION`.
