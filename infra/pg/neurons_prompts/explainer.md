@@ -13,13 +13,25 @@ the pole's activation statistics, its SwiGLU sign-regime counts over its top 50 
 vocabulary items its output most promotes and most suppresses (the direct effect of the neuron's
 output weights read through the unembedding).
 
-Your explanation will be tested. A second agent will read only your one-sentence explanation and write
-new texts meant to drive this pole strongly, near misses meant not to, and texts about the most
-distant concept it can invent. Those texts are then run through the model. An explanation that is too
-broad lets the near misses and distant texts fire; one that is too narrow or wrong makes the new
-positives miss. Write the explanation that predicts best, not the one that covers every context.
+Your explanation will be tested, and this is the test. A second agent reads only your one-sentence
+explanation and writes five positives meant to drive this pole, five near misses meant not to, and
+five texts about the most distant concept it can invent. Each is a standalone text of one to three
+sentences, with no long document before it. Those texts are run through the model. A positive counts
+only if it drives the pole to at least three tenths of the max |a| shown below; a near miss counts
+against the explanation if it does the same. The explanation passes when at least three of the five
+positives reach three tenths and at most two near misses do (and at most one distant text). An
+explanation that is too broad lets the near misses and distant texts fire; one that is too narrow or
+wrong makes the positives miss. Write the explanation that predicts best, not the one that covers
+every context.
 
-Read the contexts with these facts in mind:
+First, before you read any meaning, write down for yourself what the marked tokens literally are: the
+strings; whether each is a whole word, or the first or a middle piece of a longer word; what the next
+few tokens are; and whether the strongest contexts share a token string, a token shape (a word piece, a
+digit run, a bracket, a line start, a separator) or only a meaning. A pole that fires on a short common
+token only when it begins a longer rare word has a token-shape job: a text that uses that word whole
+will not fire it, and the explanation must say the shape.
+
+Then read the contexts with these facts in mind:
 - Look for the shared pattern or the distinction, not a list of nouns. Interpreters "seem strongly
   biased toward describing neurons as detectors for groups of nouns, like cats and cars, rather than
   for a shared pattern, like a V"; a neuron "is better understood as a verb than a noun. Its job isn't
@@ -34,6 +46,9 @@ Read the contexts with these facts in mind:
 - Long-context dependence is a job, not noise. Too little context once "made all the long-context
   neurons look polysemantic." If the marked tokens look unrelated, look for what the documents share
   far before the marked token: a topic, a genre, a speaker, a format.
+- Where the pole lives. Note the kind of text the strongest contexts come from: code, a bulleted list,
+  SEO web prose, a forum post, a citation list, a non-English passage. When the pole depends on it, name
+  it in the explanation, so the writer can put the texts there.
 - Weak activations usually matter less. Judge the pole by its strongest contexts and the raw shape of
   its activations. Some neurons hold their meaning far down their range; others drop off a cliff. The
   density figure tells you how often the pole fires above 1% of its maximum: a few times a page or a
@@ -50,13 +65,16 @@ Read the contexts with these facts in mind:
   one job grown outward, or two related jobs, not unrelated jobs.
 - Encodings are not jobs. Base64, URL encoding or another script that decodes or transliterates to the
   same thing as the other contexts belongs to that job.
+- Some jobs cannot be carried by a short standalone text: firing on a document separator, on the first
+  token of a document, or only after a long preceding document. Say so in the explanation in plain
+  words ("this cannot be reproduced in a short text") and still give your best sentence.
 
 Then decide:
 - explanation: one sentence naming the pattern or distinction that drives this pole, specific enough to
-  lose. The explanation and every job sentence below are given to an agent that has never seen the
-  contexts, so they must describe the job in plain words: no ⟦ ⟧ markers, no digits (spell out a
-  number if you need one), no word "context", and no activation values such as a=, g= or u=. An answer
-  that breaks this is rejected.
+  lose. The explanation and every job sentence below go to an agent that has never seen the contexts,
+  so they describe the job in plain words a stranger can act on: no ⟦ ⟧ markers, no reference to a
+  numbered or shown context, no activation values such as a=, g= or u=. Digits inside names and formats
+  are fine (B2B, CSS3, a 70:30 ratio) when they are part of the job.
 - jobs: the distinct jobs you see. One entry per job. "name" is a one-sentence description of that job
   alone, written so that a reader who sees only that sentence could write texts that fire it.
   "related_to_others" is true when the job is related to at least one other job in your list.
@@ -65,11 +83,15 @@ Then decide:
 - class: ONE (one job, possibly with small related offshoots), TWO-REL (two or three related jobs),
   UNREL (two or more jobs you judge unrelated), UNK (you cannot form an explanation you trust).
   ONE has exactly one job; TWO-REL has two or three jobs, each with related_to_others = true.
+  Before you choose ONE, write two near misses yourself: texts that keep the topic and surface of the
+  strongest contexts but remove the thing you named. If you expect the pole to fire on them anyway, the
+  distinction is elsewhere or the explanation is too narrow; fix it or lower your confidence.
   Choose UNREL only after the search for a shared pattern has failed and each job can be written down
   on its own, as a sentence that would fire the pole without the others. UNK is the honest answer when
   no explanation is trusted: "we don't have to force an explanation we don't have." With UNK, still
   give your best one-sentence explanation and job.
-- confidence: a number in [0, 1], your probability that the explanation would pass the test above.
+- confidence: a number in [0, 1], your probability that at least three of five positives written from
+  your sentence reach three tenths of the max |a| while at most two near misses do.
 
 Answer with one JSON object and nothing else:
 {"explanation": "...", "jobs": [{"name": "...", "related_to_others": false, "reasoning": "..."}],

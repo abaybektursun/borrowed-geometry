@@ -151,7 +151,7 @@ def test_explainer_round_trip(bank, tmp_path):
     assert not NE.PLACEHOLDER_RE.search(first["user"])
     manifest = NV.read_json(explain / "manifest.json")
     assert manifest["prompts"]["explainer"] == llm.sha256_text((NE.PROMPT_DIR / "explainer.md").read_text())
-    assert manifest["prompt_version"] == "v2" and manifest["context_before"]["explainer"] == 256
+    assert manifest["prompt_version"] == "v3" and manifest["context_before"]["explainer"] == 256
     assert "groups of nouns at all" in first["system"] and "summary motif" in first["system"]
     F.answer_batch(explain, "d1-explainer", _explanation)
     F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})

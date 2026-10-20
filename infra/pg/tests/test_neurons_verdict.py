@@ -643,7 +643,7 @@ def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_pa
     # every non-RARE pole but L00N0- (its near misses fire) passes §6.1; passing is not the class
     # (L01N0+ passes but is UNK, its second job unsupported; L01N1- passes but the explainer said UNK)
     assert (report["pass_rate"]["k"], report["pass_rate"]["n"]) == (sum(passes), len(passes)) == (6, 7)
-    assert report["prompts"]["version"] == "v2" and set(report["prompts"]["sha256"]) == {"explainer", "second_reader", "writer"}
+    assert report["prompts"]["version"] == "v3" and set(report["prompts"]["sha256"]) == {"explainer", "second_reader", "writer"}
     assert report["batches"]["a-explainer"] == {"requests": 8, "responses": 8, "rejected_lines": 0,
                                                 "requested_models": ["test-model"],
                                                 "backend": "manual (no backend sidecar)", "reported_models": None}
