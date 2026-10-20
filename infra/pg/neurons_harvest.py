@@ -54,6 +54,9 @@ VOCAB_RULE = ("score = sign * W_U @ (gamma_final * W_down[:, i]) in fp32, sign =
 SAMPLE_RULE = "neuron i of n sits in layer floor(i * n_layers / n); neurons within a layer drawn without " \
               "replacement by numpy default_rng(seed); both poles of each neuron"
 POLE_RE = re.compile(r"^L(\d+)N(\d+)([+-])$")
+PROBE_RULE = ("max_a, min_a, argmax_tok, argmin_tok over text positions >= 1: BOS (when defined) and text "
+              "position 0 excluded, as the harvest excludes window position 0 (SPEC_D1 §4.2); positions index "
+              "the text's own tokens; n_tokens is the full count; a text needs >= 2 tokens")
 
 
 def utc():
@@ -454,8 +457,9 @@ def vocab_table(model, layers, final_norm, tok, poles: list, k: int = 10) -> dic
 
 
 def probe_scores(model, tap, acts, tok, bos, texts: list, poles: list, device) -> tuple[dict, dict]:
-    """One forward per text, BOS prepended when defined and excluded. Per (text, pole): max and min of a
-    over the text's tokens and their positions within the text."""
+    """One forward per text, BOS prepended when defined and excluded. Per (text, pole): max and min of a over
+    text positions >= 1 and their positions within the text (PROBE_RULE). Text position 0 has no preceding
+    context (Qwen3 has no BOS; on Gemma it is the first token after BOS), so it is not scored."""
     parsed = [parse_pole(p) for p in poles]
     by_layer = {}
     for j, (lyr, n, _) in enumerate(parsed):
@@ -469,24 +473,26 @@ def probe_scores(model, tap, acts, tok, bos, texts: list, poles: list, device) -
     dec = decoder(tok)
     for t, rec in enumerate(texts):
         ids = tok(rec["text"], add_special_tokens=False)["input_ids"]
-        assert ids, f"probe text {rec['text_id']} has no tokens"
+        assert len(ids) >= 2, (f"probe text {rec['text_id']!r} has {len(ids)} token(s); text position 0 is not "
+                               f"scored, so at least 2 are needed")
         x = torch.tensor([([bos] if bos is not None else []) + list(ids)], device=device)
         cur = {}
 
         def fn(lyr, g, u, a_model):
             if lyr in by_layer:
                 idx = torch.tensor([n for _, n in by_layer[lyr]], device=g.device)
-                cur[lyr] = (acts[lyr](g[0, off:][:, idx].float()) * u[0, off:][:, idx].float()).cpu()
+                cur[lyr] = (acts[lyr](g[0, off + 1:][:, idx].float()) * u[0, off + 1:][:, idx].float()).cpu()
         tap.run(fn, lambda: forward(model, x, False))
         for lyr, entries in by_layer.items():
             for c, (j, _) in enumerate(entries):
                 col = cur[lyr][:, c]
-                max_a[t, j], argmax[t, j] = float(col.max()), int(col.argmax())
-                min_a[t, j], argmin[t, j] = float(col.min()), int(col.argmin())
+                max_a[t, j], argmax[t, j] = float(col.max()), 1 + int(col.argmax())
+                min_a[t, j], argmin[t, j] = float(col.min()), 1 + int(col.argmin())
         n_tok[t] = len(ids)
         strings[rec["text_id"]] = [dec([i]) for i in ids]
     return ({"text_ids": np.array([r["text_id"] for r in texts]), "max_a": max_a, "min_a": min_a,
-             "argmax_tok": argmax, "argmin_tok": argmin, "n_tokens": n_tok}, strings)
+             "argmax_tok": argmax, "argmin_tok": argmin, "n_tokens": n_tok, "probe_rule": np.array(PROBE_RULE)},
+            strings)
 
 
 # ------------------------------------------------------------------------------------------ run
@@ -556,6 +562,8 @@ def run(out, *, model, tok, corpus: dict, model_key: str, repo: str, revision: s
                 "corpus_manifest_sha256": corpus["manifest_sha256"], "tokname": corpus["tokname"],
                 "tokens_sha256": corpus["tokens_sha256"], "bos_id": bos, "n_tokens_scored": n_scored,
                 "n_tokens_windowed": n_windowed, "excluded_positions": "BOS and window position 0",
+                "probe_excluded_positions": None if probe_texts is None else "text position 0",
+                "probe_rule": None if probe_texts is None else PROBE_RULE,
                 "max_tokens_arg": max_tokens, "n_windows": n_windows, "batch": batch, "window": window, "topk_K": K_TOP,
                 "poles_K": K_POLES, "hist_edges": {"lo_log10": HIST_LO, "hi_log10": HIST_HI, "bins": HIST_B,
                                                    "below_lo": "bin 0", "at_or_above_hi": "bin B-1"},

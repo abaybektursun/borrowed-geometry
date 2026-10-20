@@ -326,16 +326,61 @@ def test_probe_scores_equal_a_direct_forward(model, run2):
             with torch.inference_mode():
                 model(input_ids=torch.tensor([[1] + ids]))
             h.remove()
-            col = cap[0].numpy()
+            col = cap[0].numpy()[1:]                              # text position 0 is not scored
             np.testing.assert_allclose([sc["max_a"][t, j], sc["min_a"][t, j]], [col.max(), col.min()], rtol=1e-5,
                                        atol=1e-6)
-            assert sc["argmax_tok"][t, j] == col.argmax() and sc["argmin_tok"][t, j] == col.argmin()
+            assert sc["argmax_tok"][t, j] == 1 + col.argmax() and sc["argmin_tok"][t, j] == 1 + col.argmin()
+    assert str(sc["probe_rule"]) == NH.PROBE_RULE
+    m = json.loads((run2 / "manifest.json").read_text())
+    assert m["probe_excluded_positions"] == "text position 0" and m["probe_rule"] == NH.PROBE_RULE
     vocab = json.loads((run2 / "poles" / "vocab.json").read_text())
     assert set(vocab) == set(POLES) and all(len(v["promoted"]) == 10 for v in vocab.values())
     lyr, n, _ = NH.parse_pole("L00N3+")
     w = model.lm_head.weight @ (model.model.norm.weight * model.model.layers[lyr].mlp.down_proj.weight[:, n])
     assert vocab["L00N3+"]["promoted"][0][1] == pytest.approx(float(w.max()), rel=1e-4)
     assert vocab["L00N3-"]["promoted"][0][1] == pytest.approx(float(-w.min()), rel=1e-4)
+
+
+def own_a(model, lyr, n, ids):
+    """The model's own down_proj input at neuron n over the text's tokens (BOS 1 prepended and dropped)."""
+    cap = []
+    h = model.model.layers[lyr].mlp.down_proj.register_forward_pre_hook(lambda m, a: cap.append(a[0][0, 1:, n].clone()))
+    with torch.inference_mode():
+        model(input_ids=torch.tensor([[1] + ids]))
+    h.remove()
+    return cap[0].numpy()
+
+
+def score(model, texts, poles):
+    tap = NH.MLPTap(model.model.layers)
+    with torch.inference_mode():
+        return NH.probe_scores(model, tap, [lay.mlp.act_fn for lay in model.model.layers], ByteTok(), 1, texts, poles,
+                               "cpu")[0]
+
+
+def test_probe_skips_a_maximum_at_text_position_0(model):
+    text = "Zebras graze while the river rises."
+    ids = ByteTok()(text)["input_ids"]
+    hits = [n for n in range(64) if own_a(model, 0, n, ids).argmax() == 0 and own_a(model, 0, n, ids).max() > 0]
+    assert hits, "no layer-0 neuron peaks at text position 0 on this text: the test cannot fail"
+    n = hits[0]
+    col = own_a(model, 0, n, ids)
+    sc = score(model, [{"text_id": "z", "text": text}], [f"L00N{n}+"])
+    assert sc["max_a"][0, 0] == pytest.approx(float(col[1:].max()), rel=1e-5) and sc["max_a"][0, 0] < col[0]
+    assert sc["argmax_tok"][0, 0] == 1 + col[1:].argmax() >= 1
+
+
+def test_probe_one_token_text_fails_loudly(model):
+    with pytest.raises(AssertionError, match="'solo'.*1 token"):
+        score(model, [{"text_id": "ok", "text": "Ab"}, {"text_id": "solo", "text": "A"}], ["L00N3+"])
+
+
+def test_probe_two_token_text_scores_its_second_token(model):
+    ids = ByteTok()("Ab")["input_ids"]
+    sc = score(model, [{"text_id": "two", "text": "Ab"}], ["L01N10+"])
+    col = own_a(model, 1, 10, ids)
+    assert sc["max_a"][0, 0] == pytest.approx(float(col[1]), rel=1e-5) == pytest.approx(float(sc["min_a"][0, 0]), rel=1e-5)
+    assert sc["argmax_tok"][0, 0] == sc["argmin_tok"][0, 0] == 1 and sc["n_tokens"][0] == 2
 
 
 def test_contexts_are_document_bounded():
