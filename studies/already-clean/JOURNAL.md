@@ -110,3 +110,18 @@ G0 on A's q4b passed (0.00496); the swap fails 33/36 layers and u×1.1 fails 36/
 protocol: B and C are confirmation harvests (W1-C) and started before the §6 freeze tag; no confirmation
 number is read before W5 and sample checks on them follow the first-ten-poles rule (§9.3). The freeze tag
 is set after W2-D sets θ_s and the prompt version.
+
+## 2026-10-20T07:05:00Z — W1 run A (Q4B) complete
+
+`w1/q4b/1` STATUS exit=0 at 06:58Z; pipeline corpus ok, q4b ok, c0 ok; the instance terminated itself.
+Q4B harvest: 52,442,093 tokens scored in 25,619 windows (window position 0 and BOS excluded), 3,922 tok/s,
+harvest loop 13,372 s (3.71 GPU-h on one L40S), snapshot bands end at 10,755,153 and 21,174,552 qwen3
+tokens. Gates read from `q4b/controls.json` and `c0/controls.json`: G0 pass on both (max layer ratio
+0.00496 and 0.00494 at tolerance 0.01); the gelu swap fails 33/36 layers and u×1.1 fails 36/36 on both
+models. G1 on C0: wikitext mean NLL 2.244386524302183 against the banked 2.2444 (gap −1.3e-5, tolerance
+0.02), pass. Corpus NLL on the first 120,000 targets: Q4B 3.089, C0 3.340 (descriptive). Dead poles over
+the 50M run: Q4B 3,521 of 700,416 (X10 input; Gemma showed 3 and OLMo 0 at 70% of their runs). Output
+3.93 GB in S3 (topk 361 MB, stats 532 MB, snapshots 1.66 GB, corpus 761 MB, c0 591 MB); laptop pull
+excludes `q4b/snapshots/` (re-pullable). Runs B and C still running at 06:15Z: G4 38.5M/53.5M at 3,575
+tok/s, O7 35.2M/50.5M at 3,333 tok/s; both inside their kill deadlines (09:05Z, 09:26Z). Next: pull A,
+`pg ack`, then W2-D on the Q4B discovery set (60 of 360 neurons, seed 0).
