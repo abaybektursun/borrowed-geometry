@@ -38,8 +38,8 @@ from pathlib import Path
 
 import numpy as np
 
-from infra.pg.neurons_llm import (backend_sidecar_path, read_jsonl, rejected_path, requests_path, responses_path,
-                                  utc_now, write_jsonl_new)
+from infra.pg.neurons_llm import (backend_sidecar_path, decline_text, declined_path, declined_rows, read_jsonl,
+                                  rejected_path, requests_path, responses_path, utc_now, write_jsonl_new)
 
 GRID_STEPS = (0, 1000, 2000, 3000, 5000, 8000, 12000, 20000, 35000, 60000, 100000, 180000,
               320000, 560000, 1000000, 1413814)                       # §4.3, T_0 .. T_15
@@ -784,6 +784,7 @@ def batch_counts(explain: Path) -> dict:
         out[batch] = {"requests": len(reqs),
                       "responses": len(read_jsonl(responses_path(explain, batch))) if responses_path(explain, batch).exists() else 0,
                       "rejected_lines": len(read_jsonl(rejected_path(explain, batch))) if rejected_path(explain, batch).exists() else 0,
+                      "declined": len(read_jsonl(declined_path(explain, batch))) if declined_path(explain, batch).exists() else 0,
                       "requested_models": sorted({r["model"] for r in reqs}),
                       "backend": sidecar["backend"] if sidecar else "manual (no backend sidecar)",
                       "reported_models": sidecar["reported_models"] if sidecar else None}
@@ -792,7 +793,8 @@ def batch_counts(explain: Path) -> dict:
 
 def discovery_sample(rec: dict) -> dict:
     return {"pole": rec["pole"], "class": rec["class"], "unk_part": rec.get("unk_part"), "label": rec["label"],
-            "passes": rec.get("passes"), "explanation": rec["explanation"],
+            "passes": rec.get("passes"), "explanation": rec["explanation"], "declined": rec["declined"],
+            "unk_reason": rec["unk_reason"],
             "strong": {k: sum(t["strong"] for t in v) for k, v in rec.get("texts", {}).items()},
             "blind_max_score": rec.get("blind_max_score")}
 
@@ -815,6 +817,7 @@ def cmd_discovery(a) -> None:
                             "wilson95": list(wilson(sum(scored), len(scored))),
                             "over": "scored poles that are not RARE"},
               "fractions": q1["fractions"],
+              "declined": q1["declined"],
               "X7_pass_rate_by_encoding_flag": q1["X7_pass_rate_by_encoding_flag"],
               "strong_rates": q1["strong_rates"],
               "X3_blind_max_ge_corpus_max": q1["X3_blind_max_ge_corpus_max"],
@@ -909,6 +912,8 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
     agent = {0: {}, 1: {}}
     for row in read_jsonl(explain / "explanations.jsonl"):
         agent[row["sample"]][row["pole"]] = row
+    writer_gave_up = {r["id"].split(":")[1]: decline_text(r) for r in declined_rows(explain)
+                      if r["role"] in ("writer", "writer_job")}
     n_layers = read_json(Path(stats_dir) / HARVEST_FILES["manifest"])["n_layers"]
     vocab = read_json(Path(stats_dir) / HARVEST_FILES["vocab"])
     bands = {"class": theta, "class_theta_plus": theta + THETA_BAND}
@@ -922,11 +927,13 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
                "rare": is_rare(st["density"], st["max_abs"]), "label": a1["class"],
                "n_jobs": len(a1["jobs"]), "explanation": a1["explanation"], "jobs": a1["jobs"],
                "double_negative_share": st["double_negative_share"], "pos0_share": pole_pos0_share(stats_dir, pole),
-               "encoding_flag": a1["encoding_flag"],
+               "encoding_flag": a1["encoding_flag"], "declined": a1.get("declined") or writer_gave_up.get(pole),
                "suppressor": single_token_suppressor(pole_vocab(vocab, pole)) if layer == n_layers - 1 else None}
-        if pole in agent[1]:
+        if pole in agent[1] and "declined" in agent[1][pole]:
+            rec["second_reader_declined"] = agent[1][pole]["declined"]
+        elif pole in agent[1]:
             rec["label_2"], rec["n_jobs_2"] = agent[1][pole]["class"], len(agent[1][pole]["jobs"])
-        if st["max_abs"] > 0:
+        if st["max_abs"] > 0 and not rec["declined"]:
             kinds = texts[pole]
             rec["texts"] = {k: [{"text_id": t["text_id"], "text": t["text"], "score": sc(t["text_id"], pole)}
                                 for t in rows] for k, rows in kinds.items()}
@@ -939,8 +946,8 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
             for t in rec["shuffled"]:
                 t["strong"] = t["score"] >= theta
         for name, th in bands.items():
-            if st["max_abs"] == 0:
-                rec[name] = "RARE"
+            if st["max_abs"] == 0 or rec["declined"]:       # a declined pole has no texts: RARE or UNK-N
+                rec[name] = "RARE" if rec["rare"] else "UNK"
                 continue
             s = {k: [t["score"] for t in v] for k, v in rec["texts"].items()}
             passes = explanation_passes(s["pos"], s["near"], s["distant"], th)
@@ -951,10 +958,18 @@ def q1_records(stats_dir, probe_dir, explain: Path, theta: float) -> list[dict]:
                 rec["passes"], rec["job_support"] = passes, support
                 rec["essay_rule"] = essay_rule(s["pos"], s["near"])
                 rec["blind_max_score"] = s["max"][0]
-                rec["unk_part"] = unk_part(rec["class"], rec["label"])
-                rec["unk_reason"] = unk_reason(rec, passes, support) if rec["class"] == "UNK" else None
+        rec["unk_part"] = part_of(rec, rec["class"])
+        rec["unk_reason"] = ((rec["declined"] or unk_reason(rec, rec["passes"], rec["job_support"]))
+                             if rec["class"] == "UNK" else None)
         records.append(rec)
     return records
+
+
+def part_of(rec: dict, cls: str) -> str | None:
+    """UNK-N or UNK-F for a record's class; a pole whose explainer or writer declined is UNK-N."""
+    if cls == "UNK" and rec["declined"]:
+        return "UNK-N"
+    return unk_part(cls, rec["label"])
 
 
 def unk_part(cls: str, label: str) -> str | None:
@@ -977,11 +992,12 @@ def unk_reason(rec: dict, passes: bool, support: dict) -> str:
     return "label and job list disagree"
 
 
-def fractions(classes: list[str], labels: list[str]) -> dict:
+def fractions(classes: list[str], parts: list[str | None]) -> dict:
     """Class fractions with Wilson intervals; UNK is also split into UNK-N and UNK-F (§2.3), and the
     two parts add up to UNK."""
     n = len(classes)
-    parts = [unk_part(c, lab) for c, lab in zip(classes, labels, strict=True)]
+    if len(parts) != n:
+        raise ValueError("one UNK part per class")
     return {"n": n, **{c: {"k": classes.count(c), "p": classes.count(c) / n,
                            "wilson95": list(wilson(classes.count(c), n))} for c in CLASSES},
             **{u: {"k": parts.count(u), "p": parts.count(u) / n, "wilson95": list(wilson(parts.count(u), n))}
@@ -1023,16 +1039,20 @@ def blind_max_by_class(records: list[dict]) -> dict:
 
 
 def q1_metrics(records: list[dict], theta: float) -> dict:
-    classes, labels = [r["class"] for r in records], [r["label"] for r in records]
-
     def sub(rows):
-        return fractions([r["class"] for r in rows], [r["label"] for r in rows])
-    out = {"fractions": fractions(classes, labels),
+        return fractions([r["class"] for r in rows], [r["unk_part"] for r in rows])
+
+    def band(name):
+        return fractions([r[name] for r in records], [part_of(r, r[name]) for r in records])
+    out = {"fractions": sub(records),
            "by_depth_tercile": {str(t): sub([r for r in records if r["tercile"] == t])
                                 for t in range(3) if any(r["tercile"] == t for r in records)},
-           "band_theta_minus_0.1": (fractions([r["class_theta_minus"] for r in records], labels)
+           "band_theta_minus_0.1": (band("class_theta_minus")
                                     if theta - THETA_BAND > 0 else f"not computed: θ_s - {THETA_BAND} <= 0"),
-           "band_theta_plus_0.1": fractions([r["class_theta_plus"] for r in records], labels),
+           "band_theta_plus_0.1": band("class_theta_plus"),
+           "declined": {"n": sum(bool(r["declined"]) for r in records),
+                        "poles": {r["pole"]: r["declined"] for r in records if r["declined"]},
+                        "second_reader": sum("second_reader_declined" in r for r in records)},
            "unk_reasons": dict(Counter(r["unk_reason"] for r in records if r["class"] == "UNK")),
            "X3_blind_max_ge_corpus_max": blind_max_by_class(records),
            "X7_pass_rate_by_encoding_flag": pass_rate_by_encoding_flag(records),

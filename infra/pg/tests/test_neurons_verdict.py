@@ -631,8 +631,10 @@ def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_pa
             "--explain", str(root / "disc"), "--out", str(tmp_path)]
     NV.main(args)
     report = NV.read_json(tmp_path / "verdict" / "discovery.json")
-    assert set(report) == {"set", "created_utc", "theta", "pass_rate", "fractions", "X7_pass_rate_by_encoding_flag",
-                           "strong_rates", "X3_blind_max_ge_corpus_max", "prompts", "batches", "inputs"}
+    assert set(report) == {"set", "created_utc", "theta", "pass_rate", "fractions", "declined",
+                           "X7_pass_rate_by_encoding_flag", "strong_rates", "X3_blind_max_ge_corpus_max", "prompts",
+                           "batches", "inputs"}
+    assert report["declined"] == {"n": 0, "poles": {}, "second_reader": 0}
     assert report["set"] == "discovery" and report["theta"]["created_utc"] == NV.read_json(theta_path)["created_utc"]
     theta = report["theta"]["theta_s"]
     recs = NV.q1_records(harvest, root / "probe_disc", root / "disc" / "explain", theta)
@@ -644,7 +646,7 @@ def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_pa
     # (L01N0+ passes but is UNK, its second job unsupported; L01N1- passes but the explainer said UNK)
     assert (report["pass_rate"]["k"], report["pass_rate"]["n"]) == (sum(passes), len(passes)) == (6, 7)
     assert report["prompts"]["version"] == "v3" and set(report["prompts"]["sha256"]) == {"explainer", "second_reader", "writer"}
-    assert report["batches"]["a-explainer"] == {"requests": 8, "responses": 8, "rejected_lines": 0,
+    assert report["batches"]["a-explainer"] == {"requests": 8, "responses": 8, "rejected_lines": 0, "declined": 0,
                                                 "requested_models": ["test-model"],
                                                 "backend": "manual (no backend sidecar)", "reported_models": None}
     samples = llm.read_jsonl(tmp_path / "verdict" / "discovery_samples.jsonl")

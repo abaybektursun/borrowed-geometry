@@ -25,7 +25,9 @@ CLI (API backends only; the manual backend has no run step):
 Requests run `--concurrency` at a time; HTTP 429 and 5xx are retried with backoff 2, 4, 8, 16, 32 s
 (six attempts), and the attempts are logged per id in the usage file. Answers collect refuses are moved
 aside by `reject_many` (CLI: `neurons_explain reject`), after which `run` asks for them again: collect ->
-reject -> run -> collect, at most max_attempts rounds per id.
+reject -> run -> collect, at most max_attempts rounds per id; an id that reaches max_attempts is
+declined (responses/<batch>.declined.jsonl) and not asked again. A provider decline (finish_reason
+content_filter or refusal) is recorded as an empty answer, not raised.
 The settings file names the backend, the per-role model ids, the temperature and the env var that holds
 the key; the key itself is never written, printed or logged.
 """
@@ -237,10 +239,14 @@ def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict,
         by_id[rid] = resp
     request_ids = {r["id"] for r in requests}
     problems += [_problem(batch, rid, "answer", f"no such request in batch {batch}") for rid in by_id if rid not in request_ids]
+    gave_up = declined(explain_dir, batch)
+    problems += [_problem(batch, rid, "answer", "answered after it was declined") for rid in by_id if rid in gave_up]
     answers = {}
     for req in requests:
         rid = req["id"]
         resp = by_id.get(rid)
+        if resp is None and rid in gave_up:
+            continue
         if resp is None:
             problems.append(_problem(batch, rid, "missing", "missing answer"))
             continue
@@ -307,14 +313,39 @@ def rejected_path(explain_dir, batch) -> Path:
     return Path(explain_dir) / "responses" / f"{batch}.rejected.jsonl"
 
 
+def declined_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.declined.jsonl"
+
+
+def declined(explain_dir, batch) -> dict[str, dict]:
+    """{id: decline row} for one batch: ids rejected --max-attempts times, never asked again."""
+    path = declined_path(explain_dir, batch)
+    return {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}
+
+
+def declined_rows(explain_dir) -> list[dict]:
+    """Every decline row of every batch of an explain directory."""
+    return [r for p in sorted((Path(explain_dir) / "responses").glob("*.declined.jsonl")) for r in read_jsonl(p)]
+
+
+PROVIDER_DECLINES = {"content_filter": "provider content filter", "refusal": "provider refusal"}
+
+
+def decline_text(row: dict) -> str:
+    """'<role> declined (<cause>, <n> attempts)' for a decline row."""
+    cause = PROVIDER_DECLINES.get(row["finish_reason"], row["reason"])
+    return f"{row['role']} declined ({cause}, {row['attempts']} attempts)"
+
+
 def reject_many(explain_dir, batches: list[str], backend: str, check=None, cross_check=None,
-                max_attempts: int = 3) -> dict[str, list[str]]:
+                max_attempts: int = 3) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     """Move every answer line that collect's validation refuses from responses/<batch>.jsonl to
     responses/<batch>.rejected.jsonl, with the reason and the utc of the rejection, so that `run`
-    asks for it again. Missing answers are not rejections. Refuses on a batch-level problem, and,
-    before anything is written, when an id to reject already has `max_attempts` rejected lines.
-    A batch with nothing to reject is left byte-identical; kept lines keep their bytes. Returns
-    {batch: [rejected ids]}."""
+    asks for it again. Missing answers are not rejections. Refuses on a batch-level problem. The
+    rejection that brings an id to `max_attempts` also writes responses/<batch>.declined.jsonl (id,
+    role, last reason, the provider's finish_reason from the usage file, attempts): the id is not
+    asked again and collect treats it as declined. A batch with nothing to reject is left
+    byte-identical; kept lines keep their bytes. Returns ({batch: rejected ids}, {batch: declined ids})."""
     explain_dir = Path(explain_dir)
     _, _, problems = validate_many(explain_dir, batches, backend, check, cross_check)
     fixed = [problem_text(p) for p in problems if p["kind"] == "batch"]
@@ -324,25 +355,30 @@ def reject_many(explain_dir, batches: list[str], backend: str, check=None, cross
     for p in problems:
         if p["kind"] == "answer":
             reasons.setdefault(p["batch"], {}).setdefault(p["id"], []).append(p["reason"])
-    over = []
+    utc = utc_now()
+    gave_up: dict[str, list[str]] = {}
     for batch, by_id in reasons.items():
         path = rejected_path(explain_dir, batch)
         prior = Counter(r["id"] for r in read_jsonl(path)) if path.exists() else Counter()
-        over += [f"{rid} in {batch} ({prior[rid]} rejected)" for rid in sorted(by_id) if prior[rid] >= max_attempts]
-    if over:
-        raise ValueError(f"reject: ids already rejected {max_attempts} times; not asking again: {over}")
-    utc = utc_now()
-    for batch, by_id in reasons.items():
+        roles = {r["id"]: r["role"] for r in read_jsonl(requests_path(explain_dir, batch))}
+        usage = usage_path(explain_dir, batch)
+        finish = {u["id"]: u.get("finish_reason") for u in read_jsonl(usage)} if usage.exists() else {}
         path = responses_path(explain_dir, batch)
         raw = [line for line in path.read_text(encoding="utf-8").splitlines(keepends=True) if line.strip()]
         parsed = [json.loads(line) for line in raw]
         append_jsonl(rejected_path(explain_dir, batch),
                      [{**obj, "reason": "; ".join(by_id[obj.get("id")]), "rejected_utc": utc}
                       for obj in parsed if obj.get("id") in by_id])
+        done = sorted(rid for rid in by_id if rid in roles and prior[rid] + 1 >= max_attempts)
+        append_jsonl(declined_path(explain_dir, batch),
+                     [{"id": rid, "role": roles[rid], "reason": "; ".join(by_id[rid]), "finish_reason": finish.get(rid),
+                       "attempts": prior[rid] + 1, "utc": utc} for rid in done])
+        if done:
+            gave_up[batch] = done
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text("".join(line for line, obj in zip(raw, parsed) if obj.get("id") not in by_id), encoding="utf-8")
         os.replace(tmp, path)
-    return {batch: sorted(by_id) for batch, by_id in reasons.items()}
+    return {batch: sorted(by_id) for batch, by_id in reasons.items()}, gave_up
 
 
 # --- anthropic -------------------------------------------------------------------------------
@@ -387,7 +423,7 @@ def call_anthropic(client, req: dict, effort: str) -> tuple[dict, dict]:
         raise RuntimeError(f"{req['id']}: {len(texts)} text blocks in the response")
     utc = utc_now()
     return ({"id": req["id"], "model": msg.model, "text": texts[0], "utc": utc},
-            {"id": req["id"], "model": msg.model, "latency_s": round(latency, 3),
+            {"id": req["id"], "model": msg.model, "latency_s": round(latency, 3), "finish_reason": msg.stop_reason,
              "prompt_tokens": msg.usage.input_tokens, "completion_tokens": msg.usage.output_tokens, "utc": utc})
 
 
@@ -443,12 +479,13 @@ def call_openai_compat(settings: dict, key: str, req: dict) -> tuple[dict, dict]
         raise kind(f"{req['id']}: HTTP {e.code} from {url}: {e.read().decode('utf-8', 'replace')[:2000]}") from e
     latency = time.monotonic() - t0
     choice = data["choices"][0]
-    if choice["finish_reason"] != "stop":
-        raise RuntimeError(f"{req['id']}: finish_reason {choice['finish_reason']!r} "
-                           f"(usage {data.get('usage')})")
+    reason = choice["finish_reason"]
+    if reason not in ("stop", *PROVIDER_DECLINES):
+        raise RuntimeError(f"{req['id']}: finish_reason {reason!r} (usage {data.get('usage')})")
     utc = utc_now()
-    return ({"id": req["id"], "model": data["model"], "text": choice["message"]["content"], "utc": utc},
-            {"id": req["id"], "model": data["model"], "latency_s": round(latency, 3),
+    text = choice["message"]["content"] if reason == "stop" else ""     # a provider decline is an empty answer
+    return ({"id": req["id"], "model": data["model"], "text": text, "utc": utc},
+            {"id": req["id"], "model": data["model"], "latency_s": round(latency, 3), "finish_reason": reason,
              "prompt_tokens": data["usage"]["prompt_tokens"],
              "completion_tokens": data["usage"]["completion_tokens"], "utc": utc})
 
@@ -534,6 +571,7 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
         call = lambda r: call_openai_compat(settings, key, r)  # noqa: E731
     out = responses_path(explain_dir, batch)
     done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
+    done |= set(declined(explain_dir, batch))                          # declined ids are not asked again
     errors = []
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = [pool.submit(call_with_retry, call, req) for req in requests if req["id"] not in done]

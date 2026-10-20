@@ -34,8 +34,13 @@ The loop is collect → reject → run → collect: `neurons_explain reject --ou
 roles (schema, the role's check, the cross-check), moves every refused answer line from
 `responses/<batch>.jsonl` to `responses/<batch>.rejected.jsonl` with the reason and the time, and leaves
 missing answers, the usage file and clean batches untouched; `neurons_llm run-many` (or the manual agent)
-then answers only the moved ids, and `collect` runs again. An id rejected `--max-attempts` times is not
-rejected again: `reject` refuses and names it, and the answer goes to a person, not to another round.
+then answers only the moved ids, and `collect` runs again. The rejection that brings an id to
+`--max-attempts` also writes `responses/<batch>.declined.jsonl` (id, role, last reason, the provider's
+finish_reason): `run` never asks that id again, and `collect` records it as declined. A declined explainer
+or second reader is an explanation not given (the pole is UNK-N); a declined writer or writer_job leaves
+the pole without texts (UNK-N, named with the role and the cause in the verdict). A provider decline
+(finish_reason `content_filter` or `refusal`) comes back as an empty answer, which collect refuses, so
+it goes through the same loop.
 
 ## Role isolation
 

@@ -627,20 +627,25 @@ def test_reject_on_a_clean_batch_changes_nothing(bank, tmp_path, monkeypatch, ca
     assert not llm.rejected_path(explain, "d1-explainer").exists()
 
 
-def test_reject_refuses_past_the_attempts_cap(bank, tmp_path, monkeypatch, capsys):
+def test_reject_declines_at_the_attempts_cap_and_collect_records_the_decline(bank, tmp_path, monkeypatch, capsys):
     explain = _prepare_explain(bank, tmp_path)
     leaky, asked = {"L00N0+": 5}, []                                   # this pole keeps leaking
-    args = ["--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "openai_compat",
-            "--max-attempts", "2"]
-    for _ in range(2):                                                 # two rejections are allowed
-        _api_round(explain, monkeypatch, leaky, asked)
-        NE.main(["reject", *args])
+    args = ["--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "openai_compat"]
     _api_round(explain, monkeypatch, leaky, asked)
-    before = llm.responses_path(explain, "d1-explainer").read_bytes()
-    with pytest.raises(ValueError, match=r"already rejected 2 times; not asking again: \['explainer:L00N0\+:0 in d1-explainer"):
-        NE.main(["reject", *args])
-    assert llm.responses_path(explain, "d1-explainer").read_bytes() == before
-    assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-explainer"))) == 2
+    NE.main(["reject", *args, "--max-attempts", "2"])                  # first rejection
+    _api_round(explain, monkeypatch, leaky, asked)
+    NE.main(["reject", *args, "--max-attempts", "2"])                  # second: declined, not asked again
+    assert "1 declined after 2 attempts (not asked again): explainer:L00N0+:0" in capsys.readouterr().out
+    gave_up = llm.declined(explain, "d1-explainer")["explainer:L00N0+:0"]
+    assert (gave_up["role"], gave_up["attempts"], gave_up["finish_reason"]) == ("explainer", 2, "stop")
+    asked.clear()
+    _api_round(explain, monkeypatch, leaky, asked)
+    assert asked == []                                                 # run skips the declined id
+    NE.main(["collect", *args])
+    assert "declined: explainer:L00N0+:0: explainer declined" in capsys.readouterr().out
+    rows = {(r["pole"], r["sample"]): r for r in llm.read_jsonl(explain / "explanations.jsonl")}
+    assert rows[("L00N0+", 0)]["class"] == "UNK" and rows[("L00N0+", 0)]["declined"].startswith("explainer declined (")
+    assert len(rows) == 8 and len(llm.read_jsonl(explain / "calls.jsonl")) == 7
 
 
 def test_x7_decodes_only_usable_text_and_names_only_real_scripts():
@@ -693,3 +698,91 @@ def test_fork_writer_redoes_the_writer_on_a_copy_and_leaves_the_source_alone(ban
     assert NV.read_json(fork / "shuffle.json")["pairs"] == NV.read_json(explain / "shuffle.json")["pairs"]
     with pytest.raises(FileExistsError):
         NE.main(["fork-writer", "--source", str(src), "--out", str(dst)])
+
+
+def _writer_endpoint(filtered: dict, asked: list):
+    """A stand-in for the API on writer and writer_job requests: the explanation named in `filtered`
+    gets finish_reason content_filter for as many writer calls as its count says."""
+    def urlopen(http, timeout):
+        body = json.loads(http.data)
+        role = body["response_format"]["json_schema"]["name"]
+        user = body["messages"][1]["content"]
+        asked.append(f"{role}:{user}")
+        if role == "writer" and filtered.get(user, 0) > 0:
+            filtered[user] -= 1
+            return _Reply({"model": "test-model", "usage": {"prompt_tokens": 9, "completion_tokens": 0},
+                           "choices": [{"finish_reason": "content_filter", "message": {"content": None}}]})
+        x = _writer({}) if role == "writer" else {"positives": ["rain on the town"] * 5}
+        return _Reply({"model": "test-model", "usage": {"prompt_tokens": 9, "completion_tokens": 40},
+                       "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(x)}}]})
+    return urlopen
+
+
+def _writer_dir(bank, tmp_path):
+    explain = _prepare_explain(bank, tmp_path)
+    F.answer_batch(explain, "d1-explainer", _explanation)
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
+    NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "manual"])
+    NE.main(["prepare-writer", "--out", str(tmp_path), "--batch", "d1", "--model", "test-model"])
+    return explain
+
+
+def _writer_round(explain, monkeypatch, filtered, asked):
+    monkeypatch.setenv("NEURONS_API_KEY_TEST", "k")
+    monkeypatch.setattr(llm.urllib.request, "urlopen", _writer_endpoint(filtered, asked))
+    settings = {"backend": "openai_compat", "base_url": "https://api.example/v1", "key_env": "NEURONS_API_KEY_TEST",
+                "models": {r: "test-model" for r in llm.ROLES}, "temperature": 1.0, "response_format": "json_schema"}
+    for batch in ("d1-writer", "d1-writer_job"):
+        llm.run_batch(explain, batch, settings, concurrency=4)
+
+
+RAIN = "Explanation: Fires on rain and on bread."                      # the writer request of L00N1-
+
+
+def test_a_content_filter_once_is_rejected_and_asked_again(bank, tmp_path, monkeypatch):
+    explain = _writer_dir(bank, tmp_path)
+    filtered, asked = {RAIN: 1}, []
+    _writer_round(explain, monkeypatch, filtered, asked)               # the filter does not stop the run
+    assert {u["finish_reason"] for u in llm.read_jsonl(llm.usage_path(explain, "d1-writer"))} == {"stop", "content_filter"}
+    args = ["--out", str(tmp_path), "--batch", "d1", "--backend", "openai_compat"]
+    with pytest.raises(ValueError, match=r"writer:L00N1-:0: text is not JSON"):
+        NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--seed", "0"])
+    NE.main(["reject", *args, "--roles", "writer,writer_job"])
+    asked.clear()
+    _writer_round(explain, monkeypatch, filtered, asked)
+    assert asked == [f"writer:{RAIN}"]                                 # only the filtered id is asked again
+    NE.main(["collect-writer", *args, "--harvest", str(bank[1]), "--seed", "0"])
+    assert "L00N1-" in {t["pole"] for t in llm.read_jsonl(explain / "texts.jsonl")}
+    assert not llm.declined(explain, "d1-writer")
+
+
+def test_a_content_filter_three_times_is_declined_and_the_pole_is_unk_n(bank, tmp_path, monkeypatch, capsys):
+    corpus, harvest = bank
+    explain = _writer_dir(bank, tmp_path)
+    filtered, asked = {RAIN: 3}, []
+    args = ["--out", str(tmp_path), "--batch", "d1", "--backend", "openai_compat"]
+    for _ in range(3):
+        _writer_round(explain, monkeypatch, filtered, asked)
+        NE.main(["reject", *args, "--roles", "writer,writer_job"])
+    gave_up = llm.declined(explain, "d1-writer")
+    assert list(gave_up) == ["writer:L00N1-:0"] and gave_up["writer:L00N1-:0"]["finish_reason"] == "content_filter"
+    assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-writer"))) == 3
+    asked.clear()
+    _writer_round(explain, monkeypatch, filtered, asked)
+    assert asked == []                                                 # run does not ask a declined id
+    NE.main(["collect-writer", *args, "--harvest", str(harvest), "--seed", "0"])
+    assert "declined: writer:L00N1-:0: writer declined (provider content filter, 3 attempts)" in capsys.readouterr().out
+    texts = llm.read_jsonl(explain / "texts.jsonl")
+    text_poles = {t["pole"] for t in texts}
+    assert "L00N1-" not in text_poles and text_poles == {"L00N0+", "L01N2+", "L01N3-"}
+    pairs = NV.read_json(explain / "shuffle.json")["pairs"]
+    assert set(pairs) == set(POLES)                                    # drawn over every writer-step pole
+    assert NV.read_json(explain / "probe_poles.json") == sorted(text_poles | {pairs[p] for p in text_poles})
+    probe = F.write_probe(tmp_path / "probe", texts, NV.read_json(explain / "probe_poles.json"),
+                          lambda t, p: (0.5, -0.5))
+    recs = {r["pole"]: r for r in NV.q1_records(harvest, probe, explain, 0.3)}
+    rain = recs["L00N1-"]
+    assert (rain["class"], rain["unk_part"]) == ("UNK", "UNK-N") and "texts" not in rain
+    assert rain["unk_reason"] == "writer declined (provider content filter, 3 attempts)"
+    q1 = NV.q1_metrics(list(recs.values()), 0.3)
+    assert q1["declined"]["n"] == 1 and q1["fractions"]["n"] == 4 and q1["fractions"]["UNK-N"]["k"] >= 1

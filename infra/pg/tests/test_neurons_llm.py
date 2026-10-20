@@ -372,3 +372,20 @@ def test_explainer_model_settings_and_a_run_refuses_a_batch_prepared_with_anothe
                                                                    "sys", "user", SCHEMA)])
     with pytest.raises(ValueError, match=r"model or temperature differs from the settings for \['explainer:L00N0\+:0'\]"):
         llm.run_batch(tmp_path, "d2-explainer", s)                    # refused before any call or key read
+
+
+def test_a_provider_decline_is_an_empty_answer_and_other_finish_reasons_raise(tmp_path, monkeypatch):
+    req = _req(0, model=MODEL)
+    for reason in ("content_filter", "refusal"):
+        monkeypatch.setattr(llm.urllib.request, "urlopen", lambda http, timeout, r=reason: Reply(
+            {"model": MODEL, "usage": {"prompt_tokens": 3, "completion_tokens": 0},
+             "choices": [{"finish_reason": r, "message": {"content": None}}]}))
+        response, usage = llm.call_openai_compat(deepinfra_like(tmp_path), "k", req)
+        assert response["text"] == "" and usage["finish_reason"] == reason
+    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda http, timeout: Reply(
+        {"model": MODEL, "usage": {"prompt_tokens": 3, "completion_tokens": 100},
+         "choices": [{"finish_reason": "length", "message": {"content": "{"}}]}))
+    with pytest.raises(RuntimeError, match="finish_reason 'length'"):
+        llm.call_openai_compat(deepinfra_like(tmp_path), "k", req)
+    assert llm.decline_text({"role": "writer", "finish_reason": "content_filter", "reason": "x", "attempts": 3}) == \
+        "writer declined (provider content filter, 3 attempts)"

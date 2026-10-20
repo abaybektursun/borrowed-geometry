@@ -421,10 +421,18 @@ def cmd_reject(a) -> None:
     """Move refused answers out of the responses files so `run` (or the manual agent) answers them again."""
     explain = Path(a.out) / "explain"
     batches, check, cross_check = validation(explain, a.batch, a.roles.split(","))
-    rejected = llm.reject_many(explain, batches, a.backend, check, cross_check, a.max_attempts)
+    rejected, gave_up = llm.reject_many(explain, batches, a.backend, check, cross_check, a.max_attempts)
     for b in batches:
         ids = rejected.get(b, [])
         print(f"{b}: {len(ids)} rejected: {', '.join(ids)}" if ids else f"{b}: nothing to reject; responses unchanged")
+        if gave_up.get(b):
+            print(f"{b}: {len(gave_up[b])} declined after {a.max_attempts} attempts (not asked again): {', '.join(gave_up[b])}")
+
+
+def print_declined(explain: Path, batches: list[str]) -> None:
+    for b in batches:
+        for rid, row in sorted(llm.declined(explain, b).items()):
+            print(f"declined: {rid}: {llm.decline_text(row)}")
 
 
 def cmd_collect(a) -> None:
@@ -439,7 +447,13 @@ def cmd_collect(a) -> None:
             rows.append({"pole": pole, "sample": int(sample), "explanation": x["explanation"],
                          "jobs": x["jobs"], "class": x["class"], "confidence": x["confidence"],
                          "encoding_flag": flag[pole]})
+    for b in batches:                                   # a declined id is an explanation that was not given
+        for rid, row in sorted(llm.declined(explain, b).items()):
+            _, pole, sample = rid.split(":")
+            rows.append({"pole": pole, "sample": int(sample), "explanation": "", "jobs": [], "class": "UNK",
+                         "confidence": 0.0, "encoding_flag": flag[pole], "declined": llm.decline_text(row)})
     llm.append_jsonl(explain / "explanations.jsonl", rows)
+    print_declined(explain, batches)
 
 
 # --- writer ----------------------------------------------------------------------------------
@@ -447,7 +461,7 @@ def cmd_collect(a) -> None:
 def cmd_prepare_writer(a) -> None:
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
-    first = [r for r in llm.read_jsonl(explain / "explanations.jsonl") if r["sample"] == 0]
+    first = [r for r in llm.read_jsonl(explain / "explanations.jsonl") if r["sample"] == 0 and "declined" not in r]
     write_batch(explain, f"{a.batch}-writer",
                 [build_request("writer", f"writer:{r['pole']}:0", a.model, {"explanation": r["explanation"]})
                  for r in first])
@@ -481,25 +495,35 @@ def cmd_collect_writer(a) -> None:
     roles = ["writer"] + (["writer_job"] if llm.requests_path(explain, f"{a.batch}-writer_job").exists() else [])
     batches, check, cross_check = validation(explain, a.batch, roles)
     answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
+    # A pole whose writer or writer_job declined gets no texts (the verdict counts it as UNK-N).
+    gone = {rid.split(":")[1] for b in batches for rid in llm.declined(explain, b)}
     texts = []
     for rid, x in sorted(answers[f"{a.batch}-writer"].items()):
         pole = rid.split(":")[1]
+        if pole in gone:
+            continue
         for kind, key in (("pos", "positives"), ("near", "near_misses"), ("distant", "distant")):
             texts += [text_row(pole, kind, k, None, t) for k, t in enumerate(x[key])]
         texts.append(text_row(pole, "max", 0, None, x["max"]))
     for rid, x in sorted(answers.get(f"{a.batch}-writer_job", {}).items()):
         _, pole, jk = rid.split(":")
+        if pole in gone:
+            continue
         j = int(jk[1:])
         texts += [text_row(pole, "job_pos", 5 * j + i, j, t) for i, t in enumerate(x["positives"])]
     poles = sorted({t["pole"] for t in texts})
-    pairs = draw_shuffle(a.harvest, poles, a.seed)
+    # The shuffle is drawn over every pole that reached the writer step, so a decline does not move
+    # any other pole's partner.
+    writer_poles = sorted({r["id"].split(":")[1] for r in llm.read_jsonl(llm.requests_path(explain, f"{a.batch}-writer"))})
+    pairs = draw_shuffle(a.harvest, writer_poles, a.seed)
     llm.write_jsonl_new(explain / "texts.jsonl", texts)
     for name, obj in (("shuffle.json", {"seed": a.seed, "harvest": str(a.harvest), "pairs": pairs}),
-                      ("probe_poles.json", sorted(set(poles) | set(pairs.values())))):
+                      ("probe_poles.json", sorted(set(poles) | {pairs[p] for p in poles}))):
         if (explain / name).exists():
             raise FileExistsError(f"{explain / name} exists")
         (explain / name).write_text(json.dumps(obj, indent=1))
     note_in_manifest(explain, seeds={"shuffle": a.seed})
+    print_declined(explain, batches)
 
 
 WRITER_ROLES = ("writer", "writer_job")
@@ -666,6 +690,7 @@ def cmd_collect_clusters(a) -> None:
                                       for c in sorted(x["clusters"], key=lambda c: c["c"])],
                          "pairs": [[p["a"], p["b"], p["relation"]] for p in x["pairs"]]})
     llm.write_jsonl_new(explain / "clusters.jsonl", rows)
+    print_declined(explain, batches)
 
 
 def answers_in_plan_order(answers: dict, plans: dict) -> list:
@@ -792,6 +817,7 @@ def cmd_collect_judge(a) -> None:
                          "t_before": p["t_before"], "sample": p["sample"], "shown_order": p["shown_order"],
                          "answer": x["answer"], "correct": x["answer"] == truth})
     llm.append_jsonl(explain / "judgments.jsonl", rows)
+    print_declined(explain, batches)
 
 
 # --- CLI -------------------------------------------------------------------------------------
