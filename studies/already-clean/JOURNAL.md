@@ -542,3 +542,13 @@ instance 56937511, label `mendeleev_neurons_w3_grid_b`; expected ≈ 15 h, bound
 job a's L40S; both are recorded per checkpoint in the harvest manifests (`device_name`), and the birth rules compare
 each checkpoint's own activation statistics, so the difference is a stated, not a corrected, factor. Vast credit
 $33.98 after both rentals opened; projected program total ≈ $27 of the $36 ceiling. The same watchdog watches both.
+
+## 2026-10-20T19:08:00Z — W3 job b: first host failed the network probe; respawned by the watchdog
+
+Instance 56937511 (Ohio, machine 149412) measured 8.5 MB/s on the 50 MB ranged GET at 18:58Z, below the 10 MB/s
+floor, so the lifecycle wrote `_rental_complete.json{reason: net_probe}` and exited with code 9 before any cell;
+the watchdog classified it as infra, stamped the host `slow_net`, archived the attempt under `attempts/1/` and
+respawned from the banked manifest at 19:00Z on offer 56821107: RTX PRO 5000 Blackwell 48 GB, machine 152030, Nebraska,
+$0.70/h, 3.2 Gb/s, free download; instance 56937684. Its probe read 22.3 MB/s; `stage1-step20000` downloaded in
+74 s (198 MB/s) and the T_7 harvest started at 19:03Z. Cost of the failed attempt: storage cents. Projected program
+spend ≈ $24 of the $36 ceiling (credit $33.82); the respawn is the cheaper host of the two.
