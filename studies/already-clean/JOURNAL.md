@@ -54,3 +54,15 @@ empty until W5).
   verification answers judge requests one agent per line (`infra/pg/neurons_prompts/MANUAL_BACKEND.md`).
 - Open with the harvest side: whether `poles.json` lives at `out/poles.json` or `out/poles/poles.json`
   (`HARVEST_FILES` in `neurons_verdict.py` is the single place to change).
+
+## 2026-10-20T02:25:00Z — W0 verification day closed
+
+Everything N1–N5 ran end to end once at small scale (verify/VERIFY.md). Against the six instrument
+predictions above: G0 ratio < 1e-3 missed (measured 0.0034–0.0065, inside the 1e-2 tolerance); G1 within
+0.02 of 2.2444 held only for Qwen3-4B-Instruct-2507, the model the number was banked for, and Qwen/Qwen3-4B
+reads 2.549; throughput missed by 4× for 4B (≈4,000 tok/s) and 2.6× for 7B (≈3,300 tok/s), so §12 is about
+55 GPU-h with contingency; the Q4B class and θ_s predictions were not tested (no Q4B `poles/`); on O7 at 1M
+tokens θ_s was 0.2989, just under the 0.3 predicted for Q4B; the step-1000 exemplar check held (median
+|a_final|/max_abs at step-1000 positions 0.0104 over 20 poles, all below 0.3); the judge positive control was
+computable after all, on a 16-point mini grid: a_ctrl 1.00 on 4 poles. The p_u, b, v, H_MIG and hard-decoy
+rows of the grid filled on 4 poles and are not readouts.

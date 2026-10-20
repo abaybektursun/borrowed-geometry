@@ -413,3 +413,25 @@ Same command: **65 passed in 9.02 s** (llm 11, explain 24, verdict 30). Lint cle
    - Mutation run once (no swap): both tests fail.
 3. The remaining open items stand as recorded in `DATA_CONTRACT.md` §6: items 2, 4 and 7 are decided
    or open until the first live call.
+
+### 10.5 One grid harvest for S and the judge-gate set (commit `7bb11a48`, on top of `e092cd81`)
+
+`grid_cluster_tables` now requires `positions_poles.json` ⊆ every grid directory's `poles/poles.json` (the
+refusal names the directory and the missing poles). Every grid directory must also hold the same list (the
+refusal names the directory). A pole's exemplar row is its index in the grid's own list. The W3 harvest's
+`--positions` must be built by `positions` over S ∪ S_gate in the same order as its `--poles`. Rows are
+per pole from the T_15 top-50, so each explain directory's subset `positions.npz` matches row for row.
+Tests: `test_grid_tables_unchanged_when_the_grid_holds_more_poles_in_another_order` and
+`test_grid_missing_a_pole_of_the_explain_directory_is_refused`. Indexing by the explain directory's order
+fails the first. 67 passed.
+
+### 10.6 p_u bootstrap conditional on a late-born cluster and a control (commit `4e38734e`)
+
+`p_u_bootstrap` redraws any pole-level draw that holds no late-born cluster or no control. The redraw count
+is returned as `degenerate_draws` and printed in the p_u row of `grid.md`. More than 1% of n_boot redrawn
+refuses, naming the count. The fixed-seed regression pin is unchanged (0 redraws; every pole has a cluster).
+The W0 case (one pole of four without a late-born cluster) redrew 30 of 10,000 draws (expected 0.39%) and
+gave p_u = 0.429 [0.25, 1.0]. The literal case "exactly one pole of several has late-born clusters" always
+refuses under the 1% limit: a draw misses that pole with probability (1 − 1/P)^P, which is 25% at P = 2
+and approaches 37% as P grows. The test therefore covers that case as a refusal, beside "no pole has one".
+69 passed.
