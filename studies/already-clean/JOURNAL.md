@@ -506,3 +506,20 @@ untouched) and every second-reader request to `DeepSeek-V4.1-Flash-1017`; settin
 left of the $200 budget after the calibration. The two cuts that fit without a top-up are a Gemini 3.7 Flash writer
 (≈ $5.5 instead of $17.5; untested behind Sonnet explanations) and no second reader (no kappa on the audit cells);
 the user decides.
+
+## 2026-10-20T18:36:00Z — W2-C explainer answers complete for all three cells (mixed Opus and Sonnet)
+
+(The times in the 18:40Z entry above were estimates written ahead of the clock; the explainer remainder ran
+18:29–18:33Z.) `collect --roles explainer` with the reject loop (re-asks on Sonnet; `remodel --unanswered-only` after
+each reject so a rejected Opus line moves to Sonnet):
+
+| cell | explanations | by model | rejected and re-asked | declined (UNK-N) |
+|---|---|---|---|---|
+| Q4B | 600 | Opus 463, Sonnet 137 | 6 (2 Opus, 4 Sonnet), then 1, then 1 | `L29N458+` (context marker, three attempts) |
+| G4 | 600 | Opus 455, Sonnet 145 | 7 (5 Opus, 2 Sonnet), then 3, then 3 | `L05N9115-`, `L06N2449-`, `L18N804+` (references to a shown context) |
+| O7 | 640 | Opus 426, Sonnet 214 | 7, then 1 | none |
+
+Every explanation line carries its model id. Spend on the remainder ≈ $18 (list price from the usage lines);
+budget left ≈ $22 of $200. Still to run, at the measured rates: writer and job writer on Sonnet ≈ $17.5 (or Gemini
+3.7 Flash ≈ $5.5), second reader on Flash ≈ $6.5, clusterer and judge on Flash ≈ $17. The writer step waits for the
+user's choice between a ≈ $20 top-up (full plan) and the cut plan (Flash writer, no second reader) that fits ≈ $22.
