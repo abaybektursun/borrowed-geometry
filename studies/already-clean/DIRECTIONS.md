@@ -16,6 +16,12 @@ parent test against a decoy as the decisive readout. Kill: the unrelated share o
 bound above 0.20 (rules in SPEC_D1.md §6.3). Why asymmetric: cheap relative to
 any decomposition method (no training), and the update is large in either direction; it is the evidence the
 field is explicitly asking for.
+**Status 2026-10-19 evening: W0 done** (`SPEC_D1.md` §16, `verify/VERIFY.md`). The instrument is built,
+tested with a failing input per gate, and ran end to end at toy scale on real OLMo checkpoints: the explain →
+write → probe loop discriminates explained poles from shuffled ones, the judge's positive control is near
+1.0, and every blind-protocol refusal fired when it should. Spec amended (§0b stance, §0c exploration track,
+`S` = 600, corpus dedupe and window-0 exclusion, G1 model, measured budget ≈ 57 GPU-h). Next: W1-D/W1-C
+harvests (three 50M runs), W2-D with prompt v2 on the discovery set, then the waves in order.
 
 **D2. Where the lost ability went: sparse repurposing vs diffuse erosion (I1 + I2 + I3).**
 Claim: forgetting after a fine-tune is the original function of a few repurposed readers, concentrated late,
