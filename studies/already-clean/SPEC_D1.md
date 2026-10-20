@@ -234,6 +234,9 @@ Per pole, after scoring, the pipeline assigns one of:
   §6.1), because they say different things about the observer: UNK-N is a pole the explainer could not read
   with these inputs, UNK-F is an explanation the test rejected. Neither is evidence about the pole's number
   of jobs (§0b item 1). On W0's discovery set all 8 UNK poles were UNK-F.
+  **W2-D amendment (2026-10-20):** UNK-N covers any agent that declined, with the role in the reason: the
+  explainer giving no explanation it trusts, or the writer's answer filtered by the provider or refused by the
+  model after three attempts (then the pole has no texts). The count per role is reported with every cell.
 
 Also banked per pole, without a rule: the double-negative share; whether the pole is a single-token
 suppressor (last layer only: the strongest `W_out·W_U` entry is negative and at least twice the second);
