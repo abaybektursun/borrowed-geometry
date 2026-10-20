@@ -356,3 +356,17 @@ def test_call_anthropic_raises_on_refusal():
     client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: msg))
     with pytest.raises(RuntimeError, match="refusal"):
         llm.call_anthropic(client, req, "high")
+
+
+@pytest.mark.parametrize("name,model", [("deepinfra_opus_explainer.json", "anthropic/claude-opus-5-5"),
+                                        ("deepinfra_sonnet_explainer.json", "anthropic/claude-sonnet-5-5")])
+def test_explainer_model_settings_and_a_run_refuses_a_batch_prepared_with_another_model(tmp_path, name, model):
+    s = llm.load_settings(Path(llm.__file__).parent / "settings" / name)
+    assert {r: s["models"][r] for r in ("explainer", "second_reader")} == {"explainer": model, "second_reader": model}
+    assert {s["models"][r] for r in ("writer", "writer_job", "clusterer", "judge")} == {MODEL}
+    assert (s["base_url"], s["key_env"], s["temperature"], s["response_format"]) == \
+        ("https://api.deepinfra.com/v1/openai", "NEURONS_API_KEY_1", 1.0, "json_schema")
+    llm.write_requests(tmp_path, "d2-explainer", [llm.make_request("explainer:L00N0+:0", "explainer", MODEL, 1.0, 100,
+                                                                   "sys", "user", SCHEMA)])
+    with pytest.raises(ValueError, match=r"model or temperature differs from the settings for \['explainer:L00N0\+:0'\]"):
+        llm.run_batch(tmp_path, "d2-explainer", s)                    # refused before any call or key read

@@ -28,6 +28,7 @@ import argparse
 import base64
 import json
 import re
+import string
 import unicodedata
 import urllib.parse
 from collections import Counter
@@ -237,6 +238,15 @@ ROMAN = {**dict(zip("абвгдеёжзийклмнопрстуфхцчшщъы�
                                        strict=True)},
          **dict(zip("ািীুূৃেৈোৌ", "a i i u u ri e oi o ou".split(), strict=True)),
          "্": "", "ং": "ng", "ঃ": "h", "ঁ": "n", "ৎ": "t"}
+# Script by Unicode block, for these scripts only (the stdlib has no script property). A character
+# outside these blocks, such as MICRO SIGN or a modifier letter, belongs to no script here.
+SCRIPT_BLOCKS = (("CYRILLIC", 0x0400, 0x052F), ("GREEK", 0x0370, 0x03FF), ("GREEK", 0x1F00, 0x1FFF),
+                 ("HEBREW", 0x0590, 0x05FF), ("ARABIC", 0x0600, 0x06FF), ("ARABIC", 0x0750, 0x077F),
+                 ("DEVANAGARI", 0x0900, 0x097F), ("BENGALI", 0x0980, 0x09FF), ("THAI", 0x0E00, 0x0E7F),
+                 ("HANGUL", 0x1100, 0x11FF), ("HANGUL", 0x3130, 0x318F), ("HANGUL", 0xAC00, 0xD7AF),
+                 ("KANA", 0x3040, 0x30FF), ("KANA", 0x31F0, 0x31FF), ("CJK", 0x3400, 0x4DBF),
+                 ("CJK", 0x4E00, 0x9FFF), ("CJK", 0xF900, 0xFAFF), ("CJK", 0x20000, 0x2FA1F))
+PLAIN = set(string.ascii_letters + string.digits + " \t\n.,;:!?'\"()-/")   # what a decoded line must mostly be
 BN_CONSONANTS = set("কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ")
 BN_SIGNS = set("ািীুূৃেৈোৌ্")              # vowel signs and the virama replace a consonant's inherent "a"
 ROMANIZED = ("CYRILLIC", "GREEK", "BENGALI")
@@ -260,7 +270,18 @@ def romanize(text: str) -> str:
 
 
 def readable(text: str) -> bool:
-    return "�" not in text and len(text.strip()) >= 2 and all(c.isprintable() or c.isspace() for c in text)
+    """Decoded text a reader could use: at least four characters, at least 90% of them ASCII letters,
+    digits, spaces or common punctuation. Random identifiers that are valid Base64 decode to bytes
+    that fail this."""
+    t = text.strip()
+    return len(t) >= 4 and sum(c in PLAIN for c in t) >= 0.9 * len(t)
+
+
+def script_of(ch: str) -> str | None:
+    if unicodedata.category(ch)[0] not in "LM":
+        return None
+    cp = ord(ch)
+    return next((name for name, lo, hi in SCRIPT_BLOCKS if lo <= cp <= hi), None)
 
 
 def base64_text(s: str) -> str | None:
@@ -274,16 +295,15 @@ def base64_text(s: str) -> str | None:
 
 
 def encoding_notes(text: str) -> list[str]:
-    """X7: a "decoded:" line for Base64 or URL-encoded runs that decode to readable UTF-8 and a
-    "transliterated:" line for letters outside the Latin script (romanized for Cyrillic, Greek and
-    Bengali; other scripts are named and marked not transliterated)."""
+    """X7: a "decoded:" line for Base64 or URL-encoded runs that decode to text a reader could use
+    (`readable`), and a "transliterated:" line for letters of the scripts in SCRIPT_BLOCKS (romanized
+    for Cyrillic, Greek and Bengali; the others are named and marked not transliterated)."""
     notes = []
     decoded = [d for d in (base64_text(m.group()) for m in B64_RE.finditer(text)) if d]
     decoded += [d for d in (urllib.parse.unquote(m.group(), errors="replace") for m in URL_RE.finditer(text)) if readable(d)]
     if decoded:
         notes.append("decoded: " + " | ".join(one_line(d)[:200] for d in decoded))
-    scripts = sorted({unicodedata.name(c, "").split(" ")[0] for c in text if unicodedata.category(c).startswith("L")}
-                     - {"LATIN", ""})
+    scripts = sorted({script_of(c) for c in text} - {None})
     if scripts:
         parts = []
         if set(scripts) & set(ROMANIZED):

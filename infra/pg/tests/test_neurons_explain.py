@@ -641,3 +641,17 @@ def test_reject_refuses_past_the_attempts_cap(bank, tmp_path, monkeypatch, capsy
         NE.main(["reject", *args])
     assert llm.responses_path(explain, "d1-explainer").read_bytes() == before
     assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-explainer"))) == 2
+
+
+def test_x7_decodes_only_usable_text_and_names_only_real_scripts():
+    """A random identifier that is valid Base64 (it decodes to valid UTF-8 like "E짢Wl", as in the W2-D
+    d1 requests) gets no line; a Base64 English sentence does; MICRO SIGN and a modifier letter are not
+    scripts."""
+    import base64
+    ident = base64.b64encode("E짢Wl".encode()).decode()
+    assert NE.B64_RE.fullmatch(ident) and NE.base64_text(ident) is None
+    assert not [n for n in NE.encoding_notes(f"token {ident} end") if n.startswith("decoded")]
+    sentence = base64.b64encode(b"the quick brown fox jumps").decode()
+    assert NE.encoding_notes(f"payload {sentence} ok") == ["decoded: the quick brown fox jumps"]
+    assert NE.script_of("µ") is None and NE.script_of("ʼ") is None and NE.encoding_notes("5 µm wide ʼok") == []
+    assert NE.script_of("東") == "CJK" and NE.script_of("ж") == "CYRILLIC" and NE.script_of("ㅎ") == "HANGUL"
