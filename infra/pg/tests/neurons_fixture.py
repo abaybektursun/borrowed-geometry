@@ -121,18 +121,21 @@ def answer_batch(explain: Path, batch: str, fn, model: str = "test-model") -> No
         for r in llm.read_jsonl(llm.requests_path(explain, batch))])
 
 
-def build_grid(root: Path, corpus: Path, S: list[str], design) -> list[Path]:
-    """16 harvest out/ dirs T_0..T_15 (one layer, six neurons) with poles/exemplar_a.npz for S.
-    design(t, pole) -> (magnitudes [50] in the pole's direction, q999, max_abs) at grid index t."""
+def build_grid(root: Path, corpus: Path, S: list[str], design, grid_poles: list[str] | None = None) -> list[Path]:
+    """16 harvest out/ dirs T_0..T_15 (one layer, six neurons) with poles/exemplar_a.npz.
+    design(t, pole) -> (magnitudes [50] in the pole's direction, q999, max_abs) at grid index t.
+    `grid_poles` (default S) is the harvest's --poles list: poles/poles.json and the exemplar rows
+    follow its order, so it may be a superset of S in any order."""
+    grid_poles = list(S) if grid_poles is None else list(grid_poles)
     dirs = []
     for t, step in enumerate(GRID_STEPS):
         h = build_harvest(root / f"T{t:02d}", corpus, n_layers=1, seed=100 + t,
-                          branch=f"stage1-step{step}", poles=S)
+                          branch=f"stage1-step{step}", poles=grid_poles)
         path = h / "stats" / "layer_00.npz"
         with np.load(path) as z:
             st = {k: z[k] for k in z.files}
-        a = np.zeros((len(S), K), dtype=np.float32)
-        for i, pole in enumerate(S):
+        a = np.zeros((len(grid_poles), K), dtype=np.float32)
+        for i, pole in enumerate(grid_poles):
             _, n, s = parse_pole(pole)
             mag, q999, max_abs = design(t, pole)
             a[i] = mag if s == 0 else -np.asarray(mag)

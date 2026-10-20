@@ -392,20 +392,31 @@ def check_grid(grid_dirs: list) -> None:
 
 def grid_cluster_tables(grid_dirs: list, explain: Path, b2: bool = False) -> dict[str, list[dict]]:
     """cluster_table for every pole in `explain/clusters.jsonl`, reading exemplar activations and
-    stats at every grid point. Exemplar columns are the T_15 top-50 ranks (`explain/positions.npz`)."""
+    stats at every grid point. Exemplar columns are the T_15 top-50 ranks (`explain/positions.npz`).
+    The grid may hold more poles than this explain directory (one harvest serves S and the judge-gate
+    set); every grid directory must hold the same pole list, containing all of
+    `positions_poles.json`, and a pole's exemplar row is its index in that list."""
     check_grid(grid_dirs)
     order = read_json(explain / "positions_poles.json")
+    grid_poles = harvest_poles(grid_dirs[0])
     for g in grid_dirs:
-        if harvest_poles(g) != order:
-            raise ValueError(f"{g}: poles.json differs from {explain / 'positions_poles.json'}")
+        here = harvest_poles(g)
+        missing = [p for p in order if p not in here]
+        if missing:
+            raise ValueError(f"{g}: {HARVEST_FILES['poles']} lacks {missing} of {explain / 'positions_poles.json'}")
+        if here != grid_poles:
+            raise ValueError(f"{g}: {HARVEST_FILES['poles']} differs from {Path(grid_dirs[0]) / HARVEST_FILES['poles']}")
+    row = {p: i for i, p in enumerate(grid_poles)}
     a = np.stack([load_npz(Path(g) / HARVEST_FILES["exemplar"])["a"] for g in grid_dirs])  # [T, P, E]
+    if a.shape[1] != len(grid_poles):
+        raise ValueError(f"exemplar_a has {a.shape[1]} rows, {HARVEST_FILES['poles']} lists {len(grid_poles)} poles")
     tables = {}
     for pole, samples in sorted(clusters_by_pole(explain).items()):
         _, _, s = parse_pole(pole)
         st = [pole_stats(g, pole) for g in grid_dirs]
         alt = [pole_stats(g, pole, "snapshots/band1/stats") for g in grid_dirs] if b2 else None
         tables[pole] = cluster_table(
-            pole, samples[0], samples[1], signed_magnitude(a[:, order.index(pole), :], s),
+            pole, samples[0], samples[1], signed_magnitude(a[:, row[pole], :], s),
             [x["q999"] for x in st], [x["max_abs"] for x in st],
             [x["q999"] for x in alt] if b2 else None, [x["max_abs"] for x in alt] if b2 else None)
     return tables

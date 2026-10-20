@@ -460,6 +460,56 @@ def test_judge_gate_requires_the_full_control_plan(q2_bank, tmp_path):
         NV.main(["judge-gate", "--explain", str(short), "--out", str(tmp_path / "v2")])
 
 
+# --- one grid harvest serving several explain directories ------------------------------------
+
+def per_pole_design(t, pole):
+    """Births differ by pole, so reading another pole's exemplar row changes the table."""
+    _, n, s = NV.parse_pole(pole)
+    mag = np.zeros(50)
+    if t >= 1 + n:
+        mag[:25] = 8.0 + n
+    if t >= 4 + 2 * n + s:
+        mag[25:] = 5.0
+    return mag, 1.0, 20.0
+
+
+def hand_explain(root, poles):
+    """An explain directory holding only what grid_cluster_tables reads: positions_poles.json and
+    two clustering samples per pole (ranks 0-24 and 25-49)."""
+    e = root / "explain"
+    e.mkdir(parents=True)
+    (e / "positions_poles.json").write_text(json.dumps(poles))
+    halves = [{"c": 0, "name": "a", "echo": False, "exemplar_ranks": list(range(25))},
+              {"c": 1, "name": "b", "echo": False, "exemplar_ranks": list(range(25, 50))}]
+    llm.write_jsonl_new(e / "clusters.jsonl", [{"pole": p, "sample": s, "clusters": halves, "pairs": [[0, 1, "related"]]}
+                                               for p in poles for s in (0, 1)])
+    return e
+
+
+def test_grid_tables_unchanged_when_the_grid_holds_more_poles_in_another_order(tmp_path):
+    corpus = F.build_corpus(tmp_path, n_docs=60)
+    S = ["L00N0+", "L00N1-", "L00N2+"]
+    alone = F.build_grid(tmp_path / "alone", corpus, S, per_pole_design)
+    wider = F.build_grid(tmp_path / "wider", corpus, S, per_pole_design,
+                         grid_poles=["L00N4-", "L00N2+", "L00N5+", "L00N0+", "L00N3+", "L00N1-"])
+    e = hand_explain(tmp_path / "e", S)
+    base = NV.grid_cluster_tables(alone, e)
+    assert NV.grid_cluster_tables(wider, e) == base
+    assert [r["birth_pct"] for p in S for r in base[p]] == [1, 4, 2, 7, 3, 8]   # the rows are told apart
+
+
+def test_grid_missing_a_pole_of_the_explain_directory_is_refused(tmp_path):
+    corpus = F.build_corpus(tmp_path, n_docs=60)
+    S = ["L00N0+", "L00N1-", "L00N2+"]
+    short = F.build_grid(tmp_path / "short", corpus, S, per_pole_design, grid_poles=["L00N2+", "L00N0+", "L00N4-"])
+    e = hand_explain(tmp_path / "e", S)
+    with pytest.raises(ValueError, match=r"T00: poles/poles.json lacks \['L00N1-'\]"):
+        NV.grid_cluster_tables(short, e)
+    full = F.build_grid(tmp_path / "full", corpus, S, per_pole_design, grid_poles=S + ["L00N4-"])
+    (full[7] / "poles" / "poles.json").write_text(json.dumps(S[::-1] + ["L00N4-"]))   # T_7 lists another order
+    with pytest.raises(ValueError, match=r"T07: poles/poles.json differs from .*T00"):
+        NV.grid_cluster_tables(full, e)
+
 # --- unblind end to end on synthetic banked files --------------------------------------------
 
 POLES = ["L00N0+", "L00N0-", "L00N1+", "L00N2-", "L01N0+", "L01N1-", "L01N3+", "L01N4-"]
