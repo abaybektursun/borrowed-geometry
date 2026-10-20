@@ -313,3 +313,24 @@ The essay's own numbers (Qwen3-32B, its pipeline): positives 0.76, near misses 0
 explain 9e53d341: explainer SHA-256 e36cf31d…, writer ed68dcec…, writer_job 3ab19637…; Opus explainer and
 writer): the explainer half ran 08:30–08:35Z, 240 answers, zero rejections, self-declared ONE 199 / TWO-REL
 22 / UNREL 17 / UNK 2, class agreement 108 of 120; writer half and `w2d/q4b_probe/4` follow.
+
+## 2026-10-20T08:45:00Z — Round d3 blocked on a provider filter; two instrument rules set before the freeze
+
+Round d3's writer step: 119 of 120 Opus writer answers arrived; one (`L13N2516+`, an explanation that names
+word pieces of Chlamydia, rapeseed, afterbirth in Chinese-translated food and microbe prose) came back with
+finish_reason `content_filter` from the endpoint; `llm run` treated it as an error, the job-writer batch never
+ran, and `collect-writer` failed on its missing sidecar. Rule set (explain worktree, in progress): a filtered
+or refused answer is recorded as an empty response, rejected, re-asked up to the attempts cap, then written to
+`responses/<batch>.declined.jsonl`; a pole whose writer was declined has no texts and is classed UNK-N with the
+reason "writer declined (provider content filter)". UNK-N (§2.3) now means "an agent declined", with the role
+in the reason; the count is reported per cell. The harvest agent's W2-C review found that the probe still
+scores each text's first token while the corpus harvest excludes window position 0. Measured on round 3: 72 of
+1,800 texts (4.0%) have their maximum at token 0; 6 of 395 strong texts (1.5%) do, on three layer-0 poles.
+Rule set (harvest worktree, in progress): the probe scores positions ≥ 1; a text under two tokens fails
+loudly, and the explain side refuses such texts before upload. Rounds d1, d2 and d2w were scored under the old
+probe rule; their comparison stands (same rule for all three); the frozen version's θ_s and pass rate are
+computed under the new rule, and round d2w's texts are rescored under it once (`w2d/q4b_probe/5`) so the v2 →
+v3 comparison is like for like. Also confirmed in `neurons_verdict.score`: every text score divides by the
+W1 50M-token harvest's `max_abs`, never by the probe job's own statistics. W2-C probe manifests committed on
+`neurons/harvest` (d5b8177e); the O7 model is downloaded in-job (14.6 GB in 117 s); three scoring jobs of
+about 25 minutes each.
