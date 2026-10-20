@@ -246,3 +246,23 @@ Holocaust itself, whole-word or the 'ocaust' piece, regardless of surrounding to
 is UNK 0.05, "fires essentially never, once in fifty million tokens, a dead or vestigial pole". Scoring job
 `w2d/q4b_probe/2` launched 08:05Z (manifest identical to round 1 with the prefix changed; stored at the
 prefix's `steps.json`). The pass rate decides; nothing is concluded from the sentences reading well.
+
+## 2026-10-20T08:20:00Z — Round d2 result: the explainer model doubles the pass rate
+
+`w2d/q4b_probe/2` STATUS exit=0 at 08:14Z (0.17 GPU-h, G0 pass, acked, fleet empty). θ_s on d2's shuffle
+partners **0.3019** (d1: 0.3057; the two rounds' shuffled 99th percentiles agree to 0.004). `verdict
+discovery` on `bank/w1/q4b_disc_opus`: **§6.1 pass 54 of 119 = 45.4% (Wilson 36.7–54.3%)** against d1's
+27 of 119 = 22.7% (16.1–31.0%) with the same prompt text (explainer SHA-256 016c11bf…, writer SHA-256
+c8976b3a…), the same writer model, the same 120 poles and the same scoring protocol. Computed classes: ONE
+42 (35%), TWO-REL 5, UNREL 6, UNK-F 66 (55%), RARE 1 (d1: 23 / 3 / 0 / 93 / 1). Strong rates: positives
+0.523 (d1 0.304), near misses 0.148 (0.092), distant 0.018 (0.012), shuffled 0.010 (0.010). X3: 5 of 42 ONE
+poles have a blind maximum at or above the corpus maximum. Reported model ids equal the requested ids on
+every batch. Reading: the explainer is the largest single lever found so far; the reading "the gap is
+observer-side first" (§0b item 1) is borne out on the first try, and the number is not yet near the essay's
+(positives 0.76, near 0.11 on Qwen3-32B with its own pipeline). Decision: the explainer and second reader
+run on `anthropic/claude-opus-5-5` for every cell (W2-C and W4), a dated amendment of §2.2's W0/W1
+backend paragraph; cost at the listed price for the 1,800 confirmation poles ≈ 54M prompt tokens ≈ $220
+plus output ≈ $20. Next, one variable at a time, on the d2 explanations without new explainer calls: the
+writer on Opus 5.5 (round d2w, a copy of the d2 directory with the writer artifacts removed, scored by a
+third probe job). Then prompt v3 with the chosen models, measured the same way; the version frozen is the
+one measured.
