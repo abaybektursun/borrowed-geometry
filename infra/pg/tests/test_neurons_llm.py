@@ -358,12 +358,14 @@ def test_call_anthropic_raises_on_refusal():
         llm.call_anthropic(client, req, "high")
 
 
-@pytest.mark.parametrize("name,model", [("deepinfra_opus_explainer.json", "anthropic/claude-opus-5-5"),
-                                        ("deepinfra_sonnet_explainer.json", "anthropic/claude-sonnet-5-5")])
-def test_explainer_model_settings_and_a_run_refuses_a_batch_prepared_with_another_model(tmp_path, name, model):
+@pytest.mark.parametrize("name,model,roles", [
+    ("deepinfra_opus_explainer.json", "anthropic/claude-opus-5-5", ("explainer", "second_reader")),
+    ("deepinfra_sonnet_explainer.json", "anthropic/claude-sonnet-5-5", ("explainer", "second_reader")),
+    ("deepinfra_opus_explainer_writer.json", "anthropic/claude-opus-5-5",
+     ("explainer", "second_reader", "writer", "writer_job"))])
+def test_explainer_model_settings_and_a_run_refuses_a_batch_prepared_with_another_model(tmp_path, name, model, roles):
     s = llm.load_settings(Path(llm.__file__).parent / "settings" / name)
-    assert {r: s["models"][r] for r in ("explainer", "second_reader")} == {"explainer": model, "second_reader": model}
-    assert {s["models"][r] for r in ("writer", "writer_job", "clusterer", "judge")} == {MODEL}
+    assert {r: s["models"][r] for r in llm.ROLES} == {r: model if r in roles else MODEL for r in llm.ROLES}
     assert (s["base_url"], s["key_env"], s["temperature"], s["response_format"]) == \
         ("https://api.deepinfra.com/v1/openai", "NEURONS_API_KEY_1", 1.0, "json_schema")
     llm.write_requests(tmp_path, "d2-explainer", [llm.make_request("explainer:L00N0+:0", "explainer", MODEL, 1.0, 100,

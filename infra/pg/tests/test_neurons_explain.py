@@ -655,3 +655,41 @@ def test_x7_decodes_only_usable_text_and_names_only_real_scripts():
     assert NE.encoding_notes(f"payload {sentence} ok") == ["decoded: the quick brown fox jumps"]
     assert NE.script_of("µ") is None and NE.script_of("ʼ") is None and NE.encoding_notes("5 µm wide ʼok") == []
     assert NE.script_of("東") == "CJK" and NE.script_of("ж") == "CYRILLIC" and NE.script_of("ㅎ") == "HANGUL"
+
+
+def test_fork_writer_redoes_the_writer_on_a_copy_and_leaves_the_source_alone(bank, tmp_path):
+    corpus, harvest = bank
+    src = tmp_path / "src"
+    src.mkdir()
+    explain = _prepare_explain(bank, src)
+    F.answer_batch(explain, "d1-explainer", _explanation)
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
+    NE.main(["collect", "--out", str(src), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "manual"])
+    NE.main(["prepare-writer", "--out", str(src), "--batch", "d1", "--model", "test-model"])
+    F.answer_batch(explain, "d1-writer", _writer)
+    F.answer_batch(explain, "d1-writer_job", lambda r: {"positives": ["rain on the town"] * 5})
+    NE.main(["collect-writer", "--out", str(src), "--batch", "d1", "--backend", "manual", "--harvest", str(harvest),
+             "--seed", "0"])
+    before = {p: p.read_bytes() for p in src.rglob("*") if p.is_file()}
+    dst = tmp_path / "dst"
+    NE.main(["fork-writer", "--source", str(src), "--out", str(dst)])
+    assert {p: p.read_bytes() for p in src.rglob("*") if p.is_file()} == before          # source untouched
+    fork = dst / "explain"
+    names = {p.relative_to(fork).as_posix() for p in fork.rglob("*") if p.is_file()}
+    assert not names & {"texts.jsonl", "shuffle.json", "probe_poles.json"}
+    assert not [n for n in names if "d1-writer" in n] and "requests/d1-explainer.jsonl" in names
+    assert {r["role"] for r in llm.read_jsonl(fork / "calls.jsonl")} == {"explainer", "second_reader"}
+    m = NV.read_json(fork / "manifest.json")
+    assert [b["batch"] for b in m["batches"]] == ["d1-explainer", "d1-second_reader"] and "shuffle" not in m["seeds"]
+    assert m["forked_from"]["dropped_batches"] == ["d1-writer", "d1-writer_job"]
+    assert (fork / "explanations.jsonl").read_bytes() == (explain / "explanations.jsonl").read_bytes()
+    NE.main(["prepare-writer", "--out", str(dst), "--batch", "d1", "--model", "other-writer"])
+    assert {r["model"] for r in llm.read_jsonl(llm.requests_path(fork, "d1-writer"))} == {"other-writer"}
+    F.answer_batch(fork, "d1-writer", _writer, model="other-writer")
+    F.answer_batch(fork, "d1-writer_job", lambda r: {"positives": ["rain on the town"] * 5}, model="other-writer")
+    NE.main(["collect-writer", "--out", str(dst), "--batch", "d1", "--backend", "manual", "--harvest", str(harvest),
+             "--seed", "0"])
+    assert len(llm.read_jsonl(fork / "texts.jsonl")) == len(llm.read_jsonl(explain / "texts.jsonl"))
+    assert NV.read_json(fork / "shuffle.json")["pairs"] == NV.read_json(explain / "shuffle.json")["pairs"]
+    with pytest.raises(FileExistsError):
+        NE.main(["fork-writer", "--source", str(src), "--out", str(dst)])

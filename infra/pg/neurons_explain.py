@@ -19,6 +19,8 @@ Subcommands, in pipeline order:
     collect-judge     -> judgments.jsonl
     reject            move answers collect refuses to responses/<batch>.rejected.jsonl, so `run` asks
                       for them again (collect -> reject -> run -> collect, at most --max-attempts rounds)
+    fork-writer       copy an explain directory without its writer step, to redo the writer (another
+                      model) on the same explanations; the source is never written
 `explain/plans/` maps the opaque clusterer and judge request ids to poles, clusters, decoys and the
 shown order; it is never shown to an answering agent.
 """
@@ -28,6 +30,7 @@ import argparse
 import base64
 import json
 import re
+import shutil
 import string
 import unicodedata
 import urllib.parse
@@ -499,6 +502,49 @@ def cmd_collect_writer(a) -> None:
     note_in_manifest(explain, seeds={"shuffle": a.seed})
 
 
+WRITER_ROLES = ("writer", "writer_job")
+WRITER_FILES = ("texts.jsonl", "shuffle.json", "probe_poles.json")      # what collect-writer derives
+
+
+def cmd_fork_writer(a) -> None:
+    """Copy `<source>/explain` to `<out>/explain` without the writer step, so the writer can be redone
+    on the same explanations while the source stays as it is. Dropped: the writer and writer_job
+    batches' requests, responses, usage, backend and rejected files; their rows in calls.jsonl (else
+    collect-writer refuses the ids as already logged); their entries in the manifest's batch list;
+    texts.jsonl, shuffle.json, probe_poles.json and the shuffle seed. Everything else is copied byte
+    for byte; the manifest records forked_from."""
+    src, dst = Path(a.source) / "explain", Path(a.out) / "explain"
+    if dst.exists():
+        raise FileExistsError(f"{dst} exists")
+    writer_batches = set()
+    for path in (src / "requests").glob("*.jsonl"):
+        roles = {r["role"] for r in llm.read_jsonl(path)}
+        if roles & set(WRITER_ROLES):
+            if not roles <= set(WRITER_ROLES):
+                raise ValueError(f"{path}: mixes writer and other roles {sorted(roles)}; cannot fork")
+            writer_batches.add(path.stem)
+    for path in sorted(p for p in src.rglob("*") if p.is_file()):
+        rel = path.relative_to(src)
+        if rel.parts[0] in ("requests", "responses"):
+            if any(rel.name.startswith(f"{b}.") for b in writer_batches):
+                continue
+        elif rel.as_posix() in WRITER_FILES + ("calls.jsonl", "manifest.json"):
+            continue
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dst / rel)
+    calls = src / "calls.jsonl"
+    llm.write_jsonl_new(dst / "calls.jsonl",
+                        [r for r in llm.read_jsonl(calls) if r["role"] not in WRITER_ROLES] if calls.exists() else [])
+    m = read_json(src / "manifest.json")
+    m["batches"] = [b for b in m["batches"] if b["batch"] not in writer_batches]
+    m["seeds"] = {k: v for k, v in m["seeds"].items() if k != "shuffle"}
+    m["forked_from"] = {"explain": str(src), "utc": llm.utc_now(), "dropped_batches": sorted(writer_batches),
+                        "dropped": "the writer step (writer and writer_job batches, their call rows, "
+                                   "texts.jsonl, shuffle.json, probe_poles.json, the shuffle seed)"}
+    (dst / "manifest.json").write_text(json.dumps(m, indent=1))
+    print(f"{dst}: forked from {src} without {sorted(writer_batches)}")
+
+
 # --- clusters --------------------------------------------------------------------------------
 
 def cmd_positions(a) -> None:
@@ -780,6 +826,7 @@ def main(argv=None) -> None:
     cmd("prepare-judge", cmd_prepare_judge, "parent tests and positive controls",
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
+    cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
     cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
         "--out", "--batch", "--roles", "--backend").add_argument(
         "--max-attempts", type=int, default=3, help="rejections allowed per id before reject refuses (default 3)")
