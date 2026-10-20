@@ -291,3 +291,25 @@ first step that names the literal tokens and their shape; the test stated as a n
 misses before a ONE label; the kind of text named; untestable jobs declared; writer positives placed where
 the explanation says and near misses that must not contain the named thing. v3 is measured on the same 120
 poles with the chosen models before anything is frozen.
+
+## 2026-10-20T08:38:00Z — Round d2w result: the writer model adds thirteen points; v3 explainer run
+
+`w2d/q4b_probe/3` STATUS exit=0 (0.17 GPU-h, acked, fleet empty). Same 120 poles, same v2 text, same Opus
+explanations as d2; only the writer changed to `anthropic/claude-opus-5-5`: θ_s 0.3122 (shuffle partners
+redrawn with seed 0 equal d2's), **§6.1 pass 70 of 119 = 58.8% (Wilson 49.9–67.1%)** against 54 of 119
+with the DeepSeek writer. Classes ONE 55 / TWO-REL 6 / UNREL 6 / UNK-F 52 / RARE 1. Strong rates: positives
+0.610 (d2 0.523), near misses 0.042 (d2 0.148), distant 0.010, shuffled 0.010. X3: 5 of 55 ONE poles at or
+above the corpus maximum. The near-miss drop is the writer no longer keeping the named trigger in its near
+misses. Decision: the writer and job writer run on Opus 5.5 for every cell (the writer's calls are small: 142
+calls, 198k tokens for the round). Three rounds, one variable each, same prompt text:
+
+| round | explainer | writer | pass | positives strong | near strong |
+|---|---|---|---|---|---|
+| d1 | DeepSeek-V4.1-Flash | DeepSeek-V4.1-Flash | 27/119 = 22.7% | 0.304 | 0.092 |
+| d2 | Opus 5.5 | DeepSeek-V4.1-Flash | 54/119 = 45.4% | 0.523 | 0.148 |
+| d2w | Opus 5.5 | Opus 5.5 | 70/119 = 58.8% | 0.610 | 0.042 |
+
+The essay's own numbers (Qwen3-32B, its pipeline): positives 0.76, near misses 0.11. Round d3 (prompt v3,
+explain 9e53d341: explainer SHA-256 e36cf31d…, writer ed68dcec…, writer_job 3ab19637…; Opus explainer and
+writer): the explainer half ran 08:30–08:35Z, 240 answers, zero rejections, self-declared ONE 199 / TWO-REL
+22 / UNREL 17 / UNK 2, class agreement 108 of 120; writer half and `w2d/q4b_probe/4` follow.
