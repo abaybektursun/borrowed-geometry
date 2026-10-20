@@ -98,5 +98,19 @@
       }
     },
     "unbilled_loading_hours": 0.064
+  },
+  {
+    "rental": "neurons_w3_grid_a",
+    "session": "W3",
+    "instance_id": 56924269,
+    "offer_id": "56664170",
+    "machine_id": 53018,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-20T17:03:28Z",
+    "status": "open",
+    "realized_usd": null,
+    "load_min": 1.1
   }
 ]
