@@ -177,6 +177,14 @@ separated by what they see:
 `deepseek-ai/DeepSeek-V4.1-Flash-1017`, temperature 1.0, first live call logged 2026-10-20 (DATA_CONTRACT
 §8); Agent 3 is an independent second call. The Anthropic backend stays available and is used only if a key
 arrives; a change of model id mid-run is a dated amendment and a reason to redo the discovery calibration.
+**W2-D amendment (2026-10-20, before the freeze):** Agents 1 and 3 (explainer, second reader) run on
+`anthropic/claude-opus-5-5` through the same DeepInfra endpoint (`settings/deepinfra_opus_explainer*.json`,
+temperature 1.0 and json_schema accepted there). Measured on the 120 discovery poles with prompt v2 and the same
+writer: §6.1 pass 27/119 with DeepSeek-V4.1-Flash, 54/119 with Opus 5.5 (JOURNAL 08:20Z). The writer's and the
+judge's model ids are decided the same way, one variable at a time on the discovery set, and recorded in the
+explain manifest and `verdict discovery` report of the frozen version; the frozen version is a (prompt SHA-256,
+model id per role) pair. The leak check on explanations refuses only the ⟦ ⟧ marker, activation values and
+references to a shown context (DATA_CONTRACT §9); refused answers are re-asked by `explain reject`.
 
 - **Agent 1, the explainer.** Sees, for one pole: the 30 strongest contexts, `stats/`, the SwiGLU regime
   split of the top-50, and the top-10 vocabulary items by `W_out[:, i]·W_U` (promoted and suppressed
@@ -679,8 +687,9 @@ items 9–14 are new.
 11. **W0:** explainer prompt v2 (§2.2), 256-token contexts for the explainer and clusterer (§2.1), the UNK-N /
     UNK-F split (§2.3), X3 and X7 (§0c) on `neurons/explain` before W2-D; every prompt version's SHA-256 logged.
 12. **W0:** a second registered failing input for G0 with power at early checkpoints (§5).
-13. **W0:** the accounts for the open-weights backends (OpenRouter, DeepSeek, Fireworks, Baseten, Together) are
-    blocked on the laptop's automation permissions; the Anthropic key is the path for this study.
+13. **Closed at W1:** a DeepInfra key arrived (kept outside every repository, mode 600); its OpenAI-compatible
+    endpoint serves the open-weights models and the Anthropic models, so item 1's key question is closed too:
+    N3 runs on the laptop as a control-plane script reading `NEURONS_API_KEY_1` from the environment.
 14. **W0:** `S` = 600 (§4.4) raises W3's `--poles` list to ≈ 640 and the judge plan to ≈ 8,300 lines; the
     W4 session plan (§9.4) is one session per 2,000 judge lines with the backend of item 1.
 2. Read-at-source list in §13 completed and recorded.
