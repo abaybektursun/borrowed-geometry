@@ -125,3 +125,27 @@ the 50M run: Q4B 3,521 of 700,416 (X10 input; Gemma showed 3 and OLMo 0 at 70% o
 excludes `q4b/snapshots/` (re-pullable). Runs B and C still running at 06:15Z: G4 38.5M/53.5M at 3,575
 tok/s, O7 35.2M/50.5M at 3,333 tok/s; both inside their kill deadlines (09:05Z, 09:26Z). Next: pull A,
 `pg ack`, then W2-D on the Q4B discovery set (60 of 360 neurons, seed 0).
+
+## 2026-10-20T07:25:00Z — W2-D started: discovery split, first explain wave, leak check narrowed
+
+Pull of `w1/q4b/1/out` to the harvest bank (2.2 GB without `q4b/snapshots/`), `pg ack` done. Discovery split
+drawn once with seed 0 over the harvest's `samples/sample_draw.json` (SHA-256 bb775f21…): 60 of 360 neurons
+→ 120 discovery poles, 300 neurons → 600 audit poles (`bank/w1/q4b_split/`, split.json records the rule).
+First wave, batch `d1`, prompt v2 (explain d281852c), backend DeepInfra `deepseek-ai/DeepSeek-V4.1-Flash-1017`
+at temperature 1.0: 120 explainer + 120 second-reader calls, 2,309,084 prompt tokens and 44,077 completion
+tokens, no API errors at concurrency 8, about four minutes wall. `collect` refused the pair: 14 answers
+(8 explainer, 6 second reader) broke the leak check as written in W0 — a digit or the word "context" in
+the explanation or a job sentence. Read at source: none pointed at the shown material. Six use "context"
+as ordinary English ("in the context of web styling"), four carry digits inside names ("B2B", "CSS3",
+"FB2"), two say "Base64" (a word the prompt's own X7 paragraph uses), two describe numeric formats that are
+the job ("50/50", "70:30" mixture ratios; "6-3-1005" and "4.5" separators). Two changes on
+`neurons/explain`, code only, prompt files untouched: (1) 1e0c7059 `explain reject` moves refused answers
+to `responses/<batch>.rejected.jsonl` with the reason, so `llm run` re-asks only those ids; the loop is
+collect → reject → run → collect, at most three rounds per id (the API backend had no path for a refused
+answer; the manual backend never needed one); (2) 52d90981 narrows the check to what it guards against:
+the ⟦ ⟧ marker, an activation value (`a=12.4`, `u = -3`), a reference to a shown context ("context 3",
+"#2", "the contexts shown above"). The bare-digit and bare-"context" patterns are gone; all 15 flagged
+sentences pass, the six leak examples are refused; 98 tests pass. The prompt sentence that still says
+"no digits, no word context" is a defect of v2's wording, to be fixed in the next prompt version together
+with any content change, and measured on the discovery set like every version (§9.2 W2-D rule). The 240 v2
+answers stand as produced and are collected under the narrowed check; the writer round follows.
