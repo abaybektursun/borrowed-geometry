@@ -456,3 +456,26 @@ sparingly; the banked Opus answers stay the explainer answer for their poles; th
 candidate of rounds 6–9 with the second reader, clusterer and judge on DeepSeek-V4.1-Flash; readouts split by
 explainer model; projected ≈ $31. The runner gets a refusal of Opus ids on API backends (explain worktree, in
 progress). GPU side unchanged: W3 job a running (instance 56924269).
+
+## 2026-10-20T18:05:00Z — Calibration rounds 6, 7 and 9 written; GLM dropped; scoring rental up; Opus rule in code
+
+Discovery rounds of the non-Opus candidates (120 Q4B poles, prompt v3, the four Q1 roles on one model each, shuffle
+seed 0, settings files in the session scratchpad naming the model id from the DeepInfra listing of 2026-10-20):
+
+| round | model | input $/M | explain dir, batch | texts | probe poles | declined | notes |
+|---|---|---|---|---|---|---|---|
+| 6 | `anthropic/claude-sonnet-5-5` | 2.00 | `q4b_disc_sonnet55`, d4s | 1,984 | 237 | 1 (`L25N2487+`, explainer: the ⟦ ⟧ marker three times) | writer-job batch hit a 402 at 17:11Z; finished by hand at 17:57Z (two writer rejects, one round) |
+| 7 | `deepseek-ai/DeepSeek-V4-Pro` | 1.30 | `q4b_disc_dsv4pro`, d4p | 1,935 | 239 | 0 | clean, six minutes end to end |
+| 8 | `zai-org/GLM-5.3` | 0.90 | cancelled | | | | no answer in 15 minutes at concurrency 8; killed 17:19Z; unfit for 1,840 poles |
+| 9 | `google/gemini-3.7-flash` | 0.75 | `q4b_disc_gem37f`, d4f | 2,025 | 239 | 0 | 402 at 17:14Z during the second reader; resumed, done 17:31Z |
+
+Round 10 (`XiaomiMiMo/MiMo-V2.6-Pro`, started on a misreading of the user's example) was killed at 17:13Z and removed.
+The three rounds' texts and poles are at `results/neurons/w2d/q4b_probe/{6,7,9}/` and the mirror; vast manifest
+`neurons_w2d_q4b_probe_r6to9.json` (harvest 88765fd7; cells probe_r6, probe_r7, probe_r9; `pg_git_sha` 17057bd0),
+rented 18:00Z on offer 56735564 (RTX PRO 5000 48 GB, $0.75/h, the L40S host being busy with W3; the device is recorded
+in each probe manifest and the GPU change is a stated difference from rounds 4 and 5), instance 56930774. The
+Opus rule is enforced in code (explain 92823783: any Opus id on an API backend is refused before a request is
+sent, by the settings loader, the run and the prepare commands; the manual backend is exempt; the old Opus settings
+file is marked retired). Decision rule for the explainer and writer model, stated before the scores are read: the
+highest §6.1 pass rate among rounds 6, 7, 9 wins; a cheaper candidate within three points of the best takes it
+instead; the second reader, clusterer and judge run on `DeepSeek-V4.1-Flash-1017` regardless (budget).
