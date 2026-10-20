@@ -479,3 +479,30 @@ sent, by the settings loader, the run and the prepare commands; the manual backe
 file is marked retired). Decision rule for the explainer and writer model, stated before the scores are read: the
 highest §6.1 pass rate among rounds 6, 7, 9 wins; a cheaper candidate within three points of the best takes it
 instead; the second reader, clusterer and judge run on `DeepSeek-V4.1-Flash-1017` regardless (budget).
+
+## 2026-10-20T18:40:00Z — Calibration scored: Sonnet 5.5 beats Opus on the discovery set; chosen for W2-C
+
+Rental `mendeleev_neurons_w2d_q4b_probe_r6to9` (instance 56930774, RTX PRO 5000 Blackwell, weights 34 s, cells 352 /
+570 / 552 s, exit 0, destroyed on the marker, ≈ $0.35). Outputs copied back to `results/neurons/w2d/q4b_probe/{6,7,9}/`;
+verdict under each round's explain root. Same 120 poles, prompt v3, new probe rule, each round's own θ_s:
+
+| round | model | θ_s | §6.1 pass | Wilson 95% | ONE / TWO-REL / UNREL / UNK-F / UNK-N | strong pos / near / distant / shuffled | kappa (label) | cost per pole, all four roles |
+|---|---|---|---|---|---|---|---|---|
+| 4 | Opus 5.5 | 0.315 | 73 / 118 = 61.9% | 52.9–70.1 | 55 / 10 / 7 / 46 / 1 | 0.654 / 0.100 / 0.010 / 0.010 | — | $0.17 |
+| 6 | Sonnet 5.5 | 0.267 | **81 / 118 = 68.6%** | 59.8–76.3 | 61 / 9 / 4 / 40 / 5 | 0.671 / 0.073 / 0.012 / 0.010 | 0.52 | $0.084 |
+| 7 | DeepSeek-V4-Pro | 0.237 | 21 / 119 = 17.6% | 11.8–25.5 | 20 / 0 / 0 / 99 / 0 | 0.328 / 0.165 / 0.037 / 0.010 | −0.02 | ≈ $0.05 |
+| 9 | Gemini 3.7 Flash | 0.290 | 49 / 119 = 41.2% | 32.7–50.2 | 42 / 4 / 3 / 70 / 0 | 0.445 / 0.047 / 0.008 / 0.010 | 0.57 (73 pairs; 47 second-reader lines declined) | $0.04 |
+
+Per pole, Sonnet and Opus v3 pass 60 in common, 13 only Opus, 22 only Sonnet; 95 of 120 pass under at least one of the
+two and 97 under at least one of the four explainers. DeepSeek-V4-Pro's failure is on both sides of the test: 48 of
+119 poles have no strong positive at all, and its near misses fire at 0.165, four times Sonnet's. **Decision (rule
+stated at 18:05Z):** `anthropic/claude-sonnet-5-5` for the explainer, writer and job writer; no cheaper candidate is
+within three points. The resume path (explain cb4a7cd0: `explain remodel`, per-pole model records, `by_explainer_model`
+readouts) re-pointed the unanswered explainer requests to Sonnet (Q4B 135, G4 140, O7 214; the 1,351 Opus answers
+untouched) and every second-reader request to `DeepSeek-V4.1-Flash-1017`; settings file `deepinfra_w2c_mixed.json`
+(explainer, writer, job writer Sonnet; second reader, clusterer, judge Flash). The explainer remainder started at
+18:42Z (≈ $18). Budget arithmetic for the rest, at the measured per-call rates: writer and job writer on Sonnet for
+1,840 poles ≈ $17.5; second reader on Flash ≈ $6.5; clusterer and judge on Flash ≈ $17; total ≈ $59 against ≈ $40
+left of the $200 budget after the calibration. The two cuts that fit without a top-up are a Gemini 3.7 Flash writer
+(≈ $5.5 instead of $17.5; untested behind Sonnet explanations) and no second reader (no kappa on the audit cells);
+the user decides.
