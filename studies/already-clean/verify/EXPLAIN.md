@@ -435,3 +435,97 @@ gave p_u = 0.429 [0.25, 1.0]. The literal case "exactly one pole of several has 
 refuses under the 1% limit: a draw misses that pole with probability (1 − 1/P)^P, which is 25% at P = 2
 and approaches 37% as P grows. The test therefore covers that case as a refusal, beside "no pole has one".
 69 passed.
+
+### 10.7 After W0: prompt v2, 256-token contexts, UNK-N/UNK-F, X3, X7, DeepInfra (commit `cee153ed`)
+
+72 passed (llm 13, explain 25, verdict 34). Lint clean.
+
+- **Prompt v2** (`neurons_prompts/explainer.md`, equal to `second_reader.md`). Every v1 item is kept. Added,
+  quoting the essay:
+  - the shared pattern or distinction, not a list of nouns (essay.md 97–99, "if I couldn't use groups of
+    nouns at all");
+  - the summary motif on punctuation and the word before the cue (41–43, 187);
+  - long-context dependence as a job (191);
+  - UNREL only after the shared-pattern search fails and each job can stand alone;
+  - UNK as the honest answer (209);
+  - encodings are not jobs, and the meaning of the X7 lines.
+
+  `explain/manifest.json` records `prompt_version: "v2"`, the prompt SHA-256s and the context widths. A
+  directory made under another version is refused.
+- **Widths.**
+  - The explainer and clusterer see 256 tokens before and 16 after.
+  - The judge's exemplars and records show 64 before.
+  - The judge's exclusion window is 256 before and 16 after.
+  - `render --before N`.
+  - Every context renders from `tokens.npy`; `samples/contexts.jsonl` (64 tokens before) is no longer read.
+- **UNK-N / UNK-F.**
+  - UNK-N: the explainer's own class is UNK. UNK-F: every other UNK.
+  - Each pole also gets `unk_reason`: failed §6.1, UNREL support clause failed, or label and job list disagree.
+  - The split appears in `q1_metrics` (every fraction table, beside an unchanged UNK total), in per-pole
+    samples and in `grid.md`.
+- **X3.** `q1_metrics.X3_blind_max_ge_corpus_max`: per class, and per UNK part, the share of scored poles whose
+  `max` text scores ≥ 1.0, with a Wilson interval.
+- **X7.** `encoding_notes` checks the marked token and 16 tokens either side:
+  - Base64 runs (mixed case, digits, + / or padding; at least 8 characters) and %XX runs that decode to
+    readable UTF-8 get a `decoded:` line.
+  - Letters outside the Latin script get a `transliterated:` line: romanized for Cyrillic, Greek and Bengali
+    (Bengali "প্র" → "pra"); other scripts are named "not transliterated".
+
+  No exception handling is used. Tests: planted Base64, Cyrillic, Bengali and CJK tokens in a toy corpus;
+  plain and camelCase words produce no line.
+- **Backend.**
+  - `neurons_llm run --settings <file>`. `infra/pg/settings/deepinfra.json` holds the base URL
+    `https://api.deepinfra.com/v1/openai`, the key env var `NEURONS_API_KEY_1`, every role on
+    `deepseek-ai/DeepSeek-V4.1-Flash-1017`, temperature 1.0 and `response_format: json_schema`.
+  - Each request's model and temperature must match the settings for its role.
+  - The sidecar records the settings and the model ids the responses reported.
+    `responses/<batch>.usage.jsonl` logs latency and token counts.
+  - The key is read only from the named env var and placed only in the Authorization header. A test
+    with a sentinel key finds it in no file and in no output.
+- **First live call (SPEC §15 item 1, DATA_CONTRACT §6).** Role writer; explanation "Fires on the comma that
+  closes a clause describing relief after a long wait."
+  - With `max_tokens` 400 as asked: HTTP 200 and finish_reason `length`. There were 356 prompt tokens, 400
+    completion tokens and 0 reasoning tokens, so the writer's 16 texts did not fit. The code raised; nothing
+    was recorded.
+  - Repeated with `max_tokens` 2000: the response `model` equals the requested id exactly. Latency was
+    12.55 s, with 356 prompt and 366 completion tokens. The JSON is valid under the writer schema, and
+    `collect` accepted and logged it.
+  - DeepInfra accepted `response_format: json_schema` and `temperature`, so the payload is unchanged.
+- **Spec text not implemented as written:**
+  1. §2.3's banked "share of the pole's top-50 at window position 0" is harvest-side and its field name
+     is not in the contract, so the verdict does not read it yet.
+  2. §2.2 still names Anthropic and `claude-opus-5-5` as the agents' model; the run now uses DeepInfra
+     DeepSeek. Agent 3's "different seed" is an independent second call; no `seed` field is sent.
+  3. X7's readout (explainer pass rate on flagged poles) needs the per-pole flag banked in
+     `explanations.jsonl`; not built.
+  4. DATA_CONTRACT §7 asks that `positions` reproduce T_15's `poles/positions.npz` and that
+     `check_positions` fail otherwise. `check_positions` still compares against T_15's `topk/`, which
+     should hold the same positions; comparing against `poles/positions.npz` as well is not built.
+  5. Prompt v2 is the starting text; §2.2 tunes it on the discovery set at W2-D before freezing.
+
+### 10.8 Concurrent runs, pos0_share, X7 flag, positions check (commit `d281852c`)
+
+78 passed (llm 16, explain 26, verdict 36). Lint clean.
+
+- `neurons_llm run --concurrency N` (default 8) uses a thread pool.
+  - HTTP 429 and 5xx are retried with backoff 2, 4, 8, 16 and 32 s. The sixth failure raises, naming the id.
+  - `responses/<batch>.usage.jsonl` records `attempts` per id.
+  - Only the main thread writes files.
+  - On any failure, unstarted requests are cancelled, finished answers are kept, and the run raises. A
+    rerun resumes.
+  - `run-many --batches a,b,c` runs a wave in one command.
+  - Tests use a stub endpoint:
+    - Answers arrive out of order and one request gets 429 once. The collected answers, reported model
+      and attempt counts equal a sequential run's.
+    - A request failing six times gives up naming its id; the four backoffs it slept were checked.
+    - A 400 is not retried.
+    - `run-many` answers two batches.
+- `pos0_share` (DATA_CONTRACT §8) is banked per pole in the Q1 records. `q1_metrics.pos0_share_by_class`
+  gives the mean and the 0/25/50/75/100 quantiles. A stats file without the field raises, naming the file.
+- X7 flag. `prepare` writes `plans/<batch>-explainer-view.jsonl`: for each pole, whether any context got a
+  `decoded:` or `transliterated:` line. `collect` copies it into `explanations.jsonl` as `encoding_flag`.
+  `q1_metrics.X7_pass_rate_by_encoding_flag` gives the §6.1 pass rate, with a Wilson interval, for flagged
+  and unflagged poles.
+- `check_positions`. When T_15 has `poles/positions.npz`, the explain directory's positions must equal it,
+  and it must equal T_15's `topk/`. Without that file, `topk/` decides. The grid fixture now writes the file
+  for T_15, as the harvest does, and the test exercises both refusals.
