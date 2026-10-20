@@ -189,6 +189,19 @@ references to a shown context (DATA_CONTRACT §9); refused answers are re-asked 
 SHA-256 `e36cf31d…`, writer `ed68dcec…`, job writer `3ab19637…`; explain 53cc6515), explainer, second reader, writer and
 job writer on `anthropic/claude-opus-5-5`; discovery pass 73/118 = 61.9% against v2's 71/119 under the same probe rule;
 the clusterer and judge are tuned on `S_gate` at W4 (§4.4) and are not part of this freeze.
+**Model policy amendment (2026-10-20 17:15Z, the user's rule, supersedes the model half of the freeze):** no Opus model
+(`anthropic/claude-opus-*`) is called through any API from now on; the LLM runner refuses a settings file or request that
+names one on an API backend. Opus is available only as a Claude Code subagent through the manual backend, sparingly: at
+most the `S_gate` judge gate or a re-read of a failing control, never a 600-pole batch. The API budget is $200 for the
+study; $155 was spent by 17:15Z (§12). W2-C under the amendment: the 1,351 banked Opus explainer answers (batch `c1`:
+Q4B 465, G4 460, O7 426, the first poles of each cell in pole-id order, so lower layers) stay the explainer answer for
+those poles; the remaining 489 poles' explainer, and the writer and job writer for every pole, run on the best non-Opus
+candidate of the discovery rounds 6–9 (Sonnet 5.5, DeepSeek-V4-Pro, GLM-5.3, Gemini 3.7 Flash, each the four Q1 roles
+with prompt v3, scored like for like with rounds 4 and 5); the second reader runs on `deepseek-ai/DeepSeek-V4.1-Flash-1017`
+for every pole, so the agreement of §6.2 is cross-model and labelled so; clusterer and judge run on the same Flash model
+(W4 may change them on `S_gate` within the budget). Every Q1 readout is also reported split by explainer model, and the
+depth-tercile table carries the caveat that the Opus-explained poles are the lower ≈ 73% of each cell. Projected cost
+≈ $31. The explain manifest records the model id per pole and role.
 
 - **Agent 1, the explainer.** Sees, for one pole: the 30 strongest contexts, `stats/`, the SwiGLU regime
   split of the top-50, and the top-10 vocabulary items by `W_out[:, i]·W_U` (promoted and suppressed
@@ -455,7 +468,8 @@ corpus is too small for the instrument and W1-C does not start. **Set 2026-10-20
 rule; JOURNAL 16:48Z).
 
 6.2 **Audit result (Q1).** Per model, the fractions ONE, TWO-REL, UNREL, UNK, RARE over the 600 poles with
-Wilson 95% intervals, by depth tercile, and the inter-rater kappa. There is no pass/fail; the result is
+Wilson 95% intervals, by depth tercile, and the inter-rater kappa (**2026-10-20 amendment:** between the explainer's label
+and a second read by `DeepSeek-V4.1-Flash-1017`, so a cross-model agreement; reported by explainer model). There is no pass/fail; the result is
 the table. The sentence we will write is of the form "on model X, p% of poles (interval) have one job
 under explanations that pass §6.1". The essay's 90 / 7 / 2–4 is drawn as a reference line labelled as
 its own estimate under its own thresholds, never as our threshold.
@@ -557,7 +571,7 @@ capacity on the first try). Every run's `corpus/` pull must include `tok/<toknam
 | W1-D discovery harvest | Q4B 50M corpus, all neurons top-50 + stats; discovery poles' probe texts come later | N1 | STATUS exit=0; samples opened |
 | W2-D discovery explain | Agents 1–3 on the 120 discovery poles; Agent 2 texts; a W1-D rescoring job for the texts and the shuffle; set `θ_s`; freeze §6. **W0 amendment:** the explainer and writer prompts are iterated here, on the discovery set only, before `θ_s` is set: each version's SHA-256 and its pass rate are logged in `JOURNAL.md`; the target is the pass rate the essay reports for its own test (76% positives strong, 11% near misses, 1% distant, essay.md 637–643), the stop is three versions or no gain, and whatever version is frozen is the version for every confirmation cell. W0's first-pass prompt passed 12 of 20 on O7. **Done 2026-10-20:** v2 and v3 on Opus 5.5 scored like for like (59.7%, 61.9%); v3 frozen; θ_s = 0.3153; tag `already-clean-freeze-2026-10-20`; the two scoring jobs ran on vast.ai (`infra/vast`, cell `pipeline_job`) after a night without g6e capacity | N3, GPU rescoring (one short job) | `θ_s` set and written; freeze tag |
 | W1-C audit harvests | G4 50M; O7 `T_15` 50M (Q4B's W1-D harvest is reused; its audit sample is disjoint from the discovery set) | N1 | exit=0; samples opened |
-| W2-C audit explain + score | Agents 1–3 on 600 poles × 3 models; one scoring job per model (texts + shuffle) | N3, N1 probe | all texts scored; classes computed by N4 but not read |
+| W2-C audit explain + score | Agents 1–3 on 600 poles × 3 models; one scoring job per model (texts + shuffle). **2026-10-20:** started 16:50Z on Opus, stopped at 16:57Z (provider 402) and at 17:12Z (the user's no-Opus rule) with 1,351 explainer answers banked; resumes under the §2.2 model policy amendment once rounds 6–9 name the model | N3, N1 probe | all texts scored; classes computed by N4 but not read |
 | W3 development | pipeline job(s) over `T_0 … T_15` on the 20M corpus; **W0 amendment:** `T_15` first with `--poles S ∪ S_gate` (it writes its own exemplar record), then `T_0 … T_14` with `--positions-from` the `T_15` directory; the Q1 scoring of `S`'s texts is its own short step on `T_15` with `--poles probe_poles.json --probe-texts`, because one directory cannot carry both pole lists; two jobs of 8 checkpoints each so no job exceeds one budget | N5 + `pipeline.py` | `pipeline_status.json` complete; per-checkpoint G0; samples opened at the first checkpoint |
 | W4 clusters and judge | clustering at `T_15` on `S` and on `S_gate`, in two explain directories; validity gate on `S_gate` written first; parent tests on `S` (random and hard decoys); positive controls. **W0:** 48 and 54 judge lines ran on the 4-pole grid with a_ctrl 1.00 | N3 | validity gate recorded before any `S` judgment is read (N4 refuses otherwise) |
 | W5 unblind | `neurons_verdict` on banked JSON; grid filled once | N4 | `PREDICTIONS` entry in `JOURNAL.md` precedes every confirmation read |
@@ -657,6 +671,12 @@ input. Logged per call. W0 answered every line with Claude Code subagents (manua
 **Measured at W2-D (DeepInfra, Opus 5.5 for the four Q1 roles):** 120 poles cost about $20 (3.9M input, 0.24M output
 tokens, 388 calls), $0.17 per pole; W2-C's 1,840 poles project to about $310. The GPU lane gained a second provider:
 vast.ai through `infra/vast` (one L40S rental for both W2-D scoring rounds, 12 billed minutes, $0.18).
+**API budget record (2026-10-20 17:15Z):** budget $200. Spent ≈ $155 at list prices (the provider's dashboard agrees):
+discovery rounds d1–d3 $40; W2-C Opus explainer answers, 1,351 poles, $86; discovery rounds 6–9 on four non-Opus
+candidates ≈ $20; smoke tests and one aborted round ≈ $3. The plan as frozen would have cost ≈ $400–450 (audit $314,
+judge $10, clusterer $8, discovery $40, exploration $20–40); with Opus in every role ≈ $850. The amended plan (§2.2) costs
+≈ $31 more: 489 explainer calls ≈ $8, writer and job writer ≈ $4, second reader on Flash ≈ $3, clusterer and judge on
+Flash ≈ $16. GPU is outside this budget (vast credit ≈ $36, AWS).
 
 ## 13. Literature record (queries and status)
 

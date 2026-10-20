@@ -439,3 +439,20 @@ L40S, machine 53018, $0.82/h, 4.9 Gb/s), instance 56924269, label `mendeleev_neu
 17:03Z; expected 15.1 GPU-h (≈ $12.5 with bandwidth), bound 21 billed hours. Job b (`T_7..T_14`, prefix
 `grid/1b`) takes T_15's `positions.npz` by S3 URI and launches once job a's T_15 step lands in `live_out/`
 (about two hours). Watchdog running from this session; the reaper backstop is live.
+
+## 2026-10-20T17:17:00Z — The user's rule: no Opus through the API; spec amended; W2-C stopped with 1,351 answers banked
+
+Timeline. 17:04Z the provider accepted calls again; 17:05Z four calibration rounds of cheaper candidates started on
+the discovery set (round 6 `anthropic/claude-sonnet-5-5`, 7 `deepseek-ai/DeepSeek-V4-Pro`, 8 `zai-org/GLM-5.3`,
+9 `google/gemini-3.7-flash`; prompt v3; the four Q1 roles each; explain dirs `bank/w1/q4b_disc_{sonnet55,dsv4pro,
+glm53,gem37f}`, batches d4s/d4p/d4g/d4f; scoring steps at `w2d/q4b_probe/{6,7,8,9}`, vast manifest
+`neurons_w2d_q4b_probe_r6to10`, harvest cf50b08d). 17:10Z I resumed the three Opus audit waves on the user's "use the
+answers" and stopped them at 17:12:50Z on the user's next message, "DO NOT USE OPUS API HARD RULE": the resume added
+about 21 explainer answers (≈ $1.6). A MiMo-V2.6-Pro round started at 17:10Z on a misread of the user's example was
+killed at 17:13Z and its directory and steps removed (≈ $1). Banked Opus explainer answers after the stop: Q4B 465,
+G4 460, O7 426 of 600/600/640; no second reader, writer or text. Spend at 17:15Z ≈ $155 of the $200 API budget.
+Spec amended (§2.2 model policy, §6.2, §9.2, §12): no Opus through any API; Opus only as a Claude Code subagent,
+sparingly; the banked Opus answers stay the explainer answer for their poles; the rest of W2-C runs on the best
+candidate of rounds 6–9 with the second reader, clusterer and judge on DeepSeek-V4.1-Flash; readouts split by
+explainer model; projected ≈ $31. The runner gets a refusal of Opus ids on API backends (explain worktree, in
+progress). GPU side unchanged: W3 job a running (instance 56924269).
