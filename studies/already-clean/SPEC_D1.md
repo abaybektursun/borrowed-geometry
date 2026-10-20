@@ -213,6 +213,11 @@ Every text Agent 2 writes is scored on the GPU (§2.1 `probe/`) at the pole, wit
 `max over the text's tokens of a` for the positive pole (`min` for the negative) divided by the pole's
 corpus `max|a|`. This is the essay's quantity (essay.md 637: "share of the neuron's strongest example in
 the corpus").
+**W2-D amendment (2026-10-20):** the maximum is taken over the text's positions ≥ 1; position 0 has no context
+and is excluded, as window position 0 is excluded from the corpus statistics (§4.2); a text under two tokens
+is refused before upload. `max|a|` is the W1 50M-token harvest's, never the scoring job's own. An answer the
+provider filters or the model refuses is re-asked up to three times and then recorded as declined; a pole
+whose writer was declined has no texts and is UNK-N with the role in the reason (§2.3).
 
 ### 2.3 Classes (Q1 readout)
 
