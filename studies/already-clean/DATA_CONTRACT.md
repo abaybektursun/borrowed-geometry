@@ -263,3 +263,16 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
 - W2-C probe manifests (harvest d5b8177e): `neurons_w2c_{q4b,g4,o7}_probe.json`, prefixes
   `results/neurons/w2c/<cell>_probe/1/`; weights `models--Qwen--Qwen3-4B-Base`, `models--google--gemma-3-4b-pt`,
   O7 downloaded in-job (`--no-weights`; 14.6 GB in about 2 minutes); budget 90 min each (≈ 25 min expected).
+- Declined answers (explain 116cd159): a `content_filter` or `refusal` finish reason is recorded as an empty
+  response with the finish reason in the usage line; collect refuses it, reject moves it, run re-asks; at
+  `--max-attempts` reject appends the id, role and last reason to `responses/<batch>.declined.jsonl` and run never
+  asks it again. A declined explainer or writer makes the pole UNK-N with the role and reason; a declined writer
+  leaves the pole without texts and out of `probe_poles.json`; the shuffle is drawn over every pole that reached
+  the writer step; a declined second reader is left out of the kappa pairs. Collect prints declined ids;
+  `discovery.json` counts `declined` per batch; the unblind samples carry the reason.
+- Texts under two tokens (explain 6531fad1): `collect-writer` needs `--corpus` and tokenizes every text with the
+  harvest's tokenizer (`tok/<tokname>/tokenizer/`); an answer with a text under two tokens is refused with the
+  `text_id`; `reject` needs `--harvest` and `--corpus` when the roles include the writer.
+- Verdict refusal (explain 53cc6515): `theta`, `discovery` and `unblind` refuse a probe directory unless
+  `scores.npz` carries `probe_rule` and the manifest says `probe_excluded_positions == "text position 0"`; both
+  strings are recorded in `theta.json`, `discovery.json` and the unblind Q1 inputs.

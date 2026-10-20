@@ -689,3 +689,31 @@ v3 contents:
 - **Writer near misses.** They must not contain the named word, piece, phrase or symbol.
 
 Schemas and code paths are unchanged, apart from `PROMPT_VERSION`.
+
+### 10.15 Provider declines, two-token texts, probe rule (commits `116cd159`, `6531fad1`, `53cc6515`)
+
+109 passed after the last commit.
+
+**Provider declines (`116cd159`, 107 tests).**
+- A `content_filter` or `refusal` finish reason becomes an empty answer with the finish reason in the usage
+  line. Collect refuses it, reject moves it, and run asks again.
+- The rejection that brings an id to `--max-attempts` writes `responses/<batch>.declined.jsonl` (id, role,
+  last reason, finish reason, attempts). `run` never asks that id again; validation treats it as neither
+  missing nor answered.
+- A declined explainer or second reader becomes an explanations row with class UNK and `declined`.
+- A declined writer or writer_job leaves the pole without texts. The shuffle is drawn over every
+  writer-step pole, and `probe_poles.json` holds the text poles and their partners.
+- The verdict counts a declined pole as UNK-N, with reason "<role> declined (<cause>, <n> attempts)",
+  never dropping it. A declined second reader leaves the kappa pairs.
+- Discovery reports declines per batch and per pole.
+
+**Two-token texts (`6531fad1`, 108 tests).** Every writer and writer_job text must have at least two tokens
+under the scored model's tokenizer, because the probe excludes each text's first token. The check is in
+the shared validation table, so collect and reject agree.
+- `collect-writer` now requires `--corpus`.
+- `reject` takes `--harvest` and `--corpus` for writer roles.
+
+**Probe rule (`53cc6515`, 109 tests).** `scorer` refuses a probe directory without `probe_rule` in
+`scores.npz` and `probe_excluded_positions == "text position 0"` in its manifest. Both strings are recorded
+in `theta.json`, `discovery.json` and the unblind Q1 inputs. A read-only check refuses all three existing
+probe outputs, `w2d/q4b_probe/1..3`.
