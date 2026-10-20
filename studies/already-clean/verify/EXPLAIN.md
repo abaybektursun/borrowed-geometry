@@ -529,3 +529,118 @@ and approaches 37% as P grows. The test therefore covers that case as a refusal,
 - `check_positions`. When T_15 has `poles/positions.npz`, the explain directory's positions must equal it,
   and it must equal T_15's `topk/`. Without that file, `topk/` decides. The grid fixture now writes the file
   for T_15, as the harvest does, and the test exercises both refusals.
+
+### 10.9 Redoing refused answers (commit `1e0c7059`)
+
+81 passed (llm 16, explain 29, verdict 36).
+
+- `neurons_explain reject --out --batch --roles --backend [--max-attempts 3]`.
+  - It runs exactly collect's validation through one shared table, `validation()`, which every collect
+    command also uses:
+    - schema, for every role;
+    - leak check and copy cross-check for explainer and second reader;
+    - partition and echo checks for the clusterer;
+    - schema only for writer, writer_job and judge.
+  - Every refused answer line moves to `responses/<batch>.rejected.jsonl` with its reason and utc.
+  - What stays untouched: missing answers (not rejections), usage lines, and clean batches
+    (byte-identical). Kept lines keep their bytes.
+  - An id already rejected max-attempts times makes reject refuse and name it before anything is written.
+- The loop collect → reject → run → collect is in `MANUAL_BACKEND.md` and the `neurons_llm` docstring.
+- Tried on a copy of `bank/w1/q4b_disc` (`bank/tmp/q4b_disc`): 8 explainer and 6 second-reader lines moved,
+  usage unchanged, the other lines byte-identical. A second reject found only missing answers.
+  `bank/w1` was not touched.
+- **The 14 problems are mostly rules colliding with legitimate text, not model noise.**
+  - Six are the word "context" in ordinary English ("in the context of web styling", "measurement context",
+    "code contexts", "the context states", "surrounding context", "math contexts"). None refers to the
+    contexts the explainer was shown.
+  - Two (L35N330+, both readers) are "Base64". The prompt's own X7 paragraph uses that word twice, so the
+    prompt teaches a token its rule forbids.
+  - Four are names that contain digits: "B2B" (L25N9276+, both readers), "CSS3" (L17N3053-), "FB2"
+    (L02N275+).
+  - Two are numeric formats that are the job itself: "6-3-1005" and "4.5" for a neuron firing on separators
+    inside numeric references (L26N4948+); "50/50" and "70:30" for mixture ratios (L08N5870+). "Spell out a
+    number" does not cover formats.
+  - Three poles failed in both readers (L24N1090-, L25N9276+, L35N330+), which points to a systematic cause.
+    They may reach the 3-attempt cap.
+  - Not changed, per instructions. Candidate fixes, if wanted:
+    - restrict the digit rule to standalone numbers outside words;
+    - restrict the "context" rule to references to the shown contexts ("context #", "the contexts above");
+    - remove the word "Base64" from the prompt or exempt it.
+
+### 10.10 Leak check narrowed to the leaks it exists for (commit `52d90981`)
+
+98 passed (llm 16, explain 46, verdict 36).
+
+`LEAK_RES` now refuses only three things:
+- the ⟦ ⟧ marker;
+- an activation value: `\b[agu]\s*=\s*-?\d`;
+- a reference to a shown context: `\bcontexts?\s*#?\s*\d+`, `#\d+`, and "contexts
+  above/shown/provided/given/listed/supplied/I saw/I was shown", case-insensitive.
+
+Digits and the word "context" used to describe the job pass. The prompt files are unchanged.
+
+Tests:
+- The 15 sentences refused on W2-D d1 (14 answers; one answer had two) are copied into the suite and pass.
+- The six pointer examples are refused.
+
+Applied read-only to all 240 original d1 answers in `bank/w1/q4b_disc`, the new check finds 0 problems.
+
+### 10.11 `discovery` report per prompt version (commit `b5554cf1`)
+
+99 passed (llm 16, explain 46, verdict 37).
+
+`neurons_verdict discovery --theta --stats --probe --explain --out` writes two files.
+- `verdict/discovery.json`:
+  - "set": "discovery";
+  - θ_s and the theta file's `created_utc`;
+  - the §6.1 pass rate over scored non-RARE poles, with a Wilson interval;
+  - the class fractions, including UNK-N and UNK-F;
+  - the X7 pass rates, strong rates and X3, exactly as `q1_metrics` computes them;
+  - the prompt version and the SHA-256s of explainer, second_reader and writer, from `explain/manifest.json`;
+  - per batch: request, response and rejected counts, requested models, backend, and reported models.
+- `verdict/discovery_samples.jsonl` holds per pole: class, pass, strong counts per kind, and explanation.
+
+The command applies no timing gates and refuses to overwrite. The explain manifest has no confirmation or S
+mark, so no refusal on one exists.
+
+Run on `bank/w1/q4b_disc` (writing only `verdict/discovery*.*`; hashes of every other file under `bank/w1`
+unchanged):
+- θ_s 0.306.
+- Pass rate 27/119 = 0.227 [0.161, 0.310].
+- Classes: ONE 23, TWO-REL 3, UNREL 0, UNK 93 (all UNK-F), RARE 1.
+- Strong rates: positives 0.304, near misses 0.092, distant 0.012, shuffled 0.010.
+- X3: ONE 4/23.
+- X7: flagged 9/57 pass against unflagged 18/63. The X7 rates count all 120 scored poles, the RARE one
+  included; the headline pass rate excludes it.
+
+X7 defects visible in the real requests (not fixed here):
+- All 15 `decoded:` lines are false: random identifiers decode to valid but meaningless UTF-8 (for example
+  "E짢Wl"). The readability test accepts any printable Unicode.
+- "MODIFIER" and "MICRO" are listed as scripts. They come from Unicode names such as MODIFIER LETTER and
+  MICRO SIGN.
+
+Most flags are genuine non-Latin text: 319 transliterated lines, CJK 236.
+
+### 10.12 X7 fixed; Opus and Sonnet explainer settings (commit `84a493a0`)
+
+102 passed (llm 18, explain 47, verdict 37).
+
+- **`decoded:` lines.** A line needs at least four characters, at least 90% of them ASCII letters, digits,
+  spaces or `.,;:!?'"()-/`.
+- **Script names.** They come from Unicode block ranges for CJK, Cyrillic, Greek, Arabic, Hebrew,
+  Devanagari, Bengali, Thai, Hangul and kana only.
+- **Effect on the full rendered contexts of the real d1 requests.**
+  - 0 decoded lines (the old pre-pass emitted 15, all false).
+  - Scripts: CJK 264, Hangul 45, Cyrillic 29, Greek 24, Arabic 18, kana 15, Hebrew 5, Devanagari 3, Thai 1.
+  - No "MODIFIER" or "MICRO".
+- **d1 answers.** All 240 were produced with the old pre-pass. Their X7 flagged/unflagged comparison is not
+  to be read.
+- **Settings.** `deepinfra_opus_explainer.json` and `deepinfra_sonnet_explainer.json` put explainer and
+  second_reader on `anthropic/claude-opus-5-5` or `anthropic/claude-sonnet-5-5`, and every other role on
+  DeepSeek-V4.1-Flash.
+- **Model per role.** `prepare --model` names the explainer and second-reader model;
+  `prepare-writer --model` names the writer's. A run refuses requests prepared with another model before
+  any call.
+- **Untested against the live endpoint.** Anthropic's own API rejects `temperature` for Opus 5.5, and
+  whether DeepInfra forwards `temperature` and `response_format: json_schema` for these ids is unknown.
+  Make the first call one request.
