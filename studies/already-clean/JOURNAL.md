@@ -528,3 +528,17 @@ Correction to the budget line above, from the banked usage lines at list prices:
 2,121 calls, Sonnet $28.6 across 907, Gemini 3.7 Flash $4.9, DeepSeek-V4-Pro $3.5, DeepSeek Flash $1.1, plus four
 Kimi-K3 explainer calls, $0.13, from a flagship-candidate launch the user stopped at 17:14Z; that round's directory
 and the unused round 10–12 step files are removed). Left ≈ $21 of $200. Full remaining plan ≈ $41; cut plan ≈ $22.5.
+
+## 2026-10-20T19:00:00Z — W3: T_15 harvested; job b launched
+
+Job a's first step `t15_step1413814` finished at 18:54Z: download 14.61 GB in 62 s (234 MB/s, Xet off), harvest
+of the 20.57M-token corpus at 3,334 tokens/s (the W1 rate), `NEURONS_HARVEST_OK`, revision
+373bad25002f1624757a73235c5ca844c6375c25; `poles/` (positions.npz 120,603 bytes for 640 poles, exemplar_a.npz,
+top1000.npz, vocab.json, poles.json) copied from the rental's `live_out/` to
+`results/neurons/w3/grid/1/out/t15_step1413814/poles/` and its mirror, which job b's `--positions` names. Job a moved
+to `t00_step0` at 18:54Z (seven more checkpoints, ≈ 13 h). Job b (`neurons_w3_grid_b.json`, T_7..T_14, prefix
+`grid/1b`) rented at 18:58Z on offer 51838778: RTX PRO 5000 Blackwell 48 GB, machine 149412, Ohio, $0.764/h, 2.1 Gb/s;
+instance 56937511, label `mendeleev_neurons_w3_grid_b`; expected ≈ 15 h, bound 21 billed hours. The GPU differs from
+job a's L40S; both are recorded per checkpoint in the harvest manifests (`device_name`), and the birth rules compare
+each checkpoint's own activation statistics, so the difference is a stated, not a corrected, factor. Vast credit
+$33.98 after both rentals opened; projected program total ≈ $27 of the $36 ceiling. The same watchdog watches both.
