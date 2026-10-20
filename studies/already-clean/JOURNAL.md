@@ -193,3 +193,38 @@ X3: 4 of 23 ONE poles have a blind-maximum text at or above the corpus maximum. 
 The prediction (55–75% pass) was wrong by a factor of three. Pre-mortem row "most discovery poles UNK on
 the first prompt" applies: iterate on the discovery set only, at most three versions, and if the rate
 stays below half, say so and proceed. Diagnosis before any change (next entry).
+
+## 2026-10-20T07:55:00Z — Diagnosis of the v2 discovery failures (read on the discovery set)
+
+`verdict discovery` (explain b5554cf1) reproduces the numbers above (pass 27/119 over non-RARE poles).
+Where the 93 failures are: 57 have no strong positive at all; 53 have at least one positive above 0.2 of
+the corpus maximum but typically one; 19 have a strong near miss; 7 fail only by the near-miss or
+distant clause with three or more strong positives. Failures spread evenly over depth terciles
+(27/35/31) and pole signs (47 −, 46 +). Positive texts are one sentence, 11–16 words, in both groups
+(pass 82% strong, fail 15%); text length does not separate them. Three failure kinds read at source:
+(1) **right center, wrong boundary**: `L00N6191+` (layer 0, `self` after `def __init__(`) has four of
+five positives at the corpus maximum and three strong near misses; the pole fires on `self` broadly,
+the explanation drew the boundary too tight. (2) **wrong level**: `L33N7506+` (layer 33, max |a| 30 on
+" sa", " Les", " she" when the short common token is the first piece of a longer word: sautés, saignee,
+shears, Les Républicains) was explained as "about to name a proper noun or loanword"; the five positives
+score 0.01–0.03. The second reader saw the word-piece pattern ("French short words 'sa', 'les' spelled
+across a boundary") and said UNK at confidence 0.2. The explainer described a semantic job where the pole
+does a token-shape job. (3) **a nearly dead pole**: `L02N80+` fires on one double-negative token; the
+explainer said so and still labelled it; it is UNK-F, not RARE, under the current RARE rule. Reader
+labels were ONE on 110/120 against 23 computed: the explainer over-claims by a factor of five, and its
+confidence (mode 0.6) does not track the outcome. Essay comparison reading: win 51, tie 65 (mostly zero
+strong on both sides), lose 4, against the essay's 164/15/4 on 183 Qwen3-32B neurons.
+
+Where to look first, by leverage: the explainer. The texts for passing explanations reach the corpus
+maximum (blind-maximum median 0.76 of max for passing poles, 0.10 for failing), so the writer can
+produce strong texts when the sentence is right. Plan, one variable at a time, every run on the same
+120 poles with the same writer and a fresh probe job: (a) prompt v2 with a stronger explainer model
+(the live DeepInfra listing carries `anthropic/claude-opus-5-5` and `anthropic/claude-sonnet-5-5`;
+the W0 plan named Opus 5.5 as the explainer before the key question moved every role to DeepSeek);
+(b) prompt v3 with the chosen model: the format sentence fixed (digits inside names and formats are
+allowed; no "context" reference to the shown material; the Base64 wording), a required first step that
+names the literal marked tokens and what follows them before any meaning is read, and a ONE label that
+must be earned by predicting the near misses. Three versions at most; the version frozen is the one
+measured. Also found (explain agent, §10.11 of verify/EXPLAIN.md): the X7 pre-pass emits false
+"decoded:" lines for random identifiers and lists "MODIFIER"/"MICRO" as scripts; fixed before the next
+round, so the v2 X7 split is not read.
