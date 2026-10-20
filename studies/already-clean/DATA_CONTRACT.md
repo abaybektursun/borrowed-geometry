@@ -276,3 +276,19 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
 - Verdict refusal (explain 53cc6515): `theta`, `discovery` and `unblind` refuse a probe directory unless
   `scores.npz` carries `probe_rule` and the manifest says `probe_excluded_positions == "text position 0"`; both
   strings are recorded in `theta.json`, `discovery.json` and the unblind Q1 inputs.
+- Vast lane (harvest e4278745, 95c6c6db): `infra/vast/cells/pipeline_job.py` runs `infra.aws_pg.jobs.pipeline` on the
+  cell's `steps_s3` with `--out` the cell directory and `PG_GIT_SHA` from the cell (`pg_git_sha`, the commit whose
+  `infra/` ships; the controller archives HEAD). Manifest `neurons_w2d_q4b_probe_r5r4.json`: image `shackleton:mdl-v1`,
+  weights from `s3://…/weights/hf/` (`weights_mode: s3`), env `HF_HUB_CACHE=/workspace/hf/hub`. The box's IAM user reads
+  and writes `results/mdl/*` only, so inputs are mirrored (server-side copies) to `results/mdl/neurons/<same path>` and
+  the step arguments name the mirror; cell outputs land at `results/mdl/mendeleev_<rental>/cells/<cell>/` and are
+  copied back to the canonical `results/neurons/<wave>/<cell>/<attempt>/out/` with the rental's `job.log`,
+  `timings.tsv`, `weights_source.json`, `manifest.json` and `_rental_complete.json` under `…/<attempt>/vast/`. A vast
+  run has no `STATUS` file; completion is the cell's `_done.json` (sha256 and byte count per artifact) and the rental's
+  `_rental_complete.json`. `run_cells` disables TF32 (no effect on the bf16 forward). The probe manifests of rounds 4
+  and 5 carry `pg_git_sha: e4278745` and `device_name` NVIDIA L40S.
+- Verdict directories for the two like-for-like rounds: `bank/w1/q4b_disc_v3/verdict/` (round 4, prompt v3; the frozen
+  `theta.json`) and `bank/w1/q4b_disc_opus_w_r5/verdict/` (round 5, the `q4b_disc_opus_w` explain directory rescored);
+  `verdict theta --out <root>` writes `<root>/verdict/theta.json`. Correction to §9 above: the usage lines record
+  `prompt_tokens`, `completion_tokens`, `latency_s` and `attempts` per call; no provider cost field is kept, and costs
+  in the journal are list prices times those counts.

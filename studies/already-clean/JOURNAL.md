@@ -355,3 +355,49 @@ offer 56664170: one L40S (the AWS lane's GPU), machine 53018, Texas, $0.803/h, 4
 56919948, label `mendeleev_neurons_w2d_q4b_probe_r5r4`, loading at 16:36Z. Watchdog running from this
 session. Differences from the AWS lane to keep in mind when reading these two rounds: run_cells disables TF32
 (no effect on a bf16 forward), and `pg_git_sha` comes from the manifest, not from the launcher.
+
+## 2026-10-20T16:48:00Z — Rounds 4 and 5 scored on vast.ai; prompt v3 frozen; θ_s set
+
+The rental ran clean: weights from the S3 cache in 38 s, cell `probe_r5` 341 s, cell `probe_r4` 340 s, exit 0,
+instance destroyed by the watchdog on the completion marker, realized $0.178 (GPU 0.182 h at $0.803/h, storage
+and bandwidth cents; `mendeleev_spend.json`, harvest 17057bd0). Outputs copied back to
+`results/neurons/w2d/q4b_probe/{5,4}/out/` (88 objects each, counts matched) with the rental records under
+`…/{5,4}/vast/`. Both rounds scored under the 62d865d3 probe rule (text position 0 excluded; the verdict
+records `probe_rule` and `probe_excluded_positions`), same 120 discovery poles, same shuffle seed:
+
+| round | prompt | explainer, second reader, writer, job writer | probe | θ_s | §6.1 pass | Wilson 95% | ONE / TWO-REL / UNREL / UNK-F / UNK-N / RARE | strong pos / near / distant / shuffled | X3 ONE |
+|---|---|---|---|---|---|---|---|---|---|
+| d2w rescored | v2 | Opus 5.5 | 5 | 0.3012 | 71 / 119 = 59.7% | 50.7–68.0 | 56 / 6 / 6 / 51 / 0 / 1 | 0.617 / 0.042 / 0.008 / 0.010 | 5 / 56 |
+| d3 | v3 | Opus 5.5 | 4 | 0.3153 | 73 / 118 = 61.9% | 52.9–70.1 | 55 / 10 / 7 / 46 / 1 / 1 | 0.654 / 0.100 / 0.010 / 0.010 | 10 / 55 |
+
+(d2w under the old rule, probe 3, was 70 / 119 = 58.8%; the rule change moved one pole.) Per pole, v2 and v3
+agree on 84 of 120 (54 pass both, 30 pass neither); 17 pass only under v2, 19 only under v3. Class
+transitions v2 → v3: ONE → ONE 39, UNK → UNK 31, UNK → ONE 16, ONE → UNK 13, ONE → TWO-REL 4, UNK → TWO-REL
+2, UNK → UNREL 2, the rest single poles. v3's near-miss strong rate rose from 0.042 to 0.100: its writer keeps
+the near misses closer to the trigger, which is what the rule asks of a near miss (the essay's own near-miss
+rate is 0.11). v3 writes more TWO-REL (10 against 6) and fewer UNK-F (46 against 51). The one UNK-N is
+`L15N7963-` (writer declined after three six-item answers). X3: 10 of 55 ONE poles have a blind-maximum text
+at or above the pole's corpus maximum.
+
+**Decision (§9.2 W2-D rule: three versions or no gain).** Three prompt versions have run on the discovery set
+(W0's v1, v2, v3); v3's pass rate is the highest, by 2.2 points inside the interval. **v3 is frozen** with the
+models decided in the earlier rounds. The frozen version, used for every confirmation cell:
+
+- prompts (SHA-256, explain worktree 9e53d341 → 53cc6515): explainer and second reader
+  `e36cf31d162ba668cae09a57d2f60df593342eb09b83609503ce611ee206bd4e`, writer
+  `ed68dcecb5cd325468c85b513baeb489af0fa18781394157e0d35b8cc604b52b`, job writer
+  `3ab19637704e40a3ffd885c84827f3b6bc8c4b76a6586c780f08fe34e223ee43`;
+- models (DeepInfra, temperature 1.0, json_schema): explainer, second reader, writer and job writer on
+  `anthropic/claude-opus-5-5`; the clusterer and judge prompts (`557a806d…`, `11b5fd81…`) and models are
+  tuned on `S_gate` at W4 under §4.4 and are not part of this freeze;
+- **θ_s = 0.31525558829307565** (`bank/w1/q4b_disc_v3/verdict/theta.json`, created 2026-10-20T16:44:57Z, the
+  99th percentile of 1,785 shuffled-pole scores; the §6.1 gate θ_s ≤ 0.5 passes). Every W2-C explain
+  directory starts after this time (§4.4 sequencing, enforced by N4);
+- code: explain `neurons/explain` 53cc6515; harvest `neurons/harvest` 17057bd0 (probe rule 62d865d3; vast cell
+  e4278745; W2-C probe manifests d5b8177e); spec §6 as of this commit, tag `already-clean-freeze-2026-10-20`
+  on `drafts/already-clean`.
+
+Cost record for the discovery calibration (list prices from recorded token counts; the usage lines carry
+prompt and completion tokens, not a provider cost field): d1 $0.52 (DeepSeek), d2 $16.84, d2w's writer
+calls $2.00 on top of d2's explanations, d3 $20.47; about $40 in all, 1,520 calls. Projection for W2-C from
+d3's rate ($0.17 per pole for all four roles): 1,840 poles ≈ $310.
