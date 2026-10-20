@@ -149,3 +149,28 @@ sentences pass, the six leak examples are refused; 98 tests pass. The prompt sen
 "no digits, no word context" is a defect of v2's wording, to be fixed in the next prompt version together
 with any content change, and measured on the discovery set like every version (§9.2 W2-D rule). The 240 v2
 answers stand as produced and are collected under the narrowed check; the writer round follows.
+
+## 2026-10-20T07:35:00Z — W1 runs B and C complete; discovery wave descriptive facts
+
+`w1/g4/1` STATUS exit=0 at 07:28Z: Gemma-3-4b-pt, 53,512,674 tokens in 26,142 windows, 3,566 tok/s,
+harvest loop 15,008 s (4.17 GPU-h), G0 pass (max layer ratio 0.00420; the gelu→silu swap fails 31/34
+layers, u×1.1 fails 34/34), 3 dead poles of 696,320, corpus NLL on the first 120,000 targets 3.002.
+`w1/o7_t15/1` STATUS exit=0 at 07:33Z: OLMo-3-1025-7B `stage1-step1413814` (373bad25…), 50,515,866
+tokens in 24,678 windows, 3,335 tok/s, harvest loop 15,149 s (4.21 GPU-h), G0 pass (0.00511; swap fails
+32/32, u×1.1 fails 32/32), 0 dead poles of 704,512, corpus NLL 2.675. W1 total 12.1 GPU-h on three L40S
+instances, all three terminated themselves; pulls in `bank/neurons/w1/{q4b,g4,o7_t15}/1/out` (2.2 + 0.9 +
+0.9 GB), all three `pg ack`ed. These two are confirmation harvests: nothing from them is read before the
+§6 freeze. W0 verification mirrors `verify/3/out/{q4b/snapshots,q4,c0,o7_s1000}` removed from the laptop
+after checking every file is in S3.
+
+Discovery wave `d1` (120 Q4B poles, prompt v2, DeepSeek-V4.1-Flash): after the narrowed leak check all
+240 explainer + second-reader answers collected; writer round 123 calls (two answers rejected for six
+positives instead of five, one of them twice; the reject loop re-asked and the third round passed;
+48,945 prompt + 42,854 completion tokens); `texts.jsonl` 1,920 texts (120 × 5 positives, 5 near misses,
+5 distant, 1 blind-maximum), `probe_poles.json` 239 poles (120 explained + shuffle partners, one shared).
+Self-declared classes before any probe, both readers pooled: ONE 218/240, TWO-REL 19, UNK 3 (no UNREL);
+the two readers agree on the class for 102 of 120 poles; confidence mode 0.6; `encoding_flag` true on
+114/240 (X7 input, to be read against the texts). These are the explainer's claims, not pass rates; the
+§6.1 pass rule on the probe scores decides, and the prediction for v2 was a 55–75% pass rate. Scoring job
+launched at 07:33Z on `w2d/q4b_probe/1` (Q4B, 131,072 corpus tokens for the shuffled-pole background +
+the 1,920 texts on 239 poles).
