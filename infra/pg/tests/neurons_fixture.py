@@ -105,7 +105,11 @@ def set_stats(harvest: Path, layer: int, **fields) -> None:
     np.savez(path, **st)
 
 
-def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc="2026-10-21T00:00:00Z") -> Path:
+PROBE_RULE = ["score text positions >= 1", "BOS prepended, BOS and text position 0 excluded"]
+
+
+def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc="2026-10-21T00:00:00Z",
+                rule: bool = True) -> Path:
     """A probe-scoring harvest out/: manifest, poles/poles.json and poles/probe/scores.npz with
     max_a/min_a from fn(text_row, pole) -> (max_a, min_a)."""
     vals = np.array([[fn(t, p) for p in poles] for t in texts], dtype=np.float32)   # [T, P, 2]
@@ -113,10 +117,11 @@ def write_probe(out: Path, texts: list[dict], poles: list[str], fn, started_utc=
     np.savez(out / "poles" / "probe" / "scores.npz", text_ids=np.array([t["text_id"] for t in texts]),
              max_a=vals[:, :, 0], min_a=vals[:, :, 1],
              argmax_tok=np.zeros(vals.shape[:2], np.int32), argmin_tok=np.zeros(vals.shape[:2], np.int32),
-             n_tokens=np.full(len(texts), 12, np.int32))
+             n_tokens=np.full(len(texts), 12, np.int32), **({"probe_rule": np.array(PROBE_RULE)} if rule else {}))
     (out / "poles" / "poles.json").write_text(json.dumps(poles))
-    (out / "manifest.json").write_text(json.dumps({"started_utc": started_utc, "branch": "main",
-                                                   "revision": "0" * 40}))
+    (out / "manifest.json").write_text(json.dumps({"started_utc": started_utc, "branch": "main", "revision": "0" * 40,
+                                                   **({"probe_excluded_positions": "text position 0",
+                                                       "probe_rule": PROBE_RULE} if rule else {})}))
     return out
 
 

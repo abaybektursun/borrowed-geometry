@@ -151,6 +151,25 @@ def test_pass_rate_by_encoding_flag():
     r = NV.pass_rate_by_encoding_flag(recs)
     assert (r["flagged"]["k"], r["flagged"]["n"], r["unflagged"]["k"], r["unflagged"]["n"]) == (1, 2, 1, 1)
 
+
+def test_a_probe_without_the_text_position_rule_is_refused(tmp_path):
+    """Probe outputs from before neurons/harvest 62d865d3 carry no probe_rule: theta, discovery and
+    unblind refuse them (all score through `scorer`), naming the file."""
+    corpus = F.build_corpus(tmp_path, n_docs=30)
+    harvest = F.build_harvest(tmp_path / "h", corpus, poles=["L00N0+"])
+    texts = [{"text_id": "L00N0+:pos:0"}]
+    old = F.write_probe(tmp_path / "old", texts, ["L00N0+"], lambda t, p: (1.0, -1.0), rule=False)
+    with pytest.raises(ValueError, match=r"old/poles/probe/scores.npz: no probe_rule"):
+        NV.scorer(harvest, old)
+    new = F.write_probe(tmp_path / "new", texts, ["L00N0+"], lambda t, p: (1.0, -1.0))
+    assert NV.probe_rule(new) == {"probe_rule": F.PROBE_RULE, "probe_excluded_positions": "text position 0"}
+    assert NV.scorer(harvest, new)("L00N0+:pos:0", "L00N0+") > 0
+    m = json.loads((new / "manifest.json").read_text())
+    del m["probe_excluded_positions"]
+    (new / "manifest.json").write_text(json.dumps(m))
+    with pytest.raises(ValueError, match=r"new/manifest.json: probe_excluded_positions is None"):
+        NV.scorer(harvest, new)
+
 # --- presence and births ---------------------------------------------------------------------
 
 def test_birth_requires_staying_present():
@@ -635,6 +654,7 @@ def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_pa
                            "X7_pass_rate_by_encoding_flag", "strong_rates", "X3_blind_max_ge_corpus_max", "prompts",
                            "batches", "inputs"}
     assert report["declined"] == {"n": 0, "poles": {}, "second_reader": 0}
+    assert report["inputs"]["probe_rule"] == F.PROBE_RULE and report["inputs"]["probe_excluded_positions"] == "text position 0"
     assert report["set"] == "discovery" and report["theta"]["created_utc"] == NV.read_json(theta_path)["created_utc"]
     theta = report["theta"]["theta_s"]
     recs = NV.q1_records(harvest, root / "probe_disc", root / "disc" / "explain", theta)
@@ -663,6 +683,7 @@ def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
     # shuffle values lie in [0, 0.2); the designed weak (0.05) and strong (0.8) texts straddle θ_s
     assert theta["gate"] == "pass" and theta["n_scores"] == 8 * 15 and 0.05 < theta["theta_s"] < 0.2
     assert theta["created_utc"] and len(theta["inputs"]["texts"]["sha256"]) == 64
+    assert theta["probe"] == {"probe_rule": F.PROBE_RULE, "probe_excluded_positions": "text position 0"}
     v = tmp_path / "v"
     args = ["unblind", "--journal", str(journal), "--theta", str(theta_path),
             "--q1", f"TOY={harvest},{root / 'probe'},{root / 'w2'}", "--seed", "0", "--out", str(v)]

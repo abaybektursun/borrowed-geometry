@@ -165,6 +165,25 @@ def pole_vocab(vocab: dict, pole: str) -> dict:
             "suppressed": [[t, -s] for t, s in entry["promoted"]]}
 
 
+PROBE_EXCLUDED = "text position 0"     # harvest neurons/harvest 62d865d3: the probe scores text positions >= 1
+
+
+def probe_rule(probe_dir) -> dict:
+    """The scoring rule a probe directory declares. Its scores.npz must carry `probe_rule` and its
+    manifest `probe_excluded_positions == "text position 0"`; probe outputs from before that rule are
+    refused, naming the file."""
+    path = Path(probe_dir) / HARVEST_FILES["probe"]
+    with np.load(path, allow_pickle=False) as z:
+        if "probe_rule" not in z.files:
+            raise ValueError(f"{path}: no probe_rule; probe outputs from before the text-position-0 rule are refused")
+        rule = [str(x) for x in np.atleast_1d(z["probe_rule"])]
+    manifest = Path(probe_dir) / HARVEST_FILES["manifest"]
+    excluded = read_json(manifest).get("probe_excluded_positions")
+    if excluded != PROBE_EXCLUDED:
+        raise ValueError(f"{manifest}: probe_excluded_positions is {excluded!r}, need {PROBE_EXCLUDED!r}")
+    return {"probe_rule": rule, "probe_excluded_positions": excluded}
+
+
 def input_hashes(paths: dict) -> dict:
     return {name: {"path": str(p), "sha256": file_sha256(p)} for name, p in paths.items()}
 
@@ -725,6 +744,7 @@ def scorer(stats_dir, probe_dir):
     if read_json(Path(probe_dir) / HARVEST_FILES["manifest"])["revision"] != \
             read_json(Path(stats_dir) / HARVEST_FILES["manifest"])["revision"]:
         raise ValueError(f"{probe_dir} and {stats_dir} are different model revisions")
+    probe_rule(probe_dir)
     tix, pix, max_a, min_a = probe_scores(probe_dir)
 
     def sc(text_id: str, pole: str) -> float:
@@ -760,7 +780,8 @@ def cmd_theta(a) -> None:
                   "explain_manifest": explain / "manifest.json",
                   "scores": Path(a.probe) / HARVEST_FILES["probe"], "probe_poles": Path(a.probe) / HARVEST_FILES["poles"],
                   "probe_manifest": Path(a.probe) / HARVEST_FILES["manifest"],
-                  "stats_manifest": Path(a.stats) / HARVEST_FILES["manifest"]})}
+                  "stats_manifest": Path(a.stats) / HARVEST_FILES["manifest"]}),
+              "probe": probe_rule(a.probe)}
     path = out / "theta.json"
     if path.exists():
         raise FileExistsError(f"{path} exists; θ_s is frozen once")
@@ -824,7 +845,7 @@ def cmd_discovery(a) -> None:
               "prompts": {"version": manifest["prompt_version"], "source": str(explain / "manifest.json"),
                           "sha256": {r: manifest["prompts"][r] for r in ("explainer", "second_reader", "writer")}},
               "batches": batch_counts(explain),
-              "inputs": {"stats": str(a.stats), "probe": str(a.probe), "explain": str(explain)}}
+              "inputs": {"stats": str(a.stats), "probe": str(a.probe), "explain": str(explain), **probe_rule(a.probe)}}
     out = Path(a.out) / "verdict"
     out.mkdir(parents=True, exist_ok=True)
     path = out / "discovery.json"
@@ -1370,9 +1391,10 @@ def cmd_unblind(a) -> None:
         recs = q1_records(stats, probe, e, theta_rec["theta_s"])
         q1_classes[key] = {r["pole"]: r["class"] for r in recs}
         metrics["q1"][key] = {**q1_metrics(recs, theta_rec["theta_s"]),
-                              "inputs": input_hashes({"explanations": e / "explanations.jsonl",
-                                                      "texts": e / "texts.jsonl",
-                                                      "scores": Path(probe) / HARVEST_FILES["probe"]})}
+                              "inputs": {**input_hashes({"explanations": e / "explanations.jsonl",
+                                                         "texts": e / "texts.jsonl",
+                                                         "scores": Path(probe) / HARVEST_FILES["probe"]}),
+                                         **probe_rule(probe)}}
         samples[f"q1_{key}"] = q1_samples(recs, requests_by_id(e))
         samples[f"q1_{key}_poles"] = recs
     if grid is not None:
