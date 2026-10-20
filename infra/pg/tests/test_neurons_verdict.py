@@ -624,6 +624,36 @@ def q1_bank(tmp_path_factory):
     return root, harvest, journal
 
 
+def test_discovery_report_matches_q1_metrics_on_the_same_records(q1_bank, tmp_path):
+    root, harvest, _ = q1_bank
+    theta_path = root / "v" / "verdict" / "theta.json"
+    args = ["discovery", "--theta", str(theta_path), "--stats", str(harvest), "--probe", str(root / "probe_disc"),
+            "--explain", str(root / "disc"), "--out", str(tmp_path)]
+    NV.main(args)
+    report = NV.read_json(tmp_path / "verdict" / "discovery.json")
+    assert set(report) == {"set", "created_utc", "theta", "pass_rate", "fractions", "X7_pass_rate_by_encoding_flag",
+                           "strong_rates", "X3_blind_max_ge_corpus_max", "prompts", "batches", "inputs"}
+    assert report["set"] == "discovery" and report["theta"]["created_utc"] == NV.read_json(theta_path)["created_utc"]
+    theta = report["theta"]["theta_s"]
+    recs = NV.q1_records(harvest, root / "probe_disc", root / "disc" / "explain", theta)
+    q1 = json.loads(json.dumps(NV.q1_metrics(recs, theta)))
+    for key in ("fractions", "X7_pass_rate_by_encoding_flag", "strong_rates", "X3_blind_max_ge_corpus_max"):
+        assert report[key] == q1[key]
+    passes = [r["passes"] for r in recs if "passes" in r and not r["rare"]]
+    # every non-RARE pole but L00N0- (its near misses fire) passes §6.1; passing is not the class
+    # (L01N0+ passes but is UNK, its second job unsupported; L01N1- passes but the explainer said UNK)
+    assert (report["pass_rate"]["k"], report["pass_rate"]["n"]) == (sum(passes), len(passes)) == (6, 7)
+    assert report["prompts"]["version"] == "v2" and set(report["prompts"]["sha256"]) == {"explainer", "second_reader", "writer"}
+    assert report["batches"]["a-explainer"] == {"requests": 8, "responses": 8, "rejected_lines": 0,
+                                                "requested_models": ["test-model"],
+                                                "backend": "manual (no backend sidecar)", "reported_models": None}
+    samples = llm.read_jsonl(tmp_path / "verdict" / "discovery_samples.jsonl")
+    assert {r["pole"]: r["class"] for r in samples} == EXPECTED
+    assert next(r for r in samples if r["pole"] == "L00N0-")["strong"] == {"pos": 5, "near": 5, "distant": 0, "max": 1}
+    with pytest.raises(FileExistsError):
+        NV.main(args)
+
+
 def test_unblind_q1_end_to_end(q1_bank, tmp_path, capsys):
     root, harvest, journal = q1_bank
     theta_path = root / "v" / "verdict" / "theta.json"

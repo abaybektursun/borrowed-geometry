@@ -5,6 +5,9 @@ probe scores. Writes `<out>/verdict/`.
 
 Subcommands:
     theta       θ_s from the discovery set's shuffled-pole scores (§6.1) -> verdict/theta.json.
+    discovery   the discovery set's report for one prompt version (§9.2 W2-D): pass rate, classes,
+                strong rates, X3, X7, prompt SHA-256s, models and batch counts -> verdict/discovery.json
+                and verdict/discovery_samples.jsonl. No timing gates (θ_s is set on this same set).
                 Exit 3 when the θ_s gate fails (θ_s > 0.5: W1-C does not start; θ_s <= 0: no readout).
     judge-gate  positive-control accuracy on the development discovery set (§6.3 validity gate)
                 -> verdict/judge_gate.json. Requires every planned control judgment.
@@ -35,7 +38,8 @@ from pathlib import Path
 
 import numpy as np
 
-from infra.pg.neurons_llm import read_jsonl, utc_now, write_jsonl_new
+from infra.pg.neurons_llm import (backend_sidecar_path, read_jsonl, rejected_path, requests_path, responses_path,
+                                  utc_now, write_jsonl_new)
 
 GRID_STEPS = (0, 1000, 2000, 3000, 5000, 8000, 12000, 20000, 35000, 60000, 100000, 180000,
               320000, 560000, 1000000, 1413814)                       # §4.3, T_0 .. T_15
@@ -766,6 +770,68 @@ def cmd_theta(a) -> None:
         sys.exit(3)
 
 
+# --- CLI: discovery report (W2-D prompt iteration) -------------------------------------------
+
+def batch_counts(explain: Path) -> dict:
+    """Per batch: request, response and rejected-line counts, the requested model ids, and the backend
+    and reported model ids from the backend sidecar (manual batches have none)."""
+    out = {}
+    for path in sorted((explain / "requests").glob("*.jsonl")):
+        batch = path.stem
+        reqs = read_jsonl(requests_path(explain, batch))
+        side = backend_sidecar_path(explain, batch)
+        sidecar = read_json(side) if side.exists() else None
+        out[batch] = {"requests": len(reqs),
+                      "responses": len(read_jsonl(responses_path(explain, batch))) if responses_path(explain, batch).exists() else 0,
+                      "rejected_lines": len(read_jsonl(rejected_path(explain, batch))) if rejected_path(explain, batch).exists() else 0,
+                      "requested_models": sorted({r["model"] for r in reqs}),
+                      "backend": sidecar["backend"] if sidecar else "manual (no backend sidecar)",
+                      "reported_models": sidecar["reported_models"] if sidecar else None}
+    return out
+
+
+def discovery_sample(rec: dict) -> dict:
+    return {"pole": rec["pole"], "class": rec["class"], "unk_part": rec.get("unk_part"), "label": rec["label"],
+            "passes": rec.get("passes"), "explanation": rec["explanation"],
+            "strong": {k: sum(t["strong"] for t in v) for k, v in rec.get("texts", {}).items()},
+            "blind_max_score": rec.get("blind_max_score")}
+
+
+def cmd_discovery(a) -> None:
+    """One prompt version's discovery report: the same records and metrics unblind computes
+    (q1_records, q1_metrics), with θ_s from the given theta file and none of unblind's gates."""
+    explain = Path(a.explain) / "explain"
+    theta_rec = read_json(a.theta)
+    if theta_rec["gate"] != "pass":
+        raise ValueError(f"{a.theta}: θ_s gate is {theta_rec['gate']}")
+    recs = q1_records(a.stats, a.probe, explain, theta_rec["theta_s"])
+    q1 = q1_metrics(recs, theta_rec["theta_s"])
+    scored = [r["passes"] for r in recs if "passes" in r and not r["rare"]]
+    manifest = read_json(explain / "manifest.json")
+    report = {"set": "discovery", "created_utc": utc_now(),
+              "theta": {"theta_s": theta_rec["theta_s"], "gate": theta_rec["gate"],
+                        "created_utc": theta_rec["created_utc"], "file": str(a.theta)},
+              "pass_rate": {"k": sum(scored), "n": len(scored), "rate": sum(scored) / len(scored),
+                            "wilson95": list(wilson(sum(scored), len(scored))),
+                            "over": "scored poles that are not RARE"},
+              "fractions": q1["fractions"],
+              "X7_pass_rate_by_encoding_flag": q1["X7_pass_rate_by_encoding_flag"],
+              "strong_rates": q1["strong_rates"],
+              "X3_blind_max_ge_corpus_max": q1["X3_blind_max_ge_corpus_max"],
+              "prompts": {"version": manifest["prompt_version"], "source": str(explain / "manifest.json"),
+                          "sha256": {r: manifest["prompts"][r] for r in ("explainer", "second_reader", "writer")}},
+              "batches": batch_counts(explain),
+              "inputs": {"stats": str(a.stats), "probe": str(a.probe), "explain": str(explain)}}
+    out = Path(a.out) / "verdict"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "discovery.json"
+    if path.exists():
+        raise FileExistsError(f"{path} exists; one report per run")
+    write_jsonl_new(out / "discovery_samples.jsonl", [discovery_sample(r) for r in recs])
+    path.write_text(json.dumps(report, indent=1))
+    print(json.dumps({"pass_rate": report["pass_rate"]["rate"], "n": report["pass_rate"]["n"], "file": str(path)}))
+
+
 # --- judge plans, judge validity gate (development discovery) --------------------------------
 
 def judge_plans(explain: Path) -> list[dict]:
@@ -1321,6 +1387,12 @@ def main(argv=None) -> None:
     t.add_argument("--probe", required=True, help="harvest out/ with poles/probe/scores.npz")
     t.add_argument("--explain", required=True, help="directory holding explain/")
     t.add_argument("--out", required=True)
+    d = sub.add_parser("discovery", help="the discovery set's report for one prompt version (§9.2 W2-D)")
+    d.add_argument("--theta", required=True, help="verdict/theta.json set on this discovery set")
+    d.add_argument("--stats", required=True, help="harvest out/ with stats/ (corpus max|a|)")
+    d.add_argument("--probe", required=True, help="harvest out/ with poles/probe/scores.npz")
+    d.add_argument("--explain", required=True, help="directory holding explain/")
+    d.add_argument("--out", required=True)
     j = sub.add_parser("judge-gate", help="positive-control accuracy on the development discovery set")
     j.add_argument("--explain", required=True)
     j.add_argument("--out", required=True)
@@ -1338,7 +1410,7 @@ def main(argv=None) -> None:
     u.add_argument("--seed", type=int, required=True)
     u.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    {"theta": cmd_theta, "judge-gate": cmd_judge_gate, "unblind": cmd_unblind}[a.cmd](a)
+    {"theta": cmd_theta, "discovery": cmd_discovery, "judge-gate": cmd_judge_gate, "unblind": cmd_unblind}[a.cmd](a)
 
 
 if __name__ == "__main__":
