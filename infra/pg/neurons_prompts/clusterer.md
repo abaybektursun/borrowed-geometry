@@ -18,10 +18,22 @@ Group by what drives the neuron, not by topic alone:
 Every context belongs to exactly one cluster. Number clusters 0, 1, 2, ... in order of their strongest
 context. For every pair of clusters, say whether they are related or unrelated.
 
-Answer with one JSON object and nothing else:
-{"clusters": [{"c": 0, "name": "...", "echo": false, "exemplar_ranks": [0, 2, 5]}, {"c": 1, "name": "...",
- "echo": false, "exemplar_ranks": [1, 3, 4]}], "pairs": [{"a": 0, "b": 1, "relation": "unrelated"}]}
+Output rules:
+- The contexts are numbered 0 to N-1 by their rank; N is given above the contexts.
+- exemplar_ranks lists the numbers of the contexts in a cluster. The exemplar_ranks lists of all clusters
+  together contain every number from 0 to N-1 exactly once: no number repeated, no number missing.
+- Every cluster has at least one number in exemplar_ranks.
+- The echo cluster, if there is one, is one of these clusters under the same rule: its numbers are part of
+  0 to N-1 and appear in no other cluster.
+
+Answer with one JSON object and nothing else. An example for N = 6, where the three clusters together hold
+0 to 5 once each:
+{"clusters": [{"c": 0, "name": "...", "echo": false, "exemplar_ranks": [0, 2, 5]},
+ {"c": 1, "name": "...", "echo": false, "exemplar_ranks": [1, 3]},
+ {"c": 2, "name": "...", "echo": false, "exemplar_ranks": [4]}],
+ "pairs": [{"a": 0, "b": 1, "relation": "unrelated"}, {"a": 0, "b": 2, "relation": "related"},
+ {"a": 1, "b": 2, "relation": "unrelated"}]}
 <!-- user -->
 Pole {pole}: the {sign_word} pole of neuron {neuron} in layer {layer} of {n_layers}.
-Its {n_contexts} strongest contexts, strongest first:
+N = {n_contexts}: its {n_contexts} strongest contexts, numbered 0 to {last_rank}, strongest first:
 {contexts}

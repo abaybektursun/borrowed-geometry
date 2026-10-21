@@ -62,6 +62,11 @@ WRITER_ROLES = ("writer", "writer_job")
 WRITER_FILES = ("texts.jsonl", "shuffle.json", "probe_poles.json")      # what collect-writer derives
 MIN_TEXT_TOKENS = 2        # the probe scores text positions >= 1, so a text needs two tokens
 PROMPT_VERSION = "v3"      # W2-D prompt version 3 (§9.2: at most three versions, each logged)
+CLUSTERER_PROMPTS = {      # clusterer.md SHA-256 by version (§4.4: tuned on S_gate at W4)
+    "v1": "557a806ddfedd79791644740595bd6de51c89682584a3cb45c015a6dd1805d67",
+    "v2": "5d8b55cacc3d1a4ffdb1d17e43f2b2d260a5149b99aa2e9a12d088f036e0c1ff",   # 2026-10-21: the partition stated
+}
+CLUSTERER_PROMPT_VERSION = "v2"
 N_JUDGE_EXEMPLARS = 10     # §2.4
 N_JUDGE_RECORD = 20        # §2.4
 PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -154,7 +159,11 @@ def ensure_manifest(explain: Path) -> dict:
             raise ValueError(f"{path}: prompts {changed} changed since {m['started_utc']} (prompt version "
                              f"{m['prompt_version']} -> {PROMPT_VERSION}); use a new explain directory")
         return m
-    m = {"started_utc": llm.utc_now(), "prompt_version": PROMPT_VERSION, "prompts": hashes,
+    if hashes["clusterer"] != CLUSTERER_PROMPTS[CLUSTERER_PROMPT_VERSION]:
+        raise ValueError(f"clusterer.md has SHA-256 {hashes['clusterer']}, not clusterer prompt "
+                         f"{CLUSTERER_PROMPT_VERSION} ({CLUSTERER_PROMPTS[CLUSTERER_PROMPT_VERSION]}); record a new version")
+    m = {"started_utc": llm.utc_now(), "prompt_version": PROMPT_VERSION, "clusterer_prompt_version": CLUSTERER_PROMPT_VERSION,
+         "prompts": hashes,
          "prompt_dir": str(PROMPT_DIR), "context_before": {"explainer": EXPLAIN_BEFORE, "clusterer": EXPLAIN_BEFORE,
                                                             "judge": JUDGE_BEFORE, "after": AFTER},
          "seeds": {}, "batches": []}
@@ -815,7 +824,8 @@ def cmd_prepare_clusters(a) -> None:
         lines = [f"#{c['rank']} ({abs(c['a']) / max_abs:.2f} of max, {regime(c['g'], c['u'])}) | {marked(c)}"
                  for c in ctxs]
         values = {"pole": pole, "sign_word": "positive" if s == 0 else "negative", "neuron": neuron,
-                  "layer": layer, "n_layers": man["n_layers"], "n_contexts": len(ctxs), "contexts": "\n".join(lines)}
+                  "layer": layer, "n_layers": man["n_layers"], "n_contexts": len(ctxs), "last_rank": len(ctxs) - 1,
+                  "contexts": "\n".join(lines)}
         double_negative = [c["rank"] for c in ctxs if c["g"] < 0 and c["u"] < 0]
         specs += [(pole, sample, values, len(ctxs), double_negative) for sample in (0, 1)]
     ids = opaque_ids("clusterer", a.batch, len(specs), rng)

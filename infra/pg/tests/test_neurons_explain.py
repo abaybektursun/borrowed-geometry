@@ -412,6 +412,39 @@ def _clusters(tmp_path, corpus, grid, answer=F.two_halves):
     return explain, plans
 
 
+def test_clusterer_prompt_v2_states_the_partition_and_its_example_is_one(bank, grid, tmp_path):
+    """Clusterer prompt v2 (W4, 2026-10-21): the shipped example is a complete partition of N = 6 and passes
+    the same checks collect-clusters applies; a fixture answer passes them for N = 50; a new directory records
+    v2 and the requests carry N and the last rank."""
+    system, user, sha = NE.load_prompt("clusterer")
+    assert sha == NE.CLUSTERER_PROMPTS["v2"] != NE.CLUSTERER_PROMPTS["v1"]
+    example = json.loads(system[system.index('{"clusters"'):])
+    assert NE.partition_errors(example, 6) == [] and NE.echo_errors(example, []) == []
+    assert "every number from 0 to N-1 exactly once" in system and "at least one number" in system
+    corpus, _ = bank
+    explain, plans = _clusters(tmp_path, corpus, grid)
+    for plan in plans.values():
+        x = F.two_halves(plan)
+        assert NE.partition_errors(x, plan["n_valid"]) == [] and NE.echo_errors(x, plan["double_negative_ranks"]) == []
+    m = NV.read_json(explain / "manifest.json")
+    assert m["clusterer_prompt_version"] == "v2" and m["prompts"]["clusterer"] == NE.CLUSTERER_PROMPTS["v2"]
+    req = llm.read_jsonl(llm.requests_path(explain, "c1-clusterer-s0"))[0]
+    assert "N = 50: its 50 strongest contexts, numbered 0 to 49, strongest first:" in req["user"]
+    NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+
+
+def test_an_older_directory_keeps_its_clusterer_prompt_and_refuses_the_new_one(tmp_path):
+    NE.ensure_manifest(tmp_path / "explain")
+    path = tmp_path / "explain" / "manifest.json"
+    m = NV.read_json(path)
+    m["prompts"]["clusterer"] = NE.CLUSTERER_PROMPTS["v1"]               # a directory made before v2
+    del m["clusterer_prompt_version"]
+    path.write_text(json.dumps(m))
+    with pytest.raises(ValueError, match=r"prompts \['clusterer'\] changed"):
+        NE.ensure_manifest(tmp_path / "explain")
+    assert NV.read_json(path)["prompts"]["clusterer"] == NE.CLUSTERER_PROMPTS["v1"]
+
+
 def test_cluster_answers_must_partition_the_top50(bank, grid, tmp_path):
     corpus, _ = bank
 
