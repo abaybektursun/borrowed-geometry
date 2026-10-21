@@ -2,9 +2,12 @@
 
 ## 0. Status and provenance
 
-- Status: **DRAFT pre-registration, not frozen.** Freeze = a tagged commit before the first confirmation
-  cell (W1-C, §9) runs; tag, SHA and UTC time go here at that moment. Everything in §6 is frozen on the
-  discovery sets named in §4.4 before any confirmation number is read.
+- Status: **FROZEN 2026-10-20T16:50:32Z**, tag `already-clean-freeze-2026-10-20` at dc18799a on `drafts/already-clean`
+  (§6 rules, prompt v3, θ_s = 0.3153), set before any confirmation number was read. The W1-C audit harvests (GPU only, no
+  explanation and no number read) ran before the tag, on 2026-10-20 03:15–07:35Z; the first confirmation explain
+  directory started at 16:50:36Z, after the tag. Dated amendments after the freeze: §2.2 model policy (2026-10-20 17:15Z),
+  §6.6a declined answers at W4 (2026-10-21), the clusterer prompt v2 on S_gate (2026-10-21 17:45Z, allowed by §4.4), and
+  the checker's corrections (2026-10-21, JOURNAL 18:00Z). Everything in §6 was frozen on the discovery sets named in §4.4.
 - Parents: `DIRECTIONS.md` D1; `IDEAS.md` I0 (instrument), I10 (developmental test), I11 (audit);
   `THEORIES.md` P1, P6, P8, P12; `CHECKS.md` batches 1–4 (literature; queries recorded there). Essay cited
   as `essay.md` by line (plain text of https://already-clean.goodfire.com/essay.md, fetched 2026-10-19).

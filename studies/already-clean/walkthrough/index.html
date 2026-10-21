@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Already Clean Study</title>
+<meta name="description" content="A plain-English walkthrough of an independent test of the essay Neural Networks Are Already Clean: the claim, the test, the calibration data, and where the runs stand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+/* Layout: one left-aligned reading column (prose at most 66ch), figures up to the page width, hairlines between sections, no cards. */
+:root {
+  --bg: #f4f6f4;
+  --ink: #18211f;
+  --muted: #56625e;
+  --rule: #d3dad7;
+  --grid: #e1e6e3;
+  --bar: #b3bfbb;
+  --accent: #0a6b5d;
+  --font-text: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --step--1: 0.8125rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-2: clamp(1.75rem, 4.5vw, 2.5rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514;
+    --ink: #e3e9e6;
+    --muted: #9aa7a3;
+    --rule: #29322f;
+    --grid: #1d2523;
+    --bar: #4a5754;
+    --accent: #4cc3ae;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514;
+  --ink: #e3e9e6;
+  --muted: #9aa7a3;
+  --rule: #29322f;
+  --grid: #1d2523;
+  --bar: #4a5754;
+  --accent: #4cc3ae;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--step-0);
+  line-height: 1.6;
+}
+.page {
+  max-width: 47.5rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3rem 4rem;
+}
+p, li, blockquote, .lede, figcaption, aside.bg > * { max-width: 66ch; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; }
+h1 { font-size: var(--step-2); font-weight: 700; margin: 0.4rem 0 1rem; letter-spacing: -0.01em; }
+h2 { font-size: var(--step-1); font-weight: 700; margin: 0 0 1rem; }
+h3 { font-size: var(--step-0); font-weight: 700; margin: 1.75rem 0 0.5rem; }
+section { border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 2.5rem; }
+.eyebrow, .lbl, .src, .kind, .figtitle, .mono {
+  font-family: var(--font-mono);
+}
+.eyebrow { font-size: var(--step--1); color: var(--muted); letter-spacing: 0.04em; margin: 0; }
+.lede { font-size: 1.1875rem; color: var(--ink); margin: 0 0 1.5rem; }
+.status {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.85rem;
+  font-size: 0.9375rem;
+  max-width: 66ch;
+}
+.status strong { font-weight: 700; }
+.src {
+  font-size: 0.72em;
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.src::before { content: "["; }
+.src::after { content: "]"; }
+ol, ul { padding-left: 1.4rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.45rem; }
+li::marker { color: var(--muted); }
+blockquote {
+  margin: 0.75rem 0 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--rule);
+  font-style: italic;
+}
+blockquote .who { display: block; font-style: normal; font-size: var(--step--1); color: var(--muted); margin-top: 0.35rem; font-family: var(--font-mono); }
+aside.bg {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding-block: 1rem 0.5rem;
+  margin: 1.5rem 0;
+  font-size: 0.96875rem;
+}
+.lbl {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+dl.defs { margin: 0; }
+dl.defs dt { font-weight: 700; }
+dl.defs dd { margin: 0 0 0.6rem; }
+.formula {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  margin: 0.5rem 0 1rem;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+/* sample texts */
+.texts { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: grid; gap: 0.6rem; max-width: 66ch; }
+.texts li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; margin: 0; }
+.kind { font-size: 0.75rem; color: var(--muted); padding-top: 0.25rem; letter-spacing: 0.02em; }
+@media (max-width: 520px) {
+  .texts li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}
+
+/* tables */
+.tablewrap { overflow-x: auto; margin: 0.75rem 0 1.25rem; }
+table { border-collapse: collapse; font-size: 0.9375rem; min-width: 100%; }
+th, td { text-align: left; padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* figures */
+figure.fig { margin: 1.75rem 0 2rem; }
+.figtitle { font-size: 0.8125rem; color: var(--ink); margin-bottom: 0.9rem; font-weight: 500; }
+figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
+
+.bars { display: grid; gap: 0.35rem; }
+.row, .axisrow {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 9rem;
+  grid-template-areas: "lab track val";
+  column-gap: 0.85rem;
+  align-items: center;
+}
+.row .lab { grid-area: lab; font-size: 0.9375rem; }
+.row .val { grid-area: val; font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row .val .sub { color: var(--muted); }
+.track {
+  grid-area: track;
+  position: relative;
+  height: 1.5rem;
+  background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 25%);
+  border-right: 1px solid var(--grid);
+}
+.fill {
+  position: absolute;
+  left: 0;
+  top: 0.3rem;
+  height: 0.6rem;
+  background: var(--bar);
+  border-radius: 0 3px 3px 0;
+}
+.row.hi .fill { background: var(--accent); }
+.ci {
+  position: absolute;
+  top: 1.15rem;
+  height: 1px;
+  background: var(--ink);
+}
+.ci::before, .ci::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--ink);
+}
+.ci::before { left: 0; }
+.ci::after { right: 0; }
+.ref {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 1.2rem;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.axisrow .ticks { grid-area: track; position: relative; height: 1.1rem; }
+.axisrow .ticks i {
+  position: absolute;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.axisrow .ticks i:first-child { transform: none; }
+.axisrow .ticks i:last-child { transform: translateX(-100%); }
+@media (max-width: 560px) {
+  .row, .axisrow {
+    grid-template-columns: minmax(0, 1fr) 8.75rem;
+    grid-template-areas: "lab lab" "track val";
+  }
+  .axisrow { grid-template-areas: "track ."; }
+  .row { row-gap: 0.1rem; margin-bottom: 0.35rem; }
+}
+
+/* tally (figure 4) */
+.tally { display: grid; gap: 1rem; }
+.trow {
+  display: grid;
+  grid-template-columns: 11rem repeat(3, minmax(0, 1fr)) 8rem;
+  grid-template-areas: "lab g1 g2 g3 res";
+  column-gap: 0.9rem;
+  align-items: end;
+}
+.trow .lab { grid-area: lab; font-size: 0.9375rem; line-height: 1.35; }
+.trow .lab .mono { font-size: 0.875rem; }
+.trow .lab small { display: block; color: var(--muted); font-size: 0.8125rem; }
+.grp { display: grid; gap: 0.3rem; }
+.grp.g1 { grid-area: g1; }
+.grp.g2 { grid-area: g2; }
+.grp.g3 { grid-area: g3; }
+.grp .cap { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+.sqs { display: flex; gap: 3px; }
+.sq { width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 2px; box-sizing: border-box; }
+.sq.on { background: var(--accent); border-color: var(--accent); }
+.res { grid-area: res; font-family: var(--font-mono); font-size: 0.8125rem; }
+.res b { font-weight: 500; }
+@media (max-width: 640px) {
+  .trow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "lab lab lab" "g1 g2 g3" "res res res";
+    row-gap: 0.4rem;
+  }
+}
+
+/* timeline (figure 3) */
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.tl-line { stroke: var(--muted); stroke-width: 1; fill: none; }
+.tl-grid { stroke: var(--grid); stroke-width: 1; }
+.tl-brk { stroke: var(--muted); stroke-width: 1; }
+.tl-done { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.tl-t { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
+.tl-ax { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.tl-job { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+.tl-brace { stroke: var(--muted); stroke-width: 1; fill: none; }
+
+.next li { margin-bottom: 0.6rem; }
+.record { color: var(--muted); font-size: 0.9375rem; }
+sub { font-size: 0.7em; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+
+<main class="page">
+
+<header>
+  <p class="eyebrow">Interpretability study D1 · walkthrough</p>
+  <h1>Does “already clean” hold, and did it grow that way?</h1>
+  <p class="lede">An independent test of one essay’s claims about the neurons inside language models.</p>
+  <p class="status"><strong>Status, 21 Oct 2026, 17:30Z.</strong> All 16 OLMo checkpoints are harvested. Clustering began on the 40 tuning poles at 16:57Z, and the clustering model is still being chosen there <span class="src">journal 21 Oct 17:15Z</span>. The audit and developmental results are not yet unblinded. Every number on this page comes from the discovery set or from the runs’ logs. A grey note such as <span class="src">journal 20 Oct 18:40Z</span> names the study record entry that a number comes from.</p>
+</header>
+
+<section id="claim">
+  <h2>An essay says most neurons have one job</h2>
+  <p>In 2026, Nick Cammarata of Goodfire published the essay “Neural Networks Are Already Clean”. This study tests it.</p>
+  <p>Interpretability research tries to explain what the parts of a trained model compute. A neuron is <em>polysemantic</em> when it seems to respond to several unrelated things. The leading account of such neurons was superposition. <em>Superposition</em>, in the essay’s sense, means a network packs unrelated things into one neuron because they rarely occur together.</p>
+  <p>If packing were common, a neuron’s grouping would tell you little. You would first need to train a second model to separate the packed parts. Such second models are called decomposition methods.</p>
+  <p>The essay argues that packing is rare. It blames most apparent mixtures on weak tools, flawed model designs, and recursive generalization. <em>Recursive generalization</em> means a neuron’s job extends to related cases, and those cases extend again. Its example is a neuron that fired on “iy”, then “diy”, then “do it yourself”.</p>
+  <p>From preliminary audits of Qwen3-32B, the essay estimates that about 90% of neuron poles have one main job. About 7% have two related jobs, and 2–4% are not yet understood <span class="src">essay, The Short Version</span>. The exact shares depend on its thresholds.</p>
+  <p>It says the way to tell the two accounts apart is to watch neurons grow during training. Its authors did not have the checkpoints to do this for a huge language model <span class="src">essay, Is Recursive Generalization Hard to Vary?</span>. As of 17 Oct, no outsider had reproduced its numbers <span class="src">spec §1</span>.</p>
+
+  <aside class="bg">
+    <span class="lbl">Background · neurons, poles, activations</span>
+    <dl class="defs">
+      <dt>Token</dt>
+      <dd>A word or a piece of a word, the unit a language model reads.</dd>
+      <dt>Neuron</dt>
+      <dd>Each layer of these language models has an MLP block, a set of neurons that each compute one number per token.</dd>
+      <dt>Activation</dt>
+      <dd>That number. It can be positive or negative.</dd>
+      <dt>Pole</dt>
+      <dd>The positive pole is the set of tokens where the activation is above zero. The negative pole is where it is below zero. Each pole is a separate unit of study.</dd>
+      <dt>Top context</dt>
+      <dd>The text around one of a pole’s strongest tokens, with that token marked: 256 tokens before it and 16 after.</dd>
+      <dt>Corpus</dt>
+      <dd>About 50 million tokens of text from the training mix of OLMo-3, an open model.</dd>
+    </dl>
+  </aside>
+</section>
+
+<section id="questions">
+  <h2>Two questions</h2>
+  <p><strong>Q1, the audit.</strong> What share of neuron poles has one job, two related jobs, unrelated jobs, or is not understood? It uses 300 random neurons, so 600 poles, in each of Qwen3-4B-Base, Gemma-3-4B-pt and OLMo-3-1025-7B.</p>
+  <p><strong>Q2, the development test.</strong> When a final pole has more than one job, did the later jobs grow out of the earlier ones? This is testable because OLMo-3-1025-7B has 1,421 published checkpoints <span class="src">spec §1</span>.</p>
+  <p>Q2 is the decisive question. The essay itself says the cause of a mixture matters more than the count. Q1 calibrates the tools.</p>
+  <p>A decision written before any data depends on the answer. It is whether the team’s next five studies use the model’s own neurons or decomposition methods <span class="src">spec §1</span>.</p>
+</section>
+
+<section id="test">
+  <h2>A test the explanation can fail</h2>
+  <p>An explanation that can never lose tells you nothing. So each explanation must predict how the pole responds to new text.</p>
+  <ol>
+    <li><strong>The explainer</strong>, a language model, reads a pole’s 30 strongest top contexts. It writes a one-sentence explanation and a class label.</li>
+    <li><strong>The blind writer</strong> sees only that sentence. It writes five <em>positives</em> meant to fire the pole and five <em>near misses</em> meant not to. It writes five <em>distant texts</em> on the most unrelated concept it can find. It adds one <em>blind maximum</em>, a sentence meant to fire the pole as hard as possible.</li>
+    <li><strong>A GPU runs every text through the model being studied.</strong> A text’s score is its peak activation at the pole, divided by the pole’s strongest activation in the corpus.</li>
+    <li><strong>A text is strong</strong> if its score reaches a threshold called θ<sub>s</sub>.</li>
+  </ol>
+  <p>Each role is a call to a language model, such as Opus 5.5 or Sonnet 5.5, through a paid API.</p>
+  <p>An explanation <strong>passes</strong> if at least 3 of 5 positives are strong. At most 2 of 5 near misses and 1 of 5 distant texts may be strong <span class="src">spec §6.1</span>. Near misses test the explanation’s edges. Distant texts test packing, because a packed neuron would also fire on something unrelated.</p>
+  <p>The essay’s own version, on Qwen3-32B, found positives strong 76% of the time, near misses 11% and distant texts about 1% <span class="src">essay, Explanations That Could Lose</span>. Its threshold for strong was a fixed 30% of the corpus maximum. This study measures its threshold instead.</p>
+
+  <aside class="bg">
+    <span class="lbl">Background · the shuffled-pole control</span>
+    <p>Each text is also scored at a random other pole in the same layer. This shows how strongly an unrelated text fires a pole by chance. θ<sub>s</sub> is the 99th percentile of those scores on the discovery set. The frozen value is θ<sub>s</sub> = 0.3153, from 1,785 shuffled scores <span class="src">journal 20 Oct 16:48Z</span>.</p>
+  </aside>
+
+  <p>A pole’s class is computed, not taken from the explainer. A pole counts as one job only if its explanation passes. A failed explanation makes it <em>UNK-F</em>: not understood, explanation failed.</p>
+  <p>All tuning used a separate <em>discovery set</em> of 60 Qwen3-4B-Base neurons, so 120 poles <span class="src">journal 20 Oct 07:25Z</span>. Prompts, models and θ<sub>s</sub> were frozen there. The audit sets stay sealed until one planned first reading, called <em>unblinding</em>.</p>
+</section>
+
+<section id="example">
+  <h2>One pass and one fail, from the real data</h2>
+  <p>Two real poles from the discovery set follow, from Qwen3-4B-Base with the frozen prompt and Opus 5.5 in every role. L09N8987− means layer 9, neuron 8987, negative pole.</p>
+
+  <h3>A pass: L09N8987−</h3>
+  <blockquote>Fires on words for apportioning or dividing out shares of something among recipients (quota/quotas, allocation, allocated, apportioned, allotment, distributed, divided among, divvy out to), most strongly on the noun “quota(s)” or “allocation” for production, funding, water, troops or political posts, including pieces inside these words.<span class="who">explainer, Opus 5.5 · labelled one job, confidence 0.75</span></blockquote>
+  <ul class="texts">
+    <li><span class="kind">positive</span><span>The ministry raised the annual fishing quota for cod, but smaller boats complained their allocation barely covered fuel costs.</span></li>
+    <li><span class="kind">near miss</span><span>The ministry raised the annual fishing season for cod, but smaller boats complained their catch barely covered fuel costs.</span></li>
+    <li><span class="kind">distant</span><span>The cat’s fur smelled faintly of sun and dust where she had napped by the window.</span></li>
+  </ul>
+  <p>All five positives were strong, and no near miss or distant text was. The blind maximum scored 1.22, so it fired the pole harder than any token in the 50M-token corpus. It also passed in the Sonnet 5.5 and DeepSeek-V4-Pro rounds, with their own explanations.</p>
+
+  <h3>A fail: L02N3919−</h3>
+  <blockquote>In polished, generic, ChatGPT-style informational or SEO prose, this pole fires on the word “and” (sometimes an em dash) that joins two paired abstract modifiers or nouns, as in “cultural and spiritual significance” …<span class="who">explainer, Opus 5.5 · labelled one job, confidence 0.5</span></blockquote>
+  <p>SEO prose is text written to rank well in web search.</p>
+  <ul class="texts">
+    <li><span class="kind">positive</span><span>The temple holds deep cultural and spiritual significance for local communities, attracting visitors from around the world who seek a meaningful connection to the past.</span></li>
+    <li><span class="kind">near miss</span><span>The temple holds deep significance for local communities, attracting visitors from around the world who seek a meaningful connection to the past.</span></li>
+  </ul>
+  <p>All five positives were strong, and so were all five near misses. The rule allows two, so the pole is UNK-F.</p>
+  <p>In the Sonnet 5.5 round, the same pole passed with 5, 0 and 0 strong. Sonnet’s explanation named “the connector right after an abstract adjective or noun in polished SEO or encyclopedic prose”. Its near misses kept “and” in plain prose:</p>
+  <ul class="texts">
+    <li><span class="kind">near miss</span><span>Mix the flour, sugar, and butter in a large bowl, then bake for twenty minutes at 180 degrees.</span></li>
+  </ul>
+  <p>Opus’s near misses dropped the paired words and kept the polished style, and all five fired. Together, the two rounds suggest the style drives this pole more than the word “and”. That is a reading, not a separate measurement.</p>
+  <p>So a failed test judges one explanation and one set of texts. It does not show that the neuron lacks a clear job <span class="src">spec §0b</span>.</p>
+
+  <figure class="fig" id="fig4">
+    <div class="figtitle">Figure 4. Strong texts per kind, for the two example poles</div>
+    <div class="tally" role="img" aria-label="L09N8987 negative pole, Opus round: 5 of 5 positives strong, 0 of 5 near misses, 0 of 5 distant, passes. L02N3919 negative pole, Opus round: 5 of 5, 5 of 5, 0 of 5, fails. Same pole, Sonnet round: 5 of 5, 0 of 5, 0 of 5, passes.">
+      <div class="trow">
+        <div class="lab"><span class="mono">L09N8987−</span><small>Opus 5.5 round</small></div>
+        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
+        <div class="grp g2"><span class="cap">near misses 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+        <div class="res"><b>passes</b></div>
+      </div>
+      <div class="trow">
+        <div class="lab"><span class="mono">L02N3919−</span><small>Opus 5.5 round</small></div>
+        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
+        <div class="grp g2"><span class="cap">near misses 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
+        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+        <div class="res"><b>fails</b> · near-miss limit is 2</div>
+      </div>
+      <div class="trow">
+        <div class="lab"><span class="mono">L02N3919−</span><small>Sonnet 5.5 round</small></div>
+        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
+        <div class="grp g2"><span class="cap">near misses 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+        <div class="res"><b>passes</b></div>
+      </div>
+    </div>
+    <figcaption>A filled square is a strong text. Squares show counts, not the order of the texts. Both rounds are scored at the frozen θ<sub>s</sub> = 0.3153. Source: the discovery verdict files of the two rounds.</figcaption>
+  </figure>
+</section>
+
+<section id="discovery">
+  <h2>What the discovery set taught us</h2>
+  <p>Tuning changed one thing at a time on the same 120 poles, with the same prompt text <span class="src">journal 20 Oct 08:38Z</span>.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>round</th><th>explainer</th><th>writer</th><th>pass rate</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">d1</td><td>DeepSeek-V4.1-Flash</td><td>DeepSeek-V4.1-Flash</td><td class="num">22.7%</td></tr>
+        <tr><td class="mono">d2</td><td>Opus 5.5</td><td>DeepSeek-V4.1-Flash</td><td class="num">45.4%</td></tr>
+        <tr><td class="mono">d2w</td><td>Opus 5.5</td><td>Opus 5.5</td><td class="num">58.8%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The prediction for this stage was a 55–75% pass rate <span class="src">journal 20 Oct 02:58Z</span>. The first round passed 22.7%. Changing the explainer model alone doubled that. Using Opus 5.5 as the writer added thirteen points. Its positives were strong more often, and its near misses stopped containing the thing the explanation names.</p>
+  <p>The explainer’s own label is not evidence. In round d1 it claimed one job on 110 of 120 poles. The test confirmed 23 <span class="src">journal 20 Oct 07:50Z</span>.</p>
+  <p>Prompt v3 was then frozen, meaning fixed for every later run. It passed 73 of 118 scored poles, or 61.9% <span class="src">journal 20 Oct 16:48Z</span>. One pole was too rare to classify, and the writer declined one.</p>
+
+  <figure class="fig" id="fig2">
+    <div class="figtitle">Figure 2. Share of texts that were strong, by kind · frozen v3 round</div>
+    <div class="bars" role="img" aria-label="Frozen v3 round: positives 65.4 percent strong, essay 76; near misses 10.0 percent, essay 11; distant 1.0 percent, essay about 1; shuffled 1.0 percent, no essay value.">
+      <div class="row hi" title="Positives: 65.4% strong. Essay: 76%.">
+        <span class="lab">Positives</span>
+        <span class="track"><span class="fill" style="width:65.4%"></span><span class="ref" style="left:76%"></span></span>
+        <span class="val">65.4% <span class="sub">· essay 76</span></span>
+      </div>
+      <div class="row" title="Near misses: 10.0% strong. Essay: 11%.">
+        <span class="lab">Near misses</span>
+        <span class="track"><span class="fill" style="width:10%"></span><span class="ref" style="left:11%"></span></span>
+        <span class="val">10.0% <span class="sub">· essay 11</span></span>
+      </div>
+      <div class="row" title="Distant texts: 1.0% strong. Essay: about 1%.">
+        <span class="lab">Distant texts</span>
+        <span class="track"><span class="fill" style="width:1%"></span><span class="ref" style="left:1%"></span></span>
+        <span class="val">1.0% <span class="sub">· essay ≈1</span></span>
+      </div>
+      <div class="row" title="Shuffled pairings: 1.0% strong. The essay has no shuffled control.">
+        <span class="lab">Shuffled</span>
+        <span class="track"><span class="fill" style="width:1%"></span></span>
+        <span class="val">1.0% <span class="sub">· essay none</span></span>
+      </div>
+      <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">25</i><i style="left:50%">50</i><i style="left:75%">75</i><i style="left:100%">100%</i></span></div>
+    </div>
+    <figcaption>Bars: this study, Opus 5.5 in every role <span class="src">journal 20 Oct 16:48Z</span>. Thin ticks: the essay’s own rates on Qwen3-32B, under its fixed 0.30 threshold. At the same θ<sub>s</sub>, the Sonnet 5.5 round gave 60.3%, 4.4%, 0.5% and 0.6% <span class="src">rescored 21 Oct</span>.</figcaption>
+  </figure>
+
+  <p>Most discovery poles can pass with some explanation. At the frozen θ<sub>s</sub>, 90 of 120 passed under Opus or Sonnet, and 91 under at least one of four explainers <span class="src">rescored 21 Oct</span>. These are tuning numbers, not a result.</p>
+
+  <h3>Choosing the model by measurement</h3>
+  <p>Opus 5.5 cost $0.17 per pole, so the audit projected to about $310 <span class="src">journal 20 Oct 16:48Z</span>. At 16:57Z on 20 Oct, the API provider stopped calls for lack of balance <span class="src">journal 20 Oct 17:05Z</span>. At 17:12Z, Abay ruled out any Opus model through the API, on cost <span class="src">journal 20 Oct 17:17Z</span>.</p>
+  <p>Four cheaper models then ran the same 120 poles with prompt v3, each doing all four roles. GLM-5.3 gave no answer within 15 minutes and was dropped.</p>
+
+  <figure class="fig" id="fig1">
+    <div class="figtitle">Figure 1. Pass rate by model · same 120 discovery poles, prompt v3</div>
+    <div class="bars" role="img" aria-label="At the frozen threshold: Opus 5.5 61.9 percent, interval 52.9 to 70.1, 0.17 dollars per pole. Sonnet 5.5 60.2 percent, 51.2 to 68.5, 0.084 dollars. Gemini 3.7 Flash 38.7 percent, 30.4 to 47.6, 0.04 dollars. DeepSeek-V4-Pro 14.3 percent, 9.1 to 21.7, about 0.05 dollars.">
+      <div class="row" title="Opus 5.5: 73 of 118 = 61.9%, 95% interval 52.9–70.1%, $0.17 per pole">
+        <span class="lab">Opus 5.5</span>
+        <span class="track"><span class="fill" style="width:61.9%"></span><span class="ci" style="left:52.9%;width:17.2%"></span></span>
+        <span class="val">61.9% <span class="sub">$0.17</span></span>
+      </div>
+      <div class="row hi" title="Sonnet 5.5: 71 of 118 = 60.2%, 95% interval 51.2–68.5%, $0.084 per pole">
+        <span class="lab">Sonnet 5.5</span>
+        <span class="track"><span class="fill" style="width:60.2%"></span><span class="ci" style="left:51.2%;width:17.3%"></span></span>
+        <span class="val">60.2% <span class="sub">$0.084</span></span>
+      </div>
+      <div class="row" title="Gemini 3.7 Flash: 46 of 119 = 38.7%, 95% interval 30.4–47.6%, $0.04 per pole">
+        <span class="lab">Gemini 3.7 Flash</span>
+        <span class="track"><span class="fill" style="width:38.7%"></span><span class="ci" style="left:30.4%;width:17.2%"></span></span>
+        <span class="val">38.7% <span class="sub">$0.04</span></span>
+      </div>
+      <div class="row" title="DeepSeek-V4-Pro: 17 of 119 = 14.3%, 95% interval 9.1–21.7%, about $0.05 per pole">
+        <span class="lab">DeepSeek-V4-Pro</span>
+        <span class="track"><span class="fill" style="width:14.3%"></span><span class="ci" style="left:9.1%;width:12.6%"></span></span>
+        <span class="val">14.3% <span class="sub">≈$0.05</span></span>
+      </div>
+      <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">25</i><i style="left:50%">50</i><i style="left:75%">75</i><i style="left:100%">100%</i></span></div>
+    </div>
+    <figcaption>Bars: share of scored poles whose explanation passed. Whiskers: Wilson 95% intervals, a standard range for a proportion. Right column: cost per pole for all four roles. Every round is scored at the frozen θ<sub>s</sub> = 0.3153 <span class="src">rescored 21 Oct</span>. The accent bar is the model chosen for the audit <span class="src">journal 20 Oct 18:40Z</span>.</figcaption>
+  </figure>
+
+  <p>At the same threshold, Sonnet 5.5 passed 60.2% and Opus 61.9%. The two are level, and Sonnet costs half as much per pole.</p>
+  <p>The journal’s 68.6% for Sonnet scores its texts against that round’s own θ<sub>s</sub> of 0.267. Each round’s θ<sub>s</sub> comes from its own writer’s texts on shuffled poles, and Sonnet’s texts fired shuffled poles less. The choice stands either way: the rule written before scoring picked the best of the three cheaper models.</p>
+  <p>DeepSeek-V4-Pro failed on both sides of the test. It had no strong positive on 61 of 119 poles, and its near misses were strong 11.4% of the time. Price did not predict pass rate.</p>
+  <p>The audit now mixes models. Opus wrote 1,344 audit explanations before the rule, and Sonnet wrote the other 496 <span class="src">journal 20 Oct 18:36Z</span>. Sonnet wrote every pole’s texts. This mix was never scored on the discovery set, so audit numbers will be split by explainer model.</p>
+</section>
+
+<section id="running">
+  <h2>Where the runs stand</h2>
+  <p><strong>The audit.</strong> A harvest runs a model over the corpus and records every pole’s strongest tokens. The three audit harvests took 12.1 GPU-hours on L40S GPUs <span class="src">journal 20 Oct 07:35Z</span>. All 1,840 audit poles now have an explanation, a second independent reading to measure agreement, and texts. There are 9,714 texts for Qwen, 9,681 for Gemma and 10,404 for OLMo <span class="src">journal 21 Oct 01:25Z</span>.</p>
+  <p>All three cells were scored by 01:50Z on 21 Oct, Qwen and OLMo on AWS and Gemma on a rented GPU <span class="src">journal 21 Oct 01:50Z</span>. Nobody reads the computed classes before unblinding.</p>
+  <p><strong>The development grid.</strong> OLMo’s 600 audit poles are the development sample. A further 40 poles tune the judge <span class="src">journal 20 Oct 17:05Z</span>.</p>
+
+  <aside class="bg">
+    <span class="lbl">Background · checkpoints</span>
+    <p>A checkpoint is a saved copy of a model’s weights at one training step. OLMo-3-1025-7B saved 1,421 in its first stage, one every 1,000 steps. One step is about 4.19 million tokens <span class="src">spec §4.1</span>. The study uses 16, spaced more densely early in training <span class="src">spec §4.3</span>.</p>
+  </aside>
+
+  <p>Two rented GPUs harvested all 16 checkpoints over one 20.57M-token corpus. The final checkpoint ran first <span class="src">journal 20 Oct 19:00Z</span>. Both jobs finished by 08:37Z on 21 Oct, after 26.9 billed GPU-hours against the 28.5 estimated <span class="src">journal 21 Oct 16:20Z</span>.</p>
+
+  <figure class="fig" id="fig3">
+    <div class="figtitle">Figure 3. The 16 OLMo-3 checkpoints, placed by training tokens</div>
+    <div class="scroll">
+      <svg viewBox="0 0 780 196" role="img" aria-labelledby="fig3t fig3d">
+        <title id="fig3t">The 16 OLMo-3 checkpoints on a log scale of training tokens</title>
+        <desc id="fig3d">T0 at zero tokens; T1 at 4.2 billion through T15 at 5.93 trillion. All 16 are harvested. Job a covered T15, then T0 to T6. Job b covered T7 to T14.</desc>
+        <!-- job brackets -->
+        <path class="tl-brace" d="M40 52 V44 H322.4 V52"/>
+        <text class="tl-job" x="40" y="34">job a · L40S · T15 first, then T0–T6</text>
+        <path class="tl-brace" d="M366.1 52 V44 H700.6 V52"/>
+        <text class="tl-job" x="366.1" y="34">job b · RTX PRO 5000 · T7–T14</text>
+        <path class="tl-brace" d="M722 52 V44 H738 V52"/>
+        <text class="tl-job" x="730" y="34" text-anchor="middle">a</text>
+        <!-- token gridlines -->
+        <line class="tl-grid" x1="184.3" y1="64" x2="184.3" y2="140"/>
+        <line class="tl-grid" x1="381.2" y1="64" x2="381.2" y2="140"/>
+        <line class="tl-grid" x1="578.1" y1="64" x2="578.1" y2="140"/>
+        <!-- axis with break -->
+        <line class="tl-line" x1="30" y1="90" x2="66" y2="90"/>
+        <line class="tl-brk" x1="70" y1="96" x2="78" y2="84"/>
+        <line class="tl-brk" x1="78" y1="96" x2="86" y2="84"/>
+        <line class="tl-line" x1="90" y1="90" x2="745" y2="90"/>
+        <!-- markers: done -->
+        <g>
+          <circle class="tl-done" cx="40" cy="90" r="6"><title>T0 · step 0 · random initial weights · harvested</title></circle>
+          <circle class="tl-done" cx="110" cy="90" r="6"><title>T1 · step 1,000 · 4.2B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="169.3" cy="90" r="6"><title>T2 · step 2,000 · 8.4B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="366.1" cy="90" r="6"><title>T7 · step 20,000 · 84B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="414.0" cy="90" r="6"><title>T8 · step 35,000 · 147B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="460.0" cy="90" r="6"><title>T9 · step 60,000 · 252B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="503.8" cy="90" r="6"><title>T10 · step 100,000 · 419B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="554.0" cy="90" r="6"><title>T11 · step 180,000 · 755B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="730.2" cy="90" r="6"><title>T15 · step 1,413,814 · 5.93T tokens · harvested first</title></circle>
+          <circle class="tl-done" cx="203.9" cy="90" r="6"><title>T3 · step 3,000 · 12.6B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="603.2" cy="90" r="6"><title>T12 · step 320,000 · 1.34T tokens · harvested</title></circle>
+          <circle class="tl-done" cx="247.6" cy="90" r="6"><title>T4 · step 5,000 · 21B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="287.8" cy="90" r="6"><title>T5 · step 8,000 · 34B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="322.4" cy="90" r="6"><title>T6 · step 12,000 · 50B tokens · harvested</title></circle>
+          <circle class="tl-done" cx="651.0" cy="90" r="6"><title>T13 · step 560,000 · 2.35T tokens · harvested</title></circle>
+          <circle class="tl-done" cx="700.6" cy="90" r="6"><title>T14 · step 1,000,000 · 4.19T tokens · harvested</title></circle>
+        </g>
+        <!-- checkpoint ids -->
+        <g class="tl-t" text-anchor="middle">
+          <text x="40" y="116">T0</text><text x="110" y="116">T1</text><text x="169.3" y="116">T2</text><text x="203.9" y="116">T3</text>
+          <text x="247.6" y="116">T4</text><text x="287.8" y="116">T5</text><text x="322.4" y="116">T6</text><text x="366.1" y="116">T7</text>
+          <text x="414.0" y="116">T8</text><text x="460.0" y="116">T9</text><text x="503.8" y="116">T10</text><text x="554.0" y="116">T11</text>
+          <text x="603.2" y="116">T12</text><text x="651.0" y="116">T13</text><text x="700.6" y="116">T14</text><text x="730.2" y="116">T15</text>
+        </g>
+        <!-- token axis labels -->
+        <g class="tl-ax" text-anchor="middle">
+          <text x="40" y="158">0</text>
+          <text x="110" y="158">4.2B</text>
+          <text x="184.3" y="158">10B</text>
+          <text x="381.2" y="158">100B</text>
+          <text x="578.1" y="158">1T</text>
+          <text x="730.2" y="158">5.93T</text>
+          <text x="390" y="182">training tokens, log scale (T0 sits left of the break)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>All 16 checkpoints harvested: job b finished at 06:23Z and job a at 08:37Z on 21 Oct <span class="src">journal 21 Oct 16:20Z</span>. Steps and token counts from spec §4.3. On a narrow screen this figure scrolls sideways.</figcaption>
+  </figure>
+
+  <p>Spend so far: $21.98 of a $36 ceiling on rented GPUs, over seven rentals <span class="src">vast spend record, 21 Oct</span>. API calls had cost $176.48 of a $200 budget when Abay raised the provider limit to $250 <span class="src">journal 21 Oct 01:05Z</span>. The writer and second-reader steps that followed were projected at about $41 <span class="src">journal 21 Oct 01:05Z</span>.</p>
+</section>
+
+<section id="readout">
+  <h2>The decisive readout: did the late jobs grow from the early ones?</h2>
+  <p>After the grid finishes, each development pole goes through four steps <span class="src">spec §2.4</span>.</p>
+  <ol>
+    <li>A clustering model groups the pole’s 50 strongest final contexts into named clusters, one per candidate job.</li>
+    <li>A cluster is <em>born</em> at the first checkpoint where the median activation of its contexts is in the pole’s top 0.1% at that checkpoint. It must stay there at the next checkpoint. A cluster born after the pole’s first one is <em>late-born</em>.</li>
+    <li><strong>The parent test.</strong> A judge model sees ten contexts from a late-born cluster, plus two records from the checkpoint before its birth. One is the true pole’s 20 strongest contexts. The other is a random same-layer pole’s, called the <em>decoy</em>. The records show text only. The judge names the one the cluster grew from.</li>
+    <li><strong>The positive control.</strong> The same test runs on each pole’s main cluster, against the pole’s own record at the second-to-last checkpoint. This pair is related by construction. The judge must score at least 0.80 here, on the 40 tuning poles, before judging the 600 <span class="src">spec §6.3</span>.</li>
+  </ol>
+  <p>If a late job grew from the pole’s earlier job, the judge should pick the true record. If it arrived unrelated, as packing predicts, the judge is at chance, 50%.</p>
+  <p>The primary number is the <em>unrelated share</em>, p<sub>u</sub>. It is 0 when the judge’s accuracy on late-born clusters, A, matches the control accuracy, a<sub>ctrl</sub>. It is 1 when A falls to chance.</p>
+  <p class="formula">p<sub>u</sub> = (a<sub>ctrl</sub> − A) / (a<sub>ctrl</sub> − 0.5)</p>
+  <p>Its 95% interval comes from resampling poles. The rule was written before any data:</p>
+  <ul>
+    <li><strong>Recursive generalization</strong> if the upper end of the interval is below 0.10.</li>
+    <li><strong>Packing</strong> if the lower end is above 0.20.</li>
+    <li><strong>Mixed</strong> otherwise, reported with its point estimate.</li>
+  </ul>
+
+  <h3>Pre-registered predictions</h3>
+  <p>These were written before any audit or development artifact existed <span class="src">journal 20 Oct 02:58Z</span>.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>readout</th><th>predicted</th><th>stated probability</th></tr></thead>
+      <tbody>
+        <tr><td>Unrelated share p<sub>u</sub></td><td>Recursive generalization: upper bound below 0.10</td><td class="num">0.65 (mixed 0.30, packing 0.05)</td></tr>
+        <tr><td>Birth order: is the main job the oldest cluster?</td><td>Not reliably; inside the range random orderings give</td><td class="num">0.60</td></tr>
+        <tr><td>Vestigial share: extra jobs born no later than the main job and shrinking after step 320,000</td><td>Below 0.30</td><td class="num">0.85</td></tr>
+        <tr><td>Poles whose main job was replaced by an unrelated one</td><td>Fewer than 30 of 600</td><td class="num">none given</td></tr>
+        <tr><td>OLMo audit: one job, and not understood</td><td>45–65%, and 20–40%</td><td class="num">none given</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The exploratory center birth curve will not be computed, because only the final checkpoint has text scores <span class="src">journal 21 Oct 01:40Z</span>.</p>
+</section>
+
+<section id="meaning">
+  <h2>What each result would mean</h2>
+  <ul>
+    <li><strong>Recursive generalization holds.</strong> This would be the first independent, checkpoint-level evidence for the essay’s mechanism, on a 2025 open model. The next studies would use the network’s own neurons as the unit.</li>
+    <li><strong>Packing holds.</strong> This would be the first evidence against the mechanism at this scale. The next studies would keep decomposition methods, with neurons as one view among several.</li>
+    <li><strong>Mixed.</strong> It is reported with its point estimate. No rule is reinterpreted after unblinding <span class="src">spec §6.7</span>.</li>
+    <li><strong>The judge fails its control.</strong> The parent test is reported as not valid. Birth order is still read.</li>
+  </ul>
+  <p>In the audit, a not-understood pole says something about the explainer and the test, never about packing <span class="src">spec §0b</span>. The models have 4 to 7 billion parameters, and the corpus is 200 times smaller than the essay’s 10 billion tokens. The study predicts it will not reach the essay’s 90 / 7 / 2–4, and it will examine any gap on the observer’s side first <span class="src">journal 20 Oct 02:58Z</span>.</p>
+</section>
+
+<section id="next">
+  <h2>What happens next</h2>
+  <ol class="next">
+    <li>All three audit cells are scored and wait, sealed.</li>
+    <li>Clustering and judging run on the 40 tuning poles. The judge’s control gate is written before any of the 600 is judged.</li>
+    <li>The 600 development poles are clustered and judged.</li>
+    <li>Unblinding. The prediction grid is filled once, whatever the result, with audit tables per model split by explainer model.</li>
+  </ol>
+  <p class="record">The full record, with the source artifact for every number, is the study folder’s JOURNAL.md.</p>
+</section>
+
+</main>
