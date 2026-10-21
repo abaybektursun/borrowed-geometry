@@ -724,3 +724,18 @@ declined; 37 of 40 poles now have two accepted samples. B4 agreement (count with
 accepted sample still has 6 clusters and one has 35. The cap fixes the format failures, not the instability. The
 Sonnet trial on the same poles is near its end (270 answers so far for 80 requests, so Sonnet also needs re-asks on the
 implied partition constraint); its B4 decides the clusterer under the 17:15Z rule.
+
+## 2026-10-21T17:35:00Z — G2 passes; both clusterers fail the implied partition rule; clusterer prompt v2 on S_gate
+
+G2 (§5, random init), read on the 40 S_gate poles at T_0 (`bank/w4/o7_t0_g2`, explainer only, Sonnet 5.5, 40 answers,
+one collect round): 0 of 40 poles get a labelled job with confidence above 0.5 (gate ≤ 10%); self-declared classes UNK
+20, ONE 18, UNREL 2; median confidence 0.15. The presence rule is not triggered by an untrained network.
+Clusterer: the Sonnet trial on the gate was stopped at 17:33Z after 312 answers for 80 requests with 242 rejected
+lines (234 of them "exemplar_ranks do not cover 0..49 exactly once"); of its 70 standing answers 28 are valid
+partitions (median 5 clusters, max 8). Flash at cap 8 had reached 37 of 40 poles with B4 15 of 37. The constraint
+that each of the 50 exemplars belongs to exactly one cluster is only implied by `clusterer.md`, and both models miss
+it most of the time; the reject loop was paying for a prompt defect. Under §4.4 (clustering and judge prompts are tuned
+on `S_gate` at W4) the clusterer prompt gets a version 2 that states the partition rule and shows a complete example;
+nothing about what a cluster is changes. The Flash S clustering under the old prompt was stopped at 17:34Z (its
+answers stay banked as a record, not used). Next: gate clustering under v2 with Flash and with Sonnet in new
+directories, the 17:15Z rule picks the clusterer, then S. API spend to this point ≈ $222 of $250.
