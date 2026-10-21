@@ -821,3 +821,17 @@ Sonnet clustering, the Flash judge recognizes the related pair (a pole's main cl
 random decoy) in about seven of ten controls on either clustering; the floor is 0.80. The judge model, not the
 clusters, is the limit. Next: the same gate with Sonnet 5.5 as judge on the Sonnet clusters (fork of the directory;
 ≈ $8). Round 13 scores on vast (instance 57088816, RTX 6000 Ada, $0.683/h); T_14 device check loading on the Texas L40S.
+
+## 2026-10-21T17:36:22Z — Birth-rule formulas as coded, for RESULTS; the device check aligned to them
+
+From the verdict code (explain 6d26acff), recorded so RESULTS quotes what ran: for a cluster c of a pole with sign s,
+med_t(c) is the float64 median over c's sample-0 exemplars of a⁺_t = max(s·a_t, 0); c is present at t under the
+percentile reading if med_t(c) > 0 and med_t(c) ≥ q999_t[n, s], and under the raw-ratio reading if med_t(c) > 0 and
+med_t(c) ≥ 0.3·max_abs_t[n, s]; birth is the first t present at t and t+1 (T_15 alone gives birth at T_15); r(c) =
+med_b(c) / max_abs_b[n, s] at the percentile birth b; growth over the last half = med_15/max_abs_15 − med_12/max_abs_12
+(T_12 = step 320k; undefined if either max_abs is 0, counted as excluded); shrinking means growth < 0; a non-main
+cluster is vestigial if born at or before main and shrinking. §2.4's raw-ratio sentence writes |a_t|; the code uses
+a⁺ for both readings, and RESULTS says so. The device-check tool (harvest 7379d7c2) had read |a| per pole; it is being
+aligned: a⁺, med > 0, float64, and an optional per-cluster reading from the S clusters, with the pole-level number
+labelled a proxy. Round 13's first scoring host (Australia) failed the network probe at 8.2 MB/s and was respawned by
+the watchdog; the T_14 device check runs on the Texas L40S.
