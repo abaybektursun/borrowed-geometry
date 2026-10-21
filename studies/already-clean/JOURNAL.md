@@ -812,3 +812,12 @@ T_14 device check: AWS had no L40S capacity twice; no vast L40S passes the contr
 (L40S, Texas, machine 56722, $0.767/h, 4.8 Gb/s, reliability 0.971) was rented directly: instance 57088652, label
 `mendeleev_neurons_w3_grid_c_t14` (manifest harvest 2e524674, prefix `w3/grid/1c`), watchdog restarted. API spend
 ≈ $229 of $250.
+
+## 2026-10-21T17:29:44Z — The Flash judge fails the gate on both clusterings
+
+On the Flash-clustered gate (`o7_gate_v2_flash`, judge seed 4109, 1,080 lines, no declines; 3 poles out for declined
+clusterer samples): a_ctrl = 0.716 on 37 poles, f_ctrl 0.189, hard_ctrl 0.676, gate fail. With a_ctrl 0.673 on the
+Sonnet clustering, the Flash judge recognizes the related pair (a pole's main cluster against its own T_14 record,
+random decoy) in about seven of ten controls on either clustering; the floor is 0.80. The judge model, not the
+clusters, is the limit. Next: the same gate with Sonnet 5.5 as judge on the Sonnet clusters (fork of the directory;
+≈ $8). Round 13 scores on vast (instance 57088816, RTX 6000 Ada, $0.683/h); T_14 device check loading on the Texas L40S.
