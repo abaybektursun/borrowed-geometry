@@ -245,8 +245,44 @@ def test_second_reader_identical_to_the_explainer_fails(bank, tmp_path):
         NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "explainer,second_reader",
                  "--backend", "manual"])
     assert not (explain / "calls.jsonl").exists()
-    with pytest.raises(ValueError, match="together with the explainer"):
-        NE.main(["collect", "--out", str(tmp_path), "--batch", "d1", "--roles", "second_reader", "--backend", "manual"])
+    one = ["--out", str(tmp_path), "--batch", "d1", "--backend", "manual", "--roles"]
+    NE.main(["collect", *one, "explainer"])                          # the explainer alone is fine
+    with pytest.raises(ValueError, match=r"second_reader:L00N0\+:1: identical to the explainer's answer"):
+        NE.main(["collect", *one, "second_reader"])                  # compared with the collected explainer
+    assert len(llm.read_jsonl(explain / "calls.jsonl")) == len(POLES)
+    NE.main(["reject", *one, "second_reader"])                       # reject uses the same comparison
+    assert len(llm.read_jsonl(llm.rejected_path(explain, "d1-second_reader"))) == len(POLES)
+    assert not llm.read_jsonl(llm.responses_path(explain, "d1-second_reader"))
+
+
+def test_second_reader_collected_after_the_explainer_equals_the_joint_collect(bank, tmp_path):
+    """W2-C order: the explainer collected on its own, the second reader later on its own. The outputs
+    equal one joint collect's, byte for byte; before the explainer is collected the second reader is refused."""
+    joint = tmp_path / "joint"
+    joint.mkdir()
+    explain = _prepare_explain(bank, joint)
+    F.answer_batch(explain, "d1-explainer", _explanation)
+    F.answer_batch(explain, "d1-second_reader", lambda r: {**_explanation(r), "confidence": 0.3})
+    split = tmp_path / "split"
+    shutil.copytree(joint, split)
+    NE.main(["collect", "--out", str(joint), "--batch", "d1", "--roles", "explainer,second_reader", "--backend", "manual"])
+    one = ["collect", "--out", str(split), "--batch", "d1", "--backend", "manual", "--roles"]
+    with pytest.raises(ValueError, match=r"d1-explainer is not collected \(4 ids"):
+        NE.main([*one, "second_reader"])
+    assert not (split / "explain" / "calls.jsonl").exists()
+    NE.main([*one, "explainer"])
+    explainer_rows = (split / "explain" / "explanations.jsonl").read_bytes()
+    NE.main([*one, "second_reader"])
+    for name in ("explanations.jsonl", "calls.jsonl"):
+        assert (split / "explain" / name).read_bytes() == (joint / "explain" / name).read_bytes(), name
+    assert (split / "explain" / "explanations.jsonl").read_bytes().startswith(explainer_rows)   # appended only
+
+    def models(d):
+        m = NV.read_json(d / "explain" / "manifest.json")["models_by_role"]
+        return {k: v for k, v in m.items() if k != "utc"}
+    assert models(split) == models(joint) and set(models(split)["answered"]) == {"explainer", "second_reader"}
+    with pytest.raises(ValueError, match="already in"):
+        NE.main([*one, "second_reader"])
 
 
 def test_a_failed_multi_batch_collect_logs_nothing_and_can_be_rerun(bank, tmp_path):

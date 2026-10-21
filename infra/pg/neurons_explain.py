@@ -412,6 +412,28 @@ def same_as_explainer(answers: dict) -> list[tuple[str, str, str]]:
             for rid, x in sorted(xs.items()) if first.get(rid.split(":")[1]) == x]
 
 
+def collected_explainer(explain: Path, batch: str) -> dict[str, dict]:
+    """{id: answer} of `<batch>-explainer` as collected earlier: the response lines whose text has the
+    response_sha256 calls.jsonl logged for that id. Raises unless every explainer request of the batch
+    is logged or declined, so a second reader collected on its own is compared with the whole explainer."""
+    b = f"{batch}-explainer"
+    calls = explain / "calls.jsonl"
+    logged = {r["id"]: r["response_sha256"] for r in llm.read_jsonl(calls)} if calls.exists() else {}
+    gave_up = llm.declined(explain, b)
+    missing = [r["id"] for r in llm.read_jsonl(llm.requests_path(explain, b)) if r["id"] not in logged and r["id"] not in gave_up]
+    if missing:
+        raise ValueError(f"the second reader is compared with the collected explainer: {b} is not collected "
+                         f"({len(missing)} ids neither in {calls} nor declined, e.g. {missing[:5]}); collect the "
+                         f"explainer first or both roles together")
+    answers = {}
+    for resp in llm.read_jsonl(llm.responses_path(explain, b)):
+        if resp["id"] in logged:
+            if llm.sha256_text(resp["text"]) != logged[resp["id"]]:
+                raise ValueError(f"{llm.responses_path(explain, b)}: {resp['id']} differs from the answer {calls} logged")
+            answers[resp["id"]] = json.loads(resp["text"])
+    return answers
+
+
 def role_batches(batch: str, role: str) -> list[str]:
     """The batch files `prepare*` writes for one role: one per sample for the clusterer and judge."""
     if role not in llm.ROLES:
@@ -447,9 +469,10 @@ def validation(explain: Path, batch: str, roles: list[str], tokenizer=None):
     answer reject moves is exactly an answer collect refuses. Beyond the schema, the explainer and
     second reader are checked for leaks to the writer and for copies, the clusterer for a partition
     of the top-50 with the echo cluster, the writer and writer_job for texts of at least two tokens
-    under the scored model's `tokenizer`; the judge has the schema only."""
-    if "second_reader" in roles and "explainer" not in roles:
-        raise ValueError("the second reader is checked together with the explainer, so the two can be compared")
+    under the scored model's `tokenizer`; the judge has the schema only. A second reader without the
+    explainer in `roles` is compared with the explainer answers collected earlier (collected_explainer)."""
+    earlier = ({f"{batch}-explainer": collected_explainer(explain, batch)}
+               if "second_reader" in roles and "explainer" not in roles else {})
     if set(roles) & set(WRITER_ROLES) and tokenizer is None:
         raise ValueError("writer answers are checked with the scored model's tokenizer: give --harvest and --corpus")
     cluster_plans = (llm.read_jsonl(explain / "plans" / f"{batch}-clusterer.jsonl") if "clusterer" in roles else [])
@@ -465,7 +488,7 @@ def validation(explain: Path, batch: str, roles: list[str], tokenizer=None):
             return [f"{plan['pole']} sample {plan['sample']}: {e}"
                     for e in partition_errors(x, plan["n_valid"]) + echo_errors(x, plan["double_negative_ranks"])]
         return []
-    return [b for r in roles for b in role_batches(batch, r)], check, same_as_explainer
+    return [b for r in roles for b in role_batches(batch, r)], check, lambda out: same_as_explainer({**earlier, **out})
 
 
 def cmd_reject(a) -> None:
