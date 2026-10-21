@@ -1,0 +1,48 @@
+#!/bin/bash
+# W4 (SPEC_D1 §2.4, §4.4, §6.3; runbook EXPLAIN.md §10.19–10.21): clusters and judge on S_gate, then on S.
+# usage: w4_chain.sh <preflight|gate-clusters|gate-judge|s-clusters|s-judge>   (NEURONS_API_KEY_1 in the environment)
+set -euo pipefail
+MODE=$1
+SC=/private/tmp/claude-501/-Users-abaybektursun-projects-FuelOS/964d1f2d-6631-419a-90f2-7fe212a804e5/scratchpad
+NE=$SC/bin/ne
+HB=/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons
+G=$HB/w3/grid; CORPUS=$HB/w1/q4b/1/out/corpus/corpus; T15=$G/1/out/t15_step1413814
+GRID=$(ls -d $G/1/out/t0[0-6]_step* | paste -sd, -),$(ls -d $G/1b/out/t*_step* | paste -sd, -),$T15
+FLASH=deepseek-ai/DeepSeek-V4.1-Flash-1017
+cd /Users/abaybektursun/projects/interp_research-neurons-explain
+SET=infra/pg/settings/deepinfra_w2c_mixed.json
+GATE=bank/w4/o7_gate; S=bank/w4/o7_s
+q() { "$@" 2> >(grep -v 'PyTorch was not found' >&2); }
+loop() {  # loop <explain root> <batches csv> <roles> <collect subcommand> <batch>
+  local D=$1 batches=$2 roles=$3 sub=$4 batch=$5
+  for round in 1 2 3 4; do
+    q $NE llm run-many --explain $D/explain --batches "$batches" --settings $SET --concurrency 8
+    if q $NE explain $sub --out $D --batch $batch --backend openai_compat; then echo "$sub ok (round $round)"; return 0; fi
+    [ $round -lt 4 ] || { echo "$sub still refused after 4 rounds" >&2; return 1; }
+    q $NE explain reject --out $D --batch $batch --roles $roles --backend openai_compat --max-attempts 3
+  done
+}
+case $MODE in
+  preflight)
+    echo "grid dirs: $(echo $GRID | tr ',' '\n' | wc -l | tr -d ' ')"; echo "$GRID" | tr ',' '\n' | sed 's#.*/out/##'
+    uv run --no-project --with transformers --with tokenizers --with anthropic --with numpy python -c "from infra.pg.neurons_verdict import check_grid; check_grid('$GRID'.split(',')); print('check_grid ok')" 2> >(grep -v 'PyTorch was not found' >&2)
+    q $NE explain render --harvest $T15 --corpus $CORPUS --pole L00N181+ --n 1 --before 16 | head -20 ;;
+  gate-clusters)
+    q $NE explain positions --harvest $T15 --out $GATE --poles bank/w3/o7/draw/S_gate.json
+    q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $GATE --batch w4c --model $FLASH --seed 4101
+    loop $GATE w4c-clusterer-s0,w4c-clusterer-s1 clusterer collect-clusters w4c ;;
+  gate-judge)
+    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $GATE --batch w4j --model $FLASH --seed 4102 --gate $GATE
+    loop $GATE w4j-judge-s0,w4j-judge-s1 judge collect-judge w4j
+    q $NE verdict judge-gate --explain $GATE --out $GATE ;;
+  s-clusters)
+    q $NE explain positions --harvest $T15 --out $S --poles bank/w3/o7/draw/S.json
+    q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $S --batch w4c --model $FLASH --seed 4103
+    loop $S w4c-clusterer-s0,w4c-clusterer-s1 clusterer collect-clusters w4c ;;
+  s-judge)
+    [ -f $GATE/verdict/judge_gate.json ] || { echo "no judge_gate.json yet" >&2; exit 2; }
+    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $S --batch w4j --model $FLASH --seed 4104 --gate $GATE
+    loop $S w4j-judge-s0,w4j-judge-s1 judge collect-judge w4j ;;
+  *) echo "unknown mode $MODE" >&2; exit 2 ;;
+esac
+echo "W4 $MODE DONE $(date -u)"
