@@ -561,3 +561,12 @@ The W2-C writer step has not started: the user has not yet chosen between a ≈ 
 on Sonnet 5.5, second reader on Flash) and the cut plan that fits the ≈ $21 left (Gemini 3.7 Flash writer, no second
 reader). Explanations for all 1,840 audit poles are collected and banked (per-pole model recorded); nothing else is
 blocked on the API until W4.
+
+## 2026-10-21T01:05:00Z — API limit raised to $250; W2-C writer and second-reader steps started
+
+The user raised the provider limit to $250 ($176.48 spent at 01:04Z, ≈ $73 left), which covers the full remaining plan
+(≈ $41). Started for all three cells at 01:05Z, from `bank/w2c/<cell>` batch c1 with `deepinfra_w2c_mixed.json`:
+`prepare-writer --model anthropic/claude-sonnet-5-5` then the writer and job-writer batches on Sonnet with the
+collect-writer reject loop (`--harvest`, `--corpus`, `--seed 0`), and in parallel the second-reader batch on
+`deepseek-ai/DeepSeek-V4.1-Flash-1017` with its own collect and reject loop; concurrency 8 per batch. Expected:
+texts for up to 1,836 poles (four explainer declines have no texts), the Q1 scoring jobs next.
