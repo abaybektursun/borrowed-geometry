@@ -788,3 +788,27 @@ Headings from here on come from `date -u` (flag F4; the header now says so). Per
   asserted, that preflight tier 1 covers `infra/vast` only, and that the probe-rule check verifies a label; §4.4 carries
   the layer-count note; EXPLAIN.md is committed (f87f1b50).
 Also for the record: the first Flash S clustering (old prompt, stopped) had its B4 not read.
+
+## 2026-10-21T17:29:13Z — Clusterer: Sonnet by B4; judge gate fails with the Flash judge (a_ctrl 0.673); round 13 written; T_14 device check rented
+
+Clusterer under prompt v2 on the 40 gate poles, cap 8: Sonnet 5.5 (`o7_gate_v2_sonnet`, seed 4107) 101 answers for 80
+requests, 22 rejected, 1 declined (`L00N450-`, the echo-cluster rule), 39 poles with two accepted samples, B4 29 of 39 =
+74%, median 4 clusters per sample (max 10), mean 3.46 non-main clusters; Flash (`o7_gate_v2_flash`, seed 4106) 163
+answers, 87 rejected, 4 declined, 37 poles, B4 16 of 37 = 43%, median 5 (max 30). By the 17:15Z rule Sonnet is the
+clusterer; its S cost (≈ $49 for 1,200 requests at the gate's re-ask rate) exceeds what is left of the $250 limit, so
+the S clustering waits for the user's budget decision.
+Judge gate on the Sonnet-clustered gate with the Flash judge (`prepare-judge` seed 4108, 720 lines, no declines,
+`judge_gate.json` created 17:26:56Z): a_ctrl = 0.673 on 39 poles, f_ctrl 0.256, hard_ctrl 0.577, **gate fail** (floor
+0.80). This is the first W4 number read, on the tuning set only; no S pole has been judged. Under §4.4 the judge is
+tuned on S_gate at W4: the next gate is Sonnet 5.5 as judge on the same clusters (a forked directory, ≈ $8); if it
+passes, the S judge on Sonnet costs ≈ $85, else the parent test is reported as not valid and only birth order and
+the vestigial share are read (§6.3). The Flash-clustered gate's judge batch runs in parallel as the record for the
+Flash path.
+Round 13 (`bank/w1/q4b_disc_v3_sw`: the frozen v3 Opus explanations of the 120 discovery poles with the Sonnet writer,
+prepared from the explain tree pinned at 9a6562ac because the fork carries the v1 clusterer sha): 2,040 texts for 239
+probe poles, one collect round; uploaded to `w2d/q4b_probe/13` and the mirror; AWS had no g6e capacity, so it scores on
+vast (manifest `neurons_w2d_q4b_probe_r13`, harvest 6ce305b6).
+T_14 device check: AWS had no L40S capacity twice; no vast L40S passes the controller's generic filter, so offer 56669457
+(L40S, Texas, machine 56722, $0.767/h, 4.8 Gb/s, reliability 0.971) was rented directly: instance 57088652, label
+`mendeleev_neurons_w3_grid_c_t14` (manifest harvest 2e524674, prefix `w3/grid/1c`), watchdog restarted. API spend
+≈ $229 of $250.
