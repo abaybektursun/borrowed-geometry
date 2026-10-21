@@ -1,6 +1,7 @@
 """Device check for the W3 birth readings: one checkpoint harvested on two GPUs (LOCAL, banked arrays only).
 
     python -m infra.pg.neurons_device_check --a <dir A> --b <dir B> --poles <grid poles.json> --out <report.json>
+        [--clusters <explain>/explain/clusters.jsonl]
 
 A and B are two harvest directories of the same checkpoint and step (e.g. grid/1b/out/t14_step1000000 from an
 RTX PRO 5000 and grid/1c/out/t14_step1000000 from an L40S). Asserted equal before anything is compared:
@@ -9,9 +10,12 @@ poles/positions.npz `tok`, poles/poles.json, manifest tokens_sha256 and n_tokens
 Per pole (layer l, neuron n, sign s) it compares:
   exemplar_a  poles/exemplar_a.npz `a` [P, 50] at the T_15 positions: relative difference over every filled
               entry, and the share of entries whose sign differs.
-  presence    the two birth-rule readings on each device. The formulas are copied from SPEC_D1 §2.4 (the
-              verdict module is not in this tree): percentile, median over the pole's filled exemplars of
-              |a| >= stats q999[n, s]; raw-ratio, the same median >= 0.3 * stats max_abs[n, s].
+  presence    the two birth-rule readings on each device, as the verdict (6d26acff) computes them; the verdict
+              module is not in this tree, so the rule is copied: med = median (float64) over the filled exemplars
+              of a+ = max(s*a, 0), s = +1 for the + pole and -1 for the - pole; percentile, med > 0 and
+              med >= stats q999[n, s]; raw-ratio, med > 0 and med >= 0.3 * stats max_abs[n, s]. The unit here is
+              the pole, a proxy: the verdict reads presence per cluster (median over one cluster's sample-0
+              exemplar_ranks). With --clusters the same rule is also read per cluster.
   stats       q999 and max_abs at [n, s] from stats/layer_{l:02d}.npz.
   topk        overlap of the top-20 `tok` entries of topk/layer_{l:02d}.npz at [n, s] (the records the judge sees).
 Relative difference = |x_A - x_B| / max(|x_A|, |x_B|) (0 when both are 0), so it is symmetric and at most 2.
@@ -72,7 +76,24 @@ class Dir:
         return self._topk[layer]
 
 
-def compare(a_dir, b_dir, poles: list) -> dict:
+def presence(x, sign: float, q: float, mx: float) -> dict:
+    """The verdict's birth-rule reading on exemplar values x: median of a+ = max(sign * a, 0) in float64."""
+    med = float(np.median(np.maximum(sign * x.astype(np.float64), 0.0)))   # a+ (verdict signed_magnitude)
+    return {"median_a_plus": med, "q999": q, "max_abs": mx,
+            "percentile": med > 0 and med >= q, "raw_ratio": med > 0 and med >= RAW_FRAC * mx}
+
+
+def cluster_ranks(path) -> dict:
+    """{pole: [exemplar_ranks of each sample-0 non-echo cluster]}; declined rows skipped (pole leaves Q2)."""
+    out = {}
+    for line in pathlib.Path(path).read_text().splitlines():
+        r = json.loads(line)
+        if r["sample"] == 0 and "declined" not in r:
+            out[r["pole"]] = [c["exemplar_ranks"] for c in r["clusters"] if not c["echo"]]
+    return out
+
+
+def compare(a_dir, b_dir, poles: list, clusters=None) -> dict:
     A, B = Dir(a_dir), Dir(b_dir)
     for k in ("tokens_sha256", "n_tokens_scored"):
         assert A.manifest[k] == B.manifest[k], f"manifest {k} differs: {A.manifest[k]} vs {B.manifest[k]}"
@@ -85,6 +106,8 @@ def compare(a_dir, b_dir, poles: list) -> dict:
     q_rel, m_rel, overlaps, low_overlap = [], [], [], []
     flips = {"percentile": [], "raw_ratio": []}
     present = {"percentile": [0, 0], "raw_ratio": [0, 0]}
+    cflips = {"percentile": [], "raw_ratio": []}
+    n_clusters, cluster_poles = 0, 0
     for p in poles:
         lyr, n, s = parse_pole(p)
         j = A.row[p]
@@ -95,12 +118,22 @@ def compare(a_dir, b_dir, poles: list) -> dict:
         ex_rel.append(rel_diff(a[fa], b[fb]))
         sign_diff += int((np.sign(a[fa]) != np.sign(b[fb])).sum())
         n_entries += int(fa.sum())
-        reading = {}
-        for name, d, x in (("A", A, a[fa]), ("B", B, b[fb])):
-            st = d.stats(lyr)
-            med, q, mx = float(np.median(np.abs(x))), float(st["q999"][n, s]), float(st["max_abs"][n, s])
-            reading[name] = {"median_abs_a": med, "q999": q, "max_abs": mx,
-                             "percentile": med >= q, "raw_ratio": med >= RAW_FRAC * mx}
+        sign = 1.0 if s == 0 else -1.0
+        thr = {name: (float(d.stats(lyr)["q999"][n, s]), float(d.stats(lyr)["max_abs"][n, s])) for name, d in
+               (("A", A), ("B", B))}
+        reading = {"A": presence(a[fa], sign, *thr["A"]), "B": presence(b[fb], sign, *thr["B"])}
+        if clusters is not None and p in clusters:
+            cluster_poles += 1
+            for ci, ranks in enumerate(clusters[p]):
+                ranks = np.asarray(ranks)
+                ca, cb = a[ranks], b[ranks]
+                keep = ~np.isnan(ca)
+                assert keep.any(), f"{p} cluster {ci}: no filled exemplar"
+                cr = {"A": presence(ca[keep], sign, *thr["A"]), "B": presence(cb[keep], sign, *thr["B"])}
+                n_clusters += 1
+                for rule in cflips:
+                    if cr["A"][rule] != cr["B"][rule]:
+                        cflips[rule].append({"pole": p, "cluster_index": ci, "A": cr["A"], "B": cr["B"]})
         for rule in flips:
             present[rule][0] += reading["A"][rule]
             present[rule][1] += reading["B"][rule]
@@ -116,14 +149,17 @@ def compare(a_dir, b_dir, poles: list) -> dict:
 
     P = len(poles)
     return {
-        "a": str(a_dir), "b": str(b_dir), "n_poles": P,
+        "a": str(a_dir), "b": str(b_dir), "n_poles": P, "unit": "pole (proxy; the verdict reads presence per cluster)",
         "devices": {"A": A.manifest.get("device_name"), "B": B.manifest.get("device_name")},
         "checks": {"positions_identical": True, "tokens_sha256": A.manifest["tokens_sha256"],
                    "n_tokens_scored": A.manifest["n_tokens_scored"], "branch": [A.manifest.get("branch"),
                                                                                  B.manifest.get("branch")]},
         "definitions": {"rel_diff": "|x_A - x_B| / max(|x_A|, |x_B|), 0 when both are 0",
-                        "percentile": "median |a| over filled exemplars >= stats q999[n, s] (SPEC_D1 §2.4, copied)",
-                        "raw_ratio": f"median |a| over filled exemplars >= {RAW_FRAC} * stats max_abs[n, s]",
+                        "a_plus": "a+ = max(s*a, 0), s = +1 for the + pole and -1 for the - pole; median in float64",
+                        "percentile": "median over filled exemplars of a+ = max(s*a, 0), and median > 0, and "
+                                      "median >= stats q999[n, s] (verdict 6d26acff, copied)",
+                        "raw_ratio": "median over filled exemplars of a+ = max(s*a, 0), and median > 0, and "
+                                     f"median >= {RAW_FRAC} * stats max_abs[n, s] (verdict 6d26acff, copied)",
                         "topk_overlap": f"|top-{TOP} tok of A ∩ top-{TOP} tok of B| per pole"},
         "exemplar_a": {"rel_diff": summary(np.concatenate(ex_rel)), "n_entries": n_entries,
                        "sign_differs_share": sign_diff / n_entries},
@@ -134,6 +170,12 @@ def compare(a_dir, b_dir, poles: list) -> dict:
         "stats": {"q999_rel_diff": summary(q_rel), "max_abs_rel_diff": summary(m_rel)},
         "topk_top20": {"overlap_median": float(np.median(overlaps)),
                        f"share_below_{OVERLAP_FLOOR}": len(low_overlap) / P, "below": low_overlap},
+        "clusters": None if clusters is None else {
+            "unit": "cluster (sample-0, non-echo; cluster_index = position in that list)",
+            "n_poles_with_clusters": cluster_poles, "n_clusters": n_clusters,
+            **{rule: {"n_flipped": len(cflips[rule]), "flip_share": len(cflips[rule]) / max(n_clusters, 1),
+                      "flipped": [[f["pole"], f["cluster_index"]] for f in cflips[rule]], "detail": cflips[rule]}
+               for rule in cflips}},
     }
 
 
@@ -146,12 +188,17 @@ def print_summary(r: dict):
     print(f"exemplar_a rel diff over {e['n_entries']} entries: {fmt(e['rel_diff'])}; sign differs "
           f"{e['sign_differs_share']:.4%}")
     for rule, v in r["presence"].items():
-        print(f"presence {rule:10s}: present A {v['present_A']}, B {v['present_B']}; flipped {v['n_flipped']} "
+        print(f"presence per pole (proxy) {rule:10s}: present A {v['present_A']}, B {v['present_B']}; flipped {v['n_flipped']} "
               f"({v['flip_share']:.2%}) {v['flipped'][:12]}{' ...' if v['n_flipped'] > 12 else ''}")
     print(f"stats q999 rel diff:    {fmt(st['q999_rel_diff'])}")
     print(f"stats max_abs rel diff: {fmt(st['max_abs_rel_diff'])}")
     print(f"top-20 overlap: median {t['overlap_median']:.1f}; below {OVERLAP_FLOOR}/20 in "
           f"{t[f'share_below_{OVERLAP_FLOOR}']:.2%} of poles")
+    c = r["clusters"]
+    if c is not None:
+        for rule in ("percentile", "raw_ratio"):
+            print(f"per cluster {rule:10s}: {c[rule]['n_flipped']} of {c['n_clusters']} clusters flipped "
+                  f"({c[rule]['flip_share']:.2%}) {c[rule]['flipped'][:8]}")
 
 
 def main(argv=None):
@@ -160,9 +207,10 @@ def main(argv=None):
     ap.add_argument("--b", required=True, help="harvest dir on device B, same checkpoint and step")
     ap.add_argument("--poles", required=True, help="JSON list of pole ids to compare")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--clusters", default=None, help="<explain>/explain/clusters.jsonl: also read presence per cluster")
     args = ap.parse_args(argv)
     poles = json.loads(pathlib.Path(args.poles).read_text())
-    report = compare(args.a, args.b, poles)
+    report = compare(args.a, args.b, poles, None if args.clusters is None else cluster_ranks(args.clusters))
     pathlib.Path(args.out).write_text(json.dumps(report, indent=1))
     print_summary(report)
     return report
