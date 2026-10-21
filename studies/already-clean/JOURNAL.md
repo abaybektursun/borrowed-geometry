@@ -904,3 +904,19 @@ Measured prices from the usage logs (list rates $2/$10 per M for Sonnet): cluste
 gate's 26% re-ask rate ≈ $58. **The earlier estimate ($49 + $90) was low; W4 on S needs ≈ $240 more, a limit of about
 $490.** Resume: the same `s-clusters` command, then `s-judge` with `JUDGE_MODEL=anthropic/claude-sonnet-5-5` and
 `GATE=bank/w4/o7_gate_v2_sonnet_js` (handoff/S5.md). Nothing is running.
+
+## 2026-10-21T21:47:08Z — W4 on S continues on Claude Code Sonnet subagents (manual backend); first chunk 5/5 valid
+
+User's order at 21:35Z: "use my claude code tokens for sonnet and opus". Done without changing the gate's identity: the
+clusterer and judge stay Sonnet 5.5 (same model id and prompt sha256 as `o7_gate_v2_sonnet_js`), served as Claude Code
+subagents on the `sonnet` alias instead of the API (spec §2.2 backend amendment of today). Records: a response row written
+by an agent carries `backend: manual`; `collect`/`reject` take `--backend mixed` for a batch the API started (explain
+ae1a5e4e, 82 tests); `calls.jsonl` logs each row's backend. Agents get chunks of five clusterer requests written as files
+(`runbook/manual_chunks.py`; no two requests of one pole per chunk, so s0 and s1 of a pole come from different agents;
+judge chunks will keep one line per cluster so no agent sees a true record twice, MANUAL_BACKEND.md note 77f52dc2).
+The user's agent-model gate now admits Sonnet for this work. The API driver is stopped: no API call will be made.
+Trial: one Sonnet agent answered chunk 000 of s1 (5 requests) in 130 s and 201k subagent tokens; `reject --backend
+mixed` kept all five. The same pass rejected 10 of the 327 API answers (9 for exemplar_ranks not covering 0..49 exactly
+once, 1 for an echo cluster with no g− u− contexts; 3%, as at the gate), so s0 has 283 pending and s1 595.
+Projection at two agents at a time: clusterer ≈ 175 chunks ≈ 3–4 h and ≈ 35M subagent tokens; judge ≈ 10,800 lines
+≈ 540 chunks of 20 ≈ 15 h and ≈ 100M tokens; the pace is set by the Claude Code plan's limits. Zero API dollars.
