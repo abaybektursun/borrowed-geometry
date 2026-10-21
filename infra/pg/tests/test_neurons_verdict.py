@@ -972,9 +972,9 @@ def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
 
 @pytest.fixture(scope="module")
 def w5_bank(q1_bank, tmp_path_factory):
-    """One unblind on the W4 layout: three Q1 cells (the q1_bank audit directory under three keys, O7 giving
-    the strata), S_gate and S on a grid split over two job prefixes. S holds one ONE, one TWO-REL and one
-    UNREL pole of the O7 cell, so the F6 gallery has a pole per group."""
+    """One unblind on the W4 layout: three Q1 cells (the q1_bank audit directory under three keys; O7 read over
+    a 6-pole list, as the 600 audit poles, and giving the strata), S_gate and S on a grid split over two job
+    prefixes. S holds one ONE, one TWO-REL and one UNREL pole of the list, so F6 has a pole per group."""
     root, harvest, journal = q1_bank
     w = tmp_path_factory.mktemp("w5")
     corpus = F.build_corpus(w)
@@ -985,9 +985,11 @@ def w5_bank(q1_bank, tmp_path_factory):
     NV.main(["judge-gate", "--explain", str(gate_out), "--out", str(gate_out)])
     judged_dir(s_out, grid, corpus, "w4j", {"L00N0+": 4, "L00N1+": 2, "L00N2-": 0}, seed=5, gate=gate_out)
     cell = f"{harvest},{root / 'probe'},{root / 'w2'}"
+    (w / "audit_poles.json").write_text(json.dumps([p for p in POLES if p not in ("L01N1-", "L01N4-")]))
     out = w / "w5"
     NV.main(["unblind", "--journal", str(journal), "--theta", str(root / "v" / "verdict" / "theta.json"),
-             *[x for key in ("Q4B", "G4", "O7") for x in ("--q1", f"{key}={cell}")], "--q2-strata", "O7",
+             "--q1", f"Q4B={cell}", "--q1", f"G4={cell}", "--q1", f"O7={cell},poles={w / 'audit_poles.json'}",
+             "--q2-strata", "O7",
              "--judge-gate", str(gate_out / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
              "--q2-explain", str(s_out), "--seed", "0", "--out", str(out)])
     return out
@@ -1005,7 +1007,10 @@ def test_w5_metrics_carry_every_number_the_figures_cite(w5_bank):
     assert {g: e["pole"] for g, e in groups.items()} == {"ONE": "L00N0+", "TWO-REL": "L00N1+", "UNREL or UNK": "L00N2-"}
     main = next(c for c in groups["ONE"]["clusters"] if c["is_main"])
     assert main["birth_pct"] == 1 and len(main["exemplars"]) == 2 and all("⟦" in x for x in main["exemplars"])
-    assert m["q1"]["O7"]["untestable_phrase"]["k"] == 1 and m["q1"]["O7"]["untestable_phrase"]["n"] == 8
+    assert m["q1"]["Q4B"]["untestable_phrase"]["k"] == 1 and m["q1"]["Q4B"]["untestable_phrase"]["n"] == 8
+    assert m["q1"]["O7"]["untestable_phrase"]["k"] == 0                # L01N1- is outside the O7 list
+    assert m["q1"]["O7"]["poles_list"]["excluded_by_list"] == {"n": 2, "poles": ["L01N1-", "L01N4-"]}
+    assert m["q2"]["population_weighted"]["strata"]["population"] == {"ONE": 2, "TWO-REL": 1, "UNREL": 1, "UNK": 2}
     assert q2["center_birth_curve"] == NV.CENTER_NOT_COMPUTED
 
 
@@ -1056,14 +1061,42 @@ def test_results_template_lays_out_q1_tables_grid_declines_and_blank_costs(w5_ba
     m = NV.read_json(w5_bank / "verdict" / "metrics.json")
     one = m["q1"]["O7"]["fractions"]["ONE"]
     assert (f"On model O7, {100 * one['p']:.1f}% of poles ({100 * one['wilson95'][0]:.1f}–{100 * one['wilson95'][1]:.1f}%, "
-            "Wilson 95%) have one job under explanations that pass §6.1 (n = 8).") in text
+            "Wilson 95%) have one job under explanations that pass §6.1 (n = 6).") in text
+    assert "2 poles of the explain directory left out by the list: L01N1-, L01N4-." in text
+    assert "Poles: every pole of the explain directory (no list given)." in text
     assert "| depth tercile 0 |" in text and "| explainer test-model |" in text and "### Q4B" in text
-    assert "| double-negative share < 0.8 | 8 |" in text
+    assert "| double-negative share < 0.8 | 6 |" in text
     assert "Label agreement: kappa" in text and "second reader {'test-model': 8}" in text
     assert "Kappa by explainer model: test-model 0.822 (n = 8)." in text
     assert "Declined at W4: 0 poles at the clusterer (none); 0 judge lines" in text
     assert "| `p_u` (§6.3) |" in text and NV.CENTER_NOT_COMPUTED in text
-    assert "O7 explanations naming an untestable job: 1/8" in text and "O7 X7 (pass rate by encoding flag)" in text
+    assert "Q4B explanations naming an untestable job: 1/8" in text and "O7 X7 (pass rate by encoding flag)" in text
     assert "- GPU: ____" in text and "- API: ____" in text and "Finding: ____" in text
     with pytest.raises(FileExistsError):
         NV.main(["results-template", "--unblind", str(w5_bank), "--out", str(out)])
+
+
+def test_q1_cell_with_a_pole_list_reads_only_the_listed_poles(q1_bank, tmp_path):
+    """§6.2: the O7 readout is over the 600 audit poles; the explain directory's other poles (the S_gate draw)
+    are counted as excluded_by_list with their ids, and the strata come from the listed set."""
+    root, harvest, journal = q1_bank
+    listed = ["L00N0+", "L00N0-", "L00N1+", "L00N2-", "L01N0+", "L01N3+"]       # 6 of the 8 poles
+    (tmp_path / "audit_poles.json").write_text(json.dumps(listed))
+    cell = f"{harvest},{root / 'probe'},{root / 'w2'}"
+    args = ["unblind", "--journal", str(journal), "--theta", str(root / "v" / "verdict" / "theta.json"),
+            "--q1", f"ALL={cell}", "--q1", f"O7={cell},poles={tmp_path / 'audit_poles.json'}", "--seed", "0"]
+    NV.main([*args, "--out", str(tmp_path / "v")])
+    q1 = NV.read_json(tmp_path / "v" / "verdict" / "metrics.json")["q1"]
+    lst = q1["O7"]["poles_list"]
+    assert lst["n"] == 6 and lst["sha256"] == NV.file_sha256(tmp_path / "audit_poles.json")
+    assert lst["excluded_by_list"] == {"n": 2, "poles": ["L01N1-", "L01N4-"]}
+    assert q1["O7"]["fractions"]["n"] == 6 and q1["ALL"]["fractions"]["n"] == 8 and q1["ALL"]["poles_list"] is None
+    want = {c: sum(EXPECTED[p] == c for p in listed) for c in NV.CLASSES}
+    assert {c: q1["O7"]["fractions"][c]["k"] for c in NV.CLASSES} == want
+    assert q1["O7"]["n_rated_twice"] == 6
+    assert {r["pole"] for r in llm.read_jsonl(tmp_path / "v" / "verdict" / "samples" / "q1_O7_poles.jsonl")} == set(listed)
+    (tmp_path / "bad.json").write_text(json.dumps(listed + ["L05N9+"]))
+    with pytest.raises(ValueError, match=r"1 listed poles have no Q1 record: \['L05N9\+'\]"):
+        NV.main([*args[:-4], "--q1", f"O7={cell},poles={tmp_path / 'bad.json'}", "--seed", "0", "--out", str(tmp_path / "v2")])
+    with pytest.raises(ValueError, match="expected KEY=STATS,PROBE,EXPLAIN"):
+        NV.main([*args[:-4], "--q1", f"O7={cell},{tmp_path / 'bad.json'}", "--seed", "0", "--out", str(tmp_path / "v3")])

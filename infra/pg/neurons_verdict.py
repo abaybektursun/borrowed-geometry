@@ -1560,6 +1560,10 @@ def results_markdown(metrics: dict, source: Path) -> str:
                 f"On model {key}, {100 * f['ONE']['p']:.1f}% of poles ({100 * f['ONE']['wilson95'][0]:.1f}–"
                 f"{100 * f['ONE']['wilson95'][1]:.1f}%, Wilson 95%) have one job under explanations that pass §6.1 "
                 f"(n = {f['n']}).", "",
+                (f"Poles: the {q['poles_list']['n']} listed in `{q['poles_list']['path']}` (sha256 "
+                 f"{q['poles_list']['sha256'][:16]}); {q['poles_list']['excluded_by_list']['n']} poles of the explain "
+                 f"directory left out by the list: {', '.join(q['poles_list']['excluded_by_list']['poles']) or 'none'}."
+                 if q["poles_list"] else "Poles: every pole of the explain directory (no list given)."), "",
                 "| set | n | " + " | ".join(cls) + " |", "|---|---|" + "---|" * len(cls),
                 f"| all | {f['n']} | " + " | ".join(ci_text(f[c]) for c in cls) + " |"]
         for t, ft in sorted(q["by_depth_tercile"].items()):
@@ -1624,8 +1628,34 @@ def first_judge_batch_utc(explain: Path) -> str:
     return min(utcs, key=parse_utc)
 
 
+def q1_arg(text: str) -> tuple[str, str, str, str, str | None]:
+    """--q1 KEY=STATS,PROBE,EXPLAIN[,poles=PATH] -> (key, stats, probe, explain, pole list path or None)."""
+    key, value = text.split("=", 1)
+    parts = value.split(",")
+    if len(parts) == 3:
+        return key, *parts, None
+    if len(parts) == 4 and parts[3].startswith("poles="):
+        return key, *parts[:3], parts[3][len("poles="):]
+    raise ValueError(f"--q1 {text!r}: expected KEY=STATS,PROBE,EXPLAIN[,poles=PATH]")
+
+
+def listed_records(recs: list[dict], poles_path: str) -> tuple[list[dict], dict]:
+    """§4.4/§6.2: a Q1 cell's readout over its listed poles only (the audit sample). Returns the listed records
+    and the record of the list: path, SHA-256, count, and the explain directory's other poles as excluded_by_list.
+    A listed pole without a Q1 record is refused."""
+    listed = read_json(poles_path)
+    have = {r["pole"] for r in recs}
+    missing = sorted(set(listed) - have)
+    if missing:
+        raise ValueError(f"{poles_path}: {len(missing)} listed poles have no Q1 record: {missing[:10]}")
+    excluded = sorted(have - set(listed))
+    return ([r for r in recs if r["pole"] in set(listed)],
+            {"path": str(poles_path), "sha256": file_sha256(poles_path), "n": len(listed),
+             "excluded_by_list": {"n": len(excluded), "poles": excluded}})
+
+
 def cmd_unblind(a) -> None:
-    q1_args = [(k, *v.split(",")) for k, v in (x.split("=", 1) for x in a.q1)]
+    q1_args = [q1_arg(x) for x in a.q1]
     grid = a.q2_grid.split(",") if a.q2_grid else None
     if not q1_args and grid is None:
         raise ValueError("give --q1 and/or --q2-grid")
@@ -1633,8 +1663,8 @@ def cmd_unblind(a) -> None:
         raise ValueError("--q2-grid, --q2-explain and --judge-gate go together")
     if a.q2_strata is not None and a.q2_strata not in {k for k, *_ in q1_args}:
         raise ValueError(f"--q2-strata {a.q2_strata} names no --q1 model")
-    manifests = [Path(probe) / HARVEST_FILES["manifest"] for _, _, probe, _ in q1_args]
-    manifests += [Path(e) / "explain" / "manifest.json" for _, _, _, e in q1_args]
+    manifests = [Path(probe) / HARVEST_FILES["manifest"] for _, _, probe, _, _ in q1_args]
+    manifests += [Path(e) / "explain" / "manifest.json" for _, _, _, e, _ in q1_args]
     if grid is not None:
         manifests += [Path(g) / HARVEST_FILES["manifest"] for g in grid]
         manifests.append(Path(a.q2_explain) / "explain" / "manifest.json")
@@ -1642,7 +1672,7 @@ def cmd_unblind(a) -> None:
     theta_rec = read_json(a.theta)
     if theta_rec["gate"] != "pass":
         refuse(f"{a.theta}: θ_s gate is {theta_rec['gate']}; the instrument does not run")
-    for _, _, _, e in q1_args:
+    for _, _, _, e, _ in q1_args:
         started = read_json(Path(e) / "explain" / "manifest.json")["started_utc"]
         if not parse_utc(theta_rec["created_utc"]) < parse_utc(started):
             refuse(f"{a.theta}: θ_s was written {theta_rec['created_utc']}, after {e} started ({started})")
@@ -1663,11 +1693,14 @@ def cmd_unblind(a) -> None:
                "q1": {}, "G2": g2_readout(Path(a.t0_explanations) / "explain") if a.t0_explanations
                else "PENDING (run with --t0-explanations)"}
     samples, q1_classes = {}, {}
-    for key, stats, probe, explain in q1_args:
+    for key, stats, probe, explain, poles_path in q1_args:
         e = Path(explain) / "explain"
         recs = q1_records(stats, probe, e, theta_rec["theta_s"])
+        listing = None
+        if poles_path is not None:
+            recs, listing = listed_records(recs, poles_path)
         q1_classes[key] = {r["pole"]: r["class"] for r in recs}
-        metrics["q1"][key] = {**q1_metrics(recs, theta_rec["theta_s"]),
+        metrics["q1"][key] = {**q1_metrics(recs, theta_rec["theta_s"]), "poles_list": listing,
                               "inputs": {**input_hashes({"explanations": e / "explanations.jsonl",
                                                          "texts": e / "texts.jsonl",
                                                          "scores": Path(probe) / HARVEST_FILES["probe"]}),
@@ -1724,7 +1757,8 @@ def main(argv=None) -> None:
     u.add_argument("--journal", required=True, help="studies/already-clean/JOURNAL.md in its git repository")
     u.add_argument("--theta", required=True, help="verdict/theta.json from the discovery set")
     u.add_argument("--judge-gate", help="verdict/judge_gate.json (required with --q2-grid)")
-    u.add_argument("--q1", action="append", default=[], metavar="KEY=STATS,PROBE,EXPLAIN")
+    u.add_argument("--q1", action="append", default=[], metavar="KEY=STATS,PROBE,EXPLAIN[,poles=PATH]",
+                   help="a Q1 cell; with poles=PATH its readout is over the listed poles only (§6.2)")
     u.add_argument("--q2-grid", help="comma-separated harvest out/ dirs T_0..T_15")
     u.add_argument("--q2-explain", help="directory holding explain/ for S")
     u.add_argument("--q2-strata", help="the --q1 KEY whose classes weight S to the population (§4.4)")
