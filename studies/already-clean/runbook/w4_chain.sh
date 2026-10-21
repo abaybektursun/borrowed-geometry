@@ -14,11 +14,34 @@ cd /Users/abaybektursun/projects/interp_research-neurons-explain
 SET=${SET:-infra/pg/settings/deepinfra_w2c_mixed.json}; CLUSTER_MODEL=${CLUSTER_MODEL:-$FLASH}; JUDGE_MODEL=${JUDGE_MODEL:-$FLASH}
 GATE=${GATE:-bank/w4/o7_gate}; S=${S:-bank/w4/o7_s}; CAP=${CAP:-8}
 SEED_GC=${SEED_GC:-4101}; SEED_GJ=${SEED_GJ:-4102}; SEED_SC=${SEED_SC:-4103}; SEED_SJ=${SEED_SJ:-4104}
+# cost guard: measured list prices per request (Sonnet, usage logs 2026-10-21) and ceilings per role; a round whose
+# pending requests project above the ceiling is refused before any call is sent
+PRICE_CLUSTERER=${PRICE_CLUSTERER:-0.053}; PRICE_JUDGE=${PRICE_JUDGE:-0.0162}
+CLUSTER_MAX_USD=${CLUSTER_MAX_USD:-70}; JUDGE_MAX_USD=${JUDGE_MAX_USD:-200}
+pending() {  # pending <explain dir> <batches csv>: requests without a kept answer or a decline
+  python3 -I -c '
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1]); n = 0
+for b in sys.argv[2].split(","):
+    done = set()
+    for suf in (".jsonl", ".declined.jsonl"):
+        p = d / "responses" / (b + suf)
+        if p.exists(): done |= {json.loads(l)["id"] for l in open(p)}
+    n += sum(1 for l in open(d / "requests" / (b + ".jsonl")) if json.loads(l)["id"] not in done)
+print(n)' "$1" "$2"
+}
+guard() {  # guard <explain dir> <batches csv> <role> <round>: print the projected cost; refuse above the ceiling
+  local price max; case $3 in clusterer) price=$PRICE_CLUSTERER; max=$CLUSTER_MAX_USD ;; judge) price=$PRICE_JUDGE; max=$JUDGE_MAX_USD ;; *) echo "no price for role $3" >&2; return 5 ;; esac
+  local n usd; n=$(pending "$1" "$2"); usd=$(python3 -c "print(round($n*$price, 2))")
+  echo "round $4: $n pending $3 requests, projected \$$usd at \$$price each (ceiling \$$max)"
+  python3 -c "import sys; sys.exit(0 if $usd <= $max else 5)" || { echo "refused: projected \$$usd exceeds the $3 ceiling \$$max" >&2; return 5; }
+}
 q() { "$@" 2> >(grep -v 'PyTorch was not found' >&2); }
 loop() {  # loop <explain root> <batches csv> <roles> <collect subcommand> <batch>
   local D=$1 batches=$2 roles=$3 sub=$4 batch=$5
   local maxr=$((CAP+1))
   for round in $(seq 1 $maxr); do
+    guard $D/explain "$batches" $roles $round
     q $NE llm run-many --explain $D/explain --batches "$batches" --settings $SET --concurrency 8
     if q $NE explain $sub --out $D --batch $batch --backend openai_compat; then echo "$sub ok (round $round)"; return 0; fi
     [ $round -lt $maxr ] || { echo "$sub still refused after $maxr rounds" >&2; return 1; }
