@@ -1094,7 +1094,7 @@ def main(argv=None) -> None:
             if arg in ("--seed", "--n", "--before"):
                 kw["type"] = int
             if arg == "--backend":
-                kw["choices"] = llm.BACKENDS
+                kw["choices"] = llm.COLLECT_BACKENDS
             p.add_argument(arg, **kw)
         return p
 

@@ -4,12 +4,16 @@ Request line, `explain/requests/<batch>.jsonl`:
     {"id", "role", "model", "temperature", "max_tokens", "system", "user", "schema"}
 Response line, `explain/responses/<batch>.jsonl`:
     {"id", "model", "text", "utc"}; `text` is one JSON object valid under the request's schema.
+    A row written by a manual agent into a batch an API backend also answered carries "backend": "manual"
+    (2026-10-21, W4 on S: the API stopped at the provider limit and Claude Code subagents answer the rest).
 Call log, `explain/calls.jsonl`, one line per request/response pair:
     {"id", "role", "model", "backend", "temperature", "prompt_sha256", "response_sha256", "utc"}
 
 Backends:
     manual         a Claude Code subagent answers the requests file and writes the responses file
                    (runbook: neurons_prompts/MANUAL_BACKEND.md).
+    mixed          collect/reject only: a batch answered partly by an API backend (its sidecar names it) and
+                   partly by manual agents (rows with "backend": "manual"); calls.jsonl logs each row's backend.
     anthropic      Messages API through the `anthropic` SDK; key from ANTHROPIC_API_KEY.
     openai_compat  OpenAI-style chat completions at the settings file's base_url (DeepInfra,
                    OpenRouter, first-party hosts); key from the env var the settings file names.
@@ -51,9 +55,11 @@ from pathlib import Path
 
 ROLES = ("explainer", "second_reader", "writer", "writer_job", "clusterer", "judge")
 BACKENDS = ("manual", "anthropic", "openai_compat")
+COLLECT_BACKENDS = BACKENDS + ("mixed",)   # `run` never takes "mixed"; collect and reject do
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 REQUEST_KEYS = ("id", "role", "model", "temperature", "max_tokens", "system", "user", "schema")
 RESPONSE_KEYS = ("id", "model", "text", "utc")
+RESPONSE_KEYS_MANUAL = RESPONSE_KEYS + ("backend",)   # a manual row inside a mixed batch
 SCHEMA_KEYWORDS = frozenset({"type", "properties", "required", "additionalProperties", "enum",
                              "items", "minItems", "maxItems", "minimum", "maximum"})
 # Structured outputs reject numeric and array-length constraints; `collect` enforces them instead.
@@ -234,23 +240,35 @@ def problem_text(p: dict) -> str:
 
 def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict, list[dict], list[dict]]:
     """(answers, call-log rows, problems) for one batch; nothing is written."""
-    if backend not in BACKENDS:
+    if backend not in COLLECT_BACKENDS:
         raise ValueError(f"unknown backend {backend!r}")
     problems = []
     sidecar = backend_sidecar_path(explain_dir, batch)
+    sidecar_backend = json.loads(sidecar.read_text())["backend"] if sidecar.exists() else None
     if backend == "manual" and sidecar.exists():
         problems.append(_problem(batch, None, "batch", f"{sidecar} exists: batch {batch} was answered by an API backend, not manual"))
-    if backend != "manual":
+    if backend not in ("manual", "mixed"):
         written_by = json.loads(sidecar.read_text())["backend"]
         if written_by != backend:
             problems.append(_problem(batch, None, "batch", f"{sidecar} names backend {written_by!r}, collect was told {backend!r}"))
     requests = read_jsonl(requests_path(explain_dir, batch))
     responses = read_jsonl(responses_path(explain_dir, batch))
     by_id: dict[str, dict] = {}
+    row_backend: dict[str, str] = {}   # the backend that answered each row, for the call log
     for resp in responses:
         rid = resp.get("id")
-        if tuple(sorted(resp)) != tuple(sorted(RESPONSE_KEYS)):
-            problems.append(_problem(batch, rid, "answer", f"response keys {sorted(resp)} != {sorted(RESPONSE_KEYS)}"))
+        keys = tuple(sorted(resp))
+        if keys == tuple(sorted(RESPONSE_KEYS_MANUAL)) and resp["backend"] == "manual":
+            if backend not in ("manual", "mixed"):
+                problems.append(_problem(batch, rid, "answer", f"row says backend 'manual', collect was told {backend!r}"))
+            row_backend[rid] = "manual"
+        elif keys == tuple(sorted(RESPONSE_KEYS)):
+            if backend == "mixed" and sidecar_backend is None:
+                problems.append(_problem(batch, rid, "answer", "mixed batch: row has no backend key and the batch has no backend sidecar"))
+            row_backend[rid] = sidecar_backend if backend == "mixed" else backend
+        else:
+            problems.append(_problem(batch, rid, "answer", f"response keys {sorted(resp)} != {sorted(RESPONSE_KEYS)} (a manual row in a mixed batch adds backend: manual)"))
+            row_backend[rid] = backend
         if rid in by_id:
             problems.append(_problem(batch, rid, "answer", "answered more than once"))
         by_id[rid] = resp
@@ -281,7 +299,7 @@ def _validate(explain_dir: Path, batch: str, backend: str, check) -> tuple[dict,
             problems.append(_problem(batch, rid, "answer", "; ".join(errs)))
             continue
         answers[rid] = obj
-    rows = [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"], "backend": backend,
+    rows = [{"id": req["id"], "role": req["role"], "model": by_id[req["id"]]["model"], "backend": row_backend[req["id"]],
              "temperature": req["temperature"], "prompt_sha256": prompt_sha256(req),
              "response_sha256": sha256_text(by_id[req["id"]]["text"]), "utc": by_id[req["id"]]["utc"]}
             for req in requests if req["id"] in by_id]

@@ -432,3 +432,26 @@ def test_a_provider_decline_is_an_empty_answer_and_other_finish_reasons_raise(tm
         llm.call_openai_compat(deepinfra_like(tmp_path), "k", req)
     assert llm.decline_text({"role": "writer", "finish_reason": "content_filter", "reason": "x", "attempts": 3}) == \
         "writer declined (provider content filter, 3 attempts)"
+
+
+def test_mixed_backend_logs_each_rows_backend_and_refuses_manual_rows_elsewhere(tmp_path):
+    reqs = [_req(0), _req(1)]
+    llm.write_requests(tmp_path, "b", reqs)
+    ok = json.dumps({"answer": "A", "items": [1, 2], "p": 0})
+    _respond(tmp_path, "b", [(reqs[0]["id"], ok)])                                   # answered by the API
+    llm.backend_sidecar_path(tmp_path, "b").write_text(json.dumps({"backend": "openai_compat"}))
+    llm.append_jsonl(llm.responses_path(tmp_path, "b"),
+                     [{"id": reqs[1]["id"], "model": "m-1", "text": ok, "utc": "2026-10-21T00:00:00Z", "backend": "manual"}])
+    with pytest.raises(ValueError, match="row says backend 'manual'"):            # an API collect refuses the manual row
+        llm.collect(tmp_path, "b", "openai_compat")
+    out = llm.collect(tmp_path, "b", "mixed")
+    assert set(out) == {reqs[0]["id"], reqs[1]["id"]}
+    logged = {r["id"]: r["backend"] for r in llm.read_jsonl(tmp_path / "calls.jsonl")}
+    assert logged == {reqs[0]["id"]: "openai_compat", reqs[1]["id"]: "manual"}
+    # a mixed batch without a sidecar cannot attribute a bare row
+    llm.write_requests(tmp_path, "c", [reqs[0]])
+    _respond(tmp_path, "c", [(reqs[0]["id"], ok)])
+    with pytest.raises(ValueError, match="no backend sidecar"):
+        llm.collect(tmp_path, "c", "mixed")
+    with pytest.raises(ValueError, match="unknown backend"):
+        llm._validate(tmp_path, "c", "nonsense", None)
