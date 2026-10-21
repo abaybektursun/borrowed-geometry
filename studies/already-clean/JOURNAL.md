@@ -570,3 +570,24 @@ The user raised the provider limit to $250 ($176.48 spent at 01:04Z, ≈ $73 lef
 collect-writer reject loop (`--harvest`, `--corpus`, `--seed 0`), and in parallel the second-reader batch on
 `deepseek-ai/DeepSeek-V4.1-Flash-1017` with its own collect and reject loop; concurrency 8 per batch. Expected:
 texts for up to 1,836 poles (four explainer declines have no texts), the Q1 scoring jobs next.
+
+## 2026-10-21T01:25:00Z — W2-C texts and second readers complete; scoring jobs launched on AWS
+
+Writer and job writer on Sonnet 5.5 (collect-writer with the reject loop, four rounds at most) and the second reader
+on DeepSeek-V4.1-Flash (collected on its own after the explainer, explain b310674a, with the same leak and schema
+checks):
+
+| cell | texts | probe poles (texts' poles + shuffle partners) | writer declined | second reader rejected → re-asked | second reader declined |
+|---|---|---|---|---|---|
+| Q4B | 9,714 | 1,197 | 0 (1 explainer decline, no texts) | 8 → 0 | 0 |
+| G4 | 9,681 | 1,174 | 0 (4 explainer declines) | 6 → 1 → 1 | `L06N2449-` (its explainer was declined too) |
+| O7 | 10,404 | 1,263 | 0 (1 explainer decline) | 2 → 0 | 0 |
+
+Every explanation, second read and text carries its model id. AWS g6e capacity returned at 01:18Z: scoring jobs
+launched with the committed manifests (d5b8177e; weights from the S3 cache for Q4B and G4, O7 from the hub):
+`w2c/q4b_probe/1` on i-0f94cc5aba0d1640f (g6e.4xlarge, 01:18Z), `w2c/o7_probe/1` on i-0b7e2aaccd49c41a6
+(g6e.2xlarge, 01:19Z), `w2c/g4_probe/1` relaunched at 01:25Z after a first call passed the weights flag as one
+argument (shell word-splitting; no instance started). Budget 90 min each; the harvest worktree's working tree shipped
+with `studies/.../mendeleev_spend.json` modified by the vast controller, so `pg_git_sha` reads HEAD cd285387 plus
+`-dirty` for a data file, not code. Classes are computed by the jobs and not read. Rounds of second-reader
+re-asks and writer rejects cost cents; the W2-C API spend lands near the $41 projection.
