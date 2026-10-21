@@ -692,6 +692,18 @@ judge $10, clusterer $8, discovery $40, exploration $20–40); with Opus in ever
 ≈ $31 more: 489 explainer calls ≈ $8, writer and job writer ≈ $4, second reader on Flash ≈ $3, clusterer and judge on
 Flash ≈ $16. GPU is outside this budget (vast credit ≈ $36, AWS).
 
+**Budget record (2026-10-21 19:50Z, after W3, round 13 and the W4 gate; dated post-freeze amendment).** API spend is
+read from the provider's dashboard (the `calls.jsonl` logs record ids, models and hashes, not token counts): $176.48 at
+01:04Z, when the limit was raised from $200 to $250; ≈ $222 after W2-C's writer and second-reader steps and the W4
+clusterer rounds (Flash and Sonnet on S_gate, Flash on S); ≈ $229 after the Sonnet judge gate; ≈ $237 after round 13 and
+the G2 check; ≈ $13 remain. W4 on S at the gate's measured rates costs ≈ $49 for clustering (1,200 Sonnet requests) and
+≈ $90 for the judge (≈ 9,000 Sonnet lines), so S waits on a top-up; the alternatives are in JOURNAL 2026-10-21T17:37:11Z.
+GPU, measured: vast 13 rentals, 30.9 billed GPU-h, $25.60 realized of the $36.00 ceiling, of which the W3 grid 28.9 GPU-h
+and $22.68 (the table above estimated 28.5), W2-D rounds 1.0, W2-C G4 scoring 0.4, the T_14 device check 1.9. The AWS
+lane ran W0, the three W1 harvests, W2-D rounds 1–5 and the Q4B and O7 W2-C scoring; its forward-pass hours from
+`metrics.json` are W1 3.7 + 4.2 + 4.2 and ≈ 0.01 per probe (billed instance hours are not tallied in this record).
+Forward-pass hours over every banked run, both lanes: 38.2.
+
 ## 13. Literature record (queries and status)
 
 Queries and findings are in `CHECKS.md` rows I0, I10, I11, P6, P8 and the "already clean" critiques row
