@@ -15,5 +15,8 @@ scratchpad; adjust `SC`/`NE` when re-running from elsewhere. The key is read fro
 | `w2c_score.sh` | upload a cell's texts and launch its scoring job on AWS or vast |
 | `w4_chain.sh` | W4: preflight, S_gate clusters, S_gate judge + gate, S clusters, S judge |
 | `w4_w5_resume.sh` | W4 on S and W5 end to end; retries on the provider's HTTP 402 only, stops on anything else |
+| `manual_chunks.py` | chunk a batch's pending requests for Claude Code answering agents; no two of one plan group (pole, cluster) per chunk |
+| `manual_import.py` | import agents' chunk answers into a mixed batch's responses with `backend: manual` |
+| `manual_cycle.sh` | import all chunk outputs, `reject --backend mixed`, print pending per batch |
 | `settings/` | the DeepInfra settings files used for the calibration rounds and the audit (also committed on `neurons/explain`) |
 | `steps/` | rewritten step manifests for the vast mirror, the W2-D plan and the prompt v3 draft |

@@ -707,6 +707,17 @@ Corrected the same day from the usage logs (JOURNAL 2026-10-21T19:50:09Z): S clu
 1,200 answers ($18); measured list prices are $0.053 per clusterer request and $0.0162 per judge line at 18 lines per
 pole, so W4 on S needs ≈ $240 more, not the ≈ $139 estimated above.
 
+**Backend amendment (2026-10-21 21:40Z, user's order "use my claude code tokens for sonnet and opus").** W4 on S continues
+with Sonnet 5.5 as Claude Code subagents through the manual backend after the provider's user-set limit stopped the API at
+327 of 1,200 clusterer answers. The clusterer and judge identities of the passed gate (model `anthropic/claude-sonnet-5-5`,
+clusterer prompt v2, judge prompt `11b5fd81…`) are unchanged; the serving differs (Claude Code's `sonnet` alias, its own
+sampling and no constrained decoding) and is recorded per answer: manual rows carry `backend: manual`, `collect`/`reject`
+run with `--backend mixed`, and `calls.jsonl` logs each row's backend. Validity on S is read from S's own 600 controls
+(a_ctrl), as §6.3 already requires; the gate stays the selection record. Answering agents get chunks of requests
+(`runbook/manual_chunks.py`) in which no two requests share a pole (clusterer) or a cluster (judge), so the judge never
+sees a cluster's true record twice (the leak MANUAL_BACKEND.md's one-line-per-agent rule prevents); agents read nothing
+but their chunk. No Opus role exists in W4, so Opus is not used.
+
 ## 13. Literature record (queries and status)
 
 Queries and findings are in `CHECKS.md` rows I0, I10, I11, P6, P8 and the "already clean" critiques row

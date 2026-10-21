@@ -141,6 +141,10 @@ backend answered beyond the logged `model` string.
   "t_before", "sample", "shown_order": ["true","decoy"] shuffled, "answer": "A"|"B", "correct": bool}`;
   positive controls carry `"control": true`.
 
+- 2026-10-21: a response row written by a Claude Code answering agent into a batch an API backend also answered
+  carries a fifth key `backend: "manual"`; such a batch is collected with `--backend mixed`, and each `calls.jsonl`
+  row's `backend` is the one that answered that id (explain ae1a5e4e).
+
 ## 4. Verdict (`infra/pg/neurons_verdict.py`), laptop
 
 Reads only banked files from §2 and §3 plus `probe/scores.npz`. Refuses to run (non-zero exit, message
