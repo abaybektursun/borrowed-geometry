@@ -591,3 +591,17 @@ argument (shell word-splitting; no instance started). Budget 90 min each; the ha
 with `studies/.../mendeleev_spend.json` modified by the vast controller, so `pg_git_sha` reads HEAD cd285387 plus
 `-dirty` for a data file, not code. Classes are computed by the jobs and not read. Rounds of second-reader
 re-asks and writer rejects cost cents; the W2-C API spend lands near the $41 projection.
+
+## 2026-10-21T01:35:00Z — G4 scoring on vast after the AWS vCPU quota; spend records committed
+
+The G4 relaunch on AWS at 01:25Z failed with `VcpuLimitExceeded` (the g6e.4xlarge and g6e.2xlarge already running use
+24 of the G-family vCPUs; a third instance did not fit), so G4 scores on vast: manifest `neurons_w2c_g4_probe.json`
+(harvest 489c925d; weights from the S3 cache, one snapshot `cc012e0a…`), inputs mirrored at
+`results/mdl/neurons/w2c/g4_probe/1/`. The first rent call on offer 53829785 (RTX 6000 Ada) returned a non-JSON reply
+from the vast CLI and created nothing; offer 49063565 (RTX PRO 5000 Blackwell 48 GB, machine 149162, Slovakia,
+$0.683/h, 801 Mb/s) took it: instance 56978848, label `mendeleev_neurons_w2c_g4_probe`, 01:33Z. The three W2-C
+scoring jobs therefore run on three GPU kinds (L40S for O7 on g6e.2xlarge, L40S for Q4B on g6e.4xlarge, Blackwell for
+G4); the device is in each manifest. Spend records committed on `neurons/harvest` (5b74e975): W3 job a $7.00 and job
+b $4.42 to date, the failed first host $0.05; program total $13.63 of the $36 ceiling. Note on the W3 Q1 scoring step:
+the O7 audit scoring job is on `stage1-step1413814` = T_15 with every grid pole's texts (S ∪ S_gate ⊂ the 640 audit
+and extra poles), so it is the "Q1 scoring of S's texts on T_15" of §9.2 and no second step is needed.
