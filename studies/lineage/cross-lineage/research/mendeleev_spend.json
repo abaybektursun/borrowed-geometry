@@ -260,5 +260,86 @@
       }
     },
     "unbilled_loading_hours": 0.0
+  },
+  {
+    "rental": "neurons_w3_grid_c_t14",
+    "session": "W3",
+    "instance_id": 57088652,
+    "offer_id": "56669457",
+    "machine_id": 56722,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-21T17:27:21Z",
+    "status": "done",
+    "realized_usd": 1.504,
+    "load_min": 2.2,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 1.388,
+        "hours": 1.893
+      },
+      "storage": {
+        "usd": 0.064,
+        "hours": 1.929
+      },
+      "other": {
+        "usd": 0.052,
+        "hours": 18.35
+      }
+    },
+    "unbilled_loading_hours": 0.036
+  },
+  {
+    "rental": "neurons_w2d_q4b_probe_r13",
+    "session": "W2-D",
+    "instance_id": 57088816,
+    "offer_id": "24311380",
+    "machine_id": 39576,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-21T17:29:00Z",
+    "status": "killed_infra",
+    "realized_usd": 0.062,
+    "host_verdict": "slow_net",
+    "billing": {
+      "gpu": {
+        "usd": 0.059,
+        "hours": 0.088
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.165
+      }
+    },
+    "unbilled_loading_hours": 0.077
+  },
+  {
+    "rental": "neurons_w2d_q4b_probe_r13",
+    "session": "W2-D",
+    "instance_id": 57089465,
+    "offer_id": 32252209,
+    "machine_id": 56669,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-10-21T17:35:03Z",
+    "status": "done",
+    "realized_usd": 0.45,
+    "load_min": 4.6,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 0.444,
+        "hours": 0.278
+      },
+      "storage": {
+        "usd": 0.006,
+        "hours": 0.36
+      }
+    },
+    "unbilled_loading_hours": 0.082
   }
 ]
