@@ -1100,3 +1100,41 @@ def test_q1_cell_with_a_pole_list_reads_only_the_listed_poles(q1_bank, tmp_path)
         NV.main([*args[:-4], "--q1", f"O7={cell},poles={tmp_path / 'bad.json'}", "--seed", "0", "--out", str(tmp_path / "v2")])
     with pytest.raises(ValueError, match="expected KEY=STATS,PROBE,EXPLAIN"):
         NV.main([*args[:-4], "--q1", f"O7={cell},{tmp_path / 'bad.json'}", "--seed", "0", "--out", str(tmp_path / "v3")])
+
+
+def test_fork_clusters_gates_another_judge_on_the_same_clusters(tmp_path):
+    """§4.4: a judge is tuned on S_gate at W4. fork-clusters copies the collected clusters byte for byte
+    without the first judge batch or its verdict, and the fork is a fresh gate directory for another judge."""
+    corpus = F.build_corpus(tmp_path)
+    grid = F.build_grid(tmp_path / "grid", corpus, S, design)
+    src = tmp_path / "gate"
+    explain = judged_dir(src, grid, corpus, "jf", {p: 4 for p in S}, seed=6, gate=src)
+    NV.main(["judge-gate", "--explain", str(src), "--out", str(src)])
+    with pytest.raises(ValueError, match="no clusters.jsonl"):
+        NE.main(["fork-clusters", "--source", str(tmp_path / "grid"), "--out", str(tmp_path / "x")])
+    fork = tmp_path / "gate_judge2"
+    NE.main(["fork-clusters", "--source", str(src), "--out", str(fork)])
+    fe = fork / "explain"
+    for name in ("clusters.jsonl", "positions.npz", "positions_poles.json", "plans/c-clusterer.jsonl",
+                 "requests/c-clusterer-s0.jsonl", "responses/c-clusterer-s1.jsonl"):
+        assert (fe / name).read_bytes() == (explain / name).read_bytes(), name
+    assert not (fork / "verdict").exists() and not (fe / "judgments.jsonl").exists()
+    assert not list((fe / "plans").glob("*-judge.jsonl")) and not list((fe / "requests").glob("*judge*"))
+    assert {r["role"] for r in llm.read_jsonl(fe / "calls.jsonl")} == {"clusterer"}
+    m = NV.read_json(fe / "manifest.json")
+    assert m["forked_from"]["manifest_sha256"] == NV.file_sha256(explain / "manifest.json")
+    assert m["forked_from"]["dropped_batches"] == ["jf-judge-s0", "jf-judge-s1"] and "judge_gates" not in m
+    assert not [b for b in m["batches"] if "judge" in b["roles"]] and "judge:jf" not in m["seeds"]
+    assert set(m["models_by_role"]["answered"]) == {"clusterer"}
+    NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(fork),
+             "--batch", "j2", "--model", "other-model", "--seed", "7", "--gate", str(fork)])
+    plans = F.plans_by_id(fe, "j2-judge")
+    for s in (0, 1):
+        F.answer_batch(fe, f"j2-judge-s{s}", lambda r: {"answer": "A" if plans[r["id"]]["shown_order"][0] == "true"
+                                                         else "B", "reason": "r"}, model="other-model")
+    NE.main(["collect-judge", "--out", str(fork), "--batch", "j2", "--backend", "manual"])
+    NV.main(["judge-gate", "--explain", str(fork), "--out", str(fork)])
+    gate = NV.read_json(fork / "verdict" / "judge_gate.json")
+    assert gate["judge"]["models"] == ["other-model"] and gate["a_ctrl"] == 1.0 and gate["n_poles"] == 3
+    with pytest.raises(FileExistsError):
+        NE.main(["fork-clusters", "--source", str(src), "--out", str(fork)])

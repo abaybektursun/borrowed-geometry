@@ -754,6 +754,48 @@ def cmd_fork_writer(a) -> None:
     print(f"{dst}: forked from {src} without {sorted(writer_batches)}")
 
 
+def cmd_fork_clusters(a) -> None:
+    """Copy `<source>/explain`'s collected clusters to `<out>/explain` without any judge batch, so another judge
+    can be gated on the same clusters (§4.4: the judge is tuned on S_gate at W4). Copied byte for byte:
+    positions.npz, positions_poles.json, clusters.jsonl, plans/<b>-clusterer.jsonl and every requests/ and
+    responses/ file of the clusterer batches (answers, usage, backend, rejected, declined); calls.jsonl keeps
+    its clusterer rows. The manifest is copied without judge batches, judge seeds and judge_gates, gets
+    forked_from (source, its manifest SHA-256, utc) and models_by_role recomputed. Judge requests, responses,
+    plans, judgments.jsonl and <source>/verdict/ are not copied."""
+    src, dst = Path(a.source) / "explain", Path(a.out) / "explain"
+    if dst.exists():
+        raise FileExistsError(f"{dst} exists")
+    if not (src / "clusters.jsonl").exists():
+        raise ValueError(f"{src}: no clusters.jsonl; collect the clusters before forking them")
+    batches = set()
+    for path in (src / "requests").glob("*.jsonl"):
+        roles = {r["role"] for r in llm.read_jsonl(path)}
+        if "clusterer" in roles:
+            if roles != {"clusterer"}:
+                raise ValueError(f"{path}: mixes the clusterer with {sorted(roles - {'clusterer'})}; cannot fork")
+            batches.add(path.stem)
+    files = [src / name for name in ("positions.npz", "positions_poles.json", "clusters.jsonl")]
+    files += sorted((src / "plans").glob("*-clusterer.jsonl"))
+    files += [p for d in ("requests", "responses") for p in sorted((src / d).iterdir())
+              if any(p.name.startswith(f"{b}.") for b in batches)]
+    for path in files:
+        (dst / path.relative_to(src)).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dst / path.relative_to(src))
+    llm.write_jsonl_new(dst / "calls.jsonl", [r for r in llm.read_jsonl(src / "calls.jsonl") if r["role"] == "clusterer"])
+    m = read_json(src / "manifest.json")
+    dropped = sorted(b["batch"] for b in m["batches"] if "judge" in b["roles"])
+    m = {k: v for k, v in m.items() if k != "judge_gates"}
+    m["batches"] = [b for b in m["batches"] if "judge" not in b["roles"]]
+    m["seeds"] = {k: v for k, v in m["seeds"].items() if not k.startswith("judge:")}
+    m["forked_from"] = {"explain": str(src), "manifest_sha256": file_sha256(src / "manifest.json"),
+                        "utc": llm.utc_now(), "dropped_batches": dropped,
+                        "dropped": "every judge batch (requests, responses, plans, seeds, judge_gates), "
+                                   "judgments.jsonl and the source's verdict/"}
+    (dst / "manifest.json").write_text(json.dumps(m, indent=1))
+    record_models(dst)
+    print(f"{dst}: clusters of {src} ({sorted(batches)}), without {dropped}")
+
+
 # --- clusters --------------------------------------------------------------------------------
 
 def cmd_positions(a) -> None:
@@ -1071,6 +1113,7 @@ def main(argv=None) -> None:
         "--grid", "--corpus", "--out", "--batch", "--model", "--seed", "--gate")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
     cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
+    cmd("fork-clusters", cmd_fork_clusters, "copy collected clusters without any judge batch", "--source", "--out")
     rm = cmd("remodel", cmd_remodel, "set the model of a role's request lines", "--out", "--batch", "--roles", "--model")
     rm.add_argument("--unanswered-only", action="store_true", help="change only lines without an answer")
     cmd("reopen", cmd_reopen, "move a batch's declined ids back to pending", "--out", "--batch", "--roles")
