@@ -848,3 +848,25 @@ unless S's own control reading differs. W4's identity for S is therefore cluster
 gate's rates: clustering 1,200 requests ≈ $49; judging ≈ 6 × (600 controls + late-born clusters) ≈ 9,000 lines ≈ $90;
 about $13 remain of the $250 limit, so S starts on the user's top-up (≈ $130 for 600 poles, ≈ $90 for 400). The S
 directory is prepared locally (positions and clusterer requests) so the run starts at once.
+
+## 2026-10-21T17:53:37Z — Round 13: the audit configuration measured on the discovery set; the like-for-like table at the frozen θ_s
+
+Round 13 scored on vast (instance 57089465 after a net-probe respawn; RTX PRO 6000 Blackwell Max-Q; 7,043 tokens/s;
+outputs at `results/neurons/w2d/q4b_probe/13/out/`, pulled). The frozen v3 Opus explanations with the Sonnet writer, the
+configuration of 1,344 audit poles: at the frozen θ_s = 0.3153, **81 of 119 = 68.1% (Wilson 59.2–75.8)**, ONE 62 /
+TWO-REL 10 / UNREL 7 / UNK-F 40 / UNK-N 0, strong positives 0.696, near misses 0.061, distant 0.012, shuffled 0.008;
+at its own θ_s (0.3091, close to the frozen value) 83 of 119 = 69.7%. Every calibration round rescored at the frozen
+θ_s, same 120 poles, prompt v3, position-≥ 1 rule:
+
+| explainer | writer | round | pass at θ_s = 0.3153 |
+|---|---|---|---|
+| Opus 5.5 | Opus 5.5 | 4 | 73 / 118 = 61.9% |
+| Opus 5.5 | Sonnet 5.5 | 13 | 81 / 119 = 68.1% |
+| Sonnet 5.5 | Sonnet 5.5 | 6 | 71 / 118 = 60.2% |
+| Gemini 3.7 Flash | Gemini 3.7 Flash | 9 | 46 / 119 = 38.7% |
+| DeepSeek-V4-Pro | DeepSeek-V4-Pro | 7 | 17 / 119 = 14.3% |
+
+The Sonnet writer behind Opus explanations is the best of the measured pairs; the checker's flag F1 is closed: the
+frozen θ_s is near the audit configuration's own value, and the audit's main configuration is calibrated. Verdict
+directories: `bank/w1/q4b_disc_v3_sw/verdict` (frozen θ_s), `q4b_disc_v3_sw_own` (own θ_s), `q4b_disc_{sonnet55,
+gem37f,dsv4pro}_frozen` (rounds 6, 9, 7 at the frozen θ_s).

@@ -336,3 +336,7 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   `controls.json`, `poles/`, `stats/`, `topk/`, `snapshots/band_1`, `samples/`); `device_name` NVIDIA L40S for job a and
   NVIDIA RTX PRO 5000 Blackwell for job b; `pg_git_sha` 17057bd0 for both. The local mirror is
   `bank/neurons/w3/grid/{1,1b}/out/`. W4's `check_grid` takes the 16 step directories with T_15 last.
+- Round 13 and the frozen-θ_s rescoring (2026-10-21): `bank/w1/q4b_disc_v3_sw` (explain: `fork-writer` of `q4b_disc_v3`,
+  writer `anthropic/claude-sonnet-5-5`, prepared from the explain tree at 9a6562ac because the fork records the v1
+  clusterer sha; probe `results/neurons/w2d/q4b_probe/13/`); `verdict discovery --theta` may take another round's
+  `theta.json`, which it records; the `_frozen` and `_own` roots hold the same explain directory read at two thresholds.
