@@ -956,3 +956,50 @@ W4 therefore restarts in new directories for both S_gate and S.
 
 G2: `--t0-explanations <dir>` reads `<dir>/explain/explanations.jsonl`, rows with `sample == 0` (explainer)
 only. No second reader is needed. A declined T_0 explanation counts as confidence 0.0.
+
+### 10.26 `explain fork-clusters` (commit `6d26acff`)
+
+Context: the Flash judge failed the gate on the Sonnet-clustered gate set (a_ctrl 0.673, 39 poles; gate 0.80).
+That is the first W4 number read, on the tuning set only. A second judge batch in the same directory is refused
+(the control plan doubles), so a fork is needed to gate a stronger judge on the same clusters.
+
+What `fork-clusters --source <dir> --out <new>` copies, byte for byte:
+- `positions.npz`, `positions_poles.json`, `clusters.jsonl`;
+- `plans/<b>-clusterer.jsonl`;
+- every `requests/` and `responses/` file of the clusterer batches;
+- the clusterer rows of `calls.jsonl` (all other rows are dropped).
+
+What it leaves behind: judge requests, responses and plans, `judgments.jsonl`, `verdict/`, the judge seeds and
+`judge_gates`. The manifest records `forked_from` (source, its manifest SHA-256, utc, dropped batches), and
+`models_by_role` is recomputed.
+
+It is refused when the source has no `clusters.jsonl`, and into an existing directory.
+
+Test: fork, then `prepare-judge --gate <fork>` with another model, then `collect-judge` and `judge-gate`. The gate
+records the new judge model, and the fork's clusters are byte-equal to the source's. 128 tests.
+
+### 10.27 Presence, birth, r(c) and growth as the verdict computes them (for RESULTS and the device check)
+
+Read from `neurons_verdict.py` at `6d26acff`; `cluster_table`, `signed_magnitude`, `presence`, `birth` and
+`vestigial_counts` are the functions. Definitions:
+- a⁺_t(e) = max(s·a_t(e), 0), where s = +1 on the positive pole and −1 on the negative pole, and a_t(e) is
+  `poles/exemplar_a.npz` `a` at the pole's row (its index in `poles/poles.json`) and exemplar column e (rank in
+  the T_15 top-50), at grid point t. An exemplar that fires the other pole counts 0.
+- med_t(c) = median over the cluster's exemplars E_c (its sample-0 `exemplar_ranks`) of a⁺_t, in float64. The
+  median is per cluster; there is no pole-level presence. A non-finite entry is refused.
+
+Presence at t (both readings require med_t > 0, so a dead pole is never present):
+- percentile reading: med_t ≥ q999_t[n, s];
+- raw-ratio reading: med_t ≥ 0.3 · max_abs_t[n, s].
+Both arrays come from `stats/layer_{l:02d}.npz` of that grid point. There is no smoothing.
+
+Birth (per reading): the first t with presence at t and at t+1. Presence at T_15 alone gives birth T_15. A
+cluster never present has no birth.
+
+r(c) = med_b(c) / max_abs_b[n, s], with b the percentile-reading birth. It is undefined for a cluster never born,
+and refused when max_abs_b = 0.
+
+Growth over the last half = med_15(c) / max_abs_15[n, s] − med_12(c) / max_abs_12[n, s], with T_12 = step 320k.
+It is undefined when max_abs is 0 at T_12 or T_15; such clusters are counted as `n_excluded_growth_undefined`.
+"Shrinking" means growth < 0. A non-main cluster is vestigial when it is born at or before main (percentile
+reading) and shrinking. v pools vestigial over defined non-main born clusters.
