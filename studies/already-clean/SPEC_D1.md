@@ -198,7 +198,9 @@ Q4B 465, G4 460, O7 426, the first poles of each cell in pole-id order, so lower
 those poles; the remaining 489 poles' explainer, and the writer and job writer for every pole, run on the best non-Opus
 candidate of the discovery rounds 6–9 (Sonnet 5.5, DeepSeek-V4-Pro, GLM-5.3, Gemini 3.7 Flash, each the four Q1 roles
 with prompt v3, scored like for like with rounds 4 and 5; **decided 2026-10-20 18:40Z: `anthropic/claude-sonnet-5-5`, round 6
-pass 81/118 = 68.6% (59.8–76.3) against Opus v3's 73/118, DeepSeek-V4-Pro 21/119, Gemini 3.7 Flash 49/119; GLM-5.3 gave no
+pass 81/118 = 68.6% (59.8–76.3) at its own θ_s = 0.2665, which is 71/118 at the frozen θ_s = 0.3153, against Opus v3's 73/118
+(checker correction 2026-10-21: the rounds were compared under different θ_s; at the frozen θ_s the two are within two poles,
+and the decision stands on cost); DeepSeek-V4-Pro 21/119, Gemini 3.7 Flash 49/119; GLM-5.3 gave no
 answer in 15 minutes and was dropped; JOURNAL 18:40Z**); the second reader runs on `deepseek-ai/DeepSeek-V4.1-Flash-1017`
 for every pole, so the agreement of §6.2 is cross-model and labelled so; clusterer and judge run on the same Flash model
 (W4 may change them on `S_gate` within the budget). Every Q1 readout is also reported split by explainer model, and the
@@ -420,7 +422,8 @@ extension, run the same pipeline on `EleutherAI/pythia-2.8b`, whose checkpoints 
 ### 4.4 Samples, discovery and confirmation
 
 - **Audit sample.** Per model, 300 neurons drawn uniformly at random with a logged seed, stratified
-  uniformly over layers; both poles → 600 poles. The essay's own "could lose" test used 200 random
+  uniformly over layers; both poles → 600 poles. **Checker note (2026-10-21):** after the random discovery holdout the
+  Q4B audit sample holds 4–10 neurons per layer and O7 8–10; the depth terciles stay balanced, no readout changes. The essay's own "could lose" test used 200 random
   neurons (essay.md 637).
 - **Discovery set.** 60 further neurons from Q4B (120 poles), disjoint from the audit sample, on which the
   prompts, `θ_s` (§6.1) and the class rules are tuned and frozen. Nothing tuned on it is re-tuned later.

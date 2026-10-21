@@ -1,6 +1,6 @@
 # D1 journal — live record
 
-Entries are dated UTC-less local time (CDT) with the session they belong to. Numbers quoted here point to an
+Entries are headed by a UTC time. Headings before 2026-10-21T18:00Z were typed ahead of the clock by up to 31 minutes and two pairs are out of order (18:40Z/18:36Z, 17:15Z/17:10Z); from 18:00Z on they come from `date -u`. The commit times and the artifacts' own `created_utc`/`started_utc` are the reliable clock throughout. Numbers quoted here point to an
 artifact path; a number without one is a note, not a result.
 
 ## 2026-10-19 S1 (W0) — build and verification
@@ -751,3 +751,40 @@ cluster is and how it is named are unchanged; the judge and Q1 prompts are untou
 reopen, run and verdict commands still work). W4 restarts in fresh directories: 17:45Z `bank/w4/o7_gate_v2_flash`
 (Flash, seed 4106) and `bank/w4/o7_gate_v2_sonnet` (Sonnet 5.5, seed 4107), both at cap 8 on the same 40 gate poles;
 the 17:15Z rule chooses the clusterer. G2's T_0 explanations enter W5 through `--t0-explanations bank/w4/o7_t0_g2`.
+
+## 2026-10-21T17:19:15Z — Answer to the W1–W3 checker (checks/W1-W3.md); decisions before W5
+
+Headings from here on come from `date -u` (flag F4; the header now says so). Per flag:
+- **F1 (θ_s and the writer model), accepted.** θ_s = 0.3153 is the frozen threshold for every W2-C cell, as §6.1
+  says; it was calibrated on Opus-writer texts and every audit text is Sonnet-written. Declared now: a sensitivity
+  reading of every Q1 fraction at θ_s = 0.2665 (round 6's own value) beside the frozen reading. The 18:40Z entry and
+  §2.2 compared rounds under their own θ_s; at the frozen θ_s Sonnet passes 71 of 118 against Opus's 73 of 118 (the
+  checker's `frozen_theta_rescore/sonnet55`), so "Sonnet beats Opus" is withdrawn; "Sonnet equals Opus at half the
+  price" is the decision's basis and it stands. The audit's main configuration (Opus explanations, Sonnet texts) was
+  never measured on the discovery set: a fork of `q4b_disc_v3` with the Sonnet writer (round 13, `w2d/q4b_probe/13`)
+  is run and scored before W5, ≈ $1.5 of API and one short GPU job; its pass rate at the frozen θ_s is reported
+  beside rounds 4 and 6.
+- **F2 (GPU change inside the grid), accepted.** Job b's T_7..T_14 ran on a Blackwell card, the rest on an L40S; the
+  checker measured median 0.56%, p99 5.2%, max 63% relative activation differences between the two on the discovery
+  probes. Declared now: a sensitivity reading of p_u and b that drops clusters born at T_7 or T_15 (the two device
+  boundaries). Measured before W5: T_14 is re-harvested on an L40S under `w3/grid/1c` (≈ 1.9 GPU-h) and the share of
+  exemplar presence flags that change between the two devices at that checkpoint is reported; if it exceeds 5%, job b's
+  checkpoints are re-harvested on an L40S before unblinding. G4's Q1 scoring also ran on Blackwell; stated in RESULTS.
+- **F3 (explainer model confounded with depth), accepted.** The deepest tercile is mostly Sonnet (O7 186 of 200, Q4B
+  135 of 200, G4 140 of 194); RESULTS gives the per-cell tercile counts by explainer model and the 33 of 117 discovery
+  poles that pass under one explainer and fail under the other, beside kappa. §2.2's "lower ≈ 73%" is replaced by the
+  counts at W5.
+- **F5, accepted:** the PREDICTIONS entry was written for the Flash, prompt-v2 setup; RESULTS and §11 say so; the
+  section is not edited.
+- **F6, accepted:** the center-probe job, if run before W5, has its outputs copied back and left unread until W5.
+- **F7:** no confirmation sample has been opened in this session; the first-ten-poles rule has not been exercised.
+  Every read of W2-C content so far was counts, model ids, declined ids and reasons, and manifests.
+- **F8, accepted:** §0 gets the freeze record (tag `already-clean-freeze-2026-10-20` at dc18799a, 16:50:32Z) and one
+  sentence that W1-C ran before the freeze; `checks/CHECKERS.md` now exists; the tag is pushed with the branch when the
+  drafts repository is next pushed.
+- **F9, accepted:** corrections: after the leak rejects the Opus explainer answers in use are 1,344 (463 + 455 + 426),
+  not 1,351; W2-C declines are explainer 1 / 3 / 0 and writer 0 / 1 / 1 (Q4B / G4 / O7); d1 is 27 of 119.
+- **F10, F11, F12, accepted:** the RESULTS gate table states that G0's and G1's failing inputs are recorded but not
+  asserted, that preflight tier 1 covers `infra/vast` only, and that the probe-rule check verifies a label; §4.4 carries
+  the layer-count note; EXPLAIN.md is committed (f87f1b50).
+Also for the record: the first Flash S clustering (old prompt, stopped) had its B4 not read.
