@@ -888,3 +888,19 @@ T_6/T_7 and T_14/T_15 device boundaries. Still owed before W5: the per-cluster r
 `clusters.jsonl`, once S is clustered), and F2's item 3 as a labelled sensitivity in RESULTS (p_u and b with clusters
 born at T_7 or T_15 left out). Vast program spend after settling: $25.60 realized of the $36.00 ceiling; the round-13
 rentals cost $0.06 (the slow-net host, killed) and $0.45. The watchdog is stopped; no rentals remain open.
+
+## 2026-10-21T19:50:09Z — S clustering started on Sonnet and stopped at the provider's user-set limit: 327 of 1,200 answers kept
+
+Decision: the money left under the $250 limit goes into the chosen chain rather than waiting, since every finished
+Sonnet clusterer answer is one the plan needs and a rerun resumes from the kept answers. `runbook/w4_chain.sh s-clusters`
+(now reusing the prepared requests; `SET` = `deepinfra_w4_sonnet_judge.json`, clusterer `anthropic/claude-sonnet-5-5`,
+prompt v2, seed 4111, cap 8) started at 19:42:06Z in `bank/w4/o7_s_v2`. At 19:48:46Z the provider answered HTTP 402
+"inference prohibited, you have reached user-set limit"; the run stopped with 327 answers kept in
+`responses/w4c-clusterer-s0.jsonl` (all finished answers, no error rows; batch s1 not started), 7.21M input and 0.40M
+output tokens, $18.38 at list prices. No `collect-clusters` has run, so `clusters.jsonl` does not exist yet.
+Measured prices from the usage logs (list rates $2/$10 per M for Sonnet): clusterer $0.053 per request (21.0k input,
+1.1k output), judge $0.0162 per line (7.0k input). The gate judged 18 lines per pole (720 lines for 40 poles), so S at
+600 poles needs ≈ 10,800 judge lines ≈ $175 plus ≈ 3% re-asks, and the remaining 873 clusterer requests ≈ $46 plus the
+gate's 26% re-ask rate ≈ $58. **The earlier estimate ($49 + $90) was low; W4 on S needs ≈ $240 more, a limit of about
+$490.** Resume: the same `s-clusters` command, then `s-judge` with `JUDGE_MODEL=anthropic/claude-sonnet-5-5` and
+`GATE=bank/w4/o7_gate_v2_sonnet_js` (handoff/S5.md). Nothing is running.
