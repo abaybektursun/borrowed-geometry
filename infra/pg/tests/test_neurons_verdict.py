@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import json
 import shutil
+import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
 
 from infra.pg import neurons_explain as NE
+from infra.pg import neurons_figures as FG
 from infra.pg import neurons_llm as llm
 from infra.pg import neurons_verdict as NV
 from infra.pg.tests import neurons_fixture as F
@@ -604,6 +606,18 @@ def test_grid_missing_a_pole_of_the_explain_directory_is_refused(tmp_path):
     with pytest.raises(ValueError, match=r"T07: poles/poles.json differs from .*T00"):
         NV.grid_cluster_tables(full, e)
 
+def split_grid(root, corpus, s, grid_poles):
+    """build_grid moved into the W3 layout: job a's prefix 1/out holds T_0..T_6 and T_15, job b's 1b/out
+    T_7..T_14, each step as t<NN>_step<n>/. Returns (the two prefixes listed in turn, the grid in T order)."""
+    flat = F.build_grid(root / "flat", corpus, s, design, grid_poles=grid_poles)
+    for t, (d, step) in enumerate(zip(flat, NV.GRID_STEPS)):
+        dest = root / "w3" / "grid" / ("1" if t <= 6 or t == 15 else "1b") / "out" / f"t{t:02d}_step{step}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(d), str(dest))
+    listed = [p for job in ("1", "1b") for p in sorted((root / "w3" / "grid" / job / "out").iterdir())]
+    return listed, listed[:7] + listed[8:] + [listed[7]]              # T_0..T_6 (a), T_7..T_14 (b), T_15 (a)
+
+
 def test_w4_on_a_grid_split_over_two_job_prefixes(tmp_path):
     """The W3 layout: job a's prefix holds T_15 and T_0..T_6, job b's T_7..T_14, each step as
     out/t<NN>_step<n>/, and one grid pole list serves S_gate and S, two explain directories with disjoint
@@ -611,15 +625,9 @@ def test_w4_on_a_grid_split_over_two_job_prefixes(tmp_path):
     batch, then unblind; the grid is passed in T order across the two prefixes."""
     corpus = F.build_corpus(tmp_path)
     s_gate, s = ["L00N3+", "L00N4-"], ["L00N0+", "L00N1-", "L00N2+"]
-    flat = F.build_grid(tmp_path / "flat", corpus, s, design, grid_poles=["L00N4-", *s, "L00N3+"])
-    for t, (d, step) in enumerate(zip(flat, NV.GRID_STEPS)):
-        dest = tmp_path / "w3" / "grid" / ("1" if t <= 6 or t == 15 else "1b") / "out" / f"t{t:02d}_step{step}"
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(d), str(dest))
-    listed = [p for job in ("1", "1b") for p in sorted((tmp_path / "w3" / "grid" / job / "out").iterdir())]
+    listed, grid = split_grid(tmp_path, corpus, s, ["L00N4-", *s, "L00N3+"])
     with pytest.raises(ValueError, match=r"t15_step1413814: branch 'stage1-step1413814', grid position expects stage1-step20000"):
         NV.check_grid(listed)                                         # the prefixes listed in turn put T_15 eighth
-    grid = listed[:7] + listed[8:] + [listed[7]]                      # T_0..T_6 (a), T_7..T_14 (b), T_15 (a)
     NV.check_grid(grid)
     other = F.build_corpus(tmp_path / "other", seed=1)                # a corpus the grid did not score
     with pytest.raises(ValueError, match=r"scored the corpus"):
@@ -745,7 +753,9 @@ def explanation(req):
         confidence = 0.4
         if pole == "L01N3+":
             label = "UNK"
-    return {"explanation": "fires on boats at sea", "jobs": jobs, "class": label, "confidence": confidence}
+    text = ("fires on the first token of a document; this cannot be reproduced in a short text"
+            if pole == "L01N1-" else "fires on boats at sea")
+    return {"explanation": text, "jobs": jobs, "class": label, "confidence": confidence}
 
 
 def writer(req):
@@ -956,3 +966,104 @@ def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
         with pytest.raises(SystemExit) as e:
             NV.main([*args[:5], "--judge-gate", str(other), *args[7:-1], str(tmp_path / "v3")])
         assert e.value.code == 2 and "the gate measured the judge" in capsys.readouterr().err
+
+
+# --- W5: unblind on the W4 layout, figures F1-F6, RESULTS.md --------------------------------------
+
+@pytest.fixture(scope="module")
+def w5_bank(q1_bank, tmp_path_factory):
+    """One unblind on the W4 layout: three Q1 cells (the q1_bank audit directory under three keys, O7 giving
+    the strata), S_gate and S on a grid split over two job prefixes. S holds one ONE, one TWO-REL and one
+    UNREL pole of the O7 cell, so the F6 gallery has a pole per group."""
+    root, harvest, journal = q1_bank
+    w = tmp_path_factory.mktemp("w5")
+    corpus = F.build_corpus(w)
+    s_gate, s = ["L00N3+", "L00N4-"], ["L00N0+", "L00N1+", "L00N2-"]
+    _, grid = split_grid(w, corpus, s, ["L00N4-", *s, "L00N3+"])
+    gate_out, s_out = w / "w4" / "o7_gate", w / "w4" / "o7_s"
+    judged_dir(gate_out, grid, corpus, "w4j", {p: 4 for p in s_gate}, seed=6, gate=gate_out)
+    NV.main(["judge-gate", "--explain", str(gate_out), "--out", str(gate_out)])
+    judged_dir(s_out, grid, corpus, "w4j", {"L00N0+": 4, "L00N1+": 2, "L00N2-": 0}, seed=5, gate=gate_out)
+    cell = f"{harvest},{root / 'probe'},{root / 'w2'}"
+    out = w / "w5"
+    NV.main(["unblind", "--journal", str(journal), "--theta", str(root / "v" / "verdict" / "theta.json"),
+             *[x for key in ("Q4B", "G4", "O7") for x in ("--q1", f"{key}={cell}")], "--q2-strata", "O7",
+             "--judge-gate", str(gate_out / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
+             "--q2-explain", str(s_out), "--seed", "0", "--out", str(out)])
+    return out
+
+
+def test_w5_metrics_carry_every_number_the_figures_cite(w5_bank):
+    m = NV.read_json(w5_bank / "verdict" / "metrics.json")
+    q2 = m["q2"]
+    assert q2["births"]["main"]["counts"][1] == 3 and q2["births"]["non_main"]["counts"][4] == 3   # design: T_1, T_4
+    assert q2["births"]["main"]["never_born"] == 0 and q2["births"]["non_main"]["n"] == 3
+    pts = q2["grid_population"]["per_grid_point"]
+    assert [p["step"] for p in pts] == list(NV.GRID_STEPS) and pts[0]["n_poles"] == 12 and pts[0]["dead_share"] == 0.0
+    assert pts[0]["density"] == [500.0] * 5 and len(pts[0]["double_negative_share"]) == 5
+    groups = {e["group"]: e for e in q2["gallery"]}
+    assert {g: e["pole"] for g, e in groups.items()} == {"ONE": "L00N0+", "TWO-REL": "L00N1+", "UNREL or UNK": "L00N2-"}
+    main = next(c for c in groups["ONE"]["clusters"] if c["is_main"])
+    assert main["birth_pct"] == 1 and len(main["exemplars"]) == 2 and all("⟦" in x for x in main["exemplars"])
+    assert m["q1"]["O7"]["untestable_phrase"]["k"] == 1 and m["q1"]["O7"]["untestable_phrase"]["n"] == 8
+    assert q2["center_birth_curve"] == NV.CENTER_NOT_COMPUTED
+
+
+def test_figures_render_to_scale_from_metrics_alone(w5_bank, tmp_path):
+    paths = FG.build(w5_bank, tmp_path / "figures")
+    assert [p.name for p in paths] == [f"{n}.svg" for n in FG.FIGURES]
+    source = str(w5_bank / "verdict" / "metrics.json")
+    texts = {}
+    for p in paths:
+        root = ET.fromstring(p.read_text(encoding="utf-8"))           # well-formed SVG
+        texts[p.stem] = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
+        assert f"source: {source}" in texts[p.stem]
+        bars = [(float(r.get("height")), float(r.get("data-value"))) for r in root.iter("{http://www.w3.org/2000/svg}rect")
+                if r.get("data-value") is not None and float(r.get("data-value")) > 0]
+        if p.stem in ("F1_audit_classes", "F2_strong_rates", "F4_births", "F5_parent_test"):
+            h0, v0 = max(bars, key=lambda b: b[1])                       # one scale per figure (heights to 0.01 px)
+            assert bars and all(abs(h - v * h0 / v0) <= 0.01 for h, v in bars), p.stem
+    m = NV.read_json(w5_bank / "verdict" / "metrics.json")
+    one = m["q1"]["O7"]["fractions"]["ONE"]
+    assert f"O7 {100 * one['p']:.1f}%" in texts["F1_audit_classes"]
+    pu = m["q2"]["p_u"]
+    assert f"p_u = {pu['point']:.3f} [{pu['ci95'][0]:.3f}, {pu['ci95'][1]:.3f}]: {pu['rule']}" in texts["F5_parent_test"]
+    assert "Main clusters are born at median T_1, non-main clusters at median T_4" in texts["F4_births"]
+    assert all(p in texts["F6_gallery"] for p in ("L00N0+ (ONE)", "L00N1+ (TWO-REL)", "L00N2- (UNREL)"))
+    with pytest.raises(FileExistsError):
+        FG.build(w5_bank, tmp_path / "figures")
+
+
+def test_figures_refuse_missing_inputs_and_write_nothing(w5_bank, tmp_path):
+    m = NV.read_json(w5_bank / "verdict" / "metrics.json")
+    for change, key in ((lambda x: x["q2"].update(gallery="PENDING (run with --q2-strata)"), "q2.gallery"),
+                        (lambda x: x["q2"].pop("grid_population"), "q2.grid_population"),
+                        (lambda x: x.pop("q2"), "no q2")):
+        broken = json.loads(json.dumps(m))
+        change(broken)
+        d = tmp_path / key.replace(" ", "_")
+        (d / "verdict").mkdir(parents=True)
+        (d / "verdict" / "metrics.json").write_text(json.dumps(broken))
+        with pytest.raises(ValueError, match=key.replace(".", r"\.")):
+            FG.build(d, d / "figures")
+        assert not (d / "figures").exists()
+
+
+def test_results_template_lays_out_q1_tables_grid_declines_and_blank_costs(w5_bank, tmp_path):
+    out = tmp_path / "RESULTS.md"
+    NV.main(["results-template", "--unblind", str(w5_bank), "--out", str(out)])
+    text = out.read_text()
+    m = NV.read_json(w5_bank / "verdict" / "metrics.json")
+    one = m["q1"]["O7"]["fractions"]["ONE"]
+    assert (f"On model O7, {100 * one['p']:.1f}% of poles ({100 * one['wilson95'][0]:.1f}–{100 * one['wilson95'][1]:.1f}%, "
+            "Wilson 95%) have one job under explanations that pass §6.1 (n = 8).") in text
+    assert "| depth tercile 0 |" in text and "| explainer test-model |" in text and "### Q4B" in text
+    assert "| double-negative share < 0.8 | 8 |" in text
+    assert "Label agreement: kappa" in text and "second reader {'test-model': 8}" in text
+    assert "Kappa by explainer model: test-model 0.822 (n = 8)." in text
+    assert "Declined at W4: 0 poles at the clusterer (none); 0 judge lines" in text
+    assert "| `p_u` (§6.3) |" in text and NV.CENTER_NOT_COMPUTED in text
+    assert "O7 explanations naming an untestable job: 1/8" in text and "O7 X7 (pass rate by encoding flag)" in text
+    assert "- GPU: ____" in text and "- API: ____" in text and "Finding: ____" in text
+    with pytest.raises(FileExistsError):
+        NV.main(["results-template", "--unblind", str(w5_bank), "--out", str(out)])

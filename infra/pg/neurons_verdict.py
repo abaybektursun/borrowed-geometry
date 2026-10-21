@@ -68,6 +68,9 @@ DOUBLE_NEGATIVE_SPLIT = 0.8  # §7 stability split
 MIN_CLUSTERS_POWERED = 200   # §7
 S_SIZE = 600               # §4.4 (as amended at W0): the development sample S
 CENTER_NOT_COMPUTED = "not computed: W3 scores T_15 only"   # §2.4 center birth curve needs probe scores per grid point
+QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)   # F3 distributions over the grid
+GALLERY_GROUPS = (("ONE",), ("TWO-REL",), ("UNREL", "UNK"))   # §10 F6: one pole per group, by its Q1 class
+UNTESTABLE_PHRASE = "cannot be reproduced in a short text"   # the wording explainer.md asks for an untestable job
 N_BOOT = 10_000
 DEGENERATE_LIMIT = 0.01    # p_u: redrawn draws allowed, as a share of the bootstrap draws
 N_PERM = 10_000
@@ -1167,6 +1170,10 @@ def q1_metrics(records: list[dict], theta: float) -> dict:
            "pos0_share_by_class": pos0_by_class(records),
            "essay_rule": {k: sum(r.get("essay_rule") == k for r in records) for k in ("win", "tie", "lose")},
            "single_token_suppressors": sum(bool(r["suppressor"]) for r in records),
+           "untestable_phrase": {"k": sum(UNTESTABLE_PHRASE in r["explanation"].lower() for r in records),
+                                 "n": len(records), "phrase": UNTESTABLE_PHRASE,
+                                 "reading": "explanations containing the phrase explainer.md asks for when a job "
+                                            "cannot be carried by a short text (string match; no field records it)"},
            "strong_rates": strong_rates([r for r in records if not r["rare"]]),
            "strong_rates_including_rare": strong_rates(records)}
     dn = [r for r in records if r["double_negative_share"] >= DOUBLE_NEGATIVE_SPLIT]
@@ -1264,6 +1271,77 @@ def g2_readout(t0_explain: Path) -> dict:
             "input": str(t0_explain / "explanations.jsonl")}
 
 
+def birth_histogram(rows: list[dict]) -> dict:
+    """F4 (§10): births (percentile reading) per grid index, main and non-main clusters apart, echo clusters
+    left out; clusters never present are counted as never_born."""
+    out = {}
+    for name, sel in (("main", [r for r in rows if r["is_main"]]), ("non_main", [r for r in rows if not r["is_main"]])):
+        b = [r["birth_pct"] for r in sel]
+        out[name] = {"counts": [b.count(t) for t in range(len(GRID_STEPS))], "never_born": b.count(None), "n": len(b)}
+    return out
+
+
+def quantiles(x) -> list[float]:
+    return [float(v) for v in np.quantile(np.asarray(x, dtype=float), QUANTILES)]
+
+
+def grid_population(grid_dirs: list) -> dict:
+    """F3 (exploratory, §10): at each grid point, over every pole of every layer, the dead share (max_abs == 0,
+    DATA_CONTRACT §2) and, over the live poles, quantiles of the double-negative share (sign_counts[..., 3] / K)
+    and of the density (tokens with |a| ≥ 0.01·max_abs). Reads three arrays of each stats file, not the histograms."""
+    points = []
+    for g, step in zip(grid_dirs, GRID_STEPS):
+        m = read_json(Path(g) / HARVEST_FILES["manifest"])
+        cols: dict[str, list] = {"max_abs": [], "sign_counts": [], "density": []}
+        for layer in range(m["n_layers"]):
+            with np.load(Path(g) / "stats" / f"layer_{layer:02d}.npz", allow_pickle=False) as z:
+                for k in cols:
+                    cols[k].append(z[k].reshape(-1, *z[k].shape[2:]))
+        mx = np.concatenate(cols["max_abs"])
+        live = mx > 0
+        dn = np.concatenate(cols["sign_counts"])[:, 3][live] / K_TOPK
+        points.append({"step": step, "n_poles": int(mx.size), "dead_share": float(1 - live.mean()),
+                       "double_negative_share": quantiles(dn),
+                       "double_negative_ge_0.8": float((dn >= DOUBLE_NEGATIVE_SPLIT).mean()),
+                       "density": quantiles(np.concatenate(cols["density"])[live]),
+                       "n_tokens_scored": m["n_tokens_scored"]})
+    return {"quantiles": list(QUANTILES), "per_grid_point": points}
+
+
+def clusterer_contexts(explain: Path) -> dict[str, dict[int, str]]:
+    """{pole: {rank: marked context}} as the clusterer saw them in its sample-0 requests."""
+    reqs = requests_by_id(explain)
+    out = {}
+    for path in sorted((explain / "plans").glob("*-clusterer.jsonl")):
+        for p in read_jsonl(path):
+            if p["sample"] == 0:
+                found = (re.match(r"#(\d+) \(.*?\) \| (.*)$", line) for line in reqs[p["id"]]["user"].splitlines())
+                out[p["pole"]] = {int(m.group(1)): m.group(2) for m in found if m}
+    return out
+
+
+def gallery(tables: dict, poles: list[str], strata: dict[str, str], explain: Path, seed: int) -> list[dict]:
+    """F6 (§10): per group (ONE; TWO-REL; UNREL or UNK, by the pole's Q1 class) one pole of S drawn with `seed`
+    among those with at least two born non-echo clusters; per cluster its name, birth, r(c), presence per grid
+    point and its first two exemplars as the clusterer saw them."""
+    rng = np.random.default_rng(seed)
+    seen = clusterer_contexts(explain)
+    out = []
+    for group in GALLERY_GROUPS:
+        name = " or ".join(group)
+        cands = [p for p in poles if strata[p] in group
+                 and sum(not r["echo"] and r["birth_pct"] is not None for r in tables[p]) >= 2]
+        if not cands:
+            out.append({"group": name, "pole": None, "note": "no pole of S in this group has two born clusters"})
+            continue
+        pole = cands[int(rng.integers(len(cands)))]
+        out.append({"group": name, "pole": pole, "class": strata[pole], "clusters": [
+            {**{k: r[k] for k in ("cluster", "name", "is_main", "echo", "status", "birth_pct", "r_at_birth",
+                                  "present_pct")},
+             "exemplars": [seen[pole][k] for k in sorted(r["ranks"])[:2]]} for r in tables[pole]]})
+    return out
+
+
 def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
                 strata: dict[str, str] | None = None,
                 population: dict[str, int] | None = None) -> tuple[dict, dict]:
@@ -1340,6 +1418,9 @@ def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
     out["r_at_birth"] = {"median_late_primary": float(np.median(late_r)) if late_r else None,
                          "median_all_born": float(np.median([r["r_at_birth"] for r in born]))}
     out["center_birth_curve"] = CENTER_NOT_COMPUTED
+    out["births"] = birth_histogram(rows)
+    out["grid_population"] = grid_population(grid_dirs)
+    out["gallery"] = gallery(tables, poles, strata, explain, seed) if strata is not None else "PENDING (run with --q2-strata)"
     if strata is None:
         out["population_weighted"] = "PENDING (run with --q2-strata)"
     else:
@@ -1453,6 +1534,87 @@ def grid_markdown(metrics: dict) -> str:
              f"| center birth curve (exploratory) | monotone, early for ONE poles | — | — | {cb[0]} | {cb[1]} |",
              ""]
     return "\n".join(lines)
+
+
+def kappa_text(k) -> str:
+    return "undefined" if k is None else f"{k:.3f}"
+
+
+def ci_text(x: dict) -> str:
+    return f"{x['p']:.3f} {fmt_ci(x['wilson95'])}"
+
+
+def results_markdown(metrics: dict, source: Path) -> str:
+    """The RESULTS.md template (§6.2, §11): every number copied from `source` (verdict/metrics.json); the prose
+    slots and the cost lines without a machine-readable source are labelled blanks."""
+    cls = CLASSES + UNK_PARTS
+    out = ["# D1 RESULTS", "",
+           f"Numbers from `{source}` (sha256 {file_sha256(source)}, unblind {metrics['created_utc']}). "
+           "Blanks marked ____ are written by hand; nothing below is re-derived.", "",
+           "Finding: ____", "", "## Q1 audit (§6.2)", "",
+           f"θ_s = {metrics['theta']['theta_s']:.4f} (gate {metrics['theta']['gate']}). The essay's 90 / 7 / 2–4 is "
+           "its own estimate under its own thresholds, not ours.", ""]
+    for key, q in sorted(metrics["q1"].items()):
+        f = q["fractions"]
+        out += [f"### {key}", "",
+                f"On model {key}, {100 * f['ONE']['p']:.1f}% of poles ({100 * f['ONE']['wilson95'][0]:.1f}–"
+                f"{100 * f['ONE']['wilson95'][1]:.1f}%, Wilson 95%) have one job under explanations that pass §6.1 "
+                f"(n = {f['n']}).", "",
+                "| set | n | " + " | ".join(cls) + " |", "|---|---|" + "---|" * len(cls),
+                f"| all | {f['n']} | " + " | ".join(ci_text(f[c]) for c in cls) + " |"]
+        for t, ft in sorted(q["by_depth_tercile"].items()):
+            out.append(f"| depth tercile {t} | {ft['n']} | " + " | ".join(ci_text(ft[c]) for c in cls) + " |")
+        for key, label in (("double_negative_ge_0.8", "double-negative share ≥ 0.8"),
+                           ("double_negative_lt_0.8", "double-negative share < 0.8")):
+            if q[key]["n"]:
+                out.append(f"| {label} | {q[key]['n']} | " + " | ".join(ci_text(q[key][c]) for c in cls) + " |")
+        for model, m in q["by_explainer_model"].items():
+            fm = m["fractions"]
+            out.append(f"| explainer {model} | {fm['n']} | " + " | ".join(ci_text(fm[c]) for c in cls) + " |")
+        km = q.get("kappa_models")
+        out += ["", (f"Label agreement: kappa {kappa_text(q['kappa_label'])} over {q['n_rated_twice']} poles rated twice; "
+                     f"explainer {km['explainer']}, second reader {km['second_reader']}, {km['cross_model_pairs']} "
+                     "cross-model pairs." if km else "Label agreement: no pole rated twice."),
+                "Kappa by explainer model: " + "; ".join(
+                    f"{model} {kappa_text(m.get('kappa_label'))} (n = {m['n_rated_twice']})"
+                    for model, m in q["by_explainer_model"].items()) + ".",
+                f"Declined: {q['declined']['n']} poles (explainer or writer; UNK-N), {q['declined']['second_reader']} "
+                "second-reader answers.", ""]
+    q2 = metrics.get("q2")
+    out += ["## Q2 parent test and the prediction grid (§6.3–§6.6, §11)", ""]
+    if q2 is None:
+        out += ["PENDING (no Q2 input).", ""]
+    else:
+        gate = metrics["judge_gate"]
+        dj = q2["declined_judgments"]
+        out += [f"Judge validity gate: a_ctrl {gate['a_ctrl']:.3f} on {gate['n_poles']} poles ({gate['gate']}; "
+                f"threshold {gate['threshold']}), judge {gate['judge']['models']}.",
+                f"Declined at W4: {q2['declined_clusterer']['n']} poles at the clusterer "
+                f"({', '.join(q2['declined_clusterer']['poles']) or 'none'}); {dj['n']} judge lines, taking out "
+                f"clusters {dj['clusters'] or 'none'} and controls {dj['control_poles'] or 'none'}. "
+                f"S: {q2['n_positions']} poles, {q2['n_poles']} with a main cluster.", ""]
+    out += grid_markdown(metrics).split("\n")[2:]
+    out += ["## Instrument readouts", ""]
+    for key, q in sorted(metrics["q1"].items()):
+        x3, x7, u = q["X3_blind_max_ge_corpus_max"], q["X7_pass_rate_by_encoding_flag"], q["untestable_phrase"]
+        out += [f"- {key} X3 (blind maximum at or above the corpus maximum): "
+                + ", ".join(f"{c} {v['k']}/{v['n']}" for c, v in x3.items() if "k" in v) + ".",
+                f"- {key} X7 (pass rate by encoding flag): "
+                + ", ".join(f"{flag} {v['k']}/{v['n']}" if "k" in v else f"{flag} n = 0" for flag, v in x7.items()) + ".",
+                f"- {key} explanations naming an untestable job: {u['k']}/{u['n']} ({u['reading']})."]
+    out += ["", "## Cost", "",
+            "- GPU: ____ (no machine-readable source; JOURNAL and SPEC §12 hold the record).",
+            "- API: ____ (no machine-readable dollar source; responses/*.usage.jsonl hold token counts per call).", ""]
+    return "\n".join(out)
+
+
+def cmd_results_template(a) -> None:
+    source = Path(a.unblind) / "verdict" / "metrics.json"
+    out = Path(a.out)
+    if out.exists():
+        raise FileExistsError(f"{out} exists")
+    out.write_text(results_markdown(read_json(source), source))
+    print(out)
 
 
 def first_judge_batch_utc(explain: Path) -> str:
@@ -1570,9 +1732,12 @@ def main(argv=None) -> None:
     u.add_argument("--t0-explanations", help="directory holding explain/explanations.jsonl from a T_0 harvest (G2)")
     u.add_argument("--seed", type=int, required=True)
     u.add_argument("--out", required=True)
+    r = sub.add_parser("results-template", help="RESULTS.md laid out from an unblind's metrics.json")
+    r.add_argument("--unblind", required=True, help="the unblind --out directory (holding verdict/metrics.json)")
+    r.add_argument("--out", required=True, help="the RESULTS.md to write (refused if it exists)")
     a = ap.parse_args(argv)
     {"theta": cmd_theta, "draw-s": cmd_draw_s, "discovery": cmd_discovery, "judge-gate": cmd_judge_gate,
-     "unblind": cmd_unblind}[a.cmd](a)
+     "unblind": cmd_unblind, "results-template": cmd_results_template}[a.cmd](a)
 
 
 if __name__ == "__main__":
