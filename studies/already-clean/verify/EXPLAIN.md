@@ -717,3 +717,242 @@ the shared validation table, so collect and reject agree.
 `scores.npz` and `probe_excluded_positions == "text position 0"` in its manifest. Both strings are recorded
 in `theta.json`, `discovery.json` and the unblind Q1 inputs. A read-only check refuses all three existing
 probe outputs, `w2d/q4b_probe/1..3`.
+
+### 10.16 `draw-s`: S and S_gate for the W3 grid (commit `ac4e00dc`)
+
+110 passed.
+
+`neurons_verdict draw-s --stats --audit --extra --seed --out` writes four files under `<out>/draw/`:
+- `S.json`: the non-RARE audit poles;
+- `S_gate.json`: the non-RARE extra poles;
+- `grid_poles.json`: their union, the W3 `--poles`;
+- `draw.json`: the rule text, the seed, input paths with SHA-256, counts, and each excluded RARE pole with
+  density and max|a|.
+
+RARE is read through `pole_stats` and `is_rare`, as unblind reads it. The draw is blind by construction:
+- With 600 audit poles and |S| = 600, the §4.4 class order selects every non-RARE pole, so no explanation
+  or class is read.
+- More than 600 non-RARE audit poles would need that order, so the command refuses instead of inventing one.
+- The seed is recorded only; no random step is taken.
+
+Poles are sorted by (layer, neuron, sign). Population weights stay with unblind's `stratum_weights`.
+
+Real run on O7 T_15 (`neurons/w1/o7_t15/1/out/o7_t15`), audit 600 and extra 40, into `bank/w3/o7/draw/`:
+0 RARE excluded, |S| = 600, |S_gate| = 40, `grid_poles` = 640.
+
+### 10.17 No Opus through any API (commit `92823783`)
+
+114 passed. The rule is the user's, given 2026-10-20 ("SPEC_D1 §2.2 model policy"). It is enforced in two
+places:
+- **Run time.** `load_settings` and `run_batch` refuse any Opus id before a request is sent, on both API
+  backends: `anthropic/claude-opus…`, `anthropic.claude-opus…`, or bare `claude-opus…`.
+- **Writing a request.** `make_request` and every prepare command refuse a provider-routed
+  `anthropic/claude-opus…` id, so no request file or explain directory is written for it.
+
+A bare `claude-opus…` id stays allowed in request files, because manual-backend requests name the model
+the Claude Code subagent runs as; `run` refuses it on the API backends. A settings file marked `retired`
+is refused.
+
+Settings files:
+- `deepinfra_opus_explainer_writer.json` is kept with `"retired": "2026-10-20, no Opus through the API"`.
+- `deepinfra_opus_explainer.json` is not marked retired, but `load_settings` refuses it for naming Opus.
+- `deepinfra_flash_second_reader.json` puts all six roles on DeepSeek-V4.1-Flash.
+
+### 10.18 Resuming a batch on other models (commit `cb4a7cd0`)
+
+115 passed.
+
+- **`explain remodel --out --batch --roles --model [--unanswered-only]`.** It sets the model of the roles'
+  request lines. With the flag, answered lines keep their model; without it, a role with answered lines is
+  refused. Opus ids are refused, counts are printed, and the operation is recorded in the manifest
+  (`remodels`).
+- **`run` / `run-many`.** The Opus refusal and the per-role model check apply only to the requests still to
+  be sent; answered lines are skipped. The sidecar records later settings of a resumed batch
+  (`later_settings`); a different backend is refused.
+- **Per-pole models.**
+  - `explanations.jsonl` and `texts.jsonl` rows carry the model their response line reports.
+  - The manifest's `models_by_role` counts answering and requested models per role.
+  - The verdict takes each pole's models from the response lines.
+  - `q1_metrics` and discovery add `by_explainer_model` and `kappa_models` (with `cross_model_pairs`).
+- **The run-time model check is per role.** A resume settings file names the explainer, writer and
+  writer_job on X and the second reader, clusterer and judge on Flash.
+- **Blocker covered by the tools.** A rejected Opus answer becomes a pending line that still names Opus,
+  and `run` refuses it. Run `remodel --unanswered-only` again after any reject on the explainer.
+
+### 10.19 Second reader collected on its own (commit `b310674a`)
+
+W2-C collected each cell's explainer alone, so `collect --roles second_reader` was refused ("checked together with
+the explainer") and `--roles explainer,second_reader` was refused (explainer ids already in `calls.jsonl`). Now a
+second-reader-only collect or reject is compared with the explainer as collected: `collected_explainer` takes the
+lines of `responses/<batch>-explainer.jsonl` whose text has the `response_sha256` that `calls.jsonl` logged (a
+mismatch raises). It refuses only while some explainer request is neither logged nor declined. Same schema, leak
+and identical-answer checks as the joint collect. Second-reader rows and calls are appended, explainer rows are left
+as they are, and `models_by_role` is updated. Test: explainer alone, then second reader alone, gives
+`explanations.jsonl` and `calls.jsonl` byte-identical to one joint collect. 116 tests.
+
+### 10.20 W4 against the W3 layout (commit `4e765d98`)
+
+Explain directories. No subset command: `positions` makes each one (manifest, own `positions_poles.json`), and from
+this commit it records the `--poles` file, its SHA-256 and the harvest. No W4 step reads explanations or texts.
+Q2 reads positions, clusters, plans, judgments and the manifest. The center texts and the strata come from
+`bank/w2c/o7` through `--center-texts` and `--q1`/`--q2-strata`. Copying `c1` would put one fact in two places.
+
+Changes:
+- `harvest_corpus` refuses a corpus whose `manifest.json` SHA-256 is not the harvest's `corpus_manifest_sha256`.
+  The W1 corpus manifest is `0c99a8e8…` and all three W1 harvests record it; the check passes on them.
+- `judge_gate.json` records `judge` (answering models, judge prompt SHA-256). `unblind` refuses S judgments from
+  another judge.
+- `layer_file` keeps at most 64 files. Measured: an O7 layer is 34.6 MiB of stats and 21.0 MiB of topk in memory.
+  The unbounded cache would have held about 17.3 GiB of grid stats plus up to 10.5 GiB of topk in `prepare-judge`
+  on S; the laptop has 24 GiB.
+- `prepare-judge` keeps one layer's token strings at a time.
+
+Test: W4 end to end on a grid split over `1/out/t00..t06,t15` and `1b/out/t07..t14`, with S_gate and S as disjoint
+subsets of one grid pole list. It covers positions, clusters, judge, `judge-gate`, the S judge batch and `unblind`.
+Listing the two prefixes in turn puts T_15 eighth, and `check_grid` refuses it; the grid list needs T_15 last.
+117 tests.
+
+Measured request sizes, built on the W1 O7 T_15 harvest as a stand-in, 24 random S poles. Flash prompt tokens are
+taken at 3.90 characters per token (d1 explainer requests); the outputs are estimates from the W0 manual answers.
+
+| role | prompt tokens, median (p90) | output tokens |
+|---|---|---|
+| clusterer | ≈ 15.2k (16.3k) | ≈ 190 |
+| judge | ≈ 4.9k (5.3k) | ≈ 90 |
+
+Counts: clusterer 2 per pole (80 and 1,200). Judge 6 × (poles with a main + late-born primary clusters); at the
+spec's 1.25 late clusters per pole that is ≈ 540 and ≈ 8,100, with a floor of 240 and 3,600.
+
+Open:
+- A declined clusterer sample blocks `prepare-judge` (`clusters_by_pole` needs both samples).
+- A declined judge line blocks `judge-gate` and `unblind` (missing judgment).
+- The center birth curve needs probe scores at every grid point; W3 scores T_15 only.
+- Nothing stops `prepare-judge` on S before the gate; doing it disqualifies that S directory.
+- Editing any prompt makes `prepare`/`prepare-writer` refuse on every older directory.
+- The PREDICTIONS section's commit time is 2026-10-20T03:13:32Z (heading 02:58:11Z); editing it later would move
+  the gate past the W3 manifests.
+
+### 10.21 Declined rule for Q2, `prepare-judge --gate`, center curve not computed (commit `b03cd162`)
+
+Coordinator decisions of 2026-10-21, as implemented:
+- **Declined clustering sample.** A clustering sample declined at the attempts cap is a `clusters.jsonl` row with
+  `declined`, and that pole leaves Q2. It is reported as `declined_clusterer` (`n`, `poles`: pole → reason) in
+  `judge_gate.json` and in the unblind `q2`, beside `n_positions` and `n_poles`.
+- **Declined judge line.** A judge line declined at the cap is a `judgments.jsonl` row with `declined`, `answer`
+  null and `correct` null. Its cluster leaves p_u (and flags, hard, H_MIG); if it is a control line, its pole leaves
+  a_ctrl (and f_ctrl, hard_ctrl). It is reported as `declined_judgments` (`n`, `ids` → reason, `clusters`,
+  `control_poles`). `judge_gate.json` counts control lines only, since the gate reads only controls.
+- `prepare-judge`, `judge-gate` and `unblind` proceed on the rest. `grid.md` states the counts.
+- **`--gate`.** `prepare-judge --gate <dir>` is required. It equals `--out` for the gate directory; any other
+  directory refuses before writing unless `<dir>/verdict/judge_gate.json` exists. The record (`gate_dir`, `self`, the
+  gate file's SHA-256 and `created_utc`) goes in the manifest under `judge_gates[batch]`. `unblind` keeps its own
+  timing check.
+- **Center curve.** The center birth curve is `"not computed: W3 scores T_15 only"` in `q2` and `grid.md`;
+  `--center-texts` and `center_birth_curve` are removed.
+
+Runbook change: both judge batches take `--gate bank/w4/o7_gate`. 118 tests.
+
+### 10.22 `explain reopen` (commit `a4cd0230`)
+
+The S_gate clustering on Flash declined 24 of 80 samples at the old cap of 3, almost all for "exemplar_ranks do
+not cover 0..49 exactly once". The coordinator raised the clusterer's cap to 8.
+
+`explain reopen --out --batch --roles` puts declined ids back to pending:
+- It removes the batch's declined ids of those roles from `responses/<batch>.declined.jsonl`.
+- It records each one in the manifest under `reopened`: old reason, finish reason, attempts, declined utc, and the
+  reopen utc.
+- The rejected lines stay, so attempts keep counting and `reject --max-attempts 8` sets the new cap.
+
+A clusterer batch that was already collected is uncollected first: `clusters.jsonl` is removed and the batch's
+rows leave `calls.jsonl`; both are recorded under `uncollected`. Both files are derived from the responses and
+plans, which stay. Reopen is refused for other collected roles and once a judge batch has been prepared.
+
+The prompt states the partition only by implication. `clusterer.md` says "Every context belongs to exactly one
+cluster", and each context carries `#k`. It never says that `exemplar_ranks` must list every rank
+0..n_contexts−1 exactly once, nor that a cluster needs at least one rank. No prompt edit was made.
+
+### 10.23 W5 in one step (commit `28430cf5`)
+
+`neurons_figures.py` draws F1–F6 as hand-written SVG (matplotlib is not in `pyproject.toml`) from
+`verdict/metrics.json` alone:
+- Every bar is drawn to one scale per figure; a test checks that `height / value` is constant.
+- Titles are generated from the numbers.
+- Footers give the source file, its SHA-256 and the keys read.
+- A missing or PENDING input refuses before any file is written.
+
+`unblind` `q2` gains three blocks:
+- `births`, for F4.
+- `grid_population`, for F3: every pole of every layer at each grid point, reading `max_abs`, `sign_counts` and
+  `density` only.
+- `gallery`, for F6: one pole of S each for ONE, TWO-REL and UNREL∪UNK, by the `--q2-strata` classes, drawn with
+  the seed among poles with at least two born clusters; the exemplars come from the clusterer's sample-0 requests.
+
+`q1` gains `untestable_phrase`: a string match on the wording `explainer.md` asks for, since no field records it.
+
+`verdict results-template --unblind --out` writes RESULTS.md from `metrics.json`:
+- §6.2 tables with Wilson intervals, by depth tercile, by SwiGLU regime and by explainer model;
+- kappa with its models;
+- the §11 grid;
+- the judge gate and the declined counts;
+- X3, X7 and the untestable count;
+- labelled blanks for the prose, the GPU cost and the API cost (`usage.jsonl` holds tokens, not dollars).
+
+124 tests.
+
+Facts read from manifests for the W5 command:
+- **PREDICTIONS:** heading 2026-10-20T02:58:11Z, commit 03:13:32Z. It precedes the Q1 explain directories
+  (16:50:36Z), the grid (17:05:51Z onward), the probes (2026-10-21T01:24Z onward) and S (2026-10-21T16:56:32Z).
+- **θ_s:** created 16:44:57Z, gate pass, before every Q1 directory started.
+- **Probe and stats revisions:** equal for Q4B, G4 and O7.
+- **Grid:** `check_grid` passes on the 16 real manifests, and `snapshots/band1/stats` exists at all 16, so `--b2`
+  can run.
+- **O7 Q1 directory:** it holds 640 poles (600 audit and 40 extra, the S_gate source). The O7 Q1 readout is
+  therefore over 640, not §6.2's 600, unless a pole filter is added (open).
+
+### 10.24 `--q1 … ,poles=PATH` (commit `9a6562ac`)
+
+Coordinator decision: the O7 Q1 readout covers the 600 audit poles only. With `poles=PATH`:
+- The cell's Q1 metrics, samples and strata are computed over the listed poles only.
+- `metrics.q1.<key>.poles_list` records the path, SHA-256 and count, and the explain directory's other poles as
+  `excluded_by_list` (`n`, ids).
+- A listed pole without a Q1 record is refused.
+- RESULTS.md states the list and the left-out ids.
+
+Facts checked against the files:
+- `bank/w1/o7_split/audit_poles.json` holds 600 poles, S ⊂ that list (0 outside), and S_gate ∩ that list = ∅.
+  So `--q2-strata O7` takes its strata from the listed set and covers every S pole.
+- No step reads the S_gate poles' Q1 classes: `judge-gate` reads clusters and judgments only, `draw-s` read
+  stats only, and unblind uses classes only for S, through the strata and the F6 gallery.
+
+Test: an 8-pole cell with a 6-pole list gives the 6-pole class counts and lists `L01N1-, L01N4-` as excluded.
+The W5 fixture now runs O7 with a list. 125 tests.
+
+### 10.25 Clusterer prompt v2 (commit `9623a267`)
+
+The cause: on S_gate both models broke the partition, which the prompt only implied.
+- Sonnet 5.5 produced 312 answers for 80 requests; 242 were rejected, 234 of them for coverage.
+- Flash at cap 8 reached 37 of 40 poles, with B4 agreement on only 15 of 37.
+
+`clusterer.md` v2 (SHA-256 `557a806d…05d67` → `5d8b55ca…0c1ff`) adds explicit output rules:
+- The contexts are numbered 0 to N−1, and N is given above them.
+- All `exemplar_ranks` together hold every number 0..N−1 exactly once.
+- Every cluster has at least one number.
+- The echo cluster follows the same rule.
+
+The example is now a complete partition of N = 6, and the user part gives N and the last rank. What a cluster is
+and how to name it are unchanged. `judge.md` and the Q1 prompts are unchanged.
+
+`CLUSTERER_PROMPTS` in `neurons_explain.py` maps each version to its SHA-256. A new manifest records
+`clusterer_prompt_version: v2` and refuses a `clusterer.md` that matches no recorded version.
+
+Older directories (`bank/w2c/*`, `bank/w4/o7_gate`, `bank/w4/o7_s`) keep their recorded SHA-256:
+- These commands now refuse there, because `ensure_manifest` compares every role's prompt: `prepare`,
+  `prepare-writer`, `positions`, `prepare-clusters`, `prepare-judge`.
+- These still work: `collect`, `collect-writer`, `collect-clusters`, `collect-judge`, `reject`, `reopen`,
+  `remodel`, `fork-writer` (its copy keeps the old SHA-256, so `prepare-writer` refuses in the fork), `run` and
+  `run-many` (they send the request lines as stored, with the old prompt), and every verdict command.
+
+W4 therefore restarts in new directories for both S_gate and S.
+
+G2: `--t0-explanations <dir>` reads `<dir>/explain/explanations.jsonl`, rows with `sample == 0` (explainer)
+only. No second reader is needed. A declined T_0 explanation counts as confidence 0.0.
