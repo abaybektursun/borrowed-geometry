@@ -716,3 +716,11 @@ EXPLAIN.md §10.22–10.23, and the PREDICTIONS and θ_s timing checks pass on t
 G2 (§5, random init): started 17:25Z on the 40 S_gate poles at T_0 (`bank/w4/o7_t0_g2`, explainer only, Sonnet 5.5,
 batch g2); the readout is the share of poles the explainer labels with confidence above 0.5, gate ≤ 10%. The center
 birth curve stays "not computed" unless the prepared per-checkpoint probe job runs.
+
+## 2026-10-21T17:30:00Z — Flash clusterer at cap 8 on the gate: declines fall, agreement does not
+
+Reopened and re-asked under the cap of 8 (17:05–17:09Z): 224 answers for 80 requests, 147 rejected lines, 3 samples
+declined; 37 of 40 poles now have two accepted samples. B4 agreement (count within one) is 15 of 37 = 41%; the median
+accepted sample still has 6 clusters and one has 35. The cap fixes the format failures, not the instability. The
+Sonnet trial on the same poles is near its end (270 answers so far for 80 requests, so Sonnet also needs re-asks on the
+implied partition constraint); its B4 decides the clusterer under the 17:15Z rule.
