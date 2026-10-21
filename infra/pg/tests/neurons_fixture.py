@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from infra.pg import neurons_llm as llm
-from infra.pg.neurons_verdict import GRID_STEPS, parse_pole, pole_id
+from infra.pg.neurons_verdict import GRID_STEPS, file_sha256, parse_pole, pole_id
 
 WORDS = ("the cat sat on mat dog ran to park red blue green boat sea ship sail wind rain cloud sun "
          "tree leaf bird song river stone hill road town bread").split()
@@ -39,6 +39,8 @@ def build_corpus(root: Path, n_docs: int = 400, seed: int = 0, long_doc: int = 7
     docs = [list(rng.integers(2, len(base_vocab), size=n)) + [vocab[EOS]] for n in lengths]
     np.save(base / "tokens.npy", np.concatenate(docs).astype(np.int32))
     np.save(base / "doc_offsets.npy", np.cumsum([0] + [len(d) for d in docs]).astype(np.int64))
+    (root / "corpus" / "manifest.json").write_text(json.dumps({"n_docs": n_docs, "seed": seed, "long_doc": long_doc,
+                                                                "extra_words": list(extra_words)}))
     return root / "corpus"
 
 
@@ -84,7 +86,7 @@ def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int 
                  pos0_share=(np.arange(2 * n_neurons, dtype=np.float32).reshape(n_neurons, 2) / 100))
     (out / "manifest.json").write_text(json.dumps({
         "model_key": "TOY", "repo": "toy/none", "revision": "0" * 40, "branch": branch, "tokname": TOKNAME,
-        "tokens_sha256": "f" * 64,
+        "tokens_sha256": "f" * 64, "corpus_manifest_sha256": file_sha256(corpus / "manifest.json"),
         "n_layers": n_layers, "width": n_neurons, "hidden": 8, "n_tokens_scored": n_tok,
         "started_utc": started_utc, "finished_utc": started_utc, "topk_K": K}))
     (out / "poles").mkdir(exist_ok=True)

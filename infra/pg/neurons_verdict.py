@@ -116,9 +116,12 @@ def load_npz(path) -> dict:
         return {k: z[k] for k in z.files}
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=64)
 def layer_file(harvest: str, kind: str, layer: int) -> dict:
-    """`<harvest>/<kind>/layer_XX.npz` for kind in topk, stats, snapshots/band1/stats, ..."""
+    """`<harvest>/<kind>/layer_XX.npz` for kind in topk, stats, snapshots/band1/stats, ... At most 64 files
+    are kept: an O7 layer is 34.6 MiB of stats and 21.0 MiB of topk in memory, so a 16-point grid of 32
+    layers held whole would need about 28 GiB. Callers walk poles in id order (layer by layer), which
+    needs at most 2 x 16 files at a time."""
     return load_npz(Path(harvest) / kind / f"layer_{layer:02d}.npz")
 
 
@@ -938,6 +941,13 @@ def control_accuracy(judgments: list[dict], decoy_type: str) -> dict[str, list[b
     return acc
 
 
+def judge_identity(explain: Path) -> dict:
+    """The judge an explain directory's judgments came from: every model that answered a judge line
+    (manifest models_by_role, written by collect-judge) and the judge prompt's SHA-256."""
+    m = read_json(explain / "manifest.json")
+    return {"models": sorted(m["models_by_role"]["answered"]["judge"]), "prompt_sha256": m["prompts"]["judge"]}
+
+
 def cmd_judge_gate(a) -> None:
     """§6.3 validity gate on the development discovery set. Every pole with a non-echo cluster must
     have its full control plan (4 random-decoy and 2 hard-decoy judgments) planned and judged; only
@@ -959,7 +969,7 @@ def cmd_judge_gate(a) -> None:
     record = {"a_ctrl": a_ctrl, "n_poles": len(poles), "gate": "pass" if a_ctrl >= CTRL_GATE else "fail",
               "threshold": CTRL_GATE, "created_utc": utc_now(),
               "f_ctrl": float(np.mean([sum(ctrl[p]) <= 1 for p in poles])),
-              "hard_ctrl": float(np.mean([np.mean(hard[p]) for p in poles])),
+              "hard_ctrl": float(np.mean([np.mean(hard[p]) for p in poles])), "judge": judge_identity(explain),
               "inputs": input_hashes({"judgments": explain / "judgments.jsonl", "clusters": explain / "clusters.jsonl",
                                       "explain_manifest": explain / "manifest.json",
                                       **{f"plan:{p.name}": p for p in sorted((explain / "plans").glob("*-judge.jsonl"))}})}
@@ -1474,6 +1484,10 @@ def cmd_unblind(a) -> None:
         first = first_judge_batch_utc(Path(a.q2_explain) / "explain")
         if not parse_utc(gate["created_utc"]) < parse_utc(first):
             refuse(f"{a.judge_gate}: written {gate['created_utc']}, after the first S judge batch ({first})")
+        s_judge = judge_identity(Path(a.q2_explain) / "explain")
+        if s_judge != gate["judge"]:
+            refuse(f"{a.judge_gate}: the gate measured the judge {gate['judge']}; the S judgments come from "
+                   f"{s_judge}. The validity gate holds only for the judge that runs on S (§2.4, §5)")
     out = Path(a.out) / "verdict"
     if (out / "metrics.json").exists():
         raise FileExistsError(f"{out / 'metrics.json'} exists; the grid is filled once")

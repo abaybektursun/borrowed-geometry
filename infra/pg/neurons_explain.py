@@ -43,7 +43,7 @@ from pathlib import Path
 import numpy as np
 
 from infra.pg import neurons_llm as llm
-from infra.pg.neurons_verdict import (GRID_LABELS, HARVEST_FILES, T_CONTROL_BEFORE, grid_cluster_tables,
+from infra.pg.neurons_verdict import (GRID_LABELS, HARVEST_FILES, T_CONTROL_BEFORE, file_sha256, grid_cluster_tables,
                                       layer_file, parse_pole, pole_id, pole_stats, pole_vocab, read_json)
 
 PROMPT_DIR = Path(__file__).parent / "neurons_prompts"
@@ -208,8 +208,17 @@ def corpus(corpus_dir: str, tokname: str):
             AutoTokenizer.from_pretrained(str(base / "tokenizer")))
 
 
+@lru_cache(maxsize=None)
 def harvest_corpus(harvest, corpus_dir):
-    return corpus(str(corpus_dir), read_json(Path(harvest) / HARVEST_FILES["manifest"])["tokname"])
+    """corpus() for the tokenizer `harvest` scored with. Refuses a corpus directory whose manifest.json is
+    not the one the harvest scored (its SHA-256 against the harvest's corpus_manifest_sha256): token
+    positions index that corpus only, and another one renders other text without an error."""
+    m = read_json(Path(harvest) / HARVEST_FILES["manifest"])
+    got = file_sha256(Path(corpus_dir) / "manifest.json")
+    if got != m["corpus_manifest_sha256"]:
+        raise ValueError(f"{corpus_dir}/manifest.json has SHA-256 {got}; {harvest} scored the corpus "
+                         f"{m['corpus_manifest_sha256']}")
+    return corpus(str(corpus_dir), m["tokname"])
 
 
 def render(tokens, offsets, tokenizer, tok: int, before: int, after: int = AFTER) -> dict:
@@ -690,6 +699,10 @@ def cmd_positions(a) -> None:
             raise FileExistsError(f"{explain / name} exists")
     np.savez(explain / "positions.npz", tok=tok)
     (explain / "positions_poles.json").write_text(json.dumps(poles))
+    m = read_json(explain / "manifest.json")
+    m["positions"] = {"poles_file": str(a.poles), "poles_sha256": file_sha256(a.poles), "n_poles": len(poles),
+                      "harvest": str(a.harvest), "utc": llm.utc_now()}
+    (explain / "manifest.json").write_text(json.dumps(m, indent=1))
 
 
 def positions(explain: Path) -> dict[str, np.ndarray]:
@@ -868,8 +881,8 @@ def cmd_prepare_judge(a) -> None:
     specs = []
     for pole in sorted(p for p, t in tables.items() if any(r["is_main"] for r in t)):
         layer, neuron, _ = parse_pole(pole)
-        if layer not in strings:
-            strings[layer] = layer_token_strings(end, a.corpus, layer)
+        if layer not in strings:                              # poles in id order: one layer at a time
+            strings = {layer: layer_token_strings(end, a.corpus, layer)}
         mine = strings[layer][pole]
         by_overlap = sorted((p for p in strings[layer] if parse_pole(p)[1] != neuron),
                             key=lambda p: (-len(mine & strings[layer][p]), p))

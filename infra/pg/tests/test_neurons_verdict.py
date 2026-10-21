@@ -494,9 +494,9 @@ def design(t, pole):
 def judged_dir(out, grid, corpus, batch, right_random, seed):
     """positions, two clustering samples (two halves plus the echo), the judge plan and answers in
     which each pole's late cluster gets right_random[pole] of its four random-decoy judgments right;
-    controls and hard decoys are always right."""
+    controls and hard decoys are always right. The directory's poles are right_random's keys."""
     (out / "S.json").parent.mkdir(parents=True, exist_ok=True)
-    (out / "S.json").write_text(json.dumps(S))
+    (out / "S.json").write_text(json.dumps(list(right_random)))
     NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(out), "--poles", str(out / "S.json")])
     NE.main(["prepare-clusters", "--harvest", str(grid[-1]), "--corpus", str(corpus), "--out", str(out),
              "--batch", "c", "--model", "test-model", "--seed", str(seed)])
@@ -536,6 +536,7 @@ def test_judge_gate_requires_the_full_control_plan(q2_bank, tmp_path):
     gate = NV.read_json(root / "v" / "verdict" / "judge_gate.json")
     assert gate["gate"] == "pass" and gate["a_ctrl"] == 1.0 and gate["f_ctrl"] == 0.0 and gate["n_poles"] == 3
     assert gate["created_utc"] and set(gate["inputs"]) >= {"judgments", "clusters", "plan:jd-judge.jsonl"}
+    assert gate["judge"] == {"models": ["test-model"], "prompt_sha256": NE.load_prompt("judge")[2]}
     assert len(gate["inputs"]["judgments"]["sha256"]) == 64
     short = tmp_path / "short"
     shutil.copytree(dev.parent, short)
@@ -601,6 +602,50 @@ def test_grid_missing_a_pole_of_the_explain_directory_is_refused(tmp_path):
     (full[7] / "poles" / "poles.json").write_text(json.dumps(S[::-1] + ["L00N4-"]))   # T_7 lists another order
     with pytest.raises(ValueError, match=r"T07: poles/poles.json differs from .*T00"):
         NV.grid_cluster_tables(full, e)
+
+def test_w4_on_a_grid_split_over_two_job_prefixes(tmp_path):
+    """The W3 layout: job a's prefix holds T_15 and T_0..T_6, job b's T_7..T_14, each step as
+    out/t<NN>_step<n>/, and one grid pole list serves S_gate and S, two explain directories with disjoint
+    positions lists. W4 in order: positions, clusters and judge on S_gate, judge-gate, then the S judge
+    batch, then unblind; the grid is passed in T order across the two prefixes."""
+    corpus = F.build_corpus(tmp_path)
+    s_gate, s = ["L00N3+", "L00N4-"], ["L00N0+", "L00N1-", "L00N2+"]
+    flat = F.build_grid(tmp_path / "flat", corpus, s, design, grid_poles=["L00N4-", *s, "L00N3+"])
+    for t, (d, step) in enumerate(zip(flat, NV.GRID_STEPS)):
+        dest = tmp_path / "w3" / "grid" / ("1" if t <= 6 or t == 15 else "1b") / "out" / f"t{t:02d}_step{step}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(d), str(dest))
+    listed = [p for job in ("1", "1b") for p in sorted((tmp_path / "w3" / "grid" / job / "out").iterdir())]
+    with pytest.raises(ValueError, match=r"t15_step1413814: branch 'stage1-step1413814', grid position expects stage1-step20000"):
+        NV.check_grid(listed)                                         # the prefixes listed in turn put T_15 eighth
+    grid = listed[:7] + listed[8:] + [listed[7]]                      # T_0..T_6 (a), T_7..T_14 (b), T_15 (a)
+    NV.check_grid(grid)
+    other = F.build_corpus(tmp_path / "other", seed=1)                # a corpus the grid did not score
+    with pytest.raises(ValueError, match=r"scored the corpus"):
+        NE.main(["render", "--harvest", str(grid[-1]), "--corpus", str(other), "--pole", "L00N0+", "--n", "1",
+                 "--before", "64"])
+    gate_out = tmp_path / "w4" / "o7_gate"
+    gate_dir = judged_dir(gate_out, grid, corpus, "w4j", {p: 4 for p in s_gate}, seed=6)
+    NV.main(["judge-gate", "--explain", str(gate_out), "--out", str(gate_out)])
+    gate = NV.read_json(gate_out / "verdict" / "judge_gate.json")
+    assert gate["gate"] == "pass" and gate["n_poles"] == 2 and gate["judge"]["models"] == ["test-model"]
+    s_out = tmp_path / "w4" / "o7_s"
+    s_dir = judged_dir(s_out, grid, corpus, "w4j", {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}, seed=5)
+    for d, poles in ((gate_dir, s_gate), (s_dir, s)):
+        assert NV.read_json(d / "positions_poles.json") == poles
+        assert NV.read_json(d / "manifest.json")["positions"]["poles_sha256"] == NV.file_sha256(d.parent / "S.json")
+        assert {p["cluster"].split(":")[0] for p in F.plans_by_id(d, "w4j-judge").values()} == set(poles)
+    v = tmp_path / "v"
+    (v / "verdict").mkdir(parents=True)
+    (v / "verdict" / "theta.json").write_text(json.dumps({"theta_s": 0.2, "gate": "pass", "created_utc": "2026-10-01T00:00:00Z"}))
+    journal = F.git_journal(tmp_path / "repo", "## PREDICTIONS 2026-10-01T00:00Z")
+    NV.main(["unblind", "--journal", str(journal), "--theta", str(v / "verdict" / "theta.json"),
+             "--judge-gate", str(gate_out / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
+             "--q2-explain", str(s_out), "--seed", "0", "--out", str(v)])
+    q2 = NV.read_json(v / "verdict" / "metrics.json")["q2"]
+    assert q2["n_poles"] == 3 and q2["status_counts"]["late_primary"] == 3
+    assert q2["p_u"]["a_ctrl"] == 1.0 and q2["p_u"]["A"] == pytest.approx(0.5)
+
 
 # --- unblind end to end on synthetic banked files --------------------------------------------
 
@@ -825,3 +870,10 @@ def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         NV.main([*args[:5], "--judge-gate", str(late), *args[7:-1], str(tmp_path / "v2")])
     assert e.value.code == 2 and "after the first S judge batch" in capsys.readouterr().err
+    # a gate measured on another judge (model or prompt) does not validate the S judgments
+    for judge in ({**gate["judge"], "models": ["claude-opus-5-5"]}, {**gate["judge"], "prompt_sha256": "0" * 64}):
+        other = tmp_path / "gate_other_judge.json"
+        other.write_text(json.dumps({**gate, "judge": judge}))
+        with pytest.raises(SystemExit) as e:
+            NV.main([*args[:5], "--judge-gate", str(other), *args[7:-1], str(tmp_path / "v3")])
+        assert e.value.code == 2 and "the gate measured the judge" in capsys.readouterr().err
