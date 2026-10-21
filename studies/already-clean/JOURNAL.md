@@ -673,3 +673,20 @@ judgment exists: the clusterer's attempts cap is 8 (each attempt is a fresh temp
 The declined samples are reopened under the new cap once the explain side has a reopen command that records the
 reopening; poles still declined at 8 leave Q2 as §6.6a says. The S clustering (1,200 requests) runs on under the same
 loop and is reopened the same way. Grid pull: job a complete, job b 906 of 1,115 files at 17:01Z.
+
+## 2026-10-21T17:15:00Z — Flash fails B4 on the gate set; Sonnet clusterer trial on S_gate; the clusterer rule
+
+Read on the gate set only (the tuning set of §4.4): of the 40 S_gate poles, 21 have two accepted Flash clusterings,
+14 have one sample declined and 5 both. Among the 21, the two samples agree on the cluster count within one on 10
+(B4, §1: "two independent clusterings agree on the cluster count within one for most poles"); the median accepted
+sample has 6 clusters of about 6 exemplars (351 clusters over 56 samples; 7% singletons; one sample has 20). The
+design expects a main cluster plus about 1.25 late ones per pole, so Flash both over-splits and disagrees with
+itself; carrying that into S would inflate late-born clusters, multiply judge lines, and leave B4 failed. Rule,
+written before any judgment is read: the clusterer model is chosen on S_gate by (1) the share of poles with two
+accepted samples at the attempts cap of 8 and (2) B4 agreement; the model with the higher B4 wins if its S cost fits
+the API budget, and the comparison is recorded here. Trial started 17:15Z: `bank/w4/o7_gate_sonnet` (positions from
+T_15, `prepare-clusters --model anthropic/claude-sonnet-5-5 --seed 4105`, cap 8, settings
+`deepinfra_w4_sonnet_clusterer.json`, ≈ $2.5). If Sonnet wins, S's clustering is redone on Sonnet in its own
+directory (1,200 requests ≈ $40 at $2/M input), which exceeds the ≈ $42 left of the $250 limit once the Flash judge
+(≈ $10) is counted; the user decides the top-up. The Flash S clustering (running, ≈ $5) is kept as a record and for
+its own B4 reading on 600 poles.
