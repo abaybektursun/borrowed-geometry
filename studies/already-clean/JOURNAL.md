@@ -605,3 +605,17 @@ G4); the device is in each manifest. Spend records committed on `neurons/harvest
 b $4.42 to date, the failed first host $0.05; program total $13.63 of the $36 ceiling. Note on the W3 Q1 scoring step:
 the O7 audit scoring job is on `stage1-step1413814` = T_15 with every grid pole's texts (S ∪ S_gate ⊂ the 640 audit
 and extra poles), so it is the "Q1 scoring of S's texts on T_15" of §9.2 and no second step is needed.
+
+## 2026-10-21T01:40:00Z — W4 runbook adopted; declined-line rule set before any W4 call
+
+Explain 4e765d98 (and b310674a for the second reader): the W4 tooling takes the split grid (job a's `t15` and
+`t00..t06`, job b's `t07..t14`, T_15 last; `check_grid` refuses other orders), bounds the layer cache to 64 files
+(the full grid would have needed ≈ 28 GiB), refuses a mismatched corpus, and records the judge's identity (models and
+prompt sha256) in the gate, which `unblind` checks against the S judgments. Sequence per directory (S_gate first,
+`bank/w4/o7_gate`; S, `bank/w4/o7_s`): `positions` from the T_15 harvest with the pole list → `prepare-clusters`
+(two samples) → run on Flash → `collect-clusters` with the reject loop → `prepare-judge` over the 16-step grid
+(random and hard decoys, positive controls) → run → `collect-judge` → `verdict judge-gate` on S_gate; S's judge batch
+only after the gate file exists. Measured sizes: clusterer 80 + 1,200 requests at ≈ 15.2k input tokens, judge ≈ 540 +
+8,100 at ≈ 4.9k; ≈ 62M input and 1M output tokens ≈ $13 at Flash prices. Decisions (spec §6.6a): declined clusterer
+samples and judgments are counted and excluded, not fatal; the center birth curve is recorded as not computed (only
+T_15 carries probe scores); an S judge batch before the gate is refused early. No prompt text changes at W4.

@@ -509,6 +509,12 @@ over the last half. H_VEST is the label only if `v`'s lower bound > 0.5.
 6.6 **Replacement (H_MIG).** Count of poles whose `main` at `T_15` is late-born and flagged. Reported as a
 count with its share of `S`; no rule beyond §6.3.
 
+6.6a **Declined agent answers at W4 (2026-10-21 amendment, before any W4 call).** A pole whose clusterer sample is
+declined after the attempts cap leaves Q2 and is counted as `declined_clusterer` beside RARE and UNK-N; a cluster or
+control whose judgment is declined leaves `p_u` and `a_ctrl` and is counted as `declined_judgments`; both counts and
+ids are in `judge_gate.json` and the unblind metrics. The center birth curve (exploratory) is recorded as not
+computed when only T_15 carries probe scores. A judge batch on `S` is refused before `judge_gate.json` exists.
+
 6.7 **Mixed outcomes.** Every combination of 6.3–6.6 is reported in the grid (§11). No rule is
 reinterpreted after unblinding; a wrong rule is stated as wrong and both readings are given.
 
