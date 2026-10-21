@@ -870,3 +870,21 @@ The Sonnet writer behind Opus explanations is the best of the measured pairs; th
 frozen θ_s is near the audit configuration's own value, and the audit's main configuration is calibrated. Verdict
 directories: `bank/w1/q4b_disc_v3_sw/verdict` (frozen θ_s), `q4b_disc_v3_sw_own` (own θ_s), `q4b_disc_{sonnet55,
 gem37f,dsv4pro}_frozen` (rounds 6, 9, 7 at the frozen θ_s).
+
+## 2026-10-21T19:31:14Z — T_14 device check passes: 0 of 640 poles flip presence between Blackwell and L40S; job b stands
+
+Checker flag F2 (device split at T_6/T_7 and T_14/T_15) answered. T_14 (`stage1-step1000000`) was re-harvested on an
+L40S (vast instance 57088652, Texas, machine 56722; net probe 31.2 MB/s; checkpoint download 59 s; cell wall 6,772 s at
+3,327 tokens/s; 1.893 GPU-h billed, $1.50) with job b's arguments (`--poles grid_poles.json`, `--positions` = T_15's
+`positions.npz`, 20,560,068 tokens, snapshot band 1), banked at `results/neurons/w3/grid/1c/out/t14_step1000000/` and
+mirrored to `bank/neurons/w3/grid/1c/`. `neurons_device_check` (harvest db47a5d3) against job b's Blackwell T_14
+(`grid/1b`), report `results/neurons/w3/device_check/t14_1b_vs_1c.json`: positions identical, same tokens sha256
+`2aca80ca…` and token count. Over the 640 × 50 exemplar activations, relative difference median 0.43%, p90 1.10%,
+p99 2.22%; 2 of 32,000 entries change sign (0.006%). **Presence per pole: percentile reading 639 present on both
+devices, 0 flipped; raw-ratio reading 630 on both, 0 flipped** (declared rule: re-harvest job b if flips exceed 5%;
+they are 0%). Stats: q999 identical for most poles (median 0, max 5.6% relative), max_abs median 0.21%, max 1.9%;
+top-20 record overlap 20/20 for every pole. So the job-b checkpoints stand and W5 may read births across the
+T_6/T_7 and T_14/T_15 device boundaries. Still owed before W5: the per-cluster reading (`--clusters` with S's
+`clusters.jsonl`, once S is clustered), and F2's item 3 as a labelled sensitivity in RESULTS (p_u and b with clusters
+born at T_7 or T_15 left out). Vast program spend after settling: $25.60 realized of the $36.00 ceiling; the round-13
+rentals cost $0.06 (the slow-net host, killed) and $0.45. The watchdog is stopped; no rentals remain open.

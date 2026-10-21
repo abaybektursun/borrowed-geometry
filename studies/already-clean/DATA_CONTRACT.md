@@ -336,6 +336,12 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   `controls.json`, `poles/`, `stats/`, `topk/`, `snapshots/band_1`, `samples/`); `device_name` NVIDIA L40S for job a and
   NVIDIA RTX PRO 5000 Blackwell for job b; `pg_git_sha` 17057bd0 for both. The local mirror is
   `bank/neurons/w3/grid/{1,1b}/out/`. W4's `check_grid` takes the 16 step directories with T_15 last.
+- W3 device check (2026-10-21): `results/neurons/w3/grid/1c/out/t14_step1000000/` is T_14 harvested again on an L40S
+  (vast manifest `neurons_w3_grid_c_t14.json`, rental record under `grid/1c/vast/`), same arguments as job b; it is not a
+  grid step for W4 (`check_grid` still takes `1/` and `1b/`). The comparison `neurons_device_check` (harvest db47a5d3)
+  wrote `results/neurons/w3/device_check/t14_1b_vs_1c.json` (local `bank/neurons/w3/device_check/`): 0 of 640 poles flip
+  presence under either reading. The per-cluster reading (`--clusters`) is run once `bank/w4/o7_s_v2/explain/clusters.jsonl`
+  exists.
 - Round 13 and the frozen-θ_s rescoring (2026-10-21): `bank/w1/q4b_disc_v3_sw` (explain: `fork-writer` of `q4b_disc_v3`,
   writer `anthropic/claude-sonnet-5-5`, prepared from the explain tree at 9a6562ac because the fork records the v1
   clusterer sha; probe `results/neurons/w2d/q4b_probe/13/`); `verdict discovery --theta` may take another round's
