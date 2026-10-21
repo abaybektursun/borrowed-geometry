@@ -4,14 +4,14 @@
 set -euo pipefail
 MODE=$1
 SC=/private/tmp/claude-501/-Users-abaybektursun-projects-FuelOS/964d1f2d-6631-419a-90f2-7fe212a804e5/scratchpad
-NE=$SC/bin/ne
+NE=$(cd "$(dirname "$0")" && pwd)/ne   # the ne wrapper beside this script
 HB=/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons
 G=$HB/w3/grid; CORPUS=$HB/w1/q4b/1/out/corpus/corpus; T15=$G/1/out/t15_step1413814
 GRID=$(ls -d $G/1/out/t0[0-6]_step* | paste -sd, -),$(ls -d $G/1b/out/t*_step* | paste -sd, -),$T15
 FLASH=deepseek-ai/DeepSeek-V4.1-Flash-1017
 cd /Users/abaybektursun/projects/interp_research-neurons-explain
-# env overrides for the clusterer comparison and the v2 prompt runs: SET, CLUSTER_MODEL, GATE, S, SEED_GC, SEED_GJ, SEED_SC, SEED_SJ, CAP
-SET=${SET:-infra/pg/settings/deepinfra_w2c_mixed.json}; CLUSTER_MODEL=${CLUSTER_MODEL:-$FLASH}
+# env overrides for the clusterer comparison and the v2 prompt runs: SET, CLUSTER_MODEL, JUDGE_MODEL, GATE, S, SEED_GC, SEED_GJ, SEED_SC, SEED_SJ, CAP
+SET=${SET:-infra/pg/settings/deepinfra_w2c_mixed.json}; CLUSTER_MODEL=${CLUSTER_MODEL:-$FLASH}; JUDGE_MODEL=${JUDGE_MODEL:-$FLASH}
 GATE=${GATE:-bank/w4/o7_gate}; S=${S:-bank/w4/o7_s}; CAP=${CAP:-8}
 SEED_GC=${SEED_GC:-4101}; SEED_GJ=${SEED_GJ:-4102}; SEED_SC=${SEED_SC:-4103}; SEED_SJ=${SEED_SJ:-4104}
 q() { "$@" 2> >(grep -v 'PyTorch was not found' >&2); }
@@ -31,20 +31,24 @@ case $MODE in
     uv run --no-project --with transformers --with tokenizers --with anthropic --with numpy python -c "from infra.pg.neurons_verdict import check_grid; check_grid('$GRID'.split(',')); print('check_grid ok')" 2> >(grep -v 'PyTorch was not found' >&2)
     q $NE explain render --harvest $T15 --corpus $CORPUS --pole L00N181+ --n 1 --before 16 | head -20 ;;
   gate-clusters)
-    q $NE explain positions --harvest $T15 --out $GATE --poles bank/w3/o7/draw/S_gate.json
-    q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $GATE --batch w4c --model $CLUSTER_MODEL --seed $SEED_GC
+    if [ ! -f $GATE/explain/requests/w4c-clusterer-s0.jsonl ]; then
+      q $NE explain positions --harvest $T15 --out $GATE --poles bank/w3/o7/draw/S_gate.json
+      q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $GATE --batch w4c --model $CLUSTER_MODEL --seed $SEED_GC
+    fi
     loop $GATE w4c-clusterer-s0,w4c-clusterer-s1 clusterer collect-clusters w4c ;;
   gate-judge)
-    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $GATE --batch w4j --model $FLASH --seed $SEED_GJ --gate $GATE
+    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $GATE --batch w4j --model $JUDGE_MODEL --seed $SEED_GJ --gate $GATE
     loop $GATE w4j-judge-s0,w4j-judge-s1 judge collect-judge w4j
     q $NE verdict judge-gate --explain $GATE --out $GATE ;;
   s-clusters)
-    q $NE explain positions --harvest $T15 --out $S --poles bank/w3/o7/draw/S.json
-    q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $S --batch w4c --model $CLUSTER_MODEL --seed $SEED_SC
+    if [ ! -f $S/explain/requests/w4c-clusterer-s0.jsonl ]; then
+      q $NE explain positions --harvest $T15 --out $S --poles bank/w3/o7/draw/S.json
+      q $NE explain prepare-clusters --harvest $T15 --corpus $CORPUS --out $S --batch w4c --model $CLUSTER_MODEL --seed $SEED_SC
+    fi
     loop $S w4c-clusterer-s0,w4c-clusterer-s1 clusterer collect-clusters w4c ;;
   s-judge)
     [ -f $GATE/verdict/judge_gate.json ] || { echo "no judge_gate.json yet" >&2; exit 2; }
-    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $S --batch w4j --model $FLASH --seed $SEED_SJ --gate $GATE
+    q $NE explain prepare-judge --grid "$GRID" --corpus $CORPUS --out $S --batch w4j --model $JUDGE_MODEL --seed $SEED_SJ --gate $GATE
     loop $S w4j-judge-s0,w4j-judge-s1 judge collect-judge w4j ;;
   *) echo "unknown mode $MODE" >&2; exit 2 ;;
 esac
