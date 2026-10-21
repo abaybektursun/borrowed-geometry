@@ -298,3 +298,36 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   (`weights_mode: download` with no `weights_hf_repo`, env `HF_ONLINE=1`, `HF_HOME=/workspace/hf`,
   `HF_HUB_CACHE=/workspace/hf/hub`; `hf_online_setup` uses the shipped `HF_TOKEN` and does not call SSM; the checkpoint is
   deleted after the harvest as on AWS). Disk 60 / 60 / 80 GB; bounds 1.5 billed hours, 30 min load backstop.
+
+## 10. W2-C, W3 and W4 additions (2026-10-20/21, branch `neurons/explain` ac4e00dc → b03cd162)
+
+- `verdict draw-s` (ac4e00dc): S and S_gate from `stats/` only (RARE excluded; the §4.4 class order is vacuous at
+  600 of 600); outputs `draw/{S.json,S_gate.json,grid_poles.json,draw.json}` with input sha256s and counts; refuses to
+  overwrite and refuses more than 600 non-RARE audit poles. Real draw: `bank/w3/o7/draw/` (600, 40, 640; no RARE pole).
+- Opus refusal (92823783): a settings file, request or `prepare*` `--model` naming any Opus form on the `openai_compat` or
+  `anthropic` backend is refused before anything is sent or written; the manual backend is exempt; a settings file with
+  `"retired"` is refused on load (`deepinfra_opus_explainer_writer.json` is retired). Settings on record:
+  `deepinfra_flash_second_reader.json` (six roles on Flash), `deepinfra_sonnet55_q1roles.json` (calibration round 6),
+  `deepinfra_w2c_mixed.json` (explainer, writer, job writer Sonnet 5.5; second reader, clusterer, judge Flash; 02660245).
+- Mixed-model batches (cb4a7cd0): `explain remodel --roles … --model … [--unanswered-only]` rewrites request models and
+  records the operation in the manifest; a run checks models and the Opus rule only on requests it will send; every
+  `explanations.jsonl` and `texts.jsonl` row carries the model of its response line; the manifest's `models_by_role`
+  counts models per role; `discovery` and `unblind` add `by_explainer_model` and label the kappa with both models.
+- Second reader on its own (b310674a): `collect --roles second_reader` after an explainer-only collect pairs each answer
+  with the collected explainer answer (sha256-matched through `calls.jsonl`), runs the same checks, appends to
+  `explanations.jsonl` and `calls.jsonl`; refuses while an explainer id is neither logged nor declined.
+- W2-C state: `bank/w2c/{q4b,g4,o7}` batch c1; explainer Opus 463/455/426 + Sonnet 137/145/214, declined 1/3/0; second
+  reader Flash 600/600/640 (G4 one declined); texts 9,714 / 9,681 / 10,404 for 1,197 / 1,174 / 1,263 probe poles.
+  Scoring: `results/neurons/w2c/{q4b,o7}_probe/1/` on AWS (`pg_git_sha` cd285387-dirty, the dirt being the vast spend
+  file), `g4_probe/1` on vast (manifest `neurons_w2c_g4_probe.json`, copied back on completion).
+- W3 grid (harvest bb6c2a68): `results/neurons/w3/grid/1/` job a (`t15_step1413814`, `t00_step0` … `t06_step12000`),
+  `grid/1b/` job b (`t07_step20000` … `t14_step1000000`, `--positions` = job a's T_15 `poles/positions.npz` by S3 URI);
+  20,570,743 tokens per checkpoint (band-2 end of the W1 corpus), `--snapshot-bands 1`, poles = `grid_poles.json`; both
+  on vast, outputs copied back from the rentals' `cells/grid_{a,b}/` to the canonical prefixes.
+- W4 tooling (4e765d98, b03cd162): `check_grid` takes the 16 step dirs with T_15 last; the layer cache holds at most 64
+  files; a corpus that does not match the harvest is refused; `positions` records the pole list and its sha256;
+  `prepare-judge --gate <dir>` is required and refuses an S judge batch before `<dir>/verdict/judge_gate.json` exists;
+  the gate records the judge identity (models, prompt sha256) and `unblind` checks it against S; declined clusterer
+  samples (`declined_clusterer`) and judgments (`declined_judgments`) are written with reasons and excluded from Q2,
+  `p_u`, `a_ctrl` and the flags; the center birth curve is recorded as "not computed: W3 scores T_15 only"
+  (`--center-texts` removed). Directories: `bank/w4/o7_gate` (S_gate, seeds 4101/4102), `bank/w4/o7_s` (S, 4103/4104).
