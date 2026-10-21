@@ -690,3 +690,15 @@ T_15, `prepare-clusters --model anthropic/claude-sonnet-5-5 --seed 4105`, cap 8,
 directory (1,200 requests ≈ $40 at $2/M input), which exceeds the ≈ $42 left of the $250 limit once the Flash judge
 (≈ $10) is counted; the user decides the top-up. The Flash S clustering (running, ≈ $5) is kept as a record and for
 its own B4 reading on 600 poles.
+
+## 2026-10-21T17:10:00Z — Grid on disk; W4 preflight passes; reopen command; the clusterer prompt's implied constraint
+
+The full grid is pulled (`bank/neurons/w3/grid/{1,1b}/out/<step>/`, 1,115 files and 14 GB each; 77 GiB free). W4
+preflight: `check_grid` accepts the 16 step directories with T_15 last; `render` on T_15 with the corpus returns the
+expected context record. Explain a4cd0230 adds `explain reopen --roles clusterer`: declined ids return to pending
+(recorded under `reopened` in the manifest with the old reason, attempts and both times; a collected batch is
+uncollected first with the removed rows counted; refused once a judge batch exists). The Flash gate clustering's 24
+declined samples were reopened at 17:05Z and re-asked under the cap of 8. For the record: `clusterer.md` says every
+context belongs to exactly one cluster and numbers the contexts, but never states that `exemplar_ranks` must list each
+rank 0..49 exactly once; the constraint is implied, and Flash misses it often. No prompt edit at W4 (a prompt change
+would invalidate every older directory's prepare check and the gate tuning); it is a defect for the next version.
