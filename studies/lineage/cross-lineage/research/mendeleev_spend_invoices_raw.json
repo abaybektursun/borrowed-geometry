@@ -81,56 +81,92 @@
     "type": "charge"
   },
   {
-    "amount": "6.505",
+    "amount": "12.223",
     "description": "Instance 56924269 GPU  charge:    hours * $/hr",
     "instance_id": 56924269,
-    "quantity": "8.269",
+    "quantity": "15.537",
     "rate": "0.7867",
     "timestamp": 1792540800,
     "type": "charge"
   },
   {
-    "amount": "0.276",
+    "amount": "0.518",
     "description": "Instance 56924269 storage charge: hours * $/hr",
     "instance_id": 56924269,
-    "quantity": "8.281",
+    "quantity": "15.549",
     "rate": "0.0333",
     "timestamp": 1792540800,
     "type": "charge"
   },
   {
-    "amount": "0.194",
+    "amount": "0.313",
     "description": "Instance 56924269 download charge",
     "instance_id": 56924269,
-    "quantity": "74.600",
+    "quantity": "120.000",
     "rate": "0.003",
     "timestamp": 1792540800,
     "type": "charge"
   },
   {
-    "amount": "0.029",
+    "amount": "0.107",
     "description": "Instance 56924269 upload charge",
     "instance_id": 56924269,
-    "quantity": "7.300",
+    "quantity": "27.290",
     "rate": "0.004",
     "timestamp": 1792540800,
     "type": "charge"
   },
   {
-    "amount": "4.208",
+    "amount": "7.582",
     "description": "Instance 56937684 GPU  charge:    hours * $/hr",
     "instance_id": 56937684,
-    "quantity": "6.312",
+    "quantity": "11.374",
     "rate": "0.6667",
     "timestamp": 1792540800,
     "type": "charge"
   },
   {
-    "amount": "0.212",
+    "amount": "0.380",
     "description": "Instance 56937684 storage charge: hours * $/hr",
     "instance_id": 56937684,
-    "quantity": "6.349",
+    "quantity": "11.411",
     "rate": "0.0333",
+    "timestamp": 1792540800,
+    "type": "charge"
+  },
+  {
+    "amount": "0.038",
+    "description": "Instance 56978848 GPU  charge:    hours * $/hr",
+    "instance_id": 56978848,
+    "quantity": "0.056",
+    "rate": "0.6667",
+    "timestamp": 1792540800,
+    "type": "charge"
+  },
+  {
+    "amount": "0.002",
+    "description": "Instance 56978848 storage charge: hours * $/hr",
+    "instance_id": 56978848,
+    "quantity": "0.125",
+    "rate": "0.0167",
+    "timestamp": 1792540800,
+    "type": "charge"
+  },
+  {
+    "amount": "0.205",
+    "description": "Instance 56979375 GPU  charge:    hours * $/hr",
+    "instance_id": 56979375,
+    "quantity": "0.307",
+    "rate": "0.6667",
+    "timestamp": 1792540800,
+    "type": "charge"
+  },
+  {
+    "amount": "0.005",
+    "description": "Instance 56979375 storage charge: hours * $/hr",
+    "instance_id": 56979375,
+    "quantity": "0.307",
+    "rate": "0.0167",
     "timestamp": 1792540800,
     "type": "charge"
   }
