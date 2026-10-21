@@ -70,3 +70,19 @@ it goes through the same loop.
 > `<explain>/responses/<batch>.jsonl`: `{"id": ..., "model": "<your model id>", "text": "<one JSON
 > object valid under the line's schema>", "utc": "<now, UTC>"}`. Write nothing else, read no other
 > file, and answer every line.
+
+## 2026-10-21 note: chunked answering of large batches, mixed with API answers
+
+W4 on S (1,200 clusterer requests of about 21k tokens, then about 10,800 judge lines of about 7k) is answered by
+Claude Code Sonnet subagents after the API stopped at the provider's user-set limit. Two adaptations:
+
+- **Chunks.** One agent cannot hold a 600-request batch, so `runbook/manual_chunks.py` writes the pending requests of a
+  batch in chunks (clusterer 5, judge up to 20) that never hold two requests of one plan group: `pole` for the clusterer
+  (so sample s0 and s1 of a pole are still answered by different agents) and `cluster` for the judge (so no agent sees a
+  cluster's true record twice, which is what the one-line-per-agent rule above guards against). The chunk files hold
+  request rows only; the agent is given the chunk path and the output path and nothing else. `runbook/manual_import.py`
+  copies the agent's rows into `responses/<batch>.jsonl` with a fifth key `backend: "manual"`.
+- **Mixed batches.** A batch answered partly by an API backend (its sidecar) and partly by agents is collected and
+  rejected with `--backend mixed`; `calls.jsonl` records each row's backend. Identity (model id, prompt sha256) is the
+  same model; the serving (Claude Code `sonnet` alias, its sampling, no constrained decoding) is what the row's backend
+  marks.
