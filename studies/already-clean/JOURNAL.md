@@ -628,3 +628,14 @@ G0 pass, 1,263 probe poles); both pulled to `bank/neurons/w2c/<cell>_probe/1/out
 (138 and 141 MB) and acked; the AWS fleet is empty. G4's first vast host (Slovakia, machine 149162) failed the network
 probe at 9.8 MB/s and self-destroyed before billing; the watchdog respawned on offer 56821107's sibling (RTX PRO 5000,
 Nebraska, $0.683/h), instance 56979375, at 01:29Z. Classes are not read; the three cells' Q1 readouts wait for W5.
+
+## 2026-10-21T01:50:00Z — W2-C scoring complete for all three cells
+
+`w2c/g4_probe/1` on vast (instance 56979375, RTX PRO 5000 Blackwell, Nebraska): weights 50 s, cell 866 s, exit 0,
+destroyed on the marker; outputs copied back to `results/neurons/w2c/g4_probe/1/out/` (84 objects) with the rental
+records under `…/vast/`; pulled (121 MB without top-k and stats). G0 pass, 5,342 tokens/s, 1,174 probe poles,
+`pg_git_sha` 17057bd0 (the same probe code as the AWS cells' cd285387, which added only manifests and spend files
+after it). W2-C is complete: three cells explained (mixed Opus and Sonnet explainers, Flash second reader, Sonnet
+writer), three scoring jobs done (Q4B and O7 on L40S via AWS, G4 on Blackwell via vast), every probe output under the
+position-≥ 1 rule and normalized by the W1 50M-token `max_abs`. Classes are computed at W5 and have not been read.
+W3 grid jobs continue (job a and job b past the halfway mark); W4 starts when they land.
