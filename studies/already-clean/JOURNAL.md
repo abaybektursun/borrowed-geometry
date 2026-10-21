@@ -739,3 +739,15 @@ on `S_gate` at W4) the clusterer prompt gets a version 2 that states the partiti
 nothing about what a cluster is changes. The Flash S clustering under the old prompt was stopped at 17:34Z (its
 answers stay banked as a record, not used). Next: gate clustering under v2 with Flash and with Sonnet in new
 directories, the 17:15Z rule picks the clusterer, then S. API spend to this point ≈ $222 of $250.
+
+## 2026-10-21T17:45:00Z — Clusterer prompt v2 recorded; gate clustering rerun under v2 with both candidates
+
+Explain 9623a267: `clusterer.md` v2, sha256 `5d8b55cacc3d1a4ffdb1d17e43f2b2d260a5149b99aa2e9a12d088f036e0c1ff` (v1 was
+`557a806d…`). The output rules now say that the contexts are numbered 0..N−1 with N given, that the `exemplar_ranks`
+of all clusters together hold every number exactly once, that every cluster has at least one, and that the echo
+cluster follows the same rule; the example is a complete partition of N = 6; the user part states N = 50. What a
+cluster is and how it is named are unchanged; the judge and Q1 prompts are untouched. A new manifest records
+`clusterer_prompt_version: v2`; older directories keep v1 and refuse any new prepare step (their collect, reject,
+reopen, run and verdict commands still work). W4 restarts in fresh directories: 17:45Z `bank/w4/o7_gate_v2_flash`
+(Flash, seed 4106) and `bank/w4/o7_gate_v2_sonnet` (Sonnet 5.5, seed 4107), both at cap 8 on the same 40 gate poles;
+the 17:15Z rule chooses the clusterer. G2's T_0 explanations enter W5 through `--t0-explanations bank/w4/o7_t0_g2`.
