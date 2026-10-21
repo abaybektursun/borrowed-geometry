@@ -4,8 +4,8 @@ usage: python3 manual_chunks.py <explain dir> <batch> <chunk size> <out dir> [<p
 
 Pending = requests with no response line and no decline. Chunks keep the requests file's order (a random
 permutation) and never hold two requests that share the plan's <group key> (judge: `cluster`, so no agent
-sees a cluster's true record twice; clusterer: `pole`). Writes <out dir>/chunk_NNN.jsonl (full request rows)
-and <out dir>/index.json. Refuses a non-empty out dir. Reads no responses text, no plan field but the key.
+sees a cluster's true record twice; clusterer: `pole`). Writes <out dir>/chunk_NNN/r<k>/{meta.json, system.txt, user.txt, schema.json}
+per request (files the Read tool can load) and <out dir>/index.json; the agent writes <out dir>/chunk_NNN.out.jsonl. Refuses a non-empty out dir. Reads no responses text, no plan field but the key.
 """
 import json
 import pathlib
@@ -35,10 +35,16 @@ def main(explain, batch, size, out, plan=None, key=None):
         chunks.append(cur)
     index = {}
     for i, rows in enumerate(chunks):
-        name = f"chunk_{i:03d}.jsonl"
-        with open(out / name, "w") as f:
-            for r in rows:
-                f.write(json.dumps(r) + "\n")
+        name = f"chunk_{i:03d}"
+        d = out / name
+        d.mkdir()
+        for k, r in enumerate(rows):   # one directory per request, in files the Read tool can load
+            rd = d / f"r{k}"
+            rd.mkdir()
+            (rd / "meta.json").write_text(json.dumps({key: r[key] for key in ("id", "role", "model", "temperature", "max_tokens")}, indent=1))
+            (rd / "system.txt").write_text(r["system"])
+            (rd / "user.txt").write_text(r["user"])
+            (rd / "schema.json").write_text(json.dumps(r["schema"], indent=1))
         index[name] = [r["id"] for r in rows]
     (out / "index.json").write_text(json.dumps({"explain": str(explain), "batch": batch, "size": size, "group_key": key,
                                                 "n_pending": len(pending), "chunks": index}, indent=1))
