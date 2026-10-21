@@ -702,3 +702,17 @@ declined samples were reopened at 17:05Z and re-asked under the cap of 8. For th
 context belongs to exactly one cluster and numbers the contexts, but never states that `exemplar_ranks` must list each
 rank 0..49 exactly once; the constraint is implied, and Flash misses it often. No prompt edit at W4 (a prompt change
 would invalidate every older directory's prepare check and the gate tuning); it is a defect for the next version.
+
+## 2026-10-21T17:25:00Z — W5 is one command; O7's Q1 readout is over the 600 audit poles; G2 control started
+
+Explain 28430cf5: `neurons_figures.py` draws F1–F6 as hand-written SVG from `verdict/metrics.json` only (matplotlib is
+not in the pinned stack), each with its source sha256 in the footer; `verdict results-template` writes RESULTS.md from
+the metrics (§6.2 tables per model with Wilson intervals, by depth tercile, SwiGLU regime and explainer model; kappa
+with both models; the §11 grid; judge gate; declined counts; X3, X7; an untestable-job count by wording match,
+labelled); the W5 command chains unblind → figures → template; every refusal it can raise on this layout is listed in
+EXPLAIN.md §10.22–10.23, and the PREDICTIONS and θ_s timing checks pass on today's manifests (heading 02:58:11Z, commit
+03:13:32Z; earliest gated manifest 16:50:36Z). Decision: the O7 Q1 readout covers the 600 audit poles only; the 40 extra
+(S_gate) poles in `bank/w2c/o7` are excluded by a pole list recorded in the metrics (`excluded_by_list`), not silently.
+G2 (§5, random init): started 17:25Z on the 40 S_gate poles at T_0 (`bank/w4/o7_t0_g2`, explainer only, Sonnet 5.5,
+batch g2); the readout is the share of poles the explainer labels with confidence above 0.5, gate ≤ 10%. The center
+birth curve stays "not computed" unless the prepared per-checkpoint probe job runs.
