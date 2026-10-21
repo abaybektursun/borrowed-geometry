@@ -331,3 +331,8 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   samples (`declined_clusterer`) and judgments (`declined_judgments`) are written with reasons and excluded from Q2,
   `p_u`, `a_ctrl` and the flags; the center birth curve is recorded as "not computed: W3 scores T_15 only"
   (`--center-texts` removed). Directories: `bank/w4/o7_gate` (S_gate, seeds 4101/4102), `bank/w4/o7_s` (S, 4103/4104).
+- W3 outputs (2026-10-21): `results/neurons/w3/grid/1/out/{t15_step1413814,t00_step0,…,t06_step12000}/` and
+  `grid/1b/out/{t07_step20000,…,t14_step1000000}/`, each a full harvest directory (`manifest.json`, `metrics.json`,
+  `controls.json`, `poles/`, `stats/`, `topk/`, `snapshots/band_1`, `samples/`); `device_name` NVIDIA L40S for job a and
+  NVIDIA RTX PRO 5000 Blackwell for job b; `pg_git_sha` 17057bd0 for both. The local mirror is
+  `bank/neurons/w3/grid/{1,1b}/out/`. W4's `check_grid` takes the 16 step directories with T_15 last.

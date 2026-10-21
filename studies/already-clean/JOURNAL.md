@@ -644,3 +644,18 @@ W3 grid jobs continue (job a and job b past the halfway mark); W4 starts when th
 
 Job a (L40S): `t15`, `t00`, `t01`, `t02` done, `t03` running (4 of 8). Job b (RTX PRO 5000): `t07`–`t11` done, `t12`
 running (5 of 8). Nine checkpoints harvested, two running, five queued (T_4, T_5, T_6, T_13, T_14). Credit $22.80.
+
+## 2026-10-21T16:20:00Z — W3 complete: 16 checkpoints harvested
+
+Job a (`mendeleev_neurons_w3_grid_a`, L40S, machine 53018): `t15`, `t00`–`t06` all ok, `_rental_complete` at 08:37:40Z,
+cells span 55,986 s, billed span 15.55 h; throughput 3,334 / 3,307 / 3,234 / 3,215 / 3,216 / 3,224 / 3,234 / 3,246 tokens/s
+(revisions 373bad25, f129a5d1, d82e70ec, 6a238f66, 9de48909, 825e84ed, ebfe7b62, a1cbaea4). Job b (`…_grid_b`, RTX PRO
+5000 Blackwell, machine 152030, the respawn host): `t07`–`t14` all ok, complete at 06:23:00Z, cells span 40,875 s, billed
+span 11.36 h; 4,551 / 4,575 / 4,602 / 4,612 / 4,615 / 4,616 / 4,623 / 4,620 tokens/s (04eeee4f, d1dbb0e2, 08b5da69, 1d074dbc,
+c515906c, af83fc98, db8c654b, cb286dcd). Each checkpoint: 20,570,743 tokens, band-1 snapshot, `poles/` for the 640 grid
+poles (T_15 its own top-50; T_0..T_14 at T_15's positions). Outputs copied back: `results/neurons/w3/grid/1/out/<step>/`
+(job a, 1,115 objects, 14.9 GB) and `grid/1b/out/<step>/` (job b, 1,115 objects, 14.3 GB); rental records under
+`…/vast/` (download-mode rentals write no `weights_source.json`; job b's failed first attempt under `vast/attempts/1/`).
+Both instances destroyed by the watchdog on their markers; zero instances; credit $14.19 (vast spend for the study ≈ $22
+including the W2-D and W2-C scoring rentals; the ledger commit follows). GPU-hours for W3: 26.9 billed against the spec's
+28.5 estimate. Pulling the full grid to `bank/neurons/w3/grid/{1,1b}/out/` for W4 (≈ 29 GB).
