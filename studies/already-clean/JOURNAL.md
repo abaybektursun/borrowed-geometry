@@ -639,3 +639,8 @@ after it). W2-C is complete: three cells explained (mixed Opus and Sonnet explai
 writer), three scoring jobs done (Q4B and O7 on L40S via AWS, G4 on Blackwell via vast), every probe output under the
 position-≥ 1 rule and normalized by the W1 50M-token `max_abs`. Classes are computed at W5 and have not been read.
 W3 grid jobs continue (job a and job b past the halfway mark); W4 starts when they land.
+
+## 2026-10-21T02:05:00Z — W3 progress
+
+Job a (L40S): `t15`, `t00`, `t01`, `t02` done, `t03` running (4 of 8). Job b (RTX PRO 5000): `t07`–`t11` done, `t12`
+running (5 of 8). Nine checkpoints harvested, two running, five queued (T_4, T_5, T_6, T_13, T_14). Credit $22.80.
