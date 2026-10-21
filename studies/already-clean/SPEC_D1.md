@@ -284,7 +284,7 @@ Only for the sampled poles `S` (600 poles, §4.4; W0 amendment) on OLMo-3, over 
   so that activation scale drift cannot create or hide presence). `birth(c)` is the first `t` at which `c`
   is present and stays present at the next grid point; a cluster first present at `T_15` has `birth = T_15`
   (no next point exists; it is late-born with `t_before = T_14`; amended 2026-10-19). The raw-ratio reading (median exemplar
-  `|a_t| ≥ 0.3·max|a_t|`) is computed too; §6.3 requires the two readings to agree on the late/early
+  `median_{E_c} a⁺_t ≥ 0.3·max|a_t|`, with the same a⁺ = max(s·a, 0) as the percentile reading and median > 0; **wording aligned to the code 2026-10-21**) is computed too; §6.3 requires the two readings to agree on the late/early
   split for a cluster to enter the primary count (B3).
 - **Strength at birth.** `r(c) = median_{E_c}|a_{birth(c)}| / max|a_{birth(c)}|` (weak-first is `r`
   well below 1).
@@ -308,7 +308,7 @@ Only for the sampled poles `S` (600 poles, §4.4; W0 amendment) on OLMo-3, over 
 - **Birth order.** Per pole with `m ≥ 2`, whether `main` is the earliest-born cluster. Null: birth ranks
   permuted within the pole.
 - **Growth over the last half.** For every non-main cluster, the sign of the change in
-  `median_{E_c}|a_t| / max|a_t|` from `T_12` (step 320k) to `T_15`.
+  `median_{E_c} a⁺_t / max|a_t|` from `T_12` (step 320k) to `T_15` (**2026-10-21:** a⁺ as in the percentile reading; undefined when either max|a_t| is 0, and such clusters are counted as excluded).
 - **Center birth curve.** The blind-maximum sentence and the five positives for each pole, scored at every
   grid point: the first `t` at which the blind maximum reaches 0.3 of its `T_15` score.
 
