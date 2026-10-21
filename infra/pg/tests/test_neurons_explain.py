@@ -430,6 +430,73 @@ def test_cluster_answers_must_partition_the_top50(bank, grid, tmp_path):
     assert not (explain / "calls.jsonl").exists()
 
 
+def test_reopen_declined_clusterer_samples_answers_and_collects_them(bank, grid, tmp_path, capsys):
+    """A sample declined at the old cap is reopened (after its batch was collected): it leaves the declined
+    file, the manifest records the old reason, attempts and utc, the collect outputs are removed and rewritten
+    by the next collect, and the attempts keep counting under the new cap."""
+    corpus, _ = bank
+    bad = {}
+
+    def answer(plan):
+        x = F.two_halves(plan)
+        if plan["pole"] == "L00N1-" and plan["sample"] == 1:              # rank 24 twice: a format error
+            bad["id"] = plan["id"]
+            x["clusters"][1]["exemplar_ranks"] = [24] + x["clusters"][1]["exemplar_ranks"]
+        return x
+    explain, plans = _clusters(tmp_path, corpus, grid, answer)
+    rid = bad["id"]
+    batch = next(b for b in ("c1-clusterer-s0", "c1-clusterer-s1") if any(r["id"] == rid for r in llm.read_jsonl(llm.requests_path(explain, b))))
+    args = ["--out", str(tmp_path), "--batch", "c1", "--roles", "clusterer", "--backend", "manual"]
+    NE.main(["reject", *args, "--max-attempts", "1"])                     # declined at the old cap
+    NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    assert any(r.get("declined") for r in llm.read_jsonl(explain / "clusters.jsonl"))
+    old = llm.declined(explain, batch)[rid]
+    clusters_sha = NV.file_sha256(explain / "clusters.jsonl")
+    NE.main(["reopen", "--out", str(tmp_path), "--batch", "c1", "--roles", "clusterer"])
+    assert not llm.declined(explain, batch) and not (explain / "clusters.jsonl").exists()
+    assert not (explain / "calls.jsonl").read_text().strip()               # every row of the batch left calls.jsonl
+    rec = NV.read_json(explain / "manifest.json")["reopened"][0]
+    assert rec["ids"][rid] == {"batch": batch, "role": "clusterer", "reason": old["reason"], "finish_reason": None,
+                               "attempts": 1, "declined_utc": old["utc"]}
+    assert rec["uncollected"] == {"calls_rows_removed": 2 * len(S) - 1, "removed_sha256": {"clusters.jsonl": clusters_sha}}
+    with pytest.raises(ValueError, match="missing answer"):              # pending again: collect wants it
+        NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    resp = llm.responses_path(explain, batch)                            # asked again: the same format error
+    llm.append_jsonl(resp, [{"id": rid, "model": "test-model", "text": json.dumps(answer(plans[rid])), "utc": "2026-10-21T00:00:00Z"}])
+    NE.main(["reject", *args, "--max-attempts", "3"])                     # attempt 2 of the new cap of 3
+    assert not llm.declined(explain, batch) and len(llm.read_jsonl(llm.rejected_path(explain, batch))) == 2
+    llm.append_jsonl(resp, [{"id": rid, "model": "test-model", "text": json.dumps(F.two_halves(plans[rid])),
+                             "utc": "2026-10-21T00:00:00Z"}])
+    capsys.readouterr()
+    NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    rows = llm.read_jsonl(explain / "clusters.jsonl")
+    assert len(rows) == 2 * len(S) and not any(r.get("declined") for r in rows)
+    assert len(llm.read_jsonl(explain / "calls.jsonl")) == 2 * len(S) and "declined" not in capsys.readouterr().out
+    NE.main(["reopen", "--out", str(tmp_path), "--batch", "c1", "--roles", "clusterer"])   # nothing declined now
+    assert "nothing declined; nothing changed" in capsys.readouterr().out
+    assert len(NV.read_json(explain / "manifest.json")["reopened"]) == 1
+
+
+def test_reopen_refuses_clusters_a_judge_batch_was_prepared_on(bank, grid, tmp_path):
+    corpus, _ = bank
+
+    def answer(plan):
+        x = F.two_halves(plan)
+        if plan["pole"] == "L00N0+" and plan["sample"] == 0:
+            x["clusters"][0]["exemplar_ranks"] = []                        # an empty cluster: minItems
+        return x
+    explain, _ = _clusters(tmp_path, corpus, grid, answer)
+    NE.main(["reject", "--out", str(tmp_path), "--batch", "c1", "--roles", "clusterer", "--backend", "manual",
+             "--max-attempts", "1"])
+    NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(tmp_path),
+             "--batch", "j1", "--model", "test-model", "--seed", "3", "--gate", str(tmp_path)])
+    before = {p: p.read_bytes() for p in (explain / "clusters.jsonl", explain / "calls.jsonl")}
+    with pytest.raises(ValueError, match="a judge batch was prepared on these clusters"):
+        NE.main(["reopen", "--out", str(tmp_path), "--batch", "c1", "--roles", "clusterer"])
+    assert {p: p.read_bytes() for p in before} == before
+
+
 def test_echo_cluster_must_hold_exactly_the_double_negative_contexts(bank, grid, tmp_path):
     corpus, _ = bank
     explain, plans = _clusters(tmp_path, corpus, grid, lambda plan: F.two_halves({**plan, "double_negative_ranks": []}))

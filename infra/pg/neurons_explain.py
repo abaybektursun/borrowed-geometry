@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import re
 import shutil
 import string
@@ -513,6 +514,68 @@ def cmd_reject(a) -> None:
         print(f"{b}: {len(ids)} rejected: {', '.join(ids)}" if ids else f"{b}: nothing to reject; responses unchanged")
         if gave_up.get(b):
             print(f"{b}: {len(gave_up[b])} declined after {a.max_attempts} attempts (not asked again): {', '.join(gave_up[b])}")
+
+
+COLLECTED_OUTPUT = {"clusterer": "clusters.jsonl"}   # roles whose collect writes one whole file, derived from responses
+
+
+def drop_lines(path: Path, ids: set[str]) -> list[dict]:
+    """Rewrite a JSONL file without the lines whose id is in `ids` (kept lines keep their bytes); returns the
+    dropped rows."""
+    raw = [line for line in path.read_text(encoding="utf-8").splitlines(keepends=True) if line.strip()]
+    rows = [json.loads(line) for line in raw]
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(line for line, r in zip(raw, rows) if r["id"] not in ids), encoding="utf-8")
+    os.replace(tmp, path)
+    return [r for r in rows if r["id"] in ids]
+
+
+def cmd_reopen(a) -> None:
+    """Move a batch's declined ids of `--roles` back to pending, so `run` asks them again and `reject
+    --max-attempts` sets the new cap. The rejected lines stay, so attempts keep counting from where they were.
+    Each reopened id is recorded in the manifest under `reopened` with its old reason, attempts and utc.
+    A batch already collected is uncollected first, for roles whose collect writes one derived file
+    (COLLECTED_OUTPUT): that file is removed and the batch's rows leave calls.jsonl, both recorded, and the
+    next collect writes them again from the responses. Refused for other collected roles, and for clusters
+    a judge batch was already prepared on."""
+    explain = Path(a.out) / "explain"
+    roles = a.roles.split(",")
+    batches = [b for r in roles for b in role_batches(a.batch, r)]
+    reopened = {b: llm.declined(explain, b) for b in batches}
+    if not any(reopened.values()):
+        print(f"{batches}: nothing declined; nothing changed")
+        return
+    calls = explain / "calls.jsonl"
+    ids = {r["id"] for b in batches for r in llm.read_jsonl(llm.requests_path(explain, b))}
+    logged = ids & {r["id"] for r in llm.read_jsonl(calls)} if calls.exists() else set()
+    uncollected = None
+    if logged:
+        other = sorted(set(roles) - set(COLLECTED_OUTPUT))
+        if other:
+            raise ValueError(f"{a.batch}: {other} already collected; reopen undoes a collect only for {sorted(COLLECTED_OUTPUT)}")
+        judge = sorted((explain / "plans").glob("*-judge.jsonl"))
+        if judge:
+            raise ValueError(f"{judge[0]}: a judge batch was prepared on these clusters; reopening them is refused")
+        removed = {}
+        for r in roles:
+            out = explain / COLLECTED_OUTPUT[r]
+            removed[out.name] = file_sha256(out)
+            out.unlink()
+        uncollected = {"calls_rows_removed": len(drop_lines(calls, logged)), "removed_sha256": removed}
+    for b, rows in reopened.items():
+        if rows:
+            drop_lines(llm.declined_path(explain, b), set(rows))
+    m = read_json(explain / "manifest.json")
+    m.setdefault("reopened", []).append({
+        "utc": llm.utc_now(), "batch": a.batch, "roles": roles, "uncollected": uncollected,
+        "ids": {rid: {"batch": b, "role": row["role"], "reason": row["reason"], "finish_reason": row["finish_reason"],
+                      "attempts": row["attempts"], "declined_utc": row["utc"]}
+                for b, rows in reopened.items() for rid, row in sorted(rows.items())}})
+    (explain / "manifest.json").write_text(json.dumps(m, indent=1))
+    for b, rows in reopened.items():
+        print(f"{b}: {len(rows)} declined ids reopened" + (f": {', '.join(sorted(rows))}" if rows else ""))
+    if uncollected:
+        print(f"uncollected: removed {sorted(uncollected['removed_sha256'])}, {uncollected['calls_rows_removed']} rows of calls.jsonl")
 
 
 def print_declined(explain: Path, batches: list[str]) -> None:
@@ -1000,6 +1063,7 @@ def main(argv=None) -> None:
     cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
     rm = cmd("remodel", cmd_remodel, "set the model of a role's request lines", "--out", "--batch", "--roles", "--model")
     rm.add_argument("--unanswered-only", action="store_true", help="change only lines without an answer")
+    cmd("reopen", cmd_reopen, "move a batch's declined ids back to pending", "--out", "--batch", "--roles")
     r = cmd("reject", cmd_reject, "move refused answers aside so they are asked again",
             "--out", "--batch", "--roles", "--backend")
     r.add_argument("--max-attempts", type=int, default=3, help="attempts per id before it is declined (default 3)")
