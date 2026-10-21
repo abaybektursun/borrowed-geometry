@@ -659,3 +659,17 @@ poles (T_15 its own top-50; T_0..T_14 at T_15's positions). Outputs copied back:
 Both instances destroyed by the watchdog on their markers; zero instances; credit $14.19 (vast spend for the study ≈ $22
 including the W2-D and W2-C scoring rentals; the ledger commit follows). GPU-hours for W3: 26.9 billed against the spec's
 28.5 estimate. Pulling the full grid to `bank/neurons/w3/grid/{1,1b}/out/` for W4 (≈ 29 GB).
+
+## 2026-10-21T17:05:00Z — W4 started; the clusterer's attempts cap set to 8 before any judgment is read
+
+W4 began at 16:57Z with the S_gate and S clustering (`runbook/w4_chain.sh gate-clusters`, `s-clusters`): `positions`
+from the pulled T_15 directory with `bank/w3/o7/draw/{S_gate,S}.json`, `prepare-clusters` at T_15 (two samples per
+pole, seeds 4101 and 4103), clusterer `deepseek-ai/DeepSeek-V4.1-Flash-1017`, concurrency 8. S_gate result at 17:01Z:
+80 requests, 168 answers sent in four rounds, 112 lines rejected, 24 samples declined at the three-attempt cap; nearly
+every refusal is "exemplar_ranks do not cover 0..49 exactly once" (the clusterer must assign each of the 50 exemplars
+to exactly one cluster), a few an empty cluster list. Under §6.6a a declined sample removes its pole from Q2, which at
+this rate would drop up to 24 of 40 gate poles and about 30% of S for a formatting failure. Decision, before any
+judgment exists: the clusterer's attempts cap is 8 (each attempt is a fresh temperature-1 sample; the writer keeps 3).
+The declined samples are reopened under the new cap once the explain side has a reopen command that records the
+reopening; poles still declined at 8 leave Q2 as §6.6a says. The S clustering (1,200 requests) runs on under the same
+loop and is reopened the same way. Grid pull: job a complete, job b 906 of 1,115 files at 17:01Z.
