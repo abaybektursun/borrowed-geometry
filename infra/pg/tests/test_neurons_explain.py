@@ -447,7 +447,7 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
                 for c in r["clusters"]}
     assert clusters[("L00N2+", 2)]["echo"] and 30 in clusters[("L00N2+", 2)]["exemplar_ranks"]
     NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(tmp_path),
-             "--batch", "j1", "--model", "test-model", "--seed", "3"])
+             "--batch", "j1", "--model", "test-model", "--seed", "3", "--gate", str(tmp_path)])
     plans = F.plans_by_id(explain, "j1-judge")
     reqs = [r for s in (0, 1) for r in llm.read_jsonl(llm.requests_path(explain, f"j1-judge-s{s}"))]
     assert len(reqs) == len(plans) == len(S) * 12                     # (4 random + 2 hard) x (test + control)

@@ -807,6 +807,9 @@ def cmd_collect_clusters(a) -> None:
                                        "exemplar_ranks": c["exemplar_ranks"]}
                                       for c in sorted(x["clusters"], key=lambda c: c["c"])],
                          "pairs": [[p["a"], p["b"], p["relation"]] for p in x["pairs"]]})
+    for b in batches:                       # declined after the attempts cap: the pole leaves Q2 (verdict)
+        for rid, row in sorted(llm.declined(explain, b).items()):
+            rows.append({"pole": plans[rid]["pole"], "sample": plans[rid]["sample"], "declined": llm.decline_text(row)})
     llm.write_jsonl_new(explain / "clusters.jsonl", rows)
     record_models(explain)
     print_declined(explain, batches)
@@ -860,6 +863,19 @@ def bullet(lines: list[str]) -> str:
     return "\n".join(f"- {x}" for x in lines)
 
 
+def judge_gate_record(gate: Path, out: Path) -> dict:
+    """SPEC §4.4 (W0 amendment) and the W4 order: the gate directory (S_gate, `--gate` equal to `--out`)
+    prepares its own judge batch; any other directory (S) only after `<gate>/verdict/judge_gate.json` exists."""
+    if gate.resolve() == out.resolve():
+        return {"gate_dir": str(gate), "self": True, "utc": llm.utc_now()}
+    path = gate / "verdict" / "judge_gate.json"
+    if not path.is_file():
+        raise ValueError(f"{path} does not exist: the judge validity gate is written on the gate directory before "
+                         f"any other directory's judge batch is prepared (SPEC §4.4); run verdict judge-gate first")
+    return {"gate_dir": str(gate), "self": False, "judge_gate_sha256": file_sha256(path),
+            "judge_gate_created_utc": read_json(path)["created_utc"], "utc": llm.utc_now()}
+
+
 def cmd_prepare_judge(a) -> None:
     """§2.4 parent test: for every late-born primary cluster, its record at t_before against a random
     same-layer decoy (two draws) and the hard decoy (most shared top-50 token strings at T_15); for
@@ -867,8 +883,10 @@ def cmd_prepare_judge(a) -> None:
     rendered window (same document, 64 tokens before to 16 after) is removed from both records;
     both records have the same length. Two judge samples, shown order drawn per call.
     Request ids are a random permutation and each batch file is in random order; plans/ holds the
-    mapping and, per request, how many requests of the same cluster its file holds."""
+    mapping and, per request, how many requests of the same cluster its file holds. `--gate` names the
+    gate directory (judge_gate_record), recorded in the manifest under judge_gates[batch]."""
     llm.refuse_opus(a.model, f"{a.batch}: --model", llm.OPUS_ROUTED)   # before anything is written
+    gate = judge_gate_record(Path(a.gate), Path(a.out))
     explain = Path(a.out) / "explain"
     ensure_manifest(explain)
     grid = a.grid.split(",")
@@ -920,6 +938,9 @@ def cmd_prepare_judge(a) -> None:
     for sample in (0, 1):
         write_batch(explain, f"{a.batch}-judge-s{sample}", [reqs[sample][i] for i in rng.permutation(len(reqs[sample]))])
     llm.write_jsonl_new(explain / "plans" / f"{a.batch}-judge.jsonl", plans)
+    m = read_json(explain / "manifest.json")
+    m.setdefault("judge_gates", {})[a.batch] = gate
+    (explain / "manifest.json").write_text(json.dumps(m, indent=1))
 
 
 def cmd_collect_judge(a) -> None:
@@ -927,15 +948,18 @@ def cmd_collect_judge(a) -> None:
     plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{a.batch}-judge.jsonl")}
     batches, check, cross_check = validation(explain, a.batch, ["judge"])
     answers = llm.collect_many(explain, batches, a.backend, check=check, cross_check=cross_check)
+    def row(rid):
+        p = plans[rid]
+        return {"id": rid, **{k: p[k] for k in ("cluster", "control", "decoy_type", "decoy_pole", "draw", "t_before",
+                                               "sample", "shown_order")}}
     rows = []
     for batch in answers.values():
         for rid, x in answers_in_plan_order(batch, plans):
-            p = plans[rid]
-            truth = "A" if p["shown_order"][0] == "true" else "B"
-            rows.append({"id": rid, "cluster": p["cluster"], "control": p["control"],
-                         "decoy_type": p["decoy_type"], "decoy_pole": p["decoy_pole"], "draw": p["draw"],
-                         "t_before": p["t_before"], "sample": p["sample"], "shown_order": p["shown_order"],
-                         "answer": x["answer"], "correct": x["answer"] == truth})
+            truth = "A" if plans[rid]["shown_order"][0] == "true" else "B"
+            rows.append({**row(rid), "answer": x["answer"], "correct": x["answer"] == truth})
+    for b in batches:          # declined after the attempts cap: its cluster or control leaves p_u / a_ctrl
+        for rid, d in sorted(llm.declined(explain, b).items()):
+            rows.append({**row(rid), "answer": None, "correct": None, "declined": llm.decline_text(d)})
     llm.append_jsonl(explain / "judgments.jsonl", rows)
     record_models(explain)
     print_declined(explain, batches)
@@ -971,7 +995,7 @@ def main(argv=None) -> None:
         "--harvest", "--corpus", "--out", "--batch", "--model", "--seed")
     cmd("collect-clusters", cmd_collect_clusters, "-> clusters.jsonl", "--out", "--batch", "--backend")
     cmd("prepare-judge", cmd_prepare_judge, "parent tests and positive controls",
-        "--grid", "--corpus", "--out", "--batch", "--model", "--seed")
+        "--grid", "--corpus", "--out", "--batch", "--model", "--seed", "--gate")
     cmd("collect-judge", cmd_collect_judge, "-> judgments.jsonl", "--out", "--batch", "--backend")
     cmd("fork-writer", cmd_fork_writer, "copy an explain directory without its writer step", "--source", "--out")
     rm = cmd("remodel", cmd_remodel, "set the model of a role's request lines", "--out", "--batch", "--roles", "--model")

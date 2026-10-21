@@ -491,10 +491,11 @@ def design(t, pole):
     return mag, 1.0, 10.0
 
 
-def judged_dir(out, grid, corpus, batch, right_random, seed):
+def judged_dir(out, grid, corpus, batch, right_random, seed, gate):
     """positions, two clustering samples (two halves plus the echo), the judge plan and answers in
     which each pole's late cluster gets right_random[pole] of its four random-decoy judgments right;
-    controls and hard decoys are always right. The directory's poles are right_random's keys."""
+    controls and hard decoys are always right. The directory's poles are right_random's keys; `gate`
+    is prepare-judge's --gate (the directory itself for the gate directory)."""
     (out / "S.json").parent.mkdir(parents=True, exist_ok=True)
     (out / "S.json").write_text(json.dumps(list(right_random)))
     NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(out), "--poles", str(out / "S.json")])
@@ -506,7 +507,7 @@ def judged_dir(out, grid, corpus, batch, right_random, seed):
         F.answer_batch(explain, f"c-clusterer-s{s}", lambda r: F.two_halves(cplans[r["id"]]))
     NE.main(["collect-clusters", "--out", str(out), "--batch", "c", "--backend", "manual"])
     NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(out),
-             "--batch", batch, "--model", "test-model", "--seed", str(seed)])
+             "--batch", batch, "--model", "test-model", "--seed", str(seed), "--gate", str(gate)])
     plans = F.plans_by_id(explain, f"{batch}-judge")
 
     def answer(req):
@@ -525,15 +526,15 @@ def q2_bank(tmp_path_factory):
     root = tmp_path_factory.mktemp("q2")
     corpus = F.build_corpus(root)
     grid = F.build_grid(root / "grid", corpus, S, design)
-    dev = judged_dir(root / "dev", grid, corpus, "jd", {p: 4 for p in S}, seed=6)
-    NV.main(["judge-gate", "--explain", str(dev.parent), "--out", str(root / "v")])   # before the S judge batch
-    s_dir = judged_dir(root / "w4", grid, corpus, "j", {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}, seed=5)
+    dev = judged_dir(root / "dev", grid, corpus, "jd", {p: 4 for p in S}, seed=6, gate=root / "dev")
+    NV.main(["judge-gate", "--explain", str(dev.parent), "--out", str(dev.parent)])   # before the S judge batch
+    s_dir = judged_dir(root / "w4", grid, corpus, "j", {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}, seed=5, gate=root / "dev")
     return root, corpus, grid, dev, s_dir
 
 
 def test_judge_gate_requires_the_full_control_plan(q2_bank, tmp_path):
     root, _, _, dev, _ = q2_bank
-    gate = NV.read_json(root / "v" / "verdict" / "judge_gate.json")
+    gate = NV.read_json(root / "dev" / "verdict" / "judge_gate.json")
     assert gate["gate"] == "pass" and gate["a_ctrl"] == 1.0 and gate["f_ctrl"] == 0.0 and gate["n_poles"] == 3
     assert gate["created_utc"] and set(gate["inputs"]) >= {"judgments", "clusters", "plan:jd-judge.jsonl"}
     assert gate["judge"] == {"models": ["test-model"], "prompt_sha256": NE.load_prompt("judge")[2]}
@@ -625,12 +626,23 @@ def test_w4_on_a_grid_split_over_two_job_prefixes(tmp_path):
         NE.main(["render", "--harvest", str(grid[-1]), "--corpus", str(other), "--pole", "L00N0+", "--n", "1",
                  "--before", "64"])
     gate_out = tmp_path / "w4" / "o7_gate"
-    gate_dir = judged_dir(gate_out, grid, corpus, "w4j", {p: 4 for p in s_gate}, seed=6)
+    s_right = {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}
+    gate_dir = judged_dir(gate_out, grid, corpus, "w4j", {p: 4 for p in s_gate}, seed=6, gate=gate_out)
+    early = tmp_path / "w4" / "o7_s_early"                            # S's judge batch before the gate is written
+    with pytest.raises(ValueError, match=r"o7_gate/verdict/judge_gate.json does not exist"):
+        judged_dir(early, grid, corpus, "w4j", s_right, seed=5, gate=gate_out)
+    assert not llm.requests_path(early / "explain", "w4j-judge-s0").exists()
+    assert "judge" not in {r for b in NV.read_json(early / "explain" / "manifest.json")["batches"] for r in b["roles"]}
     NV.main(["judge-gate", "--explain", str(gate_out), "--out", str(gate_out)])
     gate = NV.read_json(gate_out / "verdict" / "judge_gate.json")
     assert gate["gate"] == "pass" and gate["n_poles"] == 2 and gate["judge"]["models"] == ["test-model"]
+    assert gate["declined_judgments"]["n"] == 0 and gate["declined_clusterer"] == {"n": 0, "poles": {}}
     s_out = tmp_path / "w4" / "o7_s"
-    s_dir = judged_dir(s_out, grid, corpus, "w4j", {"L00N0+": 4, "L00N1-": 2, "L00N2+": 0}, seed=5)
+    s_dir = judged_dir(s_out, grid, corpus, "w4j", s_right, seed=5, gate=gate_out)
+    assert NV.read_json(gate_dir / "manifest.json")["judge_gates"]["w4j"]["self"] is True
+    recorded = NV.read_json(s_dir / "manifest.json")["judge_gates"]["w4j"]
+    assert recorded["self"] is False and recorded["gate_dir"] == str(gate_out)
+    assert recorded["judge_gate_sha256"] == NV.file_sha256(gate_out / "verdict" / "judge_gate.json")
     for d, poles in ((gate_dir, s_gate), (s_dir, s)):
         assert NV.read_json(d / "positions_poles.json") == poles
         assert NV.read_json(d / "manifest.json")["positions"]["poles_sha256"] == NV.file_sha256(d.parent / "S.json")
@@ -645,6 +657,73 @@ def test_w4_on_a_grid_split_over_two_job_prefixes(tmp_path):
     q2 = NV.read_json(v / "verdict" / "metrics.json")["q2"]
     assert q2["n_poles"] == 3 and q2["status_counts"]["late_primary"] == 3
     assert q2["p_u"]["a_ctrl"] == 1.0 and q2["p_u"]["A"] == pytest.approx(0.5)
+    assert q2["center_birth_curve"] == NV.CENTER_NOT_COMPUTED          # a recorded absence (W3 scores T_15 only)
+    grid_md = (v / "verdict" / "grid.md").read_text()
+    assert f"| {NV.CENTER_NOT_COMPUTED} | not computed |" in grid_md
+    assert "Left out of Q2 (declined after the attempts cap): 0 poles at the clusterer; 0 judge lines" in grid_md
+
+
+def test_declined_clusterer_and_judge_lines_leave_q2_and_are_counted(tmp_path):
+    """Declined rule (2026-10-21): a pole whose clustering sample is declined at the attempts cap leaves
+    Q2; a cluster whose judgment is declined leaves p_u, a pole whose control judgment is declined leaves
+    a_ctrl. prepare-judge, judge-gate and the Q2 readout go on with the rest and report the ids."""
+    corpus = F.build_corpus(tmp_path)
+    poles = [f"L00N{n}{s}" for n in range(4) for s in "+-"]
+    grid = F.build_grid(tmp_path / "grid", corpus, poles, design)
+    out = tmp_path / "d"
+    out.mkdir()
+    (out / "S.json").write_text(json.dumps(poles))
+    NE.main(["positions", "--harvest", str(grid[-1]), "--out", str(out), "--poles", str(out / "S.json")])
+    NE.main(["prepare-clusters", "--harvest", str(grid[-1]), "--corpus", str(corpus), "--out", str(out),
+             "--batch", "c", "--model", "test-model", "--seed", "1"])
+    explain = out / "explain"
+    cplans = F.plans_by_id(explain, "c-clusterer")
+    bad = next(rid for rid, p in cplans.items() if p["pole"] == "L00N3+" and p["sample"] == 1)
+
+    def cluster(req):
+        x = F.two_halves(cplans[req["id"]])
+        if req["id"] == bad:                                          # rank 24 twice: refused, then declined
+            x["clusters"][1]["exemplar_ranks"] = [24] + x["clusters"][1]["exemplar_ranks"]
+        return x
+    for s in (0, 1):
+        F.answer_batch(explain, f"c-clusterer-s{s}", cluster)
+    one = ["--out", str(out), "--backend", "manual", "--max-attempts", "1"]
+    NE.main(["reject", *one, "--batch", "c", "--roles", "clusterer"])
+    NE.main(["collect-clusters", "--out", str(out), "--batch", "c", "--backend", "manual"])
+    gone = NV.declined_clusterer(explain)
+    assert list(gone) == ["L00N3+"] and gone["L00N3+"].startswith("sample 1: clusterer declined (")
+    assert "L00N3+" not in NV.clusters_by_pole(explain)
+    NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(out),
+             "--batch", "j", "--model", "test-model", "--seed", "2", "--gate", str(out)])
+    plans = F.plans_by_id(explain, "j-judge")
+    assert {p["cluster"].split(":")[0] for p in plans.values()} == set(poles) - {"L00N3+"}
+    ctrl_line = next(i for i, p in plans.items() if p["control"] and p["cluster"].startswith("L00N1-:")
+                     and p["decoy_type"] == "random")
+    test_line = next(i for i, p in plans.items() if not p["control"] and p["cluster"] == "L00N2+:c1"
+                     and p["decoy_type"] == "hard")
+
+    def judge(req):
+        if req["id"] in (ctrl_line, test_line):
+            return {"answer": "C", "reason": "r"}                       # outside the schema: refused, then declined
+        return {"answer": "A" if plans[req["id"]]["shown_order"][0] == "true" else "B", "reason": "r"}
+    for s in (0, 1):
+        F.answer_batch(explain, f"j-judge-s{s}", judge)
+    NE.main(["reject", *one, "--batch", "j", "--roles", "judge"])
+    NE.main(["collect-judge", "--out", str(out), "--batch", "j", "--backend", "manual"])
+    rows = {j["id"]: j for j in llm.read_jsonl(explain / "judgments.jsonl")}
+    assert len(rows) == len(plans) and rows[ctrl_line]["correct"] is None and rows[ctrl_line]["declined"]
+    NV.main(["judge-gate", "--explain", str(out), "--out", str(out)])
+    gate = NV.read_json(out / "verdict" / "judge_gate.json")
+    assert gate["n_poles"] == 6 and gate["a_ctrl"] == 1.0              # 8 - L00N3+ (clusterer) - L00N1- (control)
+    assert list(gate["declined_judgments"]["ids"]) == [ctrl_line] and gate["declined_judgments"]["control_poles"] == ["L00N1-"]
+    assert list(gate["declined_clusterer"]["poles"]) == ["L00N3+"]
+    q2, _ = NV.q2_readouts(grid, explain, gate, 0, False)
+    assert (q2["n_positions"], q2["n_poles"], q2["declined_clusterer"]["n"]) == (8, 7, 1)
+    d = q2["declined_judgments"]
+    assert d["n"] == 2 and sorted(d["ids"]) == sorted([ctrl_line, test_line])
+    assert d["clusters"] == ["L00N2+:c1"] and d["control_poles"] == ["L00N1-"]
+    assert q2["p_u"]["n_clusters"] == 6 and q2["p_u"]["n_poles"] == 7 and q2["p_u"]["a_ctrl"] == 1.0
+    assert q2["flags"]["n_flagged"] == 0
 
 
 # --- unblind end to end on synthetic banked files --------------------------------------------
@@ -828,7 +907,7 @@ def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
                         [{"pole": p, "sample": 0, "confidence": 0.2} for p in ("L00N0+", "L00N1-", "L00N2+")])
     journal = F.git_journal(tmp_path / "repo", "## PREDICTIONS 2026-10-01T00:00Z")
     args = ["unblind", "--journal", str(journal), "--theta", str(v / "verdict" / "theta.json"),
-            "--judge-gate", str(root / "v" / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
+            "--judge-gate", str(root / "dev" / "verdict" / "judge_gate.json"), "--q2-grid", ",".join(map(str, grid)),
             "--q2-explain", str(s_dir.parent), "--t0-explanations", str(t0.parent), "--seed", "0", "--out", str(v)]
     NV.main(args)
     metrics = NV.read_json(v / "verdict" / "metrics.json")
@@ -853,15 +932,15 @@ def test_unblind_q2_end_to_end(q2_bank, tmp_path, capsys):
     clusters = llm.read_jsonl(v / "verdict" / "samples" / "q2_clusters.jsonl")
     assert all(len(r["judgments"]) == 6 for r in clusters if r["status"] == "late_primary")
     # population weights from Q1 classes (§4.4)
-    gate = NV.read_json(root / "v" / "verdict" / "judge_gate.json")
+    gate = NV.read_json(root / "dev" / "verdict" / "judge_gate.json")
     strata = {"L00N0+": "ONE", "L00N1-": "UNREL", "L00N2+": "UNK"}
-    weighted, _ = NV.q2_readouts(grid, s_dir, gate, 0, False, None, strata,
+    weighted, _ = NV.q2_readouts(grid, s_dir, gate, 0, False, strata,
                                  {"ONE": 90, "TWO-REL": 7, "UNREL": 2, "UNK": 1})
     pw = weighted["population_weighted"]
     assert pw["strata"]["unrepresented_strata"] == ["TWO-REL"]
     assert pw["p_u"]["A"] == pytest.approx((90 * 1.0 + 2 * 0.5 + 1 * 0.0) / 93)
     # judge validity gate failed: the parent test is not read
-    failed, _ = NV.q2_readouts(grid, s_dir, {"gate": "fail", "a_ctrl": 0.7}, 0, False, None)
+    failed, _ = NV.q2_readouts(grid, s_dir, {"gate": "fail", "a_ctrl": 0.7}, 0, False)
     assert failed["p_u"]["valid"] is False and failed["H_MIG"]["valid"] is False
     assert failed["birth_order"]["b"] == 1.0                          # birth order is still read
     # a judge gate written after the S judge batch is refused
