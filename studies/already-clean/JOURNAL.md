@@ -619,3 +619,12 @@ only after the gate file exists. Measured sizes: clusterer 80 + 1,200 requests a
 8,100 at ≈ 4.9k; ≈ 62M input and 1M output tokens ≈ $13 at Flash prices. Decisions (spec §6.6a): declined clusterer
 samples and judgments are counted and excluded, not fatal; the center birth curve is recorded as not computed (only
 T_15 carries probe scores); an S judge batch before the gate is refused early. No prompt text changes at W4.
+
+## 2026-10-21T01:45:00Z — W2-C scoring: Q4B and O7 done on AWS; G4 respawned on vast
+
+`w2c/q4b_probe/1` STATUS exit=0 at 01:37Z (g6e.4xlarge, L40S, 131,008 corpus tokens at 3,567 tokens/s, G0 pass, 1,197
+probe poles) and `w2c/o7_probe/1` STATUS exit=0 at 01:41Z (g6e.2xlarge, L40S, T_15 downloaded in 118 s, 2,850 tokens/s,
+G0 pass, 1,263 probe poles); both pulled to `bank/neurons/w2c/<cell>_probe/1/out` without the top-k and stats mirrors
+(138 and 141 MB) and acked; the AWS fleet is empty. G4's first vast host (Slovakia, machine 149162) failed the network
+probe at 9.8 MB/s and self-destroyed before billing; the watchdog respawned on offer 56821107's sibling (RTX PRO 5000,
+Nebraska, $0.683/h), instance 56979375, at 01:29Z. Classes are not read; the three cells' Q1 readouts wait for W5.
