@@ -835,3 +835,16 @@ a⁺ for both readings, and RESULTS says so. The device-check tool (harvest 7379
 aligned: a⁺, med > 0, float64, and an optional per-cluster reading from the S clusters, with the pole-level number
 labelled a proxy. Round 13's first scoring host (Australia) failed the network probe at 8.2 MB/s and was respawned by
 the watchdog; the T_14 device check runs on the Texas L40S.
+
+## 2026-10-21T17:37:11Z — Judge gate passes with Sonnet 5.5 as judge (a_ctrl 0.910); W4 on S waits for the budget
+
+`bank/w4/o7_gate_v2_sonnet_js` (fork of the Sonnet-clustered gate, explain 6d26acff; `prepare-judge` seed 4110, judge
+`anthropic/claude-sonnet-5-5`, judge prompt sha256 `11b5fd81…`; 721 answers for 720 lines, 23 rejected, 0 declined):
+**a_ctrl = 0.910 on 39 poles, f_ctrl 0.026, hard_ctrl 0.692, gate pass** (floor 0.80); `judge_gate.json` created
+17:36:41Z, before any S judge batch. The Flash judge had 0.673 and 0.716 on the same poles. Under §6.3 the parent test
+is valid with this judge; under §5 the hard-decoy row is below 0.80 on the controls and is reported as not measurable
+unless S's own control reading differs. W4's identity for S is therefore clusterer Sonnet (prompt v2), judge Sonnet
+(prompt `11b5fd81…`), both at cap 8, and `unblind` checks that identity against `o7_gate_v2_sonnet_js`. Cost of S at the
+gate's rates: clustering 1,200 requests ≈ $49; judging ≈ 6 × (600 controls + late-born clusters) ≈ 9,000 lines ≈ $90;
+about $13 remain of the $250 limit, so S starts on the user's top-up (≈ $130 for 600 poles, ≈ $90 for 400). The S
+directory is prepared locally (positions and clusterer requests) so the run starts at once.
