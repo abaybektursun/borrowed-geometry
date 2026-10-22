@@ -920,3 +920,19 @@ mixed` kept all five. The same pass rejected 10 of the 327 API answers (9 for ex
 once, 1 for an echo cluster with no g− u− contexts; 3%, as at the gate), so s0 has 283 pending and s1 595.
 Projection at two agents at a time: clusterer ≈ 175 chunks ≈ 3–4 h and ≈ 35M subagent tokens; judge ≈ 10,800 lines
 ≈ 540 chunks of 20 ≈ 15 h and ≈ 100M tokens; the pace is set by the Claude Code plan's limits. Zero API dollars.
+
+## 2026-10-22T00:18:16Z — S clustering complete (1,200 answers, Sonnet via Claude Code and API); per-cluster device check passes; judge prepared
+
+`collect-clusters --backend mixed` on `bank/w4/o7_s_v2`: 1,200 clusterer rows for the 600 S poles (two samples each), mean 3.67
+non-echo clusters per row; `calls.jsonl` records 883 answers from the manual backend (Claude Code `sonnet` agents, chunks of
+five, one pole per chunk) and 317 from the API, all model `anthropic/claude-sonnet-5-5`, prompt v2. Agent answers were
+rejected 3 times in 886 (0.3%; all for exemplar_ranks not covering 0..49), API answers 10 times in 327; every rejected id
+was answered again within the cap of 8; 0 declined. One chunk whose agent reported reading contexts in a trimmed view was
+set aside unimported and answered again from the full contexts; every brief since says to read user.txt in full.
+Per-cluster device check (harvest `neurons_device_check --clusters`, report `bank/neurons/w3/device_check/
+t14_1b_vs_1c_clusters.json`): T_14 on Blackwell against T_14 on L40S, 2,454 S clusters; **percentile reading 0 flipped,
+raw-ratio reading 5 flipped (0.20%)**; the declared rule (re-harvest job b above 5%) is not triggered; job b stands.
+`prepare-judge` (seed 4112, judge `anthropic/claude-sonnet-5-5`, gated on `o7_gate_v2_sonnet_js`): 11,034 judge lines in
+two sample files of 5,517; 3,600 control lines (600 controls × 6) and 7,434 cluster lines for 1,013 late-born clusters;
+decoys 7,356 random, 3,678 hard. Judge chunks of 15 lines with no two lines of one cluster per chunk, so no agent sees a
+true record twice. Zero API dollars spent since 19:48Z.
