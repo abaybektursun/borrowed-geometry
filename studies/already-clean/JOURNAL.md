@@ -936,3 +936,12 @@ raw-ratio reading 5 flipped (0.20%)**; the declared rule (re-harvest job b above
 two sample files of 5,517; 3,600 control lines (600 controls × 6) and 7,434 cluster lines for 1,013 late-born clusters;
 decoys 7,356 random, 3,678 hard. Judge chunks of 15 lines with no two lines of one cluster per chunk, so no agent sees a
 true record twice. Zero API dollars spent since 19:48Z.
+
+## 2026-10-22T01:06:38Z — Judge in progress on Claude Code agents; session paused at the plan's usage limit
+
+Judge lines answered and validated so far: s0 352 of 5,517, s1 366 of 5,517 (718 of 11,034), 0 rejections; chunks 000–023 of
+s0 and 000–024 of s1 are imported; s1 chunk 025 was still being answered when the Claude Code usage limit was reached, so
+its output file (if written) is imported by the next `manual_cycle.sh` run. Resume: launch agents on the next unanswered
+chunks (s0 chunk_024, s1 chunk_026 onward) with the judge brief, two at a time, importing each with
+`runbook/manual_cycle.sh bank/w4/o7_s_v2 w4j judge <chunk dirs>`; after both batches show 0 pending, re-chunk any
+rejected ids, then `collect-judge --backend mixed`, then W5 (handoff/S5.md step 4). Zero API dollars spent.
