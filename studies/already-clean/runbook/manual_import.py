@@ -4,8 +4,8 @@ mixed batch, neurons_llm 2026-10-21).
 usage: python3 manual_import.py <explain dir> <batch> <answers jsonl> [<answers jsonl> ...]
 
 A row is imported when it has exactly the keys id, model, text, utc; its id is a request of the batch
-with no response line and no decline; its model equals the request's model; and text parses as a JSON
-object. It is appended to responses/<batch>.jsonl with "backend": "manual". Every other row is listed
+with no response line and no decline; its model equals the request's model; its utc is a real time within the last
+24 hours; and text parses as a JSON object. It is appended to responses/<batch>.jsonl with "backend": "manual". Every other row is listed
 and left out (its id stays pending). Schema and role checks are `reject`'s job (--backend mixed).
 """
 import json
@@ -15,6 +15,18 @@ import sys
 
 def read_jsonl(p):
     return [json.loads(l) for l in open(p)] if pathlib.Path(p).exists() else []
+
+
+def fresh(utc: str) -> bool:
+    """True when utc parses as YYYY-MM-DDTHH:MM:SSZ and lies within the 24 hours before now (an agent's placeholder
+    time would otherwise be logged as the answer's time and could predate the judge gate)."""
+    import datetime
+    try:
+        t = datetime.datetime.strptime(utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return False
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return datetime.timedelta(0) <= now - t <= datetime.timedelta(hours=24)
 
 
 def main(explain, batch, files):
@@ -43,6 +55,8 @@ def main(explain, batch, files):
                 why = "already answered or declined"
             elif row["model"] != requests[rid]["model"]:
                 why = f"model {row['model']!r} != request's {requests[rid]['model']!r}"
+            elif not fresh(row["utc"]):
+                why = f"utc {row['utc']!r} is not within the last 24 hours (placeholder or stale time)"
             else:
                 try:
                     obj = json.loads(row["text"])
