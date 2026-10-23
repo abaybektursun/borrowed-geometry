@@ -74,6 +74,7 @@ UNTESTABLE_PHRASE = "cannot be reproduced in a short text"   # the wording expla
 N_BOOT = 10_000
 DEGENERATE_LIMIT = 0.01    # p_u: redrawn draws allowed, as a share of the bootstrap draws
 N_PERM = 10_000
+SENSITIVITY_EXCLUDED_BIRTHS = (7, 15)   # checker F2 item 3 (checks/W1-W3.md): births at the device boundaries T_7 and T_15
 CLASSES = ("ONE", "TWO-REL", "UNREL", "UNK", "RARE")
 UNK_PARTS = ("UNK-N", "UNK-F")   # §2.3 as amended: explainer said UNK / an explanation was given and failed
 BLIND_MAX_CENTER = 1.0           # X3: a blind maximum at or above the corpus max
@@ -591,6 +592,38 @@ def birth_order_test(poles: list[tuple[list[int], int]], n_perm: int = N_PERM, s
             "supports_main_oldest": b_obs > band_hi, "drift_share": 1 - b_obs,
             "p": float((1 + (null >= b_obs).sum()) / (1 + n_perm)), "n_perm": n_perm,
             "n_boot": n_boot, "seed": seed}
+
+
+def sensitivity_excluding_births(tables: dict, poles: list[str], primary: dict, ctrl_acc: list,
+                                 gate_pass: bool, seed: int, excluded=SENSITIVITY_EXCLUDED_BIRTHS) -> dict:
+    """Checker F2 item 3: p_u (§6.3) and b (§6.4) recomputed with clusters born at the device boundaries left out,
+    reported as a labelled sensitivity beside the primary readings. p_u drops the excluded late-born clusters and keeps
+    every pole's control; b drops the excluded clusters from each pole's births and leaves out a pole whose main is
+    excluded. Same seed, draws and permutations as the primary readings."""
+    excl = set(excluded)
+    out = {"excluded_births": [GRID_LABELS[t] for t in excluded], "p_u": None}
+    if gate_pass:
+        cluster_acc = [[primary[r["cluster"]]["acc_random"] for r in tables[p]
+                        if r["cluster"] in primary and r["birth_pct"] not in excl] for p in poles]
+        pu = p_u_bootstrap(cluster_acc, ctrl_acc, N_BOOT, seed)
+        out["p_u"] = {**pu, "rule": p_u_rule(pu["ci95"]),
+                      "n_clusters_left_out": sum(r["birth_pct"] in excl for r in primary.values())}
+    order, main_excluded, left_out = [], 0, 0
+    for p in poles:
+        main = next(r for r in tables[p] if r["is_main"])
+        if main["birth_pct"] is None:
+            continue
+        if main["birth_pct"] in excl:
+            main_excluded += 1
+            continue
+        born = [r for r in tables[p] if not r["echo"] and r["birth_pct"] is not None]
+        kept = [r for r in born if r["birth_pct"] not in excl]
+        left_out += len(born) - len(kept)
+        if len(kept) >= 2:
+            order.append(([r["birth_pct"] for r in kept], kept.index(main)))
+    out["birth_order"] = {**birth_order_test(order, N_PERM, seed), "n_clusters_left_out": left_out,
+                          "n_poles_left_out_main_excluded": main_excluded}
+    return out
 
 
 def vestigial_counts(rows: list[dict]) -> tuple[int, int, int] | None:
@@ -1414,6 +1447,8 @@ def q2_readouts(grid_dirs: list, explain: Path, gate: dict, seed: int, b2: bool,
     out["birth_order"] = birth_order_test(order, N_PERM, seed)
     out["vestigial"] = vestigial(vest, N_BOOT, seed)
     out["vestigial"]["n_excluded_growth_undefined"] = undefined
+    out["sensitivity_F2_excl_T7_T15"] = sensitivity_excluding_births(tables, poles, primary, ctrl_acc,
+                                                                     gate["gate"] == "pass", seed)
     late_r = [primary[k]["r_at_birth"] for k in primary]
     out["r_at_birth"] = {"median_late_primary": float(np.median(late_r)) if late_r else None,
                          "median_all_born": float(np.median([r["r_at_birth"] for r in born]))}
@@ -1597,6 +1632,15 @@ def results_markdown(metrics: dict, source: Path) -> str:
                 f"({', '.join(q2['declined_clusterer']['poles']) or 'none'}); {dj['n']} judge lines, taking out "
                 f"clusters {dj['clusters'] or 'none'} and controls {dj['control_poles'] or 'none'}. "
                 f"S: {q2['n_positions']} poles, {q2['n_poles']} with a main cluster.", ""]
+        s = q2.get("sensitivity_F2_excl_T7_T15")
+        if s:
+            sp, sb = s["p_u"], s["birth_order"]
+            out += [f"Sensitivity (checker F2 item 3; clusters born at {' or '.join(s['excluded_births'])} left out): "
+                    + (f"p_u = {sp['point']:.3f} {fmt_ci(sp['ci95'])} ({sp['rule']}; {sp['n_clusters']} clusters, "
+                       f"{sp['n_clusters_left_out']} left out)" if sp else "p_u not valid (gate failed)")
+                    + f"; b = {sb['b']:.3f} {fmt_ci(sb['ci95'])}, null 97.5th {sb['null_97_5']:.3f}, p = {sb['p']:.4f} "
+                    f"({sb['n_poles']} poles; {sb['n_clusters_left_out']} clusters and {sb['n_poles_left_out_main_excluded']} "
+                    "poles whose main is excluded left out). A labelled sensitivity; the §6.3 and §6.4 labels are not reapplied.", ""]
     out += grid_markdown(metrics).split("\n")[2:]
     out += ["## Instrument readouts", ""]
     for key, q in sorted(metrics["q1"].items()):
