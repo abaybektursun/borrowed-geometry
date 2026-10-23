@@ -998,3 +998,30 @@ handoff/S5.md. `bank/w5` copied to `s3://pg-lineage-769063704696/results/neurons
 16,916,245 bytes; account checked with `sts get-caller-identity`). Still owed: the checker F2 item 3 sensitivity reading
 (p_u and b with clusters born at T_7 or T_15 left out) has no field in the instrument and was not computed. Handoff:
 `handoff/S6.md`. Exact next action: none in the spec's waves; the write-up and any follow-up reading are the user's call.
+
+## 2026-10-23T20:11:00Z — Checker F2 item 3 computed; unblind re-run with the sensitivity reading; the owed checks are closed
+
+**Code.** `neurons/explain` ff41b900 adds `sensitivity_excluding_births` to `neurons_verdict` (constant
+`SENSITIVITY_EXCLUDED_BIRTHS = (7, 15)`): p_u recomputed with the late-born clusters born at T_7 or T_15 left out and every
+pole's control kept; b recomputed with those clusters dropped from each pole's births and a pole left out when its main
+is so born; same seed, 10,000 draws and 10,000 permutations as the primary readings; written to
+`metrics.json q2.sensitivity_F2_excl_T7_T15` and as one line of the RESULTS template, labelled a sensitivity (the §6.3
+and §6.4 labels are not reapplied). Checked on a synthetic four-pole table before the run.
+
+**Re-run.** The first `bank/w5` (unblind 19:55:33Z, metrics sha256 9129a195…) was moved to `bank/w5_run1_20261023T1955Z`
+and copied to `s3://…/results/neurons/w5_run1_20261023T1955Z/` (17 objects). `runbook/w5_run.sh unblind` at 20:06:45Z,
+then `figures` and `results`. Against the first run: `grid.md` byte-identical; `metrics.json` identical except
+`created_utc` and the added field (metrics sha256 now 56886c88…); the eight `samples/*.jsonl` byte-identical; the six
+figures differ only in the source caption's 16-hex metrics hash. RESULTS.md regenerated and its hand parts re-applied
+(finding now carries the sensitivity, cost lines, footnotes, a provenance note).
+
+**Reading.** With clusters born at T_7 or T_15 left out: p_u = 0.271 [0.215, 0.327] (A = 0.809, a_ctrl = 0.923, 1,177
+clusters, 62 left out, 0 degenerate draws; rule H_SP unchanged); b = 0.486 [0.443, 0.527] over 531 poles (77 clusters
+and 41 poles whose main is so born left out; null mean 0.429, 97.5th percentile 0.465, p = 0.0015; drift share 0.514;
+above the band, unchanged). Neither label moves, so the device boundaries do not carry the H_SP reading.
+
+**Record.** SPEC §11 note updated with the re-run and the new hash (cells unchanged). `checks/W1-W3.md` F2: items 3 and 4
+closed 2026-10-23. `handoff/S6.md` updated. `s3://pg-lineage-769063704696/results/neurons/w5/` re-synced at 20:10:21Z
+(17 objects, 16,918,282 bytes). The center birth curve stays "not computed" under §6.6a (probe scores at T_15 only);
+that is the spec's own recording, not an owed item. Exact next action: none; the spec's waves and the owed checks are
+complete.

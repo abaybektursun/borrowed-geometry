@@ -636,7 +636,7 @@ opened.
 
 ## 11. Prediction grid (filled once, at W5, whatever the result)
 
-Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z; `metrics.json` sha256 9129a195f1ecdd32889e192f72eb69de0e82cc64a4b312e6261daa5b3b241a22); observed and label cells copied verbatim from the instrument.
+Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z, `metrics.json` sha256 9129a195…; re-run 20:06:45Z with the checker F2 item 3 sensitivity reading added, same grid, `metrics.json` sha256 56886c88f0caa08db35fb952f5adf726bd20f24d3617cf4125bb5f74a0e4a46d; the first run kept as `bank/w5_run1_20261023T1955Z`); observed and label cells copied verbatim from the instrument.
 
 | readout | H_RG predicts | H_SP predicts | H_VEST predicts | observed | label |
 |---|---|---|---|---|---|
