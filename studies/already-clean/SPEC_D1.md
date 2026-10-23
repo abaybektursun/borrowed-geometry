@@ -636,7 +636,7 @@ opened.
 
 ## 11. Prediction grid (filled once, at W5, whatever the result)
 
-Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z, `metrics.json` sha256 9129a195…; re-run 20:06:45Z with the checker F2 item 3 sensitivity reading added, same grid, `metrics.json` sha256 56886c88f0caa08db35fb952f5adf726bd20f24d3617cf4125bb5f74a0e4a46d; the first run kept as `bank/w5_run1_20261023T1955Z`); observed and label cells copied verbatim from the instrument.
+Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z, `metrics.json` sha256 9129a195…; re-run 20:06:45Z with the checker F2 item 3 sensitivity reading added, same grid, sha256 56886c88…; re-run 23:28Z with the center birth curve row filled from the per-checkpoint probe job `x/center_probe/1` of the same day, every other cell unchanged, `metrics.json` sha256 4b2f3c7758573f33887dfaf983c44e77ab2018a3fc6707e4d0a78030973fca1e; earlier runs kept as `bank/w5_run1_20261023T1955Z` and `bank/w5_run2_20261023T2006Z`); observed and label cells copied verbatim from the instrument.
 
 | readout | H_RG predicts | H_SP predicts | H_VEST predicts | observed | label |
 |---|---|---|---|---|---|
@@ -647,7 +647,7 @@ Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T1
 | `r(c)` at birth (exploratory) | median well below 1 | no prediction | — | median r: late-born 0.29082651586121305, all born 0.295 | exploratory |
 | hard-decoy accuracy (secondary) | far above 0.5 | near 0.5 on flagged clusters | — | accuracy 0.698; on flagged 0.35365853658536583; control 0.796 | not measurable |
 | Q1 fractions (descriptive) | in the essay's regime with stated thresholds | — | — | G4: ONE 0.563 [0.523, 0.602], TWO-REL 0.060 [0.044, 0.082], UNREL 0.012 [0.006, 0.024], UNK 0.365 [0.327, 0.404], RARE 0.000 [0.000, 0.006] (UNK-N 13, UNK-F 206); O7: ONE 0.518 [0.478, 0.558], TWO-REL 0.060 [0.044, 0.082], UNREL 0.007 [0.003, 0.017], UNK 0.415 [0.376, 0.455], RARE 0.000 [0.000, 0.006] (UNK-N 14, UNK-F 235); Q4B: ONE 0.597 [0.557, 0.635], TWO-REL 0.057 [0.041, 0.078], UNREL 0.013 [0.007, 0.026], UNK 0.320 [0.284, 0.358], RARE 0.013 [0.007, 0.026] (UNK-N 11, UNK-F 181) | descriptive |
-| center birth curve (exploratory) | monotone, early for ONE poles | — | — | not computed: W3 scores T_15 only | not computed |
+| center birth curve (exploratory) | monotone, early for ONE poles | — | — | blind maximum reaches 0.3 of its T_15 score first at median T_3 over 598 poles (ONE T_4 (n = 311); TWO-REL T_6 (n = 36); UNK T_1 (n = 248); UNREL T_6 (n = 4)); positives' mean median T_2; ratio curve non-decreasing (tolerance 0.05) for 0.010 of poles; 1 poles without a positive T_15 score; 1 poles without texts left out; 0 dead pole-checkpoints | exploratory |
 
 ## 12. Compute budget (GPU-hours and run counts; API calls)
 

@@ -1025,3 +1025,78 @@ closed 2026-10-23. `handoff/S6.md` updated. `s3://pg-lineage-769063704696/result
 (17 objects, 16,918,282 bytes). The center birth curve stays "not computed" under §6.6a (probe scores at T_15 only);
 that is the spec's own recording, not an owed item. Exact next action: none; the spec's waves and the owed checks are
 complete.
+
+## 2026-10-23T20:20:00Z — Center birth curve: the prepared per-checkpoint probe job rented on vast ($1.62/h), code for the readout written
+
+The §11 row "center birth curve (exploratory)" stood at "not computed" under §6.6a (probe scores at T_15 only). The
+job that fills it was prepared on 2026-10-21 and never run: `infra/vast/manifests/neurons_x_center_probe.json` (harvest
+2d31eb86, shipped code 17057bd0), 16 probe steps T_0..T_15, each the W2-C O7 audit texts (10,404) at the 1,263 probe
+poles on a 131,072-token corpus pass, checkpoint downloaded in-run. Its vast steps file did not exist in S3; written
+from `infra/aws_pg/steps/neurons_x_center_probe.json` with every input under `results/mdl/neurons/` and uploaded to
+`results/mdl/neurons/x/center_probe/1/steps.json` (inputs already mirrored there since W2-C). Decision: run it now, after
+the first unblind, as a labelled exploratory reading; the §11 prediction for the row was written before data and stays.
+Cost: credit $12.17 before the rental; program spend $25.60 of the $36 ceiling; eligible offers under the manifest's
+query and the controller's `inet_down >= 800` rule were an RTX PRO 6000 Max-Q at $1.622/h and an H100 at $6.64/h (L40S
+hosts fell below the pipe rule). Rented offer 32252204 (machine 56669, Spain, 899 Mb/s): instance 57420458, label
+`mendeleev_neurons_x_center_probe`, bound 7 billed hours; expected 3–5 h, ≈ $5–8, inside the ceiling. Watchdog running.
+Readout code (explain, uncommitted until the data lands): `center_birth_curve` in `neurons_verdict` with
+`unblind --center-probe <dir>` — per pole of S, the blind-maximum text and the five positives scored at every grid
+point (raw probe value over that checkpoint's own max|a| from the W3 grid stats); birth = the first t at which the
+blind maximum reaches 0.3 of its T_15 score in the same run; reported overall and by Q1 class with the median ratio
+curve and a non-decreasing share (tolerance 0.05); dead pole-checkpoints score 0 and are counted.
+
+## 2026-10-23T20:27:00Z — Center-probe rental: first host failed the network probe; the respawn landed on an H100 and was killed
+
+Instance 57420458 (RTX PRO 6000 Max-Q, machine 56669) measured 9.3 MB/s on the lifecycle's ranged GET, below the
+10 MB/s floor, wrote its marker and exited before any cell (host stamped `slow_net`; loading time unbilled). The
+watchdog respawned from the banked manifest at 20:24:55Z on the only other eligible offer, an H100 SXM at $6.642/h
+(instance 57421023). At that rate the 16-step job (≈ 2 h on an H100) costs ≈ $13: above the credit ($12.17) and the
+program ceiling's remaining $10.40, so the watchdog's hard-ceiling kill would have ended it before completion with
+nothing banked. Stopped the watchdog and destroyed the instance at 20:26Z while it was still loading (unbilled); no
+rentals open; credit $12.17. Waiting for an eligible host at or near the L40S rate (the controller's `inet_down >= 800`
+rule plus the manifest's CUDA ≥ 13 and 40 GB excluded every L40S and RTX PRO 5000 offer at 20:18Z); the AWS lane
+(g6e.2xlarge on demand, ≈ $1.86/h, ≈ 5 h, ≈ $10 of real money) is the fallback if none appears.
+
+## 2026-10-23T20:55:00Z — Center-probe rental 2: RTX PRO 6000 WS at $2.01/h
+
+At 20:52Z the controller's plan (its base query: verified hosts, reliability > 0.98, free bandwidth, storage ≤ $0.30/GB
+per month, plus the manifest's CUDA ≥ 13, 40 GB and the `inet_down >= 800` rule) listed an RTX PRO 6000 WS at
+$2.010/h (offer 55498888, machine 149294, New York, 5.4 Gb/s, reliability 0.997) beside the H100; the RTX PRO 5000 and
+RTX 4090 hosts at $0.76–0.92/h in the raw search charge for bandwidth and are excluded by the base query. Rented the
+RTX PRO 6000 WS: instance 57423819, label `mendeleev_neurons_x_center_probe`. Expected ≈ 2 h (about 2.3× an L40S by
+DLPerf, 18 min per checkpoint measured there) ≈ $4–5; the program ceiling leaves $10.40, so the watchdog's hard kill
+would come only after ≈ 5 h. Watchdog restarted (pid 75575); a session monitor relays its events.
+
+## 2026-10-23T23:32:00Z — Center birth curve computed: per-checkpoint probe job complete ($4.67), §11 row filled, every other cell unchanged
+
+**Job.** Instance 57423819 (RTX PRO 6000 Blackwell Workstation Edition, $2.01/h) ran the 16 probe steps in 8,301 s
+(2.31 h, about 8.6 min per checkpoint: download, load, a 131,072-token corpus pass and 10,404 text forwards each),
+wrote its completion marker at 23:14:35Z and self-destroyed; the watchdog closed its row. Credit $12.17 → $7.50, so the
+run cost $4.67 (realized in `mendeleev_spend.json`, harvest 0c5a4b27 and the backfill commit after it); program spend
+$30.27 of the $36 ceiling. Banked: 1,235 objects copied from the rental's `cells/center_probe/` to
+`results/neurons/x/center_probe/1/out/<step>/` and the 16 `poles/probe/scores.npz` (94.8–96.8 MB each), `poles.json`,
+`manifest.json`, `metrics.json` pulled to `bank/neurons/x/center_probe/1/out/` (`runbook/center_copyback.sh`). Checks:
+every step's manifest `revision` equals the W3 grid step's of the same name (T_15 = 373bad25, the W2-C probe's too); the
+1,263 poles and 10,404 text ids are in the same order in every step; every value finite. Cross-device check at T_15 on
+the S poles, this run (Blackwell) against the W2-C probe (L40S): median relative difference 0.8%, 99th percentile 8%,
+correlation 0.9999 for max and min.
+
+**Readout** (`neurons_verdict unblind --center-probe`, explain ef81cd87; `metrics.json q2.center_birth_curve`; the §11
+cell copied verbatim). The blind maximum reaches 0.3 of its T_15 score first at a median of T_3 over 598 poles (ONE T_4,
+n = 311; TWO-REL T_6, n = 36; UNK T_1, n = 248; UNREL T_6, n = 4); the five positives' mean at a median of T_2 (ONE T_4,
+UNK T_1). First-t counts for the blind maximum: T_0 111, T_1 120, T_2 64, T_3 40, T_4 37, T_5 28, T_6 27, T_7 29, T_8 19,
+T_9 16, T_10 27, T_11 21, T_12 26, T_13 26, T_14 5, T_15 2. Median ratio curve over poles: 0.078, 0.186, 0.173, 0.191,
+0.228, 0.285, 0.304, 0.349, 0.375, 0.404, 0.513, 0.637, 0.760, 0.854, 0.915, 1.0 (T_0 … T_15): it rises at every point
+but T_2, while only 1.0% of per-pole curves are non-decreasing at tolerance 0.05. One pole has no texts (left out), one
+no positive T_15 score (undefined), no dead pole-checkpoints. Against the row's prediction ("monotone, early for ONE
+poles"): the population's median curve is monotone except at T_2; ONE poles are not earlier than UNK poles at the
+medians (T_4 against T_1). The reading compares each pole's blind maximum with its own T_15 score, so poles whose blind
+maximum is weak at T_15 reach 0.3 of it early, and UNK holds most such poles; this is stated in RESULTS.md, not
+corrected. Label: exploratory, as pre-registered.
+
+**Record.** Third unblind run at 23:28Z (first two kept as `bank/w5_run1_20261023T1955Z`, `bank/w5_run2_20261023T2006Z`
+and under `s3://…/results/neurons/`): every grid cell but the center row identical to the earlier runs, `metrics.json`
+sha256 4b2f3c77…. Figures and RESULTS.md regenerated; RESULTS hand parts re-applied (finding, cost lines with the
+rental, footnotes, provenance). SPEC §11: the center row filled, the note names the three runs. `bank/w5` re-synced to
+`s3://pg-lineage-769063704696/results/neurons/w5/`. Runbook: `center_copyback.sh`, `center_probe_vast_steps.json`,
+`w5_run.sh` with `CENTER=`. The spec's §11 grid now has every row filled from the instrument.

@@ -1,6 +1,7 @@
 #!/bin/bash
 # W5 after the S judge is complete (handoff/S5.md step 4; same commands as runbook/w4_w5_resume.sh's W5 block, no API step).
 # usage: w5_run.sh collect | unblind | figures | results | all      (run from anywhere; cds into the explain worktree)
+#        CENTER=<per-checkpoint probe out dir, e.g. $HW/bank/neurons/x/center_probe/1/out> adds --center-probe (§2.4 center birth curve)
 set -euo pipefail
 E=/Users/abaybektursun/projects/interp_research-neurons-explain
 HW=/Users/abaybektursun/projects/interp_research-neurons-harvest
@@ -23,7 +24,7 @@ if [ "$step" = unblind ] || [ "$step" = all ]; then
     --q1 "G4=$H/w1/g4/1/out/g4,$H/w2c/g4_probe/1/out/probe,bank/w2c/g4" \
     --q1 "O7=$H/w1/o7_t15/1/out/o7_t15,$H/w2c/o7_probe/1/out/probe,bank/w2c/o7,poles=bank/w1/o7_split/audit_poles.json" \
     --q2-strata O7 --judge-gate "$GATE/verdict/judge_gate.json" --q2-grid "$GRID" --q2-explain "$S" --b2 \
-    --t0-explanations bank/w4/o7_t0_g2 --seed 0 --out bank/w5
+    --t0-explanations bank/w4/o7_t0_g2 --seed 0 --out bank/w5 ${CENTER:+--center-probe "$CENTER"}
   echo "UNBLIND DONE $(date -u)"
 fi
 if [ "$step" = figures ] || [ "$step" = all ]; then
