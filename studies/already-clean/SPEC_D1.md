@@ -132,7 +132,7 @@ checkpoints were missing (813). OLMo-3 supplies them. A positive result is the f
 checkpoint-level evidence for the essay's mechanism on a 2025 open model; a negative result is the first
 evidence against it at scale. No neuron-level development study exists on OLMo or Pythia (CHECKS.md I10
 rows: 2610.21025 is a crosscoder on the unembedding; 2606.02378 is attention circuits; 2605.13329 is
-persona vectors).
+persona vectors). **(2026-10-23 correction, read at source, `checks/literature_W5.md` §4d:** arXiv 2601.08383 is a neuron-level, time-resolved attribution study over OLMo-7B and OLMoE checkpoints, ranking neurons by importance on relational-fact prompts; the claim that stands is that no study has explained neurons, their jobs, clusters, relatedness or births, across OLMo or Pythia checkpoints.)
 
 ## 2. The measurement, exactly
 
@@ -207,7 +207,7 @@ and the decision stands on cost); DeepSeek-V4-Pro 21/119, Gemini 3.7 Flash 49/11
 answer in 15 minutes and was dropped; JOURNAL 18:40Z**); the second reader runs on `deepseek-ai/DeepSeek-V4.1-Flash-1017`
 for every pole, so the agreement of §6.2 is cross-model and labelled so; clusterer and judge run on the same Flash model
 (W4 may change them on `S_gate` within the budget). Every Q1 readout is also reported split by explainer model, and the
-depth-tercile table carries the caveat that the Opus-explained poles are the lower ≈ 73% of each cell. Projected cost
+depth-tercile table carries the caveat of the explainer split by depth tercile (checker F3, 2026-10-21; counts written here 2026-10-23, Opus / Sonnet per tercile 0, 1, 2: Q4B 202/2, 196/0, 65/135; G4 210/2, 191/3, 54/140; O7 208/12, 204/16, 14/186), so the by-model split compares mostly shallow Opus poles with mostly deep Sonnet poles; on discovery 33 of 117 non-RARE poles pass under one explainer and fail under the other, reported beside kappa in RESULTS. Projected cost
 ≈ $31. The explain manifest records the model id per pole and role.
 
 - **Agent 1, the explainer.** Sees, for one pole: the 30 strongest contexts, `stats/`, the SwiGLU regime
@@ -520,6 +520,10 @@ declined after the attempts cap leaves Q2 and is counted as `declined_clusterer`
 control whose judgment is declined leaves `p_u` and `a_ctrl` and is counted as `declined_judgments`; both counts and
 ids are in `judge_gate.json` and the unblind metrics. The center birth curve (exploratory) is recorded as not
 computed when only T_15 carries probe scores. A judge batch on `S` is refused before `judge_gate.json` exists.
+**2026-10-23 amendment (checker F6):** the per-checkpoint probe job `x/center_probe/1` (the W2-C O7 texts at all 16
+checkpoints, manifest prepared 2026-10-21) ran on 2026-10-23 after the first unblind; its outputs were read only at W5,
+by `neurons_verdict unblind --center-probe`, and the §11 row is filled from them as the exploratory reading §2.4 defines
+(first t at which the blind maximum reaches 0.3 of its own T_15 score in that run). No rule of §6.3–6.6 uses it.
 
 6.7 **Mixed outcomes.** Every combination of 6.3–6.6 is reported in the grid (§11). No rule is
 reinterpreted after unblinding; a wrong rule is stated as wrong and both readings are given.
@@ -709,6 +713,14 @@ Corrected the same day from the usage logs (JOURNAL 2026-10-21T19:50:09Z): S clu
 1,200 answers ($18); measured list prices are $0.053 per clusterer request and $0.0162 per judge line at 18 lines per
 pole, so W4 on S needs ≈ $240 more, not the ≈ $139 estimated above.
 
+**Closeout record (2026-10-23).** API: the provider's user-set limit of $250 was reached during S clustering on 2026-10-21
+(≈ $237 at list prices through the W4 gate and round 13, then $18.38 for 327 S clusterer answers); after that, 873 clusterer
+answers and all 11,034 judge lines on S ran as Claude Code Sonnet subagents through the manual backend at zero API dollars,
+and W5 made no API call. GPU: the vast program closed at $30.27 of the $36 ceiling, the 13 rentals above ($25.60) plus the
+center-probe run (RTX PRO 6000 WS, 2.31 billed hours at $2.01/h, $4.67; a slow-net host and a killed H100 respawn before
+it were unbilled); the AWS lane is unchanged. Forward-pass hours over every banked run: 38.2 before W5, plus the center
+probe's 16 checkpoints (a 131,072-token pass and 10,404 text forwards each) inside its 2.31 billed hours.
+
 **Backend amendment (2026-10-21 21:40Z, user's order "use my claude code tokens for sonnet and opus").** W4 on S continues
 with Sonnet 5.5 as Claude Code subagents through the manual backend after the provider's user-set limit stopped the API at
 327 of 1,200 clusterer answers. The clusterer and judge identities of the passed gate (model `anthropic/claude-sonnet-5-5`,
@@ -731,6 +743,19 @@ what has and has not been done on OLMo/Pythia checkpoints); Stolfo et al. 2406.1
 frequency neurons, for the last-layer suppressor definition); the essay's companion paper if it appears
 before freeze (its tests replace ours where they are the same test). 2601.18699 stays DO NOT CITE.
 
+**Status 2026-10-23 (closeout).** The read-at-source list was not completed before the freeze; no source read of these papers
+is in the journal before W5. Completed at closeout, after the unblind, by an Opus reader: `checks/literature_W5.md` (quotes with
+locations and every URL fetched). Five of the six items were read at source; no companion paper has appeared on arXiv as of
+2026-10-23 (queries recorded there). Findings that bear on this text, recorded as dated notes and without changing any frozen
+rule (§6.7): (1) §1's "no neuron-level development study" is narrowed, see the correction there (2601.08383); (2) GLUScope's
+quadrant definition equals the study's `(sign g, sign u)` split, and its one worked example, a final-layer OLMo neuron whose
+gate−/in− quadrant is the interpretable one, contradicts the essay's "double-negative is an echo" as a general rule; the
+study's echo rule (§2.4) stands as frozen and this is stated as a limit, one neuron, not a rate; (3) Stolfo et al. define
+entropy and frequency neurons by vocabulary-wide output effects found by mediated ablation; the study's single-token
+suppressor rule (strongest `W_out·W_U` entry negative and at least twice the second) is the study's own, not theirs, and its
+`W_U` is not centered as Stolfo's is; stated as a limit of the rule. Transluce's description step is reused only for
+marking contexts with delimiters; NeuronScope clusters explanation sentences and shares no step with this study.
+
 ## 14. Pre-mortem and pre-specified responses
 
 | failure | likely cause | response |
@@ -745,6 +770,20 @@ before freeze (its tests replace ours where they are the same test). 2601.18699 
 | Q1 fractions far below the essay's on all three models | our thresholds or our corpus; or the regime differs by model size | report both readings (ours and the essay's rule); the result stands as measured; no threshold moves. **W0 amendment, the order of suspects (§0b item 1), applied before any sentence about the model is written:** the UNK-N/UNK-F split, the explainer's confidence on the failing poles, the context width, the double-negative share, the window-0 share, the corpus size (RARE), and the model size (the essay reports about 70% roughly one job on GPT-2 XL against 90% on Qwen3-32B, essay.md 401; a 4B or 7B base model sits between) are each read and reported as the observer-side account first |
 | most discovery poles UNK on the first prompt | explainer inputs or prompt, not the poles | iterate on the discovery set only (§9.2 W2-D rule: three versions at most, every version logged); if the pass rate stays below half, say so and proceed; the confirmation sets never tune anything |
 | W0's judge accuracy on parent tests was near 1.0 on 5 clusters | tiny n; or the parent test is easier than the control plan assumes | nothing is read from W0; at W4 the hard-decoy row and the flag rate carry the check that the judge is not separating by domain; if a_ctrl and A are both at 1.0 on `S`, the result is reported as the instrument's ceiling, with `p_u`'s interval |
+
+**Closeout 2026-10-23: which rows fired, and the response taken.** θ_s = 0.3153 (no). Judge positive-control accuracy:
+fired at the W4 gate, the Flash judge failed on both clusterings (JOURNAL 2026-10-21T17:29:44Z); the response was a second
+gate with Sonnet 5.5 as judge on the same clusters (`explain fork-clusters`), a_ctrl 0.910, pass (17:37:11Z), a judge
+change rather than a prompt revision, recorded as a dated amendment; on S, a_ctrl = 0.923. More than half born at T_1:
+no (share 0.0004). Hub download: no (198–234 MB/s). `olmo3` loading: no. A W3 job dying mid-grid: job b's first host
+failed the network probe before any step and was respawned; no completed checkpoint was re-run. Clustering samples
+disagreeing on `m`: B4 m-within-1 is 0.668; the response taken before S was the clusterer prompt v2 on S_gate
+(2026-10-21 17:45Z); clusters present in one sample only are excluded (52 clusters, unmatched share 0.044, reported). Q1
+fractions far below the essay's: fired on all three models (ONE 0.52–0.60 against 0.90); both readings are reported
+(`metrics.json q1.<cell>.essay_rule`), no threshold moved. Most discovery poles UNK on the first prompt: fired (d1 pass
+22.7%); three prompt versions at most were used (v1–v3, every version logged), pass 61.9% at v3; the confirmation sets
+tuned nothing. W0's judge near 1.0: on S, a_ctrl 0.923 and A 0.813, not both at 1.0; the hard-decoy row is not
+measurable (control 0.796) and the flag rate is 0.099, both reported.
 
 ## 15. Open before freeze (spec defects today)
 
@@ -771,7 +810,7 @@ items 9–14 are new.
     N3 runs on the laptop as a control-plane script reading `NEURONS_API_KEY_1` from the environment.
 14. **W0:** `S` = 600 (§4.4) raises W3's `--poles` list to ≈ 640 and the judge plan to ≈ 8,300 lines; the
     W4 session plan (§9.4) is one session per 2,000 judge lines with the backend of item 1.
-2. Read-at-source list in §13 completed and recorded.
+2. Read-at-source list in §13 completed and recorded. **Closed at closeout 2026-10-23, after the freeze:** `checks/literature_W5.md`; §13 status paragraph.
 3. **Closed at W0:** throughput measured (§9.1); §12 re-derived (≈ 57 GPU-h).
 4. Whether the judge should be a different model family from the explainer (principle 9). Default: same
    model id, different role and prompt; the critic at closeout is a different model.
