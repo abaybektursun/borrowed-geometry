@@ -945,3 +945,56 @@ its output file (if written) is imported by the next `manual_cycle.sh` run. Resu
 chunks (s0 chunk_024, s1 chunk_026 onward) with the judge brief, two at a time, importing each with
 `runbook/manual_cycle.sh bank/w4/o7_s_v2 w4j judge <chunk dirs>`; after both batches show 0 pending, re-chunk any
 rejected ids, then `collect-judge --backend mixed`, then W5 (handoff/S5.md step 4). Zero API dollars spent.
+
+## 2026-10-23T20:02:00Z — Judge complete on Claude Code agents (11,034 lines, zero API dollars); W5 unblinded: p_u = 0.261 labels H_SP, b above the band, v low
+
+**Judge on S, finished.** `w4j-judge-s0` and `w4j-judge-s1`: 5,517 requests each, 11,034 in all; 11,034 answered, 0 declined,
+0 rejected lines after `reject --backend mixed`; every response row carries `backend: manual` (Claude Code `sonnet` subagents
+through `runbook/manual_chunks.py` / `manual_cycle.sh`), 0 judge rows from the API. Round r1: 373 (s0) and 374 (s1) chunk
+directories of at most 15 cluster-disjoint requests, one agent per chunk, two agents at a time, one per batch so an import
+never sweeps up an un-audited file. Straggler round r3: one chunk per batch holding the 3 ids left pending by set-aside
+chunks (s0: judge:w4j:2902, 9285, 4094; s1: judge:w4j:1188, 8771, 5371). Paused 2026-10-22T15:16Z to 2026-10-23T16:33Z on
+the Claude Code weekly Sonnet limit (HTTP 429); no partial file reached the data. Measured on the task notifications: about
+165k subagent tokens and 2.3–3 minutes per 15-request chunk. Zero API dollars since 2026-10-21T19:48Z.
+
+**Guards, added during the run (`runbook/chk_calls.py`, `runbook/chk_order.py`).** Before any import the agent's transcript
+is audited: every `user.txt` read in full with the Read tool, Bash limited to `ls` and `date -u`, writes only to the chunk's
+output file, reads only inside the chunk, a re-read of the output after the last write; then the output's ids must equal
+r0..rN's `meta.json` ids in order and the line count the request count. The import runs only when both pass. Policy: a
+missing re-read alone resumes the same agent by message; any other failure sets the file aside and a fresh agent answers the
+chunk with a brief that says to ignore any other file. Incidents, all in `handoff/judge_incident_log.txt` (26 lines):
+2 misattached or sed-rewritten files whose rows were removed from the responses by id before the gate existed (s0 061: 14
+rows; s0 216: 15 rows), 2 out-of-order files (s0 140, 175), 1 shell-batched read (s1 147), 2 one-line-short files (s1 338,
+353), all re-answered; 5 brief-sanctioned whole-file rewrites; 2 agents that read the identical `system.txt`/`schema.json`
+once (md5-verified); 1 skipped re-read imported under the old rule (s0 211). 7 set-aside files kept in the scratchpad round
+directories.
+
+**W5.** `collect-judge --backend mixed` wrote `explain/judgments.jsonl` (11,034 lines, sha256 9ac2fcab…). `unblind` at
+19:55:33Z (`runbook/w5_run.sh`, the commands of handoff/S5.md step 4) wrote `bank/w5/verdict/metrics.json` (sha256
+9129a195…), `grid.md`, `samples/` (8 files); then figures F1–F6 and `RESULTS.md`. Judge identity checked against the gate
+(anthropic/claude-sonnet-5-5, prompt 11b5fd81…). Declined on S: 0 clusterer poles, 0 judge lines. G2: 0 of 40 (within the
+0.1 line). Population-weighted estimates equal the sample estimates (S covers all 600 poles; strata ONE 311, UNK 249, TWO-REL
+36, UNREL 4).
+
+Results, copied from `grid.md` into SPEC §11 verbatim:
+- `p_u` = 0.261 [0.206, 0.316]: A = 0.813 over 1,239 late-born clusters, a_ctrl = 0.923 on S's 600 controls (f_ctrl 0.035),
+  0 of 10,000 bootstrap draws redrawn. Lower bound above 0.20 → **H_SP** (§6.3). Flagged clusters 123 (9.9% of late-born).
+- `b` = 0.476 [0.436, 0.517] over 574 poles with m ≥ 2; null mean 0.414, 97.5th percentile 0.449; p = 0.0005 (Holm 0.0010)
+  → main oldest, above the band; drift share 0.524.
+- `v` = 0.035 [0.026, 0.044] over 1,854 clusters → not H_VEST. H_MIG: 16 poles (0.027 of S).
+- Hard decoy: accuracy 0.698, on flagged 0.354, control 0.796 < 0.80 → not measurable. `r(c)` at birth: median 0.291
+  (late-born), 0.295 (all born). Center birth curve not computed (T_15 scores only).
+- Q1 (descriptive, §6.2): ONE 0.597 [0.557, 0.635] Q4B, 0.563 [0.523, 0.602] G4, 0.518 [0.478, 0.558] O7; UNK 0.320 /
+  0.365 / 0.415; UNREL 0.013 / 0.012 / 0.007; cross-model label kappa 0.180 / 0.167 / 0.070.
+- Birth-status counts over 2,454 clusters: late_primary 1,239, earliest 919, readings_disagree 244, unmatched_in_sample_1 52;
+  B3 late-split agreement 0.810, B4 m within 1: 0.668 (unmatched share 0.044), B2 split changed 0.013; echo clusters 11.
+
+A mixed outcome under §6.7, reported as such: the parent test's lower bound sits above the H_SP rule while birth order
+supports the main-job-is-oldest form of H_RG. No rule reinterpreted.
+
+**Record.** SPEC §11 filled (observed and label cells verbatim, metrics sha in the note). `bank/w5/RESULTS.md`: finding,
+cost lines (GPU 38.2 forward-pass GPU-h; API at the $250 limit, W4 on S at zero API dollars), the owed footnotes from
+handoff/S5.md. `bank/w5` copied to `s3://pg-lineage-769063704696/results/neurons/w5/` at 20:01:17Z (17 objects,
+16,916,245 bytes; account checked with `sts get-caller-identity`). Still owed: the checker F2 item 3 sensitivity reading
+(p_u and b with clusters born at T_7 or T_15 left out) has no field in the instrument and was not computed. Handoff:
+`handoff/S6.md`. Exact next action: none in the spec's waves; the write-up and any follow-up reading are the user's call.

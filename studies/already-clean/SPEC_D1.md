@@ -636,16 +636,18 @@ opened.
 
 ## 11. Prediction grid (filled once, at W5, whatever the result)
 
+Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z; `metrics.json` sha256 9129a195f1ecdd32889e192f72eb69de0e82cc64a4b312e6261daa5b3b241a22); observed and label cells copied verbatim from the instrument.
+
 | readout | H_RG predicts | H_SP predicts | H_VEST predicts | observed | label |
 |---|---|---|---|---|---|
-| `p_u` (§6.3) | upper bound < 0.10 | lower bound > 0.20 | — | | |
-| `b` birth order (§6.4) | above the permutation band | inside it | main not earliest in many poles | | |
-| `v` vestigial (§6.5) | low | — | lower bound > 0.5 | | |
-| H_MIG count (§6.6) | ≈ 0 | some | — | | |
-| `r(c)` at birth (exploratory) | median well below 1 | no prediction | — | | |
-| hard-decoy accuracy (secondary) | far above 0.5 | near 0.5 on flagged clusters | — | | |
-| Q1 fractions (descriptive) | in the essay's regime with stated thresholds | — | — | | |
-| center birth curve (exploratory) | monotone, early for ONE poles | — | — | | |
+| `p_u` (§6.3) | upper bound < 0.10 | lower bound > 0.20 | — | p_u = 0.261 [0.206, 0.316]; A = 0.813, a_ctrl = 0.923, 1239 clusters; pole bootstrap conditional on a late-born cluster and a control in each draw, 0 of 10000 draws redrawn (refused above 1%) | H_SP |
+| `b` birth order (§6.4) | above the permutation band | inside it | main not earliest in many poles | b = 0.476 [0.436, 0.517]; null mean 0.414, 97.5th 0.449; p = 0.0005 (Holm 0.0010); 574 poles | main oldest (above band) |
+| `v` vestigial (§6.5) | low | — | lower bound > 0.5 | v = 0.035 [0.026, 0.044]; p = 1.0000 (Holm 1.0000); 1854 clusters, 0 excluded (growth undefined) | not H_VEST |
+| H_MIG count (§6.6) | ≈ 0 | some | — | 16 poles (0.027 of S) | count |
+| `r(c)` at birth (exploratory) | median well below 1 | no prediction | — | median r: late-born 0.29082651586121305, all born 0.295 | exploratory |
+| hard-decoy accuracy (secondary) | far above 0.5 | near 0.5 on flagged clusters | — | accuracy 0.698; on flagged 0.35365853658536583; control 0.796 | not measurable |
+| Q1 fractions (descriptive) | in the essay's regime with stated thresholds | — | — | G4: ONE 0.563 [0.523, 0.602], TWO-REL 0.060 [0.044, 0.082], UNREL 0.012 [0.006, 0.024], UNK 0.365 [0.327, 0.404], RARE 0.000 [0.000, 0.006] (UNK-N 13, UNK-F 206); O7: ONE 0.518 [0.478, 0.558], TWO-REL 0.060 [0.044, 0.082], UNREL 0.007 [0.003, 0.017], UNK 0.415 [0.376, 0.455], RARE 0.000 [0.000, 0.006] (UNK-N 14, UNK-F 235); Q4B: ONE 0.597 [0.557, 0.635], TWO-REL 0.057 [0.041, 0.078], UNREL 0.013 [0.007, 0.026], UNK 0.320 [0.284, 0.358], RARE 0.013 [0.007, 0.026] (UNK-N 11, UNK-F 181) | descriptive |
+| center birth curve (exploratory) | monotone, early for ONE poles | — | — | not computed: W3 scores T_15 only | not computed |
 
 ## 12. Compute budget (GPU-hours and run counts; API calls)
 
