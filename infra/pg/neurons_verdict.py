@@ -68,6 +68,8 @@ DOUBLE_NEGATIVE_SPLIT = 0.8  # §7 stability split
 MIN_CLUSTERS_POWERED = 200   # §7
 S_SIZE = 600               # §4.4 (as amended at W0): the development sample S
 CENTER_NOT_COMPUTED = "not computed: W3 scores T_15 only"   # §2.4 center birth curve needs probe scores per grid point
+CENTER_RATIO = 0.3         # §2.4 center birth curve: the first grid point at which the blind maximum reaches 0.3 of its T_15 score
+CENTER_MONOTONE_TOL = 0.05  # exploratory: a ratio curve counts as non-decreasing when no step drops by more than this
 QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)   # F3 distributions over the grid
 GALLERY_GROUPS = (("ONE",), ("TWO-REL",), ("UNREL", "UNK"))   # §10 F6: one pole per group, by its Q1 class
 UNTESTABLE_PHRASE = "cannot be reproduced in a short text"   # the wording explainer.md asks for an untestable job
@@ -1304,6 +1306,82 @@ def g2_readout(t0_explain: Path) -> dict:
             "input": str(t0_explain / "explanations.jsonl")}
 
 
+def center_birth_curve(center_dir: Path, grid_dirs: list, texts_explain: Path, poles: list[str],
+                       strata: dict[str, str] | None) -> dict:
+    """§2.4 center birth curve (exploratory, §11). The blind-maximum sentence and the five positives of every pole of
+    S, scored at every grid point by a per-checkpoint probe run (`<center_dir>/<step>/poles/probe/scores.npz`, one
+    harvest out directory per grid step with the grid directories' names, T_15 last), each raw probe value divided by that checkpoint's own max|a|
+    from the W3 grid stats (`score`). Birth = the first t at which the blind maximum reaches CENTER_RATIO of its own
+    T_15 score in the same run; the mean of the five positives is read the same way beside it. A pole whose max|a| is
+    0 at a checkpoint scores 0 there (counted in `dead_pole_checkpoints`); a pole with no positive T_15 score is
+    undefined; a pole without a blind-maximum text and five positives (UNK-N, or declined at the explainer or writer)
+    is left out and counted in `n_poles_without_texts`. Reported by the pole's Q1 class when `strata` is given."""
+    steps = [Path(g).name for g in grid_dirs]
+    texts = texts_by_pole(texts_explain)
+    ids = {}
+    for p in poles:
+        kinds = texts.get(p, {})
+        if kinds.get("max") and len(kinds.get("pos", [])) == 5:
+            ids[p] = (kinds["max"][0]["text_id"], [r["text_id"] for r in kinds["pos"]])
+    no_texts = [p for p in poles if p not in ids]   # UNK-N or declined at the explainer/writer: no texts were written
+    poles = [p for p in poles if p in ids]
+    s_max = {p: [] for p in poles}
+    s_pos = {p: [] for p in poles}
+    dead = 0
+    hashes = {}
+    for step, g in zip(steps, grid_dirs):
+        probe = Path(center_dir) / step
+        hashes[step] = file_sha256(probe / HARVEST_FILES["probe"])
+        tix, pix, max_a, min_a = probe_scores(probe)
+        for p in poles:
+            mab = pole_stats(g, p)["max_abs"]
+            sign = parse_pole(p)[2]
+            if not mab > 0:
+                dead += 1
+                s_max[p].append(0.0)
+                s_pos[p].append(0.0)
+                continue
+            sc = lambda tid: score(float(max_a[tix[tid], pix[p]]), float(min_a[tix[tid], pix[p]]), mab, sign)
+            s_max[p].append(sc(ids[p][0]))
+            s_pos[p].append(float(np.mean([sc(tid) for tid in ids[p][1]])))
+
+    def first_t(series):
+        end = series[-1]
+        if not end > 0:
+            return None
+        return next(t for t, v in enumerate(series) if v >= CENTER_RATIO * end)
+
+    def summary(ps, series):
+        ft = {p: first_t(series[p]) for p in ps}
+        defined = [p for p in ps if ft[p] is not None]
+        ratios = np.array([[v / series[p][-1] for v in series[p]] for p in defined]) if defined else np.zeros((0, len(steps)))
+        nondec = [bool(np.all(np.diff(r) >= -CENTER_MONOTONE_TOL)) for r in ratios]
+        births = [ft[p] for p in defined]
+        return {"n_poles": len(ps), "n_undefined_no_T15_score": len(ps) - len(defined),
+                "median_first_t": (GRID_LABELS[int(np.median(births))] if births else None),
+                "first_t_counts": {GRID_LABELS[t]: int(sum(b == t for b in births)) for t in range(len(steps))},
+                "median_ratio_curve": [float(x) for x in np.median(ratios, axis=0)] if defined else None,
+                "share_nondecreasing": (float(np.mean(nondec)) if nondec else None)}
+
+    out = {"rule": f"first t at which the blind maximum reaches {CENTER_RATIO} of its T_15 score (same per-checkpoint probe run)",
+           "grid": steps, "dead_pole_checkpoints": dead, "n_poles_without_texts": len(no_texts),
+           "poles_without_texts": no_texts, "blind_max": summary(poles, s_max),
+           "positives_mean": summary(poles, s_pos), "by_class": {}, "inputs": {"center_probe": str(center_dir), "scores_sha256": hashes}}
+    if strata is not None:
+        for cls in sorted({strata[p] for p in poles if p in strata}):
+            ps = [p for p in poles if strata.get(p) == cls]
+            out["by_class"][cls] = {"blind_max": summary(ps, s_max), "positives_mean": summary(ps, s_pos)}
+    bm = out["blind_max"]
+    by = "; ".join(f"{cls} {v['blind_max']['median_first_t']} (n = {v['blind_max']['n_poles']})" for cls, v in out["by_class"].items())
+    out["grid_text"] = (f"blind maximum reaches {CENTER_RATIO} of its T_15 score first at median {bm['median_first_t']} over "
+                        f"{bm['n_poles'] - bm['n_undefined_no_T15_score']} poles" + (f" ({by})" if by else "")
+                        + f"; positives' mean median {out['positives_mean']['median_first_t']}; ratio curve non-decreasing "
+                        f"(tolerance {CENTER_MONOTONE_TOL}) for {bm['share_nondecreasing']:.3f} of poles; "
+                        f"{bm['n_undefined_no_T15_score']} poles without a positive T_15 score; {len(no_texts)} poles without "
+                        f"texts left out; {dead} dead pole-checkpoints")
+    return out
+
+
 def birth_histogram(rows: list[dict]) -> dict:
     """F4 (§10): births (percentile reading) per grid index, main and non-main clusters apart, echo clusters
     left out; clusters never present are counted as never_born."""
@@ -1540,7 +1618,8 @@ def grid_markdown(metrics: dict) -> str:
         hard = ((f"accuracy {h['accuracy']:.3f}; on flagged {h['accuracy_on_flagged']}; "
                  f"control {h['ctrl_accuracy']:.3f}", "measurable" if h["measurable"] else "not measurable")
                 if "accuracy" in h else (h["reason"], "not valid"))
-        cb = (q2["center_birth_curve"], "not computed")
+        cb = ((q2["center_birth_curve"]["grid_text"], "exploratory") if isinstance(q2["center_birth_curve"], dict)
+              else (q2["center_birth_curve"], "not computed"))
     q1_text = "; ".join(f"{k}: " + ", ".join(f"{cls} {v['fractions'][cls]['p']:.3f} "
                                                f"{fmt_ci(v['fractions'][cls]['wilson95'])}" for cls in CLASSES)
                         + f" (UNK-N {v['fractions']['UNK-N']['k']}, UNK-F {v['fractions']['UNK-F']['k']})"
@@ -1642,6 +1721,20 @@ def results_markdown(metrics: dict, source: Path) -> str:
                     f"({sb['n_poles']} poles; {sb['n_clusters_left_out']} clusters and {sb['n_poles_left_out_main_excluded']} "
                     "poles whose main is excluded left out). A labelled sensitivity; the §6.3 and §6.4 labels are not reapplied.", ""]
     out += grid_markdown(metrics).split("\n")[2:]
+    cbc = q2.get("center_birth_curve") if q2 else None
+    if isinstance(cbc, dict):
+        out += ["## Center birth curve (§2.4, exploratory)", "",
+                f"{cbc['rule']}; a pole with max|a| = 0 at a checkpoint scores 0 there ({cbc['dead_pole_checkpoints']} "
+                "pole-checkpoints). Per-checkpoint probe run: `" + cbc["inputs"]["center_probe"] + "`.", "",
+                "| set | n | undefined | median first t (blind max) | median first t (positives' mean) | non-decreasing share |",
+                "|---|---|---|---|---|---|"]
+        rows = [("all", cbc["blind_max"], cbc["positives_mean"])] + [(cls, v["blind_max"], v["positives_mean"]) for cls, v in cbc["by_class"].items()]
+        for name, bm, pm in rows:
+            out.append(f"| {name} | {bm['n_poles']} | {bm['n_undefined_no_T15_score']} | {bm['median_first_t']} | {pm['median_first_t']} | "
+                       + (f"{bm['share_nondecreasing']:.3f}" if bm["share_nondecreasing"] is not None else "—") + " |")
+        out += ["", "Median ratio curve (blind maximum's score over its T_15 score) by grid point: "
+                + ", ".join(f"{g} {r:.3f}" for g, r in zip(GRID_LABELS, cbc["blind_max"]["median_ratio_curve"] or [])) + ".",
+                "First-t counts (blind maximum): " + ", ".join(f"{k} {v}" for k, v in cbc["blind_max"]["first_t_counts"].items() if v) + ".", ""]
     out += ["## Instrument readouts", ""]
     for key, q in sorted(metrics["q1"].items()):
         x3, x7, u = q["X3_blind_max_ge_corpus_max"], q["X7_pass_rate_by_encoding_flag"], q["untestable_phrase"]
@@ -1707,6 +1800,8 @@ def cmd_unblind(a) -> None:
         raise ValueError("--q2-grid, --q2-explain and --judge-gate go together")
     if a.q2_strata is not None and a.q2_strata not in {k for k, *_ in q1_args}:
         raise ValueError(f"--q2-strata {a.q2_strata} names no --q1 model")
+    if a.center_probe and (grid is None or a.q2_strata is None):
+        raise ValueError("--center-probe needs --q2-grid and --q2-strata")
     manifests = [Path(probe) / HARVEST_FILES["manifest"] for _, _, probe, _, _ in q1_args]
     manifests += [Path(e) / "explain" / "manifest.json" for _, _, _, e, _ in q1_args]
     if grid is not None:
@@ -1758,6 +1853,10 @@ def cmd_unblind(a) -> None:
         q2, tables = q2_readouts(grid, e, gate, a.seed, a.b2, strata, population)
         q2["inputs"] = {"grid": grid, **input_hashes({"judgments": e / "judgments.jsonl",
                                                       "clusters": e / "clusters.jsonl"})}
+        if a.center_probe:
+            texts_explain = next(Path(ex) / "explain" for k, _, _, ex, _ in q1_args if k == a.q2_strata)
+            s_poles = sorted(p for p, tb in tables.items() if any(r["is_main"] for r in tb))
+            q2["center_birth_curve"] = center_birth_curve(Path(a.center_probe), grid, texts_explain, s_poles, strata)
         metrics["q2"] = q2
         metrics["holm"] = holm({"b": q2["birth_order"]["p"], "v": q2["vestigial"]["p"]})
         samples["q2_parent"] = q2_samples(e, tables)
@@ -1808,6 +1907,8 @@ def main(argv=None) -> None:
     u.add_argument("--q2-strata", help="the --q1 KEY whose classes weight S to the population (§4.4)")
     u.add_argument("--b2", action="store_true", help="recompute births on snapshots/band1 (10M)")
     u.add_argument("--t0-explanations", help="directory holding explain/explanations.jsonl from a T_0 harvest (G2)")
+    u.add_argument("--center-probe", help="per-checkpoint probe run: <dir>/<grid step name>/ (a harvest out dir with "
+                   "poles/probe/scores.npz) for every --q2-grid step (§2.4 center birth curve; needs --q2-strata)")
     u.add_argument("--seed", type=int, required=True)
     u.add_argument("--out", required=True)
     r = sub.add_parser("results-template", help="RESULTS.md laid out from an unblind's metrics.json")
