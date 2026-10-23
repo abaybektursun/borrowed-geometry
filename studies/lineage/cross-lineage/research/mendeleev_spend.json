@@ -382,8 +382,13 @@
     "auto_respawn": false,
     "created_utc": "2026-10-23T20:54:02Z",
     "status": "done",
-    "realized_usd": null,
+    "realized_usd": 4.67,
     "load_min": 2.3,
-    "host_verdict": "clean"
+    "host_verdict": "clean",
+    "billing": {
+      "source": "vast credit delta 12.17 -> 7.50 read 2026-10-23T23:15Z",
+      "billed_h": 2.31,
+      "dph": 2.01
+    }
   }
 ]
