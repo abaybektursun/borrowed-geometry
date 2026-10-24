@@ -1429,3 +1429,30 @@ raised F23–F36. What was done, flag by flag:
 Figures were redrawn at 03:22Z from the same metrics (sha256 002108c3…, unchanged), the run-6 figures before the F4 change kept
 as `bank/w5_figures_run6_before_F33`; RESULTS.md and REGISTRY.md regenerated; `bank/w5` synced to S3 with `--delete`
 (34 objects). The checker's worktree is removed; its row is in `checks/CHECKERS.md`.
+
+## 2026-10-24T04:10Z — Re-check of the closeout remedies (checks/closeout_W5_recheck.md): F23–F36 verified, F37–F40 answered
+
+The re-checker (Opus, read-only, detached worktree at c86e308c, 03:27–03:48Z) followed the new pointer files to the request
+lines and matched their hashes, measured and opened the PNGs, confirmed the F4 null line against metrics.json, the registry
+hashes, the regenerated events, the answering-model attribution and every §15 closure's cited commit: F23–F36 are all remedied
+(F24, F25, F27, F32, F36 as the spec is written; F23, F26, F28, F29, F30, F31, F33, F34, F35 in substance, the nine being spec
+sentences a derived file or a disclosure answers but cannot meet word for word), both rows refuted at 39260448 hold, none open.
+Four new flags, acted on at once:
+
+- **F37 (low), four §15 lines contradicted by the record.** Corrected: item 5 closed 2026-10-21T17:18Z after W3 (f87f1b50),
+  not at W1; item 12 cites the JOURNAL 2026-10-20T03:15Z entry, where the u×1.1 result is, not `verify/VERIFY.md`; item 14 says
+  the judge ran across S5 and S6 (9,166, 1,868 and 463 calls on 2026-10-22, 23 and 24), not in one session; item 15's
+  regeneration time is 03:17Z. S6's judge-data bullet is marked NEW (S5–S6) and its regeneration time corrected (also F40).
+- **F38 (low), corpus-stage events without a time.** `write_run_logs.py` now reads the corpus manifest's `created_utc` and
+  writes only the fields that manifest has (read_seconds, n_docs); every events.jsonl regenerated at 03:53Z
+  (w1/q4b/1: corpus stage 2026-10-20T03:04:46Z, 146.4 s, 34,789 documents); run.log untouched.
+- **F39 (medium), no copy outside the laptop of what the pointers and the attribution point to.** Copied at 04:02Z under
+  `s3://…/results/neurons/`: `w4/o7_s_v2/explain/` (43 objects), `w4/o7_gate_v2_sonnet_js/` (31), `w4/o7_t0_g2/` (8),
+  `w2c/{q4b,g4,o7}/explain/` (29 each), `manual/<round>/<batch>/` (1,218: index.json and the chunk output files) and
+  `transcripts/manual/` (the 977 answering-agent transcripts, 1.35 GB). INDEX.md and S6 name them. The laptop copies stay where
+  they were; `bank/` remains outside git by design.
+- **F40 (low), stale statements.** INDEX's handoff row names the files that exist (`S2-S4.md`, `S5.md`, `S6.md`; S1's record is
+  `verify/VERIFY.md` and SPEC §16) and its SPEC row the 2026-10-24 refill and addenda; S6's closeout-entry sentence now runs to
+  the sixth run and the checks; REGISTRY's F4 row reads `q2.births, q2.birth_order` (regenerated, copied to `results/`, synced).
+
+Checkers' worktrees removed; `checks/CHECKERS.md` lists both closeout checks. No agent runs, no rental, no API call.

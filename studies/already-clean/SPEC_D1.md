@@ -808,13 +808,15 @@ items 9–14 are new.
 11. **W0:** explainer prompt v2 (§2.2), 256-token contexts for the explainer and clusterer (§2.1), the UNK-N /
     UNK-F split (§2.3), X3 and X7 (§0c) on `neurons/explain` before W2-D; every prompt version's SHA-256 logged. **Closed at W1/W2-D:** explain d281852c (prompt v2, 256-token contexts, UNK-N/UNK-F, X3, X7), JOURNAL 2026-10-20;
     every prompt version's SHA-256 is in the journal and the explain manifests.
-12. **W0:** a second registered failing input for G0 with power at early checkpoints (§5). **Closed at W1:** harvest 504fd4f5, second G0 failing input (u×1.1), JOURNAL 2026-10-20; `verify/VERIFY.md` §2.
+12. **W0:** a second registered failing input for G0 with power at early checkpoints (§5). **Closed at W1:** harvest 504fd4f5, second G0 failing input (u×1.1), JOURNAL 2026-10-20T03:15Z entry (re-check F37: the
+    result is in that entry, not in `verify/VERIFY.md`, whose G0 row lists only the activation swap).
 13. **Closed at W1:** a DeepInfra key arrived (kept outside every repository, mode 600); its OpenAI-compatible
     endpoint serves the open-weights models and the Anthropic models, so item 1's key question is closed too:
     N3 runs on the laptop as a control-plane script reading `NEURONS_API_KEY_1` from the environment.
 14. **W0:** `S` = 600 (§4.4) raises W3's `--poles` list to ≈ 640 and the judge plan to ≈ 8,300 lines; the
     W4 session plan (§9.4) is one session per 2,000 judge lines with the backend of item 1. **Closed at W4:** the judge plan came to 11,034 lines (two random draws and the hard decoy, two samples, plus 600 controls);
-    all answered on the manual backend in one session (S5) with the hardened chain; §12 holds the counts.
+    all answered on the manual backend across sessions S5 and S6 (judge calls by day: 9,166 on 2026-10-22, 1,868 on 2026-10-23,
+    463 on 2026-10-24; re-check F37), the hardened chain from 2026-10-22T10:29Z; §12 holds the counts.
 2. Read-at-source list in §13 completed and recorded. **Closed at closeout 2026-10-23, after the freeze:** `checks/literature_W5.md`; §13 status paragraph.
 3. **Closed at W0:** throughput measured (§9.1); §12 re-derived (≈ 57 GPU-h).
 4. Whether the judge should be a different model family from the explainer (principle 9). Default: same
@@ -822,7 +824,7 @@ items 9–14 are new.
    JOURNAL 2026-10-21T17:37Z); the explainers were Opus (most of terciles 0–1) and Sonnet (tercile 2) with the same prompt
    role split; the critics at closeout (checkers W1–W3, W4–W5, closeout) ran as Opus. The default was kept for the judge's
    role and prompt; the family question was settled by the gate, not by a rule.
-5. `checks/CHECKERS.md` written. **Closed at W1:** `checks/CHECKERS.md` (drafts f87f1b50, 2026-10-21).
+5. `checks/CHECKERS.md` written. **Closed 2026-10-21T17:18Z, after W3** (re-check F37; not at W1 as first written): `checks/CHECKERS.md`, drafts f87f1b50.
 6. **Closed at W0:** G1 names `Qwen/Qwen3-4B-Instruct-2507` (`cdbee75f…`), the model the banked value came
    from, and reproduced it bit for bit (§4.1, §5). `matrix_repo_facts.json` still lacks `Qwen/Qwen3-4B`; it
    is no longer needed by this study.
@@ -842,7 +844,8 @@ items 9–14 are new.
     nothing is invented and the originals stay. Scope (closeout checker F28): the GPU harvest and probe runs, 26 prefixes; the
     explain, clusterer, judge and verdict steps are not runs of that kind and keep their per-call record in each explain
     directory's `calls.jsonl` (utc, model, backend, response hash) and the W5 unblind in `metrics.json` (`created_utc`,
-    `inputs`); the corpus stage's compute is in the events since the 02:5xZ regeneration. JOURNAL 2026-10-24.
+    `inputs`); the corpus stage's compute is in the events since the 03:17Z regeneration (its time read from the corpus manifest's
+    `created_utc` since the 03:5xZ regeneration, re-check F38). JOURNAL 2026-10-24.
 16. **§13 item 6 (the essay's companion paper), closed 2026-10-24 as not applicable:** the item was conditional on the paper
     appearing before the freeze; it did not (searched 2026-10-23 and 2026-10-24, general and arxiv.org-restricted). Should it appear
     later, comparing its same-test rows with this study's is a dated amendment after closeout and changes no frozen rule (§6.7).

@@ -14,7 +14,7 @@ L = ["# D1 registry: figure and number → generating script, inputs, DISCOVERY 
 for f, c, n, k in [("F1_audit_classes", "Q1 class fractions per model with Wilson intervals, essay reference line labelled", "q1.<cell>.fractions", "CONFIRMATORY (audit sets, 600 poles per model)"),
                    ("F2_strong_rates", "strong rates for positives, near misses, distant and shuffled texts per model", "q1.<cell>.strong_rates", "CONFIRMATORY"),
                    ("F3_grid_population", "double-negative share, dead share, density over the OLMo grid", "q2.grid_population", "CONFIRMATORY (S, 600 poles)"),
-                   ("F4_births", "cluster births over the grid, main and non-main", "q2.births", "CONFIRMATORY"),
+                   ("F4_births", "cluster births over the grid, main and non-main, with the §6.4 null drawn", "q2.births, q2.birth_order", "CONFIRMATORY"),
                    ("F5_parent_test", "parent-test accuracy on late-born clusters, control, chance, random and hard decoys, p_u with interval", "q2.p_u, q2.hard, judge_gate", "CONFIRMATORY (S); the gate's a_ctrl is DISCOVERY (S_gate)"),
                    ("F6_gallery", "three poles' branching trees over training", "q2.gallery", "CONFIRMATORY (illustrative)")]:
     L.append(f"| `{f}.svg` (pdf/, png/) | {c} | `{n}` | metrics.json {ms} (the figures read metrics.json only) | {k} |")

@@ -91,8 +91,9 @@ def events_for(run, lane, keys, now, vast_prefix=None, vast_keys=None):
                        "n_tokens_scored": m.get("n_tokens_scored"), "device_name": m.get("device_name"), "source": f"out/{cell}/manifest.json"})
     for k in sorted(k for k in keys if k.startswith(run + "/out/corpus/") and k.endswith("/manifest.json")):
         m = json.loads(get_text(k)); rel = k[len(run) + 1:]; src.append(rel)
-        ev.append({"utc": m.get("finished_utc") or m.get("built_utc") or m.get("utc"), "event": "corpus_stage", "stage": "corpus",
-                   "read_seconds": m.get("read_seconds"), "n_tokens": m.get("n_tokens"), "sha256": m.get("sha256"), "source": rel})
+        e = {"utc": m.get("finished_utc") or m.get("created_utc") or m.get("built_utc") or m.get("utc"), "event": "corpus_stage", "stage": "corpus", "source": rel}
+        e.update({k: m[k] for k in ("read_seconds", "n_tokens", "n_docs", "sha256", "manifest_sha256") if m.get(k) is not None})   # only fields the manifest has (F38)
+        ev.append(e)
     ev.sort(key=lambda e: e.get("utc") or "")
     head = {"derived": True, "written_utc": now, "run": run, "lane": lane, "sources": src,
             "note": "SPEC_D1 §10 names events.jsonl and run.log per run; the jobs wrote the sources listed here instead. run.log is the "

@@ -9,7 +9,7 @@ Written from `bank/w5/verdict/metrics.json` (sha256 002108c3ea15da9f…, unblind
 | `F1_audit_classes.svg` (pdf/, png/) | Q1 class fractions per model with Wilson intervals, essay reference line labelled | `q1.<cell>.fractions` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (audit sets, 600 poles per model) |
 | `F2_strong_rates.svg` (pdf/, png/) | strong rates for positives, near misses, distant and shuffled texts per model | `q1.<cell>.strong_rates` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY |
 | `F3_grid_population.svg` (pdf/, png/) | double-negative share, dead share, density over the OLMo grid | `q2.grid_population` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (S, 600 poles) |
-| `F4_births.svg` (pdf/, png/) | cluster births over the grid, main and non-main | `q2.births` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY |
+| `F4_births.svg` (pdf/, png/) | cluster births over the grid, main and non-main, with the §6.4 null drawn | `q2.births, q2.birth_order` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY |
 | `F5_parent_test.svg` (pdf/, png/) | parent-test accuracy on late-born clusters, control, chance, random and hard decoys, p_u with interval | `q2.p_u, q2.hard, judge_gate` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (S); the gate's a_ctrl is DISCOVERY (S_gate) |
 | `F6_gallery.svg` (pdf/, png/) | three poles' branching trees over training | `q2.gallery` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (illustrative) |
 
