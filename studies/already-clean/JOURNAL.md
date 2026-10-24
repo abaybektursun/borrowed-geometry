@@ -1475,3 +1475,15 @@ the record already discloses: the per-run `events.jsonl` and `run.log` were deri
 (§15 item 15), and §13's read-at-source list was completed after the freeze with item 6's condition unmet (§15 items 2 and
 16). §15 item 1 now carries its own closure line (closed at W1 by item 13). Nothing in the spec's waves remains to run; no
 agent runs, no rental, no API call.
+
+## 2026-10-24T04:45Z — Correction: the committed `chk_full.py` gate implemented the final-line-tail rule, not the every-line rule
+
+The story miner for the methods angle (an Opus agent reading the record) found that JOURNAL 01:50Z describes the live gate
+`runbook/chk_full.py` as "every line of each user.txt present in a Read result of that file" while the committed script (e8ad4cea)
+checked only that the final 60 characters of the file's last line appear in a Read result, the rule the same entry calls
+withdrawn for the all-rounds audit. Inside the gated chain the tail rule was sufficient for the one failure mode seen (a cut
+at the end of a Read; `chk_calls` already forbids shell reads and offset or limit), so no gated import is in question, but the
+record and the code disagreed. The script now implements the every-line rule (every line of 20+ characters of each user.txt must
+appear verbatim in the Read results of that file), the rule `audit_lines_all.py` applied to every round; re-run on r6
+chunk_010 and r7 chunk_000, both pass. The chain's gated chunks (r6 000–039, r6b, r7, r8) all passed the every-line rule in
+the all-rounds audit of 01:50Z, so nothing changes in the data.
