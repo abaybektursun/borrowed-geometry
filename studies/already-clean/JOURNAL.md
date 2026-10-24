@@ -1456,3 +1456,22 @@ Four new flags, acted on at once:
   the sixth run and the checks; REGISTRY's F4 row reads `q2.births, q2.birth_order` (regenerated, copied to `results/`, synced).
 
 Checkers' worktrees removed; `checks/CHECKERS.md` lists both closeout checks. No agent runs, no rental, no API call.
+
+## 2026-10-24T04:20Z — Seventh unblind run (samples carry the texts) and the mechanical acceptance check
+
+**Run 7** (04:06Z; run 6 kept as `bank/w5_run6_20261024T0228Z` and under `s3://…/results/neurons/w5_run6_20261024T0228Z/`).
+Inputs unchanged from run 6; `metrics.json` (sha256 a95bfa57bfe65246…) equals run 6's in every field but `created_utc`,
+`grid.md` is identical, `runbook/fill_spec11.py` finds 0 cells differing. The run exists so that the sample files hold what
+§10 asks for in the files themselves: `neurons_verdict unblind` (explain d832b80f) now writes, per pole, the contexts as the
+explainer saw them (`explainer_saw`, 23 MB per Q1 cell) and, per judgment, the records as the judge saw them (`judge_saw` on all
+11,028 judgments, `q2_clusters.jsonl` 196 MB). The derived pointer files stay beside them. Figures, RESULTS.md (provenance
+footnote: seventh run), REGISTRY.md (every row with an input hash, G2's input hashed too) regenerated; `results/` copies and
+S3 refreshed; the center probe's 16 `controls.json` pulled into the harvest bank.
+
+**Acceptance check** (`runbook/acceptance_check.py`, written today so the closeout rests on a re-runnable check rather than on a
+report; run after the last edit, `checks/acceptance_final.md`): every §10 artifact sentence, the §9.4 handoff sentences, §11
+against `grid.md`, §13 and §15, each by path and content. 15 PASS, 2 SUBSTANCE, 0 FAIL. The two SUBSTANCE rows are the ones
+the record already discloses: the per-run `events.jsonl` and `run.log` were derived at closeout from the runs' own files
+(§15 item 15), and §13's read-at-source list was completed after the freeze with item 6's condition unmet (§15 items 2 and
+16). §15 item 1 now carries its own closure line (closed at W1 by item 13). Nothing in the spec's waves remains to run; no
+agent runs, no rental, no API call.

@@ -1,17 +1,17 @@
 # D1 registry: figure and number → generating script, inputs, DISCOVERY or CONFIRMATORY (SPEC_D1 §10)
 
-Written from `bank/w5/verdict/metrics.json` (sha256 002108c3ea15da9f…, unblind 2026-10-24T02:28:17.941016Z). Explain worktree HEAD 5a313c46; `neurons_verdict.py` last changed 06135e88, `neurons_figures.py` last changed 5a313c46. Every figure's footer prints the metrics sha256 it was drawn from.
+Written from `bank/w5/verdict/metrics.json` (sha256 a95bfa57bfe65246…, unblind 2026-10-24T04:06:05.084615Z). Explain worktree HEAD d832b80f; `neurons_verdict.py` last changed d832b80f, `neurons_figures.py` last changed 5a313c46. Every figure's footer prints the metrics sha256 it was drawn from.
 
 ## Figures (`infra/pg/neurons_figures.py --unblind bank/w5`; svg, pdf/ via svglib+reportlab, png/ via sips from the PDFs, full figure)
 
 | figure | content | numbers from | inputs (sha256, first 16) | kind |
 |---|---|---|---|---|
-| `F1_audit_classes.svg` (pdf/, png/) | Q1 class fractions per model with Wilson intervals, essay reference line labelled | `q1.<cell>.fractions` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (audit sets, 600 poles per model) |
-| `F2_strong_rates.svg` (pdf/, png/) | strong rates for positives, near misses, distant and shuffled texts per model | `q1.<cell>.strong_rates` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY |
-| `F3_grid_population.svg` (pdf/, png/) | double-negative share, dead share, density over the OLMo grid | `q2.grid_population` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (S, 600 poles) |
-| `F4_births.svg` (pdf/, png/) | cluster births over the grid, main and non-main, with the §6.4 null drawn | `q2.births, q2.birth_order` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY |
-| `F5_parent_test.svg` (pdf/, png/) | parent-test accuracy on late-born clusters, control, chance, random and hard decoys, p_u with interval | `q2.p_u, q2.hard, judge_gate` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (S); the gate's a_ctrl is DISCOVERY (S_gate) |
-| `F6_gallery.svg` (pdf/, png/) | three poles' branching trees over training | `q2.gallery` | metrics.json 002108c3ea15da9f (the figures read metrics.json only) | CONFIRMATORY (illustrative) |
+| `F1_audit_classes.svg` (pdf/, png/) | Q1 class fractions per model with Wilson intervals, essay reference line labelled | `q1.<cell>.fractions` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY (audit sets, 600 poles per model) |
+| `F2_strong_rates.svg` (pdf/, png/) | strong rates for positives, near misses, distant and shuffled texts per model | `q1.<cell>.strong_rates` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY |
+| `F3_grid_population.svg` (pdf/, png/) | double-negative share, dead share, density over the OLMo grid | `q2.grid_population` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY (S, 600 poles) |
+| `F4_births.svg` (pdf/, png/) | cluster births over the grid, main and non-main, with the §6.4 null drawn | `q2.births, q2.birth_order` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY |
+| `F5_parent_test.svg` (pdf/, png/) | parent-test accuracy on late-born clusters, control, chance, random and hard decoys, p_u with interval | `q2.p_u, q2.hard, judge_gate` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY (S); the gate's a_ctrl is DISCOVERY (S_gate) |
+| `F6_gallery.svg` (pdf/, png/) | three poles' branching trees over training | `q2.gallery` | metrics.json a95bfa57bfe65246 (the figures read metrics.json only) | CONFIRMATORY (illustrative) |
 
 ## Numbers (`infra/pg/neurons_verdict.py unblind`, `verdict/grid.md`, RESULTS.md)
 
@@ -31,7 +31,7 @@ Written from `bank/w5/verdict/metrics.json` (sha256 002108c3ea15da9f…, unblind
 | r(c) at birth medians 0.291 / 0.295 | `q2.r_at_birth` | clusters afa666e2b0bf2650, positions 965c88e55ad5f2d9, 16 grid dirs (`q2.inputs.grid`) | CONFIRMATORY, exploratory |
 | B4 m-within-1 0.678, unmatched share 0.047; status counts {"never_born": 0, "earliest": 919, "formed_before_step_1000": 0, "readings_disagree": 244, "unmatched_in_sample_1": 53, "late_primary": 1238} | `q2.B4_m_within_1`, `q2.B4_unmatched_share`, `q2.status_counts` | clusters afa666e2b0bf2650, positions 965c88e55ad5f2d9, 16 grid dirs (`q2.inputs.grid`) | CONFIRMATORY |
 | center birth curve: median first t T_3; by class {"ONE": "T_4", "TWO-REL": "T_6", "UNK": "T_1", "UNREL": "T_6"}; share non-decreasing 0.010; poles 599, without texts 1 | `q2.center_birth_curve` | per-step probe scores (16 sha256 in `inputs.scores_sha256`), clusters afa666e2b0bf2650, positions 965c88e55ad5f2d9, 16 grid dirs (`q2.inputs.grid`) | CONFIRMATORY data, exploratory reading |
-| G2 = 0.000 (0 of 40) | `G2` | bank/w4/o7_t0_g2/explain/explanations.jsonl | DISCOVERY (S_gate at T_0) |
-| Holm: b 0.0010, v 1.0000 | `holm` | `q2.birth_order.p`, `q2.vestigial.p` (metrics.json 002108c3ea15da9f) | CONFIRMATORY |
+| G2 = 0.000 (0 of 40) | `G2` | bank/w4/o7_t0_g2/explain/explanations.jsonl 26fae1b3fbec1ad8 | DISCOVERY (S_gate at T_0) |
+| Holm: b 0.0010, v 1.0000 | `holm` | `q2.birth_order.p`, `q2.vestigial.p` (metrics.json a95bfa57bfe65246) | CONFIRMATORY |
 
 Kinds: DISCOVERY = set or tuned on the discovery sets or S_gate before any confirmation number was read; CONFIRMATORY = read once at W5 on the audit sets and S. Reproduce with `runbook/w5_run.sh all` (drafts repo; `CENTER=` for the center probe), then `runbook/results_hand_edits.py` and this script.
