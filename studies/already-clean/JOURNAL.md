@@ -1487,3 +1487,34 @@ record and the code disagreed. The script now implements the every-line rule (ev
 appear verbatim in the Read results of that file), the rule `audit_lines_all.py` applied to every round; re-run on r6
 chunk_010 and r7 chunk_000, both pass. The chain's gated chunks (r6 000–039, r6b, r7, r8) all passed the every-line rule in
 the all-rounds audit of 01:50Z, so nothing changes in the data.
+
+## 2026-10-24T08:20Z — Story mining for the write-up, and a sensitivity the red team found
+
+Five read-only Opus agents mined the record from five angles (`writeup/stories/A–E`). The fifth, briefed as a hostile
+reviewer, recomputed 68 of the others' claims (54 exact), found every quote in the data, and tiered 46 stories (19 safe, 19
+with a caveat, 8 not publishable as written). Two of its findings bear on the record, not only on the stories:
+
+1. **The judge's control items are easier than its test items.** Control judgments (a pole's main job against its own T_14
+   record) share a marked token with the true record in 50.0% of cases; late-born test judgments in 18.7%. The judge is right
+   0.975 of the time with such overlap and 0.873 without. Re-weighting the control ceiling to the test items' overlap mix
+   gives p_u 0.206 [0.132, 0.271] (2,000 pole draws, controls resampled in the same draw; E §3.1). Token overlap is partly the
+   outcome being measured, so this is a sensitivity bound, not a corrected estimate, and the pre-registered readout
+   (0.265 [0.211, 0.321], H_SP) stands as frozen. But the H_SP label's margin above 0.20 depends on a ceiling measured on
+   easier items, and the write-up has to say so beside the number. This joins the hard-decoy row (not measurable) as the
+   second place the judge's validity is thin.
+2. **The birth-time ramp is between neurons, not within them.** Pooled, jobs born later are judged unrelated more often
+   (judge accuracy 0.93 for jobs born by step 60k, 0.75 for jobs born after step 560k; the bins reproduce exactly). Within one
+   pole, 1,029 pairs of late-born jobs born at different checkpoints split 299 earlier-higher, 309 later-higher, 421 tied
+   (pole-demeaned slope −0.0096 per checkpoint [−0.027, +0.010]). So the pooled ramp says which neurons carry late, unrelated
+   jobs, not that training passes from growing families to packing in strangers. The "phase change" wording is withdrawn
+   before it was ever published.
+
+Other corrections E made to the mined stories (all in E §4): Trello is still in the pole's final top 50 and in a job name;
+the laughing neuron's switch falls between steps 180k and 560k, not by 60k; "532 vs 26 jobs" compares two prompts that define
+a job differently (joining the clusterer's related clusters gives 169 to 232 single-family poles); "seventeen neurons changed
+careers" overstates a count that depends on the main-job rule (8 of 17 survive a size-based rule; birth order b is robust,
+0.479 vs a null 97.5th of 0.448); the shallow-layer flag-rate contrast is mostly the judge's own control flag rate (4.5x
+between the same layer bands). The stories that survive as written, and the three a lab researcher would find most
+interesting (near-silent Qwen3-4B layer-1 poles that pass as clean at a 0.003 peak; the explainer's output-vocabulary line
+is identical for both poles of all 900 sampled neurons, so negative poles invite backwards "predicts X" descriptions; the
+6.4% test-retest flip rate of the agent judge with accuracy unchanged), are listed in E §4–§5.
