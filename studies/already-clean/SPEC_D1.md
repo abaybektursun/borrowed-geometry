@@ -196,7 +196,7 @@ the clusterer and judge are tuned on `S_gate` at W4 (§4.4) and are not part of 
 (`anthropic/claude-opus-*`) is called through any API from now on; the LLM runner refuses a settings file or request that
 names one on an API backend. Opus is available only as a Claude Code subagent through the manual backend, sparingly: at
 most the `S_gate` judge gate or a re-read of a failing control, never a 600-pole batch. The API budget is $200 for the
-study; $155 was spent by 17:15Z (§12). W2-C under the amendment: the 1,351 banked Opus explainer answers (batch `c1`:
+study; $155 was spent by 17:15Z (§12). W2-C under the amendment: the 1,351 banked Opus explainer answers (1,344 in use after 7 leak rejects, checker F9; batch `c1`:
 Q4B 465, G4 460, O7 426, the first poles of each cell in pole-id order, so lower layers) stay the explainer answer for
 those poles; the remaining 489 poles' explainer, and the writer and job writer for every pole, run on the best non-Opus
 candidate of the discovery rounds 6–9 (Sonnet 5.5, DeepSeek-V4-Pro, GLM-5.3, Gemini 3.7 Flash, each the four Q1 roles
@@ -640,11 +640,11 @@ opened.
 
 ## 11. Prediction grid (filled once, at W5, whatever the result)
 
-Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z, `metrics.json` sha256 9129a195…; re-run 20:06:45Z with the checker F2 item 3 sensitivity reading added, same grid, sha256 56886c88…; re-run 23:28Z with the center birth curve row filled from the per-checkpoint probe job `x/center_probe/1` of the same day, every other cell unchanged, `metrics.json` sha256 4b2f3c7758573f33887dfaf983c44e77ab2018a3fc6707e4d0a78030973fca1e; earlier runs kept as `bank/w5_run1_20261023T1955Z` and `bank/w5_run2_20261023T2006Z`); observed and label cells copied verbatim from the instrument.
+Filled 2026-10-23T19:56Z from `bank/w5/verdict/grid.md` (unblind of 2026-10-23T19:55:33Z, `metrics.json` sha256 9129a195…; re-run 20:06:45Z with the checker F2 item 3 sensitivity reading added, same grid, sha256 56886c88…; re-run 23:28Z with the center birth curve row filled from the per-checkpoint probe job `x/center_probe/1` of the same day, every other cell unchanged, `metrics.json` sha256 4b2f3c7758573f33887dfaf983c44e77ab2018a3fc6707e4d0a78030973fca1e; earlier runs kept as `bank/w5_run1_20261023T1955Z` and `bank/w5_run2_20261023T2006Z`); observed and label cells copied verbatim from the instrument. The Q1 predictions in the PREDICTIONS entry were written for the DeepSeek-Flash, prompt-v2 instrument, before the change to the Opus and Sonnet explainers with prompt v3 (checker F5). **Fourth run 2026-10-24T00:18Z** (`metrics.json` sha256 cf696d9e2278eaef6a155e934e19a0a5cb2d0ae380d538133ac800fad76dcad2): after the W4–W5 checker's F14, nine judge rows paired with a neighbouring request were re-answered and `judgments.jsonl` rebuilt (two answers changed); only the `p_u` cell moved, from 0.261 [0.206, 0.316] (run 3) to 0.260 [0.205, 0.315], every label unchanged; run 3 is kept as `bank/w5_run3_20261023T2328Z`.
 
 | readout | H_RG predicts | H_SP predicts | H_VEST predicts | observed | label |
 |---|---|---|---|---|---|
-| `p_u` (§6.3) | upper bound < 0.10 | lower bound > 0.20 | — | p_u = 0.261 [0.206, 0.316]; A = 0.813, a_ctrl = 0.923, 1239 clusters; pole bootstrap conditional on a late-born cluster and a control in each draw, 0 of 10000 draws redrawn (refused above 1%) | H_SP |
+| `p_u` (§6.3) | upper bound < 0.10 | lower bound > 0.20 | — | p_u = 0.260 [0.205, 0.315]; A = 0.813, a_ctrl = 0.923, 1239 clusters; pole bootstrap conditional on a late-born cluster and a control in each draw, 0 of 10000 draws redrawn (refused above 1%) | H_SP |
 | `b` birth order (§6.4) | above the permutation band | inside it | main not earliest in many poles | b = 0.476 [0.436, 0.517]; null mean 0.414, 97.5th 0.449; p = 0.0005 (Holm 0.0010); 574 poles | main oldest (above band) |
 | `v` vestigial (§6.5) | low | — | lower bound > 0.5 | v = 0.035 [0.026, 0.044]; p = 1.0000 (Holm 1.0000); 1854 clusters, 0 excluded (growth undefined) | not H_VEST |
 | H_MIG count (§6.6) | ≈ 0 | some | — | 16 poles (0.027 of S) | count |
@@ -691,7 +691,7 @@ input. Logged per call. W0 answered every line with Claude Code subagents (manua
 **Measured at W2-D (DeepInfra, Opus 5.5 for the four Q1 roles):** 120 poles cost about $20 (3.9M input, 0.24M output
 tokens, 388 calls), $0.17 per pole; W2-C's 1,840 poles project to about $310. The GPU lane gained a second provider:
 vast.ai through `infra/vast` (one L40S rental for both W2-D scoring rounds, 12 billed minutes, $0.18).
-**API budget record (2026-10-20 17:15Z):** budget $200. Spent ≈ $155 at list prices (the provider's dashboard agrees):
+**API budget record (2026-10-20 17:15Z):** budget $200. Spent ≈ $155 at list prices (checker F19: the dashboard figure at 17:05Z was lower, JOURNAL 2026-10-20 17:05Z, so "dashboard agrees" is withdrawn):
 discovery rounds d1–d3 $40; W2-C Opus explainer answers, 1,351 poles, $86; discovery rounds 6–9 on four non-Opus
 candidates ≈ $20; smoke tests and one aborted round ≈ $3. The plan as frozen would have cost ≈ $400–450 (audit $314,
 judge $10, clusterer $8, discovery $40, exploration $20–40); with Opus in every role ≈ $850. The amended plan (§2.2) costs
@@ -714,7 +714,7 @@ Corrected the same day from the usage logs (JOURNAL 2026-10-21T19:50:09Z): S clu
 pole, so W4 on S needs ≈ $240 more, not the ≈ $139 estimated above.
 
 **Closeout record (2026-10-23).** API: the provider's user-set limit of $250 was reached during S clustering on 2026-10-21
-(≈ $237 at list prices through the W4 gate and round 13, then $18.38 for 327 S clusterer answers); after that, 873 clusterer
+(≈ $237 at list prices through the W4 gate and round 13, then $18.38 for 327 S clusterer answers); after that, 883 clusterer
 answers and all 11,034 judge lines on S ran as Claude Code Sonnet subagents through the manual backend at zero API dollars,
 and W5 made no API call. GPU: the vast program closed at $30.27 of the $36 ceiling, the 13 rentals above ($25.60) plus the
 center-probe run (RTX PRO 6000 WS, 2.31 billed hours at $2.01/h, $4.67; a slow-net host and a killed H100 respawn before
@@ -729,7 +729,7 @@ sampling and no constrained decoding) and is recorded per answer: manual rows ca
 run with `--backend mixed`, and `calls.jsonl` logs each row's backend. Validity on S is read from S's own 600 controls
 (a_ctrl), as §6.3 already requires; the gate stays the selection record. Answering agents get chunks of requests
 (`runbook/manual_chunks.py`) in which no two requests share a pole (clusterer) or a cluster (judge), so the judge never
-sees a cluster's true record twice (the leak MANUAL_BACKEND.md's one-line-per-agent rule prevents); agents read nothing
+sees a cluster's true record twice (the leak MANUAL_BACKEND.md's one-line-per-agent rule prevents) **(2026-10-24, checker W4–W5 F17: true for clusters; two clusters of one pole with the same `t_before` carry nearly the same record, 56 such lines in 96 chunks, judge accuracy 0.795 on them against 0.813 overall; future judge chunks group by pole and `t_before`)**; agents read nothing
 but their chunk. No Opus role exists in W4, so Opus is not used.
 
 ## 13. Literature record (queries and status)

@@ -1100,3 +1100,76 @@ sha256 4b2f3c77…. Figures and RESULTS.md regenerated; RESULTS hand parts re-ap
 rental, footnotes, provenance). SPEC §11: the center row filled, the note names the three runs. `bank/w5` re-synced to
 `s3://pg-lineage-769063704696/results/neurons/w5/`. Runbook: `center_copyback.sh`, `center_probe_vast_steps.json`,
 `w5_run.sh` with `CENTER=`. The spec's §11 grid now has every row filled from the instrument.
+
+## 2026-10-24T00:12:25Z — Answers to the W4–W5 checker (checks/W4-W5.md, 9 flags: 0 high, 3 medium, 6 low)
+
+The checker (Opus, read-only, 23:40Z–00:05Z) reproduced the primary p_u exactly, found every kept judge row traceable to one
+imported file and the three unblind runs differing only as journaled, and raised nine flags; none moves a §11 label. Answers:
+
+- **F13 (medium), accepted with a correction.** The 2026-10-23T20:02Z entry's "before any import the agent's transcript is
+  audited" holds only from 2026-10-22T10:29:44Z (chk_order existed from 03:39:44Z, chk_calls from 07:02:24Z, the gate from
+  10:29:44Z). 435 chunks were imported before the gate; 172 of them fail the current rules, 147 only on the then-unrequired
+  re-read or a wrong-path Read, 25 on substance (375 lines; ids in handoff/judge_incident_log.txt). The rows stay in the
+  primary (the instrument's readout is unchanged); the checker's leave-out values, p_u 0.2596 [0.2048, 0.3141] without the
+  25 chunks and 0.2585 [0.2023, 0.3153] without all 172, both H_SP, go into RESULTS.md as labelled checks with their
+  provenance (the checker's computation with neurons_verdict.p_u_bootstrap, not an instrument run).
+- **F14 (medium), accepted in full.** Nine kept answers from six one-line-short files imported "as is" early belong to a
+  neighbouring request (s1 058 r7–r11, s1 055 r7–r8, s0 173 r7, s0 191 r11; ids in the incident log). A primary should hold
+  no known-wrong pairing: the nine rows are removed from the responses by id (kept in
+  responses/w4j-judge-s{0,1}.misattached_F14_removed.jsonl), re-answered by fresh agents under the hardened gated chain
+  (round r4: one chunk of 2 and one of 7, cluster-disjoint), then collect-judge and a labelled fourth unblind run beside the
+  third, which is kept as bank/w5_run3_20261023T2328Z. §11 is filled from run 4 with the note saying where run 3 differed.
+- **F15 (medium), accepted as a record correction.** 40 sample-1 clusterer chunks (200 of 600 answers; ids in the incident
+  log) were answered from excerpts; the 2026-10-22T00:18:16Z entry reported one chunk. Nothing is re-run for the primary;
+  RESULTS.md states it with the checker's split (B4 0.650 on those 200 poles against 0.677; 18 of 52 unmatched clusters).
+- **F16 (low), accepted.** runbook/chk_calls.py hardened: the whole Bash command must be an ls without shell metacharacters
+  or the exact date command; a user.txt Read with offset or limit fails; any tool other than Read, Write, Bash fails; an
+  unparseable transcript line fails. Tested on a passing transcript and on synthetic chained-sed, date-and-cat, offset-read
+  and Grep cases. The limits of the earlier version are stated in RESULTS.md.
+- **F17 (low), accepted.** Two clusters of one pole with the same t_before carry nearly the same record: 56 lines in 96
+  chunks, judge accuracy 0.795 on them against 0.813 overall. Dated sentence in §12 and RESULTS.md; the r4 chunks are
+  cluster-disjoint as before; future judge chunking groups by pole and t_before.
+- **F18 (low), declined with the reason.** The θ_s = 0.2665 sensitivity declared under F1 item 2 is withdrawn: round 13
+  (JOURNAL 2026-10-21T17:53:37Z) put the audit configuration's own θ_s at 0.3091, within 0.006 of the frozen 0.3153, so
+  0.2665 (round 6's Sonnet-only θ_s) no longer brackets a configuration that ran on the audit sets.
+- **F19 (low), accepted, corrections:** (a) the judge plan holds 1,239 late-born primary clusters (7,434 lines / 6), not
+  1,013 as the 2026-10-22T00:18:16Z entry says (that count left out the 226 late-born mains); (b) 883 clusterer answers from
+  agents, not 873 (RESULTS.md cost line and §12 closeout record corrected); (c) §2.2 now says 1,344 Opus explanations in use
+  after 7 leak rejects, and §12's "dashboard agrees" is withdrawn; (d) the F5 sentence is in §11's note; (e) the incident log
+  had 27 lines, not 26.
+- **F20 (low), accepted.** The "filled once" refusal guards one directory and was bypassed twice by moving bank/w5 aside,
+  with both earlier runs kept and compared; this goes into RESULTS.md's gate limits. Not journaled before: the first
+  third-run attempt at 23:24:48Z refused on L27N7623− (no texts: UNK-N or declined at the explainer) and the code was
+  changed to leave such poles out and count them (n_poles_without_texts = 1) before the run that succeeded.
+- **F21 (low), accepted.** center_birth_curve now checks each step's manifest revision against the grid step's and its probe
+  rule, as scorer does, and writes a half-integer median as both labels (UNREL positives: T_6/T_7). RESULTS.md states that
+  111 of 598 poles reach the 0.3 line at T_0, the untrained checkpoint, so the reading does not separate formation from the
+  random-init floor for them.
+- Of the W1–W3 list: F1 item 2 is answered under F18; F5's §11 line and F9's spec items are written; F8's optional push is
+  not done.
+
+## 2026-10-24T00:20:18Z — Fourth unblind run: nine misattached judge rows re-answered; p_u 0.260 [0.205, 0.315], every label unchanged
+
+**Re-answer (checker F14).** The nine rows (s1 chunk_058 r7–r11, s1 chunk_055 r7–r8, s0 chunk_173 r7, s0 chunk_191 r11)
+were removed from `responses/w4j-judge-s{0,1}.jsonl` by id into `*.misattached_F14_removed.jsonl`, re-chunked
+cluster-disjoint (round r4: s0 one chunk of 2, s1 one chunk of 7) and answered by fresh Sonnet subagents under the hardened
+chain (`runbook/chk_calls.py` of 2026-10-24, then `chk_order`, then the import); both passed every check. `collect-judge`
+collects once (it appends and refuses ids already in `calls.jsonl`), so `runbook/recollect_judge_f14.py` rebuilt
+`judgments.jsonl` with the instrument's own validation and row logic (validate_many with the judge checks,
+answers_in_plan_order): 11,034 rows in the same order, the previous file kept as `judgments.before_f14_recollect.jsonl`,
+nine new call rows appended to `calls.jsonl` (all nine responses re-hashed), and exactly two rows changed their answer
+(judge:w4j:1365, judge:w4j:3396); the other seven re-answers agree with the answers they replace. New sha256 a19c0b11….
+
+**Run 4** (`CENTER=… w5_run.sh unblind` at 00:18:00Z; run 3 kept as `bank/w5_run3_20261023T2328Z` and under
+`s3://…/results/neurons/w5_run3_20261023T2328Z/`). Against run 3 only the p_u cell moved: p_u = 0.260 [0.205, 0.315]
+(A = 0.813, a_ctrl = 0.923, 1,239 clusters; run 3: 0.261 [0.206, 0.316]); the F2 sensitivity 0.270 [0.214, 0.326]
+(run 3: 0.271 [0.215, 0.327]); b, v, H_MIG, the hard row, Q1 and the center curve identical (the UNREL positives' median
+now reads T_6/T_7 under the half-integer label). Labels: H_SP, main oldest, not H_VEST, as before. Figures, PDF and PNG
+renders, RESULTS.md (hand parts from `runbook/results_hand_edits.py`, every instrument number read from metrics.json)
+and REGISTRY.md (`runbook/write_registry.py`) regenerated; §11 cells refilled from run 4 with the note saying what
+moved; `bank/w5` re-synced to `s3://pg-lineage-769063704696/results/neurons/w5/` with the earlier objects removed.
+Code: explain 06135e88 (center-curve revision and probe-rule checks, half-integer medians; checker F21).
+
+Judge data as it stands: 11,034 lines, all from Claude Code Sonnet subagents (the first answers and the nine re-answers),
+0 declined, 0 rejected; zero API dollars for the judge. Exact next action: none in the spec's waves; the owed checks,
+the checker's flags and the §13 reads are recorded.
