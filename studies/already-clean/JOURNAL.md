@@ -1242,3 +1242,107 @@ sha256 b020ea29…). Every title states the finding from the numbers. Nulls or r
 scores; F5 chance 0.5 on the accuracy panel and the two rule lines (H_RG if upper < 0.10, H_SP if lower > 0.20) beside the
 p_u point and interval. F3 (labelled exploratory), F4 (birth definition on the panel) and F6 (gallery) have no null defined
 in §6 and carry none. The per-figure findings are in `handoff/S6.md` under the acceptance section.
+
+## 2026-10-24T01:12:38Z — F15 taken up after all: the 200 excerpt-read sample-1 clusterer answers are being re-answered
+
+Reversal of the 2026-10-24 "Answers to the W4–W5 checker" entry, for consistency with F13: an answer produced by an agent
+that did not read its input is not data the primary should rest on, whether it is a judge line (F13, re-answered) or a
+sample-1 clustering (F15). The checker's fix prescribed recording only; the lead re-answers instead, keeping every run.
+Sample 1 enters the readouts through B4 (m within 1) and through the strict-majority match that admits a sample-0 cluster to
+the primary count (status `unmatched_in_sample_1` otherwise), so a corrected sample 1 can change which sample-0 clusters are
+late-born primary. Plan: (1) the 200 responses are removed from `responses/w4c-clusterer-s1.jsonl` by id into
+`responses/w4c-clusterer-s1.excerpt_read_F15_removed.jsonl` and re-chunked pole-disjoint, 5 per chunk (round r6, 40 chunks),
+answered by fresh Sonnet subagents under the hardened chain, two at a time on the same batch and imported only after both are
+audited; (2) `clusters.jsonl` is rebuilt with the instrument's clusterer validation (partition and echo rules) and row logic,
+the previous file kept; (3) the cluster tables are recomputed from the grid: sample-0 clusters that leave or enter the
+late-born primary set are listed; (4) clusters that enter are judged in a supplementary judge batch prepared with the same
+machinery (same decoy rules, a new seed, recorded), under the hardened chain; clusters that leave have their judgment rows
+taken out of `judgments.jsonl` (kept in the responses and `calls.jsonl`); (5) a sixth unblind run, with run 5 kept beside
+it and §11 noting what moved. Cost: Claude Code Sonnet tokens only; zero API dollars.
+
+## 2026-10-24T01:50Z — F22: did every input reach its answering agent whole? (self-found during the F15 round)
+
+While re-answering the F15 sample-1 clusterer rows, one agent reported that the Read tool had returned only the first
+lines of a long `user.txt` with no warning (chunk_010/r0: 42 of 52 numbered lines of a 73,010-byte file; the agent re-read it
+with `allow_large` and got all 52). The hardened guard (`runbook/chk_calls.py`) audits tool calls by name and target and
+cannot see a tool-side cut, so the question became whether any imported answer, in any manual round, rests on an input that
+never reached the agent whole.
+
+Audit (`runbook/chk_full.py` for the live gate; the all-rounds scripts live in the scratch `bin/`, outputs under
+`f13/audit_lines_all.json`): for every imported chunk of every round (old_trial, r1–r6), the transcript that produced the
+imported file is found (its Write content equals the file; else the rows' utc stamp appears in its tool results; else it is
+the one transcript briefed on the chunk whose shell commands name the output file), and every line of 20+ characters of every
+`r<k>/user.txt` must appear verbatim in that transcript's non-error tool results (covers Read results, shell output, persisted
+outputs the agent then Read; fails on `cut -c`, `head -c`, offset/limit excerpts and tool-side cuts). Two earlier rules were
+wrong and are withdrawn: a numbered-line count (Python `splitlines()` splits on U+2028 and similar separators the tool does
+not; a lone CR shifts the tool's numbering) and a final-line-tail rule (blind to `cut -c` on inner lines). Under the wrong
+rules three r6 answers were set aside and chunk_012's first file refused; all were restored once the rule was fixed
+(incident log 01:35Z–01:41Z).
+
+Result: 1,135 chunks, 1 unattributable (old_trial/w4c_s1/chunk_000, its request directory gone; its ids are checked below),
+12,370 requests. Every request whose producer used the Read tool passed, including the 25 input lines longer than 2,000
+characters (longest 3,086). Failures: 174 sample-1 clusterer answers, all already in the F15 set removed on 2026-10-24
+(excerpt reads: the shell-reading agents saw 1–6 lines of 52); and one judge line, `judge:w4j:991` (r1/w4j_s1 chunk_032/r2:
+14 of 48 lines never shown, the agent having read lines 17–60 of that file after a persisted output it never opened). No
+sample-0 clusterer answer and no other judge line failed. The one judge line is moved to
+`responses/w4j-judge-s1.unwhole_read_F22_removed.jsonl`, re-answered under the hardened chain (round r7), collected with
+`runbook/recollect_judge_f14.py`, and the sixth unblind run carries it.
+
+Gate change: `chk_full.py` (every line of each user.txt present in a Read result of that file) joins `chk_calls.py` and
+`chk_order.py` in the per-chunk chain from r6 chunk 011 on; the r6 chunks 000–010 were re-audited with it and pass. The
+clusterer brief now requires `allow_large: true` on every Read of a user.txt and a check that the last context shown is
+#N-1. A Read of a path outside the chunk that failed with the tool's fixed "File does not exist" text (no content) is listed
+and no longer fails the audit (two agents mistyped the same path); a successful outside read still fails.
+
+## 2026-10-24T02:17Z — F15 steps 2–4 done: clusters rebuilt, the primary set moved, a supplementary judge batch
+
+All 600 sample-1 clusterer answers are in: the 200 F15 rows (round r6, 40 chunks, every chunk through the three-gate chain;
+chunk_001 took three attempts, chunk_012 two; one answer refused by the instrument's echo rule and re-answered) plus the five
+old_trial rows F22 could not audit (round r6b). `runbook/recollect_clusters_f15.py` rebuilt `clusters.jsonl` with the
+instrument's validation and row logic: 1,200 rows, 205 changed (exactly the re-answered rows), 205 call rows appended
+(calls.jsonl 12,824), previous file kept as `clusters.before_recollect_20261024T021426Z.jsonl`; sha256 afa666e2….
+
+`runbook/primary_set_diff.py` on the W3 grid: late-born primary clusters 1,239 → 1,238 (unmatched_in_sample_1 52 → 53;
+earliest 919 and readings_disagree 244 unchanged, as sample 1 enters only through the match rule). 13 clusters enter the
+primary set and 14 leave (`f13/primary_diff_run6.json` in the scratch; the lists are in the incident log). The 14 leaving
+clusters' 84 judge lines were moved out of `judgments.jsonl` and `plans/w4j-judge.jsonl` together
+(`runbook/prune_left_primary_f15.py`; kept as `*.left_primary_F15_20261024T021558Z.jsonl`, the previous files as
+`*.before_prune_…`; requests, responses and calls.jsonl untouched; manifest `f15_left_primary`). The 13 entering clusters get
+a supplementary judge batch `w4j2` built with `runbook/prepare_judge_subset.py`, the same construction as `prepare-judge`
+(record at t_before against two random same-layer decoys and the hard decoy, exemplar windows removed from both records,
+two samples, shown order per call; no controls, since every pole's control is already judged): 78 lines (39 per sample),
+seed 4113 (manifest `seeds["judge:w4j2"]`), gate `o7_gate_v2_sonnet_js` recorded under `judge_gates["w4j2"]`, model
+`anthropic/claude-sonnet-5-5` as in w4j. The lines are answered in round r8 under the hardened chain and collected with
+`collect-judge` (a new batch, so the instrument's own collector applies); the verdict's plans glob picks up both plan files.
+
+## 2026-10-24T02:30Z — Sixth unblind run: F15 and F22 carried into the record
+
+**Run 6** (`CENTER=… w5_run.sh unblind` at 02:28:17Z; run 5 kept as `bank/w5_run5_20261024T0103Z` and under
+`s3://…/results/neurons/w5_run5_20261024T0103Z/`, 30 objects). Inputs that changed since run 5: `clusters.jsonl` (205 sample-1
+rows re-answered, sha256 afa666e2…), `judgments.jsonl` (10,950 kept rows + the 78 lines of `w4j2`; 1,238 test clusters, 3,600
+controls; the 14 leaving clusters' 84 lines and plan rows set aside), `plans/w4j-judge.jsonl` (84 rows set aside) and the new
+`plans/w4j2-judge.jsonl`; `calls.jsonl` 12,902 rows. `metrics.json` sha256 002108c3ea15da9f….
+
+**Against run 5** (`runbook/fill_spec11.py`, which compares the instrument's `grid.md` with §11 cell by cell): four cells
+moved. `p_u` = 0.265 [0.211, 0.321] (run 5: 0.262 [0.207, 0.316]), A = 0.812 over 1,238 late-born clusters, a_ctrl 0.924,
+0 of 10,000 draws redrawn: H_SP. H_MIG 17 poles (0.028 of S; run 5: 16). Median r at birth of late-born clusters 0.2913
+(run 5: 0.2908). Hard-decoy accuracy on flagged clusters 0.356 (run 5: 0.351; 125 flagged, run 5: 124); overall 0.697 and
+control 0.798 unchanged, still not measurable. Unchanged: `b` = 0.476 [0.436, 0.517] above the band (0.449), `v` = 0.035, the
+Q1 fractions, the center birth curve (same inputs). The F2 sensitivity reading moved from 0.272 [0.216, 0.328] to
+0.275 [0.220, 0.332] (1,177 clusters). Every label is unchanged; the outcome stays the mixed one of run 1: H_SP on the parent
+test beside main-oldest on birth order. Across six runs p_u has ranged 0.260–0.265, within 0.005.
+
+**Record.** `bank/w5/` holds run 6 (verdict, figures with pdf/ and png/, RESULTS.md with the hand parts from
+`runbook/results_hand_edits.py` — provenance footnote rewritten for run 6 — and REGISTRY.md), copied to
+`s3://…/results/neurons/w5/` (30 objects, `--delete`). §11 cells refilled verbatim from `grid.md` with the note saying what
+moved and why. New runbook files this round: `chk_full.py` (gate), `recollect_clusters_f15.py`, `primary_set_diff.py`,
+`prepare_judge_subset.py`, `prune_left_primary_f15.py`, `fill_spec11.py`. Agent runs this round: 42 clusterer chunks (r6 and
+r6b, 205 answers; three attempts discarded by the gate, one answer refused by the echo rule and re-answered), 1 judge chunk
+(r7, F22), 15 judge chunks (r8, w4j2, 78 lines); every import gated on `chk_calls`, `chk_order` and `chk_full`, imports
+refused twice while an unaudited file was present (pass-marker rule). No API call, no rental.
+
+**What F15 and F22 changed in substance.** The checker's F15 fix (reproduce the sample-1 split from whole reads) moved 27 of
+1,239 cluster memberships of the primary set and p_u by +0.003 with the same label; F22 found, after two wrong rules were
+withdrawn, that no sample-0 cluster and one judge line rested on an input the agent had not seen whole. The instrument's
+reading of S is therefore the same reading with cleaner inputs, which is what the pre-registered analysis asked the re-answers
+to establish.
