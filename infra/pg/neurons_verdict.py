@@ -1853,8 +1853,9 @@ def cmd_unblind(a) -> None:
                                                          "texts": e / "texts.jsonl",
                                                          "scores": Path(probe) / HARVEST_FILES["probe"]}),
                                          **probe_rule(probe)}}
-        samples[f"q1_{key}"] = q1_samples(recs, requests_by_id(e))
-        samples[f"q1_{key}_poles"] = recs
+        reqs = requests_by_id(e)
+        samples[f"q1_{key}"] = q1_samples(recs, reqs)
+        samples[f"q1_{key}_poles"] = [{**r, "explainer_saw": reqs[f"explainer:{r['pole']}:0"]["user"]} for r in recs]   # §10: per pole, the contexts as the explainer saw them
     if grid is not None:
         e = Path(a.q2_explain) / "explain"
         strata = q1_classes[a.q2_strata] if a.q2_strata else None
@@ -1869,9 +1870,10 @@ def cmd_unblind(a) -> None:
         metrics["q2"] = q2
         metrics["holm"] = holm({"b": q2["birth_order"]["p"], "v": q2["vestigial"]["p"]})
         samples["q2_parent"] = q2_samples(e, tables)
+        judge_reqs = requests_by_id(e)
         by_cluster: dict[str, list] = {}
-        for j in read_jsonl(e / "judgments.jsonl"):
-            by_cluster.setdefault(j["cluster"], []).append(j)
+        for j in read_jsonl(e / "judgments.jsonl"):             # §10: per cluster, the two records as the judge saw them, answer and truth
+            by_cluster.setdefault(j["cluster"], []).append({**j, "judge_saw": judge_reqs[j["id"]]["user"]})
         samples["q2_clusters"] = [{**r, "judgments": by_cluster.get(r["cluster"], [])}
                                   for t in tables.values() for r in t]
     out.mkdir(parents=True, exist_ok=True)
