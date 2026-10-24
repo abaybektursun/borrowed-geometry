@@ -1346,3 +1346,21 @@ refused twice while an unaudited file was present (pass-marker rule). No API cal
 withdrawn, that no sample-0 cluster and one judge line rested on an input the agent had not seen whole. The instrument's
 reading of S is therefore the same reading with cleaner inputs, which is what the pre-registered analysis asked the re-answers
 to establish.
+
+## 2026-10-24T02:50Z — Closeout re-verification after the sixth run (§9.4, §10, §13 item 6, §14, §15)
+
+Checked by path and content, not from memory; the table in `handoff/S6.md` carries each row. (1) §10 samples: Q1 one file per
+cell with every pole (600 each) and the class, explanation, texts with scores and strong flags and shuffled scores; passing and
+failing poles are present for every class that admits both (UNK in all three cells; UNREL and RARE in Q4B), while ONE and
+TWO-REL are passing classes by definition; Q2 `q2_clusters.jsonl` 2,465 clusters with judgments and birth table,
+`q2_parent.jsonl` with both records as the judge saw them, answer and truth. No readout is PENDING. (2) `metrics.json`,
+REGISTRY.md and all six figures (svg, pdf, png) carry run 6 (sha256 002108c3…). (3) Harvest manifests hold corpus hash,
+revision, transformers 5.9.0 and torch 2.12.0+cu130 with timings; no file named `events.jsonl` or `run.log` exists, the lanes
+write `job.log` and `STATUS` (AWS lane, every W0–W2 run) and `vast/job.log`, `vast/timings.tsv`, `out/pipeline_status.json`,
+`out/_done.json` (vast lane, W3 grid jobs 1 and 1b); the W3 logs were pulled into the harvest bank today. (4) `INDEX.md`'s
+results row named the third run; corrected to the sixth. (5) §13 item 6: the companion paper is conditional on appearing
+before the freeze; searched again today (general and arxiv.org-restricted web search), none; the one arXiv hit (2606.11722)
+references a repository named `goodfire-already-clean` and is a third-party paper, recorded as a lead, not read. (6) §12,
+§13 and §14 received dated addenda for run 6 (counts of the manual-backend calls this round; the companion search; which
+pre-mortem rows stand on the rebuilt inputs: a_ctrl 0.924, 53 unmatched clusters, hard control 0.798, flag rate 0.101). §15
+has no open item. Nothing in the spec's waves remains to run.

@@ -719,7 +719,7 @@ answers and all 11,034 judge lines on S ran as Claude Code Sonnet subagents thro
 and W5 made no API call. GPU: the vast program closed at $30.27 of the $36 ceiling, the 13 rentals above ($25.60) plus the
 center-probe run (RTX PRO 6000 WS, 2.31 billed hours at $2.01/h, $4.67; a slow-net host and a killed H100 respawn before
 it were unbilled); the AWS lane is unchanged. Forward-pass hours over every banked run: 38.2 before W5, plus the center
-probe's 16 checkpoints (a 131,072-token pass and 10,404 text forwards each) inside its 2.31 billed hours.
+probe's 16 checkpoints (a 131,072-token pass and 10,404 text forwards each) inside its 2.31 billed hours. **2026-10-24 addendum (F15, F22):** the same backend answered, at zero API dollars, the 205 sample-1 clusterer re-answers (42 chunks, three attempts discarded by the gate, one answer refused by the echo rule and re-answered), one judge line re-answered for F22 and the 78 supplementary judge lines of batch `w4j2` (15 chunks); the judge record now holds 11,028 lines (10,950 of w4j + 78 of w4j2), `calls.jsonl` 12,902 rows, every call Sonnet 5.5; no rental and no API call this round.
 
 **Backend amendment (2026-10-21 21:40Z, user's order "use my claude code tokens for sonnet and opus").** W4 on S continues
 with Sonnet 5.5 as Claude Code subagents through the manual backend after the provider's user-set limit stopped the API at
@@ -756,6 +756,8 @@ suppressor rule (strongest `W_out·W_U` entry negative and at least twice the se
 `W_U` is not centered as Stolfo's is; stated as a limit of the rule. Transluce's description step is reused only for
 marking contexts with delimiters; NeuronScope clusters explanation sentences and shares no step with this study.
 
+**Status 2026-10-24.** Companion paper searched again at closeout re-verification (web search, general and restricted to arxiv.org): no companion paper on arXiv; the one arXiv hit, 2606.11722 ("Non-Gaussianity Reveals Interpretable Directions in Language Models"), references a repository named `goodfire-already-clean` and is a third-party paper, not the companion; not read, recorded as a lead only. Item 6 of the read-at-source list is conditional on the companion appearing before the freeze; it did not, so nothing replaces the study's tests (§6.7 unchanged).
+
 ## 14. Pre-mortem and pre-specified responses
 
 | failure | likely cause | response |
@@ -783,7 +785,7 @@ fractions far below the essay's: fired on all three models (ONE 0.52–0.60 agai
 (`metrics.json q1.<cell>.essay_rule`), no threshold moved. Most discovery poles UNK on the first prompt: fired (d1 pass
 22.7%); three prompt versions at most were used (v1–v3, every version logged), pass 61.9% at v3; the confirmation sets
 tuned nothing. W0's judge near 1.0: on S, a_ctrl 0.923 and A 0.813, not both at 1.0; the hard-decoy row is not
-measurable (control 0.796) and the flag rate is 0.099, both reported.
+measurable (control 0.796) and the flag rate is 0.099, both reported. **2026-10-24 addendum (run 6):** on the rebuilt inputs the same rows stand: a_ctrl = 0.924 and A = 0.812; clusters present in one sample only are 53 (unmatched share 0.047, reported); the hard-decoy row stays not measurable (control 0.798) and the flag rate is 0.101 (125 of 1,238); no row fired that had not fired at closeout.
 
 ## 15. Open before freeze (spec defects today)
 

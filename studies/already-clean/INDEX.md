@@ -14,6 +14,6 @@ Written 2026-10-23 at closeout (session S6). "Frozen" files change only by dated
 | `runbook/` | scripts as run | chunking and import for the manual backend, the per-chunk audit guards, the W5 command, the center-probe copy-back |
 | `verify/` | W0 verification record | `VERIFY.md`, `HARVEST.md`, `EXPLAIN.md`, `REVIEW_EXPLAIN.md` |
 | `walkthrough/index.html` | draft, uncommitted local edits (not part of the record) | a reader's walkthrough |
-| results (explain worktree `bank/w5/`; `s3://pg-lineage-769063704696/results/neurons/w5/`) | final (third unblind run, 2026-10-23T23:28Z); earlier runs kept beside it | `verdict/metrics.json`, `verdict/grid.md`, `verdict/samples/`, `figures/` (svg, pdf/, png/), `RESULTS.md`, `REGISTRY.md` |
+| results (explain worktree `bank/w5/`; `s3://pg-lineage-769063704696/results/neurons/w5/`) | final (sixth unblind run, 2026-10-24T02:28Z, metrics sha256 002108c3…); runs 1–5 kept beside it as `bank/w5_run<n>_<utc>` and under `s3://…/results/neurons/` | `verdict/metrics.json`, `verdict/grid.md`, `verdict/samples/`, `figures/` (svg, pdf/, png/), `RESULTS.md`, `REGISTRY.md` |
 | data banks (explain `bank/w1`, `bank/w2c`, `bank/w3`, `bank/w4`; harvest `bank/neurons/`) | sealed inputs, read by the instrument | harvests, explain directories, clusters, judgments, the per-checkpoint probe |
 | code | `neurons/explain` ef81cd87, `neurons/harvest` bca491a9 | `infra/pg/neurons_*.py`, `infra/aws_pg/jobs/neurons_*.py`, prompts with SHA-256 in each `manifest.json` |
