@@ -1233,3 +1233,12 @@ Judge data as it stands: 11,034 lines, all from Claude Code Sonnet subagents, 38
 hardened chain; 0 declined, 0 rejected; zero API dollars for the judge. Of the W4–W5 checker's three medium flags, F13 and F14
 are resolved in the data and F15 (clusterer excerpt reads) stays recorded with its reproduced split, as its fix prescribed.
 Exact next action: none.
+
+## 2026-10-24T01:08:08Z — Figures reviewed one by one from the PDF renders of the fifth run
+
+All six PDFs opened and read (svglib and reportlab renders of the SVGs; each footer names `bank/w5/verdict/metrics.json`
+sha256 b020ea29…). Every title states the finding from the numbers. Nulls or references on the panel: F1 the essay's 90 / 7 /
+2–4 dashed per class, labelled as its own thresholds; F2 the 1% line, θ_s being the 99th percentile of the discovery shuffled
+scores; F5 chance 0.5 on the accuracy panel and the two rule lines (H_RG if upper < 0.10, H_SP if lower > 0.20) beside the
+p_u point and interval. F3 (labelled exploratory), F4 (birth definition on the panel) and F6 (gallery) have no null defined
+in §6 and carry none. The per-figure findings are in `handoff/S6.md` under the acceptance section.
