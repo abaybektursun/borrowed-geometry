@@ -7,7 +7,7 @@ usage (from the explain worktree, with its uv environment):
 nine misattached rows were removed from the responses and re-answered, this script validates every batch exactly as
 collect-judge does (neurons_llm.validate_many with the judge checks), rebuilds every judgments row with collect-judge's row
 logic, and replaces judgments.jsonl only if the rows that changed are exactly the expected ids (answer or correct differ,
-or the response changed). The previous file is kept as judgments.before_f14_recollect.jsonl. calls.jsonl gets one new row
+or the response changed). The previous file is kept as judgments.before_recollect_<utc>.jsonl. calls.jsonl gets one new row
 per re-answered id (its new response hash, backend and utc); the earlier rows stay as the record of the first answers.
 Reads no response text beyond what the instrument's validation reads.
 """
@@ -22,6 +22,8 @@ import infra.pg.neurons_llm as llm
 
 def main(root, prefix, expected_csv):
     explain = Path(root) / "explain"
+    if expected_csv.startswith("@"):            # @<file>: the comma-separated ids are read from that file
+        expected_csv = Path(expected_csv[1:]).read_text().strip()
     expected = set(expected_csv.split(","))
     plans = {p["id"]: p for p in llm.read_jsonl(explain / "plans" / f"{prefix}-judge.jsonl")}
     batches, check, cross_check = ne.validation(explain, prefix, ["judge"])
@@ -56,7 +58,8 @@ def main(root, prefix, expected_csv):
     rehashed = {r["id"] for r in relog if logged[r["id"]]["response_sha256"] != r["response_sha256"]}
     assert changed <= expected, f"rows changed outside the expected ids: {sorted(changed - expected)[:5]}"
     assert rehashed == expected, f"ids whose response did not change: {sorted(expected - rehashed)}"
-    keep = jpath.with_name("judgments.before_f14_recollect.jsonl")
+    import datetime
+    keep = jpath.with_name("judgments.before_recollect_" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".jsonl")
     assert not keep.exists()
     os.replace(jpath, keep)
     llm.append_jsonl(jpath, rows)

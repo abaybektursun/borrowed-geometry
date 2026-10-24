@@ -1196,3 +1196,40 @@ the checker's flags and the §13 reads are recorded.
   "Open jobs: none", the exact next action, resume steps, and a path-checked acceptance table against §10 (every artifact
   present). The run/unrun/parked count: W0 4 run; W1 3 run; W2 4 run; W3 2 run; W4–W5 0 GPU cells (the center probe is an
   exploratory addition, 1 run); nothing unrun or parked.
+
+## 2026-10-24T00:28:55Z — F13 resolved rather than only recorded: the 25 substantive-failure chunks' 375 judge lines are being re-answered
+
+Decision: the judge answers from the 25 chunks whose agents read user.txt through the shell, wrote the output by script or
+edited it with sed (one wrote a single generic reason on all 15 lines) are rows the primary should not hold, as with the
+nine misattached rows (F14). The 375 rows are removed by id into `responses/w4j-judge-s{0,1}.substantive_F13_removed.jsonl`
+(s0 195, s1 180), re-chunked cluster-disjoint as round r5 (13 + 12 chunks of 15) and answered by fresh Sonnet subagents
+under the hardened chain (chk_calls of 2026-10-24, chk_order, then the import). Then `recollect_judge_f14.py` rebuilds
+judgments.jsonl for these ids, a fifth unblind runs with the center probe, and run 4 is kept as
+`bank/w5_run4_20261024T0018Z`. The leave-out reading of the previous entry (0.2587 [0.2038, 0.3132]) says what to expect.
+Figures checked visually (PNG renders of F5 and F1 opened): F5 carries the finding title, the chance line, the p_u point
+with its interval and the two rule lines; F1 the three fractions in the title and the essay's dashed reference per class.
+
+## 2026-10-24T01:05:53Z — F13 resolved: 375 judge lines re-answered under the hardened guard; fifth unblind, p_u 0.262 [0.207, 0.316], every label unchanged
+
+**Round r5.** The 25 chunks (13 s0, 12 s1, 15 lines each; `checks/substantive_25.txt`) were answered by fresh Sonnet
+subagents; every one passed the hardened `chk_calls` (whole-command Bash match, no offset or limit on user.txt, Read/Write/Bash
+only, no unparseable line) and `chk_order` before import; 0 set aside, 0 rejected. `runbook/recollect_judge_f14.py`
+(now reading the expected ids from a file and keeping a timestamped copy) rebuilt `judgments.jsonl`: 11,034 rows in the same
+order, all 375 responses re-hashed and logged to `calls.jsonl` (12,618 rows now), 24 of the 375 answers changed; the previous
+file kept as `judgments.before_recollect_20261024T010207Z.jsonl`; new sha256 d5e6d7ab…. The s0 028 chunk, whose first agent
+had written one generic reason on all 15 lines, is among the re-answered.
+
+**Run 5** (01:03Z; run 4 kept as `bank/w5_run4_20261024T0018Z` and under `s3://…/results/neurons/w5_run4_20261024T0018Z/`).
+Against run 4 two cells moved: p_u = 0.262 [0.207, 0.316] (A = 0.813, a_ctrl = 0.924, 1,239 clusters; run 4: 0.260
+[0.205, 0.315]; run 3: 0.261 [0.206, 0.316]); the hard-decoy row accuracy 0.697, on flagged 0.351, control 0.798 (124 flagged
+clusters, f_ctrl 0.032); the F2 sensitivity 0.272 [0.216, 0.328]. b, v, H_MIG, Q1 and the center curve are identical.
+Labels: H_SP, main oldest, not H_VEST, hard decoy not measurable, as before. The primary now holds no row from an agent that
+broke the reading protocol on substance and no known-wrong pairing; the 147 chunks that failed only the then-unrequired
+re-read or a wrong-path Read stay (their agents read every text in full). Figures, PDF and PNG renders, RESULTS.md (hand parts
+from `runbook/results_hand_edits.py`) and REGISTRY.md regenerated; §11 cells refilled with the note saying what moved;
+`bank/w5` re-synced to `s3://pg-lineage-769063704696/results/neurons/w5/`.
+
+Judge data as it stands: 11,034 lines, all from Claude Code Sonnet subagents, 384 of them re-answered on 2026-10-24 under the
+hardened chain; 0 declined, 0 rejected; zero API dollars for the judge. Of the W4–W5 checker's three medium flags, F13 and F14
+are resolved in the data and F15 (clusterer excerpt reads) stays recorded with its reproduced split, as its fix prescribed.
+Exact next action: none.
