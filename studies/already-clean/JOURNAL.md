@@ -1364,3 +1364,19 @@ references a repository named `goodfire-already-clean` and is a third-party pape
 §13 and §14 received dated addenda for run 6 (counts of the manual-backend calls this round; the companion search; which
 pre-mortem rows stand on the rebuilt inputs: a_ctrl 0.924, 53 unmatched clusters, hard control 0.798, flag rate 0.101). §15
 has no open item. Nothing in the spec's waves remains to run.
+
+## 2026-10-24T02:55Z — §10's run.log and events.jsonl, written beside every harvest run; §15 items 15 and 16
+
+The re-verification found a spec defect §15 never carried: §10 names `events.jsonl` and `run.log` per run and no job ever
+wrote files of those names (AWS lane: `job.log`, `STATUS`; vast lane: `vast/job.log`, `vast/timings.tsv`,
+`vast/_rental_complete.json`; both: `out/pipeline_status.json`, per-stage `manifest.json` with `started_utc`, `finished_utc`,
+`timing_s`). Closed by `runbook/write_run_logs.py` (write-once; dry run first): for each of the 26 runs under
+`s3://…/results/neurons/` with a job log (W0 7, W1 3, W2-C 3, W2-D 9, W3 grid 1, 1b, 1c, and the center probe whose rental
+files live under `results/mdl/mendeleev_neurons_x_center_probe/`), `run.log` is the job's `job.log` copied verbatim
+server-side and `events.jsonl` holds the lifecycle events read from the files above, sorted by time, its first line saying
+it is derived and naming the sources; nothing is invented and the originals stay where they were. The 21 banked runs got
+the same two files beside their `out/`. 52 objects added to S3; counts: W3 grid 1 and 1b 27 events each, 1c 13, the
+center probe 43, AWS-lane runs 2–34. Recorded as §15 item 15. §13 item 6 (the companion paper) is closed as not applicable
+in §15 item 16: the condition, appearing before the freeze, was not met, searched 2026-10-23 and 2026-10-24; if the paper
+appears later, the same-test comparison is a dated amendment after closeout and changes no frozen rule. The S6 acceptance
+rows for §10 logs, §13 item 6 and §15 now say so.

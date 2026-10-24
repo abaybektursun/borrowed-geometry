@@ -827,6 +827,17 @@ items 9–14 are new.
 8. **Closed at W0:** `claude-opus-5-5` rejects `temperature`; Agent 3 is an independent call at the model's
    default sampling, and `neurons_llm.py` refuses any other temperature for that backend. Open-weights backends
    keep temperature 1.0.
+15. **Found at closeout re-verification 2026-10-24, closed the same day:** §10 names `events.jsonl` and `run.log` per run, and no job
+    ever wrote files of those names (the AWS lane wrote `job.log` and `STATUS`, the vast lane `vast/job.log`, `vast/timings.tsv`,
+    `vast/_rental_complete.json`, both lanes `out/pipeline_status.json` and per-stage `manifest.json` with `started_utc`,
+    `finished_utc`, `timing_s`), a spec defect this list should have carried. Closed by `runbook/write_run_logs.py`: beside every
+    harvest run in S3 (and in the harvest bank where the run is banked) `run.log` is the job's `job.log` copied verbatim and
+    `events.jsonl` holds the lifecycle events read from those files, its first line saying it is derived and naming the sources;
+    nothing is invented and the originals stay. JOURNAL 2026-10-24.
+16. **§13 item 6 (the essay's companion paper), closed 2026-10-24 as not applicable:** the item was conditional on the paper
+    appearing before the freeze; it did not (searched 2026-10-23 and 2026-10-24, general and arxiv.org-restricted). Should it appear
+    later, comparing its same-test rows with this study's is a dated amendment after closeout and changes no frozen rule (§6.7).
+
 
 ## 16. W0 verification record (2026-10-19), facts only
 
