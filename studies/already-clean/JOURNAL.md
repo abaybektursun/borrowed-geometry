@@ -1173,3 +1173,26 @@ Code: explain 06135e88 (center-curve revision and probe-rule checks, half-intege
 Judge data as it stands: 11,034 lines, all from Claude Code Sonnet subagents (the first answers and the nine re-answers),
 0 declined, 0 rejected; zero API dollars for the judge. Exact next action: none in the spec's waves; the owed checks,
 the checker's flags and the §13 reads are recorded.
+
+## 2026-10-24T00:26:19Z — Closeout acceptance: checker numbers reproduced with the instrument; figures, §13 and §9.4 checked against the spec text
+
+- **F13 reproduced on run 4's judgments** (`runbook/leaveout_pu_f13.py`, the instrument's `p_u_bootstrap`, seed 0, 10,000
+  draws; the primary reproduced exactly, 0.2598 [0.2049, 0.3146]): leaving out the 25 substantive chunks' 375 lines gives
+  p_u 0.2587 [0.2038, 0.3132] (no cluster or control loses all its lines); leaving out all 172 non-passing chunks' 2,532
+  lines gives 0.2585 [0.2023, 0.3153] (1,235 clusters, 597 controls). Both H_SP. The chunk lists came from the checker on
+  request and are kept as `checks/substantive_25.txt` and `checks/nonpassing_172.txt`. RESULTS.md now carries these
+  values in place of the checker's run-3 figures.
+- **F15 reproduced** from `clusters.jsonl` (neurons_verdict.clusters_by_pole) and the W5 cluster samples: the 40
+  excerpt-read sample-1 chunks cover exactly 200 poles; B4 m-within-1 0.650 on them against 0.678 on the other 400 (0.668
+  overall; mean m₁ 3.00 against 3.37); 18 of the 52 unmatched clusters are on them. Matches the checker.
+- **§10 figures, checked against the rendered SVG text, not only the renders' existence:** every title states the finding
+  from the numbers (neurons_figures.frame wraps it; F5 reads "p_u = 0.260 [0.205, 0.315]: H_SP; 1239 late-born clusters on
+  600 poles"); nulls drawn: F1 the essay's 90/7/2–4 dashed reference, F2 the shuffled-text strong rate, F5 chance 0.5 and the
+  H_RG/H_SP rule lines; F3, F4 and F6 have no null defined in §6 and carry none. PDF (svglib+reportlab) and PNG (QuickLook)
+  renders exist for all six.
+- **§13 item 6** ("the essay's companion paper if it appears") is conditional; the record's "none found as of
+  2026-10-23, queries recorded" is its complete answer. Items 1–5 were read at source.
+- **§9.4 for S6:** `handoff/S6.md` has the roster line in the spec's cell count (W2 as 4 scoring jobs), the record state,
+  "Open jobs: none", the exact next action, resume steps, and a path-checked acceptance table against §10 (every artifact
+  present). The run/unrun/parked count: W0 4 run; W1 3 run; W2 4 run; W3 2 run; W4–W5 0 GPU cells (the center probe is an
+  exploratory addition, 1 run); nothing unrun or parked.
