@@ -1313,7 +1313,8 @@ def center_birth_curve(center_dir: Path, grid_dirs: list, texts_explain: Path, p
     harvest out directory per grid step with the grid directories' names, T_15 last), each raw probe value divided by that checkpoint's own max|a|
     from the W3 grid stats (`score`). Birth = the first t at which the blind maximum reaches CENTER_RATIO of its own
     T_15 score in the same run; the mean of the five positives is read the same way beside it. A pole whose max|a| is
-    0 at a checkpoint scores 0 there (counted in `dead_pole_checkpoints`); a pole with no positive T_15 score is
+    0 at a checkpoint scores 0 there (counted in `dead_pole_checkpoints`); each step's manifest revision must equal the
+    grid step's and its probe rule is checked, as `scorer` does; a half-integer median is written as both labels; a pole with no positive T_15 score is
     undefined; a pole without a blind-maximum text and five positives (UNK-N, or declined at the explainer or writer)
     is left out and counted in `n_poles_without_texts`. Reported by the pole's Q1 class when `strata` is given."""
     steps = [Path(g).name for g in grid_dirs]
@@ -1331,6 +1332,9 @@ def center_birth_curve(center_dir: Path, grid_dirs: list, texts_explain: Path, p
     hashes = {}
     for step, g in zip(steps, grid_dirs):
         probe = Path(center_dir) / step
+        if read_json(probe / HARVEST_FILES["manifest"])["revision"] != read_json(Path(g) / HARVEST_FILES["manifest"])["revision"]:
+            raise ValueError(f"{probe} and {g} are different model revisions")
+        probe_rule(probe)
         hashes[step] = file_sha256(probe / HARVEST_FILES["probe"])
         tix, pix, max_a, min_a = probe_scores(probe)
         for p in poles:
@@ -1351,6 +1355,10 @@ def center_birth_curve(center_dir: Path, grid_dirs: list, texts_explain: Path, p
             return None
         return next(t for t, v in enumerate(series) if v >= CENTER_RATIO * end)
 
+    def t_label(x: float) -> str:
+        lo = int(np.floor(x))
+        return GRID_LABELS[lo] if x == lo else f"{GRID_LABELS[lo]}/{GRID_LABELS[lo + 1]}"
+
     def summary(ps, series):
         ft = {p: first_t(series[p]) for p in ps}
         defined = [p for p in ps if ft[p] is not None]
@@ -1358,7 +1366,8 @@ def center_birth_curve(center_dir: Path, grid_dirs: list, texts_explain: Path, p
         nondec = [bool(np.all(np.diff(r) >= -CENTER_MONOTONE_TOL)) for r in ratios]
         births = [ft[p] for p in defined]
         return {"n_poles": len(ps), "n_undefined_no_T15_score": len(ps) - len(defined),
-                "median_first_t": (GRID_LABELS[int(np.median(births))] if births else None),
+                "median_first_t": (t_label(float(np.median(births))) if births else None),
+                "median_first_t_index": (float(np.median(births)) if births else None),
                 "first_t_counts": {GRID_LABELS[t]: int(sum(b == t for b in births)) for t in range(len(steps))},
                 "median_ratio_curve": [float(x) for x in np.median(ratios, axis=0)] if defined else None,
                 "share_nondecreasing": (float(np.mean(nondec)) if nondec else None)}
