@@ -10,7 +10,8 @@ started_utc, finished_utc and timing_s. For every run prefix under s3://…/resu
                  written_utc); nothing is invented: STATUS gives the exit code, timings.tsv the lifecycle marks, manifests the
                  per-stage start, finish and timings.
 Runs whose vast-lane files live under another prefix (the center probe, run under results/mdl/) are listed in EXTRA.
-Write-once: a prefix that already has run.log or events.jsonl is left alone and reported. Runs present in the local bank get
+Write-once: a prefix that already has run.log or events.jsonl is left alone and reported; --regenerate rewrites events.jsonl
+(never run.log) after a change to this script (2026-10-24: corpus-stage compute added, EXTRA runs' source fields name their real prefix). Runs present in the local bank get
 the same two files beside their out/.
 """
 import datetime
@@ -69,12 +70,12 @@ def events_for(run, lane, keys, now, vast_prefix=None, vast_keys=None):
             for line in get_text(f"{vp}/timings.tsv", vbase).splitlines():
                 if line.strip():
                     t, name = line.split("\t", 1)
-                    ev.append({"utc": iso(t), "event": name.strip(), "source": "vast/timings.tsv"})
+                    ev.append({"utc": iso(t), "event": name.strip(), "source": f"{vp}/timings.tsv" if vast_prefix else "vast/timings.tsv"})
         if f"{vp}/_rental_complete.json" in vk:
             src.append(f"{vp}/_rental_complete.json" if vast_prefix else "vast/_rental_complete.json")
             rc = json.loads(get_text(f"{vp}/_rental_complete.json", vbase))
             ev.append({"utc": rc.get("utc"), "event": "rental_complete", "rental": rc.get("rental"), "cells": rc.get("cells"),
-                       "total_seconds": rc.get("total_seconds"), "source": "vast/_rental_complete.json"})
+                       "total_seconds": rc.get("total_seconds"), "source": f"{vp}/_rental_complete.json" if vast_prefix else "vast/_rental_complete.json"})
     if f"{run}/out/pipeline_status.json" in keys:
         src.append("out/pipeline_status.json")
         ps = json.loads(get_text(f"{run}/out/pipeline_status.json"))
@@ -88,6 +89,10 @@ def events_for(run, lane, keys, now, vast_prefix=None, vast_keys=None):
             ev.append({"utc": m["finished_utc"], "event": "stage_finish", "stage": cell, "timing_s": m.get("timing_s"),
                        "load_s": m.get("load_s"), "tokens_per_second": m.get("tokens_per_second"),
                        "n_tokens_scored": m.get("n_tokens_scored"), "device_name": m.get("device_name"), "source": f"out/{cell}/manifest.json"})
+    for k in sorted(k for k in keys if k.startswith(run + "/out/corpus/") and k.endswith("/manifest.json")):
+        m = json.loads(get_text(k)); rel = k[len(run) + 1:]; src.append(rel)
+        ev.append({"utc": m.get("finished_utc") or m.get("built_utc") or m.get("utc"), "event": "corpus_stage", "stage": "corpus",
+                   "read_seconds": m.get("read_seconds"), "n_tokens": m.get("n_tokens"), "sha256": m.get("sha256"), "source": rel})
     ev.sort(key=lambda e: e.get("utc") or "")
     head = {"derived": True, "written_utc": now, "run": run, "lane": lane, "sources": src,
             "note": "SPEC_D1 §10 names events.jsonl and run.log per run; the jobs wrote the sources listed here instead. run.log is the "
@@ -95,7 +100,7 @@ def events_for(run, lane, keys, now, vast_prefix=None, vast_keys=None):
     return [head] + ev
 
 
-def main(bank, dry):
+def main(bank, dry, regenerate=False):
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     runs, keys = listing()
     extra_keys = {}
@@ -104,7 +109,7 @@ def main(bank, dry):
         extra_keys[run] = {l.split()[-1][len("results/"):] for l in s3("ls", f"{ROOT}/{pref}/", "--recursive").splitlines() if l.strip()}
     done, skipped = [], []
     for run, lane in sorted(runs.items()):
-        if f"{run}/run.log" in keys or f"{run}/events.jsonl" in keys:
+        if (f"{run}/run.log" in keys or f"{run}/events.jsonl" in keys) and not regenerate:
             skipped.append(run); continue
         if run in EXTRA:
             src_log = f"{ROOT}/{EXTRA[run]}/job.log"
@@ -114,7 +119,8 @@ def main(bank, dry):
             lines = events_for(run, lane, keys, now)
         if dry:
             print("DRY", run, lane, "events", len(lines) - 1, "sources", lines[0]["sources"][:4]); continue
-        s3("cp", src_log, f"{BUCKET}/{run}/run.log", "--only-show-errors")
+        if f"{run}/run.log" not in keys:
+            s3("cp", src_log, f"{BUCKET}/{run}/run.log", "--only-show-errors")
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
             for e in lines:
                 f.write(json.dumps(e) + "\n")
@@ -123,7 +129,7 @@ def main(bank, dry):
         if local.is_dir():
             if not (local / "run.log").exists():
                 s3("cp", src_log, str(local / "run.log"), "--only-show-errors")
-            if not (local / "events.jsonl").exists():
+            if regenerate or not (local / "events.jsonl").exists():
                 (local / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in lines))
         done.append((run, lane, len(lines) - 1, local.is_dir()))
     for d in done:
@@ -132,4 +138,4 @@ def main(bank, dry):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], "--dry" in sys.argv[2:])
+    main(sys.argv[1], "--dry" in sys.argv[2:], "--regenerate" in sys.argv[2:])

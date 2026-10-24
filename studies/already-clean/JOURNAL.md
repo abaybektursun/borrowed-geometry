@@ -1380,3 +1380,52 @@ center probe 43, AWS-lane runs 2–34. Recorded as §15 item 15. §13 item 6 (th
 in §15 item 16: the condition, appearing before the freeze, was not met, searched 2026-10-23 and 2026-10-24; if the paper
 appears later, the same-test comparison is a dated amendment after closeout and changes no frozen rule. The S6 acceptance
 rows for §10 logs, §13 item 6 and §15 now say so.
+
+## 2026-10-24T03:30Z — Closeout checker (checks/closeout_W5.md, Opus, read-only): fourteen flags, answered
+
+The checker ran 02:54–03:10Z on a detached worktree at 39260448 and verified the S6 acceptance table row by row, §11 against
+`grid.md` and `metrics.json` (every cell and every number in the note matched), the derived run logs on three runs (run.log
+byte-identical to job.log; every event traceable), and §13 item 6 with its own search (the essay page, Goodfire's research
+index, the arXiv API by both authors: no companion paper; the closure reading judged faithful). It refuted two rows and
+raised F23–F36. What was done, flag by flag:
+
+- **F23 (high), Q1 samples lack per-pole contexts.** True: `q1_<cell>_poles.jsonl` has no context field; the contexts as the
+  explainer saw them are the banked request lines. `runbook/write_sample_pointers.py` now writes, beside the samples, a derived
+  index per cell (600 poles each) naming every explainer and second-reader request id with the sha256 of its line in
+  `bank/w2c/<cell>/explain/requests/`, and `q2_clusters.requests_index.jsonl` (2,465 clusters) naming each cluster's clusterer
+  request ids and judge request ids with hashes (also F29). The S6 row is corrected to say which file holds what.
+- **F24 (high), PNGs cropped.** True: QuickLook rendered 1840 × 1840 squares and cut every figure. PNGs are now rasterised
+  from the PDFs with `sips` at width 1840 and the figure's own aspect ratio (F1/F2 1056 high, F3 1472, F4 1145, F5 960,
+  F6 2124); F3, F4, F5 and F6 opened again: T_14 and T_15 present, the H_SP/H_RG rule labels present, F6's footer present. The
+  S6 figure sentence is corrected; REGISTRY names the method.
+- **F25 (high), stale statements.** Corrected: (a) 20 banked runs, not 21 (the 21st directory was an empty `out`); (b)
+  RESULTS.md's "bypassed three times" is now "five times, once per re-run (runs 2–6)" in `results_hand_edits.py` and the
+  regenerated file; (c) INDEX code row names explain 5a313c46; (d) S6's Spec line names run 6's hash; (e) S6's F5 title is run
+  6's; (f) §14's run-6 addendum states B4 m-within-1 0.678.
+- **F26 (medium).** S6's Record state items are now marked NEW (written in S6) or REUSED (from S4/S5).
+- **F27 (low).** S6's first line is the run/unrun/parked roster, with the center-probe GPU run named outside the roster.
+- **F28 (medium).** §15 item 15 states the scope (GPU harvest and probe runs; explain, judge and verdict steps keep per-call
+  records in `calls.jsonl` and `metrics.json`); `write_run_logs.py` now carries the corpus stage's compute and names the center
+  probe's real source prefix; every events.jsonl regenerated (run.log untouched).
+- **F29 (medium).** See F23: per-cluster pointers with hashes to the clusterer and judge request lines.
+- **F30 (medium).** REGISTRY.md regenerated: every figure row carries the metrics.json hash (the figures read nothing else);
+  every number row names judgments, clusters and positions hashes; rows added for b's interval and drift share, v's interval,
+  the flag rate, B4 and the status counts, the center-curve parts and the Holm inputs.
+- **F31 (medium).** `runbook/manual_answering_models.py` reads the answering model from each producing transcript's
+  assistant messages: of 12,585 manual-backend calls, 12,580 attributed (12,189 by Write content, 376 by brief and command,
+  15 by sole brief), every one answered by `claude-sonnet-5-5`; 5 unattributed (the old-trial first answers, since
+  re-answered); one transcript also holds one harness-inserted message, counted apart. Written to
+  `bank/w4/o7_s_v2/explain/manual_answering_models.jsonl`; `calls.jsonl` keeps the requested id.
+- **F32 (medium).** `results/` in the study directory now holds copies of RESULTS.md, REGISTRY.md and figures/ (svg, pdf,
+  png) with a README naming the source and hash; INDEX lists it.
+- **F33 (medium).** F4 now draws the §6.4 null on the panel (permutation band mean 0.414, 97.5th 0.449, observed b 0.476
+  [0.436, 0.517], above the band; explain 5a313c46); F3 and F6 have no defined null, which the S6 figure sentence states.
+- **F34 (medium).** Disclosed in §13 and §15 item 2; nothing can be done after the fact.
+- **F35 (medium).** §15 now carries a dated closure on every item (4, 5, 9, 10, 11, 12, 14 added today with their evidence:
+  harvest 504fd4f5, explain d281852c, CHECKERS.md f87f1b50, the W4 gate's judge choice, the 11,034-line judge plan) and a
+  2026-10-24 status line.
+- **F36 (low).** §13's status now records the checker's wider search; the wording is "not applicable" in both places.
+
+Figures were redrawn at 03:22Z from the same metrics (sha256 002108c3…, unchanged), the run-6 figures before the F4 change kept
+as `bank/w5_figures_run6_before_F33`; RESULTS.md and REGISTRY.md regenerated; `bank/w5` synced to S3 with `--delete`
+(34 objects). The checker's worktree is removed; its row is in `checks/CHECKERS.md`.

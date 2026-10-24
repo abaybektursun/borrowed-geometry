@@ -756,7 +756,7 @@ suppressor rule (strongest `W_out·W_U` entry negative and at least twice the se
 `W_U` is not centered as Stolfo's is; stated as a limit of the rule. Transluce's description step is reused only for
 marking contexts with delimiters; NeuronScope clusters explanation sentences and shares no step with this study.
 
-**Status 2026-10-24.** Companion paper searched again at closeout re-verification (web search, general and restricted to arxiv.org): no companion paper on arXiv; the one arXiv hit, 2606.11722 ("Non-Gaussianity Reveals Interpretable Directions in Language Models"), references a repository named `goodfire-already-clean` and is a third-party paper, not the companion; not read, recorded as a lead only. Item 6 of the read-at-source list is conditional on the companion appearing before the freeze; it did not, so nothing replaces the study's tests (§6.7 unchanged).
+**Status 2026-10-24.** Companion paper searched again at closeout re-verification (web search, general and restricted to arxiv.org): no companion paper on arXiv; the one arXiv hit, 2606.11722 ("Non-Gaussianity Reveals Interpretable Directions in Language Models"), references a repository named `goodfire-already-clean` and is a third-party paper, not the companion; not read, recorded as a lead only. Item 6 of the read-at-source list is conditional on the companion appearing before the freeze; it did not, so nothing replaces the study's tests (§6.7 unchanged). The closeout checker (checks/closeout_W5.md §4, 2026-10-24T03:05Z) looked further: the essay page itself ("a technical companion paper will offer a more detailed account", "our forthcoming technical paper"), Goodfire's research index (newest post 2026-10-15), the arXiv API by both authors named in the essay's language-model section; none is the companion. The reading "closed as not applicable" is the checker's too.
 
 ## 14. Pre-mortem and pre-specified responses
 
@@ -785,12 +785,13 @@ fractions far below the essay's: fired on all three models (ONE 0.52–0.60 agai
 (`metrics.json q1.<cell>.essay_rule`), no threshold moved. Most discovery poles UNK on the first prompt: fired (d1 pass
 22.7%); three prompt versions at most were used (v1–v3, every version logged), pass 61.9% at v3; the confirmation sets
 tuned nothing. W0's judge near 1.0: on S, a_ctrl 0.923 and A 0.813, not both at 1.0; the hard-decoy row is not
-measurable (control 0.796) and the flag rate is 0.099, both reported. **2026-10-24 addendum (run 6):** on the rebuilt inputs the same rows stand: a_ctrl = 0.924 and A = 0.812; clusters present in one sample only are 53 (unmatched share 0.047, reported); the hard-decoy row stays not measurable (control 0.798) and the flag rate is 0.101 (125 of 1,238); no row fired that had not fired at closeout.
+measurable (control 0.796) and the flag rate is 0.099, both reported. **2026-10-24 addendum (run 6):** on the rebuilt inputs the same rows stand: a_ctrl = 0.924 and A = 0.812; clusters present in one sample only are 53 (unmatched share 0.047, reported); the hard-decoy row stays not measurable (control 0.798) and the flag rate is 0.101 (125 of 1,238); B4 m-within-1 0.678 (closeout: 0.668); no row fired that had not fired at closeout.
 
 ## 15. Open before freeze (spec defects today)
 
 Status after W0 (2026-10-19 evening): items 3, 6, 7 and 8 are closed below; items 1, 2, 4 and 5 stay open;
 items 9–14 are new.
+**Status 2026-10-24 (closeout checker F35):** every item is closed with a dated line below; nothing is open.
 
 1. The Anthropic API key for Agents 1–3 and the judge: N3 runs where the key is. Default: on the laptop
    as a control-plane script (API calls only, no models), reading `ANTHROPIC_API_KEY` from the user's
@@ -801,22 +802,27 @@ items 9–14 are new.
    key or a workflow runner, and the first live call per backend is still to be logged.
 9. **W0:** the corpus rule changes of §4.2 (dedupe by text hash, window position 0 excluded and banked, the
    evenly spaced directory rule, both shard formats, the next-file rule) are implemented on `neurons/harvest`
-   before W1-D and their effect on the W0 numbers is noted in `JOURNAL.md`.
+   before W1-D and their effect on the W0 numbers is noted in `JOURNAL.md`. **Closed at W1:** harvest 504fd4f5 (dedupe, window-0 exclusion with `pos0_share`), JOURNAL 2026-10-20.
 10. **W0:** when `--sample-neurons` is given without `--poles`, the harvest writes `poles/` (vocab, top-1000,
-    its own exemplar record) for the sampled poles, so a final-checkpoint audit harvest is one job.
+    its own exemplar record) for the sampled poles, so a final-checkpoint audit harvest is one job. **Closed at W1:** every W1 harvest's `out/<cell>/poles/` exists (harvest 504fd4f5 "drawn poles get `poles/`").
 11. **W0:** explainer prompt v2 (§2.2), 256-token contexts for the explainer and clusterer (§2.1), the UNK-N /
-    UNK-F split (§2.3), X3 and X7 (§0c) on `neurons/explain` before W2-D; every prompt version's SHA-256 logged.
-12. **W0:** a second registered failing input for G0 with power at early checkpoints (§5).
+    UNK-F split (§2.3), X3 and X7 (§0c) on `neurons/explain` before W2-D; every prompt version's SHA-256 logged. **Closed at W1/W2-D:** explain d281852c (prompt v2, 256-token contexts, UNK-N/UNK-F, X3, X7), JOURNAL 2026-10-20;
+    every prompt version's SHA-256 is in the journal and the explain manifests.
+12. **W0:** a second registered failing input for G0 with power at early checkpoints (§5). **Closed at W1:** harvest 504fd4f5, second G0 failing input (u×1.1), JOURNAL 2026-10-20; `verify/VERIFY.md` §2.
 13. **Closed at W1:** a DeepInfra key arrived (kept outside every repository, mode 600); its OpenAI-compatible
     endpoint serves the open-weights models and the Anthropic models, so item 1's key question is closed too:
     N3 runs on the laptop as a control-plane script reading `NEURONS_API_KEY_1` from the environment.
 14. **W0:** `S` = 600 (§4.4) raises W3's `--poles` list to ≈ 640 and the judge plan to ≈ 8,300 lines; the
-    W4 session plan (§9.4) is one session per 2,000 judge lines with the backend of item 1.
+    W4 session plan (§9.4) is one session per 2,000 judge lines with the backend of item 1. **Closed at W4:** the judge plan came to 11,034 lines (two random draws and the hard decoy, two samples, plus 600 controls);
+    all answered on the manual backend in one session (S5) with the hardened chain; §12 holds the counts.
 2. Read-at-source list in §13 completed and recorded. **Closed at closeout 2026-10-23, after the freeze:** `checks/literature_W5.md`; §13 status paragraph.
 3. **Closed at W0:** throughput measured (§9.1); §12 re-derived (≈ 57 GPU-h).
 4. Whether the judge should be a different model family from the explainer (principle 9). Default: same
-   model id, different role and prompt; the critic at closeout is a different model.
-5. `checks/CHECKERS.md` written.
+   model id, different role and prompt; the critic at closeout is a different model. **Closed 2026-10-24 by the record:** the judge is Sonnet 5.5 (chosen at the W4 gate after the Flash judge failed,
+   JOURNAL 2026-10-21T17:37Z); the explainers were Opus (most of terciles 0–1) and Sonnet (tercile 2) with the same prompt
+   role split; the critics at closeout (checkers W1–W3, W4–W5, closeout) ran as Opus. The default was kept for the judge's
+   role and prompt; the family question was settled by the gate, not by a rule.
+5. `checks/CHECKERS.md` written. **Closed at W1:** `checks/CHECKERS.md` (drafts f87f1b50, 2026-10-21).
 6. **Closed at W0:** G1 names `Qwen/Qwen3-4B-Instruct-2507` (`cdbee75f…`), the model the banked value came
    from, and reproduced it bit for bit (§4.1, §5). `matrix_repo_facts.json` still lacks `Qwen/Qwen3-4B`; it
    is no longer needed by this study.
@@ -833,7 +839,10 @@ items 9–14 are new.
     `finished_utc`, `timing_s`), a spec defect this list should have carried. Closed by `runbook/write_run_logs.py`: beside every
     harvest run in S3 (and in the harvest bank where the run is banked) `run.log` is the job's `job.log` copied verbatim and
     `events.jsonl` holds the lifecycle events read from those files, its first line saying it is derived and naming the sources;
-    nothing is invented and the originals stay. JOURNAL 2026-10-24.
+    nothing is invented and the originals stay. Scope (closeout checker F28): the GPU harvest and probe runs, 26 prefixes; the
+    explain, clusterer, judge and verdict steps are not runs of that kind and keep their per-call record in each explain
+    directory's `calls.jsonl` (utc, model, backend, response hash) and the W5 unblind in `metrics.json` (`created_utc`,
+    `inputs`); the corpus stage's compute is in the events since the 02:5xZ regeneration. JOURNAL 2026-10-24.
 16. **§13 item 6 (the essay's companion paper), closed 2026-10-24 as not applicable:** the item was conditional on the paper
     appearing before the freeze; it did not (searched 2026-10-23 and 2026-10-24, general and arxiv.org-restricted). Should it appear
     later, comparing its same-test rows with this study's is a dated amendment after closeout and changes no frozen rule (§6.7).
