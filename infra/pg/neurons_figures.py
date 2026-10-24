@@ -253,7 +253,11 @@ def f4(metrics: dict, source: Path) -> str:
              f"median {GRID_LABELS[nm] if nm is not None else 'none'}")
     svg.text(x0, 510, "birth: first grid point where the median exemplar reaches the pole's own q99.9 and stays there "
                       "(percentile reading); echo clusters left out", size=9, fill=NULL)
-    frame(svg, title, source, "q2.births")
+    bo = need(metrics, source, "q2", "birth_order")        # the null for the birth-order question these births feed (§6.4)
+    svg.text(x0, 524, f"null (§6.4 permutation band on b, main oldest): mean {bo['null_mean']:.3f}, 97.5th {bo['null_97_5']:.3f}; "
+                      f"observed b = {bo['b']:.3f} [{bo['ci95'][0]:.3f}, {bo['ci95'][1]:.3f}] over {bo['n_poles']} poles, "
+                      f"{'above' if bo['supports_main_oldest'] else 'inside'} the band", size=9, fill=NULL)
+    frame(svg, title, source, "q2.births, q2.birth_order")
     return svg.render()
 
 
