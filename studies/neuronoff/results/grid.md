@@ -11,3 +11,5 @@
 | G4 | Arm B L07N10202- | NOT-SPECIAL | mean D 0.004084 [-0.01592, 0.02444] | m_B* 0.03798 | 20 prompts |
 | G4 | Arm B L06N599+ | NOT-SPECIAL | mean D 0.0006864 [-0.00175, 0.004327] | m_B* 0.02 | 20 prompts |
 | G4 | Arm B L08N7823+ | NOT-SPECIAL | mean D 0.003094 [-0.02472, 0.03243] | m_B* 0.03839 | 20 prompts |
+| study | own | MIXED | [] | | ['G4', 'Q4B'] |
+| study | collateral | MIXED | [] | | |
