@@ -1,0 +1,47 @@
+{
+ "Q4B": {
+  "n_feasible_pairs": 111,
+  "n_pairs": 100,
+  "n_null_pairs": 49,
+  "n_arm_a_poles": 231,
+  "tokens": {
+   "own_two_passes": 37910122,
+   "positive_control": 2201739,
+   "identity_two_passes": 447010,
+   "collateral": 7569408,
+   "n_windows": 18882
+  },
+  "tokens_total": 48128279,
+  "plan_sha256": "8afc57a2feb9899770d03a20391271bd1b23e06f5fea7227108f2513f2ebaa0a"
+ },
+ "G4": {
+  "n_feasible_pairs": 125,
+  "n_pairs": 100,
+  "n_null_pairs": 53,
+  "n_arm_a_poles": 239,
+  "tokens": {
+   "own_two_passes": 40016036,
+   "positive_control": 2333312,
+   "identity_two_passes": 477030,
+   "collateral": 7835376,
+   "n_windows": 19388
+  },
+  "tokens_total": 50661754,
+  "plan_sha256": "ec0666316c8d12f5b2285738d50b7f7d9ec14cd188dc5b27a145358d91e9ce03"
+ },
+ "O7": {
+  "n_feasible_pairs": 163,
+  "n_pairs": 100,
+  "n_null_pairs": 70,
+  "n_arm_a_poles": 257,
+  "tokens": {
+   "own_two_passes": 45055936,
+   "positive_control": 2496774,
+   "identity_two_passes": 521074,
+   "collateral": 8425488,
+   "n_windows": 21808
+  },
+  "tokens_total": 56499272,
+  "plan_sha256": "434dfa201347387e4d908356179f1370cd9deddc562b2fc526d0bdade0ccb62b"
+ }
+}

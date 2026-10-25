@@ -27,11 +27,14 @@ Conventions.
  "inputs": {"<name>": {"path": "...", "sha256": "..."}},
  "pairs":      [{"pair_id": "Q4B-A001", "layer": 11, "one": "L11N...+", "ctrl": "L11N...-",
                  "d": 0.12, "vars_one": {"rate": .., "meanabs": .., "ho_med": ..}, "vars_ctrl": {...}}],
- "null_pairs": [{"pair_id": "Q4B-N001", "layer": 11, "ctrl": "L11N...-", "extra": "L11N...+", "d": 0.20, ...}],
+ "null_pairs": [{"pair_id": "Q4B-N001", "layer": 11, "ctrl": "L11N...-", "extra": "L11N...+", "d": 0.20,
+                 "source": "extra" | "control-control", ...}],
  "arm_b":      [{"pole": "L11N5238+", "label": "SQL FOREIGN KEY", "ctrl1": "...", "ctrl2": "...", "d1": .., "d2": ..}]}
 ```
 `one` is class ONE, `ctrl` and `extra` are class UNK, in the parent verdict file (SPEC §4.2).
-`arm_b` is empty for O7.
+A null pair with `source: "control-control"` pairs two kept controls with each other (no extra pole measured).
+`arm_b` is empty for O7. The files are built by `plan/make_plan.py` and committed; `plan/budget.json` holds
+the forward-token count per model.
 
 ### 1.2 `plan/plan_<MODEL>.json` — the job's only input besides weights and corpus
 
@@ -41,6 +44,7 @@ No class names and no pair roles appear in it (SPEC §9.3 blind protocol); Arm A
 {"schema": "neuronoff/plan/v1", "model_key": "Q4B", "repo": "Qwen/Qwen3-4B-Base",
  "revision_expected": "906bfd4b4dc7f14ee4320094d8b41684abff8539", "branch": null,
  "tokname": "qwen3", "window": 2048, "bos_id": null,
+ "corpus": "s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus",
  "corpus_tokens_sha256": "<harvest manifest tokens_sha256>",
  "known": {"nll_corpus_first_120k": 3.0893311075846355, "n_targets": 120000,
            "source": "<harvest controls.json path>"},
@@ -152,7 +156,10 @@ Conditions: `clean`, `identity`, `ablate_pole`, `ablate_ctrl1`, `ablate_ctrl2`, 
  "first_token_str": " FOREIGN", "target_matches_first_token": true,
  "logp_per_token": [..], "logp_sum": .., "logp_first": ..,
  "top5_end": [["tok", 0.71], ...],                    # next-token top 5 after the last prompt token, probabilities
- "max_abs_dlogit_vs_clean": ..}                       # over the continuation positions
+ "max_abs_dlogit_vs_clean": ..,                       # over the continuation positions
+ "pole_a_inputs": [..]}                               # clean line only: the target pole's a at each input position
+                                                      # whose next-token prediction is scored (last prompt token and
+                                                      # every continuation token but the last); len = len(cont_token_ids)
 ```
 
 ### 3.5 `arm_b/<stem>_samples.jsonl` (one line per sampled completion)
@@ -204,6 +211,17 @@ the job's argv, `pg_git_sha`, started and finished UTC.
 `s3://pg-lineage-769063704696/results/neurons/off/plans/<attempt>/plan_<MODEL>.json`. Local bank copy:
 `../interp_research-neuronoff/bank/off/<cell>/<attempt>/` (not under git).
 
+## 6. Ablation mask domain (applies to every hook: pole, control, identity, floor, whole layer)
+
+The hook acts only on corpus or text positions with window (or text) position >= 1: BOS and window position 0
+are never changed, as the harvest never scored them (SPEC_D1 §4.2; `neurons_harvest.PROBE_RULE`). During
+generation every newly generated position is inside the domain. A pole ablation sets `a_i := 0` where
+`sign(a_i) == sign` inside the domain and leaves every other entry bit-identical. The whole-layer positive control
+sets every neuron's `a := 0` inside the domain. The identity hook runs the same code path with an empty mask.
+
 ## 8. Change record
 
 - 2026-10-25 v1: first version.
+- 2026-10-25 v2: `null_pairs[].source`; `plan.corpus`; `pole_a_inputs` on the clean Arm B teacher line (SPEC §5.3
+  readout R3). Arm B prompts carry a fourth key, `continuation`, scored token by token (SPEC §5.3).
+  Mask domain stated in §6 below.

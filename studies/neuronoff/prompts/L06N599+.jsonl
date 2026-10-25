@@ -1,0 +1,20 @@
+{"prompt": "#!/usr/bin/env python3\n\"\"\"Simulate a damped harmonic oscillator and write the trajectory to CSV.\"\"\"\n\nimport csv\nimport numpy", "target": " as", "target_position": "end", "continuation": " as np"}
+{"prompt": "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": 1,\n   \"metadata\": {},\n   \"outputs\": [],\n   \"source\": [\n    \"import pandas", "target": " as", "target_position": "end", "continuation": " as pd"}
+{"prompt": "# Plotting your first line chart\n\nStart by importing the plotting interface. By convention it gets a short alias:\n\n```python\nimport matplotlib.pyplot", "target": " as", "target_position": "end", "continuation": " as plt"}
+{"prompt": "# eda.py - quick look at the penguins dataset\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn", "target": " as", "target_position": "end", "continuation": " as sns"}
+{"prompt": "## Quickstart\n\nInstall the package with `pip install cifar-toolkit`, then load a pretrained model:\n\n```python\nimport tensorflow", "target": " as", "target_position": "end", "continuation": " as tf"}
+{"prompt": "\"\"\"ResNet-18 backbone used by the detector.\"\"\"\nimport torch\nimport torch.nn", "target": " as", "target_position": "end", "continuation": " as nn"}
+{"prompt": "import math\n\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional", "target": " as", "target_position": "end", "continuation": " as F"}
+{"prompt": "\"\"\"Download a podcast RSS feed and print each episode title.\"\"\"\nimport sys\nimport urllib.request\nimport xml.etree.ElementTree", "target": " as", "target_position": "end", "continuation": " as ET"}
+{"prompt": "# app.py\nfrom dash import Dash, dcc, html, Input, Output\nimport plotly.express", "target": " as", "target_position": "end", "continuation": " as px"}
+{"prompt": "# Toy linear regression trained with gradient descent in JAX.\nimport jax\nimport jax.numpy", "target": " as", "target_position": "end", "continuation": " as jnp"}
+{"prompt": "Polars vs pandas: reading a 2 GB CSV\n\nThe setup is identical for both libraries. Here is the Polars version:\n\n```python\nimport polars", "target": " as", "target_position": "end", "continuation": " as pl"}
+{"prompt": "# --- Notebook: census tracts within 1 km of a transit stop ---\n\nimport geopandas", "target": " as", "target_position": "end", "continuation": " as gpd"}
+{"prompt": "# CS 225 Homework 6, Problem 2\n# Find the shortest path between two airports using Dijkstra's algorithm.\n\nimport networkx", "target": " as", "target_position": "end", "continuation": " as nx"}
+{"prompt": "# Replication of Table 2: OLS of log wages on years of schooling\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api", "target": " as", "target_position": "end", "continuation": " as sm"}
+{"prompt": "# streamlit_app.py\n# Run with: streamlit run streamlit_app.py\n\nimport streamlit", "target": " as", "target_position": "end", "continuation": " as st"}
+{"prompt": "\"\"\"\nInteractive scatter plot of the cars dataset, exported to HTML.\n\"\"\"\nfrom vega_datasets import data\nimport altair", "target": " as", "target_position": "end", "continuation": " as alt"}
+{"prompt": "# House Prices - gradient boosting baseline\n# Public LB score: 0.12431\n\nimport os\nimport xgboost", "target": " as", "target_position": "end", "continuation": " as xgb"}
+{"prompt": "\"\"\"Nightly job: aggregate clickstream parquet files into daily session counts.\"\"\"\nimport os\nfrom datetime import date\n\nimport dask.dataframe", "target": " as", "target_position": "end", "continuation": " as dd"}
+{"prompt": "\"\"\"Fast JSON helpers with a stdlib fallback.\"\"\"\n\ntry:\n    import ujson", "target": " as", "target_position": "end", "continuation": " as json"}
+{"prompt": "Figure not showing in VS Code notebook\n\nWhen I run the cell below nothing is displayed, no error either.\n\n```python\nimport plotly.graph_objects", "target": " as", "target_position": "end", "continuation": " as go"}
