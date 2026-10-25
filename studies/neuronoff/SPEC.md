@@ -399,7 +399,7 @@ medians per side with intervals, clean-NLL medians per side, B (G-bal) and its f
 - By explainer model of the ONE pole (Opus, Sonnet), by depth tercile, by pole sign: M and interval per stratum
   (B3 reads the explainer row: same sign in both strata, else B3 is flagged).
 - ONE poles' own_dnll against coll_dnll ratio (selectivity of necessity), per side.
-- Share of held-out and collateral positions at G4 window position 1 in layers 10–11 (F42).
+- Share of held-out contexts at G4 window position 1 for poles of layers 10–11 (F42; held-out only, A13).
 
 ### 7.5 Multiplicity
 
@@ -419,7 +419,7 @@ verdicts, reported as case studies, each with its own interval; no family-wise c
 | T6 held-out contexts from documents the explainer partly saw | "held-out" weaker than intended | rendered-window exclusion; ranks used are recorded |
 | T7 zero ablation is off-distribution for poles with a large mean | effect includes an offset shift | zero ablation is the brief's instrument; Morcos 2018 found mean clamping more damaging; no claim beyond zero ablation |
 | T8 bf16 batch-shape differences between harvest and job | a_ours ≠ a_banked | G-fit |
-| T9 collateral sample is corpus text that may contain a pole's own contexts | collateral partly own-context | reported per pole: count of the pole's top-1000 positions inside the 16 collateral windows |
+| T9 collateral sample is corpus text that may contain a pole's own contexts | collateral partly own-context | counted before freeze from banked arrays (`plan/t9_overlap.py` → `plan/t9_collateral_overlap.json`, A13): poles with any top-1000 position in the 16 windows Q4B 49 / 212, G4 58 / 217, O7 85 / 256; maximum 6 / 44 / 37 positions out of ≈ 32,760 collateral targets |
 | T10 Arm B prompts written by one writer | prompt style shared across poles | the matched control sees the same prompts; per-prompt pairing |
 | T11 sampling RNG under ablation | divergence from RNG, not logits | identical seeds across conditions; clean-vs-identity sampling equality checked on prompt 0 |
 
@@ -536,6 +536,10 @@ L7. After `STATUS exit=0`: `aws s3 sync $B/results/neurons/off/<cell>/<attempt>/
   remaining poles only if the GPU-hour cap allows; else analyse the completed pairs (G-n decides).
 - P4 G-det or G-floor fails: the model's labels are cancelled; no re-run without a code fix and a dated amendment.
 - P5 more than 30% of a model's poles cancelled by any one gate: report the gate as the finding for that model.
+- P6 deterministic mode raises (an op without a deterministic implementation under
+  `torch.use_deterministic_algorithms(True)`): the preflight fails loud; the fix is a code change that selects a
+  deterministic kernel for that op, recorded as a dated amendment, then a fresh preflight attempt. `warn_only=True`
+  and turning deterministic mode off are not allowed (A13).
 
 ### 9.6 Analysis (laptop; `python -m infra.pg.neuron_off_core <subcommand>`; rules exactly as below)
 
@@ -652,6 +656,37 @@ the body; this list says what changed and where.
 - **A11** (§4.2). Controls of dropped pairs return to the pool, now stated.
 - **A12** (§9.1). One list of code deltas for the second code pass.
 - Arm B controls changed with A5's distance (§5.2); five targets now have a control with d > log 2, flagged.
+
+**Amendment A13 (2026-10-25, before freeze): rules the code fixed where this spec was silent, ratified.** Source:
+module docstrings of `infra/pg/neuron_off_core.py`, `infra/aws_pg/jobs/neuron_off.py` (job rules A1–A8) and
+`infra/pg/neuron_off_analysis.py` (analysis rules B1–B13) at `neurons/off-code` b744a6a3. Every one is ratified as
+written there; none is changed, so the code needs no further pass. The six the coordinator named, stated exactly:
+1. R-c inner bootstrap: 2,000 outer draws of size n from `s_j·d_j + 1.5·δ`; in each draw M is the median and lo the
+   2.5th percentile of 1,000 inner bootstrap medians; the rule fires when lo > 0 and M ≥ δ. The same for δ_c and δ_e.
+   Random signs `s_j = default_rng(20261025).choice([-1, 1], size=len(d))`; every bootstrap uses its own fresh
+   `default_rng(20261025)`; intervals are numpy-linear 2.5th and 97.5th percentiles (analysis B1, B2).
+2. Room at a subset: for the class-stable and predictable-target rows, R-b and R-c are recomputed at that subset's
+   valid pair count, with the main δ (B3).
+3. Density-covariate row: Spearman correlation of D_k with the log density ratio, and M with its 95% interval on the
+   pairs with |log density ratio| ≤ log 1.25; no label is assigned to this row (B13).
+4. Collateral study rule: the own-context study rule of §7.3 applied to the collateral labels with the mapping
+   lo_c > 0 and M_c ≥ δ_c → REVERSED; lo_c > 0 and M_c < δ_c → MORE COLLATERAL, BELOW δ; hi_c < 0 and M_c ≤ −δ_c →
+   H_spec; hi_c < 0 and M_c > −δ_c → LESS COLLATERAL, BELOW δ; covering 0 inside ±δ_c with room → EQUIVALENT. A model
+   counts when its label is not cancelled; with fewer than two counting models the study label is MIXED (B11).
+5. F42 and T9: the analysis reports F42 on held-out contexts only. The collateral share at window position 1 is
+   dropped: every collateral window contributes exactly one position-1 target, so the share is a constant (1/2047 or
+   1/2048) and carries no information. T9 is computed spec-side before freeze (`plan/t9_overlap.py`, §8), not by the
+   analysis.
+6. Deterministic-mode CUDA risk: the job sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` before CUDA starts and
+   `torch.use_deterministic_algorithms(True)`; an op without a deterministic implementation raises at the preflight
+   (L1), which is where it should surface; pivot P6 (§9.5).
+Also ratified, with no change: a per-pole registered failing input that did not fail is counted and reported but
+does not cancel the pole (B4); `freeze` reads Arm B lines of conditions clean, identity, ablate_ctrl1, ablate_ctrl2
+and ablate_layer only, and `unblind` applies the Arm B ceiling (B5); Arm B records without the prefix property are
+scored and flagged by the job and excluded by the analysis (job A7, B6); prompt 0 is also sampled under the identity
+hook (job A7); the PREDICTIONS-before-thresholds check uses the earliest commit adding each (B9); the analysis
+commands are `python -m infra.pg.neuron_off_analysis …`, also reachable as `python -m infra.pg.neuron_off_core …`
+(§9.6), plus `tokcheck` for F1.
 
 ## 14. Changes from the director's brief, and why
 
