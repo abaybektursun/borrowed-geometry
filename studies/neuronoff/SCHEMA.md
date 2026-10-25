@@ -74,13 +74,18 @@ python -m infra.aws_pg.jobs.neuron_off --model-key Q4B --repo Qwen/Qwen3-4B-Base
     --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \
     --plan s3://pg-lineage-769063704696/results/neurons/off/plans/<attempt>/plan_Q4B.json \
     [--revision stage1-step1413814]   # O7 only: Hub download, as jobs/neurons_harvest.py does
-    [--max-poles N]                   # preflight: stop after the first N poles of plan.order
+    [--max-poles N]                   # Arm A: only the first N poles of plan.order whose arm is "A"
+    [--max-arm-b K]                   # Arm B: only the first K entries of plan.arm_b
     [--skip-arm-b] [--skip-arm-a]
     --out <dir>
 ```
 Order inside the job (SPEC §9): load → gates (§3.1) → Arm B (plan.arm_b in order) → Arm A (plan.order) →
 `status: complete`. A gate failure raises after writing `metrics.json` with `status: "aborted_gate"`.
 `metrics.json` is rewritten after every pole and every Arm B pole (atomic: write to a temp file, then rename).
+
+Arm A iterates `plan.order` filtered to `arm == "A"`; Arm B iterates `plan.arm_b`. Memory rule: never hold fp32
+logits for more than 4,096 positions at once (Gemma 3's vocabulary is 262,208); use `logits_to_keep` with an
+index tensor for the held-out readout positions and chunk the collateral windows.
 
 ## 3. Job outputs under `--out`
 
@@ -89,7 +94,7 @@ Order inside the job (SPEC §9): load → gates (§3.1) → Arm B (plan.arm_b in
 ```
 {"known_number": {"value": 3.08933, "banked": 3.0893311075846355, "abs_diff": 1e-6, "tol": 0.005, "pass": true,
                   "n_targets": 120000, "rule": "targets input[:, 1:] from logits[:, :-1] per window, windows in order, BOS prepended when defined",
-                  "failing_input": {"rule": "same, windows 1..59 instead of 0..58", "value": .., "abs_diff": .., "pass": false}},
+                  "failing_input": {"rule": "same targets, layer 0 whole-MLP ablation on the mask domain", "value": .., "abs_diff": .., "pass": false}},
  "collateral_clean": {"n_windows": 16, "n_targets": 32752, "mean_nll": .., "per_window_mean_nll": [16 floats]},
  "determinism": {"max_abs_dlogit_clean_repeat": 0.0, "positions_compared": .., "pass": true},
  "identity_failing_input": {"hook": "a := 1.5 * a at every neuron of layer <l>", "max_abs_dlogit": .., "pass": false},
@@ -222,6 +227,8 @@ sets every neuron's `a := 0` inside the domain. The identity hook runs the same 
 ## 8. Change record
 
 - 2026-10-25 v1: first version.
+- 2026-10-25 v3: `--max-arm-b`; Arm A iteration rule; known-number failing input is layer-0 whole-MLP ablation
+  (a window shift could stay inside the 0.005 tolerance by chance); memory rule.
 - 2026-10-25 v2: `null_pairs[].source`; `plan.corpus`; `pole_a_inputs` on the clean Arm B teacher line (SPEC §5.3
   readout R3). Arm B prompts carry a fourth key, `continuation`, scored token by token (SPEC §5.3).
   Mask domain stated in §6 below.
