@@ -39,6 +39,18 @@ Rules fixed here where SPEC is silent (assumptions, for the spec writer to ratif
  B11 Study rule: a model counts when its headline is not cancelled; with fewer than two such models, MIXED.
  B12 freeze, like unblind, refuses an existing output file.
  B13 The density-covariate row reports M and its interval on the |log density ratio| <= log 1.25 pairs, no label.
+
+Code-only deviation D1, dated 2026-10-25 (after the result review; no rule and no number changes):
+ - every printed label of a cancelled model carries "CANCELLED (<reasons>)": the main labels, the headline, the
+   subset rows (class-stable, p(target) < 0.9; the label they would read is kept in label_if_not_cancelled) and the
+   grid; the study row prints the counted models and their number;
+ - Arm B verdicts state where the 95% interval of mean(D) lies against m_B* (", interval crosses margin",
+   ", interval below margin", ", interval above margin");
+ - an Arm B pole whose own clean activation never exceeds 0.1 of its banked maximum at any scored position (the
+   pole_a_inputs of the valid prompts) reads "instrument not shown to fire" in place of SPECIAL / NOT-SPECIAL /
+   UNRESOLVED;
+ - unblind --grid and unblind --study --suffix write regenerated files beside the originals (defaults unchanged;
+   --study matches verdict_<M><suffix>.json exactly, so a suffixed file never enters an unsuffixed study row).
 """
 from __future__ import annotations
 
@@ -69,6 +81,7 @@ R3_FRAC = 0.3
 P_TARGET_MAX, P_TARGET_MIN_CTX = 0.9, 20
 LDR_MAX = math.log(1.25)
 BEHAVIOUR_MIN, TEX_POLE, TEX_MIN = 0.10, "L04N5165+", 1.0
+ARMB_FIRE_FRAC = 0.1
 FREEZE_CONDITIONS = ("clean", "identity", "ablate_ctrl1", "ablate_ctrl2", "ablate_layer")
 COUNT_CONDITIONS = ("clean", "ablate_pole", "ablate_ctrl1")
 OWN = {"strong_pos": "H_cause", "weak_pos": "POSITIVE, BELOW δ", "strong_neg": "H_readout",
@@ -118,6 +131,10 @@ def jsonl(text: str) -> list:
     """JSON lines split on "\n" only: str.splitlines() also splits on U+2028/U+2029, which JSON allows raw inside a
     string (the parent verdict file has them)."""
     return [json.loads(x) for x in text.split("\n") if x.strip()]
+
+
+def cancel_stamp(reasons: list) -> str:
+    return "CANCELLED (" + "; ".join(reasons) + ")"
 
 
 def write_json(path, obj):
@@ -358,20 +375,22 @@ def armb_verdict(e: dict, lines: dict, thr: dict, banked_max_abs: float, sign: i
     out["ceiling"] = {"delta_pole_mean": rows["R1"]["delta_pole_mean"], "delta_layer_mean": layer_mean,
                       "pass": rows["R1"]["delta_pole_mean"] <= layer_mean}
     D, mB = rows["R1"]["D"], thr["m_B_star"]
+    fire = [x * sign for i in ok for x in lines["clean"][i]["pole_a_inputs"]]
+    out["pole_activation_max_frac"] = max(fire) / banked_max_abs if fire else None
+    out["interval_vs_margin"] = "below" if D["hi"] <= mB else "above" if D["lo"] > mB else "crosses"
     if len(excluded) > ARMB_MAX_EXCLUDED:
-        v = "CANCELLED: prefix property fails on more than 2 prompts"
+        v = cancel_stamp(["prefix property fails on more than 2 prompts"])
     elif bad_ident:
-        v = f"CANCELLED: G-ident fails on prompts {bad_ident}"
+        v = cancel_stamp([f"G-ident fails on prompts {bad_ident}"])
     elif not thr["room"]:
         v = "instrument not shown to fire"
     elif not out["ceiling"]["pass"]:
-        v = "CANCELLED: ceiling (the pole removes more than its whole layer); flagged for the checker"
-    elif D["mean"] > mB and D["lo"] > 0:
-        v = "SPECIAL"
-    elif D["mean"] <= mB:
-        v = "NOT-SPECIAL"
+        v = cancel_stamp(["ceiling: the pole removes more than its whole layer; flagged for the checker"])
+    elif out["pole_activation_max_frac"] is None or out["pole_activation_max_frac"] <= ARMB_FIRE_FRAC:
+        v = f"instrument not shown to fire (pole activation at most {ARMB_FIRE_FRAC} of its banked maximum at every scored position)"
     else:
-        v = "UNRESOLVED"
+        v = ("SPECIAL" if D["mean"] > mB and D["lo"] > 0 else "NOT-SPECIAL" if D["mean"] <= mB else "UNRESOLVED") + \
+            f", interval {out['interval_vs_margin']} margin"
     out["verdict"] = v
     return out
 
@@ -429,13 +448,17 @@ def model_gate_reasons(metrics: dict) -> list:
     return reasons
 
 
-def subset_row(xs: list, D: list, delta: float, null_d: list, keep) -> dict:
-    """M, interval and §7.3 label on the valid pairs where keep(pair) holds, with the main δ (B3)."""
+def subset_row(xs: list, D: list, delta: float, null_d: list, keep, model_reasons: list = ()) -> dict:
+    """M, interval and §7.3 label on the valid pairs where keep(pair) holds, with the main δ (B3). A cancelled model's
+    row reads "CANCELLED (<reasons>)"; the label it would read is kept in label_if_not_cancelled (D1)."""
     sub = [d for x, d in zip(xs, D) if keep(x)]
     s = median_ci(sub)
     rm = room(null_d, delta, len(sub)) if sub else None
-    return {"stats": s, "label": label_own(s, delta, rm) if sub and rm["R_a"] else None,
-            "stamps": stamps(rm) if rm else None}
+    lab = label_own(s, delta, rm) if sub and rm["R_a"] else None
+    row = {"stats": s, "label": cancel_stamp(list(model_reasons)) if model_reasons else lab, "stamps": stamps(rm) if rm else None}
+    if model_reasons:
+        row["label_if_not_cancelled"] = lab
+    return row
 
 
 def unblind_compute(pairs: dict, poles: dict, metrics: dict, thresholds: dict, verdict_rows: dict, teacher: dict,
@@ -482,9 +505,9 @@ def unblind_compute(pairs: dict, poles: dict, metrics: dict, thresholds: dict, v
 
     def lab(kind, fn):
         if model_reasons:
-            return "CANCELLED: " + "; ".join(model_reasons)
+            return cancel_stamp(model_reasons)
         if not rm[kind]["R_a"]:
-            return "CANCELLED: no range"
+            return cancel_stamp(["no range"])
         return fn(st[kind], dl[kind], rm[kind])
     labels = {"own": lab("own", label_own), "coll": lab("coll", label_coll), "energy": lab("energy", label_own)}
     head, head_rule = headline(labels["own"], labels["energy"], st["energy"], bal)
@@ -506,11 +529,11 @@ def unblind_compute(pairs: dict, poles: dict, metrics: dict, thresholds: dict, v
     secondary = {
         "energy_normalized": {"stats": st["energy"], "delta_e": dl["energy"], "room": rm["energy"],
                               "stamps": stamps(rm["energy"]), "label": labels["energy"]},
-        "class_stable": subset_row(valid, D, dl["own"], ta["null_diffs_own"], lambda x: x["class_stable"]),
+        "class_stable": subset_row(valid, D, dl["own"], ta["null_diffs_own"], lambda x: x["class_stable"], model_reasons),
         "density_covariate": {"spearman_D_vs_log_density_ratio": spearman(D, ldr),
                               "abs_ldr_le_log_1_25": median_ci([d for d, r in zip(D, ldr) if abs(r) <= LDR_MAX])},
         "predictable_target": {"n_pairs": len(pred), "n_pairs_dropped": n - len(pred),
-                               **subset_row(pred, Dp, dl["own"], ta["null_diffs_own"], lambda x: True)},
+                               **subset_row(pred, Dp, dl["own"], ta["null_diffs_own"], lambda x: True, model_reasons)},
         "strata": strata, "B3_explainer_same_sign": len(ms) == 2 and (ms[0] > 0) == (ms[1] > 0),
         "selectivity_own_over_coll": {r: {**median_ci([own(poles[x[r]]) / coll(poles[x[r]]) for x in valid
                                                        if coll(poles[x[r]]) != 0]),
@@ -526,7 +549,7 @@ def unblind_compute(pairs: dict, poles: dict, metrics: dict, thresholds: dict, v
     b_reasons = [k for k in ("known_number_pass", "determinism_pass", "identity_failing_input_fails")
                  if (metrics.get("gates") or {}).get(k) is not True]           # B8: these also cancel Arm B
     if b_reasons:
-        arm_b = {k: {**b, "verdict": "CANCELLED: " + "; ".join(b_reasons)} for k, b in arm_b.items()}
+        arm_b = {k: {**b, "verdict": cancel_stamp(b_reasons)} for k, b in arm_b.items()}
     est = pairs.get("estimand", {})
     return {"model_key": model, "estimand": est, "n_one_unmatched": est.get("n_one_unmatched"),
             "n_pairs": len(pairs["pairs"]), "n_valid": n, "cancelled": cancelled, "n_null_valid": nn,
@@ -570,7 +593,9 @@ def study_rows(verdicts: list) -> dict:
     own_l = [v["headline_own"] for v in verdicts if not v["headline_own"].startswith("CANCELLED")]
     coll_l = [v["label_coll"] for v in verdicts if not v["label_coll"].startswith("CANCELLED")]
     return {"models": [v["model_key"] for v in verdicts], "own": study_label(own_l, OWN),
-            "coll": study_label(coll_l, COLL), "own_labels": own_l, "coll_labels": coll_l}
+            "coll": study_label(coll_l, COLL), "own_labels": own_l, "coll_labels": coll_l,
+            "own_counted": [v["model_key"] for v in verdicts if not v["headline_own"].startswith("CANCELLED")],
+            "coll_counted": [v["model_key"] for v in verdicts if not v["label_coll"].startswith("CANCELLED")]}
 
 
 # ------------------------------------------------------------------------------------------ Arm B counts
@@ -715,10 +740,14 @@ def append_grid(path, rows):
 def cmd_unblind(a):
     if a.study:
         res = pathlib.Path(a.results)
-        verdicts = [json.loads(p.read_text()) for p in sorted(res.glob("verdict_*.json"))]
+        pat = re.compile(r"verdict_[A-Za-z0-9]+" + re.escape(a.suffix) + r"\.json")
+        verdicts = [json.loads(p.read_text()) for p in sorted(res.glob("verdict_*.json")) if pat.fullmatch(p.name)]
         rows = study_rows(verdicts)
-        append_grid(res / "grid.md", [f"| study | own | {rows['own']} | {rows['own_labels']} | | {rows['models']} |",
-                                      f"| study | collateral | {rows['coll']} | {rows['coll_labels']} | | |"])
+        append_grid(res / f"grid{a.suffix}.md", [
+            f"| study | own | {rows['own']} | {rows['own_labels']} | | {len(rows['own_counted'])} counted models "
+            f"{rows['own_counted']} of {rows['models']} |",
+            f"| study | collateral | {rows['coll']} | {rows['coll_labels']} | | {len(rows['coll_counted'])} counted models "
+            f"{rows['coll_counted']} of {rows['models']} |"])
         print("STUDY", json.dumps(rows, ensure_ascii=False))
         return
     assert not pathlib.Path(a.out).exists(), f"refusing to overwrite {a.out}"
@@ -739,7 +768,7 @@ def cmd_unblind(a):
     v = {"created_utc": utc(), "inputs": {a.pairs: sha256(a.pairs), a.plan: sha256(a.plan),
                                           a.thresholds: sha256(a.thresholds), vp["path"]: vp["sha256"], **bank.read}, **v}
     write_json(a.out, v)
-    append_grid(pathlib.Path(a.out).parent / "grid.md", grid_lines(v))
+    append_grid(a.grid or pathlib.Path(a.out).parent / "grid.md", grid_lines(v))
     print("UNBLIND_OK", json.dumps(finite({k: v[k] for k in ("model_key", "n_valid", "M", "lo", "hi", "delta",
                                                              "label_own", "label_energy", "headline_own", "label_coll",
                                                              "B", "refutations", "n_one_unmatched")}), ensure_ascii=False))
@@ -776,6 +805,8 @@ def main(argv=None):
     u = sub.add_parser("unblind")
     u.add_argument("--study", action="store_true")
     u.add_argument("--results")
+    u.add_argument("--suffix", default="", help="--study: read verdict_<M><suffix>.json, write grid<suffix>.md")
+    u.add_argument("--grid", default=None, help="grid file to append to (default: grid.md beside --out)")
     for k in ("--model", "--bank", "--pairs", "--plan", "--thresholds", "--journal", "--out"):
         u.add_argument(k)
     c = sub.add_parser("armb_counts")

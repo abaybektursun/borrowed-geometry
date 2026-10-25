@@ -1,4 +1,4 @@
-"""NEURONOFF exploratory deviation E1, dated 2026-10-25. Analysis only, banked JSON only, not the headline.
+"""NEURONOFF exploratory deviations E1 and E2, dated 2026-10-25. Analysis only, banked JSON only, not the headline.
 
     python -m infra.pg.neuron_off_exploratory e1 --cell-dir bank/off/<cell>/1/out \
         --thresholds studies/neuronoff/results/thresholds_<M>.json --plan studies/neuronoff/plan/plan_<M>.json \
@@ -27,6 +27,17 @@ How the banked data meets the rule (stated here for ratification):
  E1.f Arm B is not part of E1.
  E1.g The pairs file and the parent verdict file are located through the thresholds file's recorded inputs (paths
       relative to its repository; sha256 checked).
+
+Rule E2 (coordinator, 2026-10-25; chosen after unblinding), exactly: per model, the median over valid E1 pairs of
+D_k / mean(|own_one_k|, |own_ctrl_k|) with a 95% bootstrap interval, plus the median absolute own-context ΔNLL per side
+(as the result review's §3 table).
+ E2.a Valid E1 pairs: both poles measured and passing G-ident and G-fit (E1's pair rule; no per-pole G-pc).
+ E2.b A pair whose denominator is 0 is left out and counted. Interval: percentile bootstrap over pairs (10,000,
+      default_rng(20261025)).
+ E2.c Per side: median and interquartile range of own_dnll (the review's §3 table: absolute scores, signed), and the
+      median of |own_dnll|.
+
+    python -m infra.pg.neuron_off_exploratory e2 --cell-dir ... --thresholds ... --plan ... --out .../exploratory_E2.json
 """
 from __future__ import annotations
 
@@ -40,6 +51,7 @@ import numpy as np
 from infra.pg import neuron_off_analysis as A
 
 STATUS = "EXPLORATORY E1 2026-10-25, not the headline"
+E2_STATUS = "EXPLORATORY E2 2026-10-25, chosen after unblinding, not the headline"
 PC_FLOOR = 0.05
 
 
@@ -116,9 +128,9 @@ def arm_a(pairs: dict, poles: dict, metrics: dict, ta: dict, pc: dict, verdict_r
 
     def lab(kind, fn):
         if reasons:
-            return "CANCELLED: " + "; ".join(reasons)
+            return A.cancel_stamp(reasons)
         if not rm[kind]["R_a"]:
-            return "CANCELLED: no range"
+            return A.cancel_stamp(["no range"])
         return fn(st[kind], dl[kind], rm[kind])
     labels = {"own": lab("own", A.label_own), "coll": lab("coll", A.label_coll), "energy": lab("energy", A.label_own)}
     head, rule = A.headline(labels["own"], labels["energy"], st["energy"], bal)
@@ -140,9 +152,11 @@ def arm_a(pairs: dict, poles: dict, metrics: dict, ta: dict, pc: dict, verdict_r
             "headline_own": head, "headline_rule": rule, "refutations": A.refutations(st["own"]), "B": B, "G_bal_pass": bal,
             "secondary": {
                 "energy_normalized": {"stats": st["energy"], "label": labels["energy"]},
-                "class_stable": A.subset_row(valid, D, dl["own"], ta["null_diffs_own"], lambda x: x["class_stable"]),
+                "class_stable": A.subset_row(valid, D, dl["own"], ta["null_diffs_own"], lambda x: x["class_stable"],
+                                             reasons),
                 "predictable_target": {"n_pairs": len(pred), "n_pairs_dropped": n - len(pred),
-                                       **A.subset_row(pred, Dp, dl["own"], ta["null_diffs_own"], lambda x: True)},
+                                       **A.subset_row(pred, Dp, dl["own"], ta["null_diffs_own"], lambda x: True,
+                                                      reasons)},
                 "density_covariate": {"spearman_D_vs_log_density_ratio": A.spearman(D, ldr),
                                       "abs_ldr_le_log_1_25": A.median_ci([d for d, r in zip(D, ldr) if abs(r) <= A.LDR_MAX])},
                 "strata": strata}}
@@ -156,6 +170,50 @@ def e1_compute(pairs: dict, poles: dict, metrics: dict, controls: dict, threshol
             "result": arm_a(pairs, poles, metrics, thresholds["arm_a"], pc, verdict_rows),
             "regated_nulls": {**{k: rg[k] for k in ("n_null_pairs", "n_null_valid", "delta_own", "delta_coll", "delta_e")},
                               "result": arm_a(pairs, poles, metrics, rg, pc, verdict_rows)}}
+
+
+def side_summary(x: list) -> dict:
+    x = np.asarray(x, dtype=np.float64)
+    return {"n": len(x), "median": float(np.median(x)), "q25": float(np.percentile(x, 25)),
+            "q75": float(np.percentile(x, 75)), "median_abs": float(np.median(np.abs(x)))}
+
+
+def e2_compute(pairs: dict, poles: dict) -> dict:
+    valid = [x for x in pairs["pairs"] if not pair_reasons_e1((x["one"], x["ctrl"]), poles)]
+    one = [A.own(poles[x["one"]]) for x in valid]
+    ctrl = [A.own(poles[x["ctrl"]]) for x in valid]
+    ratios = [(a - b) / ((abs(a) + abs(b)) / 2) for a, b in zip(one, ctrl) if abs(a) + abs(b) > 0]
+    return {"status": E2_STATUS, "model_key": pairs["model_key"], "n_valid_pairs": len(valid),
+            "n_zero_denominator": len(valid) - len(ratios),
+            "relative_D": A.median_ci(ratios), "own_dnll_one": side_summary(one), "own_dnll_ctrl": side_summary(ctrl)}
+
+
+def load_inputs(a):
+    """(pairs, plan, verdict rows, bank, Arm A ids, inputs record) for the e1 and e2 commands (E1.g)."""
+    thr_path = pathlib.Path(a.thresholds).resolve()
+    thresholds = json.loads(thr_path.read_text())
+    root = pathlib.Path(A.git(thr_path.parent, "rev-parse", "--show-toplevel"))
+    pkey = next(k for k in thresholds["inputs"] if k.endswith(f"pairs_{thresholds['model_key']}.json"))
+    ppath = root / pkey
+    assert A.sha256(ppath) == thresholds["inputs"][pkey], f"{ppath} changed since the freeze"
+    pairs = json.loads(ppath.read_text())
+    plan = json.loads(pathlib.Path(a.plan).read_text())
+    assert pairs["model_key"] == plan["model_key"] == thresholds["model_key"], "files name different models"
+    bank = A.Bank(a.cell_dir)
+    arm_a_ids = [q for q in plan["order"] if plan["poles"][q]["arm"] == "A"]
+    inputs = {str(thr_path): A.sha256(thr_path), str(ppath): A.sha256(ppath), a.plan: A.sha256(a.plan)}
+    return thresholds, pairs, plan, bank, arm_a_ids, inputs
+
+
+def cmd_e2(a):
+    _, pairs, _, bank, arm_a_ids, inputs = load_inputs(a)
+    poles = {q: bank.pole(q) for q in arm_a_ids}
+    out = e2_compute(pairs, poles)
+    out = {"status": E2_STATUS, "rule": __doc__.split("Rule E2")[1].split("    python -m")[0].strip(),
+           "created_utc": A.utc(), "inputs": {**inputs, **bank.read}, **out}
+    A.write_json(a.out, out)
+    print("E2", out["model_key"], json.dumps(A.finite({k: out[k] for k in ("n_valid_pairs", "n_zero_denominator", "relative_D",
+                                                                          "own_dnll_one", "own_dnll_ctrl")})))
 
 
 def cmd_e1(a):
@@ -198,11 +256,12 @@ def cmd_e1(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="neuron_off_exploratory")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    e = sub.add_parser("e1")
-    for k in ("--cell-dir", "--thresholds", "--plan", "--out"):
-        e.add_argument(k, required=True)
+    for name in ("e1", "e2"):
+        e = sub.add_parser(name)
+        for k in ("--cell-dir", "--thresholds", "--plan", "--out"):
+            e.add_argument(k, required=True)
     a = ap.parse_args(argv)
-    cmd_e1(a)
+    {"e1": cmd_e1, "e2": cmd_e2}[a.cmd](a)
 
 
 if __name__ == "__main__":
