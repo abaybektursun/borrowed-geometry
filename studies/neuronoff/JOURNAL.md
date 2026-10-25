@@ -132,3 +132,14 @@ L4 throughput and the frozen budget rule:
   three-cell plan projects to about 3.8 GPU-h. The frozen rule decides; O7 and the dropped pairs are not run.
 - Correction (18:53Z) to the observation line above: at 13,355 tokens/s the three-cell Arm A projects to 3.99 h
   (L4 formula), 5.14 h with Arm B and fixed time, not "about 3.8 GPU-h". The rule's outcome is unchanged.
+
+## 2026-10-25T18:43:04Z — main cells launched (SPEC §9.4 L5; O7 dropped by L4)
+
+- Time correction: the two preceding headings carry hand-written times (18:50Z, 18:53Z) that were wrong; the
+  commits are 7067ee7b at 18:40:20Z and 250e7b90 at 18:40:31Z (git), which is when those entries were written.
+- Q4B: launch call 18:40:38Z, returned 18:41:54Z; instance `i-04cc88b41f0f87bc1` (g6e.2xlarge), prefix
+  `results/neurons/off/q4b/1`, `--max-poles 156`, `--budget-min 346`, reaper deadline 2026-10-26T00:37:52Z.
+- G4: launch call 18:41:54Z, returned 18:43:04Z; instance `i-08ee3febe82659221` (g6e.2xlarge), prefix
+  `results/neurons/off/g4/1`, `--max-poles 202`, `--budget-min 439`, reaper deadline 2026-10-26T02:12:03Z.
+- Commands: SPEC §9.4 L5 verbatim plus `--max-poles` (L4) and the computed budgets. `./infra/aws_pg/pg ps` at
+  18:43Z shows both running. Roster: pre_q4b run (complete), q4b running, g4 running, o7 parked (dropped by L4).
