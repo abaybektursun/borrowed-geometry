@@ -226,7 +226,7 @@ def load_classes(verdict_dir, model_key: str) -> dict:
     """{pole id: {layer, class}} from the verdict's per-pole records, <verdict_dir>/samples/q1_<model>_poles.jsonl.
     (The verdict metrics.json itself holds only aggregates; its per-pole rows live in samples/.)"""
     path = pathlib.Path(verdict_dir) / "samples" / f"q1_{model_key}_poles.jsonl"
-    rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+    rows = [json.loads(x) for x in path.read_text().split("\n") if x.strip()]     # not splitlines(): U+2028 in records
     out = {r["pole"]: {"layer": int(r["layer"]), "class": r["class"]} for r in rows}
     assert len(out) == len(rows), f"{path}: duplicate poles"
     return out

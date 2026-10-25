@@ -2,6 +2,7 @@
 
 Run: python -m pytest tests/test_neuron_off_core.py -q
 """
+import json
 import math
 
 import numpy as np
@@ -449,3 +450,15 @@ def test_tokcheck_strict_prefix():
                                          {"i": 1, "prompt": "ab", "continuation": ""}]}]
     out = A.tokcheck_compute(entries, lambda t: list(t))
     assert out["P"] == {"n": 2, "n_strict_prefix": 1, "failing": [1]}
+
+
+def test_jsonl_keeps_u2028_inside_a_record(tmp_path):
+    """The parent verdict file holds raw U+2028 inside explanation strings; str.splitlines() broke the record."""
+    recs = [{"pole": "L00N1+", "layer": 0, "class": "ONE", "explanation": "a\u2028b", "tercile": 0},
+            {"pole": "L00N2-", "layer": 0, "class": "UNK", "explanation": "c", "tercile": 1}]
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
+    assert "\u2028" in text and len(text.splitlines()) == 3                       # the old reader saw three lines
+    assert A.jsonl(text) == recs
+    (tmp_path / "samples").mkdir()
+    (tmp_path / "samples" / "q1_T_poles.jsonl").write_text(text)
+    assert C.load_classes(tmp_path, "T") == {"L00N1+": {"layer": 0, "class": "ONE"}, "L00N2-": {"layer": 0, "class": "UNK"}}

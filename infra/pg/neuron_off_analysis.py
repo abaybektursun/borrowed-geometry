@@ -114,6 +114,12 @@ def finite(o):
     return o
 
 
+def jsonl(text: str) -> list:
+    """JSON lines split on "\n" only: str.splitlines() also splits on U+2028/U+2029, which JSON allows raw inside a
+    string (the parent verdict file has them)."""
+    return [json.loads(x) for x in text.split("\n") if x.strip()]
+
+
 def write_json(path, obj):
     path = pathlib.Path(path)
     assert not path.exists(), f"refusing to overwrite {path}"
@@ -632,14 +638,13 @@ class Bank:
 
     def teacher(self, target, conditions):
         out = {c: {} for c in conditions}
-        for line in self._load(self.root / "arm_b" / f"{stem(target)}_teacher.jsonl").splitlines():
-            r = json.loads(line)
+        for r in jsonl(self._load(self.root / "arm_b" / f"{stem(target)}_teacher.jsonl")):
             if r["condition"] in conditions:
                 out[r["condition"]][r["i"]] = r
         return out
 
     def samples(self, target):
-        return [json.loads(x) for x in self._load(self.root / "arm_b" / f"{stem(target)}_samples.jsonl").splitlines()]
+        return jsonl(self._load(self.root / "arm_b" / f"{stem(target)}_samples.jsonl"))
 
 
 def git(cwd, *args) -> str:
@@ -724,7 +729,7 @@ def cmd_unblind(a):
     assert pairs["model_key"] == plan["model_key"] == thresholds["model_key"] == a.model, "files name different models"
     vp = pairs["inputs"]["verdict_poles"]
     assert sha256(vp["path"]) == vp["sha256"], f"{vp['path']} changed since the pairs were built"
-    verdict_rows = {r["pole"]: r for r in map(json.loads, pathlib.Path(vp["path"]).read_text().splitlines())}
+    verdict_rows = {r["pole"]: r for r in jsonl(pathlib.Path(vp["path"]).read_text())}
     bank = Bank(a.bank)
     ids = sorted({q for x in pairs["pairs"] for q in (x["one"], x["ctrl"])} | null_ids(pairs))
     poles = {q: bank.pole(q) for q in ids}
