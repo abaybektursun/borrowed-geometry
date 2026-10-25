@@ -64,3 +64,69 @@ Prediction grid (SPEC §11, predicted column):
 - Launch call 18:19:24Z, returned 18:21:49Z. Instance `i-0064aa1ae3fa09108`, type g6e.4xlarge (tried
   g6e.2xlarge first; the launcher fell through to the second listed type), prefix
   `results/neurons/off/pre_q4b/1`, reaper deadline 2026-10-25T19:31:47Z. Liveness record only.
+
+## 2026-10-25T18:50Z — preflight result (SPEC §9.4 L2–L4)
+
+Artifacts: `s3://pg-lineage-769063704696/results/neurons/off/pre_q4b/1/` synced to `bank/off/pre_q4b/1/` (L7);
+`STATUS exit=0`; `out/metrics.json` `status: complete`, started 18:27:05Z, updated 18:35:00Z; instance
+`i-0064aa1ae3fa09108` (g6e.4xlarge) shutting down at 18:35:58Z. Copies of `metrics.json`, `controls.json` and
+`manifest.json` committed under `results/pre_q4b/1/`. Files opened (SPEC §9.3): `metrics.json`, `controls.json`,
+`manifest.json`, the three `samples/*.jsonl`, `arm_b/L11N5238p_teacher.jsonl`, `arm_b/L11N5238p_samples.jsonl`, and
+the gate and failing-input fields only of the three `poles/*.json` (L2 asks that every registered failing input
+failed; those inputs live in the per-pole files). `pairs_Q4B.json` was not joined to any of them.
+
+L2 gate readings (controls.json; bounds from SPEC §6):
+
+| gate | reading | bound | registered failing input | result |
+|---|---|---|---|---|
+| G-known | 3.0893088575 against banked 3.0893311076, abs diff 2.23e-5 nats | ≤ 0.005 | layer-0 MLP zeroed: 4.9413, abs diff 1.852 | pass; failing input fails |
+| G-det | clean repeat max abs dlogit 0.0 over 4,094 positions (windows 0, 1) | = 0 | token 100 of window 1 replaced: 21.04 | pass; failing input fails |
+| G-ident failing input | a := 1.5·a at every neuron of layer 4 (pole L04N5557-): 10.06 | must be > 0 | — | fails as required |
+| G-floor | 31 of 31 layers constructible (slices 64–2048), every max abs dlogit 0.0 | = 0 | (j, −σ): minimum over layers 0.25 | pass; every failing input fails |
+| P6 deterministic mode | `deterministic_algorithms: true`, `CUBLAS_WORKSPACE_CONFIG :4096:8`; the job completed, no op raised | — | — | P6 not triggered |
+
+`metrics.gates`: known_number_pass, determinism_pass, identity_failing_input_fails all true; floor n_pass 31 of 31,
+n_not_constructible 0. Known number reproduced: |ours − banked| = 2.2e-5 nats.
+
+Per-pole gates of the three preflight Arm A poles (L04N5557-, L04N5165-, L31N6653+): G-ident 0.0 for all three;
+G-fit pass for all three (median rel err 0.0019–0.0041, p95 0.0072–0.0139, 0 sign mismatches); G-fit failing input
+(neuron i+1) fails for all three (median rel err 0.998–1.002; sign mismatches 0, 0 and 66 of 100 — SPEC §6 expected
+"near half"; the gate still fails on the median); G-pc failing input (identity, ΔNLL 0.0) fails for all three. G-pc
+itself: pass for L04N5557- (0.247 nats) and L31N6653+ (0.496), fail for L04N5165- (−0.0053 < 0.05; its first held-out
+context has clean p(target) 0.991). That is the registered pole-level branch (pole cancelled), not a model gate.
+
+L3 sample check:
+- Input. own_ablation: the token at `tok` is the held-out token and `text_before` ends right before it (L31N6653+
+  rank 51: "… BEYOND" + " A" → target " RE"; L04N5557- rank 46: "… in acidic" + " pH" → " led"). Collateral sample
+  positions lie in windows 0–15 (tok 15863, 3758, 14790). Arm B prompt 0 is the written prompt, 60 prompt tokens, and
+  the continuation tokens spell the written continuation `' FOREIGN KEY (customer_id) REFERENCES customers(id)'`;
+  prefix property 20 of 20.
+- Output format: every SCHEMA §3.4–3.6 key present; 120 teacher lines (20 prompts × 6 conditions); 1,220 sample
+  lines (3 × 400 + 20 identity on prompt 0).
+- Scored quantity: the model's own next-token NLL of the true next token; `clean.nll = −ln p_target` with the target
+  in the model's own top 5 at the same probability (e.g. 4.655 ↔ p 0.00951).
+- Clean against identity on prompt 0: 20 of 20 completions token-identical; identity teacher max abs dlogit 0.0 on
+  all 20 prompts. `pole_a_inputs` (clean line) is 5.16 at the input " KEY", the pole's label token.
+
+Preflight verdict: pass (status complete, every model gate true, every registered failing input failed).
+
+L4 throughput and the frozen budget rule:
+- R = `progress.tokens_per_second` = 2291.0956 (1,078,557 tokens / 470.76 s).
+- Projected Arm A hours = (44,569,571/R + 46,304,362/R + 56,546,074/(0.56·R))/3600 = 23.26; total = 23.26 + 0.4 +
+  0.75 = 24.41 h > 11 h → drop O7.
+- Recomputed without O7: (44,569,571 + 46,304,362)/R/3600 = 11.02 h before Arm B and fixed time (11.92 with 0.4 +
+  0.5); still > 11 h → keep only the first 70 pairs of each remaining model.
+- `--max-poles` by the SPEC's wording (index in `plan.order`, Arm A poles only, of the last of pair 70's poles and
+  its null partner; `python3 -I -c` over `plan_<M>.json` and `pairs_<M>.json`):
+  - Q4B: pair 70 = Q4B-A070 (L06N7740-, L06N5544+ at indices 155, 156); its control has no null partner →
+    `--max-poles 156` of 212. Inside: 70 complete pairs, 24 complete null pairs.
+  - G4: pair 70 = G4-A070 (L25N5115-, L25N6962+ at 159, 160); its control's null partner is control-control G4-N038
+    with L25N7615- at index 202 → `--max-poles 202` of 217. Inside: 90 complete pairs, 35 complete null pairs. The
+    literal index runs more than 70 pairs because the partner is another pair's control; the wording was followed
+    and the analysis reads every measured pair (analysis rule B8 cancels pairs not measured).
+- L5 budgets, ceil(60 × 1.3 × (tokens_M/R + ArmB_M + 0.25)) with tokens_M the forward tokens of the first
+  `--max-poles` Arm A poles (formula re-derived from `make_plan.own_tokens`; it reproduces `budget.json` totals and
+  the SPEC's 156 / 157 min at R = 8,000): Q4B 32,788,430 tokens → 346 min; G4 43,043,013 tokens → 439 min.
+- Observation (not used by the rule): R is dominated by Arm B sampling (stage times: gates 51 s, Arm B 384 s, Arm A
+  40 s). Arm-A-only throughput in the preflight = 531,383 tokens / 39.79 s = 13,355 tokens/s; at that rate the full
+  three-cell plan projects to about 3.8 GPU-h. The frozen rule decides; O7 and the dropped pairs are not run.

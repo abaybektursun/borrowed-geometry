@@ -1,0 +1,127 @@
+{
+ "schema": "neuronoff/metrics/v1",
+ "status": "complete",
+ "started_utc": "2026-10-25T18:27:05Z",
+ "updated_utc": "2026-10-25T18:35:00Z",
+ "model_key": "Q4B",
+ "repo": "Qwen/Qwen3-4B-Base",
+ "revision": "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+ "branch": null,
+ "device_name": "NVIDIA L40S",
+ "transformers": "5.9.0",
+ "torch": "2.12.0+cu130",
+ "pg_git_sha": "e5a5c33ccd89",
+ "plan_sha256": "7af5184d61b0820b4d85706ddf4cdc6f557fd6a2e3c459bba6747248e4912134",
+ "gates": {
+  "known_number_pass": true,
+  "determinism_pass": true,
+  "identity_failing_input_fails": true,
+  "floor": {
+   "n_layers": 31,
+   "n_pass": 31,
+   "n_not_constructible": 0
+  }
+ },
+ "progress": {
+  "n_poles_planned": 6,
+  "n_poles_done": 6,
+  "arm_b_done": [
+   "L11N5238+"
+  ],
+  "tokens_forwarded": 1078557,
+  "forward_s": 470.76,
+  "tokens_per_second": 2291.0956154354058
+ },
+ "poles": {
+  "L04N5557-": {
+   "file": "poles/L04N5557m.json",
+   "own_dnll_mean": 0.08723811877891421,
+   "own_dnll_median": 0.05550782382488251,
+   "own_clean_nll_mean": 2.225957785900682,
+   "own_n_contexts": 100,
+   "own_removed_norm_median": 17.523535676300526,
+   "w_down_norm": 1.1170381307601929,
+   "coll_dnll": 0.0004308748420006516,
+   "coll_removed_norm_sum": 306.8970755803173,
+   "coll_n_ablated_positions": 19526,
+   "pc_dnll_mean": 0.24674003720283508,
+   "identity_max_abs_dlogit": 0.0,
+   "repro_median_rel_err": 0.0032040367212044507,
+   "repro_p95_rel_err": 0.009519768707750856,
+   "repro_n_sign_mismatch": 0,
+   "gates": {
+    "reproduction": true,
+    "identity": true,
+    "positive_control": true
+   }
+  },
+  "L04N5165-": {
+   "file": "poles/L04N5165m.json",
+   "own_dnll_mean": 0.010872209364752052,
+   "own_dnll_median": 0.00054576710681431,
+   "own_clean_nll_mean": 0.10153535968900541,
+   "own_n_contexts": 100,
+   "own_removed_norm_median": 17.04573768749833,
+   "w_down_norm": 1.1340199708938599,
+   "coll_dnll": 0.0005023541637565185,
+   "coll_removed_norm_sum": 119.22632978543197,
+   "coll_n_ablated_positions": 18254,
+   "pc_dnll_mean": -0.005303279138752259,
+   "identity_max_abs_dlogit": 0.0,
+   "repro_median_rel_err": 0.0019326589246724812,
+   "repro_p95_rel_err": 0.007174599118456809,
+   "repro_n_sign_mismatch": 0,
+   "gates": {
+    "reproduction": true,
+    "identity": true,
+    "positive_control": false
+   }
+  },
+  "L31N6653+": {
+   "file": "poles/L31N6653p.json",
+   "own_dnll_mean": 0.3082006178121082,
+   "own_dnll_median": -0.029970206320285797,
+   "own_clean_nll_mean": 1.3216137015563436,
+   "own_n_contexts": 100,
+   "own_removed_norm_median": 67.97045515477657,
+   "w_down_norm": 1.369681715965271,
+   "coll_dnll": 0.00029180423316366914,
+   "coll_removed_norm_sum": 2187.9823050766,
+   "coll_n_ablated_positions": 8899,
+   "pc_dnll_mean": 0.4964145630598068,
+   "identity_max_abs_dlogit": 0.0,
+   "repro_median_rel_err": 0.0041383294154431205,
+   "repro_p95_rel_err": 0.01388944524940115,
+   "repro_n_sign_mismatch": 0,
+   "gates": {
+    "reproduction": true,
+    "identity": true,
+    "positive_control": true
+   }
+  }
+ },
+ "arm_b": {
+  "L11N5238+": {
+   "file_teacher": "arm_b/L11N5238p_teacher.jsonl",
+   "file_samples": "arm_b/L11N5238p_samples.jsonl",
+   "mean_logp_sum": {
+    "clean": -2.7770268946062258,
+    "identity": -2.7770268946062258,
+    "ablate_pole": -2.773407462357832,
+    "ablate_ctrl1": -2.7737724680846525,
+    "ablate_ctrl2": -2.7784832982141467,
+    "ablate_layer": -3.3153388775651407
+   },
+   "mean_logp_first": {
+    "clean": -0.41042341539286725,
+    "identity": -0.41042341539286725,
+    "ablate_pole": -0.4144309927243711,
+    "ablate_ctrl1": -0.42173563842952433,
+    "ablate_ctrl2": -0.42145649761950776,
+    "ablate_layer": -0.47608280875719944
+   },
+   "n_samples_written": 1220,
+   "done": true
+  }
+ }
+}
