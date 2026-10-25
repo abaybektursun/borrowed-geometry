@@ -1600,3 +1600,52 @@ boundaries.
 
 **Stories folder.** README updated with G and F_validation. The write-up should lead with the instrument-free findings and
 state the function-word base rate; F's three withdrawn claims stay in F with the validator's tiers beside them.
+
+## 2026-10-25T04:30Z — Five reported record slips, verified by two Opus agents, all true, fixed; no number moves
+
+A reviewer reported five items to Abay. Two read-mostly Opus agents checked them against the files (reports
+`checks/closeout_slips_2026-10-25.md`, items A–D, and `checks/w5_rerun_2026-10-25.md`); I reviewed every edit and did the
+regenerations and the S3 copy. Every item was true. No readout, class, judgment or metric changes (metrics.json still
+a95bfa57bfe65246…).
+
+- **A. `judge:w4j:991` misattributed (TRUE).** The cut read F22 found (r1/w4j_s1 chunk_032/r2, 14 of 48 lines never shown) belongs
+  to the round-1 answer of 2026-10-22T02:26:09Z, which the F13 resolution had already moved to
+  `responses/w4j-judge-s1.substantive_F13_removed.jsonl` at 2026-10-24T00:28:55Z. The row F22 moved at 01:50Z was the live round-5
+  answer (r5/w4j_s1/chunk_003/r2), whose transcript shows all 48 lines (`f13/audit_lines_all.json`: r5/w4j_s1 0 failures); it was
+  re-answered in r7 without cause. All three answers are A; the judgments.jsonl row is unchanged in every kept `before_*` file;
+  `manual_answering_models.jsonl` already ties each of the three call rows to its own transcript. Corrections: three dated lines
+  in `handoff/judge_incident_log.txt` (04:17:33Z), CHECKS.md's F15/F22 paragraph, `results_hand_edits.py` lines 61 and 67 (so
+  RESULTS.md lines 133 and 139). The entries of 2026-10-24T01:50Z and the closeout paragraph in this journal that say the line
+  "rested on an input the agent had not seen whole" are corrected by this entry and left as written.
+- **B. SPEC §14 paired the 0.047 unmatched share with 53 clusters (TRUE).** `B4_unmatched_share` is the share of all 2,454 non-echo
+  clusters with `matched == false` (`neurons_verdict.py` line 1502): 116 = 52 earliest + 11 readings_disagree + 53
+  `unmatched_in_sample_1`. The status count 53 is only the clusters that the match rule alone keeps out of the late-born primary
+  set. The same slip stood in the 2026-10-23 closeout sentence (0.044 is 108 of 2,454; the status count was 52). Both sentences
+  now give the share's own count and the status count beside it.
+- **C. "Filled once" bypassed five times (TRUE; six).** Seven unblind runs (`bank/w5_run1..6_*` and `bank/w5`, created_utc
+  2026-10-23T19:55:33Z to 2026-10-24T04:06:05Z, seven "UNBLIND DONE" logs), so six bypasses, runs 2–7. The "five" was set at the
+  03:30Z closeout before run 7. `results_hand_edits.py` line 59 corrected; RESULTS.md regenerated from a fresh `results-template`
+  plus the hand edits (a dry run with the old script reproduced the old file byte for byte; the new file differs on lines 131,
+  133 and 139 only): `bank/w5/RESULTS.md` 63506df9… → ffabb049…, copied to `results/RESULTS.md`.
+- **D. INDEX checks row and CHECKERS time (TRUE).** INDEX.md line 12 lacked `closeout_W5_recheck.md` and `acceptance_final.md`;
+  it now lists them and the two reports of today. `checks/CHECKERS.md` line 12 cited 18:00Z for the journal entry headed
+  2026-10-21T17:19:15Z; corrected.
+- **E. `w5_run.sh all` cannot re-run as written (TRUE).** `all` runs collect first, and `collect-judge` on the collected
+  `bank/w4/o7_s_v2` raises before any write (`neurons_llm.py` line 337, "ids already in …/calls.jsonl", n=11034); `set -e` stops
+  `all` there. unblind, figures and results each refuse an existing output (`neurons_verdict.py` lines 1842–1843 and 1769–1770,
+  `neurons_figures.py` lines 358–361). The old S6 step 3 and REGISTRY's "Reproduce with `w5_run.sh all`" were not runnable. The
+  computation reproduces: the agent ran unblind, figures and results into a scratch directory at explain 07339ac9 (unblind
+  109 s; `--journal` pointed at a shared clone of this branch because the unblind reads only a journal at
+  `studies/already-clean/JOURNAL.md` inside git); metrics.json equal to run 7 in every field but `created_utc`, grid.md and the
+  eight sample files byte-identical, each SVG differing only in its footer's metrics sha. `bank/w5` was read only. Fixes: S6
+  resume step 3 is now the runnable sequence (move `bank/w5` to `bank/w5_run7_20261024T0406Z`, run the three steps, compare);
+  `w5_run.sh` usage comment says what `all` does; `write_registry.py`'s "Reproduce with" string says the same.
+
+**Regenerations and copies (lead).** `write_registry.py` re-run: REGISTRY.md changes in its header (explain HEAD and
+`neurons_verdict.py` last change now 07339ac9, the F41 fix; metrics sha and unblind time unchanged) and in the "Reproduce with"
+line; sha e7fd3f5a…; copied to `results/REGISTRY.md`. `aws s3 sync bank/w5 → results/neurons/w5/` uploaded exactly the two
+changed files (RESULTS.md, REGISTRY.md), dry run first. `acceptance_check.py` re-run: it first returned FAIL on §15 because items
+17 and 18 (F41, F42) carried no "closed" line; both are closed (F41 by the code fix and the disclosure, F42 as a disclosed
+limitation), the headings now say so, and the check returns 15 PASS, 2 SUBSTANCE, 0 FAIL (`checks/acceptance_final.md`,
+04:2xZ, drafts HEAD at this commit's parent). Stories README records the two corrections to story D (its "five times" and its
+991 sentence).

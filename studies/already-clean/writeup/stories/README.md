@@ -21,3 +21,8 @@ function words with depth is a return toward the corpus mix in Q4B and G4, an en
 Model name correction: `G4` is `google/gemma-3-4b-pt` (Gemma 3, 4B; SPEC §4.1, the harvest manifest), not "Gemma 4". The
 briefs for reports A–E called it "Gemma 4" by mistake and the reports repeat that name; every number is for the Gemma 3 4B
 checkpoint. Report F names it correctly.
+
+Corrections to D (2026-10-25, closeout slips, `checks/closeout_slips_2026-10-25.md`): D's "five times in all" (its §, "What
+happened", the unblind guard) is six, runs 2–7; and the judge line `judge:w4j:991` whose cut read F22 found was the round-1 answer
+the F13 re-answer had already replaced, so the live round-5 answer rested on a whole read and was re-answered without cause. D's
+text is left as written; these two sentences correct it.

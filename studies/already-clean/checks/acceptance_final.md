@@ -1,6 +1,6 @@
-# Acceptance check of SPEC_D1 §9.4 and §10 (`runbook/acceptance_check.py`), 2026-10-24T04:11:54Z
+# Acceptance check of SPEC_D1 §9.4 and §10 (`runbook/acceptance_check.py`), 2026-10-25T04:25:22Z
 
-Drafts HEAD dcacbd4b, explain HEAD d832b80f, metrics.json sha256 a95bfa57bfe65246…. Verdicts: PASS = holds as written; SUBSTANCE = holds through a derived file or a disclosure the record names; FAIL = does not hold. Counts: {'PASS': 15, 'SUBSTANCE': 2, 'FAIL': 0}.
+Drafts HEAD f4f63ccf, explain HEAD 07339ac9, metrics.json sha256 a95bfa57bfe65246…. Verdicts: PASS = holds as written; SUBSTANCE = holds through a derived file or a disclosure the record names; FAIL = does not hold. Counts: {'PASS': 15, 'SUBSTANCE': 2, 'FAIL': 0}.
 
 | requirement | verdict | evidence |
 |---|---|---|
@@ -20,4 +20,4 @@ Drafts HEAD dcacbd4b, explain HEAD d832b80f, metrics.json sha256 a95bfa57bfe6524
 | §9.4 the first line of the status report is the run/unrun/parked count over the cell roster | PASS | S6.md line 1: Roster, run/unrun/parked over the §9.4 cell roster: W0 4/0/0 of 4; W1 3/0/0 of 3; W2 4/0/0 of 4 scoring jobs; W3 2/0/0 o… |
 | §11 prediction grid: observed and label cells equal the instrument's grid.md | PASS | 8 rows compared; identical: True; note names metrics sha a95bfa57bfe65246: True |
 | §13 read-at-source list recorded; item 6 (the companion paper, conditional on appearing before the freeze) | SUBSTANCE | five of six items read at source after the unblind (disclosed, §15 item 2); item 6's condition not met (no companion paper on 2026-10-23/24, two checkers' searches), closed as not applicable in §15 item 16: True |
-| §15 open-before-freeze items: each closed with a dated line | PASS | items ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16']; closed ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16'] |
+| §15 open-before-freeze items: each closed with a dated line | PASS | items ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18']; closed ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18'] |

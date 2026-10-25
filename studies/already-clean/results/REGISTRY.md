@@ -1,6 +1,6 @@
 # D1 registry: figure and number → generating script, inputs, DISCOVERY or CONFIRMATORY (SPEC_D1 §10)
 
-Written from `bank/w5/verdict/metrics.json` (sha256 a95bfa57bfe65246…, unblind 2026-10-24T04:06:05.084615Z). Explain worktree HEAD d832b80f; `neurons_verdict.py` last changed d832b80f, `neurons_figures.py` last changed 5a313c46. Every figure's footer prints the metrics sha256 it was drawn from.
+Written from `bank/w5/verdict/metrics.json` (sha256 a95bfa57bfe65246…, unblind 2026-10-24T04:06:05.084615Z). Explain worktree HEAD 07339ac9; `neurons_verdict.py` last changed 07339ac9, `neurons_figures.py` last changed 5a313c46. Every figure's footer prints the metrics sha256 it was drawn from.
 
 ## Figures (`infra/pg/neurons_figures.py --unblind bank/w5`; svg, pdf/ via svglib+reportlab, png/ via sips from the PDFs, full figure)
 
@@ -34,4 +34,4 @@ Written from `bank/w5/verdict/metrics.json` (sha256 a95bfa57bfe65246…, unblind
 | G2 = 0.000 (0 of 40) | `G2` | bank/w4/o7_t0_g2/explain/explanations.jsonl 26fae1b3fbec1ad8 | DISCOVERY (S_gate at T_0) |
 | Holm: b 0.0010, v 1.0000 | `holm` | `q2.birth_order.p`, `q2.vestigial.p` (metrics.json a95bfa57bfe65246) | CONFIRMATORY |
 
-Kinds: DISCOVERY = set or tuned on the discovery sets or S_gate before any confirmation number was read; CONFIRMATORY = read once at W5 on the audit sets and S. Reproduce with `runbook/w5_run.sh all` (drafts repo; `CENTER=` for the center probe), then `runbook/results_hand_edits.py` and this script.
+Kinds: DISCOVERY = set or tuned on the discovery sets or S_gate before any confirmation number was read; CONFIRMATORY = read once at W5 on the audit sets and S. Reproduce with `runbook/w5_run.sh unblind`, `figures`, `results` after moving `bank/w5` aside (drafts repo; `CENTER=` for the center probe; `all` stops at collect, which refuses on the collected S; handoff/S6.md, Resume steps), then `runbook/results_hand_edits.py` and this script.

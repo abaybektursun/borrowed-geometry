@@ -780,12 +780,12 @@ change rather than a prompt revision, recorded as a dated amendment; on S, a_ctr
 no (share 0.0004). Hub download: no (198–234 MB/s). `olmo3` loading: no. A W3 job dying mid-grid: job b's first host
 failed the network probe before any step and was respawned; no completed checkpoint was re-run. Clustering samples
 disagreeing on `m`: B4 m-within-1 is 0.668; the response taken before S was the clusterer prompt v2 on S_gate
-(2026-10-21 17:45Z); clusters present in one sample only are excluded (52 clusters, unmatched share 0.044, reported). Q1
+(2026-10-21 17:45Z); clusters present in one sample only are excluded (108 of 2,454 clusters, unmatched share 0.044, reported; 52 of them otherwise late-born primary, status `unmatched_in_sample_1`). Q1
 fractions far below the essay's: fired on all three models (ONE 0.52–0.60 against 0.90); both readings are reported
 (`metrics.json q1.<cell>.essay_rule`), no threshold moved. Most discovery poles UNK on the first prompt: fired (d1 pass
 22.7%); three prompt versions at most were used (v1–v3, every version logged), pass 61.9% at v3; the confirmation sets
 tuned nothing. W0's judge near 1.0: on S, a_ctrl 0.923 and A 0.813, not both at 1.0; the hard-decoy row is not
-measurable (control 0.796) and the flag rate is 0.099, both reported. **2026-10-24 addendum (run 6):** on the rebuilt inputs the same rows stand: a_ctrl = 0.924 and A = 0.812; clusters present in one sample only are 53 (unmatched share 0.047, reported); the hard-decoy row stays not measurable (control 0.798) and the flag rate is 0.101 (125 of 1,238); B4 m-within-1 0.678 (closeout: 0.668); no row fired that had not fired at closeout.
+measurable (control 0.796) and the flag rate is 0.099, both reported. **2026-10-24 addendum (run 6):** on the rebuilt inputs the same rows stand: a_ctrl = 0.924 and A = 0.812; clusters present in one sample only are 116 of 2,454 (unmatched share 0.047, reported), 53 of them otherwise late-born primary (status `unmatched_in_sample_1`); the hard-decoy row stays not measurable (control 0.798) and the flag rate is 0.101 (125 of 1,238); B4 m-within-1 0.678 (closeout: 0.668); no row fired that had not fired at closeout.
 
 ## 15. Open before freeze (spec defects today)
 
@@ -849,12 +849,12 @@ items 9–14 are new.
 16. **§13 item 6 (the essay's companion paper), closed 2026-10-24 as not applicable:** the item was conditional on the paper
     appearing before the freeze; it did not (searched 2026-10-23 and 2026-10-24, general and arxiv.org-restricted). Should it appear
     later, comparing its same-test rows with this study's is a dated amendment after closeout and changes no frozen rule (§6.7).
-17. **Found 2026-10-24 after closeout, F41:** the explainer and second-reader prompts showed every negative pole the positive
+17. **Found 2026-10-24 after closeout, F41, closed 2026-10-25 by the code fix and this disclosure:** the explainer and second-reader prompts showed every negative pole the positive
     pole's output-vocabulary line (the harvest file is per pole and already flipped; the explain code flipped it again). W2-D, W2-C
     and the T_0 control are affected in that one line; the clusterer and judge prompts carry no such line. ONE shares by sign
     are equal within noise in every depth third of every model; the casualty is the wording of negative-pole descriptions
     about promoted or suppressed words. Code fixed in `neurons/explain`; no wave re-run. JOURNAL 2026-10-25T03:50Z.
-18. **Found 2026-10-25 after closeout, F42:** the W0 exclusion of window position 0 (§4.2) left G4's first-token pile one
+18. **Found 2026-10-25 after closeout, F42, closed the same day as a disclosed harvest limitation:** the W0 exclusion of window position 0 (§4.2) left G4's first-token pile one
     token to the right in layers 10 and 11: 25 windows whose position 0 is "\r" and position 1 is "\n" hold 3.44% and 5.19% of
     those layers' top-50 slots and dominate 1,391 and 2,109 poles. Three sampled G4 poles are affected (L10N1890-, L10N4243-,
     L11N9800-, 25 of 50 top positions each), all UNK, so no §11 count moves. A harvest limitation, disclosed, not re-run.

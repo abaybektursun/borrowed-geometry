@@ -2,6 +2,9 @@
 # W5 after the S judge is complete (handoff/S5.md step 4; same commands as runbook/w4_w5_resume.sh's W5 block, no API step).
 # usage: w5_run.sh collect | unblind | figures | results | all      (run from anywhere; cds into the explain worktree)
 #        CENTER=<per-checkpoint probe out dir, e.g. $HW/bank/neurons/x/center_probe/1/out> adds --center-probe (§2.4 center birth curve)
+#        all = collect, unblind, figures, results. collect refuses once $S is collected ("ids already in .../calls.jsonl"), and
+#        set -e stops all there. unblind, figures and results each refuse an existing output in bank/w5. To re-derive bank/w5,
+#        move it aside and run unblind, figures, results (handoff/S6.md, Resume steps).
 set -euo pipefail
 E=/Users/abaybektursun/projects/interp_research-neurons-explain
 HW=/Users/abaybektursun/projects/interp_research-neurons-harvest

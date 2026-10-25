@@ -9,7 +9,7 @@ Written 2026-10-23 at closeout (session S6). "Frozen" files change only by dated
 | `DATA_CONTRACT.md` | frozen with the code it describes | file formats, paths and invariants of harvest, explain and verdict |
 | `CHECKS.md` | record | literature queries and findings (ABSTRACT level); §13 status in `checks/literature_W5.md` when present |
 | `DIRECTIONS.md`, `IDEAS.md`, `THEORIES.md` | parents, not edited by this study after 2026-10-19 | the ranking, the ideas and the theories the spec came from |
-| `checks/` | checker reports (`CHECKERS.md` brief; `W1-W3.md`; `W4-W5.md`; `closeout_W5.md`; `literature_W5.md`) | read-only sanity checks after each wave, answered in the journal |
+| `checks/` | checker reports (`CHECKERS.md` brief; `W1-W3.md`; `W4-W5.md`; `closeout_W5.md`; `closeout_W5_recheck.md`; `literature_W5.md`; `acceptance_final.md`; `closeout_slips_2026-10-25.md`; `w5_rerun_2026-10-25.md`) | read-only sanity checks after each wave, answered in the journal |
 | `handoff/` | one file per session: `S2-S4.md`, `S5.md`, `S6.md` (S1's record is `verify/VERIFY.md` and SPEC §16); `judge_incident_log.txt` | record state, open jobs, exact next action, resume steps |
 | `runbook/` | scripts as run | chunking and import for the manual backend, the per-chunk audit guards, the W5 command, the center-probe copy-back |
 | `verify/` | W0 verification record | `VERIFY.md`, `HARVEST.md`, `EXPLAIN.md`, `REVIEW_EXPLAIN.md` |
