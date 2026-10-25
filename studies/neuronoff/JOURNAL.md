@@ -220,3 +220,24 @@ L4 throughput and the frozen budget rule:
   above the SPEC §6 30% line → "instrument not shown to fire"; P5).
 - Throughput 44,195,265 tokens / 4,675.55 forward s (9,452 tokens/s overall); stages gates 48 s, Arm B 1,411 s,
   Arm A 3,241 s.
+
+## 2026-10-25T20:12:33Z — instances terminated; instance-hours and cost per cell
+
+- `./infra/aws_pg/pg ps` (fuelos, us-east-1) at 20:12Z: "no pg-lineage instances running". EC2 state:
+  `i-04cc88b41f0f87bc1` terminated, `i-08ee3febe82659221` terminated (checked 20:12:07Z); the preflight's
+  `i-0064aa1ae3fa09108` showed shutting-down at 18:35:58Z and its reaper's TerminateInstances call is in
+  CloudTrail at 19:31:54Z.
+- Instance-hours = CloudTrail `RunInstances` time → `STATUS` object LastModified on S3 (the job's last write before
+  `shutdown -h now`); the shutting-down tail is not billed.
+
+| cell | instance | type | RunInstances | STATUS written | wall-clock | instance-h | on-demand USD/h | USD |
+|---|---|---|---|---|---|---|---|---|
+| pre_q4b/1 | i-0064aa1ae3fa09108 | g6e.4xlarge | 18:21:47Z | 18:35:30Z | 0:13:43 | 0.229 | 3.00424 | 0.69 |
+| q4b/1 | i-04cc88b41f0f87bc1 | g6e.2xlarge | 18:41:52Z | 19:53:13Z | 1:11:21 | 1.189 | 2.24208 | 2.67 |
+| g4/1 | i-08ee3febe82659221 | g6e.2xlarge | 18:43:03Z | 20:05:36Z | 1:22:33 | 1.376 | 2.24208 | 3.08 |
+| total | | | | | | 2.794 | | 6.44 |
+
+- The pg records hold no price (`infra/aws_pg/config.py` `ONDEMAND_USD_PER_HR = None`; `pg ps` prints "(set
+  price)"). The rates are the AWS Pricing API on-demand list prices (Linux, shared tenancy, US East (N. Virginia),
+  effective 2026-10-01), queried 20:10Z. EC2 compute only; EBS and S3 not included.
+- Against the SPEC §12 cap of 12 GPU-h: 2.79 instance-hours used. o7 not run (dropped by the L4 rule).
