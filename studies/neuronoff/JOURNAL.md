@@ -143,3 +143,13 @@ L4 throughput and the frozen budget rule:
   `results/neurons/off/g4/1`, `--max-poles 202`, `--budget-min 439`, reaper deadline 2026-10-26T02:12:03Z.
 - Commands: SPEC §9.4 L5 verbatim plus `--max-poles` (L4) and the computed budgets. `./infra/aws_pg/pg ps` at
   18:43Z shows both running. Roster: pre_q4b run (complete), q4b running, g4 running, o7 parked (dropped by L4).
+
+### Progress (metrics.json `n_poles_done / n_poles_planned`; planned counts Arm B targets and controls: Q4B 156 + 12, G4 202 + 9)
+
+- 18:48:31Z q4b/1 running 0/168 (updated 18:48:08Z); g4/1 running 0/211 (updated 18:47:38Z).
+- 18:58:51Z q4b/1 3/168 (Arm B 1 of 4 done); g4/1 3/211 (Arm B 1 of 3).
+- 19:03:40Z q4b/1 6/168 (Arm B 2 of 4); g4/1 unchanged 3/211 (updated 19:02:48Z).
+- 19:08:41Z q4b/1 9/168 (Arm B 3 of 4); g4/1 6/211 (Arm B 2 of 3).
+- 19:13:30Z q4b/1 unchanged 9/168 (updated 19:13:01Z); g4/1 17/211 (Arm B 3 of 3 done, Arm A started).
+- 19:18:31Z q4b/1 29/168 (Arm B 4 of 4 done); g4/1 35/211.
+- 19:23:20Z q4b/1 50/168; g4/1 52/211.
