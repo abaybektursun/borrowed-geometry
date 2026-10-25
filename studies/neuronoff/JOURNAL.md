@@ -153,3 +153,27 @@ L4 throughput and the frozen budget rule:
 - 19:13:30Z q4b/1 unchanged 9/168 (updated 19:13:01Z); g4/1 17/211 (Arm B 3 of 3 done, Arm A started).
 - 19:18:31Z q4b/1 29/168 (Arm B 4 of 4 done); g4/1 35/211.
 - 19:23:20Z q4b/1 50/168; g4/1 52/211.
+- 19:28:22Z q4b/1 69/168; g4/1 70/211.
+- 19:33:12Z q4b/1 88/168; g4/1 88/211.
+- 19:38:22Z q4b/1 107/168; g4/1 107/211.
+- 19:43:12Z q4b/1 127/168; g4/1 126/211.
+- 19:48:15Z q4b/1 149/168; g4/1 145/211.
+- 19:53:05Z q4b/1 complete 168/168 (updated 19:52:43Z), STATUS not yet written; g4/1 164/211.
+
+## 2026-10-25T19:56Z — q4b/1 complete (L7)
+
+- `STATUS exit=0` seen 19:53:23Z; `metrics.json` status complete, started 18:46:46Z, updated 19:52:43Z; synced to
+  `bank/off/q4b/1/`. Instance `i-04cc88b41f0f87bc1` no longer in `pg ps` at 19:54Z. Committed copies under
+  `results/q4b/1/`: `metrics.json`, `controls.json`, `manifest.json`, `arm_b/*_teacher.jsonl`, `arm_b/*_samples.jsonl`.
+- Model gates (`metrics.gates`, `controls.json`): G-known 3.0893088575 (abs diff 2.2e-5; failing input 1.852),
+  G-det 0.0 (failing input 21.04), G-ident failing input 10.06, G-floor 31 of 31 pass with every failing input
+  failing. `controls.json` is byte-identical to the preflight's; the L11N5238+ teacher and samples files are
+  byte-identical to the preflight's (g6e.4xlarge there, g6e.2xlarge here).
+- Per-pole job gates over 156 Arm A poles (from `metrics.json` only, no pair roles joined): G-fit 0 fail, G-ident
+  0 fail, G-pc 65 fail (41.7%). SPEC §6 G-pc: above 30% the model's Arm A labels read "instrument not shown to
+  fire"; §9.5 P5 says the gate is reported as the finding for that model. The analysis applies this rule
+  (`neuron_off_analysis` PC_SHARE = 0.30); freeze and unblind run as specified.
+- Throughput: 33,966,252 tokens over 3,939.54 forward seconds (8,622 tokens/s overall); stage times gates 45 s,
+  Arm B 1,610 s, Arm A 2,301 s.
+- The launch commit was 250e7b90; `git diff e5a5c33c 250e7b90` touches only `JOURNAL.md` and `results/pre_q4b/1/`, so
+  the job code is the frozen code.
