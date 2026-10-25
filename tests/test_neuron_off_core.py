@@ -46,10 +46,15 @@ def model(request):
 
 
 def test_identity_reproduces_logits_exactly(model):
+    """The identity hook writes the original values on the pole's real firing mask (non-empty here)."""
+    ids = ids_batch()
     for layer in (0, 1):
-        r = C.nll_clean_hooked(model, ids_batch(), C.PoleAblator(model, "identity", layer))
-        assert r["max_abs_dlogit"].max().item() == 0.0
-        assert torch.equal(r["clean"], r["hooked"])
+        for sign in C.SIGNS:
+            n = mixed_pole(recomputed_a(model, ids, layer), sign)
+            r = C.nll_clean_hooked(model, ids, C.PoleAblator(model, "identity", layer, n, sign, exclude_first=2))
+            assert r["edit"].any() and torch.equal(r["edit"][:, 2:], r["fire"][:, 2:])
+            assert r["max_abs_dlogit"].max().item() == 0.0
+            assert torch.equal(r["clean"], r["hooked"])
 
 
 def test_floor_gives_zero_dnll(model):
@@ -128,7 +133,7 @@ def test_sample_matches_reference_sampler(model):
     m32, tok = tiny_model(model.config.model_type, dtype=torch.float32), tiny_tokenizer()
     abl = C.PoleAblator(m32, "pole", 1, 17, "-", exclude_first=2)
     got = C.sample(m32, tok, "import numpy", abl, n=4, seed=7, max_new_tokens=12)
-    ids = tok("import numpy", return_tensors="pt").input_ids.repeat(4, 1)
+    ids = torch.tensor([C.bos_prefix(tok) + tok("import numpy", add_special_tokens=False).input_ids]).repeat(4, 1)
     P = ids.shape[1]
     torch.manual_seed(7)
     for _ in range(12):
@@ -142,7 +147,7 @@ def test_sample_matches_reference_sampler(model):
 def test_cached_generation_counts_positions(model):
     """In a cached generate, step k feeds position P+k: the hook edits it exactly as one full forward would."""
     m32, tok = tiny_model(model.config.model_type, dtype=torch.float32), tiny_tokenizer()
-    ids = tok("import numpy as np", return_tensors="pt").input_ids
+    ids = torch.tensor([C.bos_prefix(tok) + tok("import numpy as np", add_special_tokens=False).input_ids])
     P = ids.shape[1]
     kw = dict(attention_mask=torch.ones_like(ids), do_sample=False, max_new_tokens=16, min_new_tokens=16, pad_token_id=0)
     clean = m32.generate(ids, **kw)
@@ -163,13 +168,14 @@ def test_match_controls_nearest_same_layer_unk(tmp_path):
     hist = np.zeros((4, 2, B), np.int32)
     hist[0, 0, 200], hist[1, 0, 204], hist[2, 1, 300], hist[3, 0, 200] = 50, 50, 50, 50   # |a| ~1e-1, ~1.3e-1, ~3e1
     npt = np.array([[50, 50], [50, 50], [50, 50], [50, 50]])
+    dens = np.array([[10, 0], [11, 0], [0, 40], [10, 0]])
     for lyr in (0, 1):
-        np.savez(tmp_path / f"layer_{lyr:02d}.npz", hist=hist, hist_edges=edges, n_pole_tokens=npt)
+        np.savez(tmp_path / f"layer_{lyr:02d}.npz", hist=hist, hist_edges=edges, n_pole_tokens=npt, density=dens)
     classes = {"L00N0+": {"layer": 0, "class": "ONE"}, "L00N1+": {"layer": 0, "class": "UNK"},
                "L00N2-": {"layer": 0, "class": "TWO-REL"}, "L00N3+": {"layer": 0, "class": "ONE"},
                "L01N3+": {"layer": 1, "class": "UNK"}}
-    feats = C.pole_features(tmp_path, list(classes))
-    assert feats["L00N0+"]["rate"] == 0.5
+    feats = C.pole_features(tmp_path, list(classes), n_tokens_scored=100)
+    assert feats["L00N0+"]["rate"] == 0.5 and feats["L00N0+"]["density"] == 0.1
     m = C.match_controls(classes, feats)
     # L01N3+ is identical to L00N0+ but in another layer; L00N3+ is identical but ONE; L00N2- is TWO-REL;
     # the nearest legal pick (class UNK, same layer) is L00N1+
@@ -221,32 +227,32 @@ def rec(pid, own_d, coll_d, norm=1.0, pc=1.0):
             "collateral": {"dnll": coll_d}}
 
 
-def world(D, Dc, null_d=SPREAD, null_dc=SPREAD, ctrl_norm=1.0):
+def world(D, Dc, null_d=SPREAD, null_dc=SPREAD, ctrl_norm=1.0, base=0.0, one_norm=lambda k: 1.0):
     """64 pairs and 22 null pairs: own(one_k) - own(ctrl_k) = D[k], coll likewise Dc[k];
-    own(ctrl_k) - own(extra_k) = null_d[k] for k < 22."""
+    own(ctrl_k) - own(extra_k) = null_d[k] for k < 22; every control and extra pole's own_dnll starts at `base`."""
     poles, pairs, nulls = {}, [], []
     for k in range(64):
         one, ctrl, extra = f"L00N{3 * k}+", f"L00N{3 * k + 1}+", f"L00N{3 * k + 2}+"
         c_own, c_coll = (null_d[k], null_dc[k]) if k < 22 else (0.0, 0.0)
-        poles[ctrl] = rec(ctrl, c_own, c_coll, norm=ctrl_norm)
-        poles[one] = rec(one, c_own + D[k], c_coll + Dc[k])
-        pairs.append({"pair_id": f"A{k}", "layer": 0, "one": one, "ctrl": ctrl})
+        poles[ctrl] = rec(ctrl, base + c_own, c_coll, norm=ctrl_norm)
+        poles[one] = rec(one, base + c_own + D[k], c_coll + Dc[k], norm=one_norm(k))
+        pairs.append({"pair_id": f"A{k}", "layer": 0, "one": one, "ctrl": ctrl, "class_stable": k % 2 == 0,
+                      "log_density_ratio": 0.1 * (k % 5 - 2), "explainer_one": ["opus", "sonnet"][k % 2]})
         if k < 22:
-            poles[extra] = rec(extra, 0.0, 0.0, norm=ctrl_norm)
+            poles[extra] = rec(extra, base, 0.0, norm=ctrl_norm)
             nulls.append({"pair_id": f"N{k}", "layer": 0, "ctrl": ctrl, "extra": extra, "source": "extra"})
-    return {"model_key": "T", "pairs": pairs, "null_pairs": nulls, "arm_b": []}, poles
+    return {"model_key": "T", "pairs": pairs, "null_pairs": nulls, "arm_b": [], "estimand": {"n_one_unmatched": 7}}, poles
 
 
 GATES_OK = {"gates": {"known_number_pass": True, "determinism_pass": True, "identity_failing_input_fails": True,
                       "floor": {"n_layers": 1, "n_pass": 1, "n_not_constructible": 0}}}
-CONTROLS_OK = {"determinism": {"max_abs_dlogit_clean_repeat": 0.0}}
 
 
 def run_unblind(D, Dc, **kw):
     pairs, poles = world(D, Dc, **kw)
     thr = A.freeze_compute(pairs, {q: poles[q] for q in A.null_ids(pairs)}, {})
-    rows = {x["one"]: {"explainer_model": ["opus", "sonnet"][i % 2], "tercile": 0} for i, x in enumerate(pairs["pairs"])}
-    return thr, A.unblind_compute(pairs, poles, GATES_OK, CONTROLS_OK, thr, rows, {}, {})
+    rows = {x["one"]: {"tercile": 0} for x in pairs["pairs"]}
+    return thr, A.unblind_compute(pairs, poles, GATES_OK, thr, rows, {}, {})
 
 
 def test_freeze_refuses_a_one_row(tmp_path):
@@ -275,18 +281,54 @@ def test_freeze_delta_room_and_no_room():
     assert thr["arm_a"]["room"]["own"]["R_a"] is False and v["label_own"] == "CANCELLED: no range"
 
 
-@pytest.mark.parametrize("D, Dc, own_label, coll_label", [
-    ([0.5 + 0.01 * (k % 5) for k in range(64)], [-0.5] * 64, "H_cause", "H_spec"),
-    ([-0.5 - 0.01 * (k % 5) for k in range(64)], [0.5] * 64, "H_readout", "REVERSED"),
-    ([0.001 * (k % 5 - 2) for k in range(64)], [0.001 * (k % 5 - 2) for k in range(64)], "H_morcos", "EQUIVALENT"),
-    ([0.3 * (-1) ** k for k in range(64)], [0.3 * (-1) ** k for k in range(64)], "INCONCLUSIVE", "INCONCLUSIVE"),
-    ([0.1 + 0.05 * (k % 5 - 2) for k in range(64)], [0.0] * 64, "INCONCLUSIVE directional", "EQUIVALENT"),
+def wiggle(c):
+    return [c + 0.001 * (k % 5 - 2) for k in range(64)]
+
+
+@pytest.mark.parametrize("D, Dc, own_label, coll_label, refuted", [
+    (wiggle(0.5), wiggle(-0.5), "H_cause", "H_spec", {"H_cause": False, "H_readout": True, "H_morcos": True}),
+    (wiggle(-0.5), wiggle(0.5), "H_readout", "REVERSED", {"H_cause": True, "H_readout": False, "H_morcos": True}),
+    (wiggle(0.0), wiggle(0.0), "H_morcos", "EQUIVALENT", {"H_cause": False, "H_readout": False, "H_morcos": False}),
+    ([0.3 * (-1) ** k for k in range(64)], [0.3 * (-1) ** k for k in range(64)], "INCONCLUSIVE", "INCONCLUSIVE",
+     {"H_cause": False, "H_readout": False, "H_morcos": False}),
+    ([0.1 + 0.05 * (k % 5 - 2) for k in range(64)], wiggle(-0.02), "POSITIVE, BELOW δ", "LESS COLLATERAL, BELOW δ",
+     {"H_cause": False, "H_readout": True, "H_morcos": True}),
+    (wiggle(-0.02), wiggle(0.02), "NEGATIVE, BELOW δ", "MORE COLLATERAL, BELOW δ",
+     {"H_cause": True, "H_readout": False, "H_morcos": True}),
 ])
-def test_unblind_lands_in_each_label(D, Dc, own_label, coll_label):
-    """delta = delta_c = 0.115 from SPREAD; the medians are set by hand on either side of it."""
+def test_unblind_lands_in_each_label(D, Dc, own_label, coll_label, refuted):
+    """delta = delta_c = 0.115 from SPREAD; medians by hand on either side of 0 and of ±delta. POSITIVE / NEGATIVE,
+    BELOW δ are the intervals inside ±δ that exclude 0 (median 0.1 with lo 0.05; median -0.02 with hi < 0)."""
     thr, v = run_unblind(D, Dc)
     assert (v["label_own"], v["label_coll"], v["n_valid"]) == (own_label, coll_label, 64)
     assert v["delta"] == pytest.approx(0.115) and v["G_bal_pass"] and v["headline_own"] == own_label
+    assert v["refutations"] == refuted and v["n_one_unmatched"] == 7
+    assert v["G_bal"]["failing_input"]["pass"] is False                              # B = 0 -> |B| = log 1.6
+    assert v["G_n"]["pass"] and not any(v["G_n"]["failing_input"].values())
+
+
+def test_energy_disagreement_headline():
+    """Raw D = +0.5 on every pair (H_cause). ONE removed norms alternate 1.4x and 1/1.4x around the controls', so
+    B = median log ratio = 0 (G-bal passes); with every control's own_dnll at 2.0, e(one) - e(ctrl) is
+    2.5/1.4 - 2 = -0.214 or 2.5*1.4 - 2 = 1.5, an interval across 0: the direction is not robust."""
+    pairs, poles = world([0.5] * 64, [0.0] * 64, base=2.0, one_norm=lambda k: 1.4 if k % 2 else 1 / 1.4)
+    thr = A.freeze_compute(pairs, {q: poles[q] for q in A.null_ids(pairs)}, {})
+    v = A.unblind_compute(pairs, poles, GATES_OK, thr, {x["one"]: {"tercile": 0} for x in pairs["pairs"]}, {}, {})
+    assert v["label_own"] == "H_cause" and v["G_bal_pass"] and v["B"] == pytest.approx(0.0)
+    assert v["stats"]["energy"]["lo"] < 0 < v["stats"]["energy"]["hi"]
+    assert v["headline_own"] == "direction not robust to energy normalization"
+
+
+def test_room_checks_fail_at_n5():
+    """SPREAD with delta = 0.115: at n = 5, hw95 = 0.15 >= delta and R-c power 0.40 < 0.8, so both fail and the room
+    checks stand. With delta = 1.0 (far above the null spread) R-b passes at n = 5: the checks cannot fail, so they
+    are cancelled."""
+    r = A.room(SPREAD, 0.115, 64)
+    assert r["failing_input_n5"]["fails"] and r["morcos_room"] and not r["cancelled"]
+    assert r["failing_input_n5"]["hw95"] == pytest.approx(0.15)
+    r = A.room(SPREAD, 1.0, 64)
+    assert r["failing_input_n5"]["morcos_room"] and r["cancelled"] and not r["morcos_room"]
+    assert A.stamps(r) == {"morcos": "room check cannot fail", "direction": "room check cannot fail"}
 
 
 def test_unblind_balance_gate_and_pair_cancellation():
@@ -295,8 +337,8 @@ def test_unblind_balance_gate_and_pair_cancellation():
     pairs, poles = world([0.5] * 64, [0.0] * 64, ctrl_norm=3.0)
     poles["L00N4+"] = rec("L00N4+", poles["L00N4+"]["own"]["contexts"][0]["dnll"], 0.0, norm=3.0, pc=0.0)
     thr = A.freeze_compute(pairs, {q: poles[q] for q in A.null_ids(pairs)}, {})
-    rows = {x["one"]: {"explainer_model": "opus", "tercile": 0} for x in pairs["pairs"]}
-    v = A.unblind_compute(pairs, poles, GATES_OK, CONTROLS_OK, thr, rows, {}, {})
+    rows = {x["one"]: {"tercile": 0} for x in pairs["pairs"]}
+    v = A.unblind_compute(pairs, poles, GATES_OK, thr, rows, {}, {})
     assert v["B"] == pytest.approx(math.log(1 / 3)) and not v["G_bal_pass"]
     assert v["headline_rule"] == "energy (G-bal failed)" and v["headline_own"] == v["label_energy"] == "H_cause"
     assert v["n_valid"] == 63 and v["cancelled"] == [{"pair_id": "A1", "reasons": ["L00N4+: G-pc"]}]
@@ -311,20 +353,22 @@ def armb_lines(pole_drop, layer_drop, n=20):
               "ablate_ctrl2": -0.1 + 0.01 * rng.standard_normal(), "ablate_layer": -layer_drop}
         for c, v in lp.items():
             out[c][i] = {"prefix_property": True, "logp_sum": v, "logp_first": v, "logp_per_token": [v],
-                         "max_abs_dlogit_vs_clean": 0.0, "pole_a_inputs": [5.0]}
+                         "cont_tokens": ["x"], "max_abs_dlogit_vs_clean": 0.0, "pole_a_inputs": [5.0]}
     return out
 
 
-@pytest.mark.parametrize("pole_drop, layer_drop, verdict", [(1.0, 2.0, "SPECIAL"), (0.1, 2.0, "NOT-SPECIAL"),
-                                                            (1.0, 0.05, "instrument not shown to fire")])
+@pytest.mark.parametrize("pole_drop, layer_drop, verdict", [
+    (1.0, 2.0, "SPECIAL"), (0.1, 2.0, "NOT-SPECIAL"), (1.0, 0.05, "instrument not shown to fire"),
+    (3.0, 2.0, "CANCELLED: ceiling (the pole removes more than its whole layer); flagged for the checker")])
 def test_armb_verdict(pole_drop, layer_drop, verdict):
-    """D_j = 0.9 or 0.0 against m_B from D0_j ~ 0.01 noise; room needs mean layer drop >= 5 m_B and >= 0.1."""
+    """D_j = pole_drop - 0.1 against m_B* = max(m_B, 0.02): D0_j ~ 0.01 noise gives m_B well under the 0.02 floor.
+    Room: mean layer drop >= 5 m_B* and >= 0.1. Ceiling: mean pole drop <= mean layer drop."""
     lines = armb_lines(pole_drop, layer_drop)
     e = {"pole": "L01N1+", "ctrl1": "L01N2+", "ctrl2": "L01N3+"}
     pairs = {"pairs": [], "null_pairs": [], "arm_b": [e]}
     thr = A.freeze_compute(pairs, {}, {e["pole"]: {c: lines[c] for c in A.FREEZE_CONDITIONS}})["arm_b"][e["pole"]]
-    assert 0 < thr["m_B"] < 0.02
-    v = A.armb_verdict(e, lines, thr, banked_max_abs=10.0, sign=1, det_bound=0.0)
+    assert 0 < thr["m_B"] < 0.02 and thr["m_B_star"] == 0.02
+    v = A.armb_verdict(e, lines, thr, banked_max_abs=10.0, sign=1)
     assert v["verdict"] == verdict and v["readouts"]["R1"]["D"]["mean"] == pytest.approx(pole_drop - 0.1)
     assert v["readouts"]["R3"]["n_prompts"] == 20                     # a = 5.0 >= 0.3 * 10 on every prompt
 
@@ -349,14 +393,6 @@ def test_armb_counts_hand_fixture():
     assert t["clean"]["0"]["mean_matches"] == pytest.approx(1.0)              # counts 1, 2, 0, 1
     assert r["difference"]["mean"] == pytest.approx(0.375) and r["difference"]["lo"] == pytest.approx(0.25)
     assert r["behaviour_changed"] is True
-
-
-@pytest.mark.parametrize("labels, study", [(["H_cause", "H_cause", "H_morcos"], "H_cause"),
-                                           (["H_cause", "H_cause", "H_readout"], "MIXED"),
-                                           (["H_cause", "H_readout"], "MIXED"), (["H_morcos", "H_morcos"], "H_morcos"),
-                                           (["H_cause"], "MIXED")])
-def test_study_label(labels, study):
-    assert A.study_label(labels) == study
 
 
 def test_unblind_refuses_without_committed_thresholds_and_prior_predictions(tmp_path):
@@ -390,3 +426,26 @@ def test_unblind_refuses_without_committed_thresholds_and_prior_predictions(tmp_
     thr2.write_text('{"x": 2}')
     with pytest.raises(PermissionError, match="working-tree change"):
         A.unblind_refusals(thr2, jr)
+
+
+def test_r2_whitespace_rule():
+    """R2 sums the log-probabilities up to and including the first token with a non-whitespace character."""
+    assert A.r2({"cont_tokens": [" ", "\n", " FOREIGN", " KEY"], "logp_per_token": [-0.1, -0.2, -1.0, -2.0]}) == \
+        pytest.approx(-1.3)
+    assert A.r2({"cont_tokens": [" FOREIGN", " KEY"], "logp_per_token": [-1.0, -2.0]}) == pytest.approx(-1.0)
+
+
+@pytest.mark.parametrize("labels, study", [
+    (["H_cause", "H_cause", "H_morcos"], "H_cause"), (["H_cause", "H_cause", "NEGATIVE, BELOW δ"], "MIXED"),
+    (["H_cause", "POSITIVE, BELOW δ", "INCONCLUSIVE"], "POSITIVE, BELOW δ"), (["H_cause", "H_readout"], "MIXED"),
+    (["H_morcos", "H_morcos", "INCONCLUSIVE"], "H_morcos"), (["H_morcos", "H_morcos", "H_cause"], "MIXED"),
+    (["NEGATIVE, BELOW δ", "H_readout"], "NEGATIVE, BELOW δ"), (["H_cause"], "MIXED")])
+def test_study_label_amended(labels, study):
+    assert A.study_label(labels) == study
+
+
+def test_tokcheck_strict_prefix():
+    entries = [{"pole": "P", "prompts": [{"i": 0, "prompt": "ab", "continuation": "c"},
+                                         {"i": 1, "prompt": "ab", "continuation": ""}]}]
+    out = A.tokcheck_compute(entries, lambda t: list(t))
+    assert out["P"] == {"n": 2, "n_strict_prefix": 1, "failing": [1]}

@@ -6,15 +6,16 @@ A pole is (layer, neuron, sign); sign "+" means the pole fires where a_i > 0, "-
 `PoleAblator` is a forward pre-hook on the layer's `mlp.down_proj`. It copies the input to fp32, edits it, and
 casts it back to the model dtype. Modes:
   pole      a_i := 0 where sign(a_i) matches the pole's sign; the other pole and every other coordinate unchanged.
-  identity  a := a (the fp32 round trip only). Must reproduce the unhooked logits.
-  floor     the pole path with an empty edit set: a_i := a_i everywhere. Must give delta NLL exactly 0. This is
-            SCHEMA §6's identity hook ("the same code path with an empty mask"); the job uses it for that.
+  identity  the pole path on the pole's real firing mask, writing the original values (a_i := a_i there): the
+            where-and-cast path runs exactly as for pole. Must reproduce the unhooked logits.
+  floor     the pole path with an empty mask: a_i := a_i everywhere. Must give delta NLL exactly 0.
   mlp_zero  the whole down_proj input := 0, so the layer's MLP output is 0 (down_proj has no bias). Positive control.
 Positions below `exclude_first` (sequence positions, counted across the forwards of one `with` block, so a cached
 generation step at position 200 is position 200) are never edited: the job passes BOS + window position 0, the
-positions the harvest left out. After each forward the hook holds, for pole and floor mode, `a` (the clean a_i,
-fp32, [B, T]), `fire` (sign(a_i) matches the pole's sign) and `edit` (positions it changed); `n_edited` counts the
-changed positions since the `with` block opened.
+positions the harvest left out. After each forward the hook holds, for pole, identity and floor mode, `a` (the
+clean a_i, fp32, [B, T]), `a_next` (the clean a of neuron i+1 mod width, for G-fit's failing input), `fire`
+(sign(a_i) matches the pole's sign) and `edit` (the mask written); `n_edited` counts the written positions since
+the `with` block opened.
 
 Fail loud: no try/except, no fallback; asserts carry their reason.
 """
@@ -46,6 +47,11 @@ def decoder_layers(model):
     return text_tower(model).layers
 
 
+def bos_prefix(tok) -> list:
+    """[BOS] when the tokenizer defines one, else []: prepended explicitly, never by add_special_tokens."""
+    return [] if tok.bos_token_id is None else [tok.bos_token_id]
+
+
 class PoleAblator:
     def __init__(self, model, mode: str, layer: int, neuron: int | None = None, sign: str | None = None,
                  exclude_first: int = 0):
@@ -54,11 +60,11 @@ class PoleAblator:
         assert 0 <= layer < len(layers), f"layer {layer} out of range 0..{len(layers) - 1}"
         self.down = layers[layer].mlp.down_proj
         assert self.down.bias is None, "down_proj has a bias: a zero input would not zero the MLP output"
-        if mode in ("pole", "floor"):
+        if mode in ("pole", "identity", "floor"):
             assert sign in SIGNS, f"mode {mode} needs sign '+' or '-', got {sign!r}"
             assert 0 <= neuron < self.down.in_features, f"neuron {neuron} out of range 0..{self.down.in_features - 1}"
         self.mode, self.layer, self.neuron, self.sign, self.exclude_first = mode, layer, neuron, sign, exclude_first
-        self.a = self.fire = self.edit = None
+        self.a = self.a_next = self.fire = self.edit = None
         self.handle = None
         self.calls = self.offset = self.n_edited = 0
 
@@ -80,12 +86,14 @@ class PoleAblator:
         if self.mode == "mlp_zero":
             xf[editable] = 0.0
             self.n_edited += int(editable.sum())
-        elif self.mode in ("pole", "floor"):
+        elif self.mode in ("pole", "identity", "floor"):
             a = xf[..., self.neuron].clone()
             fire = a > 0 if self.sign == "+" else a < 0
-            edit = fire & editable if self.mode == "pole" else torch.zeros_like(fire)
-            xf[..., self.neuron] = torch.where(edit, torch.zeros_like(a), a)
+            edit = fire & editable if self.mode != "floor" else torch.zeros_like(fire)
+            value = a if self.mode == "identity" else torch.zeros_like(a)
+            xf[..., self.neuron] = torch.where(edit, value, a)
             self.a, self.fire, self.edit = a, fire, edit
+            self.a_next = xf[..., (self.neuron + 1) % xf.shape[-1]].clone()
             self.n_edited += int(edit.sum())
         self.offset += T
         self.calls += 1
@@ -105,7 +113,7 @@ def next_token(model, ids: torch.Tensor, ablator: PoleAblator | None = None, kee
     position k scored against targets[k] (a token that need not be in ids).
     Returns nll [B, K] = -log p(target) in nats (fp32 log-softmax, CHUNK positions at a time); top5_id, top5_p;
     logits in the model's own dtype ([B, K, V], only with keep_logits); for a pole/floor ablator, the hook's fire,
-    edit and a ([B, T], indexed by position)."""
+    edit, a and a_next ([B, T], indexed by position)."""
     ids = ids.to(model.device)
     if positions is None:
         keep, tgt = 0, ids[:, 1:]
@@ -129,10 +137,11 @@ def next_token(model, ids: torch.Tensor, ablator: PoleAblator | None = None, kee
         top_p.append(v.exp().cpu())
         del lp
     out = {"nll": torch.cat(nll, 1), "top5_id": torch.cat(top_id, 1), "top5_p": torch.cat(top_p, 1),
-           "logits": logits if keep_logits else None, "fire": None, "edit": None, "a": None}
+           "logits": logits if keep_logits else None, "fire": None, "edit": None, "a": None, "a_next": None}
     if ablator is not None and ablator.fire is not None:
         assert ablator.fire.shape == ids.shape, f"mask {tuple(ablator.fire.shape)} vs ids {tuple(ids.shape)}"
-        out["fire"], out["edit"], out["a"] = ablator.fire.cpu(), ablator.edit.cpu(), ablator.a.cpu()
+        for k in ("fire", "edit", "a", "a_next"):
+            out[k] = getattr(ablator, k).cpu()
     return out
 
 
@@ -155,16 +164,18 @@ def nll_clean_hooked(model, ids: torch.Tensor, ablator: PoleAblator) -> dict:
 # ------------------------------------------------------------------------------------------ Arm B
 @torch.no_grad()
 def teacher(model, tok, prompt: str, continuation: str, ablator: PoleAblator | None) -> dict:
-    """Teacher-forced log-probabilities of `continuation` after `prompt` (SPEC §5.3, SCHEMA §3.4 fields).
-    Continuation ids = tok(prompt + continuation)[len(tok(prompt)):] when tok(prompt) is a prefix of it
-    (prefix_property true); otherwise tok(continuation) without special tokens, scored the same way and flagged
-    (the analysis excludes such records). cont_logits (model dtype, CPU) are returned for the caller's max |dlogit|
+    """Teacher-forced log-probabilities of `continuation` after `prompt` (SPEC §5.3, SCHEMA §3.4 fields). Input =
+    BOS (when the tokenizer defines one, prepended explicitly) + tok(prompt) + continuation ids, every tok() call with
+    add_special_tokens=False (a tokenizer that adds its own BOS would otherwise give two). Continuation ids =
+    tok(prompt + continuation)[len(tok(prompt)):] when tok(prompt) is a strict prefix of it (prefix_property true);
+    otherwise tok(continuation), scored the same way and flagged (the analysis excludes such records). cont_logits (model dtype, CPU) are returned for the caller's max |dlogit|
     and not written; a_inputs = the hook's clean a_i at the scored input positions (last prompt token and every
     continuation token but the last), None without a pole/floor hook."""
-    p_ids = tok(prompt, add_special_tokens=True).input_ids
-    f_ids = tok(prompt + continuation, add_special_tokens=True).input_ids
-    prefix = f_ids[:len(p_ids)] == p_ids and len(f_ids) > len(p_ids)
-    c_ids = f_ids[len(p_ids):] if prefix else tok(continuation, add_special_tokens=False).input_ids
+    p_txt = tok(prompt, add_special_tokens=False).input_ids
+    f_txt = tok(prompt + continuation, add_special_tokens=False).input_ids
+    prefix = len(f_txt) > len(p_txt) and f_txt[:len(p_txt)] == p_txt
+    c_ids = f_txt[len(p_txt):] if prefix else tok(continuation, add_special_tokens=False).input_ids
+    p_ids = bos_prefix(tok) + p_txt
     assert c_ids, f"continuation {continuation!r} has no tokens"
     ids = p_ids + c_ids
     cols = list(range(len(p_ids) - 1, len(ids) - 1))
@@ -190,11 +201,12 @@ def generation_config(tok, temperature: float = TEMPERATURE, max_new_tokens: int
 @torch.no_grad()
 def sample(model, tok, prompt: str, ablator: PoleAblator | None, n: int, seed: int, temperature: float = TEMPERATURE,
            max_new_tokens: int = MAX_NEW_TOKENS, top_k: int = 0, top_p: float = 1.0) -> list:
-    """n continuations of `prompt` from one fixed seed, the hook active for the whole generation; top_k 0 and
+    """n continuations of BOS + tok(prompt, no special tokens) from one fixed seed, the hook active for the whole
+    generation; top_k 0 and
     top_p 1 are plain temperature sampling. The same seed in two conditions draws the same uniform numbers.
     Each item: completion (new tokens before the first EOS, decoded), completion_token_ids, n_new_tokens,
     stopped_eos."""
-    ids = tok(prompt, return_tensors="pt", add_special_tokens=True).input_ids.to(model.device)
+    ids = torch.tensor([bos_prefix(tok) + tok(prompt, add_special_tokens=False).input_ids], device=model.device)
     eos = tok.eos_token_id
     torch.manual_seed(seed)
     with ablator if ablator is not None else contextlib.nullcontext():
@@ -220,10 +232,11 @@ def load_classes(verdict_dir, model_key: str) -> dict:
     return out
 
 
-def pole_features(stats_dir, poles: list) -> dict:
-    """{pole id: {rate, meanabs}} from a harvest's stats/layer_LL.npz. rate = the pole's token count over the
-    neuron's nonzero-a token count (a == 0 belongs to neither pole); meanabs = mean |a| over the pole's tokens,
-    from the log10|a| histogram at geometric bin centres (bins are 0.025 decades wide)."""
+def pole_features(stats_dir, poles: list, n_tokens_scored: int) -> dict:
+    """{pole id: {density, meanabs, rate}} from a harvest's stats/layer_LL.npz (SPEC §4.2 as amended A5, as
+    make_plan.py computes them): density = stats density (tokens with |a| >= 0.01 max|a|) / n_tokens_scored;
+    meanabs = mean |a| over the pole's sign tokens from the log10|a| histogram at geometric bin centres; rate = the
+    pole's sign-token count over the neuron's nonzero-a count (recorded, not matched on)."""
     import numpy as np
     out, cache = {}, {}
     for p in poles:
@@ -234,17 +247,22 @@ def pole_features(stats_dir, poles: list) -> dict:
         h, e = st["hist"][n, s].astype(np.float64), st["hist_edges"].astype(np.float64)
         cnt = st["n_pole_tokens"][n]
         assert h.sum() == cnt[s] > 0, f"{p}: no tokens of its sign"
-        out[p] = {"rate": float(cnt[s] / cnt.sum()), "meanabs": float((h * np.sqrt(e[:-1] * e[1:])).sum() / h.sum())}
+        out[p] = {"density": float(st["density"][n, s] / n_tokens_scored),
+                  "meanabs": float((h * np.sqrt(e[:-1] * e[1:])).sum() / h.sum()), "rate": float(cnt[s] / cnt.sum())}
     return out
 
 
+MATCH_VARS = ("density", "meanabs", "ho_med")
+
+
 def match_rule(target: dict, candidates: list) -> dict:
-    """The control-matching rule, a pure function: the candidate nearest to `target` by
-    |log(rate ratio)| + |log(meanabs ratio)|; a tie goes to the smaller pole id. Items carry pole, rate, meanabs."""
+    """The control-matching rule, a pure function (SPEC §4.2 distance, no caliper): the candidate nearest to `target`
+    by d = max over the MATCH_VARS both carry of |log(x_target / x_candidate)|; a tie goes to the smaller pole id.
+    Not the selection authority: plan/make_plan.py is (SPEC §9.1)."""
     assert candidates, f"no candidate for {target['pole']}"
 
     def dist(c):
-        return abs(math.log(c["rate"] / target["rate"])) + abs(math.log(c["meanabs"] / target["meanabs"]))
+        return max(abs(math.log(c[k] / target[k])) for k in MATCH_VARS if k in c and k in target)
     return min(candidates, key=lambda c: (dist(c), c["pole"]))
 
 

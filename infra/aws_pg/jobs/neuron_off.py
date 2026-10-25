@@ -1,4 +1,4 @@
-"""NEURONOFF job (studies/neuronoff/SCHEMA.md v3 §2-3, §6; SPEC.md §2, §5.3, §6): turn off one pole at a time.
+"""NEURONOFF job (studies/neuronoff/SCHEMA.md v4 §2-3, §6; SPEC.md §2, §5.3, §6 as amended A1-A12): one pole at a time.
 
     python -m infra.aws_pg.jobs.neuron_off --model-key Q4B --repo Qwen/Qwen3-4B-Base \
         --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \
@@ -16,19 +16,22 @@ stay in the model's dtype and are compared CHUNK positions at a time.
 
 Rules this file fixes where SPEC and SCHEMA name a quantity but not every step (listed for ratification):
 - A1 Mask domain (SCHEMA §6): no hook edits the BOS or window (text) position 0; generated positions are inside it.
-  own.excluded_positions_max_abs_a = max |a| of the pole's sign outside the domain. The identity hook is the pole
-  code path with an empty mask (neuron_off_core mode "floor") at the pole's own coordinate.
-- A2 G-det runs on corpus windows 0 and 1 over the prediction columns 0..T-2 of each; pass max |dlogit| <= 0.5.
-- A3 G-ident failing input: a := 1.5 a at every neuron of the first Arm A pole of plan.order (the whole plan, not
-  --max-poles), on that pole's first held-out window prefix; its bound is the clean-repeat max |dlogit| on the same
-  input; it fails when it exceeds the bound. Per pole: identity pass = identity max |dlogit| <= clean repeat, over
-  every position of the first held-out window prefix (targets: the next corpus token at each position).
+  own.excluded_positions_max_abs_a = max |a| of the pole's sign outside the domain. The identity hook (core mode
+  "identity") runs the pole path on the pole's real firing mask writing the original values.
+- A2 Determinism: torch.use_deterministic_algorithms(True), CUBLAS_WORKSPACE_CONFIG=:4096:8, torch.manual_seed(SEED).
+  G-det runs on corpus windows 0 and 1 over the prediction columns 0..T-2 of each; pass max |dlogit| == 0; its
+  failing input (SPEC §6) is window 1 with the token at window position 100 replaced by (id + 1) mod V, compared
+  with the clean window 1 over the positions from 100 on.
+- A3 G-ident (SPEC §6, A7): per pole, identity max |dlogit| == 0 over every position of the first held-out window
+  prefix (targets: the next corpus token at each position); the clean-repeat value is banked beside it. Failing
+  input: a := 1.5 a at every neuron of the layer of the first Arm A pole of plan.order (the whole plan, not
+  --max-poles), on that pole's first held-out window prefix; it fails when max |dlogit| > 0.
 - A4 G-floor: on prefix + tokens[0:s] for s in plan.floor_slices in order, the lowest neuron j with no sign-sigma
   entry in the mask domain while its other sign has at least one (+ before - on a tie, which cannot happen); pass =
   max |dlogit| == 0 over the prediction columns; failing input = (j, -sigma). The job aborts if a constructible layer
   fails, its failing input passes, or fewer than 80% of used layers are constructible.
-- A5 G-fit failing input: a_ours of held-out row i against a_banked of row i+1 (rows in plan order = rank order),
-  same rule; banked as reproduction.failing_input, with the tolerances used. An exact match is flagged (n_exact).
+- A5 G-fit failing input: neuron i+1's a (mod width) at the same readout positions against a_banked, same rule;
+  banked as reproduction.failing_input with the tolerances used. An exact match is flagged (n_exact).
 - A6 G-pc failing input: the identity hook's dNLL at the first held-out context, read from the G-ident forward;
   banked as positive_control.failing_input (0 < floor, so it fails).
 - A7 Arm B: a record without the prefix property is still scored (tok(continuation) appended) and flagged; the
@@ -53,9 +56,11 @@ import time
 from infra.aws_pg.jobs.neurons_harvest import download, fetch, fetch_corpus
 
 METRICS_SCHEMA = "neuronoff/metrics/v1"
-PLAN_SCHEMA = "neuronoff/plan/v1"
+PLAN_SCHEMA = "neuronoff/plan/v2"
 KNOWN_TOL = 0.005
-DET_BOUND = 0.5
+DET_BOUND = 0.0
+DET_FAIL_POS = 100
+SEED = 20261025
 FLOOR_MIN_SHARE = 0.8
 IDENTITY_FAIL_SCALE = 1.5
 N_BEFORE = 64
@@ -118,6 +123,11 @@ class Job:
         for d in ("poles", "arm_b", "samples"):
             (self.out / d).mkdir(parents=True, exist_ok=True)
         self.model, self.tok, self.tokens, self.plan, self.known_tol = model, tok, tokens, plan, known_tol
+        import torch
+        if model.device.type == "cuda":
+            assert os.environ.get("CUBLAS_WORKSPACE_CONFIG") == ":4096:8", "set CUBLAS_WORKSPACE_CONFIG before CUDA starts"
+        torch.use_deterministic_algorithms(True)
+        torch.manual_seed(SEED)
         assert plan["schema"] == PLAN_SCHEMA, plan["schema"]
         assert tok.bos_token_id == plan["bos_id"], f"tokenizer BOS {tok.bos_token_id} != plan bos_id {plan['bos_id']}"
         self.W = int(plan["window"])
@@ -139,6 +149,7 @@ class Job:
                          "attn_implementation": model.config._attn_implementation,
                          "CUBLAS_WORKSPACE_CONFIG": os.environ.get("CUBLAS_WORKSPACE_CONFIG"), "argv": sys.argv,
                          "generation_config": gen.to_dict(), "chunk_positions": C.CHUNK,
+                         "deterministic_algorithms": True, "seed": SEED,
                          "started_utc": self.m["started_utc"], "finished_utc": None, "stage_s": self.stage_s}
 
     # ---------------------------------------------------------------------------------- plumbing
@@ -262,9 +273,18 @@ class Job:
             ids = self.ids(w * W, W)
             c1, c2 = self.fwd(ids, keep_logits=True), self.fwd(ids, keep_logits=True)
             rep, n_cmp = max(rep, self.dlogit(c1, c2)), n_cmp + c1["logits"].shape[1]
+            if w == 1:
+                j = len(self.prefix) + DET_FAIL_POS
+                assert j < ids.shape[1] - 1, f"window {W} too short for the G-det failing input at position {DET_FAIL_POS}"
+                bad = ids.clone()
+                bad[0, j] = (bad[0, j] + 1) % self.model.config.get_text_config().vocab_size
+                fail = float(self.C.max_abs_dlogit(self.fwd(bad, keep_logits=True)["logits"][:, j:],
+                                                   c1["logits"][:, j:]).max())
             del c1, c2
         det = {"max_abs_dlogit_clean_repeat": rep, "positions_compared": n_cmp, "windows": [0, 1], "bound": DET_BOUND,
-               "pass": rep <= DET_BOUND}
+               "pass": rep <= DET_BOUND,
+               "failing_input": {"rule": f"window 1, token {DET_FAIL_POS} replaced by the next token id",
+                                 "max_abs_dlogit": fail, "pass": fail <= DET_BOUND}}
 
         p0 = plan["poles"][first_a_pole]
         ids, pos, nxt = self.window_prefix(p0["heldout"][0]["tok"])
@@ -276,14 +296,15 @@ class Job:
         h.remove()
         del c1
         idf = {"hook": f"a := {IDENTITY_FAIL_SCALE} * a at every neuron of layer {p0['layer']}", "pole": first_a_pole,
-               "rank": p0["heldout"][0]["rank"], "bound": bound, "max_abs_dlogit": mx, "pass": mx <= bound}
+               "rank": p0["heldout"][0]["rank"], "clean_repeat": bound, "max_abs_dlogit": mx, "pass": mx == 0.0}
 
         layers = sorted({p["layer"] for p in plan["poles"].values()})
         floor = {str(l): self.floor_layer(l) for l in layers}
         built = [f for f in floor.values() if not f.get("not_constructible")]
         dump(self.out / "controls.json", {"known_number": kn, "collateral_clean": coll, "determinism": det,
                                           "identity_failing_input": idf, "floor": floor})
-        g = {"known_number_pass": kn["pass"] and not kn["failing_input"]["pass"], "determinism_pass": det["pass"],
+        g = {"known_number_pass": kn["pass"] and not kn["failing_input"]["pass"],
+             "determinism_pass": det["pass"] and not det["failing_input"]["pass"],
              "identity_failing_input_fails": not idf["pass"],
              "floor": {"n_layers": len(layers), "n_pass": sum(f["pass"] and not f["failing_input"]["pass"] for f in built),
                        "n_not_constructible": len(layers) - len(built)}}
@@ -302,7 +323,7 @@ class Job:
     def arm_b(self, e: dict):
         C, S, pid = self.C, self.plan["sampling"], e["pole"]
         layer = self.plan["poles"][pid]["layer"]
-        abls = {"clean": None, "identity": self.pole(pid, "floor"), "ablate_pole": self.pole(pid),
+        abls = {"clean": None, "identity": self.pole(pid, "identity"), "ablate_pole": self.pole(pid),
                 "ablate_ctrl1": self.pole(e["ctrl1"]), "ablate_ctrl2": self.pole(e["ctrl2"]),
                 "ablate_layer": self.layer_abl("mlp_zero", layer)}
         f_t, f_s = self.out / "arm_b" / f"{stem(pid)}_teacher.jsonl", self.out / "arm_b" / f"{stem(pid)}_samples.jsonl"
@@ -358,7 +379,7 @@ class Job:
         by_w = {}
         for r in rows:
             by_w.setdefault(r["tok"] // W, []).append(r)
-        ctx, pcs, keep = {}, {}, {}
+        ctx, pcs, keep, a_next = {}, {}, {}, {}
         n_abl, n_fwd, excl_max, t_pc = 0, 0, 0.0, 0.0
         t_own = time.time()
         for w in sorted(by_w):
@@ -384,6 +405,7 @@ class Job:
                                   "target_str": self.dec([tgt[k]]), "a_banked": r["a_banked"], "a_ours": a,
                                   "rel_err": abs(a / r["a_banked"] - 1.0), "clean_nll": cn, "ablated_nll": an,
                                   "dnll": an - cn, "removed_norm": abs(a) * w_norm}
+                a_next[r["rank"]] = float(hooked["a_next"][0, c])
                 keep[r["rank"]] = {"before": ids[0, :c].tolist(), "token": int(ids[0, c]), "target": tgt[k],
                                    "clean": (cn, clean["top5_id"][0, k], clean["top5_p"][0, k]),
                                    "ablated": (an, hooked["top5_id"][0, k], hooked["top5_p"][0, k])}
@@ -397,7 +419,7 @@ class Job:
         ids, pos, nxt = self.window_prefix(rows[0]["tok"])
         c1 = self.fwd(ids, keep_logits=True, positions=pos, targets=nxt)
         rep = self.dlogit(self.fwd(ids, keep_logits=True, positions=pos, targets=nxt), c1)
-        i1 = self.fwd(ids, self.pole(pid, "floor"), keep_logits=True, positions=pos, targets=nxt)
+        i1 = self.fwd(ids, self.pole(pid, "identity"), keep_logits=True, positions=pos, targets=nxt)
         ident = self.dlogit(i1, c1)
         pc_fail_dnll = float(i1["nll"][0, -1] - c1["nll"][0, -1])
         del c1, i1
@@ -423,8 +445,9 @@ class Job:
         repro = {**fit(a_ours, a_bank, p["sign"], rp["median_rel_tol"], rp["p95_rel_tol"]),
                  "median_rel_tol": rp["median_rel_tol"], "p95_rel_tol": rp["p95_rel_tol"],
                  "n_exact": sum(x["rel_err"] == 0.0 for x in ctx),
-                 "failing_input": {"rule": "a_ours of row i against a_banked of row i+1",
-                                   **fit(a_ours[:-1], a_bank[1:], p["sign"], rp["median_rel_tol"], rp["p95_rel_tol"])}}
+                 "failing_input": {"rule": "neuron i+1 (mod width) a at the same positions against a_banked",
+                                   **fit([a_next[r["rank"]] for r in rows], a_bank, p["sign"], rp["median_rel_tol"],
+                                         rp["p95_rel_tol"])}}
         pc_list = [pcs[k] for k in pc_ranks]
         pc_mean = sum(x["dnll"] for x in pc_list) / len(pc_list)
         lo_hi = (pc_plan["floor_nats"], pc_plan["ceiling_nats"])
@@ -433,7 +456,7 @@ class Job:
               "failing_input": {"hook": "identity", "rank": rows[0]["rank"], "mean_dnll": pc_fail_dnll,
                                 "pass": lo_hi[0] <= pc_fail_dnll <= lo_hi[1]}}
         identity = {"rank": rows[0]["rank"], "max_abs_dlogit_identity": ident, "max_abs_dlogit_clean_repeat": rep,
-                    "positions_compared": len(pos), "pass": ident <= rep}
+                    "positions_compared": len(pos), "pass": ident == 0.0}
         dn = [x["dnll"] for x in ctx]
         collateral = {"n_targets": n, "clean_mean_nll": s_c / n, "ablated_mean_nll": (s_c + s_d) / n, "dnll": s_d / n,
                       "per_window_dnll": per_window, "n_ablated_positions": n_abl_c, "removed_norm_sum": rn}
@@ -516,6 +539,7 @@ def main():
     ap.add_argument("--skip-arm-b", action="store_true")
     a = ap.parse_args()
     pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"           # before CUDA starts; deterministic cuBLAS (A2)
 
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()

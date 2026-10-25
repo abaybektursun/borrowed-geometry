@@ -1,8 +1,9 @@
-"""Weight-free dry run of the NEURONOFF job (SCHEMA v3) and its analysis: a tiny random model of one architecture
+"""Weight-free dry run of the NEURONOFF job (SCHEMA v4) and its analysis: a tiny random model of one architecture
 (built from its transformers config class; nothing downloaded), a byte-level tokenizer trained on a few lines, a
 fake corpus, a fake plan and pairs file (64 ONE/UNK pairs, 22 null pairs, 1 Arm B pole with 2 controls and 3
 prompts), `neuron_off.Job.run` writing every output file to <out>/job, a check of every SCHEMA v3 key, then freeze,
-unblind, armb_counts and unblind --study (neuron_off_analysis) in a scratch git repo at <out>/study.
+unblind, armb_counts and unblind --study (neuron_off_analysis) in a scratch git repo at <out>/study. Plan and
+pairs files follow SCHEMA v4 (neuronoff/plan/v2, neuronoff/pairs/v2).
 
     python -m infra.aws_pg.jobs.neuron_off_dryrun --arch gemma3 --out <dir>
 
@@ -24,7 +25,7 @@ import torch
 ARCHS = ("qwen3", "gemma3", "olmo3")
 BOS = {"qwen3": False, "gemma3": True, "olmo3": True}        # as Q4B, G4 and O7's tokenizers
 VOCAB = 384
-WINDOW = 64
+WINDOW = 128
 DRY_KNOWN_TOL = 1e-4
 LINES = ["import numpy as np", "import pandas as pd", "from torch import nn", "def f(x):\n    return x + 1",
          "SELECT * FROM t WHERE id = 1;", "<a title=\"home\" href=\"/\">", "The cat sat on the mat."]
@@ -130,25 +131,37 @@ def fake_plan(model, tok, tokens, arch: str, n_pairs: int, n_null: int) -> tuple
     windows = list(range(10, 30))
     a_ref = reference_a(model, tok, tokens, windows)
     b_pole, b_ctrls = (1, 120, 1), [(1, 121, -1), (0, 122, 1)]
+
+    def match_vars(l, n, s, rows):
+        a = a_ref[l][:, 1:, n] * s
+        return {"density": float((a >= 0.01 * a.max()).float().mean()), "meanabs": float(a[a > 0].mean()),
+                "ho_med": float(np.median([abs(r["a_banked"]) for r in rows])) if rows else None,
+                "rate": float((a > 0).float().mean())}
     poles = {}
     for l, n, s in [b_pole] + b_ctrls:
         poles[pid(l, n, s)] = {"layer": l, "neuron": n, "sign": s, "arm": "B",
-                               "banked_max_abs": float(a_ref[l][:, 1:, n].mul(s).max()), "heldout": []}
+                               "banked_max_abs": float(a_ref[l][:, 1:, n].mul(s).max()),
+                               "match_vars": match_vars(l, n, s, []), "heldout": []}
     pairs, nulls = [], []
     for k in range(n_pairs):
         l, j = k % 2, k // 2
         trio = [(l, 3 * j + r, 1 if (a_ref[l][:, 1:, 3 * j + r] > 0).sum() >= (a_ref[l][:, 1:, 3 * j + r] < 0).sum()
                  else -1) for r in range(3)]                          # each pole takes its neuron's more frequent sign
         for q in trio[:3 if k < n_null else 2]:
+            rows = heldout(a_ref, windows, *q)
             poles[pid(*q)] = {"layer": q[0], "neuron": q[1], "sign": q[2], "arm": "A",
                               "banked_max_abs": float(a_ref[q[0]][:, 1:, q[1]].mul(q[2]).max()),
-                              "heldout": heldout(a_ref, windows, *q)}
-        pairs.append({"pair_id": f"T-A{k + 1:03d}", "layer": l, "one": pid(*trio[0]), "ctrl": pid(*trio[1]), "d": 0.0})
+                              "match_vars": match_vars(*q, rows), "heldout": rows}
+        mv1, mv2 = poles[pid(*trio[0])]["match_vars"], poles[pid(*trio[1])]["match_vars"]
+        pairs.append({"pair_id": f"T-A{k + 1:03d}", "layer": l, "one": pid(*trio[0]), "ctrl": pid(*trio[1]), "d": 0.0,
+                      "log_density_ratio": float(np.log(mv1["density"] / mv2["density"])), "class_stable": k % 3 != 0,
+                      "explainer_one": ["anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5"][k % 2],
+                      "explainer_ctrl": "anthropic/claude-opus-5-5", "vars_one": mv1, "vars_ctrl": mv2})
         if k < n_null:
             nulls.append({"pair_id": f"T-N{k + 1:03d}", "layer": l, "ctrl": pid(*trio[1]), "extra": pid(*trio[2]),
                           "d": 0.0, "source": "extra"})
     n_targets = 300
-    plan = {"schema": "neuronoff/plan/v1", "model_key": f"tiny-{arch}", "repo": f"tiny-random-{arch}",
+    plan = {"schema": "neuronoff/plan/v2", "model_key": f"tiny-{arch}", "repo": f"tiny-random-{arch}",
             "revision_expected": None, "branch": None, "tokname": "tiny", "window": WINDOW, "bos_id": tok.bos_token_id,
             "corpus": "dry run: fake_corpus",
             "corpus_tokens_sha256": hashlib.sha256(tokens.tobytes()).hexdigest(),
@@ -157,7 +170,7 @@ def fake_plan(model, tok, tokens, arch: str, n_pairs: int, n_null: int) -> tuple
             "collateral": {"n_windows": 3},
             "positive_control": {"n_contexts": 3, "floor_nats": -1.0, "ceiling_nats": 15.0},
             "reproduction": {"median_rel_tol": 0.03, "p95_rel_tol": 0.15},
-            "floor_slices": [64, 32, 16, 8, 4],
+            "floor_slices": [128, 64, 32, 16, 8],
             "order": list(poles),
             "poles": poles,
             "arm_b": [{"pole": pid(*b_pole), "ctrl1": pid(*b_ctrls[0]), "ctrl2": pid(*b_ctrls[1]),
@@ -169,8 +182,10 @@ def fake_plan(model, tok, tokens, arch: str, n_pairs: int, n_null: int) -> tuple
                                     "continuation": " import nn"}]}],
             "sampling": {"n_samples": 3, "temperature": 0.7, "top_k": 0, "top_p": 1.0, "max_new_tokens": 16,
                          "seed_rule": "torch.manual_seed(base_seed + 1000 * i)", "base_seed": 20261025}}
-    pairs = {"schema": "neuronoff/pairs/v1", "model_key": plan["model_key"], "seed": 20261025, "rule": "dry run",
-             "caliper_log": 0.4054651081081644, "inputs": {}, "pairs": pairs, "null_pairs": nulls,
+    pairs = {"schema": "neuronoff/pairs/v2", "model_key": plan["model_key"], "seed": 20261025, "rule": "dry run",
+             "caliper_log": 0.4054651081081644, "inputs": {}, "match_vars": ["density", "meanabs", "ho_med"],
+             "estimand": {"statement": "dry run", "n_one_eligible": n_pairs + 5, "n_one_feasible": n_pairs,
+                          "n_one_unmatched": 5, "n_one_kept": n_pairs}, "pairs": pairs, "null_pairs": nulls,
              "arm_b": [{"pole": pid(*b_pole), "label": "dry-run label", "ctrl1": pid(*b_ctrls[0]),
                         "ctrl2": pid(*b_ctrls[1]), "d1": 0.0, "d2": 0.0}]}
     return plan, pairs
@@ -204,7 +219,7 @@ def build(arch: str, out: pathlib.Path, edit_plan=None, n_pairs: int = 64, n_nul
                  plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, known_tol=DRY_KNOWN_TOL)
 
 
-SCHEMA_KEYS = {   # SCHEMA v3 §3: keys every output must carry
+SCHEMA_KEYS = {   # SCHEMA v4 §3: keys every output must carry
     "metrics": {"schema", "status", "started_utc", "updated_utc", "model_key", "repo", "revision", "branch",
                 "device_name", "transformers", "torch", "pg_git_sha", "plan_sha256", "gates", "progress", "poles", "arm_b"},
     "progress": {"n_poles_planned", "n_poles_done", "arm_b_done", "tokens_forwarded", "forward_s", "tokens_per_second"},
@@ -306,6 +321,13 @@ def main():
                "G_ident_max": max(p["identity"]["max_abs_dlogit_identity"] for p in poles),
                "G_fit_pass": sum(p["reproduction"]["pass"] for p in poles),
                "G_fit_failing_input_failed": sum(not p["reproduction"]["failing_input"]["pass"] for p in poles),
+               "G_fit_failing_input_min_median_rel_err": min(p["reproduction"]["failing_input"]["median_rel_err"]
+                                                             for p in poles),
+               "G_fit_failing_input_min_sign_mismatch": min(p["reproduction"]["failing_input"]["n_sign_mismatch"]
+                                                            for p in poles),
+               "G_det": (ctl["determinism"]["max_abs_dlogit_clean_repeat"],
+                         ctl["determinism"]["failing_input"]["max_abs_dlogit"]),
+               "G_ident_failing_input": ctl["identity_failing_input"]["max_abs_dlogit"],
                "G_pc_failing_input_failed": sum(not p["positive_control"]["failing_input"]["pass"] for p in poles),
                "clean_equals_identity_samples_prompt0": clean0 == ident0}
     print("NEURON_OFF_DRYRUN_OK", json.dumps(finite(summary)), flush=True)
