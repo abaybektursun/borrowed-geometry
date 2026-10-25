@@ -1,7 +1,7 @@
 # CLOSEOUT — NEURONOFF
 
 Status: **CLOSED**, 2026-10-25. Freeze tag `neuronoff-freeze-1` = e5a5c33c (SPEC unchanged since). Final commit:
-FINAL_COMMIT_PENDING on branch `neurons/off`.
+a1f70bb1 on branch `neurons/off` (closeout content; this line was added in the next commit).
 
 The frozen rules gave no Arm A answer. The SPEC §6 positive control failed on 65 of 156 Q4B poles and 75 of 202 G4
 poles (shares 0.4167 and 0.3713, above 0.30), which cancels both models' Arm A labels. Arm B: 0 of 7 poles SPECIAL.
