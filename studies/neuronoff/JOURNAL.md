@@ -241,3 +241,22 @@ L4 throughput and the frozen budget rule:
   price)"). The rates are the AWS Pricing API on-demand list prices (Linux, shared tenancy, US East (N. Virginia),
   effective 2026-10-01), queried 20:10Z. EC2 compute only; EBS and S3 not included.
 - Against the SPEC §12 cap of 12 GPU-h: 2.79 instance-hours used. o7 not run (dropped by the L4 rule).
+
+## 2026-10-25T20:21:41Z — DEVIATION (post-freeze, code only): JSON-lines parser fixed; no rule changed
+
+- What: `infra/pg/neuron_off_analysis.py` gains `jsonl()` (split on "\n" only, blank lines dropped) used by unblind's
+  read of the parent verdict file (line 727 before) and by `Bank.teacher` / `Bank.samples`;
+  `infra/pg/neuron_off_core.load_classes` reads the same file the same way; one regression test (raw U+2028 inside a
+  record). Commit 7f6f244d on `neurons/off-code` (code writer, at the coordinator's direction), merged here with
+  `git merge --no-ff neurons/off-code` → d6f234a9. The code branch tip was 087c4672 (a merge of this branch's
+  5d108311 into it); `git diff 5d108311 d6f234a9` touches only the three code/test files, and their content equals
+  7f6f244d (`git diff 7f6f244d d6f234a9 -- infra tests` empty).
+- Why: unblind raised at the old line 727 (entry above, 043e06b2); U+2028, U+2029, U+0085 inside the parent's JSON
+  strings made `str.splitlines()` split records.
+- Effect on frozen outputs: none. `freeze` never reads the verdict file, and every bank JSONL it reads is ASCII
+  (`split("\n")` and `splitlines()` give the same row counts on all 12 Arm B files), so
+  `thresholds_Q4B.json` (6cbaa386) and `thresholds_G4.json` (6db8629f) stand unchanged. No gate, threshold or label
+  rule changed; the tag `neuronoff-freeze-1` stays on e5a5c33c.
+- Offline gate rerun after the merge (`python -m pytest tests/test_neuron_off_core.py -q`, scratchpad venv
+  `nvenv`): `65 passed, 2 warnings in 176.24s (0:02:56)` (64 before the fix, plus the regression test).
+- Next: unblind once per model (Q4B, G4), then armb_counts, then `unblind --study`, as SPEC §9.6.
