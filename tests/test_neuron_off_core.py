@@ -224,7 +224,7 @@ def rec(pid, own_d, coll_d, norm=1.0, pc=1.0):
             "identity": {"max_abs_dlogit_identity": 0.0, "max_abs_dlogit_clean_repeat": 0.0, "pass": True},
             "reproduction": {"median_rel_tol": 0.03, "p95_rel_tol": 0.15, "pass": True, "failing_input": {"pass": False}},
             "positive_control": {"contexts": [{"dnll": pc}], "floor_nats": 0.05, "ceiling_nats": 15.0,
-                                 "pass": 0.05 <= pc <= 15.0, "failing_input": {"pass": False}},
+                                 "pass": 0.05 <= pc <= 15.0, "failing_input": {"pass": False, "mean_dnll": 0.0}},
             "collateral": {"dnll": coll_d}}
 
 
@@ -462,3 +462,50 @@ def test_jsonl_keeps_u2028_inside_a_record(tmp_path):
     (tmp_path / "samples").mkdir()
     (tmp_path / "samples" / "q1_T_poles.jsonl").write_text(text)
     assert C.load_classes(tmp_path, "T") == {"L00N1+": {"layer": 0, "class": "ONE"}, "L00N2-": {"layer": 0, "class": "UNK"}}
+
+
+# ------------------------------------------------------------------------------------------ exploratory E1
+from infra.pg import neuron_off_exploratory as E  # noqa: E402
+
+KNOWN = {"known_number": {"value": 3.0, "failing_input": {"value": 4.7}}}          # layer-0 ceiling 1.7 nats
+
+
+def e1_world(pc_of):
+    """The H_cause world (D = 0.5) with thresholds frozen while every pole passes per-pole G-pc; then each pole's
+    positive-control value is set by pc_of(pole id, role)."""
+    pairs, poles = world(wiggle(0.5), [0.0] * 64)
+    thr = A.freeze_compute(pairs, {q: poles[q] for q in A.null_ids(pairs)}, {})
+    ones = {x["one"] for x in pairs["pairs"]}
+    for q, r in list(poles.items()):
+        poles[q] = rec(q, A.own(r), A.coll(r), norm=A.energy(r), pc=pc_of(q, "one" if q in ones else "unk"))
+    rows = {x["one"]: {"tercile": 0} for x in pairs["pairs"]}
+    return pairs, poles, thr, rows
+
+
+def test_e1_pooled_control_passes_and_labels_are_produced():
+    """Half the ONE poles have pc 0 (they fail per-pole G-pc); pooled mean = (32 + 64 + 22) / 150 = 0.787 >= 0.05 and
+    <= 1.7; the identity readout (0) fails the floor. E1 keeps all 64 pairs; the frozen rule keeps 32."""
+    pairs, poles, thr, rows = e1_world(lambda q, role: 0.0 if role == "one" and int(q[4:-1]) % 2 == 0 else 1.0)
+    out = E.e1_compute(pairs, poles, GATES_OK, KNOWN, thr, rows, list(poles))
+    pc = out["pooled_positive_control"]
+    assert pc["status"] == "pass" and pc["mean_dnll_layer"] == pytest.approx(118 / 150) and pc["n_positions"] == 150
+    assert pc["failing_input"]["fails"] and pc["ceiling"] == pytest.approx(1.7)
+    assert out["status"] == "EXPLORATORY E1 2026-10-25, not the headline"
+    assert out["result"]["n_valid"] == 64 and out["result"]["label_own"] == "H_cause"
+    assert A.unblind_compute(pairs, poles, GATES_OK, thr, rows, {}, {})["n_valid"] == 32
+
+
+def test_e1_pooled_control_below_floor_cancels_everything():
+    pairs, poles, thr, rows = e1_world(lambda q, role: 0.01)
+    out = E.e1_compute(pairs, poles, GATES_OK, KNOWN, thr, rows, list(poles))
+    assert out["pooled_positive_control"]["status"] == "below floor"
+    for r in (out["result"], out["regated_nulls"]["result"]):
+        assert all(r[k].startswith("CANCELLED") and "E1 pooled positive control: below floor" in r[k]
+                   for k in ("label_own", "label_coll", "label_energy"))
+
+
+def test_e1_pooled_control_above_ceiling_is_cancelled():
+    pairs, poles, thr, rows = e1_world(lambda q, role: 2.0)                        # 2.0 > 1.7
+    out = E.e1_compute(pairs, poles, GATES_OK, KNOWN, thr, rows, list(poles))
+    assert out["pooled_positive_control"]["status"] == "above ceiling"
+    assert "E1 pooled positive control: above ceiling" in out["result"]["label_own"]
