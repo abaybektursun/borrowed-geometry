@@ -177,3 +177,24 @@ L4 throughput and the frozen budget rule:
   Arm B 1,610 s, Arm A 2,301 s.
 - The launch commit was 250e7b90; `git diff e5a5c33c 250e7b90` touches only `JOURNAL.md` and `results/pre_q4b/1/`, so
   the job code is the frozen code.
+
+## 2026-10-25T20:05Z — Q4B freeze done; unblind blocked by an analysis-code defect
+
+- `freeze` (SPEC §9.6 command, `--bank bank/off/q4b/1/out`) wrote `results/thresholds_Q4B.json`, committed by name
+  at 6cbaa386 before any unblind attempt. FREEZE_OK: δ 0.0080750 nats, δ_c 0.00014755, δ_e 0.00017535; valid null
+  pairs 4 of 33 (24 measured under `--max-poles 156`; 9 cancelled "not measured", 20 by G-pc); R-b morcos_room true
+  (hw95 0.00566), R-c power 0.5485 → direction_room false; n = 5 failing input fails. Arm B m_B* (no sign flips):
+  L11N5238+ 0.03253, L27N2924- 0.04724, L08N3398- 0.07003, L04N5165+ 0.06388, room true for all four.
+- `unblind` (§9.6 line plus `--plan`, which analysis rule B7 requires and A13 ratified) raised before opening any
+  bank file and wrote nothing (`verdict_Q4B.json` and `grid.md` do not exist):
+  `json.decoder.JSONDecodeError: Unterminated string starting at: line 1 column 5261` at
+  `infra/pg/neuron_off_analysis.py:727`, `pathlib.Path(vp["path"]).read_text().splitlines()`.
+- Cause: the parent verdict file
+  `/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w5/verdict/samples/q1_<M>_poles.jsonl` (sha256
+  matches the pairs file) holds U+2028, U+2029 and U+0085 inside JSON strings. `str.splitlines()` splits at them:
+  Q4B 631 pieces against 600 records (G4 716 against 600, O7 713 against 600); `split("\n")` gives 600 records that
+  all parse. The job's own JSONL files are ASCII (json.dumps escapes), so the other `splitlines()` calls (lines 635,
+  642) read the bank correctly; only line 727 fails.
+- Not fixed: the code and SPEC are frozen and this runner may not edit them. The fix is a code change plus a dated
+  SPEC §13 amendment. Unblind and, to keep the SPEC's order, `armb_counts` are held for Q4B and G4. Nothing that
+  reads a ONE pole's file or an Arm B target line has been run.
