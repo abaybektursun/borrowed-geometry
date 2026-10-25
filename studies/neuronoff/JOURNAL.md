@@ -260,3 +260,24 @@ L4 throughput and the frozen budget rule:
 - Offline gate rerun after the merge (`python -m pytest tests/test_neuron_off_core.py -q`, scratchpad venv
   `nvenv`): `65 passed, 2 warnings in 176.24s (0:02:56)` (64 before the fix, plus the regression test).
 - Next: unblind once per model (Q4B, G4), then armb_counts, then `unblind --study`, as SPEC §9.6.
+
+## 2026-10-25T20:24:36Z — unblind (once per model), armb_counts, study rows (SPEC §9.6)
+
+- Commands (scratchpad venv `nvenv`, from the worktree root): `unblind --model <M> --bank bank/off/<cell>/1/out --pairs
+  studies/neuronoff/plan/pairs_<M>.json --plan studies/neuronoff/plan/plan_<M>.json --thresholds
+  studies/neuronoff/results/thresholds_<M>.json --journal studies/neuronoff/JOURNAL.md --out
+  studies/neuronoff/results/verdict_<M>.json` for Q4B then G4, each run once; then `armb_counts` for Q4B and G4;
+  committed at 6860c96e; then `unblind --study --results studies/neuronoff/results`, committed at be6ea622.
+- Q4B Arm A: CANCELLED — "instrument not shown to fire (G-pc cancels more than 30% of poles); underpowered after gates
+  (26 valid pairs, 4 valid null pairs)". G-pc cancel share 0.4167. M −0.000101 nats [−0.004477, 0.010809], δ
+  0.008075; collateral M_c −2.53e-5 [−8.11e-5, 9.15e-5], δ_c 1.48e-4; energy M_e −5.79e-5 [−3.40e-4, 7.17e-4].
+  G-bal B −0.0554 (pass; failing input −0.525 fails); G-n fails (26 < 60, 4 < 20). No refutation fired.
+- G4 Arm A: CANCELLED — "instrument not shown to fire (G-pc cancels more than 30% of poles); underpowered after gates
+  (40 valid pairs, 9 valid null pairs)". G-pc cancel share 0.3713. M −3.48e-5 nats [−0.008433, 0.005257], δ 0.013030;
+  M_c 9.62e-6 [−6.81e-5, 5.45e-5], δ_c 1.20e-4; M_e −0.001781 [−0.009947, 0.005896]. G-bal B 0.0829 (pass; failing
+  input 0.553 fails); G-n fails (40 < 60, 9 < 20). No refutation fired.
+- Study label (own and collateral): MIXED (no model has an uncancelled headline; rule B11).
+- Arm B (R1 verdicts, §5.5): Q4B L11N5238+ NOT-SPECIAL, L27N2924- NOT-SPECIAL, L08N3398- UNRESOLVED, L04N5165+
+  NOT-SPECIAL (19 prompts; prompt 7 excluded); G4 L07N10202- NOT-SPECIAL, L06N599+ NOT-SPECIAL, L08N7823+
+  NOT-SPECIAL. Room passed and ceiling held for all seven. Behaviour changed (§5.4): 0 of 7.
+- Per-model detail, intervals and the positive-control breakdown are in `handoff/2026-10-25_run.md`.
