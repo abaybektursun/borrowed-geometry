@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from infra.aws_pg.jobs.neuron_off_dryrun import ARCHS, VOCAB, tiny_model
+from infra.aws_pg.jobs.neuron_off_dryrun import ARCHS, VOCAB, tiny_model, tiny_tokenizer
 from infra.pg import neuron_off_core as C
 from infra.pg.neurons_harvest import MLPTap
 
@@ -107,7 +107,55 @@ def test_fire_mask_matches_recomputed_sign(model, sign):
             assert torch.equal(abl.fire.cpu(), expect)
 
 
-def test_match_controls_nearest_same_layer_non_one(tmp_path):
+def test_exclude_first_never_edits_leading_positions(model):
+    ids = ids_batch()
+    for mode in ("pole", "mlp_zero"):
+        abl = C.PoleAblator(model, mode, 0, 3, "+", exclude_first=2)
+        seen = {}
+        h = abl.down.register_forward_hook(lambda m, args, out: seen.__setitem__("x", args[0].float()))
+        C.next_token(model, ids)
+        x_clean = seen["x"]
+        C.next_token(model, ids, abl)
+        x_hooked = seen["x"]
+        h.remove()
+        assert torch.equal(x_hooked[:, :2], x_clean[:, :2]) and not torch.equal(x_hooked[:, 2:], x_clean[:, 2:])
+
+
+def test_sample_matches_reference_sampler(model):
+    """Cached generation with the hook = a no-cache loop of full forwards (positions counted across cached steps)."""
+    m32, tok = tiny_model(model.config.model_type, dtype=torch.float32), tiny_tokenizer()
+    abl = C.PoleAblator(m32, "pole", 1, 17, "-", exclude_first=2)
+    got = C.sample(m32, tok, "import numpy", abl, n=4, seed=7, max_new_tokens=12)
+    ids = tok("import numpy", return_tensors="pt").input_ids.repeat(4, 1)
+    P = ids.shape[1]
+    torch.manual_seed(7)
+    for _ in range(12):
+        with abl:
+            logits = C.forward(m32, ids, True).logits[:, -1].float()
+        ids = torch.cat([ids, torch.multinomial(torch.softmax(logits / 0.7, -1), 1)], 1)
+    ref = [o[:o.index(2)] if 2 in o else o for o in ids[:, P:].tolist()]
+    assert [g["completion_token_ids"] for g in got] == ref
+
+
+def test_cached_generation_counts_positions(model):
+    """In a cached generate, step k feeds position P+k: the hook edits it exactly as one full forward would."""
+    m32, tok = tiny_model(model.config.model_type, dtype=torch.float32), tiny_tokenizer()
+    ids = tok("import numpy as np", return_tensors="pt").input_ids
+    P = ids.shape[1]
+    kw = dict(attention_mask=torch.ones_like(ids), do_sample=False, max_new_tokens=16, min_new_tokens=16, pad_token_id=0)
+    clean = m32.generate(ids, **kw)
+    a = recomputed_a(m32, clean, 1)[0, P:-1]                          # a neuron whose - pole fires on generated tokens
+    n = int(((a < 0).sum(0) >= 3).nonzero()[0])
+    abl = C.PoleAblator(m32, "pole", 1, n, "-", exclude_first=2)
+    with abl:
+        out = m32.generate(ids, **kw)
+    n_gen = abl.n_edited
+    ref = C.next_token(m32, out[:, :-1], abl)                        # every position the generation fed in
+    assert n_gen == int(ref["edit"].sum())
+    assert ref["edit"][:, P:].any() and not ref["edit"][:, :2].any()
+
+
+def test_match_controls_nearest_same_layer_unk(tmp_path):
     B = 400
     edges = (10.0 ** np.linspace(-6, 4, B + 1)).astype(np.float32)
     hist = np.zeros((4, 2, B), np.int32)
@@ -121,5 +169,22 @@ def test_match_controls_nearest_same_layer_non_one(tmp_path):
     feats = C.pole_features(tmp_path, list(classes))
     assert feats["L00N0+"]["rate"] == 0.5
     m = C.match_controls(classes, feats)
-    # L01N3+ is identical to L00N0+ but in another layer; L00N3+ is identical but ONE; the nearest legal pick is L00N1+
+    # L01N3+ is identical to L00N0+ but in another layer; L00N3+ is identical but ONE; L00N2- is TWO-REL;
+    # the nearest legal pick (class UNK, same layer) is L00N1+
     assert [(x["test"]["pole"], x["control"]["pole"]) for x in m] == [("L00N0+", "L00N1+"), ("L00N3+", "L00N1+")]
+
+
+@pytest.mark.parametrize("arch", ARCHS)
+def test_job_aborts_on_planted_gate_failure(arch, tmp_path):
+    """A banked known number 1 nat off must stop the job before any pole, with status aborted_gate on disk."""
+    import json
+    from infra.aws_pg.jobs.neuron_off_dryrun import build
+
+    def plant(plan):
+        plan["known"]["nll_corpus_first_120k"] += 1.0
+    job = build(arch, tmp_path, edit_plan=plant)
+    with pytest.raises(SystemExit, match="gate failure"):
+        job.run()
+    m = json.loads((job.out / "metrics.json").read_text())
+    assert m["status"] == "aborted_gate" and m["gates"]["known_number_pass"] is False
+    assert m["progress"]["n_poles_done"] == 0 and not list((job.out / "poles").iterdir())
