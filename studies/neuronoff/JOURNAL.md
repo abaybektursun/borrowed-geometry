@@ -130,3 +130,5 @@ L4 throughput and the frozen budget rule:
 - Observation (not used by the rule): R is dominated by Arm B sampling (stage times: gates 51 s, Arm B 384 s, Arm A
   40 s). Arm-A-only throughput in the preflight = 531,383 tokens / 39.79 s = 13,355 tokens/s; at that rate the full
   three-cell plan projects to about 3.8 GPU-h. The frozen rule decides; O7 and the dropped pairs are not run.
+- Correction (18:53Z) to the observation line above: at 13,355 tokens/s the three-cell Arm A projects to 3.99 h
+  (L4 formula), 5.14 h with Arm B and fixed time, not "about 3.8 GPU-h". The rule's outcome is unchanged.
