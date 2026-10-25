@@ -4,13 +4,19 @@ Question searched: does a unit that is easy to explain from its inputs (selectiv
 matter more when it is removed than a matched unit that is not? And what does removing one code-construct
 neuron do to generated code?
 
-Verdict for Arm A, stated first: **the question is not new.** Morcos et al. 2018 (§3.4) and Zhou et al. 2018
-(§3.3) asked it for CNN units, with the same two readouts we use (Zhou: per-class accuracy and overall
-accuracy; ours: own-context NLL and general-text NLL). Arm A is a new measurement of an old question: the unit
-is a SwiGLU pole, "clean" is the parent study's blind-explanation legibility class (ONE against UNK) rather
-than class selectivity, the models are 2025 open 4–7B LMs, and the control is matched within layer on count
-and energy. No paper found runs that contrast in a language model. Arm B is a known method (zero a neuron,
-read the probability of the expected continuation, sample) applied to new cases with a matched control.
+Verdict for Arm A, stated first: **the question is not new, and it has been asked in a language model.**
+Morcos et al. 2018 (§3.4) and Zhou et al. 2018 (§3.3) asked it for CNN units, with the same two readouts we use
+(Zhou: per-class accuracy and overall accuracy; ours: own-context NLL and general-text NLL). Wang et al. 2022 asked
+it in RoBERTa-base: neurons ranked by how well their activation predicts a task label hurt the task more under noise
+than neurons perturbed in random order, while neurons ranked by Morcos's selectivity index were not more important
+than random ones. What survives reading every paper below: no paper found contrasts single neurons whose
+explanation passed a blind explain-and-test check against neurons whose explanation failed it, by zero ablation of
+one pole at a time, with controls matched within layer on count and energy. Arm A is a new measurement of an old
+question, not a new question. Arm B is a known method (zero a neuron, read the probability of the expected
+continuation, sample) applied to new cases with a matched control.
+
+(Amended 2026-10-25, A10: the earlier sentence "No paper found runs that contrast in a language model" did not
+survive reading Wang et al. 2022, Nandan et al. 2025 and Gong et al. 2025; rows added below.)
 
 ## Query record
 
@@ -48,12 +54,15 @@ Each row: what they ablated, what they measured, what they found, and whether Ar
 | Huang, Geiger, D'Oosterlinck, Wu, Potts 2023, "Rigorously Assessing Natural Language Explanations of Neurons" (arXiv 2309.10312; read: ar5iv §4.1, results, App. C.2) | interchange interventions on the neurons Bills et al. explained, as sets of K% of a concept's neurons | interchange intervention accuracy on concept tasks, against a random-neuron baseline | "we are unable to find evidence that neurons are causal mediators of the concepts denoted by the explanations"; GPT-4 explanations have "similar causal effects as the random baseline on most tasks" | Tests whether an explanation names a causal role (Arm B's question, on GPT-2 XL) with a random control. Its result predicts Arm B's NOT-SPECIAL outcome. Not a relabel of Arm A (no clean-versus-unclean contrast) |
 | Dai, Dong, Hao, Sui, Chang, Wei 2022, "Knowledge Neurons in Pretrained Transformers" (arXiv 2104.08696; read: ar5iv §3–§4.5) | about 4 attributed neurons per fact zeroed (suppression) or doubled, BERT-base | probability of the correct answer on ParaRel prompts | suppression lowers the correct probability by 29.03% on average, against 1.47% for an activation-selected baseline | Teacher-forced target probability under neuron suppression against a baseline: Arm B's measure (1), on a different object |
 | Kargaran, Liu, Yvon, Schütze 2025, "How Programming Concepts and Neurons Are Shared in Code Language Models" (arXiv 2506.01074; read: arXiv HTML §2.5, §3.3) | sets of about 400+ programming-language-specific neurons (LAPE), activations set to zero | perplexity per programming language | at default settings deactivation has "negligible effects on other languages" and a larger effect on the primary one; weaker for CodeLlama 7B and for Java and C# | Set-level deactivation by language, no random or matched control, no single construct. Arm B is single-pole, construct-level, with a matched control: not a relabel |
+| Wang, Wen, Zhang, Hou, Liu, Li 2022, "Finding Skill Neurons in Pre-trained Transformer-based Language Models", EMNLP (arXiv 2211.07349; read: ar5iv §2.3, §3.1, §4.2, §4.3, App. H) | neurons of prompt-tuned RoBERTa-base, in descending order of task-label predictivity or in random order; Gaussian noise (σ = 0.1) added to activations, not zeroing (§4.2) | task accuracy against the share of neurons perturbed, 5 random trials | accuracy "drops much more significantly" when top skill neurons are perturbed than in random order; the neurons are "indeed crucial for handling tasks"; App. H: neurons ranked by Morcos's selectivity index are "surely not more important than random neurons" while predictivity-ranked ones are | **The selectivity-to-importance question in an LM.** Input-side ranking (predictivity) does predict importance there. Differences from Arm A: cumulative noise on sets, a random-order control with no magnitude matching, task labels instead of an explanation test, an encoder model |
+| Nandan, Chou, Kurakula, Blondin, Zhu, Sharma, O'Brien 2025, "Universal Neurons in GPT-2: Emergence, Persistence, and Functional Impact" (arXiv 2508.00903; read: arXiv HTML v2 §3–§5, App. C–D) | sets of "universal" neurons (activation correlation across five GPT-2 Small seeds), zeroed; random sets of equal and 5× size | cross-entropy loss and loss change per neuron ablated | main text: universal neurons cause "around the same level of disruption as ablating 5 times as many random neurons"; App. C.2 at a 0.6 threshold: "comparable to that of ablating the same number of random neurons" (the paper's statements disagree across thresholds); no control for activation magnitude, sparsity or layer | An activation-defined property (universality) against ablation impact, without magnitude matching. Not a relabel; a warning that unmatched set ablations conflate the property with magnitude |
+| Gong, Lai, Song, Evans 2025, "Signal in the Noise: Polysemantic Interference Transfers and Predicts Cross-Model Influence" (arXiv 2505.11611; read: arXiv HTML in full, §2.4, §3.6, App. N–P) | the top three neurons per SAE-feature cluster in GPT-2 Small and Pythia-70M, activations scaled by 0–20 (masking to amplification) | cosine shift between the next-token distribution and a target feature's token set | "neurons with higher degrees of polysemanticity are more vulnerable"; for "super-neurons" (over 500 connections) masking has less influence; no neuron-level effect sizes in the text; no random or magnitude-matched neuron control; App. P: vulnerability measured "solely via shifts in immediate next-token probabilities on two small base models" | A polysemanticity count (from SAE weights) against intervention effect, no controls. Not a relabel |
 | Gur-Arieh, Mayan, Agassy, Geiger, Geva 2025, "Enhancing Automated Interpretability with Output-Centric Feature Descriptions", ACL (arXiv 2501.08319; read: search abstract only) | — | — | input-centric descriptions miss a feature's causal effect on outputs (abstract) | Cited only as context; no specific claim is used. Not read in full |
 | "already clean" essay, Goodfire (author not recorded here; read: https://already-clean.goodfire.com/essay.md fetched 2026-10-25, lines 305, 805) | the essay's own ablations of weak activations and attribution circuits | — | line 305: "you can ablate almost all the weak activations of the network for almost no cost"; line 805: sub-branches "seem both rarer and much less causally important than a neuron's main job" | The parent study's frame. It makes no claim comparing clean and unclean neurons' necessity |
 
 ## What the literature predicts for NEURONOFF (written before any data)
 
-- Own-context readout: Zhou et al. predict H_cause (selective units matter more for their own class). Huang et
+- Own-context readout: Zhou et al. (CNN) and Wang et al. 2022 (RoBERTa, predictivity) predict H_cause. Huang et
   al. and Gurnee et al.'s 6.9B number predict small single-unit effects in large models, so H_cause may land
   with a small absolute size.
 - Collateral readout: Morcos et al. and Zhou et al. both predict no relation between selectivity and overall
@@ -65,7 +74,8 @@ Each row: what they ablated, what they measured, what they found, and whether Ar
 ## Gaps this search did not close
 
 - No paper found ablates neurons classified by a blind explain-and-test pipeline and compares them with
-  matched unexplained neurons. Three specific misses are not a hole in the literature; the queries above are
+  matched neurons whose explanation failed. Wang et al. 2022 is the nearest LM precedent (predictivity-ranked sets,
+  noise, random-order control). Three specific misses are not a hole in the literature; the queries above are
   the record of how hard it was looked for.
 - The "already clean" essay's companion paper was searched for by the parent study (SPEC_D1 §15 item 16) and
   not found; not searched again here.

@@ -1,47 +1,131 @@
 {
  "Q4B": {
-  "n_feasible_pairs": 111,
-  "n_pairs": 100,
-  "n_null_pairs": 49,
-  "n_arm_a_poles": 231,
-  "tokens": {
-   "own_two_passes": 37910122,
-   "positive_control": 2201739,
-   "identity_two_passes": 447010,
-   "collateral": 7569408,
-   "n_windows": 18882
+  "estimand": {
+   "statement": "ONE poles inside UNK's energy and layer range (same layer, all three matching variables within a factor 1.5 of an available UNK pole)",
+   "n_one_eligible": 354,
+   "n_one_feasible": 96,
+   "n_one_unmatched": 258,
+   "n_one_kept": 96,
+   "n_unk_eligible": 190,
+   "median_vars": {
+    "eligible_one": {
+     "density": 0.11376764653538904,
+     "meanabs": 0.07609986333827264,
+     "ho_med": 6.286703824996948,
+     "rate": 0.497412584200253
+    },
+    "kept_one": {
+     "density": 0.16789770385403954,
+     "meanabs": 0.08556124859912215,
+     "ho_med": 5.224597811698914,
+     "rate": 0.50623887189247
+    },
+    "eligible_unk": {
+     "density": 0.18372162415409315,
+     "meanabs": 0.10262864884099222,
+     "ho_med": 5.194710969924927,
+     "rate": 0.5082921175552624
+    }
+   },
+   "n_pairs_class_stable": 45
   },
-  "tokens_total": 48128279,
-  "plan_sha256": "8afc57a2feb9899770d03a20391271bd1b23e06f5fea7227108f2513f2ebaa0a"
+  "n_pairs": 96,
+  "n_null_pairs": 33,
+  "n_arm_a_poles": 212,
+  "tokens": {
+   "own_two_passes": 35181514,
+   "positive_control": 2039083,
+   "identity_two_passes": 402158,
+   "collateral": 6946816,
+   "n_windows": 17474
+  },
+  "tokens_total": 44569571,
+  "plan_sha256": "7af5184d61b0820b4d85706ddf4cdc6f557fd6a2e3c459bba6747248e4912134"
  },
  "G4": {
-  "n_feasible_pairs": 125,
-  "n_pairs": 100,
-  "n_null_pairs": 53,
-  "n_arm_a_poles": 239,
-  "tokens": {
-   "own_two_passes": 40016036,
-   "positive_control": 2333312,
-   "identity_two_passes": 477030,
-   "collateral": 7835376,
-   "n_windows": 19388
+  "estimand": {
+   "statement": "ONE poles inside UNK's energy and layer range (same layer, all three matching variables within a factor 1.5 of an available UNK pole)",
+   "n_one_eligible": 335,
+   "n_one_feasible": 97,
+   "n_one_unmatched": 238,
+   "n_one_kept": 97,
+   "n_unk_eligible": 219,
+   "median_vars": {
+    "eligible_one": {
+     "density": 0.09546914063759923,
+     "meanabs": 0.04292866645303922,
+     "ho_med": 4.103548288345337,
+     "rate": 0.4944640030509408
+    },
+    "kept_one": {
+     "density": 0.15364440580936023,
+     "meanabs": 0.03492174205627236,
+     "ho_med": 2.226470708847046,
+     "rate": 0.4974398962010383
+    },
+    "eligible_unk": {
+     "density": 0.16150185281341015,
+     "meanabs": 0.03998254729137044,
+     "ho_med": 2.272033452987671,
+     "rate": 0.5071115302516933
+    }
+   },
+   "n_pairs_class_stable": 55
   },
-  "tokens_total": 50661754,
-  "plan_sha256": "ec0666316c8d12f5b2285738d50b7f7d9ec14cd188dc5b27a145358d91e9ce03"
+  "n_pairs": 97,
+  "n_null_pairs": 38,
+  "n_arm_a_poles": 217,
+  "tokens": {
+   "own_two_passes": 36637352,
+   "positive_control": 2124566,
+   "identity_two_passes": 428316,
+   "collateral": 7114128,
+   "n_windows": 17712
+  },
+  "tokens_total": 46304362,
+  "plan_sha256": "b280de5cfefdaba225f82b527daea81ec0763515d75177518ef4f23de174caa5"
  },
  "O7": {
-  "n_feasible_pairs": 163,
-  "n_pairs": 100,
-  "n_null_pairs": 70,
-  "n_arm_a_poles": 257,
-  "tokens": {
-   "own_two_passes": 45055936,
-   "positive_control": 2496774,
-   "identity_two_passes": 521074,
-   "collateral": 8425488,
-   "n_windows": 21808
+  "estimand": {
+   "statement": "ONE poles inside UNK's energy and layer range (same layer, all three matching variables within a factor 1.5 of an available UNK pole)",
+   "n_one_eligible": 311,
+   "n_one_feasible": 152,
+   "n_one_unmatched": 159,
+   "n_one_kept": 100,
+   "n_unk_eligible": 249,
+   "median_vars": {
+    "eligible_one": {
+     "density": 0.13160999754017877,
+     "meanabs": 0.02077545089272833,
+     "ho_med": 1.2901281714439392,
+     "rate": 0.5027155626709439
+    },
+    "kept_one": {
+     "density": 0.17239620320475155,
+     "meanabs": 0.034746529790967096,
+     "ho_med": 1.9661733508110046,
+     "rate": 0.4944323037043451
+    },
+    "eligible_unk": {
+     "density": 0.17671733074911553,
+     "meanabs": 0.03820658248939435,
+     "ho_med": 1.5920464396476746,
+     "rate": 0.49617945775689565
+    }
+   },
+   "n_pairs_class_stable": 47
   },
-  "tokens_total": 56499272,
-  "plan_sha256": "434dfa201347387e4d908356179f1370cd9deddc562b2fc526d0bdade0ccb62b"
+  "n_pairs": 100,
+  "n_null_pairs": 67,
+  "n_arm_a_poles": 256,
+  "tokens": {
+   "own_two_passes": 45080530,
+   "positive_control": 2538346,
+   "identity_two_passes": 534494,
+   "collateral": 8392704,
+   "n_windows": 21725
+  },
+  "tokens_total": 56546074,
+  "plan_sha256": "cef5db7ddee1e5eabca0153ad13660643084723ce3c41bf57e8a3ca593ebf4d4"
  }
 }

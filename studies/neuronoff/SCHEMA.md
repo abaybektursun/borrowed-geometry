@@ -1,6 +1,6 @@
 # NEURONOFF — data contract (inputs, job outputs, analysis outputs)
 
-Status: v1, 2026-10-25, written by the spec writer for the code writer (`../interp_research-neuronoff-code`,
+Status: v4, 2026-10-25 (first written as v1), written by the spec writer for the code writer (`../interp_research-neuronoff-code`,
 branch `neurons/off-code`). `SPEC.md` holds the measurement rules; this file holds names, shapes and units.
 Where the two differ on a rule, `SPEC.md` wins; where they differ on a file layout, this file wins.
 A change to this file is a new commit with a dated line in §8, never a silent edit.
@@ -22,7 +22,7 @@ Conventions.
 ### 1.1 `plan/pairs_<MODEL>.json` — the frozen pole selection (read by the analysis, not by the job)
 
 ```
-{"schema": "neuronoff/pairs/v1", "model_key": "Q4B", "created_utc": "...", "seed": 20261025,
+{"schema": "neuronoff/pairs/v2", "model_key": "Q4B", "seed": 20261025,
  "rule": "<the matching rule, SPEC §4.2, verbatim>", "caliper_log": 0.4055,
  "inputs": {"<name>": {"path": "...", "sha256": "..."}},
  "pairs":      [{"pair_id": "Q4B-A001", "layer": 11, "one": "L11N...+", "ctrl": "L11N...-",
@@ -41,7 +41,7 @@ the forward-token count per model.
 No class names and no pair roles appear in it (SPEC §9.3 blind protocol); Arm A poles are all `"arm": "A"`.
 
 ```
-{"schema": "neuronoff/plan/v1", "model_key": "Q4B", "repo": "Qwen/Qwen3-4B-Base",
+{"schema": "neuronoff/plan/v2", "model_key": "Q4B", "repo": "Qwen/Qwen3-4B-Base",
  "revision_expected": "906bfd4b4dc7f14ee4320094d8b41684abff8539", "branch": null,
  "tokname": "qwen3", "window": 2048, "bos_id": null,
  "corpus": "s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus",
@@ -56,6 +56,7 @@ No class names and no pair roles appear in it (SPEC §9.3 blind protocol); Arm A
  "poles": {"<pole id>": {"layer": 11, "neuron": 5238, "sign": 1,     # sign +1 or -1
                          "arm": "A" | "B",
                          "banked_max_abs": 12.3,
+                         "match_vars": {"density": .., "meanabs": .., "ho_med": .., "rate": ..},
                          "heldout": [{"rank": 30, "tok": 123456, "a_banked": 9.87}, ...]}},   # 100 rows, Arm A only
  "arm_b": [{"pole": "L11N5238+", "ctrl1": "...", "ctrl2": "...",
             "prompts": [{"i": 0, "prompt": "...", "target": " FOREIGN", "target_position": "end",
@@ -222,11 +223,19 @@ The hook acts only on corpus or text positions with window (or text) position >=
 are never changed, as the harvest never scored them (SPEC_D1 §4.2; `neurons_harvest.PROBE_RULE`). During
 generation every newly generated position is inside the domain. A pole ablation sets `a_i := 0` where
 `sign(a_i) == sign` inside the domain and leaves every other entry bit-identical. The whole-layer positive control
-sets every neuron's `a := 0` inside the domain. The identity hook runs the same code path with an empty mask.
+sets every neuron's `a := 0` inside the domain. The identity hook runs the same code path on the pole's real firing
+mask and writes the original values back (`a'[mask, i] = a[mask, i]` through the fp32 cast), so the scatter-and-cast
+path runs; it never uses an empty mask (v4, SPEC A7).
 
 ## 8. Change record
 
 - 2026-10-25 v1: first version.
+- 2026-10-25 v4 (SPEC amendments A2, A5, A7, A8, A9): identity hook on the real mask (§6); `reproduction.failing_input`
+  = neuron i+1 at the same positions; G-det deterministic kernels with ceiling 0 and failing input "token 100 of
+  window 1 replaced"; every tokenizer call `add_special_tokens=False`, BOS prepended by the job; plan schema
+  `neuronoff/plan/v2` adds `poles[].match_vars`; pairs schema `neuronoff/pairs/v2` adds `match_vars`, `estimand`,
+  `pairs[].log_density_ratio`, `class_stable`, `explainer_one`, `explainer_ctrl`; `freeze` writes m_B (no sign
+  flips) and m_B* = max(m_B, 0.02) per Arm B pole, and the room checks' n = 5 and n = 10 failing inputs.
 - 2026-10-25 v3: `--max-arm-b`; Arm A iteration rule; known-number failing input is layer-0 whole-MLP ablation
   (a window shift could stay inside the 0.005 tolerance by chance); memory rule.
 - 2026-10-25 v2: `null_pairs[].source`; `plan.corpus`; `pole_a_inputs` on the clean Arm B teacher line (SPEC §5.3

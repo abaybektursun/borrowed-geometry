@@ -37,15 +37,18 @@ RENDER_BEFORE, RENDER_AFTER = 256, 16   # the explainer's rendered window (SPEC_
 WINDOW = 2048
 COLLATERAL_WINDOWS = 16
 PC_CONTEXTS = 10
-RULE = ("same layer; ONE pole matched to an UNK pole (UNK-F or UNK-N) of the parent verdict; variables rate = "
-        "n_pole_tokens / n_tokens_scored, meanabs = mean |a| over the pole's sign tokens from the harvest histogram "
+RULE = ("same layer; ONE pole matched to an UNK pole (UNK-F or UNK-N) of the parent verdict; variables density = "
+        "the parent's stats density (tokens with |a| >= 0.01 max|a|) / n_tokens_scored, meanabs = mean |a| over the "
+        "pole's sign tokens from the harvest histogram "
         "(geometric bin centres), ho_med = median |a_banked| over the pole's 100 held-out contexts; distance d = max "
         "over the three of |log(x_one / x_ctrl)|; caliper d <= log 1.5; within each layer ONE poles in numpy "
         "default_rng(20261025) order each take the nearest unused UNK pole; the feasible pairs are shuffled with the "
-        "same generator and the first N kept; each kept control then takes the nearest unused UNK pole of its layer "
+        "same generator and the first N kept, and the controls of the dropped pairs return to the pool; each kept control then takes the nearest unused UNK pole of its layer "
         "(same distance and caliper) as its null partner; kept controls left without a partner are then paired with "
         "each other within a layer by the same distance and caliper; before any of this, each Arm B target takes the two nearest "
         "UNK poles of its layer by the same distance with no caliper (d is recorded; SPEC §5.2)")
+MATCH_VARS = ("density", "meanabs", "ho_med")
+REPORT_VARS = ("density", "meanabs", "ho_med", "rate")
 POLE_RE = re.compile(r"^L(\d+)N(\d+)([+-])$")
 EDGES = 10.0 ** np.linspace(-6, 4, 401)
 CENTRES = np.sqrt(EDGES[:-1] * EDGES[1:])
@@ -122,12 +125,16 @@ def build(model, n_pairs, prompts_dir):
         ho = heldout_rows(T[j], A[j], topk[L][N, s], offsets, n_windowed) if (T[j] >= 0).sum() == 1000 else []
         rows[p] = {"pole": p, "layer": L, "neuron": N, "sign": 1 if s == 0 else -1, "class": r["class"],
                    "unk_part": r.get("unk_part"), "rate": float(n / n_scored),
+                   "density": float(st["density"][N, s] / n_scored),
+                   "class_stable": r["class_theta_minus"] == r["class"] == r["class_theta_plus"],
+                   "explainer_model": r.get("explainer_model"), "tercile": r.get("tercile"),
                    "meanabs": float((h * CENTRES).sum() / n) if n else 0.0,
                    "ho_med": float(np.median(np.abs([x["a_banked"] for x in ho]))) if ho else 0.0,
                    "banked_max_abs": float(st["max_abs"][N, s]), "heldout": ho}
-    ok = lambda p: len(rows[p]["heldout"]) == N_HELDOUT and rows[p]["rate"] > 0 and rows[p]["meanabs"] > 0
+    ok = lambda p: (len(rows[p]["heldout"]) == N_HELDOUT and rows[p]["density"] > 0 and rows[p]["meanabs"] > 0
+                    and rows[p]["ho_med"] > 0)
     rng = np.random.default_rng(SEED)
-    dist = lambda a, b: max(abs(np.log(rows[a][k] / rows[b][k])) for k in ("rate", "meanabs", "ho_med"))
+    dist = lambda a, b: max(abs(np.log(rows[a][k] / rows[b][k])) for k in MATCH_VARS)
     unk = {p for p in rows if rows[p]["class"] == "UNK" and ok(p)}
     used = set()
 
@@ -165,16 +172,19 @@ def build(model, n_pairs, prompts_dir):
     pairs, nulls = [], []
     for k, (p, q, d) in enumerate(kept):
         pairs.append({"pair_id": f"{model}-A{k + 1:03d}", "layer": rows[p]["layer"], "one": p, "ctrl": q, "d": d,
-                      "vars_one": {v: rows[p][v] for v in ("rate", "meanabs", "ho_med")},
-                      "vars_ctrl": {v: rows[q][v] for v in ("rate", "meanabs", "ho_med")}})
+                      "log_density_ratio": float(np.log(rows[p]["density"] / rows[q]["density"])),
+                      "class_stable": bool(rows[p]["class_stable"] and rows[q]["class_stable"]),
+                      "explainer_one": rows[p]["explainer_model"], "explainer_ctrl": rows[q]["explainer_model"],
+                      "vars_one": {v: rows[p][v] for v in REPORT_VARS},
+                      "vars_ctrl": {v: rows[q][v] for v in REPORT_VARS}})
     for x in pairs:
         m = nearest(x["ctrl"], unk)
         if m:
             used.add(m[1])
             nulls.append({"pair_id": f"{model}-N{len(nulls) + 1:03d}", "layer": x["layer"], "ctrl": x["ctrl"],
                           "extra": m[1], "d": m[0], "source": "extra",
-                          "vars_ctrl": {v: rows[x["ctrl"]][v] for v in ("rate", "meanabs", "ho_med")},
-                          "vars_extra": {v: rows[m[1]][v] for v in ("rate", "meanabs", "ho_med")}})
+                          "vars_ctrl": {v: rows[x["ctrl"]][v] for v in REPORT_VARS},
+                          "vars_extra": {v: rows[m[1]][v] for v in REPORT_VARS}})
     # second null source at no GPU cost: two kept controls of one layer that got no extra partner, same rule
     paired = {x["ctrl"] for x in nulls}
     ctrls = [x["ctrl"] for x in pairs]
@@ -188,8 +198,8 @@ def build(model, n_pairs, prompts_dir):
             paired |= {q, r}
             nulls.append({"pair_id": f"{model}-N{len(nulls) + 1:03d}", "layer": rows[q]["layer"], "ctrl": q,
                           "extra": r, "d": cand[0][0], "source": "control-control",
-                          "vars_ctrl": {v: rows[q][v] for v in ("rate", "meanabs", "ho_med")},
-                          "vars_extra": {v: rows[r][v] for v in ("rate", "meanabs", "ho_med")}})
+                          "vars_ctrl": {v: rows[q][v] for v in REPORT_VARS},
+                          "vars_extra": {v: rows[r][v] for v in REPORT_VARS}})
     extra_of = {x["ctrl"]: x["extra"] for x in nulls if x.get("source") != "control-control"}
     run_a = []
     for x in pairs:
@@ -200,17 +210,32 @@ def build(model, n_pairs, prompts_dir):
               "harvest_manifest": {"path": str(hd / "manifest.json"), "sha256": sha(hd / "manifest.json")},
               "top1000": {"path": str(hd / "poles/top1000.npz"), "sha256": sha(hd / "poles/top1000.npz")},
               "doc_offsets": {"path": str(tokdir / "doc_offsets.npy"), "sha256": sha(tokdir / "doc_offsets.npy")}}
-    pairs_doc = {"schema": "neuronoff/pairs/v1", "model_key": model, "seed": SEED, "rule": RULE,
+    elig_one = [p for p in rows if rows[p]["class"] == "ONE" and ok(p) and p not in {x["pole"] for x in arm_b}]
+    elig_unk = sorted(unk)
+    kept_one = [x["one"] for x in pairs]
+    medv = lambda ps: {v: float(np.median([rows[p][v] for p in ps])) for v in REPORT_VARS}
+    estimand = {"statement": "ONE poles inside UNK's energy and layer range (same layer, all three matching variables "
+                             "within a factor 1.5 of an available UNK pole)",
+                "n_one_eligible": len(elig_one), "n_one_feasible": len(feasible),
+                "n_one_unmatched": len(elig_one) - len(feasible), "n_one_kept": len(kept_one),
+                "n_unk_eligible": len(elig_unk),
+                "median_vars": {"eligible_one": medv(elig_one), "kept_one": medv(kept_one),
+                                "eligible_unk": medv(elig_unk)},
+                "n_pairs_class_stable": sum(x["class_stable"] for x in pairs)}
+    pairs_doc = {"schema": "neuronoff/pairs/v2", "model_key": model, "seed": SEED, "rule": RULE,
+                 "match_vars": list(MATCH_VARS), "estimand": estimand,
                  "caliper_log": CALIPER, "inputs": inputs, "n_feasible_pairs": len(feasible),
                  "pairs": pairs, "null_pairs": nulls, "arm_b": arm_b}
     plan_poles = {}
     for p in run_b:
         plan_poles[p] = {"layer": rows[p]["layer"], "neuron": rows[p]["neuron"], "sign": rows[p]["sign"], "arm": "B",
-                         "banked_max_abs": rows[p]["banked_max_abs"], "heldout": []}
+                         "banked_max_abs": rows[p]["banked_max_abs"], "heldout": [],
+                         "match_vars": {v: rows[p][v] for v in REPORT_VARS}}
     budget = {}
     for p in run_a:
         plan_poles[p] = {"layer": rows[p]["layer"], "neuron": rows[p]["neuron"], "sign": rows[p]["sign"], "arm": "A",
-                         "banked_max_abs": rows[p]["banked_max_abs"], "heldout": rows[p]["heldout"]}
+                         "banked_max_abs": rows[p]["banked_max_abs"], "heldout": rows[p]["heldout"],
+                         "match_vars": {v: rows[p][v] for v in REPORT_VARS}}
         own, nwin = own_tokens(rows[p]["heldout"], bos)
         pc, _ = own_tokens(rows[p]["heldout"][:PC_CONTEXTS], bos)
         first, _ = own_tokens(rows[p]["heldout"][:1], bos)
@@ -228,7 +253,7 @@ def build(model, n_pairs, prompts_dir):
                 assert x["target_position"] == "end" and x["continuation"].startswith(x["target"])
                 rec["prompts"].append({"i": i, **x})
         plan_arm_b.append(rec)
-    plan = {"schema": "neuronoff/plan/v1", "model_key": model, "repo": c["repo"], "revision_expected": man["revision"],
+    plan = {"schema": "neuronoff/plan/v2", "model_key": model, "repo": c["repo"], "revision_expected": man["revision"],
             "branch": c["branch"], "tokname": c["tokname"], "window": WINDOW, "bos_id": man["bos_id"],
             "corpus": S3_CORPUS, "corpus_tokens_sha256": man["tokens_sha256"],
             "known": {"nll_corpus_first_120k": ctl["nll_corpus_first_120k"]["mean_nll"], "n_targets": 120000,
@@ -241,7 +266,7 @@ def build(model, n_pairs, prompts_dir):
             "sampling": {"n_samples": 20, "temperature": 0.7, "top_k": 0, "top_p": 1.0, "max_new_tokens": 128,
                          "seed_rule": "torch.manual_seed(base_seed + 1000 * i) before the batch of 20 for prompt i; "
                                       "the same seed in every condition", "base_seed": SEED}}
-    return pairs_doc, plan, budget, len(feasible)
+    return pairs_doc, plan, budget, estimand
 
 
 def main():
@@ -255,11 +280,11 @@ def main():
     prompts = None if a.no_prompts else out.parent / "prompts"
     summary = {}
     for m in a.models.split(","):
-        pairs_doc, plan, budget, nfeas = build(m, a.n_pairs, prompts)
+        pairs_doc, plan, budget, est = build(m, a.n_pairs, prompts)
         (out / f"pairs_{m}.json").write_text(json.dumps(pairs_doc, indent=1) + "\n")
         (out / f"plan_{m}.json").write_text(json.dumps(plan) + "\n")
         tot = {k: sum(v[k] for v in budget.values()) for k in next(iter(budget.values()))}
-        summary[m] = {"n_feasible_pairs": nfeas, "n_pairs": len(pairs_doc["pairs"]),
+        summary[m] = {"estimand": est, "n_pairs": len(pairs_doc["pairs"]),
                       "n_null_pairs": len(pairs_doc["null_pairs"]), "n_arm_a_poles": len(budget),
                       "tokens": tot, "tokens_total": sum(v for k, v in tot.items() if k != "n_windows"),
                       "plan_sha256": sha(out / f"plan_{m}.json")}
