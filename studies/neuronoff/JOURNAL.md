@@ -281,3 +281,24 @@ L4 throughput and the frozen budget rule:
   NOT-SPECIAL (19 prompts; prompt 7 excluded); G4 L07N10202- NOT-SPECIAL, L06N599+ NOT-SPECIAL, L08N7823+
   NOT-SPECIAL. Room passed and ceiling held for all seven. Behaviour changed (§5.4): 0 of 7.
 - Per-model detail, intervals and the positive-control breakdown are in `handoff/2026-10-25_run.md`.
+
+## 2026-10-25T20:33:58Z — E1 exploratory re-read
+
+- Code: `neurons/off-code` ee5a5fa0 (`infra/pg/neuron_off_exploratory.py`, command `e1`; outputs
+  `results/q4b/1/exploratory_E1.json`, `results/g4/1/exploratory_E1.json`), merged into `neurons/off` with
+  `git merge --no-ff neurons/off-code` → 35507ae4. The frozen analysis (`neuron_off_analysis.py`,
+  `neuron_off_core.py`) and the frozen outputs are untouched by the merge. Offline gate after the merge
+  (`python -m pytest tests/test_neuron_off_core.py -q`, venv `nvenv`): `68 passed, 2 warnings in 268.40s (0:04:28)`.
+- Rule E1, as in the module docstring (coordinator, 2026-10-25), exactly: "the per-pole G-pc gate is replaced by a
+  per-model pooled positive control: mean over ALL held-out positions of all Arm A poles of ΔNLL_layer must be >=
+  0.05 nats, and its registered failing input (the same pooled statistic computed on the identity readout, which must
+  be < 0.05) must fail; floor 0.05, ceiling: pooled mean <= the known-number layer-0 pooled value (+1.71 G4 / +1.85
+  Q4B), cancelled above. Every other rule (B1-B12, δ freeze from the same thresholds files, the labels, the subset
+  rows, R-b/R-c room checks) is unchanged. Poles are no longer cancelled individually by G-pc; poles cancelled by
+  G-fit, G-ident or not-measured stay cancelled." The docstring's E1.a–E1.g state how the banked data meets the rule
+  (pooled over each pole's first 10 held-out contexts, the only positions banked).
+- Reading (director): the `regated_nulls` block is E1's reading. The pooled control replaces G-pc on pairs and null
+  pairs alike, so the null pairs that set δ are re-gated under E1 by the same rule as the pairs. The frozen-nulls
+  block (`result`, δ and null pairs as frozen in `thresholds_<M>.json`) is kept in the file for transparency.
+- E1 is never the headline. The frozen rule decides: both models' Arm A labels stay "instrument not shown to fire"
+  (SPEC §6 G-pc, §9.5 P5) with G-n failing, and the study label stays MIXED.
