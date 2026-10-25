@@ -279,7 +279,7 @@ def test_freeze_delta_room_and_no_room():
     assert v["label_own"] == "INCONCLUSIVE" and v["stamps"]["own"]["morcos"] == "no room"
     # every d = 0: delta = 0, R-a fails, the label is cancelled for "no range"
     thr, v = run_unblind([0.001 * (k % 5 - 2) for k in range(64)], [0.0] * 64, null_d=[0.0] * 22)
-    assert thr["arm_a"]["room"]["own"]["R_a"] is False and v["label_own"] == "CANCELLED: no range"
+    assert thr["arm_a"]["room"]["own"]["R_a"] is False and v["label_own"] == "CANCELLED (no range)"
 
 
 def wiggle(c):
@@ -346,21 +346,61 @@ def test_unblind_balance_gate_and_pair_cancellation():
     assert thr["arm_a"]["n_null_valid"] == 21
 
 
-def armb_lines(pole_drop, layer_drop, n=20):
+def armb_lines(pole_drop, layer_drop, n=20, alt=0.0, a=5.0):
     rng = np.random.default_rng(0)
     out = {c: {} for c in ("clean", "identity", "ablate_pole", "ablate_ctrl1", "ablate_ctrl2", "ablate_layer")}
     for i in range(n):
-        lp = {"clean": 0.0, "identity": 0.0, "ablate_pole": -pole_drop, "ablate_ctrl1": -0.1,
-              "ablate_ctrl2": -0.1 + 0.01 * rng.standard_normal(), "ablate_layer": -layer_drop}
+        lp = {"clean": 0.0, "identity": 0.0, "ablate_pole": -pole_drop - alt * (-1) ** i,
+              "ablate_ctrl1": -0.1, "ablate_ctrl2": -0.1 + 0.01 * rng.standard_normal(), "ablate_layer": -layer_drop}
         for c, v in lp.items():
             out[c][i] = {"prefix_property": True, "logp_sum": v, "logp_first": v, "logp_per_token": [v],
-                         "cont_tokens": ["x"], "max_abs_dlogit_vs_clean": 0.0, "pole_a_inputs": [5.0]}
+                         "cont_tokens": ["x"], "max_abs_dlogit_vs_clean": 0.0, "pole_a_inputs": [a]}
     return out
 
 
+def armb_case(lines):
+    e = {"pole": "L01N1+", "ctrl1": "L01N2+", "ctrl2": "L01N3+"}
+    thr = A.freeze_compute({"pairs": [], "null_pairs": [], "arm_b": [e]}, {},
+                           {e["pole"]: {c: lines[c] for c in A.FREEZE_CONDITIONS}})["arm_b"][e["pole"]]
+    return A.armb_verdict(e, lines, thr, banked_max_abs=10.0, sign=1)
+
+
+def test_armb_not_special_interval_crosses_margin():
+    """D_j = +0.15, -0.15 alternating: mean(D) = 0 <= m_B* = 0.02, but the interval's upper end exceeds 0.02."""
+    v = armb_case(armb_lines(0.1, 2.0, alt=0.15))
+    assert v["verdict"] == "NOT-SPECIAL, interval crosses margin" and v["readouts"]["R1"]["D"]["hi"] > v["m_B_star"]
+
+
+def test_armb_pole_that_never_fires_is_not_tested():
+    """a = 0.5 against banked max 10 (0.05 <= 0.1) at every scored position: no verdict on D, even a large one."""
+    v = armb_case(armb_lines(1.0, 2.0, a=0.5))
+    assert v["pole_activation_max_frac"] == pytest.approx(0.05)
+    assert v["verdict"].startswith("instrument not shown to fire (pole activation at most 0.1")
+
+
+def test_cancelled_model_stamps_every_label(tmp_path):
+    """G-det false cancels the model: main labels, headline and both subset rows read CANCELLED (<reasons>); the study
+    row counts 0 models; a _v2 verdict never enters the unsuffixed study row."""
+    pairs, poles = world(wiggle(0.5), [0.0] * 64)
+    thr = A.freeze_compute(pairs, {q: poles[q] for q in A.null_ids(pairs)}, {})
+    bad = {"gates": {**GATES_OK["gates"], "determinism_pass": False}}
+    v = A.unblind_compute(pairs, poles, bad, thr, {x["one"]: {"tercile": 0} for x in pairs["pairs"]}, {}, {})
+    stamp = "CANCELLED (determinism_pass)"
+    assert v["label_own"] == v["headline_own"] == v["label_coll"] == v["label_energy"] == stamp
+    for row in ("class_stable", "predictable_target"):
+        assert v["secondary"][row]["label"] == stamp
+    assert v["secondary"]["class_stable"]["label_if_not_cancelled"] == "H_cause"
+    for name, model in (("verdict_A.json", "A"), ("verdict_B.json", "B"), ("verdict_B_v2.json", "B2")):
+        (tmp_path / name).write_text(json.dumps({"model_key": model, "headline_own": stamp, "label_coll": stamp}))
+    A.main(["unblind", "--study", "--results", str(tmp_path)])
+    grid = (tmp_path / "grid.md").read_text()
+    assert "| study | own | MIXED | [] | | 0 counted models [] of ['A', 'B'] |" in grid and "B2" not in grid
+
+
 @pytest.mark.parametrize("pole_drop, layer_drop, verdict", [
-    (1.0, 2.0, "SPECIAL"), (0.1, 2.0, "NOT-SPECIAL"), (1.0, 0.05, "instrument not shown to fire"),
-    (3.0, 2.0, "CANCELLED: ceiling (the pole removes more than its whole layer); flagged for the checker")])
+    (1.0, 2.0, "SPECIAL, interval above margin"), (0.1, 2.0, "NOT-SPECIAL, interval below margin"),
+    (1.0, 0.05, "instrument not shown to fire"),
+    (3.0, 2.0, "CANCELLED (ceiling: the pole removes more than its whole layer; flagged for the checker)")])
 def test_armb_verdict(pole_drop, layer_drop, verdict):
     """D_j = pole_drop - 0.1 against m_B* = max(m_B, 0.02): D0_j ~ 0.01 noise gives m_B well under the 0.02 floor.
     Room: mean layer drop >= 5 m_B* and >= 0.1. Ceiling: mean pole drop <= mean layer drop."""
@@ -509,3 +549,22 @@ def test_e1_pooled_control_above_ceiling_is_cancelled():
     out = E.e1_compute(pairs, poles, GATES_OK, KNOWN, thr, rows, list(poles))
     assert out["pooled_positive_control"]["status"] == "above ceiling"
     assert "E1 pooled positive control: above ceiling" in out["result"]["label_own"]
+
+
+def test_e2_relative_difference_hand_fixture():
+    """own (ONE, ctrl): (0.03, 0.01) -> 0.02/0.02 = 1; (0.01, 0.03) -> -1; (0.02, 0.02) -> 0; (-0.01, 0.01) -> -0.02/0.01
+    = -2; (0, 0) -> denominator 0, left out; a pair with an unmeasured pole is not valid; a pole failing per-pole G-pc
+    stays valid. Median of [1, -1, 0, -2] = -0.5."""
+    vals = [(0.03, 0.01), (0.01, 0.03), (0.02, 0.02), (-0.01, 0.01), (0.0, 0.0), (0.05, 0.05)]
+    poles, pairs = {}, []
+    for k, (a, b) in enumerate(vals):
+        one, ctrl = f"L00N{2 * k}+", f"L00N{2 * k + 1}+"
+        poles[one], poles[ctrl] = rec(one, a, 0.0, pc=0.0 if k == 0 else 1.0), rec(ctrl, b, 0.0)
+        pairs.append({"pair_id": f"A{k}", "one": one, "ctrl": ctrl})
+    poles["L00N11+"] = None                                                         # pair 5: not measured
+    out = E.e2_compute({"model_key": "T", "pairs": pairs}, poles)
+    assert out["status"] == "EXPLORATORY E2 2026-10-25, chosen after unblinding, not the headline"
+    assert (out["n_valid_pairs"], out["n_zero_denominator"]) == (5, 1)
+    assert out["relative_D"]["M"] == pytest.approx(-0.5) and out["relative_D"]["n"] == 4
+    assert out["own_dnll_one"]["median"] == pytest.approx(0.01) and out["own_dnll_ctrl"]["median"] == pytest.approx(0.01)
+    assert out["own_dnll_one"]["median_abs"] == pytest.approx(0.01)
