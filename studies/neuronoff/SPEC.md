@@ -7,7 +7,7 @@ against a margin frozen on UNK-against-UNK pairs; plus seven code-construct case
 
 ## 0. Status and provenance
 
-- Status: **DRAFT pre-registration, 2026-10-25.** It becomes frozen at the tag `neuronoff-freeze-1` (§9.2 step F4),
+- Status: **FROZEN 2026-10-25T18:17:16Z**, tag `neuronoff-freeze-1` (§13 freeze record). It was a draft until the tag (§9.2 step F4),
   made after the offline gate passes and before the first GPU launch. Nothing in §4–§7 changes after the tag except
   by a dated amendment in §13.
 - Branch `neurons/off`, worktree `../interp_research-neuronoff`, based on `neurons/harvest` (bca491a9) because
@@ -616,7 +616,7 @@ assumed throughput covers one re-run of one cell (P1, P3). Runs: 4 launches (pre
 
 ## 13. Amendments and freeze record
 
-Freeze record: (empty until F4).
+Freeze record: frozen 2026-10-25T18:17:16Z. The tag `neuronoff-freeze-1` is placed on the commit that adds this line (its SHA is read from the tag: `git rev-parse neuronoff-freeze-1`). PREDICTIONS were committed before it at 4b612779 (`studies/neuronoff/JOURNAL.md`); the code is `neurons/off-code` b744a6a3, merged at 175f6c49; offline gate: 64 tests passed, three dry runs green, tokenizer check 139 of 140 as expected. No GPU run of this study exists before this line.
 
 **Amendments of 2026-10-25, before freeze, from an adversarial review accepted by the director.** Each is carried in
 the body; this list says what changed and where.
