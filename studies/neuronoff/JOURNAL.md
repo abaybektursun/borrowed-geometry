@@ -198,3 +198,25 @@ L4 throughput and the frozen budget rule:
 - Not fixed: the code and SPEC are frozen and this runner may not edit them. The fix is a code change plus a dated
   SPEC §13 amendment. Unblind and, to keep the SPEC's order, `armb_counts` are held for Q4B and G4. Nothing that
   reads a ONE pole's file or an Arm B target line has been run.
+- Time correction: the two headings above stamped 19:56Z and 20:05Z were hand-written; the commits are 1c2b0924
+  and 043e06b2 (git times), and `date -u` read 19:55:59Z right after the second. Later headings take `date -u`.
+
+### Progress, continued
+
+- 19:55:59Z g4/1 174/211 (updated 19:55:25Z).
+- 20:00:53Z g4/1 193/211.
+- 20:05:42Z g4/1 complete 211/211 (updated 20:05:10Z), STATUS exit=0.
+
+## 2026-10-25T20:06:24Z — g4/1 complete (L7)
+
+- Synced to `bank/off/g4/1/`; `metrics.json` status complete, started 18:46:49Z, updated 20:05:10Z; `pg ps` empty
+  (no instance running). Committed copies under `results/g4/1/`: `metrics.json`, `controls.json`,
+  `manifest.json`, `arm_b/*_teacher.jsonl`, `arm_b/*_samples.jsonl` (all ASCII).
+- Model gates: G-known 3.0022768267 against banked 3.0023266724 (abs diff 5.0e-5 ≤ 0.005; failing input 4.7147,
+  abs diff 1.712); G-det 0.0 over 4,096 positions (failing input 12.05); G-ident failing input (1.5·a, layer 2,
+  pole L02N226-) 0.906; G-floor 29 of 29 constructible and pass (max 0.0), every failing input fails (minimum
+  0.297); deterministic mode on, no op raised (P6 not triggered).
+- Per-pole job gates over 202 Arm A poles (metrics.json only): G-fit 1 fail, G-ident 0 fail, G-pc 75 fail (37.1%,
+  above the SPEC §6 30% line → "instrument not shown to fire"; P5).
+- Throughput 44,195,265 tokens / 4,675.55 forward s (9,452 tokens/s overall); stages gates 48 s, Arm B 1,411 s,
+  Arm A 3,241 s.
