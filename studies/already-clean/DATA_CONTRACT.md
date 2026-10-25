@@ -178,7 +178,7 @@ malformed LLM answer) and the failure is recorded in `studies/already-clean/VERI
   `verdict/samples/q1_<model>_poles.jsonl`, `verdict/samples/q2_clusters.jsonl`.
 - The explain side reads these harvest `manifest.json` fields and nothing else from it: `tokname`, `n_layers`,
   `n_tokens_scored`, `tokens_sha256`, `revision`, `branch`, `started_utc`.
-- `poles/vocab.json` is computed once per neuron in the positive write direction `W_U @ (gamma ⊙ W_down[:, i])`;
+- `poles/vocab.json` is computed once per neuron in the positive write direction `W_U @ (gamma ⊙ W_down[:, i])`; **(2026-10-24 clarification, F41:** the file holds one entry per pole; the "-" entry is the "+" entry with promoted and suppressed swapped and signs negated; readers must not flip it again.)
   for the negative pole the explain side swaps promoted and suppressed (the negative pole writes `−W_down[:, i]`).
 - Judge records exclude every context whose activating token lies in the same document within 64 tokens before or
   16 after any exemplar of the cluster (the rendered window), not only exact exemplar positions.

@@ -1518,3 +1518,28 @@ between the same layer bands). The stories that survive as written, and the thre
 interesting (near-silent Qwen3-4B layer-1 poles that pass as clean at a 0.003 peak; the explainer's output-vocabulary line
 is identical for both poles of all 900 sampled neurons, so negative poles invite backwards "predicts X" descriptions; the
 6.4% test-retest flip rate of the agent judge with accuracy unchanged), are listed in E §4–§5.
+
+## 2026-10-24T09:00Z — F41 (self-found): every negative pole's explainer prompt showed the positive pole's output vocabulary
+
+**What.** The explainer's and second reader's prompts carry a line "Output vocabulary, most promoted / most suppressed", the
+top-10 items of the pole's write direction through the unembedding (SPEC §2.2). The harvest writes `poles/vocab.json` per
+pole, and its "-" entry is already the sign flip of the "+" entry (checked on all 320 O7 neurons in the file). The explain
+code's `pole_vocab` flipped the "-" entry a second time, undoing it. Result: in every request file of W2-D, W2-C (Q4B, G4, O7)
+and the T_0 control, the vocabulary line of a negative pole equals its positive pole's, 320 of 320 neuron pairs on O7 and 300
+of 300 sampled neurons per model (story miner C, 2026-10-24, found the identical lines; the cause was traced today). The
+clusterer and judge prompts carry no vocabulary line, so W4 and every Q2 number are untouched. The DATA_CONTRACT's sentence
+"computed once per neuron in the positive write direction" describes the computation, not the file, which is per pole.
+
+**How bad, measured** (`q1_<cell>_poles.jsonl`, RARE excluded): the ONE share of negative poles equals that of positive poles
+within sampling noise in every depth third of every model (Q4B 0.76/0.77, 0.51/0.52, 0.57/0.50; G4 0.67/0.71, 0.53/0.48,
+0.49/0.47; O7 0.61/0.63, 0.47/0.46, 0.44/0.49, minus/plus), and in the deep third the next-word descriptions of negative
+poles pass at 0.58, 0.43 and 0.40 against 0.50, 0.38 and 0.51 for positive poles. The class test scores texts against the
+neuron's activation, so a backwards "predicts X" clause does not pass or fail a pole by itself. What is damaged is the text of
+the descriptions: for negative poles, any clause about which word the neuron promotes or suppresses may be reversed, and the
+explainer's and second reader's agreement on such clauses is agreement on the same wrong line. The Q1 fractions, θ_s, the
+classes and every frozen rule stand; the wording of negative-pole explanations is the casualty, and the study's sentence
+about deep neurons "predicting the next word" (both poles often naming the same word) must be read with this in mind.
+
+**Done.** `pole_vocab` now returns the file's own entry and refuses a "-" entry that is not the flip of its "+" (explain
+commit this hour). No explain wave is re-run (the API lane is closed and the ONE shares would not move by the measurement
+above). Recorded as SPEC §15 item 17, in RESULTS.md's footnotes, in CHECKS.md and in the S6 handoff.

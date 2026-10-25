@@ -849,6 +849,11 @@ items 9–14 are new.
 16. **§13 item 6 (the essay's companion paper), closed 2026-10-24 as not applicable:** the item was conditional on the paper
     appearing before the freeze; it did not (searched 2026-10-23 and 2026-10-24, general and arxiv.org-restricted). Should it appear
     later, comparing its same-test rows with this study's is a dated amendment after closeout and changes no frozen rule (§6.7).
+17. **Found 2026-10-24 after closeout, F41:** the explainer and second-reader prompts showed every negative pole the positive
+    pole's output-vocabulary line (the harvest file is per pole and already flipped; the explain code flipped it again). W2-D, W2-C
+    and the T_0 control are affected in that one line; the clusterer and judge prompts carry no such line. ONE shares by sign
+    are equal within noise in every depth third of every model; the casualty is the wording of negative-pole descriptions
+    about promoted or suppressed words. Code fixed in `neurons/explain`; no wave re-run. JOURNAL 2026-10-24T09:00Z.
 
 
 ## 16. W0 verification record (2026-10-19), facts only
