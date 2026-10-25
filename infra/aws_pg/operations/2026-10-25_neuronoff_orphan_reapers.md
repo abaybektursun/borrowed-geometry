@@ -25,5 +25,6 @@ Scope: infrastructure only (CLAUDE.md Process 6). Science readings are in `studi
 
 ## Effect
 - None on cost or results: an orphan reaper only calls TerminateInstances on an instance that no longer exists.
-- Open: `run_job.sh`'s exit path does not delete its own reaper schedule, so every self-terminating job leaves one
-  until its deadline. Not changed here.
+- Open: `run_job.sh`'s exit path does not delete its own reaper schedule (it only names it in comments); the
+  schedule is created with `ActionAfterCompletion="DELETE"` (`pg.py:175`), so it removes itself after it fires. Every
+  self-terminating job therefore leaves one orphan until its deadline. Not changed here.
