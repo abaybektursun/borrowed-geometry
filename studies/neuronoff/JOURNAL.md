@@ -55,3 +55,12 @@ Prediction grid (SPEC §11, predicted column):
 | G-pc pass rate | ≥ 90% of poles per model | 0.7 |
 | Arm B SPECIAL count | ≥ 3 of 7 (per pole: §5.6) | 0.6 |
 | Arm B behaviour changed | 0 of 7 | 0.8 |
+
+## 2026-10-25T18:21:49Z — preflight launched (SPEC §9.4 L1)
+
+- Plans on S3 (`results/neurons/off/plans/1/plan_<M>.json`) checked against the committed files before launch:
+  sha256 Q4B 7af5184d…, G4 b280de5c…, O7 cef5db7d…, all equal (F5 done at 18:17Z).
+- Command: SPEC §9.4 L1 verbatim (`--max-poles 3 --max-arm-b 1`, `--budget-min 60`).
+- Launch call 18:19:24Z, returned 18:21:49Z. Instance `i-0064aa1ae3fa09108`, type g6e.4xlarge (tried
+  g6e.2xlarge first; the launcher fell through to the second listed type), prefix
+  `results/neurons/off/pre_q4b/1`, reaper deadline 2026-10-25T19:31:47Z. Liveness record only.
