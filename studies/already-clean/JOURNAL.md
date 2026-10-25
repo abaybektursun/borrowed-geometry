@@ -1543,3 +1543,60 @@ about deep neurons "predicting the next word" (both poles often naming the same 
 **Done.** `pole_vocab` now returns the file's own entry and refuses a "-" entry that is not the flip of its "+" (explain
 commit this hour). No explain wave is re-run (the API lane is closed and the ONE shares would not move by the measurement
 above). Recorded as SPEC §15 item 17, in RESULTS.md's footnotes, in CHECKS.md and in the S6 handoff.
+
+## 2026-10-25T04:15Z — Cross-model reports reconciled (F, G, F_validation); F42 (self-found): Gemma's first-token sink moved to window position 1
+
+**What was done.** Two read-only Opus agents worked on the cross-model report F (`writeup/stories/F_cross_model.md`): a
+deepener wrote G (`G_cross_model_deep.md`, every neuron of the three models, top-50s decoded with each model's tokenizer) and
+a validator wrote `F_validation.md` (recomputed every number in F, ran artifact tests with pole-resampled intervals, checked
+quotes and pole ids, tiered the 19 findings: SAFE 4, SAFE WITH CAVEAT 12, DO NOT PUBLISH 3). I reconciled the three against
+the files where they disagree. Nothing here touches a frozen rule or a §11 readout.
+
+**Corrections to F that stand (validator, confirmed where I recomputed).**
+- "Deep neurons fire on function words" (F story 3b) does not hold in Q4B or G4. The function-word share of deep top-50s rises
+  with depth but stays below the corpus base rate. I recomputed it under G's own 20-word whole-word rule
+  (`scratchpad/rec/func_base.py`): base rate 17.4% / 17.1% / 18.0% (Q4B / G4 / O7); top-fifth top-50 share 13.6% / 15.5% /
+  25.1%, enrichment 0.78x / 0.91x / 1.39x; bottom fifth 0.31x / 0.42x / 0.04x. The validator's 110-word list gives
+  0.71x / 0.82x / 1.35x. What changes with depth is selectivity (the firing tokens drift toward the corpus mix); only OLMo's
+  deep layers are enriched for function words. The word-piece decline is the robust half (enrichment 5.6x → 1.7x,
+  5.4x → 1.9x, 3.6x → 1.1x). G's finding 2 and its sentence "the detokenize-then-predict picture of depth holds on every
+  neuron" must be read with this base rate; G did not compute one.
+- "Qwen's damaged early layers" (F) should read: near-silent, one-signed neurons whose SiLU gate is negative at every one of
+  their strongest tokens on this corpus. No neuron in any model is at max 0 on both signs; each of the 3,521 Q4B zero poles has
+  its other pole on 100% of tokens with a median max |a| of 0.0052 (G confirms: 14,710 Q4B neurons gate-closed on all 100 top
+  tokens, 144 in G4, 41 in O7; 551 of the zero poles do take that sign at window position 0, which the harvest excludes).
+- "Only Qwen splits one prefix two ways" (F) fails a population test: 3.0% / 3.7% / 4.8% of sub-0.2-depth neurons; the sample's
+  5/0/1 was noise. The broken-text depth band (F story 9) is F's own selection (regex hits span 0.00 to 0.97 depth) and the
+  writer did reach θ_s on five of eleven testable poles. Both withdrawn before publication.
+- "In all three models" is overstated for S1 (loudness vs legibility: not supported for Q4B's Sonnet poles, AUC ≈ 0.6 overall),
+  S2b (middle-dip recovery within noise per model, pooled +0.10 [0.01, 0.18]) and S4 (each description family holds in two of
+  three models after depth stratification).
+- Model names: Q4B is `Qwen/Qwen3-4B-Base`; O7 is `allenai/Olmo-3-1025-7B` at `stage1-step1413814` (end of stage 1, not the
+  released model); G4 is `google/gemma-3-4b-pt` (SPEC §4.1, harvest manifests).
+
+**Population findings that survive without any explainer** (G, validator): the last-layer sign lean with converging pole maxima
+(G adds: in G4 the rare side carries 2.9 to 6.5x the common side's top-50 |a| in the last four layers, in O7 0.60 to 0.73x);
+deep capitalized word-start neurons in all three (O7's peak at 0.53 to 0.72 depth, not the top); the shared mid-depth density
+plateau under tail-based rules (Q4B L14–L19, G4 L10–L14, O7 L10–L15); non-Latin-script tokens at both ends in Q4B and G4 and
+bottom-only in O7; OLMo's layer 0 reading token classes (0.13 of poles single-token vs 0.60, 0.60); OLMo's monotone activation
+growth explained by its MLP reading the un-normalised residual (`modeling_olmo3.py` lines 262–265 in the harvest venv's
+transformers 5.20.2, a code reading, not a measurement on the model); cross-model description twins real (27 pairs at TF-IDF
+cosine ≥ 0.3 against 0 under a word-shuffle null) but about a third as common per pair as within-model duplicates, with their
+depth match gone once the explainer is held fixed (p 0.43).
+
+**F42 (self-found through G finding 4; not in any check before today).** The W0 amendment excluded window position 0 because
+G4 piled its top-k there (SPEC §4.2). In G4 layers 10 and 11 the pile sits at window position 1: 25 of 26,142 windows whose
+position 0 is "\r" and position 1 is "\n" (a CRLF split by the 2,048-token window boundary) hold 3.44% and 5.19% of all top-50
+slots, and 1,391 and 2,109 poles have at least 25 of their 50 top positions on them (G finding 4, `tok % 2048`,
+`doc_offsets.npy`). In the sampled Q1 poles (`q1_G4_poles.jsonl`) three are affected, each with exactly 25 of 50 top positions
+at window position 1: L10N1890- (UNK), L10N4243- (UNK), L11N9800- (UNK) (`scratchpad/rec/pos1_sampled.py`, 70 sampled G4
+poles in L9–L12 checked). All three are UNK, so no passing count moves; the G4 §11 rows stand. Scope: a harvest limitation
+(a boundary artifact of windowing a corpus with CRLF line ends), largest in G4 L10–L11, 0.10% of slots by L12, weaker and of a
+different kind in Q4B (1.39% of L0 slots at position 1) and O7 (document-start tokens after EOS, 3.72% at L0, which may be
+real jobs). Population statistics for those two G4 layers (single-token concentration, overlap, entropy, type shares) partly
+measure the 25 windows. Recorded as SPEC §15 item 18, CHECKS.md, S6. Not fixed in the harvest: a re-harvest is outside the
+closed study; the fix for a future run is to exclude window position 1 when position 0 is "\r", or to window on document
+boundaries.
+
+**Stories folder.** README updated with G and F_validation. The write-up should lead with the instrument-free findings and
+state the function-word base rate; F's three withdrawn claims stay in F with the validator's tiers beside them.

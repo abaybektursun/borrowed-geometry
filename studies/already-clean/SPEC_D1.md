@@ -854,6 +854,11 @@ items 9–14 are new.
     and the T_0 control are affected in that one line; the clusterer and judge prompts carry no such line. ONE shares by sign
     are equal within noise in every depth third of every model; the casualty is the wording of negative-pole descriptions
     about promoted or suppressed words. Code fixed in `neurons/explain`; no wave re-run. JOURNAL 2026-10-25T03:50Z.
+18. **Found 2026-10-25 after closeout, F42:** the W0 exclusion of window position 0 (§4.2) left G4's first-token pile one
+    token to the right in layers 10 and 11: 25 windows whose position 0 is "\r" and position 1 is "\n" hold 3.44% and 5.19% of
+    those layers' top-50 slots and dominate 1,391 and 2,109 poles. Three sampled G4 poles are affected (L10N1890-, L10N4243-,
+    L11N9800-, 25 of 50 top positions each), all UNK, so no §11 count moves. A harvest limitation, disclosed, not re-run.
+    JOURNAL 2026-10-25T04:15Z.
 
 
 ## 16. W0 verification record (2026-10-19), facts only

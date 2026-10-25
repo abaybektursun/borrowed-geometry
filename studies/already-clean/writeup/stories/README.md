@@ -10,6 +10,14 @@ pre-registered readouts; E's section 3.1 records a sensitivity the write-up must
 F (2026-10-24, later the same day): commonalities and differences across the three models, three of its findings resting on
 activation statistics for every neuron of the three models (about 1.05 million), which the explainer never saw.
 
+G (2026-10-25): the deepening of F on every neuron of the three models with each pole's top 50 decoded through the model's own
+tokenizer; eleven ranked findings, nine instrument-free, and three per-layer tables. F_validation (2026-10-25): a second Opus
+agent recomputed every number in F, ran artifact tests and tiered its 19 findings (SAFE 4, SAFE WITH CAVEAT 12, DO NOT PUBLISH 3:
+the deep function-word reading, the broken-text depth band, the Qwen-only prefix split). The reconciliation of F, G and the
+validation, with two numbers recomputed by the lead (function-word base rate under G's word list; the three sampled G4 poles on
+the window-position-1 sink, F42), is JOURNAL 2026-10-25T04:15Z. G's finding 2 must be read with that base rate: the rise in
+function words with depth is a return toward the corpus mix in Q4B and G4, an enrichment only in O7.
+
 Model name correction: `G4` is `google/gemma-3-4b-pt` (Gemma 3, 4B; SPEC §4.1, the harvest manifest), not "Gemma 4". The
 briefs for reports A–E called it "Gemma 4" by mistake and the reports repeat that name; every number is for the Gemma 3 4B
 checkpoint. Report F names it correctly.
