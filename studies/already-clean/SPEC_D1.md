@@ -853,7 +853,7 @@ items 9–14 are new.
     pole's output-vocabulary line (the harvest file is per pole and already flipped; the explain code flipped it again). W2-D, W2-C
     and the T_0 control are affected in that one line; the clusterer and judge prompts carry no such line. ONE shares by sign
     are equal within noise in every depth third of every model; the casualty is the wording of negative-pole descriptions
-    about promoted or suppressed words. Code fixed in `neurons/explain`; no wave re-run. JOURNAL 2026-10-24T09:00Z.
+    about promoted or suppressed words. Code fixed in `neurons/explain`; no wave re-run. JOURNAL 2026-10-25T03:50Z.
 
 
 ## 16. W0 verification record (2026-10-19), facts only

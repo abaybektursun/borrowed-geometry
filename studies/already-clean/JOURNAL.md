@@ -1519,7 +1519,7 @@ interesting (near-silent Qwen3-4B layer-1 poles that pass as clean at a 0.003 pe
 is identical for both poles of all 900 sampled neurons, so negative poles invite backwards "predicts X" descriptions; the
 6.4% test-retest flip rate of the agent judge with accuracy unchanged), are listed in E §4–§5.
 
-## 2026-10-24T09:00Z — F41 (self-found): every negative pole's explainer prompt showed the positive pole's output vocabulary
+## 2026-10-25T03:50Z — F41 (self-found): every negative pole's explainer prompt showed the positive pole's output vocabulary
 
 **What.** The explainer's and second reader's prompts carry a line "Output vocabulary, most promoted / most suppressed", the
 top-10 items of the pole's write direction through the unembedding (SPEC §2.2). The harvest writes `poles/vocab.json` per
