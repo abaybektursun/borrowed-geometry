@@ -168,15 +168,20 @@ def probe_scores(harvest) -> tuple[dict, dict, np.ndarray, np.ndarray]:
 
 
 def pole_vocab(vocab: dict, pole: str) -> dict:
-    """The pole's own output view from `poles/vocab.json`. The file holds, per neuron, the positive
-    write direction W_U @ (gamma ⊙ W_down[:, i]) (DATA_CONTRACT §6). The negative pole writes
-    -W_down[:, i], so its promoted items are the neuron's suppressed items with the sign flipped, and
-    its suppressed items are the neuron's promoted items with the sign flipped."""
+    """The pole's own output view from `poles/vocab.json`. The harvest writes the file per pole: the "+"
+    entry is W_U @ (gamma ⊙ W_down[:, i]) and the "-" entry is already its sign flip (promoted and
+    suppressed swapped, signs negated). Until 2026-10-24 this function flipped the "-" entry a second
+    time, so every negative pole's explainer and second-reader prompt in W2-D, W2-C and the T_0 control
+    showed the positive pole's view (JOURNAL 2026-10-24, F41). The clusterer and judge prompts carry no
+    vocabulary line. The file's own entry is returned; a "-" entry that is not the flip of its "+" entry
+    is refused."""
     entry = vocab[pole]
-    if parse_pole(pole)[2] == 0:
-        return entry
-    return {"promoted": [[t, -s] for t, s in entry["suppressed"]],
-            "suppressed": [[t, -s] for t, s in entry["promoted"]]}
+    layer, neuron, sign = parse_pole(pole)
+    if sign == 1:
+        plus = vocab[pole_id(layer, neuron, 0)]
+        if entry["promoted"][:3] != [[t, -s] for t, s in plus["suppressed"][:3]]:
+            raise ValueError(f"{pole}: vocab.json '-' entry is not the sign flip of its '+' entry; the file's layout changed")
+    return entry
 
 
 PROBE_EXCLUDED = "text position 0"     # harvest neurons/harvest 62d865d3: the probe scores text positions >= 1
