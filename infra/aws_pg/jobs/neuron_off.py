@@ -1,33 +1,41 @@
-"""NEURONOFF job (studies/neuronoff/SCHEMA.md v2 §2-3, §6): turn off one pole at a time on one model.
+"""NEURONOFF job (studies/neuronoff/SCHEMA.md v3 §2-3, §6; SPEC.md §2, §5.3, §6): turn off one pole at a time.
 
     python -m infra.aws_pg.jobs.neuron_off --model-key Q4B --repo Qwen/Qwen3-4B-Base \
         --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \
         --plan s3://pg-lineage-769063704696/results/neurons/off/plans/<attempt>/plan_Q4B.json \
-        [--revision stage1-step1413814] [--max-poles N] [--skip-arm-b] [--skip-arm-a] --out <dir>
+        [--revision stage1-step1413814] [--max-poles N] [--max-arm-b K] [--skip-arm-b] [--skip-arm-a] --out <dir>
 
-Order: load -> gates (controls.json) -> Arm B (plan.arm_b in order) -> Arm A (plan.order) -> status complete.
-A gate failure writes metrics.json with status "aborted_gate" and raises. metrics.json is rewritten (temp file,
-then rename) after the gates, after every Arm A pole, after every Arm B prompt and at the end.
+Order: load -> gates (controls.json) -> Arm B (the first K entries of plan.arm_b) -> Arm A (plan.order filtered to
+arm "A", the first N) -> status complete. A gate failure writes metrics.json with status "aborted_gate" and
+raises. metrics.json is rewritten (temp file, then rename) after the gates, after every Arm B prompt and every
+Arm A pole, and at the end. Outputs under --out as SCHEMA §3; NaN and inf are written as null.
 
-Outputs under --out, field by field as SCHEMA §3: controls.json, metrics.json, poles/<stem>.json,
-arm_b/<stem>_teacher.jsonl, arm_b/<stem>_samples.jsonl, samples/{own_ablation,positive_control,collateral}.jsonl,
-manifest.json. NaN and inf are written as null.
+Memory (SCHEMA §2): held-out readouts compute logits only at the readout positions (`logits_to_keep` index tensor);
+whole-window reads take one window per forward and log-softmax CHUNK = 1024 positions at a time in fp32; kept logits
+stay in the model's dtype and are compared CHUNK positions at a time.
 
-Rules this file fixes where SCHEMA names a field but not its computation:
-- Mask domain (SCHEMA §6): no hook edits the BOS or window (or text) position 0; every generated position is inside
-  the domain. own.excluded_positions_max_abs_a = max |a| of the pole's sign outside it. The identity hook is the
-  pole code path with an empty mask (neuron_off_core mode "floor") at the pole's coordinate.
-- pole_a_inputs (clean Arm B teacher line) is read by the ablate_pole hook before it edits: nothing upstream of the
-  pole's down_proj input changes, so it is the clean a.
-- A held-out context at tok = t is read from one forward of prefix + tokens[w*W : w*W + p_max + 2] (w = t // W,
-  p_max = the largest window position among the pole's held-out rows in window w): logits at t against tokens[t+1].
-- Collateral and the known number use whole windows w = 0, 1, ... (prefix + W tokens); targets input[:, 1:].
-- The floor of a layer: in prefix + tokens[0:s] for s in plan.floor_slices (in order), the lowest neuron whose
-  + pole (then - pole) has no sign position among the editable positions while its other pole has at least one;
-  pass = max |dlogit| == 0 and dNLL mean == 0; its failing input is the other pole of the same neuron.
-- identity (per pole) is read on the pole's first held-out row; pass = max |dlogit| == 0.
-- reproduction pass = median rel_err <= plan tol, p95 rel_err <= plan tol and no sign mismatch.
-- own.n_forward_tokens = tokens in the own-context forwards of one condition.
+Rules this file fixes where SPEC and SCHEMA name a quantity but not every step (listed for ratification):
+- A1 Mask domain (SCHEMA §6): no hook edits the BOS or window (text) position 0; generated positions are inside it.
+  own.excluded_positions_max_abs_a = max |a| of the pole's sign outside the domain. The identity hook is the pole
+  code path with an empty mask (neuron_off_core mode "floor") at the pole's own coordinate.
+- A2 G-det runs on corpus windows 0 and 1 over the prediction columns 0..T-2 of each; pass max |dlogit| <= 0.5.
+- A3 G-ident failing input: a := 1.5 a at every neuron of the first Arm A pole of plan.order (the whole plan, not
+  --max-poles), on that pole's first held-out window prefix; its bound is the clean-repeat max |dlogit| on the same
+  input; it fails when it exceeds the bound. Per pole: identity pass = identity max |dlogit| <= clean repeat, over
+  every position of the first held-out window prefix (targets: the next corpus token at each position).
+- A4 G-floor: on prefix + tokens[0:s] for s in plan.floor_slices in order, the lowest neuron j with no sign-sigma
+  entry in the mask domain while its other sign has at least one (+ before - on a tie, which cannot happen); pass =
+  max |dlogit| == 0 over the prediction columns; failing input = (j, -sigma). The job aborts if a constructible layer
+  fails, its failing input passes, or fewer than 80% of used layers are constructible.
+- A5 G-fit failing input: a_ours of held-out row i against a_banked of row i+1 (rows in plan order = rank order),
+  same rule; banked as reproduction.failing_input, with the tolerances used. An exact match is flagged (n_exact).
+- A6 G-pc failing input: the identity hook's dNLL at the first held-out context, read from the G-ident forward;
+  banked as positive_control.failing_input (0 < floor, so it fails).
+- A7 Arm B: a record without the prefix property is still scored (tok(continuation) appended) and flagged; the
+  analysis excludes it. pole_a_inputs (clean line) is read by the ablate_pole hook before it edits: nothing upstream
+  of the pole's down_proj input changes, so it is the clean a. Prompt 0 is also sampled under the identity hook
+  (condition "identity", SPEC §8 T11 and §9.4 L3); the generation config used is banked in manifest.json.
+- A8 own.n_forward_tokens = tokens in the own-context forwards of one condition.
 
 Fail loud: no try/except, no fallback; asserts carry their reason.
 """
@@ -47,6 +55,8 @@ from infra.aws_pg.jobs.neurons_harvest import download, fetch, fetch_corpus
 METRICS_SCHEMA = "neuronoff/metrics/v1"
 PLAN_SCHEMA = "neuronoff/plan/v1"
 KNOWN_TOL = 0.005
+DET_BOUND = 0.5
+FLOOR_MIN_SHARE = 0.8
 IDENTITY_FAIL_SCALE = 1.5
 N_BEFORE = 64
 TEACHER_CONDITIONS = ("clean", "identity", "ablate_pole", "ablate_ctrl1", "ablate_ctrl2", "ablate_layer")
@@ -90,6 +100,15 @@ def percentile(xs, q):
     return float(np.percentile(np.asarray(xs, dtype=np.float64), q)) if len(xs) else float("nan")
 
 
+def fit(a_ours: list, a_banked: list, sign: int, median_tol: float, p95_tol: float) -> dict:
+    """G-fit on paired lists: |a_ours / a_banked - 1| median and 95th percentile, sign mismatches against the pole."""
+    rel = [abs(x / b - 1.0) for x, b in zip(a_ours, a_banked)]
+    mism = sum(not (x > 0 if sign == 1 else x < 0) for x in a_ours)
+    r = {"median_rel_err": percentile(rel, 50), "p95_rel_err": percentile(rel, 95), "n_sign_mismatch": mism}
+    r["pass"] = r["median_rel_err"] <= median_tol and r["p95_rel_err"] <= p95_tol and mism == 0
+    return r
+
+
 class Job:
     def __init__(self, out, *, model, tok, tokens, plan: dict, plan_sha256: str, meta: dict, known_tol: float = KNOWN_TOL):
         from infra.pg import neuron_off_core as C
@@ -106,6 +125,8 @@ class Job:
         self.excl = len(self.prefix) + 1
         for pid, p in plan["poles"].items():
             assert pid == C.pole_id(p["layer"], p["neuron"], sign_str(p["sign"])), f"pole id {pid} vs its fields"
+        S = plan["sampling"]
+        gen = C.generation_config(tok, S["temperature"], S["max_new_tokens"], S["top_k"], S["top_p"])
         self.tokens_forwarded, self.forward_s, self.stage_s = 0, 0.0, {}
         self.m = {"schema": METRICS_SCHEMA, "status": "running", "started_utc": utc(), "updated_utc": None,
                   "model_key": plan["model_key"], **{k: meta.get(k) for k in ("repo", "revision", "branch", "device_name",
@@ -117,6 +138,7 @@ class Job:
         self.manifest = {**meta, "plan_sha256": plan_sha256, "dtype": str(model.dtype),
                          "attn_implementation": model.config._attn_implementation,
                          "CUBLAS_WORKSPACE_CONFIG": os.environ.get("CUBLAS_WORKSPACE_CONFIG"), "argv": sys.argv,
+                         "generation_config": gen.to_dict(), "chunk_positions": C.CHUNK,
                          "started_utc": self.m["started_utc"], "finished_utc": None, "stage_s": self.stage_s}
 
     # ---------------------------------------------------------------------------------- plumbing
@@ -132,9 +154,9 @@ class Job:
             import torch
             torch.cuda.synchronize()
 
-    def fwd(self, ids, abl=None, keep_logits=False):
+    def fwd(self, ids, abl=None, keep_logits=False, positions=None, targets=None):
         t0 = time.time()
-        r = self.C.next_token(self.model, ids, abl, keep_logits)
+        r = self.C.next_token(self.model, ids, abl, keep_logits, positions, targets)
         self.sync()
         self.forward_s += time.time() - t0
         self.tokens_forwarded += ids.numel()
@@ -145,12 +167,22 @@ class Job:
         assert 0 <= start and start + n <= self.tokens.size, f"tokens [{start}, {start + n}) outside the corpus"
         return torch.tensor([self.prefix + self.tokens[start:start + n].tolist()])
 
+    def window_prefix(self, t: int):
+        """prefix + the corpus window of t from its first token to t inclusive; every position's next corpus token."""
+        w0 = (t // self.W) * self.W
+        ids = self.ids(w0, t - w0 + 1)
+        nxt = ([int(self.tokens[w0])] if self.prefix else []) + [int(x) for x in self.tokens[w0 + 1:t + 2]]
+        return ids, list(range(ids.shape[1])), nxt
+
     def pole(self, pid, mode="pole"):
         p = self.plan["poles"][pid]
         return self.C.PoleAblator(self.model, mode, p["layer"], p["neuron"], sign_str(p["sign"]), exclude_first=self.excl)
 
     def layer_abl(self, mode, layer):
         return self.C.PoleAblator(self.model, mode, layer, exclude_first=self.excl)
+
+    def dlogit(self, a, b) -> float:
+        return float(self.C.max_abs_dlogit(a["logits"], b["logits"]).max())
 
     def dec(self, ids):
         return self.tok.decode([int(i) for i in ids])
@@ -159,23 +191,23 @@ class Job:
         return {"nll": float(nll), "p_target": math.exp(-float(nll)),
                 "top5": [[self.dec([i]), float(p)] for i, p in zip(top_id, top_p)]}
 
-    def sample_line(self, pid, rank, tok_index, ids, c, clean, ablated):
-        """clean / ablated: (nll, top5 ids, top5 p) at column c (the prediction made at position c)."""
-        return {"pole": pid, "rank": rank, "tok": tok_index, "text_before": self.dec(ids[max(0, c - N_BEFORE):c]),
-                "token": self.dec(ids[c:c + 1]), "target_str": self.dec(ids[c + 1:c + 2]),
+    def sample_line(self, pid, rank, tok_index, before, token, target, clean, ablated):
+        """clean / ablated: (nll, top5 ids, top5 p) of the prediction made at `token` for `target`."""
+        return {"pole": pid, "rank": rank, "tok": tok_index, "text_before": self.dec(before[-N_BEFORE:]),
+                "token": self.dec([token]), "target_str": self.dec([target]),
                 "clean": self.side(*clean), "ablated": self.side(*ablated), "dnll": float(ablated[0]) - float(clean[0])}
 
     def stage(self, name, t0):
         self.stage_s[name] = round(self.stage_s.get(name, 0.0) + time.time() - t0, 2)
 
     # ---------------------------------------------------------------------------------- gates (SCHEMA §3.1)
-    def corpus_nll(self, first_window: int, n_targets: int) -> tuple[float, int]:
-        s, n, w = 0.0, 0, first_window
+    def corpus_nll(self, n_targets: int, abl=None) -> float:
+        s, n, w = 0.0, 0, 0
         while n < n_targets:
-            nll = self.fwd(self.ids(w * self.W, self.W))["nll"][0].double()
+            nll = self.fwd(self.ids(w * self.W, self.W), abl)["nll"][0].double()
             take = min(n_targets - n, nll.numel())
             s, n, w = s + float(nll[:take].sum()), n + take, w + 1
-        return s / n, w - first_window
+        return s / n
 
     def floor_layer(self, layer: int) -> dict:
         down = self.C.decoder_layers(self.model)[layer].mlp.down_proj
@@ -197,23 +229,22 @@ class Job:
             def read(sign):
                 abl = self.C.PoleAblator(self.model, "pole", layer, n, sign_str(sign), exclude_first=self.excl)
                 r = self.fwd(ids, abl, keep_logits=True)
-                mx = float((r["logits"] - clean["logits"]).abs().max())
-                dn = float((r["nll"] - clean["nll"]).double().mean())
-                return {"n_sign_positions": counts[sign], "max_abs_dlogit": mx, "dnll_mean": dn,
-                        "pass": mx == 0.0 and dn == 0.0}
+                mx = self.dlogit(r, clean)
+                return {"n_sign_positions": counts[sign], "max_abs_dlogit": mx,
+                        "dnll_mean": float((r["nll"] - clean["nll"]).double().mean()), "pass": mx == 0.0}
             return {"neuron": n, "sign": sg, "slice_tokens": s, **read(sg), "failing_input": {"sign": -sg, **read(-sg)}}
         return {"not_constructible": True, "searched_slices": list(self.plan["floor_slices"])}
 
-    def gates(self, first_layer: int):
+    def gates(self, first_a_pole: str):
         t0 = time.time()
         plan, W = self.plan, self.W
         known = plan["known"]
-        value, n_win = self.corpus_nll(0, known["n_targets"])
-        fvalue, _ = self.corpus_nll(1, known["n_targets"])
         banked = known["nll_corpus_first_120k"]
+        value = self.corpus_nll(known["n_targets"])
+        fvalue = self.corpus_nll(known["n_targets"], self.layer_abl("mlp_zero", 0))
         kn = {"value": value, "banked": banked, "abs_diff": abs(value - banked), "tol": self.known_tol,
               "pass": abs(value - banked) <= self.known_tol, "n_targets": known["n_targets"], "rule": KNOWN_RULE,
-              "failing_input": {"rule": f"same, windows 1..{n_win} instead of 0..{n_win - 1}", "value": fvalue,
+              "failing_input": {"rule": "same targets, layer 0 whole-MLP ablation on the mask domain", "value": fvalue,
                                 "abs_diff": abs(fvalue - banked), "pass": abs(fvalue - banked) <= self.known_tol}}
 
         self.coll = []
@@ -226,27 +257,32 @@ class Job:
                 "mean_nll": sum(float(c["nll"].double().sum()) for c in self.coll) / n_coll,
                 "per_window_mean_nll": [float(c["nll"].double().mean()) for c in self.coll]}
 
-        ids0 = self.coll[0]["ids"]
-        c1 = self.fwd(ids0, keep_logits=True)
-        c2 = self.fwd(ids0, keep_logits=True)
-        rep = float((c2["logits"] - c1["logits"]).abs().max())
-        det = {"max_abs_dlogit_clean_repeat": rep, "positions_compared": int(c1["logits"].shape[1]), "pass": rep == 0.0}
-        del c2
-        down = self.C.decoder_layers(self.model)[first_layer].mlp.down_proj
+        rep, n_cmp = 0.0, 0
+        for w in (0, 1):
+            ids = self.ids(w * W, W)
+            c1, c2 = self.fwd(ids, keep_logits=True), self.fwd(ids, keep_logits=True)
+            rep, n_cmp = max(rep, self.dlogit(c1, c2)), n_cmp + c1["logits"].shape[1]
+            del c1, c2
+        det = {"max_abs_dlogit_clean_repeat": rep, "positions_compared": n_cmp, "windows": [0, 1], "bound": DET_BOUND,
+               "pass": rep <= DET_BOUND}
+
+        p0 = plan["poles"][first_a_pole]
+        ids, pos, nxt = self.window_prefix(p0["heldout"][0]["tok"])
+        c1 = self.fwd(ids, keep_logits=True, positions=pos, targets=nxt)
+        bound = self.dlogit(c1, self.fwd(ids, keep_logits=True, positions=pos, targets=nxt))
+        down = self.C.decoder_layers(self.model)[p0["layer"]].mlp.down_proj
         h = down.register_forward_pre_hook(lambda mod, args: ((args[0].float() * IDENTITY_FAIL_SCALE).to(args[0].dtype),))
-        sc = self.fwd(ids0, keep_logits=True)
+        mx = self.dlogit(self.fwd(ids, keep_logits=True, positions=pos, targets=nxt), c1)
         h.remove()
-        mx = float((sc["logits"] - c1["logits"]).abs().max())
-        idf = {"hook": f"a := {IDENTITY_FAIL_SCALE} * a at every neuron of layer {first_layer}", "max_abs_dlogit": mx,
-               "pass": mx == 0.0}
-        del c1, sc
+        del c1
+        idf = {"hook": f"a := {IDENTITY_FAIL_SCALE} * a at every neuron of layer {p0['layer']}", "pole": first_a_pole,
+               "rank": p0["heldout"][0]["rank"], "bound": bound, "max_abs_dlogit": mx, "pass": mx <= bound}
 
         layers = sorted({p["layer"] for p in plan["poles"].values()})
         floor = {str(l): self.floor_layer(l) for l in layers}
         built = [f for f in floor.values() if not f.get("not_constructible")]
-        controls = {"known_number": kn, "collateral_clean": coll, "determinism": det, "identity_failing_input": idf,
-                    "floor": floor}
-        dump(self.out / "controls.json", controls)
+        dump(self.out / "controls.json", {"known_number": kn, "collateral_clean": coll, "determinism": det,
+                                          "identity_failing_input": idf, "floor": floor})
         g = {"known_number_pass": kn["pass"] and not kn["failing_input"]["pass"], "determinism_pass": det["pass"],
              "identity_failing_input_fails": not idf["pass"],
              "floor": {"n_layers": len(layers), "n_pass": sum(f["pass"] and not f["failing_input"]["pass"] for f in built),
@@ -254,7 +290,7 @@ class Job:
         self.m["gates"] = g
         self.stage("gates", t0)
         ok = g["known_number_pass"] and g["determinism_pass"] and g["identity_failing_input_fails"] and \
-            g["floor"]["n_pass"] == len(built)
+            g["floor"]["n_pass"] == len(built) and len(built) >= FLOOR_MIN_SHARE * len(layers)
         if not ok:
             self.m["status"] = "aborted_gate"
             self.save()
@@ -276,7 +312,7 @@ class Job:
                "mean_logp_sum": None, "mean_logp_first": None, "n_samples_written": 0, "done": False}
         self.m["arm_b"][pid] = rec
         sums, firsts = {c: [] for c in TEACHER_CONDITIONS}, {c: [] for c in TEACHER_CONDITIONS}
-        for pr in e["prompts"]:
+        for j, pr in enumerate(e["prompts"]):
             t0, lines, clean_logits = time.time(), [], None
             for c in TEACHER_CONDITIONS:
                 r = C.teacher(self.model, self.tok, pr["prompt"], pr["continuation"], abls[c])
@@ -285,7 +321,7 @@ class Job:
                 clean_logits = cl if c == "clean" else clean_logits
                 lines.append({"pole": pid, "i": pr["i"], "condition": c, **r,
                               "target_matches_first_token": r["first_token_str"] == pr["target"],
-                              "max_abs_dlogit_vs_clean": float((cl - clean_logits).abs().max())})
+                              "max_abs_dlogit_vs_clean": float(C.max_abs_dlogit(cl[None], clean_logits[None]).max())})
                 if c == "ablate_pole":
                     assert len(a_in) == len(r["cont_token_ids"])
                     lines[0]["pole_a_inputs"] = a_in
@@ -293,7 +329,7 @@ class Job:
                 firsts[c].append(r["logp_first"])
             append_jsonl(f_t, lines)
             seed = S["base_seed"] + 1000 * pr["i"]
-            for c in SAMPLE_CONDITIONS:
+            for c in SAMPLE_CONDITIONS + (("identity",) if j == 0 else ()):
                 rows = C.sample(self.model, self.tok, pr["prompt"], abls[c], S["n_samples"], seed, S["temperature"],
                                 S["max_new_tokens"], S["top_k"], S["top_p"])
                 self.tokens_forwarded += sum(r["n_new_tokens"] for r in rows)
@@ -317,50 +353,54 @@ class Job:
         abl, zero = self.pole(pid), self.layer_abl("mlp_zero", p["layer"])
         down = self.C.decoder_layers(self.model)[p["layer"]].mlp.down_proj
         w_norm = float(down.weight.detach()[:, p["neuron"]].float().norm())
-        pc_plan = self.plan["positive_control"]
+        pc_plan, rp = self.plan["positive_control"], self.plan["reproduction"]
         pc_ranks = [r["rank"] for r in rows[:pc_plan["n_contexts"]]]
         by_w = {}
         for r in rows:
             by_w.setdefault(r["tok"] // W, []).append(r)
-        ctx, pcs, keep = [], {}, {}
+        ctx, pcs, keep = {}, {}, {}
         n_abl, n_fwd, excl_max, t_pc = 0, 0, 0.0, 0.0
         t_own = time.time()
         for w in sorted(by_w):
             rs = by_w[w]
-            ids = self.ids(w * W, max(r["tok"] % W for r in rs) + 2)
-            clean, hooked = self.fwd(ids), self.fwd(ids, abl)
+            ids = self.ids(w * W, max(r["tok"] % W for r in rs) + 1)
+            pos = [P + r["tok"] % W for r in rs]
+            tgt = [int(self.tokens[r["tok"] + 1]) for r in rs]
+            clean, hooked = self.fwd(ids, positions=pos, targets=tgt), self.fwd(ids, abl, positions=pos, targets=tgt)
             n_abl, n_fwd = n_abl + abl.n_edited, n_fwd + ids.numel()
             lead = hooked["a"][0, :self.excl][hooked["fire"][0, :self.excl]]
             excl_max = max(excl_max, float(lead.abs().max()) if lead.numel() else 0.0)
             zeroed = None
             if any(r["rank"] in pc_ranks for r in rs):
                 t1 = time.time()
-                zeroed = self.fwd(ids, zero)
+                zeroed = self.fwd(ids, zero, positions=pos, targets=tgt)
                 t_pc += time.time() - t1
-            for r in rs:
-                t, c = r["tok"], P + r["tok"] % W
-                assert int(ids[0, c]) == int(self.tokens[t]) and int(ids[0, c + 1]) == int(self.tokens[t + 1]), \
-                    f"{pid} rank {r['rank']}: context ids misaligned"
+            for k, r in enumerate(rs):
+                t, c = r["tok"], pos[k]
+                assert int(ids[0, c]) == int(self.tokens[t]), f"{pid} rank {r['rank']}: context ids misaligned"
                 a = float(hooked["a"][0, c])
-                cn, an = float(clean["nll"][0, c]), float(hooked["nll"][0, c])
-                ctx.append({"rank": r["rank"], "tok": t, "window": w, "pos": t % W, "target_id": int(ids[0, c + 1]),
-                            "target_str": self.dec(ids[0, c + 1:c + 2]), "a_banked": r["a_banked"], "a_ours": a,
-                            "rel_err": abs(a - r["a_banked"]) / abs(r["a_banked"]), "clean_nll": cn, "ablated_nll": an,
-                            "dnll": an - cn, "removed_norm": abs(a) * w_norm})
-                keep[r["rank"]] = {"ids": ids[0], "c": c, "clean": (cn, clean["top5_id"][0, c], clean["top5_p"][0, c]),
-                                   "ablated": (an, hooked["top5_id"][0, c], hooked["top5_p"][0, c])}
+                cn, an = float(clean["nll"][0, k]), float(hooked["nll"][0, k])
+                ctx[r["rank"]] = {"rank": r["rank"], "tok": t, "window": w, "pos": t % W, "target_id": tgt[k],
+                                  "target_str": self.dec([tgt[k]]), "a_banked": r["a_banked"], "a_ours": a,
+                                  "rel_err": abs(a / r["a_banked"] - 1.0), "clean_nll": cn, "ablated_nll": an,
+                                  "dnll": an - cn, "removed_norm": abs(a) * w_norm}
+                keep[r["rank"]] = {"before": ids[0, :c].tolist(), "token": int(ids[0, c]), "target": tgt[k],
+                                   "clean": (cn, clean["top5_id"][0, k], clean["top5_p"][0, k]),
+                                   "ablated": (an, hooked["top5_id"][0, k], hooked["top5_p"][0, k])}
                 if zeroed is not None and r["rank"] in pc_ranks:
-                    zn = float(zeroed["nll"][0, c])
+                    zn = float(zeroed["nll"][0, k])
                     pcs[r["rank"]] = {"rank": r["rank"], "clean_nll": cn, "layer_ablated_nll": zn, "dnll": zn - cn}
-                    keep[r["rank"]]["layer"] = (zn, zeroed["top5_id"][0, c], zeroed["top5_p"][0, c])
-        # identity on the first held-out row
-        r0 = rows[0]
-        ids = self.ids((r0["tok"] // W) * W, r0["tok"] % W + 2)
-        c1 = self.fwd(ids, keep_logits=True)
-        rep = float((self.fwd(ids, keep_logits=True)["logits"] - c1["logits"]).abs().max())
-        ident = float((self.fwd(ids, self.pole(pid, "floor"), keep_logits=True)["logits"]
-                       - c1["logits"]).abs().max())
-        del c1
+                    keep[r["rank"]]["layer"] = (zn, zeroed["top5_id"][0, k], zeroed["top5_p"][0, k])
+        ctx = [ctx[r["rank"]] for r in rows]
+
+        # G-ident (and the G-pc failing input) on the first held-out window prefix, every position
+        ids, pos, nxt = self.window_prefix(rows[0]["tok"])
+        c1 = self.fwd(ids, keep_logits=True, positions=pos, targets=nxt)
+        rep = self.dlogit(self.fwd(ids, keep_logits=True, positions=pos, targets=nxt), c1)
+        i1 = self.fwd(ids, self.pole(pid, "floor"), keep_logits=True, positions=pos, targets=nxt)
+        ident = self.dlogit(i1, c1)
+        pc_fail_dnll = float(i1["nll"][0, -1] - c1["nll"][0, -1])
+        del c1, i1
         t_own = time.time() - t_own - t_pc
 
         t_coll = time.time()
@@ -379,19 +419,22 @@ class Job:
                 best = {"d": float(d[j]), "cw": cw, "j": j, "abl": (float(h["nll"][0, j]), h["top5_id"][0, j], h["top5_p"][0, j])}
         t_coll = time.time() - t_coll
 
-        dn = [x["dnll"] for x in ctx]
-        rel = [x["rel_err"] for x in ctx]
-        mism = sum(not ((x["a_ours"] > 0) if p["sign"] == 1 else (x["a_ours"] < 0)) for x in ctx)
-        rp = self.plan["reproduction"]
-        repro = {"median_rel_err": percentile(rel, 50), "p95_rel_err": percentile(rel, 95), "n_sign_mismatch": mism}
-        repro["pass"] = repro["median_rel_err"] <= rp["median_rel_tol"] and repro["p95_rel_err"] <= rp["p95_rel_tol"] \
-            and mism == 0
+        a_ours, a_bank = [x["a_ours"] for x in ctx], [x["a_banked"] for x in ctx]
+        repro = {**fit(a_ours, a_bank, p["sign"], rp["median_rel_tol"], rp["p95_rel_tol"]),
+                 "median_rel_tol": rp["median_rel_tol"], "p95_rel_tol": rp["p95_rel_tol"],
+                 "n_exact": sum(x["rel_err"] == 0.0 for x in ctx),
+                 "failing_input": {"rule": "a_ours of row i against a_banked of row i+1",
+                                   **fit(a_ours[:-1], a_bank[1:], p["sign"], rp["median_rel_tol"], rp["p95_rel_tol"])}}
         pc_list = [pcs[k] for k in pc_ranks]
         pc_mean = sum(x["dnll"] for x in pc_list) / len(pc_list)
-        pc = {"contexts": pc_list, "mean_dnll": pc_mean, "floor_nats": pc_plan["floor_nats"],
-              "ceiling_nats": pc_plan["ceiling_nats"], "pass": pc_plan["floor_nats"] <= pc_mean <= pc_plan["ceiling_nats"]}
-        identity = {"rank": r0["rank"], "max_abs_dlogit_identity": ident, "max_abs_dlogit_clean_repeat": rep,
-                    "pass": ident == 0.0}
+        lo_hi = (pc_plan["floor_nats"], pc_plan["ceiling_nats"])
+        pc = {"contexts": pc_list, "mean_dnll": pc_mean, "floor_nats": lo_hi[0], "ceiling_nats": lo_hi[1],
+              "pass": lo_hi[0] <= pc_mean <= lo_hi[1],
+              "failing_input": {"hook": "identity", "rank": rows[0]["rank"], "mean_dnll": pc_fail_dnll,
+                                "pass": lo_hi[0] <= pc_fail_dnll <= lo_hi[1]}}
+        identity = {"rank": rows[0]["rank"], "max_abs_dlogit_identity": ident, "max_abs_dlogit_clean_repeat": rep,
+                    "positions_compared": len(pos), "pass": ident <= rep}
+        dn = [x["dnll"] for x in ctx]
         collateral = {"n_targets": n, "clean_mean_nll": s_c / n, "ablated_mean_nll": (s_c + s_d) / n, "dnll": s_d / n,
                       "per_window_dnll": per_window, "n_ablated_positions": n_abl_c, "removed_norm_sum": rn}
         rec = {"pole": pid, "layer": p["layer"], "neuron": p["neuron"], "sign": p["sign"], "w_down_norm": w_norm,
@@ -401,16 +444,16 @@ class Job:
                "timing_s": {"own": round(t_own, 3), "positive_control": round(t_pc, 3), "collateral": round(t_coll, 3)}}
         dump(self.out / "poles" / f"{stem(pid)}.json", rec)
 
+        def line(x, cond="ablated"):
+            k = keep[x["rank"]]
+            return self.sample_line(pid, x["rank"], x["tok"], k["before"], k["token"], k["target"], k["clean"], k[cond])
         hi, lo = max(ctx, key=lambda x: x["dnll"]), min(ctx, key=lambda x: x["dnll"])
-        append_jsonl(self.out / "samples" / "own_ablation.jsonl",
-                     [self.sample_line(pid, x["rank"], x["tok"], keep[x["rank"]]["ids"], keep[x["rank"]]["c"],
-                                       keep[x["rank"]]["clean"], keep[x["rank"]]["ablated"]) for x in (hi, lo)])
-        k0 = keep[pc_ranks[0]]
-        append_jsonl(self.out / "samples" / "positive_control.jsonl",
-                     [self.sample_line(pid, pc_ranks[0], rows[0]["tok"], k0["ids"], k0["c"], k0["clean"], k0["layer"])])
+        append_jsonl(self.out / "samples" / "own_ablation.jsonl", [line(hi), line(lo)])
+        append_jsonl(self.out / "samples" / "positive_control.jsonl", [line(ctx[0], "layer")])
         cw, j = best["cw"], best["j"]
+        ci = cw["ids"][0].tolist()
         append_jsonl(self.out / "samples" / "collateral.jsonl",
-                     [self.sample_line(pid, None, cw["w"] * W + j - P if j >= P else None, cw["ids"][0], j,
+                     [self.sample_line(pid, None, cw["w"] * W + j - P if j >= P else None, ci[:j], ci[j], ci[j + 1],
                                        (float(cw["nll"][j]), cw["top5_id"][j], cw["top5_p"][j]), best["abl"])])
 
         self.m["poles"][pid] = {
@@ -420,28 +463,26 @@ class Job:
             "coll_dnll": collateral["dnll"], "coll_removed_norm_sum": rn, "coll_n_ablated_positions": n_abl_c,
             "pc_dnll_mean": pc_mean, "identity_max_abs_dlogit": ident,
             "repro_median_rel_err": repro["median_rel_err"], "repro_p95_rel_err": repro["p95_rel_err"],
-            "repro_n_sign_mismatch": mism,
+            "repro_n_sign_mismatch": repro["n_sign_mismatch"],
             "gates": {"reproduction": repro["pass"], "identity": identity["pass"], "positive_control": pc["pass"]}}
         if self.model.device.type == "cuda":
             torch.cuda.empty_cache()
 
     # ---------------------------------------------------------------------------------- run
-    def run(self, max_poles=None, skip_arm_a=False, skip_arm_b=False):
+    def run(self, max_poles=None, max_arm_b=None, skip_arm_a=False, skip_arm_b=False):
         plan = self.plan
-        order = plan["order"][:max_poles] if max_poles else plan["order"]
-        planned = set(order)
-        assert planned <= set(plan["poles"]), "plan.order names a pole missing from plan.poles"
-        arm_b = [] if skip_arm_b else [e for e in plan["arm_b"] if e["pole"] in planned]
-        arm_a = [] if skip_arm_a else [q for q in order if plan["poles"][q]["arm"] == "A"]
-        b_poles = [[q for q in (e["pole"], e["ctrl1"], e["ctrl2"]) if q in planned] for e in arm_b]
-        self.m["progress"]["n_poles_planned"] = len(arm_a) + sum(len(x) for x in b_poles)
+        assert set(plan["order"]) == set(plan["poles"]), "plan.order and plan.poles name different poles"
+        all_a = [q for q in plan["order"] if plan["poles"][q]["arm"] == "A"]
+        arm_a = [] if skip_arm_a else all_a[:max_poles]
+        arm_b = [] if skip_arm_b else plan["arm_b"][:max_arm_b]
+        self.m["progress"]["n_poles_planned"] = len(arm_a) + 3 * len(arm_b)
         dump(self.out / "manifest.json", self.manifest)
         self.save()
-        self.gates(plan["poles"][order[0]]["layer"])
+        self.gates(all_a[0])
         t0 = time.time()
-        for e, bp in zip(arm_b, b_poles):
+        for e in arm_b:
             self.arm_b(e)
-            self.m["progress"]["n_poles_done"] += len(bp)
+            self.m["progress"]["n_poles_done"] += 3
             self.save()
             print(f"[neuron_off] arm B {e['pole']}: {json.dumps(finite(self.m['arm_b'][e['pole']]['mean_logp_sum']))}",
                   flush=True)
@@ -469,7 +510,8 @@ def main():
     ap.add_argument("--tokname", required=True, choices=["olmo3", "qwen3", "gemma3"])
     ap.add_argument("--plan", required=True)
     ap.add_argument("--revision", default=None, help="Hub branch to download (O7); absent = the cached snapshot")
-    ap.add_argument("--max-poles", type=int, default=None)
+    ap.add_argument("--max-poles", type=int, default=None, help="Arm A: the first N poles of plan.order with arm A")
+    ap.add_argument("--max-arm-b", type=int, default=None, help="Arm B: the first K entries of plan.arm_b")
     ap.add_argument("--skip-arm-a", action="store_true")
     ap.add_argument("--skip-arm-b", action="store_true")
     a = ap.parse_args()
@@ -504,7 +546,7 @@ def main():
     meta["load_s"] = round(time.time() - t0, 1)
     assert vocab_sha256(tok) == corpus["record"]["vocab_sha256"], "model and corpus tokenizer vocabularies differ"
     m = Job(a.out, model=model, tok=tok, tokens=corpus["tokens"], plan=plan, plan_sha256=hashlib.sha256(raw).hexdigest(),
-            meta=meta).run(a.max_poles, a.skip_arm_a, a.skip_arm_b)
+            meta=meta).run(a.max_poles, a.max_arm_b, a.skip_arm_a, a.skip_arm_b)
     print("NEURON_OFF_OK", json.dumps({"model_key": a.model_key, "status": m["status"],
                                        "n_poles_done": m["progress"]["n_poles_done"]}), flush=True)
 

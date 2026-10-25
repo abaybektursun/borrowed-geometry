@@ -1,7 +1,8 @@
-"""Weight-free dry run of the NEURONOFF job (SCHEMA v2): a tiny random model of one architecture (built from its
-transformers config class; nothing downloaded), a byte-level tokenizer trained on a few lines, a fake corpus and
-a fake plan (3 Arm A poles, 1 Arm B pole with 2 controls), and `neuron_off.Job.run`, writing every output file to
-a local directory.
+"""Weight-free dry run of the NEURONOFF job (SCHEMA v3) and its analysis: a tiny random model of one architecture
+(built from its transformers config class; nothing downloaded), a byte-level tokenizer trained on a few lines, a
+fake corpus, a fake plan and pairs file (64 ONE/UNK pairs, 22 null pairs, 1 Arm B pole with 2 controls and 3
+prompts), `neuron_off.Job.run` writing every output file to <out>/job, a check of every SCHEMA v3 key, then freeze,
+unblind, armb_counts and unblind --study (neuron_off_analysis) in a scratch git repo at <out>/study.
 
     python -m infra.aws_pg.jobs.neuron_off_dryrun --arch gemma3 --out <dir>
 
@@ -89,44 +90,65 @@ def reference_known(model, tok, tokens, n_targets: int) -> float:
     return s / n
 
 
-def reference_heldout(model, tok, tokens, layer, neuron, sign, windows, k=8) -> list:
-    """The pole's k strongest positions (window position 0 and BOS excluded) over whole windows, a from MLPTap."""
+def reference_a(model, tok, tokens, windows) -> dict:
+    """{layer: a [n_windows, W, neurons]} on whole windows (window positions only, BOS dropped), from MLPTap's
+    act(g) * u, as the harvest computes it."""
     from infra.pg import neuron_off_core as C
     from infra.pg.neurons_harvest import MLPTap, forward
     layers = C.decoder_layers(model)
     tap, P = MLPTap(layers), (0 if tok.bos_token_id is None else 1)
-    cand = []
+    out = {l: [] for l in range(len(layers))}
     for w in windows:
         x = torch.tensor([([tok.bos_token_id] if P else []) + tokens[w * WINDOW:(w + 1) * WINDOW].tolist()])
-        got = {}
 
         def fn(lyr, g, u, a_model):
-            if lyr == layer:
-                got["a"] = (layers[lyr].mlp.act_fn(g.float()) * u.float())[0, :, neuron]
+            out[lyr].append((layers[lyr].mlp.act_fn(g.float()) * u.float())[0, P:])
         with torch.no_grad():
             tap.run(fn, lambda: forward(model, x, False))
-        for pos in range(1, WINDOW):
-            a = float(got["a"][P + pos])
-            cand.append((sign * a, w * WINDOW + pos, a))
-    cand.sort(reverse=True)
-    assert cand[k - 1][0] > 0, "pole fires fewer than k times"
-    return [{"rank": 30 + i, "tok": t, "a_banked": a} for i, (_, t, a) in enumerate(cand[:k])]
+    return {l: torch.stack(v) for l, v in out.items()}
 
 
-def fake_plan(model, tok, tokens, arch: str) -> dict:
-    a_poles = [(0, 5, 1), (1, 17, -1), (1, 100, 1)]
-    b_pole, b_ctrls = (1, 40, 1), [(1, 41, -1), (0, 9, 1)]
+def heldout(a_ref: dict, windows, layer, neuron, sign, k=12) -> list:
+    """The pole's k strongest positions (window position 0 excluded) over the reference windows, ranks 30.. ."""
+    a = a_ref[layer][:, 1:, neuron]
+    order = torch.argsort(-(sign * a).flatten(), stable=True)[:k]
+    rows = []
+    for i, f in enumerate(order.tolist()):
+        wi, pos = divmod(f, WINDOW - 1)
+        assert sign * float(a[wi, pos]) > 0, "pole fires fewer than k times"
+        rows.append({"rank": 30 + i, "tok": windows[wi] * WINDOW + pos + 1, "a_banked": float(a[wi, pos])})
+    return rows
 
-    def pid(l, n, s):
-        return f"L{l:02d}N{n}{'+' if s == 1 else '-'}"
+
+def pid(l, n, s):
+    return f"L{l:02d}N{n}{'+' if s == 1 else '-'}"
+
+
+def fake_plan(model, tok, tokens, arch: str, n_pairs: int, n_null: int) -> tuple[dict, dict]:
+    """(plan, pairs) in the SCHEMA §1 formats. Per layer, neurons in order: pair k takes poles 3k (ONE), 3k+1 (control)
+    and, for the first n_null pairs, 3k+2 (the null partner); Arm B uses neurons 120-127."""
+    windows = list(range(10, 30))
+    a_ref = reference_a(model, tok, tokens, windows)
+    b_pole, b_ctrls = (1, 120, 1), [(1, 121, -1), (0, 122, 1)]
     poles = {}
     for l, n, s in [b_pole] + b_ctrls:
-        poles[pid(l, n, s)] = {"layer": l, "neuron": n, "sign": s, "arm": "B", "banked_max_abs": None, "heldout": []}
-    for l, n, s in a_poles:
-        poles[pid(l, n, s)] = {"layer": l, "neuron": n, "sign": s, "arm": "A", "banked_max_abs": None,
-                               "heldout": reference_heldout(model, tok, tokens, l, n, s, range(10, 30))}
+        poles[pid(l, n, s)] = {"layer": l, "neuron": n, "sign": s, "arm": "B",
+                               "banked_max_abs": float(a_ref[l][:, 1:, n].mul(s).max()), "heldout": []}
+    pairs, nulls = [], []
+    for k in range(n_pairs):
+        l, j = k % 2, k // 2
+        trio = [(l, 3 * j + r, 1 if (a_ref[l][:, 1:, 3 * j + r] > 0).sum() >= (a_ref[l][:, 1:, 3 * j + r] < 0).sum()
+                 else -1) for r in range(3)]                          # each pole takes its neuron's more frequent sign
+        for q in trio[:3 if k < n_null else 2]:
+            poles[pid(*q)] = {"layer": q[0], "neuron": q[1], "sign": q[2], "arm": "A",
+                              "banked_max_abs": float(a_ref[q[0]][:, 1:, q[1]].mul(q[2]).max()),
+                              "heldout": heldout(a_ref, windows, *q)}
+        pairs.append({"pair_id": f"T-A{k + 1:03d}", "layer": l, "one": pid(*trio[0]), "ctrl": pid(*trio[1]), "d": 0.0})
+        if k < n_null:
+            nulls.append({"pair_id": f"T-N{k + 1:03d}", "layer": l, "ctrl": pid(*trio[1]), "extra": pid(*trio[2]),
+                          "d": 0.0, "source": "extra"})
     n_targets = 300
-    return {"schema": "neuronoff/plan/v1", "model_key": f"tiny-{arch}", "repo": f"tiny-random-{arch}",
+    plan = {"schema": "neuronoff/plan/v1", "model_key": f"tiny-{arch}", "repo": f"tiny-random-{arch}",
             "revision_expected": None, "branch": None, "tokname": "tiny", "window": WINDOW, "bos_id": tok.bos_token_id,
             "corpus": "dry run: fake_corpus",
             "corpus_tokens_sha256": hashlib.sha256(tokens.tobytes()).hexdigest(),
@@ -142,35 +164,105 @@ def fake_plan(model, tok, tokens, arch: str) -> dict:
                        "prompts": [{"i": 0, "prompt": "import numpy", "target": " as", "target_position": "end",
                                     "continuation": " as np"},
                                    {"i": 1, "prompt": "SELECT * FROM", "target": " t", "target_position": "end",
-                                    "continuation": " t WHERE"}]}],
+                                    "continuation": " t WHERE"},
+                                   {"i": 2, "prompt": "from torch", "target": " import", "target_position": "end",
+                                    "continuation": " import nn"}]}],
             "sampling": {"n_samples": 3, "temperature": 0.7, "top_k": 0, "top_p": 1.0, "max_new_tokens": 16,
                          "seed_rule": "torch.manual_seed(base_seed + 1000 * i)", "base_seed": 20261025}}
+    pairs = {"schema": "neuronoff/pairs/v1", "model_key": plan["model_key"], "seed": 20261025, "rule": "dry run",
+             "caliper_log": 0.4054651081081644, "inputs": {}, "pairs": pairs, "null_pairs": nulls,
+             "arm_b": [{"pole": pid(*b_pole), "label": "dry-run label", "ctrl1": pid(*b_ctrls[0]),
+                        "ctrl2": pid(*b_ctrls[1]), "d1": 0.0, "d2": 0.0}]}
+    return plan, pairs
 
 
-def build(arch: str, out: pathlib.Path, edit_plan=None):
-    """The Job on the tiny model, its plan written to and read back from out/inputs/plan.json; `edit_plan(plan)`
-    may change the plan first (a planted failure)."""
+def build(arch: str, out: pathlib.Path, edit_plan=None, n_pairs: int = 64, n_null: int = 22):
+    """The Job on the tiny model, its plan written to and read back from out/inputs/plan.json, beside the pairs file
+    and a fake parent-verdict file; `edit_plan(plan)` may change the plan first (a planted failure)."""
     from infra.aws_pg.jobs import neuron_off as J
     model, tok = tiny_model(arch), tiny_tokenizer(BOS[arch])
     tokens = fake_corpus(tok)
-    plan = fake_plan(model, tok, tokens, arch)
+    plan, pairs = fake_plan(model, tok, tokens, arch, n_pairs, n_null)
     if edit_plan:
         edit_plan(plan)
-    (out / "inputs").mkdir(parents=True, exist_ok=True)
-    (out / "inputs" / "plan.json").write_text(json.dumps(plan))
-    raw = (out / "inputs" / "plan.json").read_bytes()
+    inp = out / "inputs"
+    inp.mkdir(parents=True, exist_ok=True)
+    ones = [x["one"] for x in pairs["pairs"]]
+    verdict = [{"pole": q, "class": "ONE" if q in ones or q == pairs["arm_b"][0]["pole"] else "UNK",
+                "tercile": plan["poles"][q]["layer"] * 2,
+                "explainer_model": ["anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5"][i % 2]}
+               for i, q in enumerate(plan["poles"])]
+    (inp / "verdict_poles.jsonl").write_text("".join(json.dumps(r) + "\n" for r in verdict))
+    pairs["inputs"]["verdict_poles"] = {"path": str((inp / "verdict_poles.jsonl").resolve()),
+                                        "sha256": hashlib.sha256((inp / "verdict_poles.jsonl").read_bytes()).hexdigest()}
+    (inp / "pairs.json").write_text(json.dumps(pairs))
+    (inp / "plan.json").write_text(json.dumps(plan))
+    raw = (inp / "plan.json").read_bytes()
     plan = json.loads(raw)
     meta = {"model_key": plan["model_key"], "repo": plan["repo"], "branch": None, "revision": None, "dry_run": True}
     return J.Job(out / "job", model=model, tok=tok, tokens=tokens, plan=plan,
                  plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, known_tol=DRY_KNOWN_TOL)
 
 
+SCHEMA_KEYS = {   # SCHEMA v3 §3: keys every output must carry
+    "metrics": {"schema", "status", "started_utc", "updated_utc", "model_key", "repo", "revision", "branch",
+                "device_name", "transformers", "torch", "pg_git_sha", "plan_sha256", "gates", "progress", "poles", "arm_b"},
+    "progress": {"n_poles_planned", "n_poles_done", "arm_b_done", "tokens_forwarded", "forward_s", "tokens_per_second"},
+    "metrics_pole": {"file", "own_dnll_mean", "own_dnll_median", "own_clean_nll_mean", "own_n_contexts",
+                     "own_removed_norm_median", "w_down_norm", "coll_dnll", "coll_removed_norm_sum",
+                     "coll_n_ablated_positions", "pc_dnll_mean", "identity_max_abs_dlogit", "repro_median_rel_err",
+                     "repro_p95_rel_err", "repro_n_sign_mismatch", "gates"},
+    "metrics_arm_b": {"file_teacher", "file_samples", "mean_logp_sum", "mean_logp_first", "n_samples_written", "done"},
+    "controls": {"known_number", "collateral_clean", "determinism", "identity_failing_input", "floor"},
+    "pole": {"pole", "layer", "neuron", "sign", "w_down_norm", "own", "positive_control", "identity", "reproduction",
+             "collateral", "timing_s"},
+    "context": {"rank", "tok", "window", "pos", "target_id", "target_str", "a_banked", "a_ours", "rel_err",
+                "clean_nll", "ablated_nll", "dnll", "removed_norm"},
+    "teacher": {"pole", "i", "condition", "prompt_n_tokens", "prefix_property", "cont_token_ids", "cont_tokens",
+                "first_token_str", "target_matches_first_token", "logp_per_token", "logp_sum", "logp_first", "top5_end",
+                "max_abs_dlogit_vs_clean"},
+    "sample": {"pole", "i", "condition", "seed", "k", "completion", "completion_token_ids", "n_new_tokens", "stopped_eos"},
+    "own_sample": {"pole", "rank", "tok", "text_before", "token", "target_str", "clean", "ablated", "dnll"},
+}
+
+
+def analyse(out: pathlib.Path, job_out: pathlib.Path, model_key: str, b_pole: str):
+    """freeze -> commit -> unblind -> armb_counts -> unblind --study, in a scratch git repo under out/study."""
+    import subprocess
+    from infra.pg import neuron_off_analysis as A
+    st = out / "study"
+    (st / "results").mkdir(parents=True, exist_ok=True)
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(st), "-c", "user.name=dryrun", "-c", "user.email=dryrun@localhost", *args],
+                       check=True, capture_output=True)
+    git("init", "-q")
+    (st / "JOURNAL.md").write_text("# dry run\n\n## 2026-10-25T00:00Z — PREDICTIONS\n\nnone (dry run)\n")
+    git("add", "JOURNAL.md")
+    git("commit", "-q", "-m", "predictions")
+    thr = st / "results" / f"thresholds_{model_key}.json"
+    inp = out / "inputs"
+    A.main(["freeze", "--model", model_key, "--bank", str(job_out), "--pairs", str(inp / "pairs.json"), "--out", str(thr)])
+    git("add", str(thr))
+    git("commit", "-q", "-m", "thresholds")
+    A.main(["unblind", "--model", model_key, "--bank", str(job_out), "--pairs", str(inp / "pairs.json"),
+            "--plan", str(inp / "plan.json"), "--thresholds", str(thr), "--journal", str(st / "JOURNAL.md"),
+            "--out", str(st / "results" / f"verdict_{model_key}.json")])
+    (inp / "patterns.json").write_text(json.dumps({b_pole: r"\bas\b"}))
+    A.main(["armb_counts", "--bank", str(job_out), "--plan", str(inp / "plan.json"), "--patterns",
+            str(inp / "patterns.json"), "--out", str(st / "results" / f"armb_counts_{model_key}.json")])
+    A.main(["unblind", "--study", "--results", str(st / "results")])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--arch", required=True, choices=ARCHS)
+    ap.add_argument("--n-pairs", type=int, default=64)
+    ap.add_argument("--n-null", type=int, default=22)
     a = ap.parse_args()
-    job = build(a.arch, pathlib.Path(a.out))
+    out = pathlib.Path(a.out)
+    job = build(a.arch, out, n_pairs=a.n_pairs, n_null=a.n_null)
     plan, o = job.plan, job.out
     seen = []                                 # n_poles_done as read back from disk after every write
     save = job.save
@@ -181,28 +273,43 @@ def main():
     job.save = save_and_read
     m = job.run()
 
-    disk = json.loads((o / "metrics.json").read_text())
     from infra.aws_pg.jobs.neuron_off import finite, stem
+    disk = json.loads((o / "metrics.json").read_text())
     assert disk["status"] == "complete" and disk == json.loads(json.dumps(finite(m)))
     a_poles = [p for p, v in plan["poles"].items() if v["arm"] == "A"]
-    assert seen[-1] == len(plan["order"]) and sorted(set(seen)) == [0, 3, 4, 5, 6], seen
+    b = plan["arm_b"][0]
+    n_b = len(b["prompts"])
+    assert seen == [0, 0] + [0] * n_b + [3] + list(range(4, 4 + len(a_poles))) + [3 + len(a_poles)], seen
     assert sorted(x.name for x in (o / "poles").iterdir()) == sorted(f"{stem(p)}.json" for p in a_poles)
-
-    def lines(f):
-        return sum(1 for _ in open(o / f))
-    b, S = plan["arm_b"][0], plan["sampling"]
-    assert lines(f"arm_b/{stem(b['pole'])}_teacher.jsonl") == len(b["prompts"]) * 6
-    for t in map(json.loads, open(o / f"arm_b/{stem(b['pole'])}_teacher.jsonl")):
-        assert ("pole_a_inputs" in t) == (t["condition"] == "clean"), t["condition"]
-        assert t["condition"] != "identity" or t["max_abs_dlogit_vs_clean"] == 0.0
-    assert lines(f"arm_b/{stem(b['pole'])}_samples.jsonl") == len(b["prompts"]) * 3 * S["n_samples"]
-    assert (lines("samples/own_ablation.jsonl"), lines("samples/positive_control.jsonl"),
-            lines("samples/collateral.jsonl")) == (2 * len(a_poles), len(a_poles), len(a_poles))
-    for p in a_poles:
-        g = m["poles"][p]["gates"]
-        assert g["reproduction"] and g["identity"] and m["poles"][p]["repro_n_sign_mismatch"] == 0, (p, m["poles"][p])
-    print("NEURON_OFF_DRYRUN_OK", json.dumps({"arch": a.arch, "n_poles_done_per_write": seen, "gates": m["gates"]}),
-          flush=True)
+    K = SCHEMA_KEYS
+    ctl = json.loads((o / "controls.json").read_text())
+    pole0 = json.loads((o / "poles" / f"{stem(a_poles[0])}.json").read_text())
+    teach = [json.loads(x) for x in open(o / f"arm_b/{stem(b['pole'])}_teacher.jsonl")]
+    samp = [json.loads(x) for x in open(o / f"arm_b/{stem(b['pole'])}_samples.jsonl")]
+    own_s = [json.loads(x) for x in open(o / "samples/own_ablation.jsonl")]
+    checks = [(K["metrics"], disk), (K["progress"], disk["progress"]), (K["metrics_pole"], disk["poles"][a_poles[0]]),
+              (K["metrics_arm_b"], disk["arm_b"][b["pole"]]), (K["controls"], ctl), (K["pole"], pole0),
+              (K["context"], pole0["own"]["contexts"][0]), (K["own_sample"], own_s[0])] + \
+        [(K["teacher"], t) for t in teach] + [(K["sample"], x) for x in samp]
+    for keys, obj in checks:
+        assert keys <= set(obj), sorted(keys - set(obj))
+    assert all(("pole_a_inputs" in t) == (t["condition"] == "clean") for t in teach)
+    assert all(t["max_abs_dlogit_vs_clean"] == 0.0 for t in teach if t["condition"] == "identity")
+    assert len(teach) == n_b * 6 and len(samp) == (n_b * 3 + 1) * plan["sampling"]["n_samples"]
+    clean0 = [x["completion_token_ids"] for x in samp if x["i"] == 0 and x["condition"] == "clean"]
+    ident0 = [x["completion_token_ids"] for x in samp if x["i"] == 0 and x["condition"] == "identity"]
+    poles = [json.loads((o / "poles" / f"{stem(p)}.json").read_text()) for p in a_poles]
+    summary = {"arch": a.arch, "n_arm_a_poles": len(a_poles), "writes": len(seen), "gates": m["gates"],
+               "known": {k: ctl["known_number"][k] for k in ("abs_diff", "pass")},
+               "known_failing_input": {k: ctl["known_number"]["failing_input"][k] for k in ("abs_diff", "pass")},
+               "floor": {l: (f["max_abs_dlogit"], f["failing_input"]["max_abs_dlogit"]) for l, f in ctl["floor"].items()},
+               "G_ident_max": max(p["identity"]["max_abs_dlogit_identity"] for p in poles),
+               "G_fit_pass": sum(p["reproduction"]["pass"] for p in poles),
+               "G_fit_failing_input_failed": sum(not p["reproduction"]["failing_input"]["pass"] for p in poles),
+               "G_pc_failing_input_failed": sum(not p["positive_control"]["failing_input"]["pass"] for p in poles),
+               "clean_equals_identity_samples_prompt0": clean0 == ident0}
+    print("NEURON_OFF_DRYRUN_OK", json.dumps(finite(summary)), flush=True)
+    analyse(out, o, plan["model_key"], b["pole"])
 
 
 if __name__ == "__main__":

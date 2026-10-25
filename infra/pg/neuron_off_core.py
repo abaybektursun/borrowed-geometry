@@ -28,7 +28,7 @@ import pathlib
 import torch
 import torch.nn.functional as F
 
-from infra.pg.neurons_harvest import forward, parse_pole, text_tower
+from infra.pg.neurons_harvest import parse_pole, text_tower
 
 MODES = ("pole", "identity", "floor", "mlp_zero")
 SIGNS = ("+", "-")
@@ -93,29 +93,54 @@ class PoleAblator:
 
 
 # ------------------------------------------------------------------------------------------ teacher forcing
+CHUNK = 1024      # positions per fp32 log-softmax (SCHEMA §2 memory rule: never more than 4,096 fp32 logit positions)
+
+
 @torch.no_grad()
-def next_token(model, ids: torch.Tensor, ablator: PoleAblator | None = None, keep_logits: bool = False) -> dict:
-    """One teacher-forced forward, with `ablator` active when given. Column t of each [B, T-1] output is the
-    prediction made at position t for token t+1: nll = -log p(ids[t+1]) in nats (fp32 log-softmax); top5_id,
-    top5_p = the five most probable tokens and their probabilities; logits (fp32, on the model's device) only with
-    keep_logits. With a pole/floor ablator, fire, edit and a are the hook's [B, T] tensors (indexed by position)."""
+def next_token(model, ids: torch.Tensor, ablator: PoleAblator | None = None, keep_logits: bool = False,
+               positions: list | None = None, targets: list | None = None) -> dict:
+    """One teacher-forced forward, with `ablator` active when given.
+    positions None: the prediction columns t = 0..T-2, column t scored against ids[:, t+1].
+    positions (batch of 1) with targets: only those positions' logits are computed (`logits_to_keep` index tensor),
+    position k scored against targets[k] (a token that need not be in ids).
+    Returns nll [B, K] = -log p(target) in nats (fp32 log-softmax, CHUNK positions at a time); top5_id, top5_p;
+    logits in the model's own dtype ([B, K, V], only with keep_logits); for a pole/floor ablator, the hook's fire,
+    edit and a ([B, T], indexed by position)."""
     ids = ids.to(model.device)
-    if ablator is None:
-        logits = forward(model, ids, True).logits
+    if positions is None:
+        keep, tgt = 0, ids[:, 1:]
     else:
-        calls = ablator.calls
-        with ablator:
-            logits = forward(model, ids, True).logits
+        assert ids.shape[0] == 1 and len(positions) == len(targets) > 0, "positions need a batch of 1 and one target each"
+        keep = torch.tensor(positions, device=ids.device)
+        tgt = torch.tensor([targets], device=ids.device)
+    calls = ablator.calls if ablator is not None else 0
+    with ablator if ablator is not None else contextlib.nullcontext():
+        logits = model(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False, logits_to_keep=keep).logits
+    if ablator is not None:
         assert ablator.calls == calls + 1, f"hook fired {ablator.calls - calls} times in one forward"
-    logits = logits[:, :-1].float()
-    logp = F.log_softmax(logits, -1)
-    top_lp, top_id = logp.topk(5, -1)
-    out = {"nll": -logp.gather(-1, ids[:, 1:, None])[..., 0].cpu(), "top5_id": top_id.cpu(),
-           "top5_p": top_lp.exp().cpu(), "logits": logits if keep_logits else None, "fire": None, "edit": None, "a": None}
+    if positions is None:
+        logits = logits[:, :-1]
+    nll, top_id, top_p = [], [], []
+    for s in range(0, logits.shape[1], CHUNK):
+        lp = F.log_softmax(logits[:, s:s + CHUNK].float(), -1)
+        nll.append(-lp.gather(-1, tgt[:, s:s + CHUNK, None])[..., 0].cpu())
+        v, i = lp.topk(5, -1)
+        top_id.append(i.cpu())
+        top_p.append(v.exp().cpu())
+        del lp
+    out = {"nll": torch.cat(nll, 1), "top5_id": torch.cat(top_id, 1), "top5_p": torch.cat(top_p, 1),
+           "logits": logits if keep_logits else None, "fire": None, "edit": None, "a": None}
     if ablator is not None and ablator.fire is not None:
         assert ablator.fire.shape == ids.shape, f"mask {tuple(ablator.fire.shape)} vs ids {tuple(ids.shape)}"
         out["fire"], out["edit"], out["a"] = ablator.fire.cpu(), ablator.edit.cpu(), ablator.a.cpu()
     return out
+
+
+def max_abs_dlogit(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+    """max over the vocabulary of |a - b| per position ([B, K]), in fp32, CHUNK positions at a time."""
+    assert a.shape == b.shape, f"{tuple(a.shape)} vs {tuple(b.shape)}"
+    return torch.cat([(a[:, s:s + CHUNK].float() - b[:, s:s + CHUNK].float()).abs().amax(-1).cpu()
+                      for s in range(0, a.shape[1], CHUNK)], 1)
 
 
 def nll_clean_hooked(model, ids: torch.Tensor, ablator: PoleAblator) -> dict:
@@ -124,30 +149,42 @@ def nll_clean_hooked(model, ids: torch.Tensor, ablator: PoleAblator) -> dict:
     clean = next_token(model, ids, keep_logits=True)
     hooked = next_token(model, ids, ablator, keep_logits=True)
     return {"clean": clean["nll"], "hooked": hooked["nll"], "fire": hooked["fire"], "edit": hooked["edit"],
-            "a": hooked["a"], "max_abs_dlogit": (hooked["logits"] - clean["logits"]).abs().max(-1).values.cpu()}
+            "a": hooked["a"], "max_abs_dlogit": max_abs_dlogit(hooked["logits"], clean["logits"])}
 
 
 # ------------------------------------------------------------------------------------------ Arm B
 @torch.no_grad()
 def teacher(model, tok, prompt: str, continuation: str, ablator: PoleAblator | None) -> dict:
-    """Teacher-forced log-probabilities of `continuation` after `prompt` (SCHEMA §3.4 fields). The scored ids are
-    tok(prompt) + tok(continuation, no special tokens); prefix_property records whether tok(prompt + continuation)
-    is the same sequence. cont_logits (fp32, CPU) are returned for the caller's max |dlogit| and not written;
-    a_inputs = the hook's clean a_i at the scored input positions (last prompt token and every continuation token
-    but the last), None without a pole/floor hook."""
+    """Teacher-forced log-probabilities of `continuation` after `prompt` (SPEC §5.3, SCHEMA §3.4 fields).
+    Continuation ids = tok(prompt + continuation)[len(tok(prompt)):] when tok(prompt) is a prefix of it
+    (prefix_property true); otherwise tok(continuation) without special tokens, scored the same way and flagged
+    (the analysis excludes such records). cont_logits (model dtype, CPU) are returned for the caller's max |dlogit|
+    and not written; a_inputs = the hook's clean a_i at the scored input positions (last prompt token and every
+    continuation token but the last), None without a pole/floor hook."""
     p_ids = tok(prompt, add_special_tokens=True).input_ids
-    c_ids = tok(continuation, add_special_tokens=False).input_ids
+    f_ids = tok(prompt + continuation, add_special_tokens=True).input_ids
+    prefix = f_ids[:len(p_ids)] == p_ids and len(f_ids) > len(p_ids)
+    c_ids = f_ids[len(p_ids):] if prefix else tok(continuation, add_special_tokens=False).input_ids
     assert c_ids, f"continuation {continuation!r} has no tokens"
     ids = p_ids + c_ids
-    r = next_token(model, torch.tensor([ids]), ablator, keep_logits=True)
-    cols = slice(len(p_ids) - 1, len(ids) - 1)
-    lp = (-r["nll"][0, cols]).tolist()
-    end = len(p_ids) - 1
-    return {"prompt_n_tokens": len(p_ids), "prefix_property": tok(prompt + continuation, add_special_tokens=True).input_ids == ids,
+    cols = list(range(len(p_ids) - 1, len(ids) - 1))
+    r = next_token(model, torch.tensor([ids]), ablator, keep_logits=True, positions=cols, targets=c_ids)
+    lp = (-r["nll"][0]).tolist()
+    return {"prompt_n_tokens": len(p_ids), "prefix_property": prefix,
             "cont_token_ids": c_ids, "cont_tokens": [tok.decode([i]) for i in c_ids],
             "first_token_str": tok.decode([c_ids[0]]), "logp_per_token": lp, "logp_sum": sum(lp), "logp_first": lp[0],
-            "top5_end": [[tok.decode([int(i)]), float(p)] for i, p in zip(r["top5_id"][0, end], r["top5_p"][0, end])],
-            "cont_logits": r["logits"][0, cols].cpu(), "a_inputs": None if r["a"] is None else r["a"][0, cols].tolist()}
+            "top5_end": [[tok.decode([int(i)]), float(p)] for i, p in zip(r["top5_id"][0, 0], r["top5_p"][0, 0])],
+            "cont_logits": r["logits"][0].cpu(), "a_inputs": None if r["a"] is None else r["a"][0, cols].tolist()}
+
+
+def generation_config(tok, temperature: float = TEMPERATURE, max_new_tokens: int = MAX_NEW_TOKENS, top_k: int = 0,
+                      top_p: float = 1.0):
+    """Every sampling knob set explicitly (SPEC §5.3), so the model's own generation_config defaults never apply."""
+    from transformers import GenerationConfig
+    eos = tok.eos_token_id
+    return GenerationConfig(do_sample=True, temperature=temperature, top_k=top_k, top_p=top_p, repetition_penalty=1.0,
+                            max_new_tokens=max_new_tokens, eos_token_id=eos,
+                            pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else eos)
 
 
 @torch.no_grad()
@@ -157,15 +194,12 @@ def sample(model, tok, prompt: str, ablator: PoleAblator | None, n: int, seed: i
     top_p 1 are plain temperature sampling. The same seed in two conditions draws the same uniform numbers.
     Each item: completion (new tokens before the first EOS, decoded), completion_token_ids, n_new_tokens,
     stopped_eos."""
-    from transformers import GenerationConfig
     ids = tok(prompt, return_tensors="pt", add_special_tokens=True).input_ids.to(model.device)
     eos = tok.eos_token_id
-    cfg = GenerationConfig(do_sample=True, temperature=temperature, top_k=top_k, top_p=top_p,
-                           max_new_tokens=max_new_tokens, eos_token_id=eos,
-                           pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else eos)
     torch.manual_seed(seed)
     with ablator if ablator is not None else contextlib.nullcontext():
-        out = model.generate(ids.repeat(n, 1), attention_mask=torch.ones_like(ids).repeat(n, 1), generation_config=cfg)
+        out = model.generate(ids.repeat(n, 1), attention_mask=torch.ones_like(ids).repeat(n, 1),
+                             generation_config=generation_config(tok, temperature, max_new_tokens, top_k, top_p))
     rows = []
     for o in out[:, ids.shape[1]:].tolist():
         stop = eos in o
@@ -226,3 +260,8 @@ def match_controls(classes: dict, features: dict, rule=match_rule, ctrl_class: s
         out.append({"test": {"pole": p, **features[p]}, "control": {**c, "class": classes[c["pole"]]["class"]},
                     "n_candidates": len(cands)})
     return out
+
+
+if __name__ == "__main__":          # SPEC §9.6 names this module; the commands live in neuron_off_analysis
+    from infra.pg.neuron_off_analysis import main
+    main()
