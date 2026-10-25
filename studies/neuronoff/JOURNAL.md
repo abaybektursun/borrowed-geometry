@@ -302,3 +302,16 @@ L4 throughput and the frozen budget rule:
   block (`result`, δ and null pairs as frozen in `thresholds_<M>.json`) is kept in the file for transparency.
 - E1 is never the headline. The frozen rule decides: both models' Arm A labels stay "instrument not shown to fire"
   (SPEC §6 G-pc, §9.5 P5) with G-n failing, and the study label stays MIXED.
+
+## 2026-10-25T21:03:44Z — D1 stamp fix and E2 merged; closeout written
+
+- `neurons/off-code` 4a5de55a (code-only deviation D1: cancellation stamps propagated into `_v2` copies of the
+  verdicts, construct counts, grid and E1; Arm B interval-against-margin wording; "instrument not shown to fire" for
+  a pole whose clean activation stays below 0.1 of its banked maximum; plus exploratory E2) merged with
+  `git merge --no-ff` → cb184543. Offline gate after the merge: `72 passed, 2 warnings in 309.66s (0:05:09)`.
+- Check of D1: across the six original/`_v2` file pairs, 2,208 shared numeric fields, 0 differ; `_v2` adds 7
+  `pole_activation_max_frac` fields. The frozen outputs (`verdict_<M>.json`, `armb_counts_<M>.json`, `grid.md`,
+  `thresholds_<M>.json`) are unchanged since be6ea622; SPEC, SCHEMA, plan and prompts unchanged since e5a5c33c.
+- E2 (chosen after unblinding, not the headline), `results/<cell>/1/exploratory_E2.json → relative_D`: Q4B +0.255
+  [−0.489, +0.676] over 70 pairs; G4 +0.083 [−0.490, +0.654] over 89 pairs.
+- Handoff line fixes from the review at 77a440c4. Closeout: `results/RESULTS.md`, `CLOSEOUT.md`, `README.md`.
