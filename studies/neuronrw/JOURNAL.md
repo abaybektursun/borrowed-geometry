@@ -466,3 +466,53 @@ instances), O7 when one finishes.
   → "dropped: no candidate fires on at least 15 of 20 prompts" (P9). Q4B Arm 1 keeps three pairs.
 - `arm0_o7/1`: instance i-0e7a49acab8cb02ab, g6e.2xlarge, launched 12:43:25Z; reaper `at(2026-10-26T13:53:23)`;
   `--budget-min 60`; `--no-weights`, `--revision stage1-step1413814`.
+
+## 2026-10-26T13:20:00Z — Arm 0: G4 complete with G-coh and G-proj landing wrong; O7 aborted on G-known; stopped before J0
+
+`arm0_g4/1` (i-03658137aa0e4f225, g6e.4xlarge, launched 11:51:44Z): `status: complete` 12:53:51Z, `STATUS exit=0`
+12:54:06Z; banked at `bank/rw/arm0_g4/1/`; reaper removed. metrics.json `bank/rw/arm0_g4/1/out/metrics.json`.
+- Model gates pass, every registered failing input fails: G-det 0.0 (12.05); G-ident 0.0 (α = 1: 6.06); G-place α 1 and
+  32 cos ≥ 0.9992, ratio 0.9998–1.0007, MLP-input placement fails (cos −0.168 to 0.039); α = −1 real hook 0.9992–0.9995,
+  wrong-sign −0.999; reported down_proj-output placement (the saturating location) ratio 12.98 / 12.66 / 5.44 at α = 1
+  and 1.00 / 0.97 / 0.23 at α = 32; G-gen cos ≥ 0.9991; G-known exact (100/100 a; own clean NLL 2.855343296620995, own
+  ΔNLL 2.5111956053151516, Δ 0.0 from banked 2.8553 / 2.5112; layer-0 failing input shift 1.132 nats); G-floor-dir 0.0
+  (22.26); G-floor-pos 0.0 (31.16); G-pc 12.318 nats [10.70, 14.14] inside [0.05, 15] (α = 0: 0.0).
+- **G-coh fails** (sweep band L 0.2155, U 4.5945): the repeated-token failing input has NLL 0.555 ≥ L, so it is not
+  marked collapsed; natural test spans 0.887 coherent (< 0.90). Random-token input collapsed; α = 0 test half 0.94.
+  Frozen branch (§5.2, P8): the sweep's coherent-only readouts for G4 are cancelled, α_c is still written and stamped
+  "coherence gate not shown to work" beside every G4 Arm 1 and Arm 2 label (§13 reading 2). The run continues under P8.
+- `gates0`: **G-proj fails**: 383 of 435 full-vocabulary top-10 lists equal the harvest's in order (share 0.880 < 0.99);
+  median relative score error 2.8e-4 (≤ 1e-3, passes); failing input share 0.0 (fails as registered). Of the 52
+  mismatches, 41 are order swaps among near-tied tokens and 11 swap a token at the 10th/11th boundary; our scores sit a
+  median 0.027% above the banked ones (p5 −0.013%, p95 +0.065%), a precision difference in the gain or unembedding path.
+  Frozen cancelled branch: "Arm 0 labels cancelled" for G4. G-repair-fit (A23): 0 of 201 out, both failing inputs fail
+  on every pole (early-layer shift at layer 17 ≥ 3.79 nats); frozen fp32 reading 128 of 201 out. `results/gates0_G4.json`.
+- `dose_scale`: α_c(G4) = 64, stamped "coherence gate not shown to work". Collapsed share 0.42 (α −32), 0.425 (−16),
+  0.14 (−8), 0.39 (+16), 0.40 (+32), at most 0.025 for |α| ≤ 4; no positive dose reaches 0.5. Liu's held-out {16, 32}
+  does not land; α* recomputed 14.8 (mean_norm / RMS 47.9). Arm 1 grid ±64 … 0; Arm 2 doses {2, 4, 32}, d_p 32.
+- Expected next failure: G-pc's pass condition has a 15-nat ceiling and its dose in the Arm 1 and Arm 2 jobs is α_c = 64;
+  G4 already gives 12.3 nats [10.7, 14.1] at α = 32, so the G4 Arm 1 and Arm 2 jobs are likely to abort on G-pc's
+  ceiling (P1, then the twice-failed stop).
+
+`arm0_o7/1` (i-0e7a49acab8cb02ab, g6e.2xlarge, launched 12:43:23Z): **`status: aborted_gate`**, `STATUS exit=1`
+12:50:15Z; banked at `bank/rw/arm0_o7/1/`; reaper removed. metrics.json `bank/rw/arm0_o7/1/out/metrics.json`.
+- G-known's readings pass (a median relative error 0.0043 ≤ 0.03, 0 exact, 0 sign mismatches; 120,000-target NLL mean
+  2.6753136 vs 2.6753720, Δ 5.8e-5 ≤ 0.005), but its registered failing input (layer-0 MLP output zeroed) moves the
+  120,000-target mean by only 0.114 nats (< 0.5), so the failing input passes and the gate fails. Every other gate
+  passes with its failing input failing: G-det 0.0 (24.94), G-ident 0.0 (0.719), G-place (α 1, 32, −1; cos ≥ 0.9954),
+  G-gen, G-floor-dir 0.0 (20.31), G-floor-pos 0.0 (21.03), G-pc 0.199 [0.176, 0.222].
+- P1 re-run at `arm0_o7/2` on g6e.2xlarge: three launch tries (12:58, 13:04, 13:11Z) found no g6e.2xlarge capacity in
+  any AZ; the retry loop was stopped at 13:13Z with nothing created (`arm0_o7/2` empty). The failing input is a
+  property of OLMo 3's layer 0 on fixed weights and corpus, so the re-run would read 0.114 again; under the runner's rule
+  a second failure stops the run.
+
+L5 done for Q4B and G4: `make_plan.py` rerun rewrote `arm1_Q4B.json` (e406cfa4…, three pairs, TeX slot dropped) and
+`arm1_G4.json` (f50c8f87…, three pairs), both α_c 64, grid ±64, ±32, ±16, ±8, 0, pc / place / floor dose 64, and
+`budget.json` (ae318a6e…); uploaded to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/3/`.
+
+Instance-hours (launch to STATUS plus shutdown, upper bounds): pre_q4b/1 0.24, pre_q4b/2 0.25, pre_q4b/3 0.23,
+arm0_q4b/1 0.87, arm0_g4/1 1.14, arm0_o7/1 0.22; total about 2.95. Judge spend $0.
+
+Stopped before L6 (J0): three gate outcomes need the director — G4 G-proj (G4 Arm 0 labels cancelled as frozen), O7
+G-known failing input without room (O7 out of Arm 0 after a second failure, or an amendment), and the expected G4 G-pc
+ceiling at α = 64. `pg audit` clean at 13:13Z.
