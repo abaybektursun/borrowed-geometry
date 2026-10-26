@@ -689,3 +689,10 @@ Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 
   use the clock at writing.
 - 14:33Z Arm 1 launches: no g6e.2xlarge or g6e.4xlarge capacity (try 1 for both cells); 14:38Z the Q4B retry failed
   uploading the code tarball to S3 (`S3UploadFailedError … IncompleteBody`), nothing created; relaunching.
+
+## 2026-10-26T14:49:00Z — Arm 1 cells launched
+
+- `arm1_q4b/1`: i-0623b96ca094a7ebd, g6e.4xlarge, launched 14:43:28Z; reaper `at(2026-10-26T15:53:27)`; `--budget-min 60`;
+  plan `plans/4/arm1_Q4B.json`; `--rms` `arm0_q4b/1/out/arm0/rms.json`.
+- `arm1_g4/1`: i-0f43b67a0a7dd5744, g6e.4xlarge, launched 14:48:26Z (try 3); reaper `at(2026-10-26T15:58:25)`;
+  `--budget-min 60`; plan `plans/4/arm1_G4.json` (running α_c 32); `--rms` `arm0_g4/1/out/arm0/rms.json`.
