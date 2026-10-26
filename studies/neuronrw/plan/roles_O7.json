@@ -30,6 +30,14 @@
   "parent_explainer_requests": {
    "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c/o7/explain/requests/c1-explainer.jsonl",
    "sha256": "7b6055d96620d3378b741e893d4448f6baf810593820b0a6674e494a7ad815b9"
+  },
+  "judge_a0_yn": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/studies/neuronrw/results/judge_a0-yn-O7.jsonl",
+   "sha256": "c1665e87075613899cf2f40d43cbefc757c980b17bf2de12eee676ad5faf4837"
+  },
+  "reexplain": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/studies/neuronrw/results/reexplain_O7.jsonl",
+   "sha256": "295ae7dd8fcf742ec9c35cdb63a669613a9bc53d339677958df66b89ead146bc"
   }
  },
  "one": [
@@ -26315,5 +26323,1567 @@
  },
  "arm1": [],
  "arm1_replacement": null,
- "neuronoff_measured": {}
+ "neuronoff_measured": {},
+ "arm2": [
+  {
+   "pole": "L06N8439+",
+   "role": "ONE",
+   "stratum": "agree-0",
+   "matched": "L06N2537-",
+   "draw_index": 0,
+   "truth": "B",
+   "candidates": [
+    "L00N9356-",
+    "L06N8439+",
+    "L05N3483-"
+   ]
+  },
+  {
+   "pole": "L14N5412-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L14N9004+",
+   "draw_index": 1,
+   "truth": "B",
+   "candidates": [
+    "L18N703-",
+    "L14N5412-",
+    "L21N3516+"
+   ]
+  },
+  {
+   "pole": "L28N4785+",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L28N3+",
+   "draw_index": 2,
+   "truth": "A",
+   "candidates": [
+    "L28N4785+",
+    "L29N518-",
+    "L24N269+"
+   ]
+  },
+  {
+   "pole": "L00N2968-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L00N3387+",
+   "draw_index": 3,
+   "truth": "B",
+   "candidates": [
+    "L07N5613+",
+    "L00N2968-",
+    "L04N10274+"
+   ]
+  },
+  {
+   "pole": "L16N2846-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L16N7180+",
+   "draw_index": 4,
+   "truth": "C",
+   "candidates": [
+    "L12N9261-",
+    "L15N474+",
+    "L16N2846-"
+   ]
+  },
+  {
+   "pole": "L26N9188-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L26N929-",
+   "draw_index": 5,
+   "truth": "A",
+   "candidates": [
+    "L26N9188-",
+    "L24N3927-",
+    "L22N7483-"
+   ]
+  },
+  {
+   "pole": "L02N91+",
+   "role": "ONE",
+   "stratum": "agree-0",
+   "matched": "L02N7380+",
+   "draw_index": 6,
+   "truth": "B",
+   "candidates": [
+    "L07N8409+",
+    "L02N91+",
+    "L06N2537+"
+   ]
+  },
+  {
+   "pole": "L13N2406-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L13N2486+",
+   "draw_index": 7,
+   "truth": "A",
+   "candidates": [
+    "L13N2406-",
+    "L11N10245-",
+    "L18N8102-"
+   ]
+  },
+  {
+   "pole": "L30N6507-",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L30N8447-",
+   "draw_index": 8,
+   "truth": "A",
+   "candidates": [
+    "L30N6507-",
+    "L22N4270+",
+    "L30N3233+"
+   ]
+  },
+  {
+   "pole": "L05N8714+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L05N2634+",
+   "draw_index": 9,
+   "truth": "A",
+   "candidates": [
+    "L05N8714+",
+    "L04N3542+",
+    "L02N5291+"
+   ]
+  },
+  {
+   "pole": "L19N1154-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L19N7374+",
+   "draw_index": 10,
+   "truth": "A",
+   "candidates": [
+    "L19N1154-",
+    "L14N9086-",
+    "L20N5782+"
+   ]
+  },
+  {
+   "pole": "L26N718-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L26N9711+",
+   "draw_index": 11,
+   "truth": "A",
+   "candidates": [
+    "L26N718-",
+    "L25N10498+",
+    "L23N1430-"
+   ]
+  },
+  {
+   "pole": "L07N7004-",
+   "role": "ONE",
+   "stratum": "agree-0",
+   "matched": "L07N1160+",
+   "draw_index": 12,
+   "truth": "B",
+   "candidates": [
+    "L10N4224-",
+    "L07N7004-",
+    "L05N9161+"
+   ]
+  },
+  {
+   "pole": "L19N6189+",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L19N1154+",
+   "draw_index": 13,
+   "truth": "B",
+   "candidates": [
+    "L20N8203-",
+    "L19N6189+",
+    "L20N8604+"
+   ]
+  },
+  {
+   "pole": "L27N955+",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L27N3309-",
+   "draw_index": 14,
+   "truth": "A",
+   "candidates": [
+    "L27N955+",
+    "L23N10071+",
+    "L24N8193-"
+   ]
+  },
+  {
+   "pole": "L07N5613-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L07N8340-",
+   "draw_index": 15,
+   "truth": "A",
+   "candidates": [
+    "L07N5613-",
+    "L07N6924+",
+    "L02N5291+"
+   ]
+  },
+  {
+   "pole": "L13N9773-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L13N2306-",
+   "draw_index": 16,
+   "truth": "B",
+   "candidates": [
+    "L11N7229+",
+    "L13N9773-",
+    "L17N5407+"
+   ]
+  },
+  {
+   "pole": "L25N8888-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L25N10878+",
+   "draw_index": 17,
+   "truth": "C",
+   "candidates": [
+    "L23N10179-",
+    "L26N6019-",
+    "L25N8888-"
+   ]
+  },
+  {
+   "pole": "L08N6643+",
+   "role": "ONE",
+   "stratum": "agree-0",
+   "matched": "L08N9190+",
+   "draw_index": 18,
+   "truth": "C",
+   "candidates": [
+    "L07N8409+",
+    "L07N5613+",
+    "L08N6643+"
+   ]
+  },
+  {
+   "pole": "L11N10245-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L11N5928-",
+   "draw_index": 19,
+   "truth": "B",
+   "candidates": [
+    "L15N474+",
+    "L11N10245-",
+    "L12N9261-"
+   ]
+  },
+  {
+   "pole": "L26N6019+",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L26N4202-",
+   "draw_index": 20,
+   "truth": "B",
+   "candidates": [
+    "L28N4785-",
+    "L26N6019+",
+    "L30N3233+"
+   ]
+  },
+  {
+   "pole": "L04N3936-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L04N6542+",
+   "draw_index": 21,
+   "truth": "B",
+   "candidates": [
+    "L05N534+",
+    "L04N3936-",
+    "L06N9844-"
+   ]
+  },
+  {
+   "pole": "L13N2406+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L13N2659-",
+   "draw_index": 22,
+   "truth": "A",
+   "candidates": [
+    "L13N2406+",
+    "L18N8942+",
+    "L21N7258-"
+   ]
+  },
+  {
+   "pole": "L27N7794+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L27N8999+",
+   "draw_index": 23,
+   "truth": "A",
+   "candidates": [
+    "L27N7794+",
+    "L24N3498-",
+    "L22N6104-"
+   ]
+  },
+  {
+   "pole": "L00N181-",
+   "role": "ONE",
+   "stratum": "agree-0",
+   "matched": "L00N3387-",
+   "draw_index": 24,
+   "truth": "A",
+   "candidates": [
+    "L00N181-",
+    "L00N7006+",
+    "L04N7402-"
+   ]
+  },
+  {
+   "pole": "L13N2999-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L13N2847+",
+   "draw_index": 25,
+   "truth": "C",
+   "candidates": [
+    "L18N10944+",
+    "L15N1600-",
+    "L13N2999-"
+   ]
+  },
+  {
+   "pole": "L22N3469+",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L22N692+",
+   "draw_index": 26,
+   "truth": "C",
+   "candidates": [
+    "L31N3362+",
+    "L28N4785+",
+    "L22N3469+"
+   ]
+  },
+  {
+   "pole": "L04N3936+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L04N5845+",
+   "draw_index": 27,
+   "truth": "A",
+   "candidates": [
+    "L04N3936+",
+    "L04N6289-",
+    "L07N8409+"
+   ]
+  },
+  {
+   "pole": "L13N9773+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L13N2999+",
+   "draw_index": 28,
+   "truth": "C",
+   "candidates": [
+    "L16N2846-",
+    "L21N3516+",
+    "L13N9773+"
+   ]
+  },
+  {
+   "pole": "L30N8447+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L30N7717+",
+   "draw_index": 29,
+   "truth": "B",
+   "candidates": [
+    "L24N5066+",
+    "L30N8447+",
+    "L29N4666+"
+   ]
+  },
+  {
+   "pole": "L21N8785-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L21N10623+",
+   "draw_index": 30,
+   "truth": "B",
+   "candidates": [
+    "L18N2982+",
+    "L21N8785-",
+    "L13N1380+"
+   ]
+  },
+  {
+   "pole": "L29N10781-",
+   "role": "ONE",
+   "stratum": "agree-2",
+   "matched": "L29N10799+",
+   "draw_index": 31,
+   "truth": "B",
+   "candidates": [
+    "L22N1949+",
+    "L29N10781-",
+    "L27N9651+"
+   ]
+  },
+  {
+   "pole": "L01N7380-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L01N6100+",
+   "draw_index": 32,
+   "truth": "A",
+   "candidates": [
+    "L01N7380-",
+    "L08N6643-",
+    "L05N9161-"
+   ]
+  },
+  {
+   "pole": "L20N5759+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L20N8203+",
+   "draw_index": 33,
+   "truth": "A",
+   "candidates": [
+    "L20N5759+",
+    "L20N10809-",
+    "L21N2147-"
+   ]
+  },
+  {
+   "pole": "L22N6104-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L22N10231+",
+   "draw_index": 34,
+   "truth": "C",
+   "candidates": [
+    "L31N3362+",
+    "L23N6535+",
+    "L22N6104-"
+   ]
+  },
+  {
+   "pole": "L16N1206-",
+   "role": "ONE",
+   "stratum": "agree-1",
+   "matched": "L16N7733-",
+   "draw_index": 35,
+   "truth": "A",
+   "candidates": [
+    "L16N1206-",
+    "L17N5407+",
+    "L20N10809+"
+   ]
+  },
+  {
+   "pole": "L07N6924+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L07N7004+",
+   "draw_index": 36,
+   "truth": "C",
+   "candidates": [
+    "L00N828-",
+    "L10N4224+",
+    "L07N6924+"
+   ]
+  },
+  {
+   "pole": "L21N6487-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": "L21N8785+",
+   "draw_index": 37,
+   "truth": "B",
+   "candidates": [
+    "L20N5759+",
+    "L21N6487-",
+    "L16N5767+"
+   ]
+  },
+  {
+   "pole": "L29N4666+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": "L29N518+",
+   "draw_index": 38,
+   "truth": "B",
+   "candidates": [
+    "L23N1430-",
+    "L29N4666+",
+    "L25N10878-"
+   ]
+  },
+  {
+   "pole": "L06N7759-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": "L06N10970-",
+   "draw_index": 39,
+   "truth": "A",
+   "candidates": [
+    "L06N7759-",
+    "L02N5291-",
+    "L00N181-"
+   ]
+  },
+  {
+   "pole": "L12N9888+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 40,
+   "truth": "A",
+   "candidates": [
+    "L12N9888+",
+    "L16N2846-",
+    "L13N6183-"
+   ]
+  },
+  {
+   "pole": "L24N7822-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 41,
+   "truth": "C",
+   "candidates": [
+    "L26N5599-",
+    "L24N7411+",
+    "L24N7822-"
+   ]
+  },
+  {
+   "pole": "L03N7540+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 42,
+   "truth": "A",
+   "candidates": [
+    "L03N7540+",
+    "L08N3846-",
+    "L10N9052-"
+   ]
+  },
+  {
+   "pole": "L17N5377+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 43,
+   "truth": "B",
+   "candidates": [
+    "L13N2659+",
+    "L17N5377+",
+    "L15N1600+"
+   ]
+  },
+  {
+   "pole": "L26N5599-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 44,
+   "truth": "B",
+   "candidates": [
+    "L27N8796+",
+    "L26N5599-",
+    "L30N6280-"
+   ]
+  },
+  {
+   "pole": "L01N3050-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 45,
+   "truth": "C",
+   "candidates": [
+    "L03N7155+",
+    "L06N6273-",
+    "L01N3050-"
+   ]
+  },
+  {
+   "pole": "L14N671-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 46,
+   "truth": "C",
+   "candidates": [
+    "L19N7865+",
+    "L17N3399+",
+    "L14N671-"
+   ]
+  },
+  {
+   "pole": "L24N269+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 47,
+   "truth": "B",
+   "candidates": [
+    "L24N3498-",
+    "L24N269+",
+    "L26N929+"
+   ]
+  },
+  {
+   "pole": "L05N924+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 48,
+   "truth": "C",
+   "candidates": [
+    "L10N4224+",
+    "L07N1160-",
+    "L05N924+"
+   ]
+  },
+  {
+   "pole": "L21N3516+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 49,
+   "truth": "B",
+   "candidates": [
+    "L21N10623-",
+    "L21N3516+",
+    "L21N7401-"
+   ]
+  },
+  {
+   "pole": "L28N4785-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 50,
+   "truth": "A",
+   "candidates": [
+    "L28N4785-",
+    "L28N6373-",
+    "L22N7806+"
+   ]
+  },
+  {
+   "pole": "L04N7402+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 51,
+   "truth": "C",
+   "candidates": [
+    "L07N6924+",
+    "L05N3483+",
+    "L04N7402+"
+   ]
+  },
+  {
+   "pole": "L11N2927+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 52,
+   "truth": "B",
+   "candidates": [
+    "L11N7229-",
+    "L11N2927+",
+    "L21N3516-"
+   ]
+  },
+  {
+   "pole": "L24N5066+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 53,
+   "truth": "C",
+   "candidates": [
+    "L28N8194+",
+    "L27N8999-",
+    "L24N5066+"
+   ]
+  },
+  {
+   "pole": "L10N9052+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 54,
+   "truth": "A",
+   "candidates": [
+    "L10N9052+",
+    "L04N7919+",
+    "L07N7004-"
+   ]
+  },
+  {
+   "pole": "L14N671+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 55,
+   "truth": "C",
+   "candidates": [
+    "L17N5407+",
+    "L20N10809+",
+    "L14N671+"
+   ]
+  },
+  {
+   "pole": "L28N8194+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 56,
+   "truth": "A",
+   "candidates": [
+    "L28N8194+",
+    "L22N3469+",
+    "L27N955-"
+   ]
+  },
+  {
+   "pole": "L06N9844-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 57,
+   "truth": "B",
+   "candidates": [
+    "L07N5613-",
+    "L06N9844-",
+    "L07N534-"
+   ]
+  },
+  {
+   "pole": "L21N2147-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 58,
+   "truth": "A",
+   "candidates": [
+    "L21N2147-",
+    "L18N2993-",
+    "L14N5001+"
+   ]
+  },
+  {
+   "pole": "L28N8194-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 59,
+   "truth": "C",
+   "candidates": [
+    "L24N3927+",
+    "L24N5066+",
+    "L28N8194-"
+   ]
+  },
+  {
+   "pole": "L01N8975+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 60,
+   "truth": "B",
+   "candidates": [
+    "L03N4280+",
+    "L01N8975+",
+    "L09N7823-"
+   ]
+  },
+  {
+   "pole": "L16N864+",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 61,
+   "truth": "B",
+   "candidates": [
+    "L21N8785-",
+    "L16N864+",
+    "L12N2948+"
+   ]
+  },
+  {
+   "pole": "L26N10050-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 62,
+   "truth": "B",
+   "candidates": [
+    "L22N7806+",
+    "L26N10050-",
+    "L23N1430+"
+   ]
+  },
+  {
+   "pole": "L00N9356-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 63,
+   "truth": "B",
+   "candidates": [
+    "L03N4280+",
+    "L00N9356-",
+    "L04N3936-"
+   ]
+  },
+  {
+   "pole": "L12N9261-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 64,
+   "truth": "B",
+   "candidates": [
+    "L13N9773+",
+    "L12N9261-",
+    "L12N727-"
+   ]
+  },
+  {
+   "pole": "L24N3498-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 65,
+   "truth": "C",
+   "candidates": [
+    "L23N1485-",
+    "L22N1949+",
+    "L24N3498-"
+   ]
+  },
+  {
+   "pole": "L00N181+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 66,
+   "truth": "A",
+   "candidates": [
+    "L00N181+",
+    "L05N534+",
+    "L00N2968-"
+   ]
+  },
+  {
+   "pole": "L19N9036-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 67,
+   "truth": "A",
+   "candidates": [
+    "L19N9036-",
+    "L17N4727+",
+    "L13N2659+"
+   ]
+  },
+  {
+   "pole": "L24N3927-",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 68,
+   "truth": "C",
+   "candidates": [
+    "L29N7207-",
+    "L22N7990-",
+    "L24N3927-"
+   ]
+  },
+  {
+   "pole": "L07N2194+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 69,
+   "truth": "C",
+   "candidates": [
+    "L04N2801+",
+    "L07N534-",
+    "L07N2194+"
+   ]
+  },
+  {
+   "pole": "L12N727-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 70,
+   "truth": "B",
+   "candidates": [
+    "L20N8604+",
+    "L12N727-",
+    "L16N1206-"
+   ]
+  },
+  {
+   "pole": "L24N2862+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 71,
+   "truth": "B",
+   "candidates": [
+    "L31N3362+",
+    "L24N2862+",
+    "L26N929+"
+   ]
+  },
+  {
+   "pole": "L01N9435-",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 72,
+   "truth": "C",
+   "candidates": [
+    "L01N369+",
+    "L07N8409+",
+    "L01N9435-"
+   ]
+  },
+  {
+   "pole": "L17N5377-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 73,
+   "truth": "A",
+   "candidates": [
+    "L17N5377-",
+    "L16N10459-",
+    "L15N10390-"
+   ]
+  },
+  {
+   "pole": "L22N1949+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 74,
+   "truth": "B",
+   "candidates": [
+    "L22N4270+",
+    "L22N1949+",
+    "L24N5586+"
+   ]
+  },
+  {
+   "pole": "L10N3963+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 75,
+   "truth": "C",
+   "candidates": [
+    "L04N3936+",
+    "L03N7574-",
+    "L10N3963+"
+   ]
+  },
+  {
+   "pole": "L14N4978-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 76,
+   "truth": "A",
+   "candidates": [
+    "L14N4978-",
+    "L15N474-",
+    "L19N1154-"
+   ]
+  },
+  {
+   "pole": "L31N1349+",
+   "role": "ONE",
+   "stratum": "disagree-2",
+   "matched": null,
+   "draw_index": 77,
+   "truth": "A",
+   "candidates": [
+    "L31N1349+",
+    "L25N5542-",
+    "L27N10663+"
+   ]
+  },
+  {
+   "pole": "L10N9794+",
+   "role": "ONE",
+   "stratum": "disagree-0",
+   "matched": null,
+   "draw_index": 78,
+   "truth": "A",
+   "candidates": [
+    "L10N9794+",
+    "L04N3542+",
+    "L10N4041+"
+   ]
+  },
+  {
+   "pole": "L11N7229-",
+   "role": "ONE",
+   "stratum": "disagree-1",
+   "matched": null,
+   "draw_index": 79,
+   "truth": "A",
+   "candidates": [
+    "L11N7229-",
+    "L16N5767+",
+    "L17N5407+"
+   ]
+  },
+  {
+   "pole": "L06N2537-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L06N8439+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L07N10364-",
+    "L06N2537-",
+    "L03N6372+"
+   ]
+  },
+  {
+   "pole": "L14N9004+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L14N5412-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L14N9004+",
+    "L16N10389+",
+    "L20N10809+"
+   ]
+  },
+  {
+   "pole": "L28N3+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L28N4785+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L27N955+",
+    "L28N3+",
+    "L29N7207-"
+   ]
+  },
+  {
+   "pole": "L00N3387+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L00N2968-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L10N10702-",
+    "L01N3050-",
+    "L00N3387+"
+   ]
+  },
+  {
+   "pole": "L16N7180+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L16N2846-",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L14N671-",
+    "L16N7180+",
+    "L20N5759-"
+   ]
+  },
+  {
+   "pole": "L26N929-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L26N9188-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L26N6019-",
+    "L24N5066-",
+    "L26N929-"
+   ]
+  },
+  {
+   "pole": "L02N7380+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L02N91+",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L02N7380+",
+    "L00N7006+",
+    "L04N7402+"
+   ]
+  },
+  {
+   "pole": "L13N2486+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L13N2406-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L14N6165-",
+    "L17N5407+",
+    "L13N2486+"
+   ]
+  },
+  {
+   "pole": "L30N8447-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L30N6507-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L30N8447-",
+    "L29N518-",
+    "L27N9651+"
+   ]
+  },
+  {
+   "pole": "L05N2634+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L05N8714+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L02N4649+",
+    "L05N2634+",
+    "L03N9631+"
+   ]
+  },
+  {
+   "pole": "L19N7374+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L19N1154-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L19N7374+",
+    "L14N9086-",
+    "L15N474+"
+   ]
+  },
+  {
+   "pole": "L26N9711+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L26N718-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L26N9711+",
+    "L31N1349+",
+    "L23N809-"
+   ]
+  },
+  {
+   "pole": "L07N1160+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L07N7004-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L08N10948+",
+    "L03N7746+",
+    "L07N1160+"
+   ]
+  },
+  {
+   "pole": "L19N1154+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L19N6189+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L19N1554+",
+    "L19N1154+",
+    "L16N10459-"
+   ]
+  },
+  {
+   "pole": "L27N3309-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L27N955+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L27N8796+",
+    "L27N3309-",
+    "L22N6104-"
+   ]
+  },
+  {
+   "pole": "L07N8340-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L07N5613-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L06N7759-",
+    "L02N5291-",
+    "L07N8340-"
+   ]
+  },
+  {
+   "pole": "L13N2306-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L13N9773-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L12N5447+",
+    "L21N2147-",
+    "L13N2306-"
+   ]
+  },
+  {
+   "pole": "L25N10878+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L25N8888-",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L27N8796+",
+    "L25N10878+",
+    "L29N7207-"
+   ]
+  },
+  {
+   "pole": "L08N9190+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L08N6643+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L02N5785-",
+    "L00N181+",
+    "L08N9190+"
+   ]
+  },
+  {
+   "pole": "L11N5928-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L11N10245-",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L12N5447+",
+    "L11N5928-",
+    "L14N5412+"
+   ]
+  },
+  {
+   "pole": "L26N4202-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L26N6019+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L22N10231-",
+    "L24N7822-",
+    "L26N4202-"
+   ]
+  },
+  {
+   "pole": "L04N6542+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L04N3936-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L06N9844-",
+    "L09N10255+",
+    "L04N6542+"
+   ]
+  },
+  {
+   "pole": "L13N2659-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L13N2406+",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L13N2659-",
+    "L20N5759+",
+    "L20N8272+"
+   ]
+  },
+  {
+   "pole": "L27N8999+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L27N7794+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L23N1485-",
+    "L30N10031+",
+    "L27N8999+"
+   ]
+  },
+  {
+   "pole": "L00N3387-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L00N181-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L00N3387-",
+    "L02N5291-",
+    "L09N8024+"
+   ]
+  },
+  {
+   "pole": "L13N2847+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L13N2999-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L21N6379+",
+    "L14N4978-",
+    "L13N2847+"
+   ]
+  },
+  {
+   "pole": "L22N692+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L22N3469+",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L22N692+",
+    "L24N269+",
+    "L29N10781-"
+   ]
+  },
+  {
+   "pole": "L04N5845+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L04N3936+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L02N4649+",
+    "L04N5845+",
+    "L06N8439+"
+   ]
+  },
+  {
+   "pole": "L13N2999+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L13N9773+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L15N474+",
+    "L20N5782+",
+    "L13N2999+"
+   ]
+  },
+  {
+   "pole": "L30N7717+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L30N8447+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L27N955+",
+    "L26N5599-",
+    "L30N7717+"
+   ]
+  },
+  {
+   "pole": "L21N10623+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L21N8785-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L21N10623+",
+    "L13N2659+",
+    "L18N10944+"
+   ]
+  },
+  {
+   "pole": "L29N10799+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L29N10781-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L29N10720+",
+    "L25N5542-",
+    "L29N10799+"
+   ]
+  },
+  {
+   "pole": "L01N6100+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L01N7380-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L04N7919+",
+    "L09N8024-",
+    "L01N6100+"
+   ]
+  },
+  {
+   "pole": "L20N8203+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L20N5759+",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L15N1600+",
+    "L20N8203+",
+    "L15N10390-"
+   ]
+  },
+  {
+   "pole": "L22N10231+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L22N6104-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L26N5340+",
+    "L24N5066+",
+    "L22N10231+"
+   ]
+  },
+  {
+   "pole": "L16N7733-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L16N1206-",
+   "draw_index": null,
+   "truth": "B",
+   "candidates": [
+    "L11N4690-",
+    "L16N7733-",
+    "L16N6982+"
+   ]
+  },
+  {
+   "pole": "L07N7004+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L07N6924+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L01N9435-",
+    "L03N4280+",
+    "L07N7004+"
+   ]
+  },
+  {
+   "pole": "L21N8785+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L21N6487-",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L14N9086-",
+    "L20N8272+",
+    "L21N8785+"
+   ]
+  },
+  {
+   "pole": "L29N518+",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L29N4666+",
+   "draw_index": null,
+   "truth": "C",
+   "candidates": [
+    "L22N3469+",
+    "L28N8194+",
+    "L29N518+"
+   ]
+  },
+  {
+   "pole": "L06N10970-",
+   "role": "UNK",
+   "stratum": null,
+   "matched": "L06N7759-",
+   "draw_index": null,
+   "truth": "A",
+   "candidates": [
+    "L06N10970-",
+    "L02N5291+",
+    "L00N7006-"
+   ]
+  }
+ ]
 }

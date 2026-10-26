@@ -54,9 +54,10 @@
    "plan_sha256": {
     "arm0_Q4B.json": "19e5c7810c7145f77fa9fa73c68b94fa14af7da056aa6ac10a8ae624416a1826",
     "arm1_Q4B.json": "e406cfa49459945cae19bfed1988681c6a3260ab5011d72ba97a7fabcf5047a6",
+    "arm2_Q4B.json": "e9efd66391953a55c480a5214e784b56de7f46308aa6632c0616321ec5d4b7a2",
     "judge_draws_Q4B.json": "645ffef1b237455810f7b617479e91954b5551d478e12280293d54705735faa3",
     "reexplain_Q4B.json": "8fa254bd0a658750f4d64521fe1952c45a9a22706c980bd6885f2ef3bd70d1c6",
-    "roles_Q4B.json": "3f133f89f9ab331b0ea459639f7262adeb3a571ab152c20f2ff199330f00cce5"
+    "roles_Q4B.json": "78d2740cc54de38f4a6deadb74b175b80bc101b93010491a5805d07cc9360db6"
    }
   },
   "G4": {
@@ -86,9 +87,10 @@
    "plan_sha256": {
     "arm0_G4.json": "54c1eecd76bb078f17279ab77c94c2d0fbd4882e67589220e0a55d74eed9e4ca",
     "arm1_G4.json": "b41e0648adf50e52bc2b61c3a8cf66060c6d95f7e2e7389839a6d02ffcc2b5d4",
+    "arm2_G4.json": "4a27c30da5080fe7f868d62450d967fa4a5e5a039e39abf2cbd041ff5f28747c",
     "judge_draws_G4.json": "d4d416721af2c9b5f83978b99fab792ef9953bb8e38a52894690a21d858bff26",
     "reexplain_G4.json": "e8c7e969bf916d8486c0ad774598040cc52d7b45f657bae3e3a286ff2e9fca53",
-    "roles_G4.json": "0f4d7f08843d6fec0c041746b43d4e8a6466dd1bad0c32c6ecafc187aa6c9fb0"
+    "roles_G4.json": "3ba4130e17bdc69f4182324cde6b390c5054894a9469d15964482a6e5eef6dbc"
    }
   },
   "O7": {
@@ -117,9 +119,10 @@
    },
    "plan_sha256": {
     "arm0_O7.json": "5bcb87cfa42fb768e3119fb4fbe29d73960e4c30e3dac8a56c0dad71e16b8cd7",
+    "arm2_O7.json": "4397fe64fdfaaf16048a89660ccd0b68aeeda6dcfe389049b6f99025fd77b8fa",
     "judge_draws_O7.json": "55554a5cd941d747a1d48858c4301687ed94adb2743cd001a1a005adbb46523d",
     "reexplain_O7.json": "0d1bc507d0ce3cf1cdf4421a857243d9d5c7ca35d205ef99a449b07baae88df6",
-    "roles_O7.json": "b4f62313e2878aba21c3d6a2d8d8b0c9c8589bd98726c284886d13d6bdca049a"
+    "roles_O7.json": "cce16a63f262575bffab069201385cf92e93f455d973a3df9c361f5424e4937b"
    }
   }
  },

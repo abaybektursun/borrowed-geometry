@@ -696,3 +696,17 @@ Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 
   plan `plans/4/arm1_Q4B.json`; `--rms` `arm0_q4b/1/out/arm0/rms.json`.
 - `arm1_g4/1`: i-0f43b67a0a7dd5744, g6e.4xlarge, launched 14:48:26Z (try 3); reaper `at(2026-10-26T15:58:25)`;
   `--budget-min 60`; plan `plans/4/arm1_G4.json` (running α_c 32); `--rms` `arm0_g4/1/out/arm0/rms.json`.
+
+## 2026-10-26T14:53:00Z — L9 Arm 2 draw; plans/5
+
+- `make_plan.py` rerun (it now finds the dose scales, `results/judge_a0-yn-<M>.jsonl` and the re-explanations): writes
+  `arm2_{Q4B,G4,O7}.json` and the roles `arm2` blocks; Arm 1 plans unchanged.
+  - Q4B: population 94 (A22 subsample ONE items with a yn_true answer, minus sweep, Arm 1 and TeX poles); 80 ONE drawn
+    (agree-0 1, agree-1 4, agree-2 13, disagree-0 22, disagree-1 22, disagree-2 18; agree strata short, the shortfall
+    passed in stratum order), 40 UNK controls; truth letters 40/40/40; doses {2, 4, 32}, d_p 32; pc 64; place/floor 32.
+  - G4: population 100; agree 4 / 10 / 6, disagree 20 / 20 / 20; 40 UNK; doses {2, 4, 16}, d_p 16 (running α_c 32).
+  - O7: population 96; agree 5 / 7 / 6, disagree 21 / 21 / 20; 40 UNK; doses {2, 4, 16}, d_p 16 (running α_c 32).
+- sha256: `arm2_Q4B.json` e9efd66391953a55c480a5214e784b56de7f46308aa6632c0616321ec5d4b7a2, `arm2_G4.json`
+  4a27c30da5080fe7f868d62450d967fa4a5e5a039e39abf2cbd041ff5f28747c, `arm2_O7.json`
+  4397fe64fdfaaf16048a89660ccd0b68aeeda6dcfe389049b6f99025fd77b8fa; roles 78d2740c… / 3ba4130e… / cce16a63…; budget 151ac66f….
+  Uploaded the three Arm 2 plans to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/5/`.
