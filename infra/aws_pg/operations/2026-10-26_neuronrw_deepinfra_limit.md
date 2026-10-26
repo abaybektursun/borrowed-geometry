@@ -49,3 +49,8 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 ## Addendum 14:12Z — O7 Arm 0 attempt 2
 - 13:44:04Z no g6e.2xlarge or g6e.4xlarge capacity; 13:51:06Z `arm0_o7/3` launched on i-0cb264e2a01a552a5 (g6e.4xlarge,
   allowed by A24); STATUS 14:03:49Z; terminated by 14:10:18Z; orphan reaper removed with `pg kill`; `pg audit` clean.
+
+## Addendum 15:20Z — Arm 1 cells
+- 14:33Z both launches found no g6e capacity; 14:38Z the Q4B retry failed uploading the code tarball (`S3UploadFailedError
+  … IncompleteBody`), nothing created. `arm1_q4b/1` i-0623b96ca094a7ebd (g6e.4xlarge) 14:43:28Z–about 14:52Z;
+  `arm1_g4/1` i-0f43b67a0a7dd5744 (g6e.4xlarge) 14:48:26Z–≤15:19Z. Both reapers removed with `pg kill`; `pg audit` clean.

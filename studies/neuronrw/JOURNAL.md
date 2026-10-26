@@ -710,3 +710,34 @@ Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 
   4a27c30da5080fe7f868d62450d967fa4a5e5a039e39abf2cbd041ff5f28747c, `arm2_O7.json`
   4397fe64fdfaaf16048a89660ccd0b68aeeda6dcfe389049b6f99025fd77b8fa; roles 78d2740c… / 3ba4130e… / cce16a63…; budget 151ac66f….
   Uploaded the three Arm 2 plans to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/5/`.
+
+## 2026-10-26T15:21:00Z — Arm 1: Q4B aborted on G-known (ΔNLL 0.0034 > 0.002); G4 complete with G-coh failing; stopped before the next step
+
+`arm1_q4b/1` (i-0623b96ca094a7ebd, g6e.4xlarge, 14:43:28Z): **`status: aborted_gate`**, `STATUS exit=1` 14:49:09Z;
+banked `bank/rw/arm1_q4b/1/`; terminated, reaper removed. metrics.json `bank/rw/arm1_q4b/1/out/metrics.json`.
+- G-known on the plan's first 20 known contexts (L31N6653+): activations median relative error 0.0 (19 of 20 exact, max
+  0.0044; pass); own clean NLL mean 1.4825952 vs banked 1.4817735 (Δ 0.00082 ≤ 0.002, pass); **own ΔNLL mean 0.6278234
+  vs banked 0.6311797 (Δ 0.00336 > 0.002, fails)**. A24 failing input (layers 0..9 zeroed) shift 15.41 nats (fails as
+  registered); layer-0-only 3.65. Every other gate passes with its failing input failing: G-det 0.0 (21.04), G-ident 0.0
+  (0.375), G-place α 1, 64, −1 cos ≥ 0.9963, G-gen pass, G-floor-dir 0.0 (11.34), G-floor-pos 0.0 (23.44 → 16.25 at 64),
+  G-pc at α_c 64: 1.712 nats [1.339, 2.129].
+- Reading of the cause (code, not changed): `neuron_rw.py:by_window` forwards each known window only up to the last of
+  the contexts given. Arm 0 passes 100 contexts and reproduced every banked value exactly three times; Arms 1 and 2 pass
+  the first 20, so windows that held later contexts are forwarded shorter, and the bf16 numbers at the same positions
+  move (19/20 activations still exact, ΔNLL off by 0.0034 nats on average). G4 Arm 1 on the same rule read Δ 3.5e-7, so
+  the shift depends on which windows get shortened. The Q4B Arm 2 plan carries the same 20 contexts, so a Q4B Arm 2 cell
+  is expected to read the same value; a P1 re-run of Q4B Arm 1 on g6e.2xlarge is expected to read it again.
+`arm1_g4/1` (i-0f43b67a0a7dd5744, g6e.4xlarge, 14:48:26Z): `status: complete` 15:12:35Z, `STATUS exit=0` 15:12:56Z;
+10,200 samples in 120 generate calls; banked `bank/rw/arm1_g4/1/`; terminated, reaper removed.
+- Model gates pass with every failing input failing: G-det 0.0 (12.05); G-ident 0.0 (6.69); G-place α 1, 32, −1
+  cos ≥ 0.9992; G-gen pass; G-known activations exact (20/20), clean NLL 3.4486424 and ΔNLL 3.0154911 within 3.5e-7 of
+  banked, A24 failing input shift 4.84 nats; G-floor-dir 0.0 (40.84); G-floor-pos 0.0 (20.78); G-pc at running α_c 32:
+  12.318 nats [10.70, 14.14] (below the 15-nat ceiling, as A24 expected). RMS re-check passed.
+- **G-coh fails** again (Arm 1 band from 300 calibration α = 0 rows: L 0.064, U 4.595): repeated-token input NLL 0.298 not
+  flagged; natural test spans 0.887 < 0.90; random-token input collapsed; α = 0 test half 0.98. Frozen branch (§5.2,
+  P8): G4's Arm 1 coherent-only readouts are cancelled ("coherence gate not shown to work"); the all-sample curves are
+  exploratory. The run continues under P8.
+- Instance-hours added: arm1_q4b/1 about 0.15, arm1_g4/1 about 0.51; total about 4.0. Judge spend $4.14.
+
+Stopped before the next step (P1 re-run of Q4B Arm 1, Arm 2 launches) because a gate landed wrong: under P1 a second
+Q4B Arm 1 failure takes Q4B out of Arm 1, and the same G-known reading is expected in the Q4B Arm 2 cell.
