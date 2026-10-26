@@ -445,3 +445,5 @@ instances), O7 when one finishes.
   `--budget-min 108`; plan `plans/2/arm0_Q4B.json`.
 - `arm0_g4/1`: launch started 11:50Z with the same retry rule (`--budget-min 135`); O7 waits for a free slot (two
   instances of this study at most).
+- `arm0_g4/1`: instance i-03658137aa0e4f225, g6e.4xlarge, launched 11:51:45Z (try 1); reaper `at(2026-10-26T14:16:44)`;
+  `--budget-min 135`; plan `plans/2/arm0_G4.json`.
