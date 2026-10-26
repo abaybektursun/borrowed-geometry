@@ -1,0 +1,94 @@
+{
+ "schema": "neuronrw/dose-scale/v1",
+ "model_key": "Q4B",
+ "alpha_c": 64,
+ "collapse_rate_by_dose": {
+  "-32.0": 0.085,
+  "-16.0": 0.02,
+  "-8.0": 0.03,
+  "-4.0": 0.025,
+  "-2.0": 0.035,
+  "-1.0": 0.025,
+  "1.0": 0.02,
+  "2.0": 0.025,
+  "4.0": 0.025,
+  "8.0": 0.025,
+  "16.0": 0.02,
+  "32.0": 0.03
+ },
+ "band": {
+  "lo": 0.44420284584073405,
+  "hi": 4.997431646057521
+ },
+ "g_coh": {
+  "band": {
+   "lo": 0.44420284584073405,
+   "hi": 4.997431646057521,
+   "hi_alpha0": 2.0061811011580515,
+   "hi_natural": 4.997431646057521,
+   "n_alpha0": 50,
+   "n_alpha0_empty": 0,
+   "n_natural": 256
+  },
+  "failing_inputs": {
+   "repeated": {
+    "nll": 0.23696869485866046,
+    "collapsed": true
+   },
+   "random": {
+    "nll": 13.546220709880194,
+    "collapsed": true
+   }
+  },
+  "passing_inputs": {
+   "natural_test": {
+    "n": 256,
+    "share_coherent": 0.93359375,
+    "pass": true
+   },
+   "alpha0": {
+    "n": 50,
+    "share_coherent": 0.96,
+    "pass": true
+   }
+  },
+  "pass": true,
+  "split": {
+   "n_calibration": 50,
+   "n_test": 50
+  }
+ },
+ "stamp": null,
+ "arm1_doses": [
+  -64,
+  -32.0,
+  -16.0,
+  -8.0,
+  0,
+  8.0,
+  16.0,
+  32.0,
+  64
+ ],
+ "arm2_doses": [
+  2,
+  4,
+  32.0
+ ],
+ "d_p": 32.0,
+ "liu_alpha_star": 65.94868855606319,
+ "liu_inputs": {
+  "m_star": 1.37,
+  "mean_norm_over_rms_sweep_layers": 48.137728873038824,
+  "held_out_alpha_c_prediction": [
+   64
+  ]
+ },
+ "rule": "SPEC §5.3: alpha_c = the smallest positive sweep dose with C(+alpha) >= 0.5 (sweep band); 64 if none up to 32",
+ "inputs": {
+  "bank/rw/arm0_q4b/1/out/sweep/samples.jsonl": "9d4ecbb1e9069b620eb34940c712ad333a4b3adfd3479bdd8a68e6ea141a34b9",
+  "bank/rw/arm0_q4b/1/out/arm0/natural_spans.jsonl": "7c7e29e1c456c2b5f494dc2d01792bd3d389886adcdcd852d26414fe37aa182d",
+  "bank/rw/arm0_q4b/1/out/samples/coherence_inputs.jsonl": "53de03c4a16640430fc409028446939193c71c4a1abb4a13dd47817980953ae1",
+  "bank/rw/arm0_q4b/1/out/arm0/rms.json": "9b6dacfdd511233c5febd8f40c6be4b68eecdae8a61531d97ed7e94ea0aaa23c"
+ }
+}

@@ -447,3 +447,22 @@ instances), O7 when one finishes.
   instances of this study at most).
 - `arm0_g4/1`: instance i-03658137aa0e4f225, g6e.4xlarge, launched 11:51:45Z (try 1); reaper `at(2026-10-26T14:16:44)`;
   `--budget-min 135`; plan `plans/2/arm0_G4.json`.
+
+## 2026-10-26T12:50:00Z — Arm 0 Q4B complete; L5 for Q4B; O7 launched
+
+- `arm0_q4b/1` (i-03e300d15a7bc3154): `status: complete` 12:35:09Z, `STATUS exit=0`; terminated by 12:41:42Z; reaper
+  removed with `pg kill`. Banked at `bank/rw/arm0_q4b/1/` (job.log not copied).
+- Job gates as in the preflight (same values: G-det 0.0 / 21.04, G-ident 0.0 / 0.4375, G-place incl. α = −1, G-gen,
+  G-known exact 1.3216137015563436 / 0.3082006178121082, G-floor 0.0 / 9.375 and 0.0 / 23.44, G-pc 0.541 [0.335, 0.793]);
+  G-coh pass (L 0.444, U 4.997; natural test 0.934, α = 0 test half 0.96; both collapse inputs collapsed). A23 early-layer
+  shift (layer 18) > 0.5 on all 156 repair poles (smallest 5.71 nats).
+- `gates0`: G-proj 453 of 454 top-10 lists equal (share 0.9978 ≥ 0.99), median error 6.0e-7, pass; failing input 0.0.
+  G-repair-fit (A23): 0 of 156 out, wrong-epsilon and early-layer failing inputs fail on every pole; frozen fp32 reading
+  would put 128 of 156 out (82%). `results/gates0_Q4B.json`.
+- `dose_scale`: α_c(Q4B) = 64 (collapsed share at most 0.085 at α = −32 and 0.03 at +32; no positive dose up to 32
+  reaches 0.5). Liu's held-out prediction (64) lands; α* recomputed from the sweep layers' mean_norm / RMS (48.14) =
+  65.9. Arm 1 grid ±64, ±32, ±16, ±8, 0; Arm 2 doses {2, 4, 32}, d_p = 32. G-coh of the sweep passed (no stamp).
+- `replacement`: firing counts L11N5238+ 20, L27N2924- 17, L08N3398- 14, L16N9243+ 0, L29N34+ 5, L35N1881- 1, L04N5165+ 2
+  → "dropped: no candidate fires on at least 15 of 20 prompts" (P9). Q4B Arm 1 keeps three pairs.
+- `arm0_o7/1`: instance i-0e7a49acab8cb02ab, g6e.2xlarge, launched 12:43:25Z; reaper `at(2026-10-26T13:53:23)`;
+  `--budget-min 60`; `--no-weights`, `--revision stage1-step1413814`.

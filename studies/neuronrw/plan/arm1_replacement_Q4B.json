@@ -1,0 +1,24 @@
+{
+ "schema": "neuronrw/arm1-replacement/v1",
+ "model_key": "Q4B",
+ "replacement": null,
+ "firing": {
+  "L11N5238+": 20,
+  "L27N2924-": 17,
+  "L08N3398-": 14,
+  "L16N9243+": 0,
+  "L29N34+": 5,
+  "L35N1881-": 1,
+  "L04N5165+": 2
+ },
+ "candidates_in_order": [
+  "L16N9243+",
+  "L29N34+",
+  "L35N1881-"
+ ],
+ "rule": "SPEC §5.5: the first candidate in frozen order with at least 15 prompts whose max sign*a >= 0.3 of its banked max",
+ "statement": "dropped: no candidate fires on at least 15 of 20 prompts",
+ "inputs": {
+  "bank/rw/arm0_q4b/1/out/arm0/firing.jsonl": "f67e3cf4a6a78bf05447e6d2112c4bb7194fa6371180c85d5bbce7a966038baa"
+ }
+}
