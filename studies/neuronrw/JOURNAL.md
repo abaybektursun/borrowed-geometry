@@ -1058,3 +1058,15 @@ Every number that moved (old → new; intervals 95%):
   H_depth Arm 2 (frozen not scorable, amended landed), G-judge0 and G-judge2 pass (landed). The B1 row's frozen column now
   reads the Q4B-alone value.
 - grid.md: regenerated from the results (53 rows), superseded appended rows gone.
+
+## 2026-10-26T20:38:36Z — Post-unblinding stamp re-render (review A7): G4 Arm 0 verdict and study_arm0
+
+- `neurons/rw-code` ea130b09 merged at 6736be12; tests 111 passed. `verdict_arm0_G4.json` and `study_arm0.json` kept as
+  `*_preA7` (28920784) and re-rendered through `unblind0` (G4, same committed frozen thresholds) and `study0`.
+- Stamp re-render only: 22 of the 23 label strings in `verdict_arm0_G4.json` now carry "[frozen G-proj reading:
+  exact-order share 0.880 < 0.99, CANCELLED under the frozen rule]" (the `secondary` rows included; the G-judge0 gate
+  label is not an Arm 0 row). A flattened diff of every non-label field against `verdict_arm0_G4_preA7.json` finds 0
+  differences; `study_arm0.json` differs only in the G4 label of `frozen_rule.H_write_room_check_only`. No number changed.
+- `grid.md`: `grid --out` from the results is byte-identical to the committed file (its G4 rows already carried the stamp;
+  the verdict's `secondary` block is not in the grid), so the committed `grid.md` stands; the rows `unblind0`/`study0`
+  append as a side effect were discarded.
