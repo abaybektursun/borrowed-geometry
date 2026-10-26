@@ -19,7 +19,7 @@ Laptop only: banked JSON and local tokenizer files.
         --thresholds ... --journal JOURNAL.md --out R/verdict_arm1_M.json
     python -m infra.pg.neuron_rw_analysis freeze2 --model M --plan-dir P --bank <arm2 out> --arm0-bank <arm0 out> --results-dir R --out ...
     python -m infra.pg.neuron_rw_analysis unblind2 --model M ... --thresholds ... --journal JOURNAL.md --out R/verdict_arm2_M.json
-    python -m infra.pg.neuron_rw_analysis study2 --results-dir R
+    python -m infra.pg.neuron_rw_analysis study2 --results-dir R --plan-dir P
     python -m infra.pg.neuron_rw_analysis missed --results-dir R --plan-dir P
 The Arm 2 draw is done by plan/make_plan.py (SCHEMA v5 §1.4), not here. B1 (A16) is per model in unblind0 (secondary)
 and pooled over the counted models in study0 (the B1 row of the hypotheses table).
@@ -959,6 +959,10 @@ def unblind1_compute(model_key: str, roles: dict, plan: dict, thr: dict, samples
         ds = fz["d_star"]
         info = {"firing_count": k.get(t), "d_star": ds, "control": c, "control_d": e["d"], "poor_control_match": e["d"] > POOR_MATCH,
                 "curves": curves, "R0": curves[t].get("0.0", {}).get("R")}
+        if not gc["pass"]:                        # P8 (A27): the coherent-only readouts cancel; all-sample curves, exploratory
+            info["curves_all_samples"] = {"stamp": "exploratory (coherence gate not shown to work; P8, A27)",
+                                          "curves": {p: {str(a): {"R": float(np.mean([val(r) for r in v])) if v else None, "n": len(v)}
+                                                         for a, v in sorted(rows[p].items())} for p in rows}}
         why, S, dd = list(instrument), None, None
         if ds is None:
             why.append("no coherent range")
@@ -1051,6 +1055,33 @@ def freeze2_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: l
 
 def unblind2_compute(model_key: str, roles: dict, thr: dict, fc3_rows: list, guess_rows: list, metrics: dict, d_p: float,
                      samples: list, n_prompts0: int = 5) -> dict:
+    """§7.4. A27: when freeze2's G-coh failed, the judge saw all samples of each cell (no coherence filter); the labels
+    are computed on those answers and stamped "coherence gate not shown to work", and the frozen coherent-only reading
+    (cells whose shown samples all lie inside the band, the frozen rule's CANCELLED label with its numbers) is printed
+    beside as "frozen_coherent_only"."""
+    base = model_gate_reasons(metrics) + thr["g_judge2"]["reasons"]
+    if thr["g_coh"]["pass"]:
+        return unblind2_core(model_key, roles, thr, fc3_rows, guess_rows, d_p, samples, n_prompts0, base)
+    v = unblind2_core(model_key, roles, thr, fc3_rows, guess_rows, d_p, samples, n_prompts0, base)
+    stamp_labels(v["rows"], " [coherence gate not shown to work]")
+    band, groups = thr["band"], {}
+    for r in samples:
+        if r["condition"] == "steer":
+            groups.setdefault((r["pole"], float(r["alpha"]), r["prompt_i"]), []).append(is_coherent(r, band))
+    full = {k for k, v_ in groups.items() if all(v_)}
+    keep = [r for r in fc3_rows if r["task"] not in ("fc3_steer", "fc3_alpha0") or
+            ((None if r["task"] == "fc3_alpha0" else r["pole"]), float(r["alpha"]), r["prompt_i"]) in full]
+    fr = unblind2_core(model_key, roles, thr, keep, guess_rows, d_p, samples, n_prompts0, base + ["coherence gate not shown to work"])
+    v["coherence_filter"] = False
+    v["frozen_coherent_only"] = {"rule": "A27: the frozen coherent-only reading on the cells whose shown samples all lie inside "
+                                         "the band (the judge saw every sample)", "n_cells": len(full),
+                                 "rows": fr["rows"], "g_n": fr["g_n"]}
+    return v
+
+
+def unblind2_core(model_key: str, roles: dict, thr: dict, fc3_rows: list, guess_rows: list, d_p: float, samples: list,
+                  n_prompts0: int, reasons: list) -> dict:
+    reasons = list(reasons)
     cells = o_cells(fc3_rows)
     rc = realized_cells(samples)
     ent = {e["pole"]: e for e in roles["arm2"]}
@@ -1059,7 +1090,6 @@ def unblind2_compute(model_key: str, roles: dict, thr: dict, fc3_rows: list, gue
     one_drawn = [p for p in ent if ent[p]["role"] == "ONE"]
     one = [p for p in one_drawn if p in cells and d_p in cells[p] and usable(p, d_p)]
     need = math.ceil(GN["arm2_share"] * len(one_drawn))
-    reasons = model_gate_reasons(metrics) + thr["g_judge2"]["reasons"] + ([] if thr["g_coh"]["pass"] else ["coherence gate not shown to work"])
     gn = {"n_contributing": len(one), "n_drawn": len(one_drawn), "need": need, "pass": len(one) >= need,
           "failing_input": {"n": need - 1, "fails": need - 1 < need}}
     conf = {p: roles["poles"][p]["confidence"] for p in one}
@@ -1451,8 +1481,10 @@ def dose_stamp(plan_dir, model: str) -> str:
     d = json.loads((pathlib.Path(plan_dir) / f"dose_scale_{model}.json").read_text())
     if d["stamp"] is None:
         return ""
-    run = f"; running alpha_c {d['alpha_c']} (A24), frozen alpha_c {d['alpha_c_frozen']}" if d.get("alpha_c_fallback") else ""
-    return f" [{d['stamp']}{run}]"
+    if d.get("alpha_c_fallback"):
+        return (f" [exploratory: dose scale not validated; {d['stamp']}; running alpha_c {d['alpha_c']} (A24), frozen alpha_c "
+                f"{d['alpha_c_frozen']} (A27)]")
+    return f" [{d['stamp']}]"
 
 
 def cmd_unblind1(a):
@@ -1503,13 +1535,33 @@ def cmd_unblind2(a):
     print("UNBLIND2_OK", json.dumps(finite({k: r["label"] for k, r in v["rows"].items()}), ensure_ascii=False))
 
 
+def study2_compute(vs: dict, dose_scales: dict) -> dict:
+    """A27 (2): models whose dose scale is the A24 fallback ("dose scale not validated") keep their printed Arm 2 rows,
+    exploratory, but leave the study verdicts; with one model left (Q4B) its label decides. A27 (4): if a counted
+    model's freeze2 G-coh failed on its natural test spans or its alpha = 0 test half, the study has no headline
+    H_suff verdict."""
+    excluded = sorted(m for m in vs if dose_scales[m].get("alpha_c_fallback"))
+    incl = sorted(m for m in vs if m not in excluded)
+    weak = [m for m in incl if not all(vs[m]["g_coh"]["passing_inputs"][k]["pass"] for k in ("natural_test", "alpha0"))]
+
+    def verdict(key):
+        if key == "H_suff" and weak:
+            return f"NO HEADLINE (A27 (4): {weak} G-coh failed on natural test spans or the alpha = 0 test half)"
+        labs = [vs[m]["rows"][key]["label"] for m in incl]
+        if len(incl) == 1:
+            return "MIXED (0 counted models)" if labs[0].startswith("CANCELLED") else f"{head(labs[0])} (decided on {incl[0]} alone, A27)"
+        return study_label(labs, "SUPPORTED")
+    counted = [m for m in incl if not vs[m]["rows"]["H_suff"]["label"].startswith("CANCELLED")]
+    return {"models": sorted(vs), "counted": counted, "H_suff": verdict("H_suff"), "H_depth": verdict("H_depth"),
+            "excluded": {m: "dose scale not validated; coherence gate not shown to work (A27)" for m in excluded},
+            "excluded_rows": {m: {k: vs[m]["rows"][k]["label"] for k in ("H_suff", "H_depth")} for m in excluded}}
+
+
 def cmd_study2(a):
     rd = pathlib.Path(a.results_dir)
     vs = verdicts(rd, 2)
-    counted = [m for m, v in vs.items() if not v["rows"]["H_suff"]["label"].startswith("CANCELLED")]
-    out = {"models": sorted(vs), "counted": counted,
-           "H_suff": study_label([v["rows"]["H_suff"]["label"] for v in vs.values()], "SUPPORTED"),
-           "H_depth": study_label([v["rows"]["H_depth"]["label"] for v in vs.values()], "SUPPORTED")}
+    out = study2_compute(vs, {m: json.loads((pathlib.Path(a.plan_dir) / f"dose_scale_{m}.json").read_text()) for m in vs})
+    counted = out["counted"]
     write_json(rd / "study_arm2.json", out)
     append_grid(rd / "grid.md", study_grid(2, {"H_suff": out["H_suff"], "H_depth": out["H_depth"]}, counted, sorted(vs)))
     print("STUDY2_OK", json.dumps(out))
@@ -1557,7 +1609,7 @@ def main(argv=None):
     p("unblind1", "--model", "--plan-dir", "--bank", "--arm0-bank", "--thresholds", "--journal", "--out")
     p("freeze2", "--model", "--plan-dir", "--bank", "--arm0-bank", "--results-dir", "--out")
     p("unblind2", "--model", "--plan-dir", "--bank", "--arm0-bank", "--results-dir", "--thresholds", "--journal", "--out")
-    p("study2", "--results-dir")
+    p("study2", "--results-dir", "--plan-dir")
     p("missed", "--results-dir", "--plan-dir")
     a = ap.parse_args(argv)
     if a.cmd == "repair":

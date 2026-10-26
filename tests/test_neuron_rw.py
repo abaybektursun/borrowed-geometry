@@ -1549,7 +1549,7 @@ def test_dose_stamp_on_arm1_arm2_labels(tmp_path):
     (tmp_path / "dose_scale_Q4B.json").write_text(json.dumps({"stamp": None, "alpha_c": 64, "alpha_c_frozen": 64, "alpha_c_fallback": None}))
     v = {"targets": {"T": {"label": "SWINGS, x", "S": {}}}, "rows": {"H_suff": {"label": "CANCELLED (y)", "label_if_not_cancelled": "NOT SHOWN"}}}
     A.stamp_labels(v, A.dose_stamp(tmp_path, "G4"))
-    tail = " [coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64]"
+    tail = " [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)]"
     assert v["targets"]["T"]["label"] == "SWINGS, x" + tail and v["rows"]["H_suff"]["label_if_not_cancelled"].endswith(tail)
     assert A.dose_stamp(tmp_path, "Q4B") == ""
 
@@ -1623,3 +1623,68 @@ def test_known_on_arm0_windows(tmp_path):
         J.Job(tmp_path / "x", plan=plan1, **kw)
     with pytest.raises(AssertionError, match="another pole"):
         J.Job(tmp_path / "y", plan=plan1, known_arm0={**a0.plan["known"], "neuron": a0.plan["known"]["neuron"] + 1}, **kw)
+
+
+# ------------------------------------------------------------------------------------------ A27 (P8 paths)
+def test_a27_arm2_without_coherence_filter():
+    """A27 (1): with G-coh failed, the A2 build shows every sample (band None), and unblind2 stamps every label "coherence
+    gate not shown to work" instead of cancelling, with the frozen coherent-only reading (CANCELLED) beside; with G-coh
+    passed nothing changes."""
+    roles, _, _, _, _ = arm2_world()
+    p0 = roles["arm2"][0]["pole"]
+    labels = {p: f"label {p}" for p in roles["poles"]}
+    plan = {"doses": [2.0, 4.0], "primary_dose": 4.0, "neutral_prompts": ["a", "b"], "poles": [{"pole": e["pole"]} for e in roles["arm2"]]}
+    samples = [{"condition": "steer", "pole": p0, "alpha": 4.0, "prompt_i": 0, "k": k, "completion": f"s{k}", "n_new_tokens": 20,
+                "nll_clean_mean": 2.0 if k < 3 else 9.0} for k in range(10)]
+    jp = JG.load_prompts(PLAN_DIR)
+    shown = lambda band: {k["pole"]: k["n_texts_shown"] for k in  # noqa: E731
+                          {b: k for b, r, k in JG.build2_compute("A2", "Q4B", roles, jp, plan, samples, band, labels)[0]}["a2-fc3-Q4B"]
+                          if k["task"] == "fc3_steer"}
+    assert shown(BAND)[p0] == 3 and shown(None)[p0] == 10                                       # filter off: all 10 samples
+    roles2, fc3, guess, thr, smp = arm2_world()
+    ok = A.unblind2_compute("Q4B", roles2, thr, fc3, guess, GATES_OK, 4.0, smp)
+    assert "coherence gate not shown to work" not in ok["rows"]["H_suff"]["label"] and "frozen_coherent_only" not in ok
+    bad_thr = {**thr, "g_coh": {**thr["g_coh"], "pass": False}}
+    v = A.unblind2_compute("Q4B", roles2, bad_thr, fc3, guess, GATES_OK, 4.0, smp)
+    assert all(r["label"].endswith("[coherence gate not shown to work]") and not r["label"].startswith("CANCELLED")
+               for r in v["rows"].values())
+    assert A.head(v["rows"]["H_suff"]["label"]) == A.head(ok["rows"]["H_suff"]["label"]) and v["coherence_filter"] is False
+    assert v["frozen_coherent_only"]["rows"]["H_suff"]["label"] == "CANCELLED (coherence gate not shown to work)"
+
+
+def test_a27_study2_on_q4b_alone():
+    """A27 (2): models whose dose scale is the A24 fallback keep their printed rows but leave the study verdicts; H_suff is
+    decided on Q4B alone."""
+    gc_ok = {"passing_inputs": {"natural_test": {"pass": True}, "alpha0": {"pass": True}, "label_prompted": {"pass": False}}}
+    row = lambda lab, gc=gc_ok: {"rows": {"H_suff": {"label": lab}, "H_depth": {"label": "NOT SHOWN, x"}}, "g_coh": gc}  # noqa: E731
+    vs = {"Q4B": row("SUPPORTED, interval above 1/3 [R-pass 0.90, R-equiv 0.60]"), "G4": row("REFUTED, y [dose scale not validated]"),
+          "O7": row("REFUTED, z [dose scale not validated]")}
+    ds = {"Q4B": {"alpha_c_fallback": None}, "G4": {"alpha_c_fallback": {"pc_alpha": 32}}, "O7": {"alpha_c_fallback": {"pc_alpha": 32}}}
+    out = A.study2_compute(vs, ds)
+    assert out["H_suff"] == "SUPPORTED (decided on Q4B alone, A27)" and out["counted"] == ["Q4B"]
+    assert sorted(out["excluded"]) == ["G4", "O7"] and out["excluded_rows"]["G4"]["H_suff"].startswith("REFUTED")
+    assert A.study2_compute({**vs, "Q4B": row("CANCELLED (x)")}, ds)["H_suff"] == "MIXED (0 counted models)"
+    assert A.study2_compute(vs, {m: {"alpha_c_fallback": None} for m in vs})["H_suff"] == "MIXED (3 counted models)"
+    nat_bad = {"passing_inputs": {**gc_ok["passing_inputs"], "natural_test": {"pass": False}}}       # A27 (4)
+    assert A.study2_compute({**vs, "Q4B": row(vs["Q4B"]["rows"]["H_suff"]["label"], nat_bad)}, ds)["H_suff"].startswith("NO HEADLINE")
+
+
+def test_a27_unblind1_exploratory_curves():
+    """A27 (3): with G-coh failed, unblind1's coherent-only labels read CANCELLED and the all-sample curves print with an
+    exploratory stamp; with G-coh passed there are no all-sample curves and the label is not cancelled."""
+    roles, plan, sets, cal, inp = arm1_world()
+    thr = A.freeze1_compute("Q4B", roles, plan, sets, cal, inp, None, **ROOM1)
+    ok = A.unblind1_compute("Q4B", roles, plan, thr, sets, GATES_OK, [])["targets"]["L11N1+"]
+    assert not ok["label"].startswith("CANCELLED") and "curves_all_samples" not in ok
+    bad = {**thr, "g_coh": {**thr["g_coh"], "pass": False}}
+    t = A.unblind1_compute("Q4B", roles, plan, bad, sets, GATES_OK, [])["targets"]["L11N1+"]
+    assert t["label"] == "CANCELLED (coherence gate not shown to work)" and t["label_if_not_cancelled"]
+    cs = t["curves_all_samples"]
+    assert cs["stamp"].startswith("exploratory") and cs["curves"]["L11N1+"]["2.0"]["n"] == 200
+    assert cs["curves"]["L11N1+"]["2.0"]["R"] == pytest.approx(0.9)
+
+
+def test_a27_dose_stamp_text(tmp_path):
+    (tmp_path / "dose_scale_G4.json").write_text(json.dumps({"stamp": "coherence gate not shown to work", "alpha_c": 32,
+                                                             "alpha_c_frozen": 64, "alpha_c_fallback": {"pc_alpha": 32}}))
+    assert A.dose_stamp(tmp_path, "G4").startswith(" [exploratory: dose scale not validated; coherence gate not shown to work;")
