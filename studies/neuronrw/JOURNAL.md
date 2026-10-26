@@ -396,3 +396,8 @@ here (the runner merges it). Next: the code pass, then preflight attempt 3 at `r
 - F2 with `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py`: 17 of 17 plan files byte-identical. The three Arm 0
   plans are byte-identical to `plans/2` on S3 (19e5c781…, 54c1eecd…, 5bcb87cf…), so no new plan upload; Arm 1 plans
   go to `plans/3` and Arm 2 plans to `plans/4` as SPEC A20 says.
+
+## 2026-10-26T11:28:04Z — L1 preflight attempt 3 launched
+
+- `pre_q4b/3`: instance i-0371d8098d3386111, g6e.2xlarge, command issued 11:26:47Z, returned 11:28:04Z; reaper
+  `at(2026-10-26T12:23:02)`; `--budget-min 45`; plan `results/neurons/rw/plans/2/arm0_Q4B.json`; code at 14f0d0bb.
