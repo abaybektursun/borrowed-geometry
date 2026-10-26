@@ -45,7 +45,19 @@ SEED = 20261025
 MODELS = ("Q4B", "G4", "O7")
 MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}
 PURPOSE = {"sweep": 1, "pc": 2, "judge0": 3, "judge0_pc": 4, "retest": 5, "letters": 6,
-           "arm2_draw": 7, "arm2_distractors": 8, "arm2_letters": 9, "judge0_pc_spare": 14}
+           "arm2_draw": 7, "arm2_distractors": 8, "arm2_letters": 9, "judge0_pc_spare": 14,
+           "a22_pairs": 16, "a22_one": 17, "a22_retest": 18, "a22_judge0_pc": 19}
+# A22 (judge-step budget $30): subsample, task lists, gates, judged Arm 2 prompts and the cost rule, written into
+# judge_draws_<M>.json -> a22 and judge_prompts.json -> arm2_judged, budget; the judge builder and the analysis read
+# them from there.
+A22 = {"n_pairs": 50, "n_one_extra": 50, "tasks": {"ONE": ["yn_true", "yn_shuf1", "yn_shuf2", "yn_fixed"],
+                                                    "UNK": ["yn_true", "yn_shuf1", "yn_shuf2"]},
+       "secondary_tasks": {"with_vocab": ["yn_true"], "original": ["yn_true"]}, "judge0_pc_n": 50,
+       "retest_share": 0.10, "retest_tasks": ["yn_true", "yn_shuf1"], "g_n_arm0": 140}
+A22_ARM2 = {"n_prompts": 2, "seed": [SEED, 15], "retest_share": 0.10, "retest_tasks": ["fc3_steer", "fc3_alpha0"],
+            "retest_seed_purpose": 13, "worst_case_doses": 3}
+A22_BUDGET = {"limit_usd": 30.0, "stop_usd": 28.0, "usd_per_m_input": 2.0, "usd_per_m_output": 10.0,
+              "a2_extra_input_tokens": 1400}
 FIRING_MAX, FIRING_MIN = 20, 10      # A20: top 20 distinct decoded strings by frequency, floor 10
 ARM2_QUOTA = (("agree-0", 14), ("agree-1", 14), ("agree-2", 13), ("disagree-0", 13), ("disagree-1", 13),
               ("disagree-2", 13))
@@ -200,6 +212,21 @@ def pole_rows(model):
         rows[p]["eligible"] = bool(len(ho) == NO.N_HELDOUT and rows[p]["density"] > 0 and rows[p]["meanabs"] > 0
                                    and rows[p]["ho_med"] > 0)
     return rows, man, hd, tokdir, vpath
+
+
+def stratified(pool, n, stratum, gen):
+    """A22: proportional quotas over the strata of `pool` (largest remainder, ties to the lower stratum), then the first
+    quota of gen.permutation(the stratum's members in pool order), strata in sorted order; returns the drawn members,
+    sorted."""
+    groups = {}
+    for x in pool:
+        groups.setdefault(stratum(x), []).append(x)
+    keys = sorted(groups)
+    exact = {k: n * len(groups[k]) / len(pool) for k in keys}
+    quota = {k: int(math.floor(exact[k])) for k in keys}
+    for k in sorted(keys, key=lambda k: (-(exact[k] - quota[k]), k))[:n - sum(quota.values())]:
+        quota[k] += 1
+    return sorted(x for k in keys for x in gen.permutation(groups[k]).tolist()[:quota[k]])
 
 
 def firing_set(strings):
@@ -447,6 +474,28 @@ def build(model, out, state, results, judge):
                             "item order"),
                    "items": items, "draws": draws, "retest": retest,
                    "judge0_pc": [{"pole": p, "shuf1": j0pc_shuf[p]} for p in j0pc]}
+    # ---- A22: the judged subsample (the GPU job still banks every item; the cut happens at judge build)
+    terc = lambda p: rows[p]["tercile"]  # noqa: E731
+    by_id = {x["pair_id"]: x for x in pairs_doc["pairs"]}
+    pair_ids = stratified(sorted(by_id), A22["n_pairs"], lambda i: terc(by_id[i]["one"]), rng(model, "a22_pairs"))
+    in_pairs = {by_id[i]["one"] for i in pair_ids}
+    extra = stratified([p for p in one if p not in in_pairs], A22["n_one_extra"], terc, rng(model, "a22_one"))
+    sub = sorted(in_pairs | {by_id[i]["ctrl"] for i in pair_ids} | set(extra))
+    assert len(sub) == 2 * A22["n_pairs"] + A22["n_one_extra"], f"{model}: subsample overlaps itself"
+    j0pc_sub = stratified(j0pc, A22["judge0_pc_n"], terc, rng(model, "a22_judge0_pc"))
+    n_re = int(round(A22["retest_share"] * len(sub)))
+    judge_draws["a22"] = {
+        **A22, "rule": ("SPEC §14.2 A22: n_pairs NEURONOFF pairs stratified by the ONE pole's parent tercile "
+                        "(default_rng([20261025, model_index, 16]).permutation within each stratum over pairs sorted by "
+                        "pair_id), n_one_extra further ONE poles not in a drawn pair (tercile strata, "
+                        "default_rng([20261025, model_index, 17])), judge0_pc_n of the judge0_pc poles (tercile strata, "
+                        "default_rng([20261025, model_index, 19])); proportional quotas by largest remainder; retest = "
+                        "round(retest_share x items) items by default_rng([20261025, model_index, 18]).choice, sorted"),
+        "seeds": {"pairs": [SEED, MODEL_INDEX[model], 16], "one_extra": [SEED, MODEL_INDEX[model], 17],
+                  "retest": [SEED, MODEL_INDEX[model], 18], "judge0_pc": [SEED, MODEL_INDEX[model], 19]},
+        "pairs": pair_ids, "one_extra": extra, "items": sub,
+        "judge0_pc_poles": j0pc_sub,
+        "retest": sorted(rng(model, "a22_retest").choice(sub, n_re, replace=False).tolist())}
 
     # ---- Arm 1 job plan (Q4B, G4)
     arm1_plan = None
@@ -731,6 +780,37 @@ ARM2_RULE = {
     "model_index": MODEL_INDEX}
 
 
+def arm2_judged():
+    """A22: the neutral prompts Arm 2 judges (fc3 cells and guesses), default_rng([20261025, 15]).choice(5, 2), sorted."""
+    pr = sorted(np.random.default_rng(A22_ARM2["seed"]).choice(len(NEUTRAL_PROMPTS), A22_ARM2["n_prompts"], replace=False).tolist())
+    return {"rule": "SPEC §14.2 A22: default_rng([20261025, 15]).choice(5, 2, replace=False), sorted; every pole, dose and "
+                    "alpha = 0; retest = round(retest_share x the fc3_steer and fc3_alpha0 requests) by "
+                    "default_rng([20261025, model_index, 13]).choice",
+            "prompts": pr, "guess_prompts": pr, **{k: A22_ARM2[k] for k in ("retest_share", "retest_tasks", "retest_seed_purpose")}}
+
+
+def a22_budget(out):
+    """A22 cost rule and the worst-case call counts per step (three Arm 2 doses), from the written judge draws."""
+    a0 = 0
+    for m in MODELS:
+        d = json.loads((out / f"judge_draws_{m}.json").read_text())["a22"]
+        cls = json.loads((out / f"roles_{m}.json").read_text())["poles"]
+        n_one = sum(cls[p]["class"] == "ONE" for p in d["items"])
+        a0 += n_one * len(d["tasks"]["ONE"]) + (len(d["items"]) - n_one) * len(d["tasks"]["UNK"]) + \
+            n_one * sum(len(v) for v in d["secondary_tasks"].values()) + 2 * d["judge0_pc_n"] + len(d["retest"]) * len(d["retest_tasks"])
+    n_arm2 = sum(n for _, n in ARM2_QUOTA) + N_ARM2_UNK
+    fc3 = n_arm2 * (1 + A22_ARM2["worst_case_doses"]) * A22_ARM2["n_prompts"]
+    a2 = len(MODELS) * (fc3 + n_arm2 * A22_ARM2["n_prompts"] + N_LABEL_PROMPT + int(round(A22_ARM2["retest_share"] * fc3)))
+    j0 = 20 * 5 + 20 * 2                       # §9.5: the first 20 Arm 0 items x 5 primary + 20 G-judge0 pairs (frozen)
+    j2 = 20 * (len(NEUTRAL_PROMPTS) + 1)       # §9.5: the first 20 Arm 2 ONE poles, alpha = 0 on every prompt + label
+    calls = {"J0": j0, "A0": a0, "J2": j2, "A2": a2}
+    return {**A22_BUDGET, "calls_worst_case": calls, "calls_worst_case_total": sum(calls.values()),
+            "rule": ("SPEC §14.2 A22 (5): price every call from usage.jsonl at usd_per_m_input / usd_per_m_output; after J0 "
+                     "the rest is projected (Arm 0 calls at J0's mean yn cost, Arm 2 calls at J0's mean fc3 cost plus "
+                     "a2_extra_input_tokens) and Arm 0 does not start if spent + projection > stop_usd; no step (A0, J2, "
+                     "A2) starts if spent + its projected cost > stop_usd; after J2, Arm 2 is projected from J2's mean cost")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -760,7 +840,8 @@ def main():
         print(m, json.dumps({k: v for k, v in b.items() if k != "plan_sha256"}))
     tot = lambda key: round(sum(budget["models"][m][key][arm] for m in MODELS for arm in ("arm0", "arm1", "arm2")), 3)
     budget["total_hours"], budget["total_hours_at_batch20_rate"] = tot("hours"), tot("hours_at_batch20_rate")
-    jdump(out / "judge_prompts.json", JUDGE_PROMPTS | {"judge": judge}, indent=1)
+    jdump(out / "judge_prompts.json", JUDGE_PROMPTS | {"judge": judge, "arm2_judged": arm2_judged(),
+                                                       "budget": a22_budget(out)}, indent=1)
     jdump(out / "arm2_rule.json", ARM2_RULE, indent=1)
     jdump(out / "budget.json", budget, indent=1)
     print("total", budget["total_hours"], "at batch-20 rate", budget["total_hours_at_batch20_rate"])
