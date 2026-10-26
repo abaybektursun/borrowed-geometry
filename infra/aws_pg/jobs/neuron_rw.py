@@ -42,7 +42,8 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   (NEURONOFF Arm A); the pole hook is neuron_off_core.PoleAblator (mode pole, mask domain from window position 1);
   a.pass = median |a / a_banked - 1| <= a_rel_tol (exact matches and sign mismatches counted); own_clean_nll_mean,
   own_dnll_mean and nll_corpus_first_120k against their banked values within nll_abs_tol, a null banked value giving
-  a null block. Failing input: the layer-0 whole-MLP output zeroed on the mask domain; the readout it moves is
+  a null block. Failing input (A24): the MLP outputs of layers 0 .. n_layers // 4 zeroed on the mask domain (layer 0
+  alone moved OLMo 3's 120k-token NLL by 0.114 nats); the per-model shift is banked; the readout it moves is
   nll_corpus_first_120k when banked (O7), else own_clean_nll_mean; it passes (a defect) when the shift is below
   failing_min_shift_nats.
 - J8 G-det as NEURONOFF: windows 0 and 1 forwarded twice, max |dlogit| == 0; failing input token 100 of window 1
@@ -485,17 +486,20 @@ class Job:
                 assert c["target_id"] == int(self.tokens[c["tok"] + 1]), f"rank {c['rank']}: target is not the next token"
             yield cs, ids, pos
 
-    def known_read(self, kn: dict, layer0_zero: bool = False) -> dict:
-        """J7: per context rank, the clean NLL; without layer0_zero also the hook's clean a_i and the ablated NLL."""
+    def known_zero(self):
+        """A24: the G-known failing input's hook, MLP outputs of layers 0 .. n_layers // 4 zeroed on the mask domain."""
+        return self.R.MlpZeroLayers(self.model, self.R.known_zero_last(self.model), self.excl)
+
+    def known_read(self, kn: dict, zero_early: bool = False) -> dict:
+        """J7: per context rank, the clean NLL; without zero_early also the hook's clean a_i and the ablated NLL."""
         C = self.C
         a, clean, abl = {}, {}, {}
         for cs, ids, pos in self.by_window(kn["contexts"]):
             tgt = [c["target_id"] for c in cs]
-            zero = C.PoleAblator(self.model, "mlp_zero", 0, exclude_first=self.excl) if layer0_zero else None
-            r0 = self.fwd(ids, zero, positions=pos, targets=tgt)
+            r0 = self.fwd(ids, self.known_zero() if zero_early else None, positions=pos, targets=tgt)
             for k, c in enumerate(cs):
                 clean[c["rank"]] = float(r0["nll"][0, k])
-            if layer0_zero:
+            if zero_early:
                 continue
             pole = C.PoleAblator(self.model, "pole", kn["layer"], kn["neuron"], sstr(kn["sign"]), exclude_first=self.excl)
             r1 = self.fwd(ids, pole, positions=pos, targets=tgt)
@@ -503,11 +507,10 @@ class Job:
                 a[c["rank"]], abl[c["rank"]] = float(r1["a"][0, pos[k]]), float(r1["nll"][0, k])
         return {"a": a, "clean": clean, "ablated": abl}
 
-    def corpus_nll(self, n_targets: int, layer0_zero: bool = False) -> float:
+    def corpus_nll(self, n_targets: int, zero_early: bool = False) -> float:
         s, n, w = 0.0, 0, 0
         while n < n_targets:
-            zero = self.C.PoleAblator(self.model, "mlp_zero", 0, exclude_first=self.excl) if layer0_zero else None
-            nll = self.fwd(self.ids(w * self.W, self.W), zero)["nll"][0].double()
+            nll = self.fwd(self.ids(w * self.W, self.W), self.known_zero() if zero_early else None)["nll"][0].double()
             take = min(n_targets - n, nll.numel())
             s, n, w = s + float(nll[:take].sum()), n + take, w + 1
         return s / n
@@ -536,12 +539,15 @@ class Job:
         assert blocks, "G-known has no banked NLL to compare against"
         if corpus is None:
             name, ours, fail = "own_clean_nll_mean", ours_clean, \
-                float(np.mean([v for v in self.known_read(kn, layer0_zero=True)["clean"].values()]))
+                float(np.mean([v for v in self.known_read(kn, zero_early=True)["clean"].values()]))
         else:
-            name, ours, fail = "nll_corpus_first_120k", corpus, self.corpus_nll(120_000, layer0_zero=True)
+            name, ours, fail = "nll_corpus_first_120k", corpus, self.corpus_nll(120_000, zero_early=True)
         shift = abs(fail - ours)
-        out["failing_input"] = {"rule": kn["failing_input"], "readout": name, name: fail, "shift": shift,
-                                "min_shift_nats": kn["failing_min_shift_nats"], "pass": shift < kn["failing_min_shift_nats"]}
+        last = self.R.known_zero_last(self.model)
+        out["failing_input"] = {"rule": f"MLP outputs of layers 0..{last} (n_layers // 4) zeroed on the mask domain (A24; the "
+                                        f"plan's text: {kn['failing_input']!r})", "layers_zeroed": [0, last], "readout": name,
+                                name: fail, "shift": shift, "min_shift_nats": kn["failing_min_shift_nats"],
+                                "pass": shift < kn["failing_min_shift_nats"]}
         out["pass"] = a_blk["pass"] and all(b["pass"] for b in blocks)
         return out
 
