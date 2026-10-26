@@ -1,8 +1,9 @@
 # CLOSEOUT — NEURONRW
 
 Status: **CLOSED**, 2026-10-26. Freeze tag `neuronrw-freeze-1` = 967a8db3. Post-freeze amendments A20–A28 in `SPEC.md`
-§13 and §14.2. Under the frozen rules there is no headline: H_write MIXED (1 counted model), H_suff MIXED (0 counted
-models) (`results/study_arm0.json → frozen_rule`, `results/study_arm2.json → frozen_rule`). The amended readings are
+§13 and §14.2. Under the frozen rules there is no headline: H_write MIXED (1 counted model), H_suff CANCELLED (P8: the
+coherence gate failed on every model) (`results/study_arm0.json → frozen_rule`, `results/study_arm2.json →
+frozen_rule`). The amended readings are
 exploratory. Result document: `RESULTS.md`. Independent review: `checks/2026-10-26_result_review.md`.
 
 ## 1. Established
@@ -14,11 +15,12 @@ exploratory. Result document: `RESULTS.md`. Independent review: `checks/2026-10-
 3. The steering hook adds the intended vector after the post-MLP norm, at prefill and at decode steps, for both signs
    (G-place and G-gen cosines ≥ 0.9937; A21 wrong-sign inputs −0.996).
 4. Under the amendments, a blind judge accepts a pole's re-explained input label for its own top-20 output tokens on
-   0.180–0.200 of poles, against 0.005–0.065 for shuffled labels (`results/verdict_arm0_<M>.json`). The acceptance sits
-   mostly in poles whose label names one of their own output tokens: D_w 0.553–0.618 there, 0.030–0.096 elsewhere
-   (`results/literal_split_<M>.json → arm0`).
-5. Labels written with the vocabulary lines agree with the output tokens about as often as labels written without
-   them: B1 EQUIVALENT, L 0.013 [−0.010, 0.037] (`results/study_arm0.json → B1_pooled`).
+   0.180–0.200 of poles, against 0.005–0.065 for shuffled labels (`results/verdict_arm0_<M>.json`). The literal items
+   (17–19%), whose label names one of the pole's own output tokens, carry 60%, 57% and 80% of the summed D_w: D_w
+   0.553–0.618 there, 0.030–0.096 elsewhere (`results/literal_split_<M>.json → arm0`).
+5. B1: under the frozen rules NOT SHOWN, Q4B alone, L 0.020 [−0.020, 0.060]. Under the amendments (A24), labels written
+   with the vocabulary lines agree with the output tokens about as often as labels written without them: EQUIVALENT,
+   L 0.013 [−0.010, 0.037] over three models (`results/study_arm0.json → frozen_rule.B1_pooled, B1_pooled`).
 6. Under the amendments, steering Q4B poles at dose 32 raises the three-way on-label rate from 0.344 [0.262, 0.431] to
    0.531 [0.425, 0.637] (`results/verdict_arm2_Q4B.json → rows.H_suff`). About 29% of those cells are repetition loops
    by the review's post-hoc bigram metric, against 4.1% flagged by the coherence band
@@ -30,12 +32,15 @@ exploratory. Result document: `RESULTS.md`. Independent review: `checks/2026-10-
 1. A frozen headline for H_write or H_suff (status line above).
 2. That input labels predict write directions beyond token identity: the non-literal D_w is 0.030–0.096 and crosses 0
    on O7.
-3. That steering by label works beyond token-copy poles: the Q4B non-literal gain is 0.103 [−0.048, 0.262], and the
-   registered held-out P-lit on O7 was not confirmed (literal 0.250 [0.031, 0.500], non-literal 0.133 [0.016, 0.250]).
+3. That steering by label works on poles whose label names no output token: not shown on Q4B, the counted model
+   (0.103 [−0.048, 0.262]). On G4 and O7, whose dose scale is not validated, the non-literal gain is above 0 (0.227
+   [0.063, 0.391], 0.133 [0.016, 0.250]). The registered held-out P-lit was not confirmed: on O7 the literal poles
+   gained 0.250 [0.031, 0.500] against 0.133 for the rest, so O7 does not show the literal concentration.
 4. A validated dose scale on G4 and O7; Liu's G4 prediction is not decidable with this coherence instrument.
 5. Any Arm 1 result (CANCELLED under P8), self-repair (CANCELLED, underpowered), H_ONE (NOT SHOWN), H_depth (MIXED).
 6. Any win against a baseline (no comparison to prompting, a difference-of-means direction or an SAE latent).
-7. 15 of 25 pre-registered predictions missed under the frozen rules (`results/missed_predictions.md`).
+7. The study's own predictions: of 37, under the frozen rules 17 missed, 10 were not scorable (the readout was
+   cancelled, not measured, dropped or not decidable) and only 10 landed (`results/missed_predictions.md`).
 
 ## 3. Bugs not to repeat
 

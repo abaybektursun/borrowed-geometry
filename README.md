@@ -8,7 +8,7 @@ Nothing. The next study starts from a fresh brief.
 
 ## Archived
 
-- **NEURONRW** — [`studies/neuronrw/`](studies/neuronrw/), closed 2026-10-26: do MLP neuron poles write what their input labels say, and does steering them produce the label? No frozen headline; the amended readings sit mostly in poles whose label names their own output token. Read [`studies/neuronrw/RESULTS.md`](studies/neuronrw/RESULTS.md).
+- **NEURONRW** — [`studies/neuronrw/`](studies/neuronrw/), closed 2026-10-26: do MLP neuron poles write what their input labels say, and does steering them produce the label? No frozen headline; the amended readings sit mostly in poles whose label names their own output token; the held-out test on O7 did not confirm the literal-pole reading. Read [`studies/neuronrw/RESULTS.md`](studies/neuronrw/RESULTS.md).
 - **VLA-trace → STAGEDIFF and SINKPATCH** — [`studies/vla-trace/`](studies/vla-trace/) (brief),
   [`studies/stagediff/`](studies/stagediff/) and [`studies/sinkpatch/`](studies/sinkpatch/) (two pre-registered
   studies on Qwen3-4B-Instruct → Molmo2 → MolmoAct2 → per-embodiment policies). Does a post-training stage remove

@@ -1,8 +1,9 @@
 # NEURONRW — do clean neurons write what they read?
 
 Status: **CLOSED** 2026-10-26 (`CLOSEOUT.md`). Freeze tag `neuronrw-freeze-1` = 967a8db3; amendments A20–A28 after
-the freeze. Under the frozen rules there is no headline (H_write MIXED with 1 counted model, H_suff MIXED with 0); the
-amended readings are exploratory and sit mostly in poles whose label names their own output token (`RESULTS.md`).
+the freeze. Under the frozen rules there is no headline (H_write MIXED with 1 counted model, H_suff CANCELLED under
+P8); the amended readings are exploratory and sit mostly in poles whose label names their own output token; the held-out
+test on O7 did not confirm the literal-pole reading (`RESULTS.md`).
 
 ## Files
 
@@ -22,9 +23,9 @@ amended readings are exploratory and sit mostly in poles whose label names their
 | `results/study_arm0.json`, `results/study_arm2.json`, `results/grid.md` | study labels, frozen rule first |
 | `results/thresholds_arm{0,1,2}_<M>.json` | thresholds frozen on control data before each unblind (`*_preA25` = before A25) |
 | `results/literal_split_<M>.json` | literal / non-literal split in both arms, repetition shares |
-| `results/missed_predictions.md` | every §5.6 and §11 prediction against its outcome |
+| `results/missed_predictions.md` | the 37 predictions of SPEC §5.6 and §11 against their outcomes, frozen and amended |
 | `results/repair_<M>.json`, `results/repair_pooled.json` | self-repair (cancelled, underpowered) |
 | `results/gates0_<M>.json`, `results/j0_gates_Q4B.json` | Arm 0 analysis gates and the J0 judge gate |
 | `results/judge_*.jsonl`, `results/reexplain*_<M>.jsonl` | collected judge answers and re-explained labels |
-| `results/*_preA24.json`, `results/*_preA28.*` | files as written before an amendment, kept for comparison |
+| `results/*_preA24.json`, `results/*_preA25.json`, `results/*_preA28.*`, `results/*_preC10.*`, `results/study_arm0_preB1.json` | files as written before an amendment or a post-unblinding re-render, kept for comparison |
 | `bank/rw/` | full banks (untracked; S3 `s3://pg-lineage-769063704696/results/neurons/rw/`) |
