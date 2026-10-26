@@ -147,3 +147,39 @@ Copied verbatim from the predicted column of `SPEC.md` §11 as amended.
 - F4: PREDICTIONS ef011487, AMENDMENT a5adb20d, AMENDMENT 2 c3e38c12; no thresholds file in any commit.
 - Tag `neuronrw-freeze-1` on the commit that adds this entry and the SPEC §13 freeze record. Next: R0 RE-EXPLAIN
   (director, SPEC §9.2 R0 and §9.5), then F5 and L1.
+
+## 2026-10-26T05:37:24Z — F5 done; R0 RE-EXPLAIN stopped at 1,419 of 2,674 requests by the provider's spending limit
+
+- Key: `infra/pg/settings/deepinfra_neuronrw_judge.json → key_env` = `NEURONS_API_KEY_1`, supplied as the parent did, by
+  `set -a; . ~/.config/interp_research/keys.env; set +a` (SPEC §9.5). Not set in the shell; present in that file.
+- Model check (§5.8): `anthropic/claude-sonnet-5-5` is listed by `GET https://api.deepinfra.com/v1/openai/models`
+  (175 ids, 2026-10-26T05:09Z); listed price $2.00 / M input tokens, $10.00 / M output tokens. Every response so far
+  reports that model.
+- F5: `arm0_<M>.json` for Q4B, G4, O7 copied to `s3://pg-lineage-769063704696/results/neurons/rw/plans/1/`; sha256 equal to
+  `plan/budget.json → plan_sha256` (91abd076…, 078efbf6…, 3caceda6…).
+- Build: `neuron_rw_judge reexplain --dry-run` → `REEXPLAIN_VERIFIED` for Q4B (550 + 358), G4 (557 + 338), O7 (560 + 311);
+  `build --step RX --out bank/rw/reexplain` wrote six request files whose file sha256 equal the manifests'
+  `requests_sha256` (rx-Q4B 8f1af43b…, rxv-Q4B b1f53672…, rx-G4 146d122f…, rxv-G4 ec68ea3d…, rx-O7 c3bf776e…,
+  rxv-O7 e751ccde…). 1,667 + 1,007 = 2,674 requests.
+- Run (`neurons_llm run-many`, concurrency 8, `bank/rw/reexplain`):
+  - run 1, 05:10:11Z–05:33:35Z: rx-Q4B 550/550, rxv-Q4B 358/358, rx-G4 461; then 8 requests in flight got no bytes for
+    600 s (urlopen read timeout, last answer 05:23:01Z) and the run raised.
+  - run 2 (resume, the client's retry path), 05:33:53Z–05:34:26Z: rx-G4 +50 (511/557); then HTTP 402 "inference
+    prohibited, you have reached user-set limit" on 4 requests.
+  - run 3, 05:35:38Z: HTTP 402 again on 2 requests, 0 answered. Stopped.
+  - Logs: `bank/rw/reexplain/run_logs/rx_run{1,2,3}.log`.
+- Answered 1,419 (rx-Q4B 550, rxv-Q4B 358, rx-G4 511); every one attempt 1, finish_reason stop, schema-valid
+  (`validate_many`: 0 answer problems). Declined 0. Not yet answered 1,255: rx-G4 46, rxv-G4 338, rx-O7 560, rxv-O7 311.
+  No request is dropped: a rerun resumes exactly these ids.
+- Tokens and cost (usage files × listed price): 22,200,123 input, 490,241 output → $49.30 (rx-Q4B $19.00, rxv-Q4B
+  $12.63, rx-G4 $17.67). Remaining 1,255 requests at the measured mean (15.6k in, 345 out) ≈ $44.
+- Q4B collected (`collect --step RX --model Q4B --out bank/rw/reexplain`): `results/reexplain_Q4B.jsonl` 550 answered,
+  0 declined; `results/reexplain_vocab_Q4B.jsonl` 358, 0 declined. Re-explained class against the parent's (rx):
+  parent ONE → ONE 329, TWO-REL 23, UNREL 4, UNK 2 (329/358 = 0.919 of parent-ONE poles re-explained ONE); parent UNK →
+  ONE 166, TWO-REL 16, UNREL 5, UNK 5. With-vocabulary variant (rxv), parent ONE → ONE 324, TWO-REL 27, UNREL 4, UNK 3.
+- Banked: `bank/rw/reexplain/` (requests, responses, sidecars, usage, `calls.jsonl` for the two Q4B batches) synced to
+  `s3://pg-lineage-769063704696/results/neurons/rw/reexplain/1/` (partial; the final sync after G4 and O7 replaces the
+  rx-G4 files with new versions).
+- Open: R0 cannot finish until the DeepInfra spending limit is raised (a user decision). SPEC §9.2 puts R0 before L1,
+  so no GPU cell is launched. Next action once raised: rerun `run-many --batches rx-G4,rxv-G4,rx-O7,rxv-O7`, collect
+  G4 and O7, commit, sync, then L1.
