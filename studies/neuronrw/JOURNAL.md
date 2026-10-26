@@ -623,3 +623,27 @@ H_write rule unchanged. The §7.5 Arm 0 room check planted a constant +0.15 on n
 yes-rates 0.005 / 0.015 / 0.065), so its n = 5 failing input read 1.00 / 0.95 / 0.83 and could not fail. A25 plants
 Bernoulli true-label answers at `p_sh + E (1 − p_sh)` instead, keeps the frozen reading beside it, and adds a +0.0-plant
 failing input. Next: `freeze0` re-run with the amended check (frozen files kept as `*_preA25`), then `unblind0` once.
+
+## 2026-10-26T14:35:00Z — A25 merged; freeze0 re-run with the Bernoulli plant (before unblind0)
+
+- `git merge --no-ff neurons/rw-code` (44c6f474, A25 code) at c6b944cb; code equals 44c6f474; tests 99 passed. The frozen
+  thresholds files are kept as `results/thresholds_arm0_{Q4B,G4,O7}_preA25.json` (2bb926d3). `freeze0` re-run; δ_w
+  unchanged (0.03 / 0.05 / 0.10). No true-label answer was read.
+- Room checks, amended (Bernoulli plant) | n = 5 amended R-pass (must be < 0.80) | +0.0 plant at n = 5 / full n | frozen
+  constant-plant R-pass at n = 5:
+  - Q4B H_write: R-null 0.000, R-pass 0.999, R-equiv 1.000 | 0.0255 | 0.000 / 0.000 | 1.00 → readable, no stamp.
+  - Q4B H_depth: 0.000, 0.787, 0.958 | 0.0545 | 0.000 / 0.000 | 1.00 → "underpowered for a direction".
+  - Q4B H_ONE_model: 0.009, 0.880, 0.9305 | 0.0375 | 0.000 / 0.009 | 1.00 → readable.
+  - Q4B B1_model: 0.000, 0.9355, 0.865 | 0.0095 | 0.000 / 0.000 | 1.00 → readable.
+  - G4 H_write: 0.001, 0.9945, 0.999 | 0.0285 | 0.000 / 0.001 | 0.95 → readable.
+  - G4 H_depth: 0.0035, 0.5995, 0.775 | 0.0705 | 0.0005 / 0.0035 | 0.70 → "underpowered for a direction".
+  - G4 H_ONE_model: 0.0435, 0.8475, 0.7435 | 0.0435 | 0.000 / 0.0435 | 0.91 → readable.
+  - G4 B1_model: 0.012, 0.857, 0.4545 | 0.012 | 0.000 / 0.012 | 0.95 → "no room for equivalence".
+  - O7 H_write: 0.001, 0.8195, 0.773 | 0.043 | 0.002 / 0.001 | 0.83 → readable.
+  - O7 H_depth: 0.3905, 0.913, 0.0455 | 0.256 | **0.0965** / 0.3905 | 0.48 → +0.0 plant fires above 5% at n = 5 and
+    "rule fires on the null": the supported and EQUIVALENT labels of O7 H_depth cannot be read (stamped).
+  - O7 H_ONE_model: 0.0155, 0.356, 0.023 | 0.0725 | 0.0155 / 0.0155 | 0.83 → "underpowered for a direction", "no room
+    for equivalence".
+  - O7 B1_model: 0.0215, 0.538, 0.0025 | 0.027 | 0.001 / 0.0215 | 0.83 → "underpowered", "no room for equivalence".
+- The amended n = 5 R-pass is below 0.80 on every row of every model, so A25's "frozen stamp stands" condition does
+  not apply anywhere. The frozen constant-plant readings are banked beside the amended ones and carried by the labels.
