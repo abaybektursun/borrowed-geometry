@@ -991,8 +991,25 @@ retest) plus about 40 in J2.
 
 ## 13. Amendments and freeze record
 
-Not frozen. The tag `neuronrw-freeze-1` is placed after F1–F4 and the director's go (§9.2). Amendments made before
-the tag are listed in §14.2 (A1–A14, 2026-10-26).
+Freeze record: frozen 2026-10-26T05:06:42Z. The tag `neuronrw-freeze-1` is placed on the commit that adds this line (its SHA is read
+from the tag: `git rev-parse neuronrw-freeze-1`). PREDICTIONS were committed before it at ef011487, with PREDICTIONS
+AMENDMENT at a5adb20d and PREDICTIONS AMENDMENT 2 at c3e38c12 (`studies/neuronrw/JOURNAL.md`); no thresholds file
+exists in any commit (`git log --all --diff-filter=A -- 'studies/neuronrw/results/thresholds_*'` is empty). The code
+is `neurons/rw-code` f84fd1c0, merged with `--no-ff` at 144a5523 (the merged tree equals f84fd1c0's). Offline gate on
+the merged tree (scratchpad venv `nvenv`, no weights): `tests/test_neuron_rw.py` 72 passed; `tests/test_neuron_off_core.py`
+72 passed; nine dry runs (qwen3, gemma3, olmo3 × arm0, arm1, arm2) exit 0 with `NEURON_RW_DRYRUN_OK`; RE-EXPLAIN dry
+run for Q4B, G4, O7 reproduces both `requests_sha256` values of each manifest (550 + 358, 557 + 338, 560 + 311
+requests); `tokcheck` 139 of 140 Arm 1 records hold the prefix property (Q4B TeX prompt 7 fails, as NEURONOFF) and no
+neutral prompt gets a BOS from the tokenizer; plans byte-reproducible (17 of 17 at 4b28e2c3, unchanged by the merge).
+Amendments made before the tag: §14.2 (A1–A19, 2026-10-26).
+
+Rules the code fixed where this spec is silent, ratified as written at f84fd1c0 (module docstrings): job J1–J17
+(`infra/aws_pg/jobs/neuron_rw.py`), judge K1–K5 (`infra/pg/neuron_rw_judge.py`), analysis A1–A10
+(`infra/pg/neuron_rw_analysis.py`; their letter is the code's, not this spec's amendment series). Two readings are
+stated: (1) for Arm 2 the decisive coherence band is the analysis band over the sweep's and Arm 2's α = 0 rows pooled
+(§5.2); the job's own Arm 2 band (J13) is a preview; (2) when the sweep's G-coh fails, `dose_scale` still writes α_c
+and stamps it (analysis A2), and that stamp is printed beside every Arm 1 and Arm 2 label of the model. No GPU run, no
+RE-EXPLAIN call and no judge call of this study exists before this line.
 
 ## 14. Changes from the director's brief, and why
 

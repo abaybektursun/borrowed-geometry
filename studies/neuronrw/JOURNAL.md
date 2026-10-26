@@ -133,3 +133,17 @@ Copied verbatim from the predicted column of `SPEC.md` §11 as amended.
 | G-pc, G-place, G-gen, G-known pass in every job | yes | 0.8 |
 | G-judge0 and G-judge2 pass | yes | 0.75 |
 | α = 0 Arm 2 on-label rate, every model | between 0.25 and 0.42 | 0.8 |
+
+## 2026-10-26T05:06:42Z — Offline gate, merge, freeze
+
+- F3 merge: `git merge --no-ff neurons/rw-code` (f84fd1c0) at 144a5523; disjoint files; merged tree equals f84fd1c0's.
+- F1 on the merged tree (scratchpad venv `nvenv`, no weights): `python -m pytest -q tests/test_neuron_rw.py` →
+  `72 passed, 3 warnings in 91.05s (0:01:31)`; `python -m pytest -q tests/test_neuron_off_core.py` →
+  `72 passed, 2 warnings in 260.83s (0:04:20)`; nine dry runs exit 0 with `NEURON_RW_DRYRUN_OK`;
+  `neuron_rw_judge reexplain --dry-run` → `REEXPLAIN_VERIFIED` for Q4B, G4, O7 with hashes equal to the manifests;
+  `neuron_rw_analysis tokcheck` → 79 of 80 (Q4B; L04N5165p prompt 7 fails) and 60 of 60 (G4) prefix records, no
+  neutral prompt with a tokenizer BOS.
+- F2: plans reproduced byte for byte at 4b28e2c3 (17 of 17); the merge touched no plan file.
+- F4: PREDICTIONS ef011487, AMENDMENT a5adb20d, AMENDMENT 2 c3e38c12; no thresholds file in any commit.
+- Tag `neuronrw-freeze-1` on the commit that adds this entry and the SPEC §13 freeze record. Next: R0 RE-EXPLAIN
+  (director, SPEC §9.2 R0 and §9.5), then F5 and L1.
