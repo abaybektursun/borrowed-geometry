@@ -265,3 +265,12 @@ model's own (G-known exact). Collapse inputs: not reached (G-coh).
 
 Stop: the preflight did not pass L2 (`status: complete` required). Both defects need a dated amendment and a code
 change by the director and code writer, then a fresh preflight at `results/neurons/rw/pre_q4b/2`.
+
+## 2026-10-26T09:46:31Z — Post-freeze amendments A20 and A21 (SPEC §13, §14.2)
+
+Director's decisions after preflight attempt 1 (`pre_q4b/1`, counted as attempt 1): A20 takes the G-judge0 firing
+tokens from the top 1,000 positions, top 20 distinct strings by frequency with a floor of 10, replacing short poles
+in a new frozen order (expected: one replacement, G4 L01N5562+); A21 computes `realized_cos` against the signed
+intended vector and adds a wrong-sign failing input at α = −1. Both are instrument fixes found before any arm ran
+and before any unblinding; no threshold moves. Next: plan regeneration as `plans/2` and the code change, then the
+fresh preflight at `results/neurons/rw/pre_q4b/2`.

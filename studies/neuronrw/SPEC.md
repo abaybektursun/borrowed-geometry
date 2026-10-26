@@ -1011,6 +1011,20 @@ stated: (1) for Arm 2 the decisive coherence band is the analysis band over the 
 and stamps it (analysis A2), and that stamp is printed beside every Arm 1 and Arm 2 label of the model. No GPU run, no
 RE-EXPLAIN call and no judge call of this study exists before this line.
 
+**Post-freeze amendments A20 and A21 (dated 2026-10-26; director's decisions after preflight attempt 1).** Both are
+instrument fixes found before any arm ran and before any unblinding; no threshold, margin or decision rule moves. The
+frozen body above is not edited; §14.2 carries the amended rules. Preflight attempt 1, `results/neurons/rw/pre_q4b/1`
+(i-04eabec1d94728a7e, g6e.4xlarge, about 0.25 instance-hours, counted in spent), passed all eight model gates with
+every registered failing input failing (`bank/rw/pre_q4b/1/out/controls.json`; JOURNAL 2026-10-26T09:42:00Z): G-det
+0.0 (failing input 21.04); G-ident 0.0 (0.4375); G-place cos 0.9963–0.999996, ratio 0.99994–1.0037 (MLP-input
+placement cos −0.435 to 0.121); G-gen cos 0.9937–0.999997, ratio 0.99974–1.0069 (per-forward-index hook 0); G-known
+exact (median |a/a_banked − 1| = 0.0 on 100 contexts, own clean NLL 1.3216137 and own ΔNLL 0.3082006 equal to the
+banked values; layer-0 failing input shift 3.366 nats); G-floor-dir 0.0 (9.375); G-floor-pos 0.0 (23.44); G-pc
+0.541 nats [0.335, 0.793] (α = 0 failing input 0.0). It then raised in stage work (`neuron_rw.py:829`, A20 below)
+before G-coh, G-proj or G-repair-fit, so it did not pass L2. It is counted as attempt 1; the fresh preflight runs at
+`results/neurons/rw/pre_q4b/2` on plans regenerated under A20 and uploaded to `results/neurons/rw/plans/2/` (so the
+regenerated Arm 1 plans of §9.4 L5 go to `plans/3/` and the Arm 2 plans of L9 to `plans/4/`).
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1117,7 +1131,38 @@ Each is carried in the body; this list says what changed and where.
 
 Declined: none.
 
-## 15. References
+**Post-freeze amendments A20–A21 (2026-10-26, after preflight attempt 1, before any arm and any unblinding; director's
+decisions).**
+
+- **A20** (instrument fix; §5.1, §6 G-judge0, SCHEMA §1.2 `judge0_pc`, §3.3 `arm0/firing_tokens.jsonl`; `make_plan.py`
+  line 194). Defect: §5.1 takes the G-judge0 firing tokens from a pole's top-1,000 harvested positions, but the frozen
+  plan kept only the first 300 (`T[j][:300]`), and the job asserted exactly 20 distinct decoded tokens per pole, so
+  Q4B L00N4968+ (3 distinct strings in 300 positions) raised `neuron_rw.py:829` before any arm. Amended rule: the
+  positions are the pole's top 1,000 (as §5.1 already said); the firing-token set is the distinct decoded strings at
+  those positions, ranked by frequency over the 1,000 (ties by best rank), the top 20 kept; floor 10 distinct strings.
+  A `judge0_pc` pole with fewer than 10 is replaced by the next ONE pole in a frozen order
+  (`default_rng([20261025, model_index, 14]).permutation` of the model's ONE poles outside the drawn 100) that has at
+  least 10, and the replacement is recorded in the plan with its own `shuf1` drawn by the §5.1 rule (a ONE pole of
+  its tercile, never the other pole of its neuron). The frozen draw (`choice` of 100, then sorted) has no order past
+  its 100 poles, so the "next pole" order is this new frozen permutation (purpose index 14). Counts are made with the corpus tokenizer file the job
+  decodes with (`tok/<tokname>/tokenizer/tokenizer.json`, sha256 recorded); the job asserts its count equals the
+  plan's and is at least 10. The plan is regenerated as `plans/2` with new hashes. Expected effect from the runner's
+  count (`bank/rw/checks/firing_scope.out.txt`): at 1,000 positions only G4 L01N5562+ (1 distinct) falls below 10 and
+  is replaced; Q4B L00N4968+ (14), L03N8511+ (11), L33N1238+ (15) and G4 L29N4505+ (10) stay with fewer than 20
+  tokens; the code writer confirms. Observation that would show the floor is too low: G-judge0 fails its 0.60 floor on
+  poles with 10–12 distinct tokens while passing on poles with more. Checked at the new preflight (`pre_q4b/2`: the
+  job's per-pole counts must equal the plan's) and in J0 and A0, where the G-judge0 yes-rate is printed separately for
+  the 10–12 group and the rest; the frozen gate still reads all poles, and a failing 10–12 group is reported as "floor
+  too low" beside the G-judge0 label.
+- **A21** (instrument fix; §2.2 realized dose, §6 G-gen per-cell rule, §7.3, SCHEMA §3.4 `realized_cos`). Defect:
+  `realized_cos` was computed against +w for every dose, so negative doses banked about −1.0 (sweep α −1 … −32:
+  −0.9974 … −0.999997), and the rule "median `realized_cos` < 0.95 → instrument not shown to fire" would have cancelled
+  every negative-dose Arm 1 cell. G-place and G-gen test only α = 1 and the largest positive dose, so no gate caught it.
+  Amended: `realized_cos` is the cosine between the realized `Δh = bf16(h + v) − h` and the signed intended vector
+  `v = α · RMS_l · w` (w = pole sign · u_i; the director's shorthand α·u_i), equal to cos(Δh, sign(α) · w). The 0.95
+  rule is unchanged. Registered inputs, run at α = −1 on the G-place poles and inputs: the real hook must give a
+  median cosine ≥ 0.95 (passing input), and a wrong-sign hook that adds −v must give about −1.0 and read "instrument
+  not shown to fire" (failing input). Arm 2 is unaffected (positive doses only).
 
 Read for the claims used (AUDIT §4 records queries and locations): Geva et al. 2021 (EMNLP), §4 and Figure 4; Gurnee
 et al. 2024, §5.1; Rushing & Nanda 2024 (ICML), §2–3; Liu 2026 (arXiv 2606.19831), Eq. 1, 3, 5, §3.2 and Table 3
