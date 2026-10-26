@@ -25,3 +25,10 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
   --batches rx-G4,rxv-G4,rx-O7,rxv-O7 --settings infra/pg/settings/deepinfra_neuronrw_judge.json --concurrency 8`.
 - No NEURONRW instance was launched. At 05:38:01Z `pg ps` lists two instances of another study's job (`evilqwen`,
   i-04e451190bb308ec9, i-0055f2fa839b0a153) and `pg audit` reads "2 running, 2 reapers, 0 orphans, 0 reaper-less / clean".
+
+## Addendum 09:42Z — preflight instance lifecycle
+- `pre_q4b/1`: i-04eabec1d94728a7e, g6e.4xlarge (g6e.2xlarge had no capacity), RunInstances 09:27:13Z, job exit 1 at
+  09:34:53Z, instance-initiated shutdown, `terminated` by 09:42:00Z (about 0.25 instance-hours).
+- Its reaper `pg-reap-i-04eabec1d94728a7e` (deadline 10:22:13Z) was left as an orphan by the self-termination, as in
+  `2026-10-25_neuronoff_orphan_reapers.md`; removed at 09:42Z with `./infra/aws_pg/pg kill i-04eabec1d94728a7e`.
+  `pg audit` → "0 running, 0 reapers, 0 orphans, 0 reaper-less / clean".

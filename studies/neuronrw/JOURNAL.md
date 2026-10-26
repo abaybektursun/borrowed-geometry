@@ -215,3 +215,53 @@ Copied verbatim from the predicted column of `SPEC.md` §11 as amended.
 - `pre_q4b/1`: instance i-04eabec1d94728a7e, g6e.4xlarge (g6e.2xlarge tried first, no capacity), launch command issued
   09:24:58Z, returned 09:27:15Z; reaper `at(2026-10-26T10:22:13)`; `--budget-min 45`; prefix
   `results/neurons/rw/pre_q4b/1`, plan `results/neurons/rw/plans/1/arm0_Q4B.json`.
+
+## 2026-10-26T09:42:00Z — L1 preflight `pre_q4b/1` crashed in stage work (exit 1); every model gate passed; run stopped
+
+Cell: i-04eabec1d94728a7e (g6e.4xlarge), RunInstances 09:27:13Z, job start 09:31:28Z, last metrics 09:34:36Z,
+`STATUS exit=1` 09:34:53Z. metrics.json: `bank/rw/pre_q4b/1/out/metrics.json` (S3
+`results/neurons/rw/pre_q4b/1/out/metrics.json`), status still "running" because the job raised before its last
+write; code at pg_git_sha 0dd8d919 (code tree identical to the freeze; later commits touch only notes and results).
+
+Gate readings (`out/controls.json`), each against SPEC §6:
+- G-det: clean repeat max |Δlogit| 0.0 over 4,094 positions (pass); failing input (token 100 of window 1 changed) 21.04 (fails, as registered).
+- G-ident (pole L00N160+, natural spans 0–1, P = 32, no BOS): α = 0 → 0.0 (pass); failing input α = 1 → 0.4375 (fails).
+- G-place (L00N2622-, L01N2695-, L02N52- at α 1 and 32, 97 positions): cos median 0.9963–0.999996, ratio median
+  0.99994–1.0037, inside [0.95, 1 + 1e-6] and [0.9, 1.1] (pass); failing input (MLP-input placement) cos median
+  −0.435 to 0.121, ratio median 0.076–0.469 (each fails). Placement check: hook after `mlp`, no post-MLP norm (Qwen 3).
+- G-gen (same poles, α 1 and 32, decode steps 1–3): cos 0.9937–0.999997, ratio 0.99974–1.0069 (pass); failing input
+  (per-forward-index hook) cos 0, ratio 0 at every step (fails).
+- G-known (L31N6653+, 100 contexts): median |a/a_banked − 1| = 0.0 (100 exact, 0 sign mismatches); own clean NLL mean
+  1.3216137 vs banked 1.3216137 (Δ 0.0); own ΔNLL mean 0.3082006 vs 0.3082006 (Δ 0.0) — pass, exact match flagged as
+  SPEC allows. Failing input (layer-0 MLP zeroed): clean NLL mean 4.6879, shift 3.366 nats ≥ 0.5 (fails, as registered).
+  Known number reproduced.
+- G-floor-dir: α = 0 → 0.0 (pass); failing input α = 32 → 9.375 (fails). G-floor-pos: real hook at α = 32, positions
+  < P − 1 → 0.0 (pass); failing input start 0 → 23.44 (fails).
+- G-pc (50 poles × 10 spans, 48,000 positions, α = 32): mean ΔNLL 0.5406 nats, 95% interval [0.335, 0.793], inside
+  [0.05, 15] (pass); failing input α = 0 → 0.0 (fails).
+- G-coh: not reached (computed after the repair forwards). G-proj and G-repair-fit: not computable (no repair file;
+  the analysis gates need a complete cell).
+- Throughput (metrics.json): forward 3,668 tokens/s, generation 17.17 rows/s (sweep), probe 21.10 rows/s, scoring
+  16,169 tokens/s, Arm 1 mean prompt 41.0 tokens.
+
+Crash (`bank/rw/pre_q4b/1/job.log.tail12k.txt`, the last 12 KB read once after the job ended):
+`neuron_rw.py:829 firing_tokens: AssertionError: L00N4968+: 3 distinct firing tokens in 300 positions`. The job asserts
+exactly 20 distinct decoded strings per `judge0_pc` pole; the plan carries only the first 300 top positions
+(`make_plan.py:194`, `T[j][:300]`) while SPEC §5.1 says the top-1000. Scope, counted on the laptop from the banked harvest
+arrays and tokenizer files (`bank/rw/checks/firing_scope.py`, output `firing_scope.out.txt`; it reproduces the job's 3 for L00N4968+): poles with fewer than
+20 distinct strings in the plan's 300 positions — Q4B 7 of 100, G4 7, O7 2; in the harvest's full 1,000 — Q4B 3
+(L00N4968+ 14, L03N8511+ 11, L33N1238+ 15), G4 2 (L01N5562+ 1, L29N4505+ 10), O7 0. Every Arm 0 cell would raise at the
+same step, so a re-run cannot pass without a code or plan change, which this runner may not make. Not re-run.
+
+Second defect found in the L3 sample check (`out/sweep/samples.jsonl`): `realized_cos` is the cosine with +w for every
+dose, so negative doses bank ≈ −1.0 (α −1 … −32: −0.9974 … −0.999997) while positive doses bank 0.989–0.999995. The
+analysis (`neuron_rw_analysis.cell_realized`, `d_star` path in §7.3) applies "median < 0.95 → instrument not shown to
+fire" without the sign, so every −d* cell of Arm 1 would read INSTRUMENT NOT SHOWN TO FIRE. Arm 2 (positive doses only)
+is not affected. G-place and G-gen test only α = 1 and 32, so no gate caught it.
+
+Other L3 answers: prompts as the model saw them carry no BOS for Q4B (correct); sweep outputs are in format (580 rows,
+128 new tokens unless EOS); the α = 0 and steered completions are fluent English at this pole; scored NLLs are the
+model's own (G-known exact). Collapse inputs: not reached (G-coh).
+
+Stop: the preflight did not pass L2 (`status: complete` required). Both defects need a dated amendment and a code
+change by the director and code writer, then a fresh preflight at `results/neurons/rw/pre_q4b/2`.
