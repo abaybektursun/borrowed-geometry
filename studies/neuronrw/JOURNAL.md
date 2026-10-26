@@ -756,3 +756,20 @@ passed; its job predates A26). If the full-window G-known still misses 0.002 at 
 - Launch plan: `arm1_q4b/2` (P1 re-run under A26, `--known-plan plans/2/arm0_Q4B.json`) and `arm2_g4/1` first, then
   `arm2_q4b/1` and `arm2_o7/1` as slots free (two instances at most); every Arm 2 cell with `--known-plan` = its
   model's Arm 0 plan (plans/2), `--rms` from its Arm 0 bank, `--budget-min 60`.
+
+## 2026-10-26T15:46:00Z — Q4B Arm 1 attempt 2 launched; G4 Arm 2 launch withdrawn after the G4 Arm 1 sample check
+
+- `arm1_q4b/2`: i-07260b818ef1f037a, g6e.4xlarge, launched 15:45:27Z (try 2; try 1 at 15:38Z no capacity); reaper
+  `at(2026-10-26T16:55:26)`; `--known-plan plans/2/arm0_Q4B.json`, plan `plans/4/arm1_Q4B.json`, `--rms` arm0_q4b/1.
+- L11 sample check of `arm1_g4/1` (`samples/steer.jsonl`, k = 0 of prompt 0 per pole and dose), before freeze1: at the
+  running α_c = ±32 the continuations of all six poles are mostly not text (React pair: "-_-, -_\n_-, along__0 …",
+  "in\n in\n in …", "contain a be data … no be"; SQL pair: "ARE ARE ARE ARE …", "customerinterestexpBESah…"; import pair:
+  "{\n {\n \n …", "the term the\n, only the simple, explain, and to, …"), and ±16 is largely degraded too (repetition loops,
+  mixed scripts). The Arm 0 sweep shows the same for G4 at ±32 and +16 (Norwegian/Swedish function-word strings, "I am
+  I am …") and for O7 at ±32 (". . . .", "Here is some text:\nHere is some text: …" repeated); Q4B at ±32 is fluent text.
+  The Arm 1 band flags few of these as collapsed (G4 +32 collapse 0.00–1.00 by pole, −32 0.04–0.80) because its floor
+  L = 0.064 does not catch repetition (the G-coh failure already recorded).
+- This is the observation A24 (3) names as showing its fallback too loose ("the sample check finds the ±α_c
+  continuations mostly not text"), for G4, with the same reading for O7's fallback α_c. freeze1/unblind1 for G4 and the
+  G4 and O7 Arm 2 cells (whose doses {2, 4, 16} and pc dose 32 come from the fallback) are held for the director. The
+  `arm2_g4/1` launch loop was stopped during its 5-minute wait after one no-capacity try; nothing was created.
