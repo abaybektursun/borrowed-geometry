@@ -289,3 +289,72 @@ this pass matches its artifact. The two FAILs are statements of the frozen readi
     RESULTS;
   - the handoff rewrite, beyond its spend lines;
   - no web search.
+
+---
+
+## Addendum 2026-10-26 (third pass, `neurons/rw` at c87ea404)
+
+Verdict: the study can close once N1 is fixed. N1 is a counting-rule fix in the missed-prediction totals, and no label
+or headline depends on it. All 13 second-pass items and the A7 stamps are RESOLVED.
+
+What was recomputed, from the raw answers and banks:
+- Frozen pooled rows over Q4B alone: B1 0.020 [−0.020, 0.060] NOT SHOWN; H_ONE 0.020 [−0.110, 0.150] NOT SHOWN.
+- O7, resampling the two judged α 0 prompts: o(16) 0.450 [0.350, 0.556]; paired 0.156 [0.050, 0.263].
+- Q4B, the same way:
+  - coherent-only reading: o 0.487 [0.380, 0.593], paired 0.140 [0.000, 0.280], so it now reads ABOVE CHANCE, NOT
+    ABOVE α = 0;
+  - H_pred_agree: R 1.518 [1.003, 2.204], so the amended label is now AGREE ABOVE DISAGREE, BELOW 2X.
+  - Both label moves are journaled (JOURNAL 20:18:10Z) and stated in RESULTS §4, §7 and §11.
+- Missed totals, recounted from the 39 rows of `results/missed_predictions.md`, with the three α_c rows counted once
+  (37 predictions): frozen 17 missed, 10 not scorable, 10 landed; amended 19, 6, 12. These equal the printed totals.
+- A7 re-render:
+  - `verdict_arm0_G4.json` against `*_preA7` and against `*_preA28`: 0 differences in any non-label field.
+  - 22 of 23 labels carry the frozen G-proj stamp; all 17 `secondary` labels are stamped. The one unstamped label is
+    the G-judge0 gate label, which is not an Arm 0 row.
+  - `study_arm0.json` differs from `*_preA7` only in one G4 label string.
+- No thresholds file and no judge answer changed since fe248f2b.
+- Banned words: 0 hits.
+
+| item | status | evidence |
+|---|---|---|
+| B1 frozen pooled rows | RESOLVED | `study_arm0.json → frozen_rule.{B1,H_ONE}_pooled`, `grid.md` rows 23–24, RESULTS §1 and §7, CLOSEOUT §1.5, missed list B1 row |
+| B2 missed list | RESOLVED, but see N1 | H_write row and the not-scorable rows added; 37 predictions |
+| C1 literal-share wording | RESOLVED | RESULTS first paragraph and §3 give 60/57/80% and 57/36/32% |
+| C2 P-lit direction | RESOLVED | RESULTS §3 |
+| C3 P-lit room; in-sample readings | RESOLVED | RESULTS §3; Q4B and G4 split files read "in sample …, not a test" |
+| C4 CLOSEOUT §2.3 | RESOLVED | — |
+| C5 sample count | RESOLVED | RESULTS §4: 2 of 6, plus L19N5468- as the label's pattern; section 8 cited |
+| C6 frozen-first labels | RESOLVED | RESULTS §2, §4, §7 |
+| C7 Gur-Arieh wording | RESOLVED | RESULTS §9 |
+| C8 `grid.md` | RESOLVED | regenerated (55 lines, no superseded rows); frozen H_depth Arm 2 row added; old file `grid_preC10.md` |
+| C9 amendment timing | RESOLVED | RESULTS §10 "recorded" column; the times match the commits |
+| C10 α 0 slots | RESOLVED | numbers above |
+| C11 README lines | RESOLVED | study README and root README bullet |
+| A7 secondary stamps | RESOLVED | above |
+
+The first paragraph of RESULTS.md no longer overstates. Every claim in it carries its rule set (frozen, then amended)
+and its measured share. It says P-lit did not confirm the literal concentration, and it says repetition is part of the
+Q4B gain. Optional, not a FLAG: the paragraph could add that the Q4B gain filtered to coherent cells is 0.140 [0.000,
+0.280], not above α 0.
+
+### Remaining items
+
+**N1 (FAIL; my own miss in the first two passes).** RESULTS §1 defines "not scorable" as "the label is CANCELLED (P8, or
+underpowered) …". CLOSEOUT §2.7 says the same. But `missed_compute` scores the six Arm 1 target rows by
+`head(label) != predicted label`, so a P8-CANCELLED label counts as **missed**. It also scores "at most 2 of 7 SWING" as
+landed on a count of cancelled labels. H_suff's CANCELLED label, by contrast, is "not scorable". The printed totals
+(17/10/10 frozen, 19/6/12 amended) therefore contradict the printed definition. Fix: apply one rule and recount. Two
+options:
+- If the definition covers labels, as written: the six target rows and the SWINGS-count row become not scorable.
+  Frozen: 11 missed, 17 not scorable, 9 landed. Amended: 13, 13, 11.
+- If it covers every coherent-only readout P8 cancelled: also the six control rows and the "every control" row.
+  Frozen: 6, 24, 7. Amended: 8, 20, 9.
+- Then update `missed_predictions.md`, RESULTS §1, §9 and §11, CLOSEOUT §2.7, and the handoff.
+
+**N2 (FLAG).** `handoff/2026-10-26_run.md` line 183 still reads "Q4B's would-be label is SUPPORTED on coherent cells
+(0.487 [0.380, 0.600])". RESULTS §10 cites the handoff for the frozen readings. Fix: replace with "Q4B's coherent-only
+reading is ABOVE CHANCE, NOT ABOVE α = 0 (o 0.487 [0.380, 0.593], paired 0.140 [0.000, 0.280])".
+
+Correction to my first pass: §2, row A27, gave as mitigation that "the frozen coherent-only reading also gives
+SUPPORTED, 0.487 [0.380, 0.600]". With the two judged α 0 prompts resampled (C10) it reads ABOVE CHANCE, NOT ABOVE
+α = 0. The mitigation is weaker than stated there.
