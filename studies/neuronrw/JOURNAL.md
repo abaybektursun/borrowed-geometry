@@ -436,3 +436,12 @@ L3b (`bank/rw/pre_q4b/3/analysis/budget_min.json`): fixed 0.136 h; forward 6,225
 scoring 15,812 tokens/s (O7 × 0.56); projected Arm 0 hours Q4B 1.374, G4 1.723, O7 0.268 → `--budget-min` Q4B 108, G4 135,
 O7 60. Spent so far about 0.75 instance-hours (three preflights). Arm 0 launch order: Q4B and G4 together (two
 instances), O7 when one finishes.
+
+## 2026-10-26T11:50:30Z — L4 Arm 0 launches
+
+- 11:37:42Z first `arm0_q4b/1` launch: no capacity for g6e.2xlarge or g6e.4xlarge in any AZ (InsufficientInstanceCapacity);
+  nothing created. Retried every 5 min (P2 allows 2 h).
+- `arm0_q4b/1`: instance i-03e300d15a7bc3154, g6e.4xlarge, launched 11:49:44Z (try 2); reaper `at(2026-10-26T13:47:42)`;
+  `--budget-min 108`; plan `plans/2/arm0_Q4B.json`.
+- `arm0_g4/1`: launch started 11:50Z with the same retry rule (`--budget-min 135`); O7 waits for a free slot (two
+  instances of this study at most).
