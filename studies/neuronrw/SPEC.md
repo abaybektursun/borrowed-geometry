@@ -1066,6 +1066,19 @@ attempt 2 (`arm0_o7/3`) green, with the A24 G-known failing input shifting 2.32 
 wrong: the §7.5 room check's registered failing input (R-pass at n = 5) read 1.00 / 0.95 / 0.83 (Q4B / G4 / O7), so it
 cannot fail (A25 in §14.2).
 
+**Post-freeze amendment A26 (dated 2026-10-26; director's decision after Arm 0 was unblinded and before any Arm 1 or
+Arm 2 label was frozen or unblinded).** What happened (JOURNAL 2026-10-26T14:35:00Z–15:21:00Z): the A25 `freeze0`
+re-run read the amended n = 5 R-pass at 0.01–0.26 on every row of every model, so the frozen stamp stands nowhere; O7
+H_depth cannot be read (the +0.0 plant fires 0.097 at n = 5, rule fires on the null 0.39). `unblind0` ran once per
+model: Q4B A 0.180 [0.110, 0.260], Sh 0.005, Fx 0.020, D_w 0.175 [0.105, 0.250] → H_WRITE, above the margin 0.03; G4 A
+0.200 [0.120, 0.280], Sh 0.015, Fx 0.010, D_w 0.185 [0.110, 0.265] → H_WRITE, above the margin 0.05, and CANCELLED under
+the frozen exact-order G-proj reading; O7 A 0.190 [0.120, 0.270], Sh 0.065, Fx 0.050, D_w 0.125 [0.035, 0.215] →
+H_WRITE, interval crosses the margin 0.10. Study level: H_write SUPPORTED, H_depth MIXED, H_ONE pooled NOT SHOWN, B1
+pooled EQUIVALENT. Self-repair CANCELLED, underpowered (16 and 15 qualifying poles against 20; M_r 3.94 [0.265, ∞) and
+0.725 [0.196, 3.04]). Budget 5.51 h projected against 11 (no ladder step). Arm 2 drawn on `plans/5`. `arm1_g4/1`
+completed with G-coh failing again (P8: coherent-only readouts cancelled, all-sample curves exploratory). `arm1_q4b/1`
+aborted on G-known (A26 in §14.2).
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1352,6 +1365,23 @@ true-label yes-rate seen; δ_w and the H_write decision rule unchanged).**
   n = 5 still reads 0.80 or more on a model: the frozen stamp then stands for that model. Procedure: `freeze0` is
   re-run with the amended check, the frozen thresholds files are kept as `results/thresholds_arm0_<M>_preA25.json`, and
   `unblind0` then runs once.
+
+**Post-freeze amendment A26 (2026-10-26, after Arm 0 was unblinded, before any Arm 1 or Arm 2 label was frozen or
+unblinded; director's decision; no hypothesis threshold moves).**
+
+- **A26** (§6 G-known in Arms 1 and 2). `arm1_q4b/1` aborted on G-known: own ΔNLL mean 0.6278 against the banked
+  0.6312 (gap 0.00336 > 0.002), while the clean-NLL gap was 0.00082 and 19 of 20 activations were exact. Cause: the
+  Arm 1 and Arm 2 stages pass the first 20 known contexts, and each known window is forwarded only up to the last
+  context given, so windows are shorter than in Arm 0's 100-context forwards and the bf16 forward drifts at the same
+  positions. `arm1_g4/1` passed at 3.5e-7 under the same rule; the drift depends on which windows are shortened. A P1
+  re-run would fail the same way and drop Q4B from Arms 1 and 2, ending the run on a window-length artifact. Amended:
+  every stage computes G-known on exactly the Arm 0 known-context windows (all 100 contexts, each window forwarded to its
+  last Arm 0 context), loaded from the model's Arm 0 plan; the 0.002 tolerance and the A24 failing input are unchanged;
+  the truncated-window reading is printed beside the amended one. `arm1_q4b` re-runs as attempt 2 at
+  `results/neurons/rw/arm1_q4b/2` (the frozen P1 re-run, under the amended gate). `arm1_g4/1` stands because its gate
+  passed; its record notes that the job predates A26 and that A26 changes only how the gate is computed. Observation that
+  would show A26 wrong: the full-window G-known still misses 0.002 at `arm1_q4b/2`; Q4B then leaves Arm 1 under the
+  frozen P1 rule.
 
 ## 15. References
 

@@ -741,3 +741,11 @@ banked `bank/rw/arm1_q4b/1/`; terminated, reaper removed. metrics.json `bank/rw/
 
 Stopped before the next step (P1 re-run of Q4B Arm 1, Arm 2 launches) because a gate landed wrong: under P1 a second
 Q4B Arm 1 failure takes Q4B out of Arm 1, and the same G-known reading is expected in the Q4B Arm 2 cell.
+
+## 2026-10-26T15:23:05Z — Post-freeze amendment A26 (SPEC §13, §14.2)
+
+Director's decision after Arm 0 was unblinded and before any Arm 1 or Arm 2 label was frozen or unblinded; no
+hypothesis threshold moves. G-known in every stage now runs on exactly the Arm 0 known-context windows (all 100
+contexts, loaded from the Arm 0 plan), tolerance 0.002 and the A24 failing input unchanged, the truncated-window reading
+printed beside. `arm1_q4b` re-runs as attempt 2 at `arm1_q4b/2` under the amended gate; `arm1_g4/1` stands (its gate
+passed; its job predates A26). If the full-window G-known still misses 0.002 at `arm1_q4b/2`, Q4B leaves Arm 1 under P1.
