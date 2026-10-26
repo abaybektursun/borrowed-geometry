@@ -1342,7 +1342,7 @@ def test_a22_subsample_determinism():
     jp = json.loads((PLAN_DIR / "judge_prompts.json").read_text())
     assert jp["arm2_judged"]["prompts"] == jp["arm2_judged"]["guess_prompts"] == [0, 1]
     assert jp["budget"]["calls_worst_case"] == {"J0": 140, "A0": 2640, "J2": 120, "A2": 4008}
-    assert jp["budget"]["calls_worst_case_total"] == 6908 and (jp["budget"]["limit_usd"], jp["budget"]["stop_usd"]) == (30.0, 28.0)
+    assert jp["budget"]["calls_worst_case_total"] == 6908 and (jp["budget"]["limit_usd"], jp["budget"]["stop_usd"]) == (50.0, 48.0)   # A28
 
 
 def a0_inputs(m):
@@ -1402,16 +1402,16 @@ def test_a22_stop_rule(dry_bank, tmp_path, capsys):
     jd2 = tmp_path / "judge2"
     JG.main(["build", "--step", "J0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
              "--out", str(jd2)])
-    plant_usage(jd2, "j0-Q4B", 6000, 100)                                           # rest: about 6,900 calls x 13 mUSD > 28
+    plant_usage(jd2, "j0-Q4B", 6000, 100)                                           # rest: about 6,900 calls x 13 mUSD > 48
     with pytest.raises(SystemExit, match="A22 stop rule: A0 refused"):
         JG.main(["build", "--step", "A0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir",
                  str(res), "--out", str(jd2)])
     assert not (jd2 / "requests" / "a0-yn-Q4B.jsonl").exists()
     big = JG.projection("A0", jd, bud, 10)
-    L.append_jsonl(jd / "responses" / "spent-Q4B.usage.jsonl", [{"id": "judge:spent:000000", "prompt_tokens": 14_000_000 - 350 * 44,
+    L.append_jsonl(jd / "responses" / "spent-Q4B.usage.jsonl", [{"id": "judge:spent:000000", "prompt_tokens": 24_000_000 - 350 * 44,
                                                                  "completion_tokens": 0}])
-    near = JG.projection("J2", jd, bud, 120)                                        # spent about 28 USD: J2 must not start
-    assert not big["refuse"] and near["refuse"] and near["spent_usd"] > 27.9 and near["unit_source"].startswith("J0 mean fc3")
+    near = JG.projection("J2", jd, bud, 120)                                        # spent about 48 USD: J2 must not start
+    assert not big["refuse"] and near["refuse"] and near["spent_usd"] > 47.9 and near["unit_source"].startswith("J0 mean fc3")
     with pytest.raises(SystemExit, match="A22 stop rule: A0 refused"):                # run refuses before any call
         JG.main(["run", "--step", "A0", "--model", "Q4B", "--plan-dir", str(tmp_path), "--out", str(jd)])
     plant_usage(tmp_path / "judge", "a0-yn-Q4B", 350, 100)
@@ -1688,3 +1688,27 @@ def test_a27_dose_stamp_text(tmp_path):
     (tmp_path / "dose_scale_G4.json").write_text(json.dumps({"stamp": "coherence gate not shown to work", "alpha_c": 32,
                                                              "alpha_c_frozen": 64, "alpha_c_fallback": {"pc_alpha": 32}}))
     assert A.dose_stamp(tmp_path, "G4").startswith(" [exploratory: dose scale not validated; coherence gate not shown to work;")
+
+
+# ------------------------------------------------------------------------------------------ A28 (judge limit $50)
+def test_a28_o7_arm2_projection(tmp_path):
+    """A28: limit 50 USD, stop 48. The O7 A2 step at 22.50 USD spent plus a projected 9.55 USD now starts; a planted
+    26 USD step on the same spend (48.50 USD) is refused."""
+    jp = json.loads((PLAN_DIR / "judge_prompts.json").read_text())
+    bud = jp["budget"]
+    assert (bud["limit_usd"], bud["stop_usd"]) == (50.0, 48.0)
+    jd = tmp_path / "judge"
+    (jd / "keys").mkdir(parents=True)
+    keys = [{"id": f"judge:j0-Q4B:{i:06d}", "task": "fc3" if i % 5 == 4 else "yn_true"} for i in range(140)]
+    (jd / "keys" / "j0-Q4B.jsonl").write_text("".join(json.dumps(k) + "\n" for k in keys))
+    use = lambda b, n, pt, ct: L.append_jsonl(jd / "responses" / f"{b}.usage.jsonl", [  # noqa: E731
+        {"id": f"judge:{b}:{i:06d}", "prompt_tokens": pt, "completion_tokens": ct} for i in range(n)])
+    use("j0-Q4B", 140, 350, 100)
+    use("j2-Q4B", 120, 2000, 100)                                                   # Arm 2 unit: J2's mean, 0.005 USD
+    other = (140 * (350 * 2 + 100 * 10) + 120 * (2000 * 2 + 100 * 10)) / 1e6
+    L.append_jsonl(jd / "responses" / "a0-yn-O7.usage.jsonl", [{"id": "judge:a0-yn-O7:000000",
+                                                                "prompt_tokens": round((22.50 - other) * 1e6 / 2), "completion_tokens": 0}])
+    ok = JG.projection("A2", jd, bud, 1910)                                         # 1,910 x 0.005 = 9.55 USD
+    assert ok["spent_usd"] == pytest.approx(22.50, abs=1e-6) and ok["step_usd"] == pytest.approx(9.55) and not ok["refuse"]
+    bad = JG.projection("A2", jd, bud, 5200)                                        # 26 USD: 22.50 + 26 = 48.50 > 48
+    assert bad["step_usd"] == pytest.approx(26.0) and bad["refuse"]
