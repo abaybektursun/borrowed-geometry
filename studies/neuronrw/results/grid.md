@@ -44,3 +44,21 @@
 | O7 | 2 | H_pred_agree R | NOT SHOWN, interval crosses ratio 1, interval below ratio 2 [R-pass 0.76, R-equiv 0.00; underpowered for a direction; no room for equivalence] [coherence gate not shown to work] [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | 1.235 [0.6735, 1.966] | |
 | O7 | 2 | H_pred_conf rho | REFUTED (negative) NOT READABLE, interval below 0 [R-pass 0.96, R-equiv 0.00; rule fires on the null; no room for equivalence] [coherence gate not shown to work] [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | -0.3648 [-0.5394, -0.1289] | |
 | O7 | 2 | H_depth | NOT SHOWN, interval crosses 0 [R-pass 0.99, R-equiv 0.00; rule fires on the null; no room for equivalence] [coherence gate not shown to work] [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | 0.1538 [-0.1085, 0.414] | |
+| G4 | 0 | H_write D_w | H_WRITE, interval above margin delta_w 0.05 [R-pass 0.99, R-equiv 1.00; frozen constant plant: R-pass 1.00, n = 5 0.95 (cannot fail)] [frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule] | 0.185 [0.11, 0.265] | 100 ONE |
+| G4 | 0 | H_depth | NOT SHOWN, interval crosses 0 [R-pass 0.60, R-equiv 0.78; underpowered for a direction; frozen constant plant: R-pass 0.77, n = 5 0.70] [frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule] | 0.07563 [-0.1145, 0.2658] | |
+| G4 | 0 | H_ONE (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.85, R-equiv 0.74; frozen constant plant: R-pass 0.98, n = 5 0.91 (cannot fail)] [frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule] | 0.09 [-0.04, 0.23] | 50 pairs |
+| G4 | 0 | B1 leak L (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.86, R-equiv 0.45; no room for equivalence; frozen constant plant: R-pass 1.00, n = 5 0.95 (cannot fail)] [frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule] | 0.02 [0, 0.05] | 100 ONE |
+| G4 | 0 | fc3 ONE | NOT MEASURED (A22: Arm 0 fc3 is not run) [frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule] | — | |
+| G4 | 0 | frozen-rule reasons | frozen G-proj: exact-order share 0.880 < 0.99 | | |
+| O7 | 0 | frozen-rule reasons | frozen G-known failing input (layer 0 only) shifts 0.114 < 0.5 nats | | |
+| Q4B | 0 | frozen-rule reasons | none | | |
+| study | 0 | H_write (frozen rule) | MIXED (1 counted models) | | |
+| study | 0 | H_depth (frozen rule) | MIXED (1 counted models) | | |
+| study | 0 | H_write (amended, exploratory) | H_WRITE [exploratory: A24, A25] | | 3 counted models |
+| study | 0 | H_depth (amended, exploratory) | MIXED (3 counted models) [exploratory: A24, A25] | | 3 counted models |
+| pooled | 0 | H_ONE | NOT SHOWN, interval crosses 0 [R-pass 0.98, R-equiv 0.97; frozen constant plant: R-pass 1.00, n = 5 0.91 (cannot fail)] | 0.05 [-0.03333, 0.1333] | 150 pairs, 3 counted models |
+| pooled | 0 | B1 leak L | EQUIVALENT, interval crosses 0 [R-pass 0.99, R-equiv 0.90; frozen constant plant: R-pass 1.00, n = 5 0.92 (cannot fail)] | 0.01333 [-0.01, 0.03667] | 300 ONE items, 3 counted models |
+| study | 2 | H_suff (frozen rule) | MIXED (0 counted models); two-model rule on Q4B: MIXED (1 counted models) | | |
+| study | 2 | H_suff (amended, exploratory) | SUPPORTED (decided on Q4B alone, A27) [exploratory: A24, A27] | | 1 counted models |
+| Q4B | 2 | H_suff beside the study row | SUPPORTED, interval above chance 1/3, interval above alpha = 0 (paired) [R-pass 0.95, R-equiv 0.00; no room for equivalence] [coherence gate not shown to work] | 0.5312 [0.425, 0.6375] | frozen coherent-only: CANCELLED (coherence gate not shown to work) 0.4867 [0.38, 0.6] |
+| study | 2 | H_depth | NOT SHOWN (decided on Q4B alone, A27) | | 1 counted models ['Q4B'] of ['G4', 'O7', 'Q4B'] |

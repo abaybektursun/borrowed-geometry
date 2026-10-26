@@ -981,3 +981,26 @@ closeout are listed in SPEC §14.2 A28 (3).
 - Repetition (distinct-bigram ratio < 0.5, the review's post-hoc metric) beside the band's collapsed share, at the Arm 2
   primary dose: Q4B α 32 29.3% of ONE cells (35.9% of samples) against 4.1% band-collapsed; G4 α 16 48.3% (48.6%) against
   28.4%; O7 α 16 7.0% (22.1%) against 2.3%. At α 2: Q4B 0.0%, G4 4.5%, O7 4.3% of cells.
+
+## 2026-10-26T19:33:28Z — Study outputs regenerated with the A28 code (frozen-first); G4 Arm 0 verdict re-rendered
+
+- `verdict_arm0_G4.json` re-rendered through `unblind0` with the same committed frozen thresholds
+  (`results/thresholds_arm0_G4.json`); the previous file is kept as `results/verdict_arm0_G4_preA28.json`. A recursive
+  comparison of every non-label field of the two files finds 0 differences: no number changed; every G4 Arm 0 label now
+  carries "[frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule]".
+- Earlier study outputs kept as `results/study_arm0_preA28.json`, `study_arm2_preA28.json`, `missed_predictions_preA28.md`.
+- `study0 --bank Q4B=… --bank G4=… --bank O7=…` → `results/study_arm0.json`: **frozen rule — H_write MIXED (1 counted model)**
+  (G4 CANCELLED by exact-order G-proj 0.880; O7 CANCELLED by the layer-0 G-known failing input 0.114 nats; Q4B H_WRITE NOT
+  READABLE under the constant-plant room check), H_depth MIXED (1 counted model); amended, exploratory (A24, A25): H_write
+  H_WRITE (3 counted models), H_depth MIXED; H_ONE pooled NOT SHOWN 0.050 [−0.033, 0.133]; B1 pooled EQUIVALENT 0.013
+  [−0.010, 0.037].
+- `study2` → `results/study_arm2.json`: **frozen rule — H_suff MIXED (0 counted models; every model CANCELLED under P8);
+  the two-model rule on Q4B alone reads MIXED (1 counted model)**; amended, exploratory (A24, A27): H_suff SUPPORTED
+  (decided on Q4B alone), H_depth NOT SHOWN; G4 and O7 excluded (dose scale not validated). Q4B's H_suff printed beside
+  with its coherence stamp and the frozen coherent-only reading (0.487 [0.380, 0.600], CANCELLED under P8).
+- `missed --journal --bank-root bank/rw` → `results/missed_predictions.md`: **15 of 25 missed under the frozen rules** (2 not
+  scorable or not decidable), **17 of 25 under the amendments**; Liu's G4 α_c reads "not decidable with this coherence
+  instrument" with the stamp "collapse instrument failed G-coh on G4". The §11 rows (H_suff, D1 X2, B1, absolute rates,
+  H_depth, gates, α = 0 Arm 2 rate) are now included.
+- `results/grid.md`: rows appended by the G4 re-render, study0 and study2, carrying the frozen G-proj stamp, the frozen-rule
+  reasons and study readings, and the amended rows marked exploratory.
