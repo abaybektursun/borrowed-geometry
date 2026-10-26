@@ -682,3 +682,10 @@ Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 
 - `budget --spent-hours 3.3` with each arm's measured rates (`results/budget_1.json`): projected arm1_Q4B 0.312 h,
   arm1_G4 0.337, arm2_Q4B 0.479, arm2_G4 0.529, arm2_O7 0.553; spent + projected 5.51 h ≤ 11.0 → decision "run", no
   ladder step. `--budget-min` 60 for every cell (floor).
+- Correction (14:41Z): several entry headings written this session carry estimated clock times rather than the time of
+  writing; SPEC A24/A25 cite them, so they are left as written. Actual write times (commit times): "11:40:00Z" entry
+  11:37:30Z; "12:50:00Z" 12:43:48Z; "13:20:00Z" 13:12:35Z; "13:45:00Z" 13:44:12Z; "13:47:00Z" 13:46:03Z; "14:00:00Z"
+  13:54:41Z; "14:12:00Z" 14:10:39Z; "14:35:00Z" 14:28:22Z; "14:45:00Z" 14:30:16Z; "14:50:00Z" 14:30:36Z. Later headings
+  use the clock at writing.
+- 14:33Z Arm 1 launches: no g6e.2xlarge or g6e.4xlarge capacity (try 1 for both cells); 14:38Z the Q4B retry failed
+  uploading the code tarball to S3 (`S3UploadFailedError … IncompleteBody`), nothing created; relaunching.
