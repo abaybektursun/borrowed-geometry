@@ -317,3 +317,9 @@ fresh preflight at `results/neurons/rw/pre_q4b/2`.
   Arm 0 job plans are byte-identical to the A20 values.
 - Uploaded the three job plans to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/2/` (prefix empty
   before; plans/1 untouched); S3 copies hash equal to the local files.
+
+## 2026-10-26T10:41:44Z — L1 preflight attempt 2 launched
+
+- `pre_q4b/2`: instance i-048d967ab24b75477, g6e.4xlarge (g6e.2xlarge tried first, no capacity), command issued
+  10:39:26Z, returned 10:41:44Z; reaper `at(2026-10-26T11:36:42)`; `--budget-min 45`; plan
+  `results/neurons/rw/plans/2/arm0_Q4B.json`.
