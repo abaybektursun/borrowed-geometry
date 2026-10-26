@@ -516,3 +516,14 @@ arm0_q4b/1 0.87, arm0_g4/1 1.14, arm0_o7/1 0.22; total about 2.95. Judge spend $
 Stopped before L6 (J0): three gate outcomes need the director — G4 G-proj (G4 Arm 0 labels cancelled as frozen), O7
 G-known failing input without room (O7 out of Arm 0 after a second failure, or an amendment), and the expected G4 G-pc
 ceiling at α = 64. `pg audit` clean at 13:13Z.
+
+## 2026-10-26T13:18:19Z — Post-freeze amendment A24 (SPEC §13, §14.2)
+
+Director's decision after the Arm 0 cells, before any judge call and any unblinding; no hypothesis threshold moves.
+(1) G-proj matches at 9-of-10 top-10 overlap, order ignored, numeric gate primary, neighbouring-column failing input,
+frozen exact-order share printed beside (G4 0.880 under the frozen reading). (2) G-known's failing input zeroes the MLP
+outputs of layers 0 through n_layers // 4; O7 Arm 0 re-runs as attempt 2 at `arm0_o7/3`, g6e.4xlarge allowed when
+g6e.2xlarge has no capacity. (3) When G-coh fails for a model, the running α_c is the largest sweep dose whose
+positive-control ΔNLL is below 15 nats (G4: 32); the frozen α_c (G4: 64) is the one Liu's prediction is judged on
+(missed). Runner rule: a model whose Arm 0 cell fails twice leaves Arms 1 and 2; the run stops only if Q4B leaves.
+Code not merged here.

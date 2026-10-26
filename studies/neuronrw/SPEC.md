@@ -1046,6 +1046,17 @@ banked values; layer-0 failing input 3.366 nats); G-floor-dir 0.0 (9.375); G-flo
 below), so attempt 2 did not clear the preflight. It counts as attempt 2; the next preflight runs at
 `results/neurons/rw/pre_q4b/3`.
 
+**Post-freeze amendment A24 (dated 2026-10-26; director's decision after the Arm 0 cells; before any judge call and
+before any unblinding; no hypothesis threshold moves).** What passed (JOURNAL 2026-10-26T11:40:00Z, 12:50:00Z,
+13:20:00Z): preflight attempt 3 (`pre_q4b/3`) green on every gate, the known number exact a third time; the A23 fit
+read 0.0 / 0.0 on all three poles, the wrong-epsilon input failed on every pole, and the layer-18 shifts were 7.9–13.5
+nats. Q4B Arm 0 (`arm0_q4b/1`): every gate passed (G-proj 453 of 454, G-repair-fit 0 of 156 out, G-coh passed);
+α_c(Q4B) = 64, so Liu's held-out prediction lands; the TeX slot is dropped (no candidate fires on 15 of 20 prompts;
+§5.5, P9). G4 Arm 0 (`arm0_g4/1`): G-known exact (own clean NLL 2.855343296620995, own ΔNLL 2.5111956053151516),
+G-repair-fit 0 of 201 out, G-pc 12.318 nats [10.70, 14.14]; G-proj and G-coh landed wrong (A24 (1), (3)). O7 Arm 0
+(`arm0_o7/1`): G-known's readings passed (activation median error 0.0043; 120,000-target NLL 2.6753136 against
+2.6753720, Δ 5.8e-5), but its failing input lacked room and the cell aborted (A24 (2)). Amendments in §14.2.
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1278,6 +1289,38 @@ decision).**
   0.5-nat rule stands; the per-pole shift is banked and must exceed 0.5 on every preflight pole at preflight 3
   (`pre_q4b/3`), else the gate is cancelled as designed.
   No threshold of a hypothesis moves.
+
+**Post-freeze amendment A24 (2026-10-26, after the Arm 0 cells, before any judge call and any unblinding; director's
+decision; no hypothesis threshold moves).**
+
+- **A24 (1) G-proj** (§6). The frozen exact-order match read 0.880 on G4 against 0.99, while the numeric gate passed
+  (median relative score error 2.8e-4 ≤ 1e-3). Of the 52 mismatches, 41 are order swaps among near-tied tokens and 11
+  swap a token at the 10th/11th boundary; our scores sit a median 0.027% above the banked ones, a precision difference,
+  not a wrong vector. Amended: a pole's list matches when its top-10 shares at least 9 of 10 tokens with the banked list,
+  order ignored; the pass condition is the numeric gate (unchanged, the primary reading) and an overlap share ≥ 0.99.
+  Registered failing input: the neighbouring neuron's column (neuron i + 1, same layer and sign), which must fail.
+  The frozen exact-order share is printed beside; G4's Arm 0 labels carry both readings (frozen: cancelled; amended:
+  as computed). Too loose if the neighbouring-column input reaches 9-of-10 overlap on more than 1% of poles.
+- **A24 (2) G-known failing input** (§6). Zeroing layer 0's MLP output moved the known NLL by 3.366 / 1.132 / 0.114 nats
+  (Q4B / G4 / O7): no room on OLMo 3. Amended: the MLP outputs of layers 0 through n_layers // 4 are zeroed; the 0.5-nat
+  rule stands; the per-model shift is banked, and the layer-0-only shift is kept as a reported reading. It applies to
+  O7's Arm 0 re-run and to every later job; the Q4B and G4 Arm 0 cells stand on their passing layer-0 inputs. O7 Arm 0
+  re-runs as attempt 2 at the fresh prefix `results/neurons/rw/arm0_o7/3` (the `/2` prefix was named by a P1 re-run that
+  created nothing). A P1 re-run may use g6e.4xlarge when g6e.2xlarge has no capacity (three tries found none); the
+  preflight outputs were byte-identical across the two instance types. Too loose if the layer-0-only reading ever falls
+  inside G-known's tolerance (the gate could then not see a removed first layer).
+- **A24 (3) G-coh fallback** (§5.2, §5.3, P8). G-coh failed on G4 twice over (the repeated-token input's NLL 0.555 ≥ L =
+  0.2155, not flagged; natural test spans 0.887 < 0.90). Under P8 the run continues with α_c = 64 stamped "coherence gate
+  not shown to work", but G-pc already reads 12.32 nats at dose 32 against its 15-nat ceiling, so the G4 Arm 1 and
+  Arm 2 jobs would abort at 64. Amended: when G-coh fails for a model, the running α_c is the largest sweep dose whose
+  positive-control ΔNLL is below the ceiling, from the Arm 0 bank, else the G-pc dose that passed (G4: 32, the only
+  positive-control dose banked); Arm 1, Arm 2 and their pc, place and floor doses use the running α_c, with the §5.3
+  rules applied to it (G4: Arm 1 grid ±32, ±16, ±8, ±4, 0; Arm 2 doses {2, 4, 16}, d_p = 16). The frozen α_c
+  stays the one Liu's prediction is judged on (G4: 64; prediction {16, 32} missed). That model's Arm 1 and Arm 2 results
+  are stamped. Too loose if, at the running α_c, G-pc in the Arm 1 or Arm 2 job exceeds 15 nats or the sample check
+  finds the ±α_c continuations mostly not text.
+- **Runner rule.** A model whose Arm 0 cell fails twice is dropped from Arm 1 and Arm 2, and the run continues with the
+  other models; the run stops only if Q4B drops.
 
 ## 15. References
 
