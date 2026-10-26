@@ -749,3 +749,10 @@ hypothesis threshold moves. G-known in every stage now runs on exactly the Arm 0
 contexts, loaded from the Arm 0 plan), tolerance 0.002 and the A24 failing input unchanged, the truncated-window reading
 printed beside. `arm1_q4b` re-runs as attempt 2 at `arm1_q4b/2` under the amended gate; `arm1_g4/1` stands (its gate
 passed; its job predates A26). If the full-window G-known still misses 0.002 at `arm1_q4b/2`, Q4B leaves Arm 1 under P1.
+
+## 2026-10-26T15:35:15Z — A26 merged; Q4B Arm 1 attempt 2 and Arm 2 cells next
+
+- `git merge --no-ff neurons/rw-code` (2549029f, A26 code) at 413e3c0b; code equals 2549029f; tests 100 passed.
+- Launch plan: `arm1_q4b/2` (P1 re-run under A26, `--known-plan plans/2/arm0_Q4B.json`) and `arm2_g4/1` first, then
+  `arm2_q4b/1` and `arm2_o7/1` as slots free (two instances at most); every Arm 2 cell with `--known-plan` = its
+  model's Arm 0 plan (plans/2), `--rms` from its Arm 0 bank, `--budget-min 60`.
