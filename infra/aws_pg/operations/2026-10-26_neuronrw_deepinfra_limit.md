@@ -45,3 +45,7 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 - Capacity: 11:37:42Z and 11:43:27Z no g6e.2xlarge or g6e.4xlarge in any AZ (InsufficientInstanceCapacity); launched at
   11:49:44Z. 12:58:24Z, 13:04:46Z, 13:11:15Z no g6e.2xlarge in any AZ for the O7 P1 re-run (pinned to g6e.2xlarge by
   SPEC P1); retry loop stopped at 13:13Z, nothing created. `pg audit` 13:13Z: 0 running, 0 reapers, clean.
+
+## Addendum 14:12Z — O7 Arm 0 attempt 2
+- 13:44:04Z no g6e.2xlarge or g6e.4xlarge capacity; 13:51:06Z `arm0_o7/3` launched on i-0cb264e2a01a552a5 (g6e.4xlarge,
+  allowed by A24); STATUS 14:03:49Z; terminated by 14:10:18Z; orphan reaper removed with `pg kill`; `pg audit` clean.
