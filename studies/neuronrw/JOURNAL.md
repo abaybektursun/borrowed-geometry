@@ -585,3 +585,33 @@ Code not merged here.
 - Decision: the thresholds files are committed (freeze before unblind holds), but unblind0 is held. Unblinding is
   irreversible; any change to the room check's failing input has to be made before the labels are seen, so this goes
   to the director first. O7 Arm 0 attempt 2 is running.
+
+## 2026-10-26T14:12:00Z — O7 Arm 0 attempt 2 green on its gates; A0 O7 answered; freeze0 O7; all three H_write room checks cannot fail; stopped before unblind0
+
+`arm0_o7/3` (i-0cb264e2a01a552a5, g6e.4xlarge, launched 13:51:06Z): `status: complete` 14:03:18Z, `STATUS exit=0`
+14:03:49Z, terminated by 14:10Z, reaper removed. metrics.json `bank/rw/arm0_o7/3/out/metrics.json`.
+- Model gates pass with every registered failing input failing: G-det 0.0 (24.94); G-ident 0.0 (0.719); G-place α 1,
+  32, −1 cos ≥ 0.9954 (MLP-input and wrong-sign inputs fail); G-gen pass; G-known: activation median relative error
+  0.0043 (≤ 0.03), 120,000-target NLL 2.6753136 against 2.6753720 (Δ 5.8e-5 ≤ 0.005), **amended failing input (MLPs of
+  layers 0..8 zeroed) shifts 2.321 nats (> 0.5, fails as registered)**; layer-0-only reading 0.114 nats, reported, not
+  inside the tolerance; G-floor-dir 0.0 (20.31); G-floor-pos 0.0 (21.03); G-pc 0.199 [0.176, 0.222].
+- **G-coh fails** on O7: the repeated-token input's NLL 0.252 ≥ L 0.126 (not flagged); random-token input collapsed;
+  natural test 0.922, α = 0 test half 0.98. A24 (3) fallback applies.
+- `gates0`: G-proj 411/411 at 10-of-10 overlap, numeric 7.4e-7, frozen exact-order 1.0; failing input (neighbouring
+  column, banked by the A24 job) share 0.0 → pass. No repair poles for O7.
+- `dose_scale`: running α_c(O7) = 32 (A24 fallback; G-pc 0.199 nats at 32), frozen α_c 64 (collapsed share ≤ 0.05 at
+  every dose); stamp "coherence gate not shown to work"; no Liu prediction for O7. Arm 2 doses {2, 4, 16}, d_p 16.
+- A0 O7: projection spent $2.82 + step $1.33 < $28 → run; 880 answered, 0 declined; collected (committed 8b816035).
+- `freeze0` O7: δ_w 0.10; shuffle yes-rate 0.065, fixed 0.05; G-judge0 PASS (pc_true 0.88, shuffle 0.057, pc_shuf
+  0.04); G-retest yn_true κ 1.0, yn_shuf1 κ 1.0 (derangements 0.17 / −0.07 fail). Room: H_write R-null 0.0275, R-pass
+  0.9945, R-equiv 0.4845, **n = 5 failing input R-pass 0.8255 — does not fail → "room check cannot fail"**, plus "no room
+  for equivalence"; H_ONE_model and B1_model also "rule fires on the null" (0.2785, 0.136); H_depth underpowered (0.608).
+
+So on all three models the frozen §7.5 failing input for H_write (R-pass at n = 5) does not fail (Q4B 1.00, G4 0.95,
+O7 0.83), and under the frozen rule the supported H_write label would print NOT READABLE on every model. The cause is
+the low shuffled-label yes-rate (0.005, 0.015, 0.065): the null values y_s1 − y_s2 are almost all 0, so a planted
++0.15 gives a near-constant sample. Thresholds files for all three models are committed; unblind0 is held for the
+director, because a change to the room check is only clean before the labels are read.
+
+Judge spend so far: 2,780 calls, 1,814,829 input + 50,683 output tokens = $4.14 (J0 $0.23, A0 3 × 880). Instance-hours
+about 3.2 (preflights 0.72, arm0_q4b 0.87, arm0_g4 1.14, arm0_o7/1 0.22, arm0_o7/3 0.32).
