@@ -388,3 +388,11 @@ model's NLL, limits unchanged, frozen fp32 reading printed beside it, failing in
 fit's other failing input reads the residual at layer n_layers // 2 and must shift NLL by more than 0.5 nats on every
 pole at `pre_q4b/3`. Found before any arm ran and before any unblinding; no hypothesis threshold moves. Code not merged
 here (the runner merges it). Next: the code pass, then preflight attempt 3 at `results/neurons/rw/pre_q4b/3`.
+
+## 2026-10-26T11:26:39Z — A23 code merged; plans unchanged; preflight attempt 3 next
+
+- `git merge --no-ff neurons/rw-code` (c95206fc, A23 code) at 06442199; the merged code tree equals c95206fc's.
+- `tests/test_neuron_rw.py` on the merged tree (nvenv): 92 passed.
+- F2 with `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py`: 17 of 17 plan files byte-identical. The three Arm 0
+  plans are byte-identical to `plans/2` on S3 (19e5c781…, 54c1eecd…, 5bcb87cf…), so no new plan upload; Arm 1 plans
+  go to `plans/3` and Arm 2 plans to `plans/4` as SPEC A20 says.
