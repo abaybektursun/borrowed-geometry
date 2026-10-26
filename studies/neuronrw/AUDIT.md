@@ -91,6 +91,12 @@ self-repair Rushing Nanda"; plus reads of the papers below.
   poles at every depth; the frozen-scale convention is theirs.
 - McGrath et al. 2023 ("Hydra effect") and Gur-Arieh et al. 2025: as read by the NEURONOFF literature agent
   (`studies/neuronoff/LIT_steering.md`); not re-read here, cited only for what that file records.
+- Arad, Mueller & Belinkov 2025, "SAEs Are Good for Steering — If You Select the Right Features" (arXiv 2505.20063,
+  EMNLP 2025), read 2026-10-26 (SPEC A17): the input score (§3.1, Eq. 8) is the fraction of an SAE feature's top
+  activating tokens found among its top logit-lens tokens; the output score (§3.2) is the steering effect on those
+  tokens; high values of both "rarely co-occur in the same features" (abstract; §5, Figure 6); input scores are high in
+  early layers and output scores at about 66–100% of depth in Gemma-2 (§3.4, Figure 3). The input score is a
+  token-identity form of Arm 0's agreement; its depth profile runs against H_depth's predicted direction.
 - Found, not read: Gerstner & Schütze 2025 (input–output weight cosine of MLP neurons). Not cited for any claim.
 
 ## 5. Already-done audit result

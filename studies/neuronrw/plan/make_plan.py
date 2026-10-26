@@ -117,15 +117,20 @@ def judge_settings():
                         "max_tokens": {"path": str(JUDGE_REQUESTS), "sha256": NO.sha(JUDGE_REQUESTS)}}}
 
 
-def reexplain_requests(model, poles, judge):
+def reexplain_requests(model, poles, judge, keep_vocab=False):
     """RE-EXPLAIN (SPEC §5.0): the parent's explainer request for each pole, verbatim except the two output-vocabulary
-    lines of the user text and the two system passages that describe them; model from the parent's judge record."""
+    lines of the user text and the two system passages that describe them; model from the parent's judge record.
+    keep_vocab=True (A16, the B1 variant): the parent request verbatim with only the model replaced."""
     path = W2C / W2C_CELL[model] / "explain/requests/c1-explainer.jsonl"
     reqs = {r["id"]: r for r in read_jsonl(path)}
     out = []
     for p in poles:
         r = reqs[f"explainer:{p}:0"]
         assert r["role"] == "explainer", r["role"]
+        if keep_vocab:
+            out.append({"id": f"rxv:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
+                        "max_tokens": r["max_tokens"], "system": r["system"], "user": r["user"], "schema": r["schema"]})
+            continue
         system = r["system"]
         assert system.count(SYS_CLAUSE) == 1 and system.count(SYS_BULLET) == 1, f"{p}: system passages not found once"
         system = system.replace(SYS_CLAUSE, ".").replace(SYS_BULLET, "")
@@ -424,6 +429,7 @@ def build(model, out, state, results, judge):
 
     # ---- RE-EXPLAIN requests (SPEC §5.0)
     rx, rx_path = reexplain_requests(model, roles["reexplain_poles"], judge)
+    rxv, _ = reexplain_requests(model, one, judge, keep_vocab=True)      # A16: B1 variant, ONE poles only
     roles["inputs"]["parent_explainer_requests"] = {"path": str(rx_path), "sha256": NO.sha(rx_path)}
 
     # ---- Arm 2 (SPEC §5.7), only once its inputs exist
@@ -451,8 +457,8 @@ def build(model, out, state, results, judge):
               "arm0_score_tokens": sweep_rows * (ARM2_PROMPT_TOKENS + 128) + probe_rows * (ARM1_PROMPT_TOKENS + 128),
               "arm1_rows": arm1_rows, "arm1_score_tokens": arm1_rows * (ARM1_PROMPT_TOKENS + 128),
               "arm2_rows": arm2_rows, "arm2_score_tokens": arm2_rows * (ARM2_PROMPT_TOKENS + 128)}
-    budget["reexplain_requests"] = len(rx)
-    return roles, arm0, judge_draws, arm1_plan, arm2_plan, rx, budget
+    budget["reexplain_requests"], budget["reexplain_vocab_requests"] = len(rx), len(rxv)
+    return roles, arm0, judge_draws, arm1_plan, arm2_plan, (rx, rxv), budget
 
 
 def build_arm2(model, rows, one, sweep, excl, arm0, known, man, c, state, results, roles):
@@ -553,12 +559,18 @@ def reexplain_lines(rx):
     return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rx)
 
 
-def reexplain_manifest(model, rx, roles, judge):
+def reexplain_manifest(model, rx_pair, roles, judge):
     """Small committed record of the RE-EXPLAIN batch; the requests themselves (about 23 MB per model) are rebuilt by
     `neuron_rw_judge build --step RX`, which calls reexplain_requests() and asserts requests_sha256 (SPEC §5.0)."""
-    return {"schema": "neuronrw/reexplain-manifest/v1", "model_key": model, "batch": f"rx-{model}",
+    rx, rxv = rx_pair
+    return {"schema": "neuronrw/reexplain-manifest/v2", "model_key": model, "batch": f"rx-{model}",
             "n_requests": len(rx), "requests_sha256": hashlib.sha256(reexplain_lines(rx).encode("utf-8")).hexdigest(),
             "ids": [r["id"] for r in rx], "model": judge["model"], "model_source": judge["sources"],
+            "with_vocab": {"batch": f"rxv-{model}", "n_requests": len(rxv),
+                           "requests_sha256": hashlib.sha256(reexplain_lines(rxv).encode("utf-8")).hexdigest(),
+                           "ids": [r["id"] for r in rxv],
+                           "edits": "none: the parent explainer request verbatim, vocabulary lines kept; only the model "
+                                    "replaced (B1 variant, SPEC A16)"},
             "parent_requests": roles["inputs"]["parent_explainer_requests"],
             "edits": {"user": f"delete the lines starting with {list(USER_VOCAB)}",
                       "system": [f"replace {SYS_CLAUSE!r} with '.'", f"delete {SYS_BULLET!r}"],
@@ -687,7 +699,7 @@ def main():
         jdump(out / f"roles_{m}.json", roles, indent=1)
         jdump(out / f"arm0_{m}.json", arm0)
         jdump(out / f"judge_draws_{m}.json", draws)
-        jdump(out / f"reexplain_{m}.json", reexplain_manifest(m, rx, roles, judge), indent=1)
+        jdump(out / f"reexplain_{m}.json", reexplain_manifest(m, rx, roles, judge), indent=1)     # rx = (rx, rxv)
         if arm1 is not None:
             jdump(out / f"arm1_{m}.json", arm1)
         if arm2 is not None:
