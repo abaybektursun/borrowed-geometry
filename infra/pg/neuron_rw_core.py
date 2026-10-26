@@ -958,14 +958,46 @@ def rule_fires(rule: str, est: float, lo: float, hi: float, margin: float = 0.0)
     return lo > 0, eq
 
 
-def room_draws(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """R-null, R-equiv (null draws) and R-pass (planted draws) at size n (an int, or a pair of group sizes)."""
+BERNOULLI_RULES = ("H_write", "H_depth", "H_ONE", "B1")      # A25: the Arm 0 rules whose R-pass plant is a Bernoulli draw
+
+
+def planted_values(rule: str, plant, n, effect: float, rng):
+    """A25: one planted draw of n items (H_depth: a pair of group sizes) from the per-item plant records, each
+    [y_s1, y_s2, (y_s1', y_s2' of the H_ONE control,) p] with p the model's pooled shuffled yes-rate. A planted true-label
+    answer is Bernoulli(p + effect (1 - p)); an answer under no effect (the H_ONE control, H_depth's tercile 0, B1's
+    re-explained label) is Bernoulli(p); shuffled answers stay as judged. Returns the rule's per-item values. p is
+    p_sh, the model's pooled shuffled-label yes-rate on the ONE items (SPEC §14.2 A25)."""
+    hit = lambda p, e: (rng.random(len(p)) < p + e * (1 - p)).astype(np.float64)  # noqa: E731
+
+    def take(recs, k):
+        r = np.asarray(recs, dtype=np.float64)
+        return r[rng.integers(0, len(r), k)]
+    if rule == "H_depth":
+        a, b = take(plant[0], n[0]), take(plant[1], n[1])
+        return hit(a[:, -1], effect) - (a[:, 0] + a[:, 1]) / 2, hit(b[:, -1], 0.0) - (b[:, 0] + b[:, 1]) / 2
+    r = take(plant, n)
+    p = r[:, -1]
+    if rule == "H_write":
+        return hit(p, effect) - (r[:, 0] + r[:, 1]) / 2
+    if rule == "H_ONE":
+        return (hit(p, effect) - (r[:, 0] + r[:, 1]) / 2) - (hit(p, 0.0) - (r[:, 2] + r[:, 3]) / 2)
+    assert rule == "B1", rule
+    return hit(p, effect) - hit(p, 0.0)
+
+
+def room_draws(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER, plant=None, pass_only=False) -> dict:
+    """R-null, R-equiv (unplanted draws) and R-pass (planted draws) at size n (an int, or a pair of group sizes). With
+    `plant` (A25, BERNOULLI_RULES) every draw comes from planted_values, the unplanted ones at effect +0.0; without it
+    the null values are drawn and the effect is added to them (the frozen constant plant)."""
+    assert plant is None or rule in BERNOULLI_RULES, f"no Bernoulli plant for {rule}"
     rng = np.random.default_rng(SEED)
 
     def draw(planted: bool):
         sup = eq = 0
         for _ in range(outer):
-            if rule in ("H_depth", "H_pred_agree"):
+            if plant is not None:
+                vals = planted_values(rule, plant, n, effect if planted else 0.0, rng)
+            elif rule in ("H_depth", "H_pred_agree"):
                 x0, y0 = (np.asarray(v, dtype=np.float64) for v in null)
                 x, y = x0[rng.integers(0, len(x0), n[0])], y0[rng.integers(0, len(y0), n[1])]
                 if planted:
@@ -984,27 +1016,45 @@ def room_draws(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=R
             f = rule_fires(rule, *rule_interval(rule, vals, rng, inner), margin)
             sup, eq = sup + f[0], eq + f[1]
         return sup / outer, eq / outer
-    r_null, r_equiv = draw(False)
+    r_null, r_equiv = (None, None) if pass_only else draw(False)
     r_pass, _ = draw(True)
     return {"n": n, "r_null": r_null, "r_pass": r_pass, "r_equiv": r_equiv}
 
 
-def room(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """§7.5 with its registered failing input (R-pass at n = 5 must fail) and stamps."""
+def room(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER, plant=None) -> dict:
+    """§7.5 with its registered failing input (R-pass at n = 5 must fail) and stamps. With `plant` (A25): every draw is
+    a Bernoulli plant (R-null and R-equiv from the +0.0 plant at the full n); registered failing inputs: the amended
+    plant at n = 5 must give R-pass < 0.80, and the +0.0 plant must fire the supported label at most 5% at n = 5 and fail
+    the 0.80 power line at the full n (its full-n rate is R-null); the frozen constant-plant reading is kept beside
+    ("frozen_constant_plant") and printed in every label's room stamp."""
     if (isinstance(n, tuple) and min(n) < 1) or (not isinstance(n, tuple) and n < 1) or \
             not np.size(null[0] if isinstance(null, tuple) else null):
         return {"n": n, "cancelled": True, "r_pass": None, "r_equiv": None, "stamps": ["room check not computed (no data)"],
                 "readable": False, "equiv_readable": False}
-    r = room_draws(rule, null, n, effect, margin, outer, inner)
+    r = room_draws(rule, null, n, effect, margin, outer, inner, plant)
     n5 = (ROOM_FAIL_N, ROOM_FAIL_N) if isinstance(n, tuple) else ROOM_FAIL_N
-    f = room_draws(rule, null, n5, effect, margin, outer, inner)
+    f = room_draws(rule, null, n5, effect, margin, outer, inner, plant, pass_only=True)
     can_fail = f["r_pass"] < ROOM_PASS_MIN
-    stamps = ([] if can_fail else ["room check cannot fail"]) + \
+    extra, zero_ok, zstamps = {}, True, []
+    if plant is not None:
+        z5 = room_draws(rule, null, n5, 0.0, margin, outer, inner, plant, pass_only=True)["r_pass"]
+        zero_ok = z5 <= ROOM_NULL_MAX and r["r_null"] < ROOM_PASS_MIN
+        zstamps = ([] if z5 <= ROOM_NULL_MAX else ["zero plant fires above 5% at n = 5"]) + \
+            ([] if r["r_null"] < ROOM_PASS_MIN else ["zero plant reaches the power line"])
+        c = room_draws(rule, null, n, effect, margin, outer, inner)
+        c5 = room_draws(rule, null, n5, effect, margin, outer, inner, pass_only=True)["r_pass"]
+        extra = {"plant": "A25: true-label answers Bernoulli(p_sh + E (1 - p_sh)) on the planted side, Bernoulli(p_sh) on the "
+                          "unplanted side; shuffled answers as judged",
+                 "failing_input_zero_plant": {"r_pass_n5": z5, "r_pass_full_n": r["r_null"], "fails": zero_ok},
+                 "frozen_constant_plant": {"r_null": c["r_null"], "r_pass": c["r_pass"], "r_equiv": c["r_equiv"],
+                                           "failing_input_n5": {"r_pass": c5, "fails": c5 < ROOM_PASS_MIN}}}
+    stamps = ([] if can_fail else ["room check cannot fail"]) + zstamps + \
         (["rule fires on the null"] if r["r_null"] > ROOM_NULL_MAX else []) + \
         (["underpowered for a direction"] if r["r_pass"] < ROOM_PASS_MIN else []) + \
         (["no room for equivalence"] if r["r_equiv"] < ROOM_EQUIV_MIN else [])
-    return {**r, "effect": effect, "failing_input_n5": {**f, "fails": can_fail}, "cancelled": not can_fail, "stamps": stamps,
-            "readable": can_fail and r["r_null"] <= ROOM_NULL_MAX, "equiv_readable": r["r_equiv"] >= ROOM_EQUIV_MIN}
+    ok = can_fail and zero_ok
+    return {**r, "effect": effect, "failing_input_n5": {**f, "fails": can_fail}, **extra, "cancelled": not ok, "stamps": stamps,
+            "readable": ok and r["r_null"] <= ROOM_NULL_MAX, "equiv_readable": r["r_equiv"] >= ROOM_EQUIV_MIN}
 
 
 def room_stamp(rm: dict | None) -> str:
@@ -1013,7 +1063,10 @@ def room_stamp(rm: dict | None) -> str:
         return ""
     f = lambda x: "—" if x is None else f"{x:.2f}"  # noqa: E731
     extra = f"; {'; '.join(rm['stamps'])}" if rm["stamps"] else ""
-    return f" [R-pass {f(rm.get('r_pass'))}, R-equiv {f(rm.get('r_equiv'))}{extra}]"
+    fz = rm.get("frozen_constant_plant")
+    frozen = "" if fz is None else (f"; frozen constant plant: R-pass {f(fz['r_pass'])}, n = 5 {f(fz['failing_input_n5']['r_pass'])}"
+                                    + ("" if fz["failing_input_n5"]["fails"] else " (cannot fail)"))
+    return f" [R-pass {f(rm.get('r_pass'))}, R-equiv {f(rm.get('r_equiv'))}{extra}{frozen}]"
 
 
 def apply_room(label: str, supported: set, rm: dict | None) -> str:

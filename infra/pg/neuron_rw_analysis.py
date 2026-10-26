@@ -609,16 +609,23 @@ def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: l
              if all(q in s1 and q in s2 for q in (x["one"], x["ctrl"]))]
     null = {"H_write": d.tolist(), "H_depth_t2": [s1[p] - s2[p] for p in terc[2]], "H_depth_t0": [s1[p] - s2[p] for p in terc[0]],
             "H_ONE": pairs, "B1": d.tolist()}
-    rooms = {"H_write": room("H_write", null["H_write"], len(d), 0.15, delta_w or 0.0, outer, inner),
-             "H_depth": room("H_depth", (null["H_depth_t2"], null["H_depth_t0"]), (len(terc[2]), len(terc[0])), 0.20, 0.0, outer, inner),
-             "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner),
-             "B1_model": room("B1", null["B1"], len(null["B1"]), B1_EFFECT, 0.0, outer, inner)}
+    psh = float(np.mean([s1[p] for p in one] + [s2[p] for p in one])) if one else float("nan")    # A25: p_sh on ONE items
+    rec = lambda p: [s1[p], s2[p], psh]  # noqa: E731
+    plant = {"p_sh": psh, "H_write": [rec(p) for p in one], "H_depth": ([rec(p) for p in terc[2]], [rec(p) for p in terc[0]]),
+             "H_ONE": [[s1[x["one"]], s2[x["one"]], s1[x["ctrl"]], s2[x["ctrl"]], psh] for x in roles["pairs"]
+                       if all(q in s1 and q in s2 for q in (x["one"], x["ctrl"]))],
+             "B1": [rec(p) for p in one]}
+    rooms = {"H_write": room("H_write", null["H_write"], len(d), 0.15, delta_w or 0.0, outer, inner, plant["H_write"]),
+             "H_depth": room("H_depth", (null["H_depth_t2"], null["H_depth_t0"]), (len(terc[2]), len(terc[0])), 0.20, 0.0, outer,
+                             inner, plant["H_depth"]),
+             "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner, plant["H_ONE"]),
+             "B1_model": room("B1", null["B1"], len(null["B1"]), B1_EFFECT, 0.0, outer, inner, plant["B1"])}
     sh = list(s1.values()) + list(s2.values())
     g = judge0_gate(yes(pc_rows, "pc_true"), yes(pc_rows, "pc_shuf"), float(np.mean(sh)) if sh else float("nan"), n_distinct)
     return {"model_key": model_key, "arm": 0, "delta_w": delta_w, "n_one_shuffled": len(one),
             "rule_delta_w": "SPEC §7.1: 97.5th percentile of |mean(y_s1 - y_s2)| over 10,000 bootstrap resamples of ONE items",
             "shuffle_rate": ci([(s1[p] + s2[p]) / 2 for p in one]), "fixed_rate": ci([fx[p] for p in one if p in fx]),
-            "null_values": null, "room": rooms, "g_retest": retest_gate(ctrl_rows, retest_rows, model_key),
+            "null_values": null, "plant": plant, "room": rooms, "g_retest": retest_gate(ctrl_rows, retest_rows, model_key),
             "g_judge0": g}
 
 
@@ -670,11 +677,12 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     rt = thr["g_retest"]
     sfx = lambda st: f" [{st}]" if st else ""  # noqa: E731
     yn_st, fc3_st = rt.get("yn_true", {}).get("stamp"), rt.get("fc3", {}).get("stamp")
-    rm_w = room("H_write", thr["null_values"]["H_write"], len(one), 0.15, thr["delta_w"], outer, inner)
+    pl = thr["plant"]                                                    # A25: the Bernoulli plant's records
+    rm_w = room("H_write", thr["null_values"]["H_write"], len(one), 0.15, thr["delta_w"], outer, inner, pl["H_write"])
     rm_d = room("H_depth", (thr["null_values"]["H_depth_t2"], thr["null_values"]["H_depth_t0"]), (len(terc[2]), len(terc[0])),
-                0.20, 0.0, outer, inner)
-    rm_o = room("H_ONE", thr["null_values"]["H_ONE"], len(pairs), 0.15, 0.0, outer, inner)
-    rm_b = room("B1", thr["null_values"]["B1"], len(b1_vals), B1_EFFECT, 0.0, outer, inner)
+                0.20, 0.0, outer, inner, (pl["H_depth"][0], pl["H_depth"][1]))
+    rm_o = room("H_ONE", thr["null_values"]["H_ONE"], len(pairs), 0.15, 0.0, outer, inner, pl["H_ONE"])
+    rm_b = room("B1", thr["null_values"]["B1"], len(b1_vals), B1_EFFECT, 0.0, outer, inner, pl["B1"])
     lw = apply_room(label_write(D, Df, thr["delta_w"]), {"H_WRITE"}, rm_w) + sfx(yn_st)
     ld = apply_room(label_dir(depth, eq=EQUIV["H_depth"]), {"SUPPORTED"}, rm_d) + sfx(yn_st)
     hone = ci(pv)
@@ -723,7 +731,7 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
             "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
-            "pair_values_B1": b1_vals, "null_values_B1": thr["null_values"]["B1"]}
+            "pair_values_B1": b1_vals, "null_values_B1": thr["null_values"]["B1"], "plant_H_ONE": pl["H_ONE"], "plant_B1": pl["B1"]}
 
 
 # ------------------------------------------------------------------------------------------ self-repair (§7.2, A6)
@@ -1351,10 +1359,10 @@ def cmd_study0(a):
     counted = [m for m, v in vs.items() if not v["model_reasons"]]
     hone = pooled([vs[m]["pair_values_H_ONE"] for m in counted])
     null = [x for m in counted for x in vs[m]["null_values_H_ONE"]]
-    rm = room("H_ONE", null, hone["n"], 0.15) if null else None
+    rm = room("H_ONE", null, hone["n"], 0.15, plant=[x for m in counted for x in vs[m]["plant_H_ONE"]]) if null else None
     b1 = pooled([vs[m]["pair_values_B1"] for m in counted])
     b1_null = [x for m in counted for x in vs[m]["null_values_B1"]]
-    rm_b = room("B1", b1_null, b1["n"], B1_EFFECT) if b1_null else None
+    rm_b = room("B1", b1_null, b1["n"], B1_EFFECT, plant=[x for m in counted for x in vs[m]["plant_B1"]]) if b1_null else None
     cancelled = [] if len(counted) == len(vs) else [f"models cancelled: {sorted(set(vs) - set(counted))}"]
     out = {"models": sorted(vs), "counted": counted,
            "H_write": study_label([v["rows"]["H_write"]["label"] for v in vs.values()], "H_WRITE"),
