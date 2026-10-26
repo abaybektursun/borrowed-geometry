@@ -366,7 +366,8 @@ whose choice is the truth letter. A pole contributes at α if at least one promp
   verbatim to `infra/pg/settings/deepinfra_neuronrw_judge.json`.
 - Model check before each judge step: the ID must appear in `GET https://api.deepinfra.com/v1/openai/models`, and every
   response must report the request's model (`neurons_llm` collect rule). Otherwise the step stops and the director is
-  told; no other model is substituted.
+  told; no other model is substituted. Checked by the spec writer at 2026-10-26T03:10Z: the public model list (175
+  ids) contains `anthropic/claude-sonnet-5-5`.
 - Client: `infra/pg/neurons_llm.py` from `neurons/explain` (unchanged): request, response, backend sidecar, usage and
   call-log formats as SCHEMA §4.
 - Blind: the judge sees only token strings or continuations and label texts. No pole id, class, layer, dose, model
