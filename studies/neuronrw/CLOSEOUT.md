@@ -39,8 +39,8 @@ exploratory. Result document: `RESULTS.md`. Independent review: `checks/2026-10-
 4. A validated dose scale on G4 and O7; Liu's G4 prediction is not decidable with this coherence instrument.
 5. Any Arm 1 result (CANCELLED under P8), self-repair (CANCELLED, underpowered), H_ONE (NOT SHOWN), H_depth (MIXED).
 6. Any win against a baseline (no comparison to prompting, a difference-of-means direction or an SAE latent).
-7. The study's own predictions: of 37, under the frozen rules 17 missed, 10 were not scorable (the readout was
-   cancelled, not measured, dropped or not decidable) and only 10 landed (`results/missed_predictions.md`).
+7. The study's own predictions: of 37, under the frozen rules 6 missed and only 7 landed; 24 of 37 predictions could not be scored under the frozen rules: 20 because a gate cancelled their readout, and 4 because the readout was not measured, dropped or not decidable.
+   Amended: 8 missed, 20 not scorable, 9 landed (`results/missed_predictions.md`).
 
 ## 3. Bugs not to repeat
 

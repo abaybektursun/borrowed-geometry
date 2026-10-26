@@ -3,7 +3,10 @@
 Status: **CLOSED** 2026-10-26 (`CLOSEOUT.md`). Freeze tag `neuronrw-freeze-1` = 967a8db3; amendments A20–A28 after
 the freeze. Under the frozen rules there is no headline (H_write MIXED with 1 counted model, H_suff CANCELLED under
 P8); the amended readings are exploratory and sit mostly in poles whose label names their own output token; the held-out
-test on O7 did not confirm the literal-pole reading (`RESULTS.md`).
+test on O7 did not confirm the literal-pole reading (`RESULTS.md`). Of 37 pre-registered predictions, under the frozen
+rules 6 missed, 7 landed and 24 could not be scored (20 because a gate cancelled their readout). Final commit: the commit
+that adds this sentence (`git log -1 -- studies/neuronrw/README.md`). Independent review: `checks/2026-10-26_result_review.md`
+in three passes (first pass, addenda at dbebba9c and c87ea404; every item resolved, N1 and N2 included).
 
 ## Files
 

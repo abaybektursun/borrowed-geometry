@@ -31,12 +31,13 @@ Frozen rules first; they decide. Amended readings second; they are exploratory.
 | self-repair | CANCELLED (underpowered) | CANCELLED (underpowered) | `results/repair_{Q4B,G4,pooled}.json` |
 | H_ONE pooled | NOT SHOWN, Q4B alone, 0.020 [−0.110, 0.150] over 50 pairs (G4 and O7 not counted) | NOT SHOWN, 0.050 [−0.033, 0.133] over 150 pairs, 3 models (A24) | `results/study_arm0.json → frozen_rule.H_ONE_pooled, H_ONE_pooled` |
 | B1 pooled | NOT SHOWN, Q4B alone, L 0.020 [−0.020, 0.060] over 100 items (G4 and O7 not counted) | EQUIVALENT, L 0.013 [−0.010, 0.037] over 300 items, 3 models (A24) | `results/study_arm0.json → frozen_rule.B1_pooled, B1_pooled` |
-| predictions (37) | 17 missed, 10 not scorable, 10 landed | 19 missed, 6 not scorable, 12 landed | `results/missed_predictions.md` |
+| predictions (37) | 6 missed, 24 not scorable, 7 landed | 8 missed, 20 not scorable, 9 landed | `results/missed_predictions.md` |
 | P-lit (held out on O7, A28) | not confirmed: O7 does not show the literal concentration | — | `results/literal_split_O7.json → arm2` |
 
-"Not scorable" means the readout a prediction names does not exist under that rule set: the label is CANCELLED (P8, or
-underpowered), the readout was not measured (Arm 0 fc3, A22), the slot was dropped (TeX), or the verdict is not
-decidable (Liu's G4 α_c). A prediction with several rows counts once.
+"Not scorable" means the readout a prediction names does not exist under that rule set: a gate cancelled it (a CANCELLED
+label, P8 or underpowered, or a number read from a cancelled cell, such as a cancelled Arm 1 pair's S), the readout was
+not measured (Arm 0 fc3, A22), the slot was dropped (TeX), or the verdict is not decidable (Liu's G4 α_c). One rule
+applies to every row (review N1). A prediction with several rows counts once. 24 of 37 predictions could not be scored under the frozen rules: 20 because a gate cancelled their readout, and 4 because the readout was not measured, dropped or not decidable.
 
 ## 2. Arm 0 — read against write, per model
 
@@ -181,8 +182,7 @@ k 0). The text does not show the label, so the miss is correct.
 ## 9. Three dimensions
 
 - **Predictive.** Liu's held-out α_c for Q4B landed (64), though only one-sidedly, and the registered held-out P-lit on O7
-  was not confirmed. Under the frozen rules 17 of 37 pre-registered predictions missed, 10 were not scorable and 10
-  landed.
+  was not confirmed. Under the frozen rules 6 of 37 pre-registered predictions missed and 7 landed; 24 of 37 predictions could not be scored under the frozen rules: 20 because a gate cancelled their readout, and 4 because the readout was not measured, dropped or not decidable.
 - **Novel.** Arm 0's agreement sits in the token-identity overlap that Arad et al. 2025's input score already counts; what
   is new is the object (MLP neuron poles in three base-model families) and the read side (labels written without the
   output tokens). Arm 2 tests steering single neurons by input label in base models (80 poles per model), which
@@ -213,7 +213,9 @@ The frozen readings come from `handoff/2026-10-26_run.md` and `SPEC.md` §14.2.
 
 | item | finding | done |
 |---|---|---|
-| E1, B2 | "11 of 18 missed" covered §5.6 only; the second pass found the H_write row and the not-scorable rows missing | regenerated over all 37 predictions: frozen 17 missed, 10 not scorable, 10 landed; amended 19, 6, 12 (`results/missed_predictions.md`) |
+| E1, B2 | "11 of 18 missed" covered §5.6 only; the second pass found the H_write row and the not-scorable rows missing | regenerated over all 37 predictions; after N1 (below): frozen 6 missed, 24 not scorable, 7 landed; amended 8, 20, 9 (`results/missed_predictions.md`) |
+| N1 | the printed "not scorable" definition covered cancelled labels, but cancelled Arm 1 rows were scored as missed or landed | one rule for every row (a readout a gate cancelled is not scorable); `missed` re-rendered; 17 / 10 / 10 → 6 / 24 / 7 frozen, 19 / 6 / 12 → 8 / 20 / 9 amended; old file `results/missed_predictions_preN1.md` |
+| N2 | the handoff still called Q4B's coherent-cell reading SUPPORTED | corrected to ABOVE CHANCE, NOT ABOVE α = 0, 0.487 [0.380, 0.593], paired 0.140 [0.000, 0.280] |
 | B1 | frozen pooled B1 and H_ONE printed with the amended (three-model) values | frozen rows now pool Q4B alone: B1 NOT SHOWN 0.020 [−0.020, 0.060], H_ONE NOT SHOWN 0.020 [−0.110, 0.150] |
 | C1–C5, C7, C11 | literal-share wording; P-lit stated the wrong way round; refuting branch with little room; sample count; Gur-Arieh comparison; README wording | rewritten with the measured shares, P-lit as not confirmed on O7, the 2-of-6 sample count, the instruct-model note, and the README line |
 | C6, C9 | frozen labels missing from some rows; amendment timing | frozen first in every table and row; "recorded" column in section 10 |

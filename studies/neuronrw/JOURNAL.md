@@ -1070,3 +1070,23 @@ Every number that moved (old → new; intervals 95%):
 - `grid.md`: `grid --out` from the results is byte-identical to the committed file (its G4 rows already carried the stamp;
   the verdict's `secondary` block is not in the grid), so the committed `grid.md` stands; the rows `unblind0`/`study0`
   append as a side effect were discarded.
+
+## 2026-10-26T21:00:42Z — N1 re-render of the missed-prediction list; N2 handoff fix; study closed
+
+- `neurons/rw-code` e40e190e (one not-scorable rule for every row, review N1) merged at a5b2cf02; tests 112 passed.
+- `results/missed_predictions.md` kept as `results/missed_predictions_preN1.md` (20fc7aad) and regenerated (3511ec7e) with
+  the rule "a prediction whose readout a gate cancelled (a CANCELLED label, or a number read from a cancelled cell, such
+  as a cancelled Arm 1 pair's S) is not scorable". Counts over 37 predictions: frozen 17 missed / 10 not scorable / 10
+  landed → **6 / 24 / 7**; amended 19 / 6 / 12 → **8 / 20 / 9**. The 14 predictions that moved to not scorable: the six
+  §5.6 Arm 1 targets (were missed), their six controls (four missed, two landed), "at most 2 of 7 SWING" (was landed) and
+  "every control |S| < 0.10" (was missed); all Arm 1 cells are cancelled under P8. 24 of 37 predictions could not be scored
+  under the frozen rules: 20 because a gate cancelled their readout, and 4 because the readout was not measured (fc3),
+  dropped (TeX target and control) or not decidable (Liu's G4 α_c). No label or headline changed; this is a post-unblinding
+  re-render of a counting rule.
+- Counts updated in `RESULTS.md` (§1 table and its definition paragraph, §9 Predictive, §11 review rows E1/B2, N1, N2),
+  `CLOSEOUT.md` §2 item 7, the study `README.md` status, the root `README.md` bullet, and the handoff.
+- N2: the handoff's A27 line now reads Q4B's coherent-only reading as ABOVE CHANCE, NOT ABOVE α = 0 (o 0.487 [0.380,
+  0.593], paired 0.140 [0.000, 0.280]).
+- Bank unchanged: 579 files equal `bank/rw/BANK_SHA256.txt` (sha256 6f232bea…), S3 copy equal. `pg ps` no instances; `pg
+  audit` 21:00:42Z clean. The study is closed (handoff and study README); review file
+  `checks/2026-10-26_result_review.md` in three passes, every item resolved.
