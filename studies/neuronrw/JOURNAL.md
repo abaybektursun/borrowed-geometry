@@ -300,3 +300,20 @@ fresh preflight at `results/neurons/rw/pre_q4b/2`.
   `y_s1 − y_s2`; with-vocabulary and original-label rows report the yes-rate A only; A2 retest 288 (fc3 cells only)
   adopted over the frozen rule's 300. Judge steps run through `neuron_rw_judge run` (projection printed, refusal past
   $28). No judge call has been made.
+
+## 2026-10-26T10:39:18Z — Restart after A20–A22: plans/2 on S3; F2 re-checked
+
+- Branch at b2e7f702 (A20/A21 code merged 949e6f4d, A22 code merged 921586de). F2 rerun with
+  `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py`: 17 of 17 plan files byte-identical to the committed ones.
+- The five plan files A20 changed against plans/1 (sha256; SPEC §14.2 A20 addendum lists the 949e6f4d values):
+  `arm0_Q4B.json` 19e5c7810c7145f77fa9fa73c68b94fa14af7da056aa6ac10a8ae624416a1826;
+  `arm0_G4.json` 54c1eecd76bb078f17279ab77c94c2d0fbd4882e67589220e0a55d74eed9e4ca;
+  `arm0_O7.json` 5bcb87cfa42fb768e3119fb4fbe29d73960e4c30e3dac8a56c0dad71e16b8cd7;
+  `judge_draws_G4.json` c819c3b0ef78e0fcb5cd828260b199c982b6a494e22ca29d66848ddafd6f1561 at 949e6f4d, now
+  d4d416721af2c9b5f83978b99fab792ef9953bb8e38a52894690a21d858bff26 after A22 (d6b405c5);
+  `budget.json` d506fe6d4c315db6808dce336cf62218b7b60e5c218303c508ebad394bf2f5f8 at 949e6f4d, now
+  8bfb64c92bd75cd1aba6a49b1ec6431b5b5f9eceddd4209c3dbe0504b2cb62f6 after A22. A22 also changed
+  `judge_draws_Q4B.json` (645ffef1…), `judge_draws_O7.json` (55554a5c…) and `judge_prompts.json` (9adc09ad…); the
+  Arm 0 job plans are byte-identical to the A20 values.
+- Uploaded the three job plans to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/2/` (prefix empty
+  before; plans/1 untouched); S3 copies hash equal to the local files.
