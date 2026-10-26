@@ -1,0 +1,317 @@
+{
+ "model_key": "O7",
+ "arm": 2,
+ "band": {
+  "lo": 0.11271340199973566,
+  "hi": 4.363237079524102,
+  "hi_alpha0": 2.119132460768588,
+  "hi_natural": 4.363237079524102,
+  "n_alpha0": 75,
+  "n_alpha0_empty": 0,
+  "n_natural": 256
+ },
+ "g_coh": {
+  "band": {
+   "lo": 0.11271340199973566,
+   "hi": 4.363237079524102,
+   "hi_alpha0": 2.119132460768588,
+   "hi_natural": 4.363237079524102,
+   "n_alpha0": 75,
+   "n_alpha0_empty": 0,
+   "n_natural": 256
+  },
+  "failing_inputs": {
+   "repeated": {
+    "nll": 1.509532247398359,
+    "collapsed": false
+   },
+   "random": {
+    "nll": 13.567741259932518,
+    "collapsed": true
+   }
+  },
+  "passing_inputs": {
+   "natural_test": {
+    "n": 256,
+    "share_coherent": 0.921875,
+    "pass": true
+   },
+   "alpha0": {
+    "n": 75,
+    "share_coherent": 0.9733333333333334,
+    "pass": true
+   },
+   "label_prompted": {
+    "n": 400,
+    "share_coherent": 0.9775,
+    "pass": true
+   }
+  },
+  "pass": false,
+  "split": {
+   "n_calibration": 75,
+   "n_test": 75
+  }
+ },
+ "g_judge2": {
+  "label_prompted_rate": 1.0,
+  "n_label_poles": 40,
+  "floor": 0.6,
+  "alpha0_rate": 0.325,
+  "ceiling": 0.5,
+  "failing_input": {
+   "alpha0_rate_same_poles": 0.275,
+   "fails": true
+  },
+  "pass": true,
+  "reasons": []
+ },
+ "letter_shares_alpha0": {
+  "A": 0.3958333333333333,
+  "B": 0.31666666666666665,
+  "C": 0.2875
+ },
+ "B3_letters_ok": true,
+ "g_retest": {
+  "fc3_alpha0": {
+   "n": 22,
+   "kappa": 0.9214285714285715,
+   "pass": true,
+   "failing_input": {
+    "kappa": -0.10000000000000006,
+    "fails": true
+   },
+   "stamp": null
+  },
+  "fc3_steer": {
+   "n": 74,
+   "kappa": 0.7959746346843122,
+   "pass": true,
+   "failing_input": {
+    "kappa": 0.020678246484698133,
+    "fails": true
+   },
+   "stamp": null
+  }
+ },
+ "o_alpha0": {
+  "L12N9888+": 0.5,
+  "L20N5759+": 0.0,
+  "L04N3936+": 0.0,
+  "L01N7380-": 0.0,
+  "L29N518+": 1.0,
+  "L06N8439+": 0.5,
+  "L22N10231+": 0.0,
+  "L07N2194+": 0.0,
+  "L14N671-": 0.5,
+  "L06N2537-": 0.5,
+  "L14N4978-": 1.0,
+  "L26N929-": 0.5,
+  "L28N8194+": 0.5,
+  "L11N7229-": 0.0,
+  "L10N3963+": 0.0,
+  "L06N10970-": 0.5,
+  "L06N9844-": 0.5,
+  "L11N2927+": 0.5,
+  "L08N6643+": 0.0,
+  "L24N3498-": 0.5,
+  "L01N9435-": 0.0,
+  "L14N5412-": 0.0,
+  "L27N8999+": 0.0,
+  "L11N10245-": 0.5,
+  "L24N5066+": 1.0,
+  "L07N7004-": 0.0,
+  "L27N3309-": 0.0,
+  "L16N7180+": 1.0,
+  "L13N2486+": 0.5,
+  "L13N2406-": 0.0,
+  "L01N6100+": 0.0,
+  "L24N269+": 0.0,
+  "L13N2306-": 0.0,
+  "L26N6019+": 0.0,
+  "L00N2968-": 0.5,
+  "L04N5845+": 0.0,
+  "L13N2999+": 0.5,
+  "L26N9188-": 0.5,
+  "L21N6487-": 0.0,
+  "L14N671+": 0.5,
+  "L28N4785+": 0.0,
+  "L14N9004+": 0.5,
+  "L06N7759-": 0.0,
+  "L07N1160+": 1.0,
+  "L22N1949+": 0.0,
+  "L02N7380+": 0.0,
+  "L07N6924+": 0.0,
+  "L21N3516+": 0.0,
+  "L30N8447-": 0.5,
+  "L28N3+": 0.0,
+  "L30N8447+": 0.0,
+  "L19N9036-": 0.0,
+  "L19N1154-": 0.5,
+  "L27N7794+": 0.0,
+  "L00N3387-": 0.0,
+  "L13N2659-": 1.0,
+  "L21N8785+": 0.5,
+  "L20N8203+": 0.5,
+  "L27N955+": 1.0,
+  "L25N8888-": 0.5,
+  "L24N7822-": 0.0,
+  "L24N2862+": 0.5,
+  "L07N8340-": 1.0,
+  "L28N8194-": 0.5,
+  "L10N9794+": 0.5,
+  "L08N9190+": 0.5,
+  "L05N924+": 0.0,
+  "L16N2846-": 0.5,
+  "L02N91+": 0.0,
+  "L00N3387+": 0.0,
+  "L00N181-": 1.0,
+  "L19N6189+": 1.0,
+  "L03N7540+": 0.5,
+  "L12N727-": 1.0,
+  "L01N3050-": 0.0,
+  "L24N3927-": 0.0,
+  "L13N9773+": 0.0,
+  "L21N2147-": 1.0,
+  "L13N2999-": 0.0,
+  "L22N692+": 0.5,
+  "L26N5599-": 0.0,
+  "L28N4785-": 0.0,
+  "L17N5377+": 0.0,
+  "L04N3936-": 0.0,
+  "L30N7717+": 0.0,
+  "L07N5613-": 0.0,
+  "L21N10623+": 0.5,
+  "L25N10878+": 0.5,
+  "L26N10050-": 0.0,
+  "L16N7733-": 0.0,
+  "L07N7004+": 0.0,
+  "L04N6542+": 0.0,
+  "L17N5377-": 1.0,
+  "L16N864+": 0.0,
+  "L00N181+": 0.5,
+  "L05N8714+": 0.0,
+  "L05N2634+": 0.5,
+  "L12N9261-": 0.0,
+  "L13N2847+": 0.5,
+  "L29N10781-": 0.5,
+  "L29N10799+": 0.0,
+  "L19N7374+": 0.5,
+  "L01N8975+": 0.0,
+  "L22N3469+": 0.5,
+  "L31N1349+": 0.5,
+  "L11N5928-": 1.0,
+  "L22N6104-": 0.5,
+  "L26N4202-": 0.5,
+  "L26N718-": 1.0,
+  "L19N1154+": 0.5,
+  "L29N4666+": 0.5,
+  "L16N1206-": 0.0,
+  "L13N2406+": 0.5,
+  "L13N9773-": 0.0,
+  "L00N9356-": 0.5,
+  "L26N9711+": 0.5,
+  "L21N8785-": 0.5,
+  "L04N7402+": 0.0,
+  "L10N9052+": 0.5,
+  "L30N6507-": 0.5
+ },
+ "room": {
+  "H_suff": {
+   "n": 80,
+   "r_null": 0.0155,
+   "r_pass": 0.9905,
+   "r_equiv": 0.0975,
+   "effect": 0.15,
+   "failing_input_n5": {
+    "n": 5,
+    "r_null": null,
+    "r_pass": 0.1735,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "no room for equivalence"
+   ],
+   "readable": true,
+   "equiv_readable": false
+  },
+  "H_pred_agree": {
+   "n": [
+    18,
+    62
+   ],
+   "r_null": 0.027,
+   "r_pass": 0.7635,
+   "r_equiv": 0.0,
+   "effect": 2.5,
+   "failing_input_n5": {
+    "n": [
+     5,
+     5
+    ],
+    "r_null": null,
+    "r_pass": 0.2375,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "underpowered for a direction",
+    "no room for equivalence"
+   ],
+   "readable": true,
+   "equiv_readable": false
+  },
+  "H_pred_conf": {
+   "n": 80,
+   "r_null": 0.0625,
+   "r_pass": 0.9575,
+   "r_equiv": 0.0005,
+   "effect": 0.3,
+   "failing_input_n5": {
+    "n": 5,
+    "r_null": null,
+    "r_pass": 0.242,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "rule fires on the null",
+    "no room for equivalence"
+   ],
+   "readable": false,
+   "equiv_readable": false
+  },
+  "H_depth": {
+   "n": [
+    26,
+    26
+   ],
+   "r_null": 0.4215,
+   "r_pass": 0.993,
+   "r_equiv": 0.0005,
+   "effect": 0.2,
+   "failing_input_n5": {
+    "n": [
+     5,
+     5
+    ],
+    "r_null": null,
+    "r_pass": 0.417,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "rule fires on the null",
+    "no room for equivalence"
+   ],
+   "readable": false,
+   "equiv_readable": false
+  }
+ },
+ "created_utc": "2026-10-26T19:30:37Z"
+}
