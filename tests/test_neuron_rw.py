@@ -415,6 +415,9 @@ def n_distinct_of(pc):
 
 
 G0 = {"g_proj": {"pass": True, "failing_input": {"fails": True}}}
+SUB = {"tasks": {"ONE": ["yn_true", "yn_shuf1", "yn_shuf2", "yn_fixed"], "UNK": ["yn_true", "yn_shuf1", "yn_shuf2"]},
+       "secondary_tasks": {"with_vocab": ["yn_true"], "original": ["yn_true"]}, "retest_tasks": ["yn_true", "yn_shuf1"],
+       "g_n_arm0": 140}
 
 
 def coh_inputs():
@@ -532,20 +535,20 @@ def test_cancel_stamp_everywhere():
     roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
     thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
     bad = {"gates": {**GATES_OK["gates"], "determinism": False}}
-    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, bad, proj, rx, rxv, **FAST)
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, bad, proj, rx, rxv, SUB, **FAST)
     stamp = "CANCELLED (job gate determinism failed)"
     assert all(r["label"] == stamp and r["label_if_not_cancelled"] for r in v["rows"].values())
     sec = v["secondary"]
     rows = list(sec["by_sign"].values()) + list(sec["by_explainer"].values()) + list(sec["by_tercile"].values()) + \
-        [sec["H_ONE_without_same_neuron"], sec["reexplained_as_ONE"], sec["original_label_set"]["D_w"],
-         sec["with_vocab_label_set"]["D_w"]] + \
+        [sec["H_ONE_without_same_neuron"], sec["reexplained_as_ONE"], sec["original_label_set"]["A"],
+         sec["with_vocab_label_set"]["A"]] + \
         [x for ls in sec["literal_overlap"].values() for x in (ls["literal"], ls["non_literal"])]
     assert all(r["label"] == stamp for r in rows)
     assert all("CANCELLED" in line for line in A.grid0(v))
     assert A.study_label([stamp] * 3, "H_WRITE") == "MIXED (0 counted models)"
     assert "| 0 counted models" in A.study_grid(0, {"H_write": "MIXED (0 counted models)"}, [], ["G4", "O7", "Q4B"])[0]
     assert "interval crosses margin delta_w 0.15" in A.label_write({"est": 0.1, "lo": 0.05, "hi": 0.2}, {"lo": 0.1, "hi": 0.2}, 0.15)
-    ok = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
+    ok = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, SUB, **FAST)
     assert ok["rows"]["H_write"]["label"].startswith("H_WRITE, interval above margin") and "[R-pass" in ok["rows"]["H_write"]["label"]
 
 
@@ -849,10 +852,15 @@ def test_freeze0_unblind0_study0(tmp_path):
     assert len(thr["null_values"]["B1"]) == 320 and thr["room"]["B1_model"]["effect"] == 0.10
     assert 0 < thr["delta_w"] < 0.1 and thr["g_judge0"]["pass"] and thr["g_retest"]["yn_true"]["kappa"] == 1.0
     assert thr["g_retest"]["yn_true"]["failing_input"]["fails"] and 0.1 < thr["fixed_rate"]["est"] < 0.3
-    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, SUB, **FAST)
     assert v["rows"]["H_write"]["label"].startswith("H_WRITE") and v["n_items"] == 360 and v["g_n"]["pass"]
+    assert v["g_n"]["need"] == 140 and v["g_n"]["failing_input"] == {"n": 139, "fails": True}
     b1 = v["rows"]["B1_model"]
-    assert b1["n"] == 320 and b1["L"]["est"] > 0 and "[R-pass" in b1["label"] and "chance 1/3" in v["rows"]["fc3"]["label"]
+    assert b1["n"] == 320 and b1["L"]["est"] > 0 and "[R-pass" in b1["label"]
+    assert v["rows"]["fc3"]["label"] == "NOT MEASURED (A22: Arm 0 fc3 is not run)"
+    with_fc3 = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv,
+                                  {**SUB, "tasks": {c: t + ["fc3"] for c, t in SUB["tasks"].items()}}, **FAST)
+    assert "chance 1/3" in with_fc3["rows"]["fc3"]["label"]
     assert len(v["pair_values_B1"]) == 320 and len(v["null_values_B1"]) == 320
     lit = v["secondary"]["literal_overlap"]
     assert lit["reexplained"]["n_literal"] == 80 and lit["original"]["n_literal"] == 160 and lit["with_vocab"]["n_literal"] == 160
@@ -997,6 +1005,7 @@ def judge_fixture(dry_bank, tmp_path):
              "judge0_pc": [{"pole": e["pole"], "shuf1": items[0]} for e in plan["judge0_pc"]],
              "draws": {p: {"shuf1": items[(k + 1) % 8], "shuf2": items[(k + 2) % 8], "fixed_list": items[(k + 3) % 8],
                            "fc3_candidates": [p, items[(k + 4) % 8], items[(k + 5) % 8]], "fc3_truth": "A"} for k, p in enumerate(items)}}
+    draws["a22"] = {**SUB, "items": items, "judge0_pc_poles": [plan["judge0_pc"][0]["pole"]], "retest": items[:2]}
     shutil.copy(PLAN_DIR / "judge_prompts.json", tmp_path / "judge_prompts.json")
     (tmp_path / "roles_Q4B.json").write_text(json.dumps(roles))
     (tmp_path / "judge_draws_Q4B.json").write_text(json.dumps(draws))
@@ -1009,15 +1018,34 @@ def judge_fixture(dry_bank, tmp_path):
     return out, items, roles, res
 
 
-def test_judge_build0_and_collect(dry_bank, tmp_path):
+def build_j0_a0(out, tmp_path, res, jd, prompt_tokens=350, completion_tokens=100):
+    JG.main(["build", "--step", "J0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
+             "--out", str(jd)])
+    plant_usage(jd, "j0-Q4B", prompt_tokens, completion_tokens)
+    JG.main(["build", "--step", "A0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
+             "--out", str(jd)])
+
+
+def plant_usage(jd, batch, prompt_tokens, completion_tokens):
+    """usage rows as neurons_llm writes them, one per request of the batch."""
+    L.append_jsonl(pathlib.Path(jd) / "responses" / f"{batch}.usage.jsonl",
+                   [{"id": r["id"], "model": r["model"], "latency_s": 1.0, "finish_reason": "stop", "prompt_tokens": prompt_tokens,
+                     "completion_tokens": completion_tokens, "utc": "2026-10-26T00:00:00Z", "attempts": 1}
+                    for r in R.read_jsonl(pathlib.Path(jd) / "requests" / f"{batch}.jsonl")])
+
+
+def test_judge_build0_and_collect(dry_bank, tmp_path, capsys):
+    """A22: A0 judges the a22 subsample with the per-class task lists (ONE 4, UNK 3), the secondary label sets on ONE
+    items only, judge0_pc_poles and the retest tasks; no a0-fc3 batch; the stop-rule projection is printed."""
     out, items, roles, res = judge_fixture(dry_bank, tmp_path)
     jd = tmp_path / "judge"
-    for step in ("J0", "A0"):
-        JG.main(["build", "--step", step, "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
-                 "--out", str(jd)])
+    build_j0_a0(out, tmp_path, res, jd)
+    assert "JUDGE_BUDGET" in capsys.readouterr().out and not (jd / "requests" / "a0-fc3-Q4B.jsonl").exists()
     reqs, keys = R.read_jsonl(jd / "requests" / "a0-yn-Q4B.jsonl"), R.read_jsonl(jd / "keys" / "a0-yn-Q4B.jsonl")
     jp = json.loads((PLAN_DIR / "judge_prompts.json").read_text())["judge"]
-    assert len(reqs) == 32 and all(tuple(r) == JG.REQUEST_KEYS and (r["model"], r["temperature"], r["max_tokens"]) ==
+    by = {c: sorted({k["task"] for k in keys if roles["poles"][k["pole"]]["class"] == c}) for c in ("ONE", "UNK")}
+    assert by == {"ONE": sorted(SUB["tasks"]["ONE"]), "UNK": sorted(SUB["tasks"]["UNK"])}
+    assert len(reqs) == 6 * 4 + 2 * 3 and all(tuple(r) == JG.REQUEST_KEYS and (r["model"], r["temperature"], r["max_tokens"]) ==
                                    (jp["model"], jp["temperature"], jp["max_tokens"]) for r in reqs)
     assert all(re.fullmatch(r"judge:a0-yn-Q4B:\d{6}", r["id"]) for r in reqs) and [r["id"] for r in reqs] == [k["id"] for k in keys]
     assert sorted({k["task"] for k in keys}) == ["yn_fixed", "yn_shuf1", "yn_shuf2", "yn_true"]
@@ -1026,10 +1054,12 @@ def test_judge_build0_and_collect(dry_bank, tmp_path):
     assert {k["label_set"] for k in R.read_jsonl(jd / "keys" / "a0-yn-orig-Q4B.jsonl")} == {"original"}
     kv = R.read_jsonl(jd / "keys" / "a0-yn-vocab-Q4B.jsonl")
     assert {k["label_set"] for k in kv} == {"with_vocab"} and {k["pole"] for k in kv} <= set(items[:6])
-    assert sorted({k["task"] for k in kv}) == ["yn_shuf1", "yn_shuf2", "yn_true"]
+    assert [k["task"] for k in kv] == ["yn_true"] * 6 and len(R.read_jsonl(jd / "keys" / "a0-yn-orig-Q4B.jsonl")) == 6
     assert all("Writes words in prose" in r["user"] for r in R.read_jsonl(jd / "requests" / "a0-yn-vocab-Q4B.jsonl"))
-    assert len(R.read_jsonl(jd / "requests" / "a0-retest-Q4B.jsonl")) == 4 and len(R.read_jsonl(jd / "requests" / "j0-Q4B.jsonl")) == 44
-    for b in ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"):
+    kr = R.read_jsonl(jd / "keys" / "a0-retest-Q4B.jsonl")
+    assert sorted((k["pole"], k["task"]) for k in kr) == sorted((p, t) for p in items[:2] for t in SUB["retest_tasks"])
+    assert len(R.read_jsonl(jd / "keys" / "a0-pc-Q4B.jsonl")) == 2 and len(R.read_jsonl(jd / "requests" / "j0-Q4B.jsonl")) == 44
+    for b in ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-pc", "a0-retest"):
         batch = f"{b}-Q4B"
         rq = R.read_jsonl(jd / "requests" / f"{batch}.jsonl")
         ans = lambda r: {"match": "yes"} if "match" in r["schema"]["properties"] else {"choice": "A"}  # noqa: E731
@@ -1037,9 +1067,10 @@ def test_judge_build0_and_collect(dry_bank, tmp_path):
                                                                "utc": "2026-10-26T00:00:00Z", "backend": "manual"} for r in rq[1:]])
         L.append_jsonl(jd / "responses" / f"{batch}.declined.jsonl", [{"id": rq[0]["id"]}])
     JG.main(["collect", "--step", "A0", "--model", "Q4B", "--out", str(jd), "--results-dir", str(res), "--backend", "manual"])
-    r_ = R.read_jsonl(res / "judge_a0-fc3-Q4B.jsonl")
-    assert len(r_) == 8 and sum(x["declined"] for x in r_) == 1 and all(x["correct"] for x in r_ if not x["declined"])
+    r_ = R.read_jsonl(res / "judge_a0-yn-Q4B.jsonl")
+    assert len(r_) == 30 and sum(x["declined"] for x in r_) == 1 and all(x["correct"] for x in r_ if not x["declined"])
     assert all(x["preflight"] is False and x["label_set"] == "reexplained" for x in r_)
+    assert not (res / "judge_a0-fc3-Q4B.jsonl").exists()
 
 
 def test_judge_requests_blind(dry_bank, tmp_path):
@@ -1047,9 +1078,7 @@ def test_judge_requests_blind(dry_bank, tmp_path):
     layer pattern, a class name, a dose, a model name or the study name; ids are opaque and start with "judge:"."""
     out, items, roles, res = judge_fixture(dry_bank, tmp_path)
     jd = tmp_path / "judge"
-    for step in ("J0", "A0"):
-        JG.main(["build", "--step", step, "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
-                 "--out", str(jd)])
+    build_j0_a0(out, tmp_path, res, jd)
     roles2, _, _, _, _ = arm2_world()
     labels = {p: f"Marks a token in prose, case {k}" for k, p in enumerate(roles2["poles"])}
     plan = {"doses": [2.0, 4.0], "primary_dose": 4.0, "neutral_prompts": ["a", "b"], "poles": [{"pole": e["pole"]} for e in roles2["arm2"]]}
@@ -1096,8 +1125,9 @@ def test_judge_build2_coherent_cells(tmp_path):
     assert sorted((k["task"], k["alpha"], k["n_texts_shown"]) for k in mine) == \
         [("fc3_alpha0", 0.0, 10), ("fc3_alpha0", 0.0, 10), ("fc3_label_prompt", 0.0, 10), ("fc3_steer", 4.0, 3)]
     assert len(out["a2-guess-Q4B"][1]) == 1 and out["a2-guess-Q4B"][1][0]["n_texts_shown"] == 3
-    n = round(0.1 * len(keys))
-    pick = sorted(np.random.default_rng([R.SEED, 0, 13]).choice(len(keys), n, replace=False).tolist())
+    pool = [j for j, k in enumerate(keys) if k["task"] in ("fc3_steer", "fc3_alpha0")]           # A22: the fc3 cells only
+    n = round(0.1 * len(pool))
+    pick = sorted(np.random.default_rng([R.SEED, 0, 13]).choice(pool, n, replace=False).tolist())
     assert [k["retest_of"] for k in out["a2-retest-Q4B"][1]] == [keys[j]["id"] for j in pick] or \
         sorted(k["retest_of"] for k in out["a2-retest-Q4B"][1]) == sorted(keys[j]["id"] for j in pick)
     j2 = JG.build2_compute("J2", "Q4B", roles, jp, plan, samples, BAND, labels)[0][0]
@@ -1248,3 +1278,118 @@ def test_judge0_gate_floor_split(tmp_path):
     A.main(["judge0", "--model", "T", "--plan-dir", str(tmp_path), "--results-dir", str(tmp_path)])
     out = json.loads((tmp_path / "j0_gates_T.json").read_text())["g_judge0"]
     assert out["n_pc"] == 30 and out["by_distinct"]["13-20"]["n"] == 10 and "floor too low" in out["label"]
+
+
+
+# ------------------------------------------------------------------------------------------ A22 (judge budget)
+def test_a22_subsample_determinism():
+    """A22: stratified draws are proportional by largest remainder and reproduce from their seed (same seed, same draw;
+    another seed, another draw); the committed a22 blocks are what make_plan's rule gives on the committed roles."""
+    mp = JG.make_plan_module(PLAN_DIR)
+    pool = [f"p{k:03d}" for k in range(97)]
+    st = lambda x: int(x[1:]) % 3  # noqa: E731
+    a = mp.stratified(pool, 50, st, np.random.default_rng([R.SEED, 0, 16]))
+    assert a == mp.stratified(pool, 50, st, np.random.default_rng([R.SEED, 0, 16]))
+    assert a != mp.stratified(pool, 50, st, np.random.default_rng([R.SEED, 0, 17])) and len(a) == 50
+    assert [sum(st(x) == t for x in a) for t in (0, 1, 2)] == [17, 17, 16]           # 97 = 33 + 32 + 32: 17.01, 16.49, 16.49
+    total = 0
+    for m in ("Q4B", "G4", "O7"):
+        d = json.loads((PLAN_DIR / f"judge_draws_{m}.json").read_text())
+        roles = json.loads((PLAN_DIR / f"roles_{m}.json").read_text())
+        a0 = json.loads((PLAN_DIR / f"arm0_{m}.json").read_text())
+        sub, mi = d["a22"], {"Q4B": 0, "G4": 1, "O7": 2}[m]
+        by_id = {x["pair_id"]: x for x in roles["pairs"]}
+        terc = lambda p: roles["poles"][p]["tercile"]  # noqa: E731
+        assert sub["pairs"] == mp.stratified(sorted(by_id), sub["n_pairs"], lambda i: terc(by_id[i]["one"]),
+                                             np.random.default_rng([R.SEED, mi, 16]))
+        in_pairs = {by_id[i]["one"] for i in sub["pairs"]}
+        assert sub["one_extra"] == mp.stratified([p for p in roles["one"] if p not in in_pairs], sub["n_one_extra"], terc,
+                                                 np.random.default_rng([R.SEED, mi, 17]))
+        assert sub["judge0_pc_poles"] == mp.stratified([e["pole"] for e in a0["judge0_pc"]], sub["judge0_pc_n"], terc,
+                                                       np.random.default_rng([R.SEED, mi, 19]))
+        assert len(sub["items"]) == 150 and sum(roles["poles"][p]["class"] == "ONE" for p in sub["items"]) == 100
+        assert set(sub["retest"]) <= set(sub["items"]) and len(sub["retest"]) == 15 and sub["g_n_arm0"] == 140
+        assert sub["seeds"] == {"pairs": [R.SEED, mi, 16], "one_extra": [R.SEED, mi, 17], "retest": [R.SEED, mi, 18],
+                                "judge0_pc": [R.SEED, mi, 19]}
+        total += 1
+    jp = json.loads((PLAN_DIR / "judge_prompts.json").read_text())
+    assert jp["arm2_judged"]["prompts"] == jp["arm2_judged"]["guess_prompts"] == [0, 1]
+    assert jp["budget"]["calls_worst_case"] == {"J0": 140, "A0": 2640, "J2": 120, "A2": 4008}
+    assert jp["budget"]["calls_worst_case_total"] == 6908 and (jp["budget"]["limit_usd"], jp["budget"]["stop_usd"]) == (30.0, 28.0)
+
+
+def a0_inputs(m):
+    """Real roles and draws of model m with synthetic projections, firing tokens and labels for every pole."""
+    roles = json.loads((PLAN_DIR / f"roles_{m}.json").read_text())
+    draws = json.loads((PLAN_DIR / f"judge_draws_{m}.json").read_text())
+    proj = {p: {"top": [{"str": f" t{j}"} for j in range(20)]} for p in roles["poles"]}
+    ft = {e["pole"]: {"tokens": [f"f{j}" for j in range(12)]} for e in draws["judge0_pc"]}
+    labels = {p: f"label {k}" for k, p in enumerate(roles["poles"])}
+    return roles, draws, proj, ft, labels
+
+
+def test_a22_call_counts_per_step():
+    """The builder's counts on the committed plans: J0 140; A0 880 per model (550 primary, 100 + 100 secondary, 100
+    G-judge0, 30 retest) = 2,640; and on a worst-case Arm 2 plan (120 poles, 3 doses, every cell coherent) J2 120 and
+    A2 1,336 per model = 4,008; total 6,908 = the A22 table."""
+    jp = JG.load_prompts(PLAN_DIR)
+    roles, draws, proj, ft, labels = a0_inputs("Q4B")
+    j0 = JG.build0_compute("J0", "Q4B", roles, draws, jp, proj, ft, labels, {})[0]
+    n = {"J0": sum(len(r) for _, r, _ in j0), "A0": 0}
+    for m in ("Q4B", "G4", "O7"):
+        roles, draws, proj, ft, labels = a0_inputs(m)
+        out = {b: len(r) for b, r, _ in JG.build0_compute("A0", m, roles, draws, jp, proj, ft, labels, labels)[0]}
+        assert out == {f"a0-yn-{m}": 550, f"a0-yn-vocab-{m}": 100, f"a0-yn-orig-{m}": 100, f"a0-pc-{m}": 100,
+                       f"a0-retest-{m}": 30}
+        n["A0"] += sum(out.values())
+    roles2, _, _, _, _ = arm2_world()
+    assert len(roles2["arm2"]) == 120
+    plan = {"doses": [2.0, 4.0, 8.0], "primary_dose": 4.0, "neutral_prompts": ["a", "b", "c", "d", "e"],
+            "poles": [{"pole": e["pole"]} for e in roles2["arm2"]]}
+    row = lambda pole, a, i, k, c="steer": {"condition": c, "pole": pole, "alpha": a, "prompt_i": i, "k": k, "completion": f"x{k}",  # noqa: E731
+                                            "n_new_tokens": 20, "nll_clean_mean": 2.0}
+    samples = [row(None, 0.0, i, k) for i in range(5) for k in range(3)]
+    samples += [row(e["pole"], a, i, k) for e in roles2["arm2"] for a in plan["doses"] for i in range(5) for k in range(3)]
+    samples += [row(e["pole"], 0.0, None, k, "label_prompt") for e in roles2["arm2"][:40] for k in range(3)]
+    labels2 = {p: f"label {k}" for k, p in enumerate(roles2["poles"])}
+    a2 = {b: len(r) for b, r, _ in JG.build2_compute("A2", "Q4B", roles2, jp, plan, samples, BAND, labels2)[0]}
+    assert a2 == {"a2-fc3-Q4B": 960 + 40, "a2-guess-Q4B": 240, "a2-retest-Q4B": 96}
+    n["J2"] = sum(len(r) for _, r, _ in JG.build2_compute("J2", "Q4B", roles2, jp, plan, samples, BAND, labels2)[0])
+    n["A2"] = 3 * sum(a2.values())
+    assert n == {"J0": 140, "A0": 2640, "J2": 120, "A2": 4008} and sum(n.values()) == 6908
+
+
+def test_a22_stop_rule(dry_bank, tmp_path, capsys):
+    """A22 cost rule: under the stop line A0 builds and the projection is printed; a planted over-budget projection
+    (J0 usage priced so the rest passes 28 USD, or spent already near the line) refuses the step before any file is
+    written; after J2, Arm 2 is projected from J2's own mean cost."""
+    out, items, roles, res = judge_fixture(dry_bank, tmp_path)
+    jp = JG.load_prompts(tmp_path)
+    bud = jp["budget"]
+    jd = tmp_path / "judge"
+    build_j0_a0(out, tmp_path, res, jd, 350, 100)                                   # about 0.0017 USD per yn call
+    pr = json.loads([x for x in capsys.readouterr().out.split("\n") if x.startswith("JUDGE_BUDGET")][0][len("JUDGE_BUDGET "):])
+    unit = (350 * 2 + 100 * 10) / 1e6
+    assert pr["unit_usd"] == pytest.approx(unit) and pr["step_calls"] == 30 + 6 + 6 + 2 + 4 and not pr["refuse"]
+    assert pr["rest_usd"] == pytest.approx(2640 * unit + (120 + 4008) * (unit + 1400 * 2 / 1e6))
+    jd2 = tmp_path / "judge2"
+    JG.main(["build", "--step", "J0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
+             "--out", str(jd2)])
+    plant_usage(jd2, "j0-Q4B", 6000, 100)                                           # rest: about 6,900 calls x 13 mUSD > 28
+    with pytest.raises(SystemExit, match="A22 stop rule: A0 refused"):
+        JG.main(["build", "--step", "A0", "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir",
+                 str(res), "--out", str(jd2)])
+    assert not (jd2 / "requests" / "a0-yn-Q4B.jsonl").exists()
+    big = JG.projection("A0", jd, bud, 10)
+    L.append_jsonl(jd / "responses" / "spent-Q4B.usage.jsonl", [{"id": "judge:spent:000000", "prompt_tokens": 14_000_000 - 350 * 44,
+                                                                 "completion_tokens": 0}])
+    near = JG.projection("J2", jd, bud, 120)                                        # spent about 28 USD: J2 must not start
+    assert not big["refuse"] and near["refuse"] and near["spent_usd"] > 27.9 and near["unit_source"].startswith("J0 mean fc3")
+    with pytest.raises(SystemExit, match="A22 stop rule: A0 refused"):                # run refuses before any call
+        JG.main(["run", "--step", "A0", "--model", "Q4B", "--plan-dir", str(tmp_path), "--out", str(jd)])
+    plant_usage(tmp_path / "judge", "a0-yn-Q4B", 350, 100)
+    j2 = tmp_path / "judge" / "requests" / "j2-Q4B.jsonl"
+    j2.write_text(json.dumps({"id": "judge:j2-Q4B:000000", "model": "m"}) + "\n")
+    plant_usage(tmp_path / "judge", "j2-Q4B", 2000, 50)
+    after = JG.projection("A2", tmp_path / "judge", bud, 100)
+    assert after["unit_source"] == "J2 mean" and after["unit_usd"] == pytest.approx((2000 * 2 + 50 * 10) / 1e6)

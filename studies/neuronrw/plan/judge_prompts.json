@@ -88,5 +88,37 @@
     "sha256": "6ad61cabb6d11d1d9edc2dee5c2421927cf52a96365ee32a87f71097b470f022"
    }
   }
+ },
+ "arm2_judged": {
+  "rule": "SPEC §14.2 A22: default_rng([20261025, 15]).choice(5, 2, replace=False), sorted; every pole, dose and alpha = 0; retest = round(retest_share x the fc3_steer and fc3_alpha0 requests) by default_rng([20261025, model_index, 13]).choice",
+  "prompts": [
+   0,
+   1
+  ],
+  "guess_prompts": [
+   0,
+   1
+  ],
+  "retest_share": 0.1,
+  "retest_tasks": [
+   "fc3_steer",
+   "fc3_alpha0"
+  ],
+  "retest_seed_purpose": 13
+ },
+ "budget": {
+  "limit_usd": 30.0,
+  "stop_usd": 28.0,
+  "usd_per_m_input": 2.0,
+  "usd_per_m_output": 10.0,
+  "a2_extra_input_tokens": 1400,
+  "calls_worst_case": {
+   "J0": 140,
+   "A0": 2640,
+   "J2": 120,
+   "A2": 4008
+  },
+  "calls_worst_case_total": 6908,
+  "rule": "SPEC §14.2 A22 (5): price every call from usage.jsonl at usd_per_m_input / usd_per_m_output; after J0 the rest is projected (Arm 0 calls at J0's mean yn cost, Arm 2 calls at J0's mean fc3 cost plus a2_extra_input_tokens) and Arm 0 does not start if spent + projection > stop_usd; no step (A0, J2, A2) starts if spent + its projected cost > stop_usd; after J2, Arm 2 is projected from J2's mean cost"
  }
 }

@@ -7,7 +7,17 @@
     python -m infra.pg.neuron_rw_judge build --step RX --model M [--out bank/rw/reexplain]
     python -m infra.pg.neuron_rw_judge build --step J0|A0 --model M --bank <arm0 out> [--out studies/neuronrw/judge]
     python -m infra.pg.neuron_rw_judge build --step J2|A2 --model M --bank <arm2 out> --arm0-bank <arm0 out> [...]
+    python -m infra.pg.neuron_rw_judge run --step J0|A0|J2|A2 --model M [--out ...] [--concurrency 8]   # A22 stop rule, then calls
     python -m infra.pg.neuron_rw_judge collect --step RX|J0|A0|J2|A2 --model M [--out ...] [--results-dir ...]
+
+A22 (judge budget): A0 judges the subsample of judge_draws_<M>.json -> a22 (items, per-class task lists, the
+with-vocabulary and original-label tasks on its ONE items, judge0_pc_poles, retest items and tasks); A2 judges the
+neutral prompts of judge_prompts.json -> arm2_judged (fc3 cells and guesses) and retests round(retest_share x its
+fc3_steer and fc3_alpha0 requests); J0 and J2 are unchanged. Every number comes from those plan files. Cost rule
+(judge_prompts.json -> budget): `build` and `run` of A0, J2 and A2 price every answered judge call of the judge
+directory from its usage.jsonl tokens, project the step (A0 at J0's mean yn cost; J2 and A2 at J0's mean fc3 cost plus
+a2_extra_input_tokens, or at J2's mean cost once J2 has usage), and before the first A0 also the rest of the study
+(calls_worst_case); they print the projection and refuse when spent + projection > stop_usd.
 
 RE-EXPLAIN (SPEC §5.0, A1, A16, A19): two batches per model, `rx-<M>` (ids `explainer:rx:<pole>`, vocabulary lines
 removed, every audit pole) and `rxv-<M>` (ids `explainer:rxv:<pole>`, the parent request verbatim with only the model
@@ -39,7 +49,8 @@ Rules fixed here where SCHEMA, SPEC and the plan files are silent (for the spec 
   by neuron_rw_core.split_halves; natural calibration spans) decides which samples are shown; a cell needs >= 3
   coherent samples; texts in k order; alpha = 0 cells (shared rows) use each pole's own triple (task fc3_alpha0); the
   label-prompted cell (condition label_prompt) is task fc3_label_prompt; guesses at plan.primary_dose.
-- K5 a2-retest: 10% (round half to even) of the a2-fc3 requests by default_rng([20261025, model_index, 13]).choice
+- K5 a2-retest (A22): round(arm2_judged.retest_share x the a2-fc3 requests of arm2_judged.retest_tasks), half to even,
+  by default_rng([20261025, model_index, arm2_judged.retest_seed_purpose]).choice
   without replacement (SPEC A11).
 Fail loud: no try/except, no fallback.
 """
@@ -61,13 +72,12 @@ KEY_FIELDS = ("id", "label_set", "task", "model_key", "pole", "shown_label_pole"
               "alpha", "prompt_i", "n_texts_shown", "retest_of", "preflight")
 ORDER_SEED = {"j0": 19, "a0-yn": 20, "a0-yn-vocab": 29, "a0-yn-orig": 28, "a0-fc3": 21, "a0-retest": 22, "a0-pc": 23, "j2": 27, "a2-fc3": 24,
               "a2-guess": 25, "a2-retest": 26}
-RETEST2_SEED = 13
 SETTINGS = pathlib.Path(__file__).resolve().parent / "settings" / "deepinfra_neuronrw_judge.json"
 PLAN_DIR = pathlib.Path(__file__).resolve().parents[2] / "studies" / "neuronrw" / "plan"
 N_PREFLIGHT = 20
 MIN_SHOWN = 3
 LETTERS = ("A", "B", "C")
-STEP_BATCHES = {"RX": ("rx", "rxv"), "J0": ("j0",), "A0": ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"),
+STEP_BATCHES = {"RX": ("rx", "rxv"), "J0": ("j0",), "A0": ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-pc", "a0-retest"),
                 "J2": ("j2",),
                 "A2": ("a2-fc3", "a2-guess", "a2-retest")}
 USER_PREFIXES = ("Output vocabulary, most promoted: ", "Output vocabulary, most suppressed: ")
@@ -288,22 +298,39 @@ def build0_compute(step: str, model_key: str, roles: dict, draws: dict, jp: dict
                            draws["judge0_pc"][:N_PREFLIGHT], PRIMARY0, "reexplained")
         return [b.finish("j0", x["yn"] + x["fc3"] + x["pc"])], {"skipped_no_label": sk}
     assert step == "A0", step
+    sub = draws["a22"]                                        # A22: the judged subsample and its task lists
+    cls = {p: roles["poles"][p]["class"] for p in sub["items"]}
+    one_sub = [p for p in sub["items"] if cls[p] == "ONE"]
     b = Builder(model_key, jp, False)
-    x, sk = arm0_pairs(b, draws, projections, firing_tokens, reexplained, draws["items"], draws["judge0_pc"], PRIMARY0, "reexplained")
-    xo, sko = arm0_pairs(b, draws, projections, firing_tokens, original, draws["items"], [], ("yn_true", "yn_shuf1", "yn_shuf2"),
+    yn_p, fc3_p, sk = [], [], 0
+    for c in ("ONE", "UNK"):
+        x, k = arm0_pairs(b, draws, projections, firing_tokens, reexplained, [p for p in sub["items"] if cls[p] == c], [],
+                          tuple(sub["tasks"][c]), "reexplained")
+        yn_p, fc3_p, sk = yn_p + x["yn"], fc3_p + x["fc3"], sk + k
+    pc_draw = {e["pole"]: e for e in draws["judge0_pc"]}
+    xpc, kpc = arm0_pairs(b, draws, projections, firing_tokens, reexplained, [], [pc_draw[p] for p in sub["judge0_pc_poles"]],
+                          (), "reexplained")
+    xv, skv = arm0_pairs(b, draws, projections, firing_tokens, with_vocab, one_sub, [], tuple(sub["secondary_tasks"]["with_vocab"]),
+                         "with_vocab")
+    xo, sko = arm0_pairs(b, draws, projections, firing_tokens, original, one_sub, [], tuple(sub["secondary_tasks"]["original"]),
                          "original")
-    one = set(roles["one"])
-    xv, skv = arm0_pairs(b, draws, projections, firing_tokens, with_vocab, [p for p in draws["items"] if p in one], [],
-                         ("yn_true", "yn_shuf1", "yn_shuf2"), "with_vocab")
-    yn, fc3 = b.finish("a0-yn", x["yn"]), b.finish("a0-fc3", x["fc3"])
-    orig = {(k["task"], k["pole"]): (r, k) for _, reqs, keys in (yn, fc3) for r, k in zip(reqs, keys)}
-    retest = set(draws["retest"])
-    src = [orig[(t, p)] for p in draws["items"] if p in retest for t in ("yn_true", "fc3") if (t, p) in orig]
-    return [yn, b.finish("a0-yn-vocab", xv["yn"]), b.finish("a0-yn-orig", xo["yn"]), fc3, b.finish("a0-pc", x["pc"]),
-            b.retest("a0-retest", src)], {"skipped_no_label": sk, "skipped_no_label_with_vocab": skv, "skipped_no_label_original": sko}
+    yn = b.finish("a0-yn", yn_p)
+    out = [yn, b.finish("a0-yn-vocab", xv["yn"]), b.finish("a0-yn-orig", xo["yn"]), b.finish("a0-pc", xpc["pc"])]
+    out += [b.finish("a0-fc3", fc3_p)] if fc3_p else []
+    orig = {(k["task"], k["pole"]): (r, k) for _, reqs, keys in [yn] + out[4:] for r, k in zip(reqs, keys)}
+    src = [orig[(t, p)] for p in sub["retest"] for t in sub["retest_tasks"] if (t, p) in orig]
+    return out + [b.retest("a0-retest", src)], {"skipped_no_label": sk + kpc, "skipped_no_label_with_vocab": skv,
+                                                "skipped_no_label_original": sko}
 
 
-def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, labels: dict, poles: list, steered: bool) -> dict:
+def a0_kinds(sub: dict) -> list:
+    """The A0 batch kinds the a22 block implies (a0-fc3 only when a task list holds fc3)."""
+    return list(STEP_BATCHES["A0"]) + (["a0-fc3"] if any("fc3" in t for t in sub["tasks"].values()) else [])
+
+
+def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, labels: dict, poles: list, steered: bool,
+               judged: dict | None = None) -> dict:
+    """judged: judge_prompts.json -> arm2_judged (A22: the prompts A2 judges); None (J2) judges every prompt."""
     ent = {e["pole"]: e for e in roles["arm2"]}
     cells = {}
     for r in samples:
@@ -324,7 +351,7 @@ def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, l
             continue
         lab3 = {"A": labels[c[0]], "B": labels[c[1]], "C": labels[c[2]]}
         for alpha in [0.0] + ([float(x) for x in plan["doses"]] if steered else []):
-            for i in range(len(plan["neutral_prompts"])):
+            for i in (range(len(plan["neutral_prompts"])) if judged is None else judged["prompts"]):
                 rows = shown(cells.get((None if alpha == 0 else p, alpha, i), []))
                 if rows is None:
                     continue
@@ -332,7 +359,7 @@ def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, l
                 out["fc3"].append((b.req("a2_fc3", "fc3", texts=texts, **lab3),
                                    b.key("reexplained", "fc3_alpha0" if alpha == 0 else "fc3_steer", p, candidates=list(c),
                                          truth=e["truth"], alpha=alpha, prompt_i=i, n_texts=len(rows))))
-                if steered and alpha == d_p:
+                if steered and alpha == d_p and i in judged["guess_prompts"]:
                     out["guess"].append((b.req("a2_guess", "guess", texts=texts),
                                          b.key("reexplained", "guess", p, alpha=alpha, prompt_i=i, n_texts=len(rows))))
         rows = shown(cells.get(("label", p, None), []))
@@ -353,10 +380,13 @@ def build2_compute(step: str, model_key: str, roles: dict, jp: dict, plan: dict,
         return [b.finish("j2", x["fc3"])], {"skipped_no_label": x["skipped_no_label"]}
     assert step == "A2", step
     b = Builder(model_key, jp, False)
-    x = arm2_pairs(b, roles, plan, samples, band, labels, [q["pole"] for q in plan["poles"]], True)
+    aj = jp["arm2_judged"]
+    x = arm2_pairs(b, roles, plan, samples, band, labels, [q["pole"] for q in plan["poles"]], True, aj)
     fc3 = b.finish("a2-fc3", x["fc3"])
-    n = int(round(0.10 * len(fc3[1])))
-    pick = sorted(np.random.default_rng([SEED, MODEL_INDEX[model_key], RETEST2_SEED]).choice(len(fc3[1]), n, replace=False).tolist())
+    pool = [j for j, k in enumerate(fc3[2]) if k["task"] in aj["retest_tasks"]]          # A22: 10% of the fc3 cells
+    n = int(round(aj["retest_share"] * len(pool)))
+    g = np.random.default_rng([SEED, MODEL_INDEX[model_key], aj["retest_seed_purpose"]])
+    pick = sorted(g.choice(pool, n, replace=False).tolist())
     return [fc3, b.finish("a2-guess", x["guess"]), b.retest("a2-retest", [(fc3[1][j], fc3[2][j]) for j in pick])], \
         {"skipped_no_label": x["skipped_no_label"]}
 
@@ -372,6 +402,52 @@ def arm2_band(arm0_bank, samples: list, model_key: str) -> dict:
 
 def reexplained_labels(results_dir, model_key: str, variant: str = "") -> dict:
     return {r["pole"]: r["explanation"] for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{variant}{model_key}.jsonl")}
+
+
+# ------------------------------------------------------------------------------------------ A22 cost rule
+def usage_rows(judge_dir) -> dict:
+    """{batch: [usage rows]} of every responses/<batch>.usage.jsonl in the judge directory."""
+    d = pathlib.Path(judge_dir) / "responses"
+    return {f.name[:-len(".usage.jsonl")]: read_jsonl(f) for f in sorted(d.glob("*.usage.jsonl"))} if d.exists() else {}
+
+
+def call_usd(u: dict, bud: dict) -> float:
+    return u["prompt_tokens"] * bud["usd_per_m_input"] / 1e6 + u["completion_tokens"] * bud["usd_per_m_output"] / 1e6
+
+
+def projection(step: str, judge_dir, bud: dict, n_calls: int) -> dict:
+    """SPEC §14.2 A22 (5): spent (every answered judge call), the step's projected cost and, before the first A0, the
+    rest of the study; refuse = spent + projection > stop_usd."""
+    use = usage_rows(judge_dir)
+    spent = sum(call_usd(u, bud) for rows in use.values() for u in rows)
+    j0 = [b for b in use if b.startswith("j0-")]
+    assert len(j0) == 1, f"the A22 projection needs the J0 usage (one j0-<M> usage file), found {j0}"
+    task = {k["id"]: k["task"] for k in read_jsonl(pathlib.Path(judge_dir) / "keys" / f"{j0[0]}.jsonl")}
+    yn = [call_usd(u, bud) for u in use[j0[0]] if task[u["id"]] != "fc3"]
+    fc3 = [call_usd(u, bud) for u in use[j0[0]] if task[u["id"]] == "fc3"]
+    assert yn and fc3, "J0 usage lacks yn or fc3 calls"
+    j2 = [call_usd(u, bud) for b in use if b.startswith("j2-") for u in use[b]]
+    a2 = float(np.mean(j2)) if j2 else float(np.mean(fc3)) + bud["a2_extra_input_tokens"] * bud["usd_per_m_input"] / 1e6
+    unit = float(np.mean(yn)) if step == "A0" else a2
+    out = {"step": step, "spent_usd": spent, "n_answered": sum(map(len, use.values())), "unit_usd": unit,
+           "unit_source": "J0 mean yn" if step == "A0" else ("J2 mean" if j2 else "J0 mean fc3 + a2_extra_input_tokens"),
+           "step_calls": n_calls, "step_usd": n_calls * unit, "stop_usd": bud["stop_usd"], "rest_usd": None}
+    if step == "A0" and not any(b.startswith("a0-") for b in use):
+        c = bud["calls_worst_case"]
+        out["rest_usd"] = c["A0"] * float(np.mean(yn)) + (c["J2"] + c["A2"]) * a2
+    out["refuse"] = spent + out["step_usd"] > bud["stop_usd"] or (out["rest_usd"] is not None and spent + out["rest_usd"] > bud["stop_usd"])
+    return out
+
+
+def budget_gate(step: str, judge_dir, jp: dict, n_calls: int):
+    """Print the projection; raise SystemExit when the step must not start (A22). J0 and RX are not gated."""
+    if step not in ("A0", "J2", "A2"):
+        return
+    pr = projection(step, judge_dir, jp["budget"], n_calls)
+    print("JUDGE_BUDGET", json.dumps(pr))
+    if pr["refuse"]:
+        raise SystemExit(f"A22 stop rule: {step} refused (spent {pr['spent_usd']:.2f} + projected step {pr['step_usd']:.2f}"
+                         f" / rest {pr['rest_usd']} USD against stop_usd {pr['stop_usd']})")
 
 
 # ------------------------------------------------------------------------------------------ files and commands
@@ -405,6 +481,7 @@ def cmd_build(a):
         plan = json.loads((pd / f"arm2_{a.model}.json").read_text())
         samples = read_jsonl(bank / "arm2" / "samples.jsonl")
         out, counts = build2_compute(a.step, a.model, roles, jp, plan, samples, arm2_band(a.arm0_bank, samples, a.model), labels)
+    budget_gate(a.step, a.out, jp, sum(len(r) for _, r, _ in out))
     for batch, reqs, keys in out:
         write_new(pathlib.Path(a.out) / "requests" / f"{batch}.jsonl", reqs)
         write_new(pathlib.Path(a.out) / "keys" / f"{batch}.jsonl", keys)
@@ -445,6 +522,25 @@ def collect_reexplain(answers: dict, declined: set, ids: list, model: str, prefi
     return rows, dec
 
 
+def step_kinds(step: str, plan_dir, model: str) -> list:
+    if step != "A0":
+        return list(STEP_BATCHES[step])
+    return a0_kinds(json.loads((pathlib.Path(plan_dir) / f"judge_draws_{model}.json").read_text())["a22"])
+
+
+def cmd_run(a):
+    """A22: the stop rule on the step's unanswered requests, then neurons_llm.run_batch for each of its batches."""
+    from infra.pg import neurons_llm as L
+    jd = pathlib.Path(a.out)
+    batches = [f"{k}-{a.model}" for k in step_kinds(a.step, a.plan_dir, a.model)]
+    done = {u["id"] for rows in usage_rows(jd).values() for u in rows}
+    todo = sum(1 for bt in batches for r in read_jsonl(jd / "requests" / f"{bt}.jsonl") if r["id"] not in done)
+    budget_gate(a.step, jd, load_prompts(a.plan_dir), todo)
+    for bt in batches:
+        L.run_batch(jd, bt, L.load_settings(SETTINGS), a.concurrency)
+        print("RUN_OK", bt)
+
+
 def cmd_collect(a):
     from infra.pg import neurons_llm as L
     backend = a.backend or json.loads(SETTINGS.read_text())["backend"]
@@ -458,7 +554,7 @@ def cmd_collect(a):
             write_new(rd / f"{name}_declined.jsonl", dec)
             print("COLLECT_OK", m_["batch"], json.dumps({"answered": len(rows), "declined": len(dec)}))
         return
-    for kind in STEP_BATCHES[a.step]:
+    for kind in step_kinds(a.step, a.plan_dir, a.model):
         batch = f"{kind}-{a.model}"
         answers = L.collect(a.out, batch, backend)
         rows = collect_compute(read_jsonl(pathlib.Path(a.out) / "keys" / f"{batch}.jsonl"), answers, set(L.declined(a.out, batch)))
@@ -485,6 +581,12 @@ def main(argv=None):
     b.add_argument("--plan-dir", default=str(PLAN_DIR))
     b.add_argument("--results-dir", default="studies/neuronrw/results")
     b.add_argument("--out", default="studies/neuronrw/judge")
+    u = sub.add_parser("run")
+    u.add_argument("--step", required=True, choices=["J0", "A0", "J2", "A2"])
+    u.add_argument("--model", required=True)
+    u.add_argument("--plan-dir", default=str(PLAN_DIR))
+    u.add_argument("--out", default="studies/neuronrw/judge")
+    u.add_argument("--concurrency", type=int, default=8)
     c = sub.add_parser("collect")
     c.add_argument("--step", required=True, choices=sorted(STEP_BATCHES))
     c.add_argument("--model", required=True)
@@ -495,7 +597,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "build" and a.step != "RX":
         assert a.bank, f"build --step {a.step} needs --bank"
-    {"reexplain": cmd_reexplain, "build": cmd_build, "collect": cmd_collect}[a.cmd](a)
+    {"reexplain": cmd_reexplain, "build": cmd_build, "run": cmd_run, "collect": cmd_collect}[a.cmd](a)
 
 
 if __name__ == "__main__":

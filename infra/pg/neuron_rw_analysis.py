@@ -86,7 +86,7 @@ FIRING_LOW = (10, 12)        # A20: G-judge0 poles with 10-12 distinct firing to
 LETTER_TOL = 0.10
 PROJ_SHARE, PROJ_REL = 0.99, 1e-3
 REPAIR_FIT = {"a": 0.01, "clean": 0.002, "manual_med": 0.01, "manual_p95": 0.05, "early_min": 0.5, "out_share": 0.30}
-GN = {"arm0_items": 300, "repair_poles": 20, "repair_pairs": 15, "arm2_share": 0.7}
+GN = {"repair_poles": 20, "repair_pairs": 15, "arm2_share": 0.7}          # Arm 0's G-n: judge_draws a22.g_n_arm0 (A22)
 ARM1_MIN_COHERENT, REALIZED_MIN = 50, 0.95
 SWING = {"presence": 0.20, "count": 1.0}
 NO_SWING = {"presence": 0.10, "count": 0.5}
@@ -527,8 +527,9 @@ def judge0_gate(pt: dict, ps: dict, shuf: float, n_distinct: dict) -> dict:
 
 def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: list, pc_rows: list, n_distinct: dict,
                     outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """Control data only (SPEC §7.5): yn_shuf1, yn_shuf2, yn_fixed and pc_* answers and the retest pairs; the B1 null
-    (A16) from the shuffled answers of both label sets."""
+    """Control data only (SPEC §7.5): yn_shuf1, yn_shuf2, yn_fixed and pc_* answers and the retest pairs. B1 (A22: the
+    paired yn_true difference, with-vocabulary minus re-explained) takes as its null the paired difference of the two
+    exchangeable shuffled answers y_s1 - y_s2 of the same ONE items."""
     ret = {x["retest_of"] for x in retest_rows}
     assert not any(r["task"] in ("yn_true", "fc3") and r["id"] not in ret for r in ctrl_rows), \
         "freeze0 was handed a yn_true or fc3 answer outside the retest pairs"
@@ -540,9 +541,8 @@ def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: l
     terc = {t: [p for p in one if roles["poles"][p]["tercile"] == t] for t in (0, 2)}
     pairs = [(s1[x["one"]] - s2[x["one"]]) - (s1[x["ctrl"]] - s2[x["ctrl"]]) for x in roles["pairs"]
              if all(q in s1 and q in s2 for q in (x["one"], x["ctrl"]))]
-    v1, v2 = yes(ctrl_rows, "yn_shuf1", "with_vocab"), yes(ctrl_rows, "yn_shuf2", "with_vocab")
     null = {"H_write": d.tolist(), "H_depth_t2": [s1[p] - s2[p] for p in terc[2]], "H_depth_t0": [s1[p] - s2[p] for p in terc[0]],
-            "H_ONE": pairs, "B1": [(v1[p] - v2[p]) - (s1[p] - s2[p]) for p in one if p in v1 and p in v2]}
+            "H_ONE": pairs, "B1": d.tolist()}
     rooms = {"H_write": room("H_write", null["H_write"], len(d), 0.15, delta_w or 0.0, outer, inner),
              "H_depth": room("H_depth", (null["H_depth_t2"], null["H_depth_t0"]), (len(terc[2]), len(terc[0])), 0.20, 0.0, outer, inner),
              "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner),
@@ -572,14 +572,15 @@ def item_scores(roles: dict, yn_rows: list, fc3_rows: list, label_set: str) -> d
 
 
 def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_rows: list, yn_vocab_rows: list, yn_orig_rows: list,
-                     fc3_rows: list, metrics: dict, projections: dict, reexplain: dict, reexplain_vocab: dict,
+                     fc3_rows: list, metrics: dict, projections: dict, reexplain: dict, reexplain_vocab: dict, sub: dict,
                      outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """§7.1 on re-explained labels (primary); with-vocabulary labels for B1 (A16; per model here, pooled in study0);
-    original labels in secondary rows only."""
+    """§7.1 on re-explained labels (primary); with-vocabulary labels for B1 (A22: paired yn_true difference; per model
+    here, pooled in study0); original labels in secondary rows only. sub = judge_draws a22 block (task lists per class,
+    g_n_arm0)."""
     it = item_scores(roles, yn_rows, fc3_rows, "reexplained")
-    full = {p: v for p, v in it.items() if v["f"] is not None and v["c3"] is not None}      # all five primary answers
-    io = item_scores(roles, yn_orig_rows, [], "original")
-    iv = item_scores(roles, yn_vocab_rows, [], "with_vocab")
+    need = {c: [{"yn_fixed": "y_fixed", "fc3": "c3"}[t] for t in ts if t in ("yn_fixed", "fc3")] for c, ts in sub["tasks"].items()}
+    full = {p: v for p, v in it.items() if all(v[k] is not None for k in need[roles["poles"][p]["class"]])}   # every primary answer
+    yt = {"with_vocab": yes(yn_vocab_rows, "yn_true", "with_vocab"), "original": yes(yn_orig_rows, "yn_true", "original")}
     one = [p for p in roles["one"] if p in full]
     S = lambda ps, src=full: [src[p]["s"] for p in ps]  # noqa: E731
     D, Df = ci(S(one)), ci([full[p]["f"] for p in one])
@@ -589,17 +590,17 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     depth = two_group(S(terc[2]), S(terc[0]), diff)
     pairs = [x for x in roles["pairs"] if x["one"] in full and x["ctrl"] in full]
     pv = [full[x["one"]]["s"] - full[x["ctrl"]]["s"] for x in pairs]
-    b1_vals = [iv[p]["s"] - full[p]["s"] for p in one if p in iv]
+    b1_vals = [yt["with_vocab"][p] - full[p]["y_true"] for p in one if p in yt["with_vocab"]]
     b1 = ci(b1_vals)
-    gn = {"n_items": len(full), "pass": len(full) >= GN["arm0_items"],
-          "failing_input": {"n": GN["arm0_items"] - 1, "fails": GN["arm0_items"] - 1 < GN["arm0_items"]}}
+    gn = {"n_items": len(full), "need": sub["g_n_arm0"], "pass": len(full) >= sub["g_n_arm0"],
+          "failing_input": {"n": sub["g_n_arm0"] - 1, "fails": sub["g_n_arm0"] - 1 < sub["g_n_arm0"]}}
     reasons = model_gate_reasons(metrics)
     gp = gates0["g_proj"]
     if not gp["pass"] or not gp["failing_input"]["fails"]:
         reasons.append("G-proj failed")
     reasons += thr["g_judge0"]["reasons"]
     if not gn["pass"]:
-        reasons.append(f"underpowered ({len(full)} items with all five primary answers)")
+        reasons.append(f"underpowered ({len(full)} items with every primary answer, need {sub['g_n_arm0']})")
     rt = thr["g_retest"]
     sfx = lambda st: f" [{st}]" if st else ""  # noqa: E731
     yn_st, fc3_st = rt.get("yn_true", {}).get("stamp"), rt.get("fc3", {}).get("stamp")
@@ -612,24 +613,27 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     ld = apply_room(label_dir(depth, eq=EQUIV["H_depth"]), {"SUPPORTED"}, rm_d) + sfx(yn_st)
     hone = ci(pv)
     lo_ = apply_room(label_dir(hone, eq=EQUIV["H_ONE"]), {"SUPPORTED"}, rm_o) + sfx(yn_st)
-    letters = [full[p]["choice"] for p in full]
+    fc3_run = any("fc3" in ts for ts in sub["tasks"].values())
+    letters = [full[p]["choice"] for p in full if full[p]["choice"] is not None]
     shares = {c: letters.count(c) / len(letters) for c in "ABC"} if letters else {}
-    fc3 = {cls: ci([full[p]["c3"] for p in full if roles["poles"][p]["class"] == cls]) for cls in ("ONE", "UNK")}
+    fc3 = {cls: ci([full[p]["c3"] for p in full if roles["poles"][p]["class"] == cls and full[p]["c3"] is not None])
+           for cls in ("ONE", "UNK")}
     row = lambda s: {**stamped("ROW" + relation(s["lo"], s["hi"], 0.0, "0"), reasons), "D_w": s}  # noqa: E731
     top = {p: [x["str"] for x in projections[p]["top"]] for p in projections}
     labs = {"reexplained": {p: r["explanation"] for p, r in reexplain.items()},
             "with_vocab": {p: r["explanation"] for p, r in reexplain_vocab.items()},
             "original": {p: roles["poles"][p]["label"] for p in roles["poles"]}}
-    src = {"reexplained": full, "with_vocab": iv, "original": io}
+    val = {"reexplained": {p: full[p]["s"] for p in full}, **yt}   # D_w on re-explained labels; yn_true rate on the others
     lit = {ls: {p: literal_overlap(lab[p], top[p]) for p in one if p in lab} for ls, lab in labs.items()}
     rx_one = [p for p in one if p in reexplain and reexplain[p]["class"] == "ONE"]
     nsn = ci([v for x, v in zip(pairs, pv) if x["one"][:-1] != x["ctrl"][:-1]])
-    sec = {**{f"{ls}_label_set": {"A": ci([src[ls][p]["y_true"] for p in one if p in src[ls]]),
-                                     "Sh": ci([(src[ls][p]["y_s1"] + src[ls][p]["y_s2"]) / 2 for p in one if p in src[ls]]),
-                                     "D_w": row(ci([src[ls][p]["s"] for p in one if p in src[ls]]))} for ls in ("with_vocab", "original")},
-           "literal_overlap": {ls: {"literal": row(ci([src[ls][p]["s"] for p in one if lit[ls].get(p) and p in src[ls]])),
-                                    "non_literal": row(ci([src[ls][p]["s"] for p in one
-                                                           if p in lit[ls] and not lit[ls][p] and p in src[ls]])),
+    rowa = lambda s: {**stamped("RATE" + relation(s["lo"], s["hi"], 0.0, "0"), reasons), "A": s}  # noqa: E731
+    sec = {**{f"{ls}_label_set": {"A": rowa(ci([yt[ls][p] for p in one if p in yt[ls]]))} for ls in ("with_vocab", "original")},
+           "literal_overlap": {ls: {"readout": "D_w" if ls == "reexplained" else "A (yn_true rate; A22 runs no shuffles here)",
+                                    "literal": (row if ls == "reexplained" else rowa)(ci([val[ls][p] for p in one
+                                                                                         if lit[ls].get(p) and p in val[ls]])),
+                                    "non_literal": (row if ls == "reexplained" else rowa)(ci([val[ls][p] for p in one if p in lit[ls]
+                                                                                             and not lit[ls][p] and p in val[ls]])),
                                     "n_literal": sum(lit[ls].values())} for ls in lit},
            "reexplained_as_ONE": row(ci(S(rx_one))),
            "by_sign": {str(sg): row(ci(S([p for p in one if roles["poles"][p]["sign"] == sg]))) for sg in (1, -1)},
@@ -645,9 +649,11 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
             "H_ONE_model": {**stamped(lo_, reasons), "d": hone, "n_pairs": len(pairs), "room": rm_o},
             "B1_model": {**stamped(apply_room(label_dir(b1, eq=EQUIV["B1"]), {"SUPPORTED"}, rm_b), reasons), "L": b1,
                          "n": len(b1_vals), "room": rm_b},
-            "fc3": {**stamped("ACCURACY" + relation(fc3["ONE"]["lo"], fc3["ONE"]["hi"], 1 / 3, "chance 1/3") + sfx(fc3_st), reasons),
-                    "by_class": fc3, "letter_shares": shares,
-                    "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())}}
+            "fc3": ({**stamped("ACCURACY" + relation(fc3["ONE"]["lo"], fc3["ONE"]["hi"], 1 / 3, "chance 1/3") + sfx(fc3_st), reasons),
+                     "by_class": fc3, "letter_shares": shares,
+                     "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())} if fc3_run else
+                    {**stamped("NOT MEASURED (A22: Arm 0 fc3 is not run)", reasons), "by_class": None, "letter_shares": None,
+                     "B3_letters_ok": None})}
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
             "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
@@ -1083,7 +1089,7 @@ def grid0(v):
             f"| {v['model_key']} | 0 | H_depth | {r['H_depth']['label']} | {fmt(r['H_depth']['diff_t2_minus_t0'])} | |",
             f"| {v['model_key']} | 0 | H_ONE (per model, secondary) | {r['H_ONE_model']['label']} | {fmt(r['H_ONE_model']['d'])} | {r['H_ONE_model']['n_pairs']} pairs |",
             f"| {v['model_key']} | 0 | B1 leak L (per model, secondary) | {r['B1_model']['label']} | {fmt(r['B1_model']['L'])} | {r['B1_model']['n']} ONE |",
-            f"| {v['model_key']} | 0 | fc3 ONE | {r['fc3']['label']} | {fmt(r['fc3']['by_class']['ONE'])} | |"]
+            f"| {v['model_key']} | 0 | fc3 ONE | {r['fc3']['label']} | {fmt((r['fc3']['by_class'] or {}).get('ONE'))} | |"]
 
 
 def grid1(v):
@@ -1209,14 +1215,24 @@ def cmd_judge0(a):
     print("JUDGE0", a.model, json.dumps(finite({"label": g["label"], "by_distinct": g["by_distinct"]})))
 
 
+def a22_of(a) -> dict:
+    """judge_draws_<M>.json -> a22 (A22: subsample, task lists, g_n_arm0)."""
+    return json.loads((pathlib.Path(a.plan_dir) / f"judge_draws_{a.model}.json").read_text())["a22"]
+
+
+def a0_fc3_rows(a) -> list:
+    """results/judge_a0-fc3-<M>.jsonl when the a22 task lists run fc3, else none (A22 drops Arm 0 fc3)."""
+    run = any("fc3" in ts for ts in a22_of(a)["tasks"].values())
+    return judge_rows(a.results_dir, f"a0-fc3-{a.model}") if run else []
+
+
 def cmd_freeze0(a):
     _, roles = roles_of(a)
     rd = pathlib.Path(a.results_dir)
     retest = judge_rows(rd, f"a0-retest-{a.model}")
     ret = {r["retest_of"] for r in retest}
     ctrl = [r for r in judge_rows(rd, f"a0-yn-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] + \
-        [r for r in judge_rows(rd, f"a0-yn-vocab-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2")] + \
-        [r for r in judge_rows(rd, f"a0-fc3-{a.model}") if r["id"] in ret]                # filtered by role before use
+        [r for r in a0_fc3_rows(a) if r["id"] in ret]                                       # filtered by role before use
     out = {**freeze0_compute(a.model, roles, ctrl, retest, judge_rows(rd, f"a0-pc-{a.model}"), plan_n_distinct(a)),
            "created_utc": utc()}
     write_json(a.out, out)
@@ -1232,9 +1248,9 @@ def cmd_unblind0(a):
     v = unblind0_compute(a.model, roles, json.loads(pathlib.Path(a.thresholds).read_text()),
                          json.loads((rd / f"gates0_{a.model}.json").read_text()), judge_rows(rd, f"a0-yn-{a.model}"),
                          judge_rows(rd, f"a0-yn-vocab-{a.model}"), judge_rows(rd, f"a0-yn-orig-{a.model}"),
-                         judge_rows(rd, f"a0-fc3-{a.model}"), json.loads((b / "metrics.json").read_text()),
+                         a0_fc3_rows(a), json.loads((b / "metrics.json").read_text()),
                          {r["pole"]: r for r in read_jsonl(b / "arm0" / "projections.jsonl")}, load_reexplain(rd, a.model),
-                         load_reexplain(rd, a.model, "vocab_"))
+                         load_reexplain(rd, a.model, "vocab_"), a22_of(a))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(rd / "grid.md", grid0(v))
     print("UNBLIND0_OK", json.dumps(finite({k: r["label"] for k, r in v["rows"].items()}), ensure_ascii=False))
