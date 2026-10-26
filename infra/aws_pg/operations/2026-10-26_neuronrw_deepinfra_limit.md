@@ -54,3 +54,8 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 - 14:33Z both launches found no g6e capacity; 14:38Z the Q4B retry failed uploading the code tarball (`S3UploadFailedError
   … IncompleteBody`), nothing created. `arm1_q4b/1` i-0623b96ca094a7ebd (g6e.4xlarge) 14:43:28Z–about 14:52Z;
   `arm1_g4/1` i-0f43b67a0a7dd5744 (g6e.4xlarge) 14:48:26Z–≤15:19Z. Both reapers removed with `pg kill`; `pg audit` clean.
+
+## Addendum 16:22Z — Arm 1 re-run and Q4B Arm 2
+- 15:37–15:38Z no g6e capacity for `arm2_g4/1` and `arm1_q4b/2`; the `arm2_g4/1` retry loop was stopped (cell held).
+  `arm1_q4b/2` i-07260b818ef1f037a 15:45:27Z–≤16:22Z; `arm2_q4b/1` i-066ce6eccb0cf4430 15:48:20Z–≤16:22Z (both g6e.4xlarge).
+  Reapers removed with `pg kill`; `pg audit` clean.

@@ -775,3 +775,36 @@ passed; its job predates A26). If the full-window G-known still misses 0.002 at 
   `arm2_g4/1` launch loop was stopped during its 5-minute wait after one no-capacity try; nothing was created.
 - `arm2_q4b/1` (Q4B's Arm 2 does not depend on the A24 fallback): i-066ce6eccb0cf4430, g6e.4xlarge, launched 15:48:20Z;
   reaper `at(2026-10-26T16:58:19)`; plan `plans/5/arm2_Q4B.json`, `--known-plan plans/2/arm0_Q4B.json`, `--budget-min 60`.
+
+## 2026-10-26T16:23:00Z — Q4B Arm 1 attempt 2 and Q4B Arm 2 complete; G-coh lands wrong in both; stopped before freeze1/unblind1 and J2
+
+`arm1_q4b/2` (i-07260b818ef1f037a, 15:45:27Z): `status: complete` 16:08:23Z, `STATUS exit=0` 16:08:59Z; 10,200 samples;
+banked `bank/rw/arm1_q4b/2/`; reaper removed.
+- Model gates pass, every registered failing input fails: G-det 0.0 (21.04); G-ident 0.0 (0.375); G-place α 1, 64, −1
+  cos ≥ 0.9963; G-gen pass; **G-known (A26, full Arm 0 windows): 100/100 activations exact, own clean NLL
+  1.3216137015563436 and own ΔNLL 0.3082006178121082, both Δ 0.0** — the truncated-window reading printed beside reads
+  1.4825952 / 0.6278234 (Δ 0.00082 / 0.00336, as attempt 1); A24 failing input 16.12 nats (layer-0-only 3.37);
+  G-floor-dir 0.0 (11.34); G-floor-pos 0.0 (16.25); G-pc at α_c 64: 1.712 nats [1.339, 2.129].
+- **G-coh fails** (Arm 1 band from 300 calibration α = 0 rows: L 0.077, U 4.997): the repeated-token failing input
+  (neutral prompt 0 + "cj" × 96, the attested top-1 of plan.poles[0] L11N5238+) has NLL 1.339 inside the band, so it is
+  not flagged; natural test 0.934 and α = 0 test half 0.947 pass; random input collapsed. The floor is set by Arm 1's α = 0
+  code continuations, whose NLL is very low, so a repeated-token string cannot fall under it. Frozen branch (§5.2, P8):
+  Q4B's Arm 1 coherent-only readouts are cancelled, all-sample curves exploratory.
+- Sample check at ±32 / ±64: SQL and HTML pairs read as text at every dose; the Angular pair degrades at ±64 (digit and
+  "unun…" strings) and partly at +32.
+`arm2_q4b/1` (i-066ce6eccb0cf4430, 15:48:20Z): `status: complete` 16:15:33Z, `STATUS exit=0` 16:15:57Z; 18,450 samples in
+155 generate calls; banked `bank/rw/arm2_q4b/1/`; reaper removed.
+- Model gates pass, failing inputs fail: G-det 0.0 (21.04); G-ident 0.0 (0.375); G-place α 1, 32, −1; G-gen; G-known exact
+  (A26); G-floor-dir 0.0 (10.28); G-floor-pos 0.0 (8.73); G-pc 1.712 [1.339, 2.129] at 64.
+- Job G-coh (preview band from Arm 2's own 25 calibration α = 0 rows; L 0.514, U 4.997): both collapse inputs flagged;
+  natural 0.934, α = 0 test half 0.92 pass; **label-prompted continuations 0.745 coherent (< 0.90)**. The decisive Arm 2
+  band pools the sweep's and Arm 2's α = 0 rows (§13 reading 1) and is computed by freeze2.
+- Sample check (prompt 0, k = 0): α 2, 4 fluent; α 32 mostly fluent, one pole's text turns to a code-like string.
+Instance-hours added: arm1_q4b/2 about 0.46, arm2_q4b/1 about 0.54; total about 5.0. Judge spend $4.14. `pg audit` clean.
+
+Open for the director: (1) A24 (3)'s own "too loose" observation fired for G4 (and the same reading for O7): at the
+fallback α_c 32 the continuations are mostly not text; G4 freeze1/unblind1 and the G4 and O7 Arm 2 cells are held.
+(2) The repeated-token failing input of G-coh does not fail in either Arm 1 cell (Q4B 1.339, G4 0.298 against floors
+0.077 and 0.064), so both models' Arm 1 coherent-only readouts are cancelled under the frozen branch. (3) Q4B Arm 2's
+preview band fails the label-prompted passing input (0.745); the decisive band is freeze2's. Nothing in Arm 1 or Arm 2
+is frozen or unblinded.
