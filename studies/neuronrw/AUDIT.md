@@ -50,11 +50,11 @@ four poles at α = 0, so a swing can come mainly from the negative doses.
 
 - **Leak: the explainer saw the output tokens.** The parent's explainer prompt carried the top 10 promoted and
   top 10 suppressed tokens of the same projection Arm 0 judges. A label can repeat them. The share of labels that
-  contain one of the 20 shown tokens as a word (rule in `plan/make_plan.py → LEAK_RULE`; field
-  `roles_<M>.json → poles.<pole>.mentions_shown`): ONE 73 / 358 (Q4B), 64 / 338 (G4), 71 / 311 (O7); UNK
-  controls 20 / 96, 22 / 97, 11 / 100. A literal match can also be real agreement (a pole that fires on a word and
-  promotes the same word). SPEC §7.1 requires the no-mention stratum to agree in direction before H_write is a
-  headline.
+  contain one of the 20 shown tokens as a word (first-draft ASCII rule, since withdrawn): ONE 73 / 358 (Q4B),
+  64 / 338 (G4), 71 / 311 (O7); UNK controls 20 / 96, 22 / 97, 11 / 100. A literal match can also be real agreement
+  (a pole that fires on a word and promotes the same word). Amended 2026-10-26 (SPEC A1): that rule missed short,
+  non-ASCII and inflected tokens, so the leak is now handled by RE-EXPLAIN (SPEC §5.0): every ONE and UNK pole is
+  explained again without the vocabulary lines, and those labels are primary.
 - **F41** (parent, found 2026-10-24; SPEC_D1 line 852): negative poles' explainer prompts showed the positive
   pole's vocabulary line, so "promoted" and "suppressed" were swapped for negative poles. The set of 20 shown
   tokens is the same either way, so the leak stratum is unaffected. Wording about promoted words in a negative
