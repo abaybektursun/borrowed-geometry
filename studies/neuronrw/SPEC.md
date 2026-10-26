@@ -604,9 +604,11 @@ Reused unchanged: `infra/pg/neuron_off_core.py` (`PoleAblator`, `next_token`, `b
   with the committed one; identical expected; a difference stops the run as a spec defect.
 - F3. In `S`: `git merge --no-ff neurons/rw-code` (disjoint files). `.pgvenv` symlink present. `git status --short` empty
   apart from untracked bank folders.
-- F4. `JOURNAL.md` with a heading `## <UTC> — PREDICTIONS` copying §5.6 and the predicted column of §11 verbatim,
-  committed by name before any thresholds file exists. Then, only after the director reports the code merged and the
-  adversarial review in: `git tag neuronrw-freeze-1`, and a dated freeze line in §13 (tag, SHA, UTC), committed by name.
+- F4. `JOURNAL.md` holds the heading `## 2026-10-26T03:07:48Z — PREDICTIONS` (§5.6 and the predicted column of §11,
+  verbatim), committed by the spec writer before any thresholds file exists. If the adversarial review changes a
+  prediction, a new dated JOURNAL entry `PREDICTIONS AMENDMENT` is committed before the tag; the first entry is never
+  edited. Then, only after the director reports the code merged and the adversarial review in: `git tag
+  neuronrw-freeze-1`, and a dated freeze line in §13 (tag, SHA, UTC), committed by name.
 - F5. `aws s3 cp studies/neuronrw/plan/arm0_<M>.json $B/results/neurons/rw/plans/1/arm0_<M>.json --profile fuelos
   --region us-east-1` for M in Q4B, G4, O7.
 
