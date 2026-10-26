@@ -773,3 +773,5 @@ passed; its job predates A26). If the full-window G-known still misses 0.002 at 
   continuations mostly not text"), for G4, with the same reading for O7's fallback α_c. freeze1/unblind1 for G4 and the
   G4 and O7 Arm 2 cells (whose doses {2, 4, 16} and pc dose 32 come from the fallback) are held for the director. The
   `arm2_g4/1` launch loop was stopped during its 5-minute wait after one no-capacity try; nothing was created.
+- `arm2_q4b/1` (Q4B's Arm 2 does not depend on the A24 fallback): i-066ce6eccb0cf4430, g6e.4xlarge, launched 15:48:20Z;
+  reaper `at(2026-10-26T16:58:19)`; plan `plans/5/arm2_Q4B.json`, `--known-plan plans/2/arm0_Q4B.json`, `--budget-min 60`.
