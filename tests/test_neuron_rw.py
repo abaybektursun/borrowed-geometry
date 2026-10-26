@@ -1,0 +1,1144 @@
+"""Offline gate for NEURONRW (infra/pg/neuron_rw_core.py, infra/aws_pg/jobs/neuron_rw.py, infra/pg/neuron_rw_analysis.py,
+infra/pg/neuron_rw_judge.py) on tiny random models of the three architectures (no downloads, no weights).
+
+Run: python -m pytest tests/test_neuron_rw.py -q
+"""
+import contextlib
+import json
+import math
+
+import numpy as np
+import pytest
+import torch
+
+from infra.aws_pg.jobs import neuron_rw_dryrun as D
+from infra.aws_pg.jobs.neuron_off_dryrun import ARCHS, VOCAB, tiny_model, tiny_tokenizer
+from infra.pg import neuron_rw_core as R
+from infra.pg.neurons_harvest import text_tower
+
+SAMPLING = {"temperature": 0.7, "top_k": 0, "top_p": 1.0, "repetition_penalty": 1.0, "max_new_tokens": 10}
+
+
+def ids_batch(seed=1, B=1, T=24):
+    return torch.randint(3, VOCAB - 3, (B, T), generator=torch.Generator().manual_seed(seed))
+
+
+@pytest.fixture(scope="module", params=ARCHS)
+def model(request):
+    return tiny_model(request.param)
+
+
+@pytest.fixture(scope="module", params=ARCHS)
+def m32(request):
+    return tiny_model(request.param, dtype=torch.float32)
+
+
+def layer_io(model, layer, ids, hook=None):
+    """(post-MLP block output: the post-MLP norm's output, or the MLP's for Qwen 3; the layer output), clean or hooked."""
+    lyr = text_tower(model).layers[layer]
+    norm = R.POST_MLP_NORM[R.model_type(model)]
+    inner = getattr(lyr, norm) if norm else lyr.mlp
+    cap = {}
+    h1 = inner.register_forward_hook(lambda m, a, o: cap.__setitem__("inner", o.clone()))
+    with hook if hook is not None else contextlib.nullcontext():
+        h2 = lyr.register_forward_hook(lambda m, a, o: cap.__setitem__("out", (o[0] if isinstance(o, tuple) else o).clone()))
+        with torch.no_grad():
+            model(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False)
+        h2.remove()
+    h1.remove()
+    return cap["inner"], cap["out"]
+
+
+# ------------------------------------------------------------------------------------------ the hook
+def test_identity_alpha0_reproduces_logits_exactly(model):
+    """alpha 0 runs the whole add-and-cast path (one row, and a batch mixing poles, layers and rows with no pole)."""
+    ids = ids_batch(B=3)
+    clean = R.logits_with(model, ids)
+    w0, w1 = R.pole_direction(model, 0, 5, 1), R.pole_direction(model, 1, 9, -1)
+    steer = R.ResidualSteer(model, [(0, w0, 0.0), (1, w1, 0.0), (None, None, 0.0)], start=4)
+    assert torch.equal(R.logits_with(model, ids, steer), clean)
+    assert steer.n_edited == 2 * (ids.shape[1] - 4)
+    one = R.steer_one(model, 1, w1, 0.0, start=0, n=3)
+    assert torch.equal(R.logits_with(model, ids, one), clean)
+
+
+def test_placement_after_post_mlp_norm_by_construction(model):
+    """The post-MLP norm's output (Qwen 3: the MLP's) is unchanged by the steer, and the steered layer output equals
+    bf16(clean layer output + v) at positions >= start and the clean output before: the add sits after the norm."""
+    ids, start, l = ids_batch(), 7, 1
+    w = R.pole_direction(model, l, 11, 1)
+    a_abs = 3.0
+    inner0, out0 = layer_io(model, l, ids)
+    inner1, out1 = layer_io(model, l, ids, R.steer_one(model, l, w, a_abs, start))
+    assert torch.equal(inner0, inner1)
+    manual = (out0.float() + a_abs * w).to(out0.dtype)
+    assert torch.equal(out1[:, start:], manual[:, start:]) and torch.equal(out1[:, :start], out0[:, :start])
+    chk = R.placement_check(model, l, ids)
+    assert chk["pass"] and chk["last_child"] == R.LAST_CHILD[R.model_type(model)]
+
+
+def test_placement_fails_loud_without_the_norm():
+    """Registered failing input of the placement check: a Gemma 3 layer with its post-MLP norm removed."""
+    m = tiny_model("gemma3")
+    del text_tower(m).layers[1].post_feedforward_layernorm
+    with pytest.raises(AssertionError, match="post_feedforward_layernorm"):
+        R.placement(m, 1)
+
+
+def test_alpha_scales_the_residual_linearly(m32):
+    """fp32 model: the realized change of the layer output is alpha_abs * w exactly at the steered positions."""
+    ids, l = ids_batch(), 0
+    w = R.pole_direction(m32, l, 3, -1)
+    _, out0 = layer_io(m32, l, ids)
+    for a in (0.5, 2.0, 8.0):
+        _, out1 = layer_io(m32, l, ids, R.steer_one(m32, l, w, a, start=0))
+        dh = (out1 - out0)[0]
+        assert torch.allclose(dh, (a * w).expand_as(dh), atol=1e-6)
+        assert torch.allclose(dh.norm(dim=-1), torch.full((dh.shape[0],), a), rtol=1e-5)
+
+
+def test_rms_units(m32):
+    """rms = sqrt(mean over positions >= 1 and coordinates of h^2) from output_hidden_states; mean_norm = mean ||h||."""
+    wins = [ids_batch(seed=s) for s in (1, 2)]
+    r = R.residual_rms(m32, wins, exclude_first=1)
+    hs = []
+    for x in wins:
+        with torch.no_grad():
+            out = m32(input_ids=x, output_hidden_states=True, use_cache=False)
+        hs.append([h[0, 1:].double() for h in out.hidden_states[1:]])
+    for l, row in enumerate(r["layers"][:-1]):                     # the last hidden state is after the final norm
+        h = torch.cat([hs[0][l], hs[1][l]])
+        assert row["rms"] == pytest.approx(float(h.pow(2).mean().sqrt()), rel=1e-6)
+        assert row["mean_norm"] == pytest.approx(float(h.norm(dim=-1).mean()), rel=1e-6)
+        assert row["rms"] * np.sqrt(r["d_model"]) == pytest.approx(float(h.norm(dim=-1).pow(2).mean().sqrt()), rel=1e-6)
+    assert r["n_positions"] == 2 * 23
+
+
+def test_random_direction_is_numpy_default_rng(model):
+    v = np.random.default_rng(20261025).standard_normal(R.d_model(model))
+    assert torch.allclose(R.random_direction(model, 20261025).cpu(), torch.from_numpy(v / np.linalg.norm(v)).float())
+
+
+def test_orthogonal_direction(model):
+    ids = [10, 11, 50]
+    v = R.orthogonal_direction(model, ids, seed=3)
+    E = R.final_norm_gain(model)[None] * R.unembedding(model)[ids].detach().float()
+    assert float(v.norm()) == pytest.approx(1.0, abs=1e-6) and float((E @ v).abs().max()) < 1e-5
+
+
+# ------------------------------------------------------------------------------------------ projection
+def test_vocab_projection_sign_and_attested_restriction(model):
+    tok = tiny_tokenizer()
+    att = torch.arange(3, 200)
+    p = R.vocab_projection(model, tok, [("P", 1, 7, 1), ("M", 1, 7, -1)], att, k=5)
+    assert [x["id"] for x in p["P"]["top"]] == [x["id"] for x in p["M"]["bottom"]]
+    assert [x["logit"] for x in p["P"]["top"]] == pytest.approx([-x["logit"] for x in p["M"]["bottom"]], abs=1e-6)
+    assert all(3 <= x["id"] < 200 for x in p["P"]["top"] + p["P"]["bottom"])
+    w = R.w_down_column(model, 1, 7)
+    scores = R.unembedding(model).float() @ (R.final_norm_gain(model) * w / w.norm())
+    assert [x["id"] for x in p["P"]["top_full"]] == scores.topk(5).indices.tolist()
+    assert p["P"]["top"][0]["str"] == tok.decode([p["P"]["top"][0]["id"]])
+
+# ------------------------------------------------------------------------------------------ direct effect (A6)
+def test_direct_effect_equals_brute_force(m32):
+    """fp32 model. The three direct paths of repair_readout against the model's own modules: delta_r (frozen post-MLP
+    scale) and delta_r (post-MLP norm recomputed) read as the change of the layer output when the post-MLP block's output
+    at t is replaced; the final paths through the model's own lm_head with the final-norm output replaced (frozen scale)
+    or its input shifted (recomputed)."""
+    ids, layer, neuron, t = ids_batch(seed=4), 0, 13, 9
+    tgt = int(ids[0, t + 1])
+    out_ = R.repair_readout(m32, ids, [t], [tgt], layer, neuron)
+    r = out_["rows"][0]
+    tower = text_tower(m32)
+    lyr = tower.layers[layer]
+    col = R.w_down_column(m32, layer, neuron)
+    norm_name = R.POST_MLP_NORM[R.model_type(m32)]
+    cap = {}
+
+    def run(hooks, pre=None):
+        hs = [mod.register_forward_hook(fn) for mod, fn in hooks]
+        if pre is not None:
+            hs.append(tower.norm.register_forward_pre_hook(pre))
+        hs.append(lyr.register_forward_hook(lambda m, a, o: cap.__setitem__("out", R.hidden_of(o))))
+        hs.append(tower.norm.register_forward_pre_hook(lambda m, a: cap.__setitem__("h", a[0].clone())))
+        with torch.no_grad():
+            lg = m32(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False).logits
+        for h in hs:
+            h.remove()
+        return lg
+    lg0 = run([])
+    out0, h0 = cap["out"].clone(), cap["h"].clone()
+    a_t = r["a_ours"]
+    if norm_name:
+        norm = getattr(lyr, norm_name)
+        y = {}
+        hy = norm.register_forward_pre_hook(lambda m, a: y.__setitem__("y", a[0].clone()))
+        run([])
+        hy.remove()
+        y_mod = y["y"].clone()
+        y_mod[0, t] -= a_t * col
+        repl = norm(y_mod)
+        run([(norm, lambda m, a, o: repl)])
+        d_renorm = (out0 - cap["out"])[0, t]
+        s_post = R.inv_rms(y["y"][0, t], R.norm_eps(norm))
+        d_frozen = R.norm_gain_exact(norm) * a_t * col * s_post
+    else:
+        def sub(m, a, o):
+            o = o.clone()
+            o[0, t] -= a_t * col
+            return o
+        run([(lyr.mlp, sub)])
+        d_renorm = d_frozen = (out0 - cap["out"])[0, t]
+    assert float(d_frozen.norm()) == pytest.approx(r["delta_r_norm"], rel=1e-4)
+    s = R.inv_rms(h0[0, t], R.norm_eps(tower.norm))
+    g = R.norm_gain_exact(tower.norm)
+    nll = lambda lg: float(-torch.log_softmax(lg[0, t].float(), -1)[tgt])  # noqa: E731
+
+    def frozen(delta):
+        def f(m, a, o):
+            o = o.clone()
+            o[0, t] -= g * delta * s
+            return o
+        return f
+    assert nll(run([(tower.norm, frozen(d_frozen))])) - nll(lg0) == pytest.approx(r["direct_dnll"], abs=2e-4)
+    assert nll(run([(tower.norm, frozen(d_renorm))])) - nll(lg0) == pytest.approx(r["direct_dnll_postrenorm"], abs=2e-4)
+    shift = lambda m, a: (a[0] - torch.nn.functional.pad(d_frozen[None, None], (0, 0, t, a[0].shape[1] - t - 1)),)  # noqa: E731
+    assert nll(run([], pre=shift)) - nll(lg0) == pytest.approx(r["direct_dnll_finalrenorm"], abs=2e-4)
+    assert r["clean_nll_manual"] == pytest.approx(r["clean_nll_ours"], abs=1e-4) == nll(lg0)
+    assert abs(r["clean_nll_manual_early"] - r["clean_nll_ours"]) > 1e-3
+    if not norm_name:
+        assert r["direct_dnll"] == pytest.approx(r["direct_dnll_postrenorm"], abs=1e-6)
+
+
+# ------------------------------------------------------------------------------------------ hook output types, G-gen
+def test_hook_output_types(model):
+    """Bug 13 (A11): the hook works on a bare tensor and on a tuple led by one, returns the same type, raises otherwise."""
+    w = R.pole_direction(model, 1, 3, 1)
+    st = R.steer_one(model, 1, w, 2.0, start=0)
+    h = torch.zeros(1, 5, R.d_model(model), dtype=model.dtype)
+    out_t = st._hook(1, h)
+    assert isinstance(out_t, torch.Tensor) and torch.allclose(out_t[0, 0].float(), (2.0 * w).to(model.dtype).float())
+    out_tuple = st._hook(1, (h, "cache"))
+    assert isinstance(out_tuple, tuple) and out_tuple[1] == "cache" and torch.equal(out_tuple[0], out_t)
+    with pytest.raises(TypeError, match="neither a tensor nor a tuple"):
+        st._hook(1, {"hidden_states": h})
+    with pytest.raises(TypeError):
+        R.hidden_of(("not a tensor",))
+
+
+def test_gen_gate_step_index(m32):
+    """Bug 12 (A2): the absolute-position hook realizes v at decode steps 1-3 (cos 1, ratio 1); the hook keyed on the
+    index within the current forward steers the prefill position only (decode steps get dh = 0)."""
+    tok = tiny_tokenizer()
+    w = R.pole_direction(m32, 1, 5, -1)
+    S = {**SAMPLING, "max_new_tokens": 4}
+    good = R.generate_rows(m32, tok, "Here is some text:\n", [(1, w, 3.0)] * 2, 7, S)
+    bad = R.generate_rows(m32, tok, "Here is some text:\n", [(1, w, 3.0)] * 2, 7, S, keyed="per_forward")
+    for row in good:
+        steps = {k: (c, r_) for k, c, r_ in row["realized_steps"]}
+        assert sorted(steps) == [0, 1, 2, 3] and all(c > 0.9999 and abs(r_ - 1) < 1e-5 for c, r_ in steps.values())
+        assert row["realized_cos"] == pytest.approx(min(c for c, _ in steps.values()))
+    for row in bad:
+        steps = {k: (c, r_) for k, c, r_ in row["realized_steps"]}
+        assert steps[0][0] > 0.9999 and all(steps[k] == (0.0, 0.0) for k in (1, 2, 3)) and row["realized_cos"] == 0.0
+    zero = R.generate_rows(m32, tok, "Here is some text:\n", [(1, w, 0.0), (None, None, 0.0)], 7, S)
+    assert [z["realized_cos"] for z in zero] == [None, None]
+
+
+def test_literal_overlap():
+    """SPEC §5.1 (A1): NFKC + casefold, P/S stripped, no-space scripts as substrings, stems, prefixes, short tokens."""
+    lab = "Fires on React's useEffect hooks in components; also on 中文 text and on the word 'tables'."
+    assert R.literal_overlap(lab, [" useEffect"]) and R.literal_overlap(lab, ["USEEFFECT"])
+    assert R.literal_overlap(lab, ["hook"])                            # stem: hooks -> hook
+    assert R.literal_overlap(lab, ["table"]) and R.literal_overlap(lab, ["compon"])   # stem; >= 4-character prefix
+    assert R.literal_overlap(lab, ["中"])                               # no-space script: substring
+    assert not R.literal_overlap(lab, ["a", "...", " ", "ing"])        # 1 character, no L/N, suffix alone
+    assert R.literal_overlap(lab, ["on"]) and not R.literal_overlap(lab, ["xon"])    # 2-3 characters: equality only
+    assert R.literal_overlap("the word cat", ["cats"])                # stem cats -> cat matches the word cat
+    assert R.literal_overlap("ＡＢＣＤ value", ["abcd"])                 # NFKC folds full-width letters
+
+
+def test_coherence_halves():
+    """SPEC §5.2 (A7): the band is frozen on a seeded half and tested on the other; label-prompted passing input."""
+    a0 = [{"nll_clean_mean": 1.0 + 2.0 * (i % 11) / 10, "n_new_tokens": 20, "i": i} for i in range(100)]
+    cal, test = R.split_halves(a0, "Q4B")
+    assert len(cal) == 50 and len(test) == 50 and not ({r["i"] for r in cal} & {r["i"] for r in test})
+    assert R.split_halves(a0, "Q4B") == (cal, test) and R.split_halves(a0, "G4") != (cal, test)
+    band = R.coherence_band(cal, [{"nll_clean_mean": 3.2}] * 10)
+    fail = {"repeated": {"nll_clean_mean": 0.2, "n_new_tokens": 96}, "random": {"nll_clean_mean": 9.0, "n_new_tokens": 96}}
+    nat = [{"nll_clean_mean": 2.0, "n_new_tokens": 96}] * 20
+    good = R.g_coh(band, fail, nat, test, [{"nll_clean_mean": 2.0, "n_new_tokens": 30}] * 40)
+    assert good["pass"] and good["passing_inputs"]["label_prompted"]["share_coherent"] == 1.0
+    bad = R.g_coh(band, fail, nat, test, [{"nll_clean_mean": 9.0, "n_new_tokens": 30}] * 40)
+    assert not bad["pass"]
+    assert not R.g_coh(band, {**fail, "repeated": {"nll_clean_mean": 2.0, "n_new_tokens": 96}}, nat, test)["pass"]
+
+
+def test_paired_and_two_way_bootstrap():
+    """Bug 16 (A3, A10): the Arm 1 replicate resamples one prompt index set for both poles; the Arm 2 replicate resamples
+    poles, prompts within pole, and the shared alpha = 0 prompts once per replicate."""
+    rng = np.random.default_rng(0)
+    num_ = rng.integers(0, 10, 20).astype(float)
+    den = np.full(20, 10.0)
+    same = {"t1.0": (num_, den), "t-1.0": (num_[::-1], den), "c1.0": (num_, den), "c-1.0": (num_[::-1], den)}
+    d = R.paired_ratio_boot(same, lambda Rr: (Rr["t1.0"] - Rr["t-1.0"]) - (Rr["c1.0"] - Rr["c-1.0"]))
+    assert d["lo"] == d["hi"] == 0.0                                   # one index set: identical poles cancel exactly
+    steer = {f"P{k}": [k % 2, 1, 0, 1, (k + 1) % 2] for k in range(30)}
+    zero = {f"P{k}": {i: int(i in (1, 3)) for i in range(5)} for k in range(30)}     # every pole: the same alpha = 0 pattern
+    tw = R.two_way_boot(steer, zero, list(range(5)), lambda md, m0, poles: {
+        "m0_spread": float(np.std(m0)), "distinct": float(len(set(poles))), "o": float(md.mean())})
+    assert max(abs(tw["m0_spread"]["lo"]), abs(tw["m0_spread"]["hi"])) < 1e-12       # one alpha = 0 draw shared by every pole
+    assert tw["distinct"]["hi"] < 30                                   # poles are resampled
+    assert tw["o"]["lo"] < tw["o"]["est"] < tw["o"]["hi"]             # prompts within pole are resampled
+
+# ------------------------------------------------------------------------------------------ sampling
+def test_generate_rows_identity_rows_and_scoring(m32):
+    """Rows steered at alpha 0 (a pole at a layer) draw exactly what rows with no pole draw at the same batch slots;
+    batched clean scoring equals one teacher-forced forward per row."""
+    tok = tiny_tokenizer()
+    w = R.pole_direction(m32, 1, 9, 1)
+    a = R.generate_rows(m32, tok, "import numpy", [(None, None, 0.0)] * 3, 7, SAMPLING)
+    b = R.generate_rows(m32, tok, "import numpy", [(1, w, 0.0), (0, w, 0.0), (None, None, 0.0)], 7, SAMPLING)
+    assert [x["completion_token_ids"] for x in a] == [x["completion_token_ids"] for x in b]
+    p = R.prompt_ids(tok, "import numpy")
+    comps = [x["completion_token_ids"] for x in a] + [[]]
+    sc = R.score_rows(m32, p, comps, tok.pad_token_id)
+    ref = [float(R.steered_nll(m32, p + c, len(p), None).double().mean()) for c in comps[:-1]]
+    assert sc[:-1] == pytest.approx(ref, abs=1e-5) and sc[-1] is None
+
+
+def test_steered_generation_matches_reference_loop(m32):
+    """Cached generation with the steer = a no-cache loop of full forwards, the steer from P - 1 (positions counted
+    across cached steps)."""
+    tok = tiny_tokenizer()
+    w, a_abs = R.pole_direction(m32, 1, 17, -1), 5.0
+    got = R.generate_rows(m32, tok, "import numpy", [(1, w, a_abs)] * 2, 11, SAMPLING)
+    p = R.prompt_ids(tok, "import numpy")
+    ids = torch.tensor([p] * 2)
+    torch.manual_seed(11)
+    for _ in range(SAMPLING["max_new_tokens"]):
+        with torch.no_grad():
+            lg = R.logits_with(m32, ids, R.steer_one(m32, 1, w, a_abs, len(p) - 1, n=2))[:, -1].float()
+        ids = torch.cat([ids, torch.multinomial(torch.softmax(lg / 0.7, -1), 1)], 1)
+    ref = [o[:o.index(2)] if 2 in o else o for o in ids[:, len(p):].tolist()]
+    assert [x["completion_token_ids"] for x in got] == ref
+
+
+def test_prompt_ids_refuses_a_double_bos():
+    tok = tiny_tokenizer(bos=True)
+    assert R.prompt_ids(tok, "import numpy")[0] == tok.bos_token_id
+    with pytest.raises(AssertionError, match="tokenizes to a BOS"):
+        R.prompt_ids(tok, "<bos>import numpy")
+
+# ------------------------------------------------------------------------------------------ fixtures shared below
+import pathlib  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from infra.aws_pg.jobs import neuron_rw as J  # noqa: E402
+from infra.pg import neuron_off_analysis as OA  # noqa: E402
+from infra.pg import neuron_rw_analysis as A  # noqa: E402
+from infra.pg import neuron_rw_judge as JG  # noqa: E402
+from infra.pg import neurons_llm as L  # noqa: E402
+
+FAST = dict(outer=200, inner=200)
+GATES_OK = {"gates": {g: True for g in D.MODEL_GATES} | {"coherence": True}}
+PLAN_DIR = pathlib.Path(__file__).resolve().parents[1] / "studies" / "neuronrw" / "plan"
+
+
+@pytest.fixture(scope="module")
+def dry_bank(tmp_path_factory):
+    """The qwen3 dry arm0 cell, run once for the analysis and judge tests."""
+    out = tmp_path_factory.mktemp("dry")
+    job = D.build("qwen3", out, "arm0")
+    job.run()
+    return job.out, job.plan
+
+
+def pid(l, n, s):
+    return f"L{l:02d}N{n}{'+' if s > 0 else '-'}"
+
+
+def jrow(i, task, pole, answer, label_set="reexplained", **kw):
+    return {"id": f"judge:x:{i:06d}", "label_set": label_set, "task": task, "pole": pole, "answer": answer, "preflight": False, **kw}
+
+
+def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=0.7, p_vocab=0.75, seed=0):
+    """roles + judge rows (three label sets, yn_fixed, fc3, pc, retest), projections and both re-explanations."""
+    rng = np.random.default_rng(seed)
+    one = [pid(i % 30, i, 1) for i in range(n_one)]
+    unk = [pid(i % 30, 1000 + i, -1) for i in range(n_unk)]
+    poles = {p: {"class": "ONE", "tercile": i % 3, "sign": 1, "layer": i % 30, "label": f"label {i} about tables",
+                 "explainer_model": ["anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5"][i % 2]} for i, p in enumerate(one)}
+    poles |= {p: {"class": "UNK", "tercile": i % 3, "sign": -1, "layer": i % 30, "label": f"unk label {i}",
+                  "explainer_model": "anthropic/claude-opus-5-5"} for i, p in enumerate(unk)}
+    roles = {"model_key": "Q4B", "one": sorted(one), "unk": sorted(unk), "poles": poles,
+             "pairs": [{"pair_id": f"P{i}", "one": one[i], "ctrl": unk[i]} for i in range(n_unk)]}
+    yn, orig, voc, fc3, k = [], [], [], [], 0
+    for p in one + unk:
+        for task, pr in (("yn_true", p_true), ("yn_shuf1", p_shuf), ("yn_shuf2", p_shuf), ("yn_fixed", p_fixed)):
+            yn.append(jrow(k, task, p, "yes" if rng.random() < pr else "no"))
+            k += 1
+        for task, pr in (("yn_true", p_orig), ("yn_shuf1", p_shuf), ("yn_shuf2", p_shuf)):
+            orig.append(jrow(k, task, p, "yes" if rng.random() < pr else "no", "original"))
+            k += 1
+            if p in poles and poles[p]["class"] == "ONE":
+                voc.append(jrow(k, task, p, "yes" if rng.random() < (p_vocab if task == "yn_true" else pr) else "no", "with_vocab"))
+                k += 1
+        ok = rng.random() < 0.5
+        fc3.append(jrow(k, "fc3", p, "A" if ok else "B", correct=ok, truth="A"))
+        k += 1
+    retest = [{**r, "id": f"judge:r:{j:06d}", "retest_of": r["id"]} for j, r in enumerate([x for x in yn if x["task"] == "yn_true"][:30] + fc3[:30])]
+    pc = [jrow(10_000 + i * 2 + (t == "pc_shuf"), t, one[i], "yes" if (t == "pc_true") == (i % 10 != 0) else "no")
+          for i in range(50) for t in ("pc_true", "pc_shuf")]
+    proj = {p: {"top": [{"str": s} for s in ([" tables"] if i % 2 == 0 else []) + [f" tok{j}" for j in range(20)]][:20]}
+            for i, p in enumerate(one + unk)}
+    rx = {p: {"explanation": f"re-explained {i}" + (" tables" if i % 4 == 0 else ""), "class": "ONE" if i % 5 else "UNK"}
+          for i, p in enumerate(one + unk)}
+    rxv = {p: {"explanation": f"with vocabulary {i} tables", "class": "ONE"} for i, p in enumerate(one)}
+    return roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv
+
+
+def freeze0_of(roles, yn, voc, fc3, retest, pc):
+    ret = {r["retest_of"] for r in retest}
+    return A.freeze0_compute("Q4B", roles, [r for r in yn if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] +
+                             [r for r in voc if r["task"] in ("yn_shuf1", "yn_shuf2")] + [r for r in fc3 if r["id"] in ret],
+                             retest, pc, **FAST)
+
+
+G0 = {"g_proj": {"pass": True, "failing_input": {"fails": True}}}
+
+
+def coh_inputs():
+    return [{"input": "failing_1_repeated_token", "nll_clean_mean": 0.1, "n_new_tokens": 96},
+            {"input": "failing_2_random_attested", "nll_clean_mean": 9.0, "n_new_tokens": 96},
+            {"input": "passing_1_natural_test_spans", "nll_clean_mean": [2.0] * 50, "n_new_tokens": [96] * 50}]
+
+
+def spread(i, k):
+    return 1.0 + 2.0 * ((i * 7 + k * 3) % 10) / 9
+
+
+def arm1_world(n_prompts=20, n_samples=10, doses=(-2, -1, 0, 1, 2), target_rate=None, ctrl_rate=0.5, collapse=None, realized=1.0,
+               ctrl_amp=0.2):
+    """One target/control pair; presence of 'FOREIGN KEY' per (pole, alpha); the control swings +-2 * ctrl_amp by prompt
+    with mean 0;
+    collapse(pole, alpha, k) marks rows collapsed (nll 9); realized(pole, alpha) the steered rows' realized_cos."""
+    target_rate = target_rate or {-2: 0.1, -1: 0.2, 0: 0.3, 1: 0.6, 2: 0.9}
+    rz = realized if callable(realized) else (lambda p, a: realized)
+    prompts = [{"i": i, "prompt": f"CREATE TABLE t{i} ("} for i in range(n_prompts)]
+    rows = []
+    for i in range(n_prompts):
+        s_i = 1 if i % 2 == 0 else -1
+        ctrl = {d: ctrl_rate + ctrl_amp * s_i * np.sign(d) for d in doses}
+        for k in range(n_samples):
+            for pole, a, rate in [(None, 0.0, target_rate[0])] + [(p, float(a), r[a]) for a in doses if a != 0
+                                                                   for p, r in (("L11N1+", target_rate), ("L11N2+", ctrl))]:
+                bad = collapse is not None and collapse(pole, a, k)
+                text = " FOREIGN KEY (x)" if (k + i) % 10 < round(rate * 10) else " PRIMARY KEY (x)"
+                row = {"pole": pole, "alpha": a, "prompt_i": i, "k": k, "condition": "steer", "completion": text, "n_new_tokens": 20,
+                       "nll_clean_mean": 9.0 if bad else (spread(i, k) if pole is None else 2.0)}
+                if pole is not None:
+                    row["realized_cos"] = rz(pole, a)
+                rows.append(row)
+    roles = {"model_key": "Q4B", "arm1": [{"target": "L11N1+", "ctrl": "L11N2+", "d": 0.2, "regex": r"(?i)\bforeign\s+key\b",
+                                          "readout": "presence", "prompt_set": "S", "status": "kept"}]}
+    plan = {"doses": list(doses), "prompt_sets": {"S": prompts}}
+    return roles, plan, {"S": rows}, [{"nll_clean_mean": v} for v in np.linspace(1.5, 3.2, 50)], coh_inputs()
+
+
+ROOM1 = dict(room_outer=100, room_inner=200)
+
+
+def arm1_run(metrics=GATES_OK, **kw):
+    roles, plan, sets, cal, inp = arm1_world(**kw)
+    thr = A.freeze1_compute("Q4B", roles, plan, sets, cal, inp, None, **ROOM1)
+    return thr, A.unblind1_compute("Q4B", roles, plan, thr, sets, metrics, [{"pole": "L11N1+", "fires": True}] * 17)["targets"]["L11N1+"]
+
+
+def arm2_world(n_one=80, n_unk=40, n_contributing=80, on_label=0.6, base=0.33, realized=1.0):
+    """roles.arm2 in make_plan's format, fc3 answers per (pole, dose, prompt), guesses, steered sample rows (realized_cos),
+    label-prompted answers and rows; thresholds from freeze2."""
+    rng = np.random.default_rng(1)
+    one = [pid(1, 100 + i, 1) for i in range(n_one)]
+    unk = [pid(1, 500 + i, -1) for i in range(n_unk)]
+    poles = {p: {"class": "ONE", "tercile": i % 3, "confidence": 0.5 + 0.4 * ((i * 37) % 11) / 10, "label": f"L{i}",
+                 "explainer_model": "x"} for i, p in enumerate(one)}
+    poles |= {p: {"class": "UNK", "tercile": i % 3, "confidence": 0.5, "label": f"U{i}", "explainer_model": "x"} for i, p in enumerate(unk)}
+    ent = [{"pole": p, "role": "ONE", "stratum": ["agree", "disagree"][i % 2] + f"-{i % 3}", "matched": unk[i] if i < n_unk else None,
+            "draw_index": i, "truth": "ABC"[i % 3], "candidates": None} for i, p in enumerate(one)]
+    ent += [{"pole": q, "role": "UNK", "stratum": None, "matched": one[i], "draw_index": None, "truth": "ABC"[i % 3],
+             "candidates": None} for i, q in enumerate(unk)]
+    for e in ent:
+        c = [x for x in one if x != e["pole"]][:2]
+        e["candidates"] = {"A": [e["pole"]] + c, "B": [c[0], e["pole"], c[1]], "C": c + [e["pole"]]}[e["truth"]]
+    roles = {"model_key": "Q4B", "poles": poles, "arm2": ent}
+    fc3, guess, samples, k = [], [], [], 0
+    for e in ent:
+        p = e["pole"]
+        if e["role"] == "ONE" and one.index(p) >= n_contributing:
+            continue
+        for a, rate in ((0.0, base), (4.0, on_label), (2.0, base)):
+            for i in range(5):
+                ok = rng.random() < rate
+                fc3.append(jrow(k, "fc3_alpha0" if a == 0 else "fc3_steer", p, e["truth"] if ok else "Z", correct=ok, alpha=a, prompt_i=i))
+                k += 1
+            if a:
+                samples.append({"condition": "steer", "pole": p, "alpha": a, "realized_cos": realized, "n_new_tokens": 20,
+                                "nll_clean_mean": 2.0, "k": 0, "prompt_i": 0})
+        guess.append(jrow(k, "guess", p, "a guess", alpha=4.0, prompt_i=0))
+        k += 1
+    labelled = []
+    for e in ent[:N_LABEL]:
+        fc3.append(jrow(k, "fc3_label_prompt", e["pole"], e["truth"], correct=True, alpha=0.0, prompt_i=None))
+        k += 1
+        labelled += [{"condition": "label_prompt", "pole": e["pole"], "nll_clean_mean": 2.0, "n_new_tokens": 30}] * 10
+    a0 = [{"nll_clean_mean": spread(i, 0), "n_new_tokens": 20} for i in range(150)]
+    thr = A.freeze2_compute("Q4B", roles, [r for r in fc3 if r["task"] in ("fc3_alpha0", "fc3_label_prompt")], [], a0,
+                            [{"nll_clean_mean": 2.0}] * 20, coh_inputs(), labelled, **FAST)
+    return roles, fc3, guess, thr, samples
+
+
+N_LABEL = 40
+
+
+# ------------------------------------------------------------------------------------------ SPEC §8.1 named tests
+def test_jsonl_split_u2028(tmp_path):
+    """Bug 1: U+2028, U+2029 and U+0085 inside strings; every JSON-lines reader of the code gets the right count."""
+    recs = [{"pole": "L00N1+", "label": "a\u2028b"}, {"pole": "L00N2-", "label": "c\u2029d\u0085e"}, {"pole": "L00N3+"}]
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
+    assert len(text.splitlines()) > 3
+    f = tmp_path / "x.jsonl"
+    f.write_text(text, encoding="utf-8")
+    for name, got in {"core.jsonl": R.jsonl(text), "core.read_jsonl": R.read_jsonl(f), "neurons_llm.read_jsonl": L.read_jsonl(f),
+                      "neuron_off_analysis.jsonl": OA.jsonl(text)}.items():
+        assert got == recs, name
+    for mod in (R, J, A, JG, D):
+        src = pathlib.Path(mod.__file__).read_text()
+        assert not [x for x in src.split("\n") if re.search(r"[\w\)\]]\.splitlines\(", x) and "str.splitlines" not in x], mod.__name__
+
+
+def test_cancel_stamp_everywhere():
+    """Bug 2: a cancelled model's labels carry the stamp in the verdict, every secondary row and grid.md; zero counting
+    models print "0 counted models"; an interval crossing its margin says so."""
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
+    bad = {"gates": {**GATES_OK["gates"], "determinism": False}}
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, bad, proj, rx, rxv, **FAST)
+    stamp = "CANCELLED (job gate determinism failed)"
+    assert all(r["label"] == stamp and r["label_if_not_cancelled"] for r in v["rows"].values())
+    sec = v["secondary"]
+    rows = list(sec["by_sign"].values()) + list(sec["by_explainer"].values()) + list(sec["by_tercile"].values()) + \
+        [sec["H_ONE_without_same_neuron"], sec["reexplained_as_ONE"], sec["original_label_set"]["D_w"],
+         sec["with_vocab_label_set"]["D_w"]] + \
+        [x for ls in sec["literal_overlap"].values() for x in (ls["literal"], ls["non_literal"])]
+    assert all(r["label"] == stamp for r in rows)
+    assert all("CANCELLED" in line for line in A.grid0(v))
+    assert A.study_label([stamp] * 3, "H_WRITE") == "MIXED (0 counted models)"
+    assert "| 0 counted models" in A.study_grid(0, {"H_write": "MIXED (0 counted models)"}, [], ["G4", "O7", "Q4B"])[0]
+    assert "interval crosses margin delta_w 0.15" in A.label_write({"est": 0.1, "lo": 0.05, "hi": 0.2}, {"lo": 0.1, "hi": 0.2}, 0.15)
+    ok = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
+    assert ok["rows"]["H_write"]["label"].startswith("H_WRITE, interval above margin") and "[R-pass" in ok["rows"]["H_write"]["label"]
+
+
+def test_not_shown_to_fire_label():
+    """Bug 3 (A2): Arm 1 with G-place failed, G-gen failed, no d*, 49 coherent samples, or a +-d* cell with median
+    realized_cos < 0.95 reads INSTRUMENT NOT SHOWN TO FIRE, never NO SWING; Arm 2 with 55 of 80 contributing poles reads
+    CANCELLED: NO COHERENT DOSE; an Arm 2 cell with realized_cos < 0.95 leaves its pole out."""
+    _, good = arm1_run()
+    assert good["label"].startswith("SWINGS") and good["d_star"] == 2
+    for gate in ("place", "gen"):
+        _, t = arm1_run(metrics={"gates": {**GATES_OK["gates"], gate: False}})
+        assert t["label"].startswith(f"INSTRUMENT NOT SHOWN TO FIRE (job gate {gate} failed")
+    _, t = arm1_run(collapse=lambda p, a, k: p is not None)
+    assert t["label"].startswith("INSTRUMENT NOT SHOWN TO FIRE (no coherent range")
+    _, t = arm1_run(n_prompts=7, n_samples=14, collapse=lambda p, a, k: p == "L11N1+" and k % 2 == 1)
+    assert t["d_star"] == 2 and t["label"].startswith("INSTRUMENT NOT SHOWN TO FIRE (fewer than 50 coherent samples")
+    _, t = arm1_run(realized=lambda p, a: 0.9 if (p == "L11N2+" and a == -2.0) else 1.0)
+    assert t["label"].startswith("INSTRUMENT NOT SHOWN TO FIRE (median realized_cos below 0.95 (['L11N2+ -2'])")
+    roles2, fc3, guess, thr2, samples = arm2_world(n_contributing=55)
+    v = A.unblind2_compute("Q4B", roles2, thr2, fc3, guess, GATES_OK, 4.0, samples)
+    assert v["rows"]["H_suff"]["label"].startswith("CANCELLED: NO COHERENT DOSE (55 of 80 ONE poles contributing at d_p, need 56)")
+    roles2, fc3, guess, thr2, samples = arm2_world(realized=0.5)
+    v = A.unblind2_compute("Q4B", roles2, thr2, fc3, guess, GATES_OK, 4.0, samples)
+    assert v["g_n"]["n_contributing"] == 0 and v["secondary"]["cells_not_shown_to_fire"]
+
+
+def test_pc_pooled_room(tmp_path):
+    """Bug 4: G-pc takes the mean over the pooled poles (one pole below the floor does not fail it), its alpha = 0 input
+    fails, the planted shift passes; no gate kills a single pole or item."""
+    job = D.build("qwen3", tmp_path, "arm0")
+    job.measure_rms()
+    per = job.pc_mean(job.pc_texts(), job.plan["pc"]["alpha"])["per"]
+    assert min(per.values()) < np.mean(list(per.values()))
+    job.plan["pc"]["floor_nats"] = (min(per.values()) + np.mean(list(per.values()))) / 2
+    pc = job.g_pc()
+    assert pc["pass"] and not pc["failing_input"]["pass"] and pc["failing_input"]["mean_dnll"] == 0.0
+    assert min(pc["per_pole_mean_dnll"].values()) < pc["floor_nats"]
+    src = pathlib.Path(J.__file__).read_text()
+    assert not [x for x in src.split("\n") if "per_pole" in x and "pass" in x]
+
+
+def test_tokenize_one_bos(tmp_path):
+    """Bug 5: a tokenizer that adds BOS by default gives exactly one BOS through the job's encoder; tokcheck."""
+    tok = tiny_tokenizer(bos=True)
+    assert tok("import numpy").input_ids[0] == tok.bos_token_id
+    assert R.prompt_ids(tok, "import numpy").count(tok.bos_token_id) == 1
+    sets = {"S": [{"i": 0, "prompt": "import numpy", "continuation": " as np"}, {"i": 1, "prompt": "import numpy as", "continuation": ""}]}
+    out = A.tokcheck_compute(sets, ["Here is some text:\n"], lambda t: tok(t, add_special_tokens=False).input_ids, tok.bos_token_id)
+    assert out["n_records"] == 2 and out["prefix_failing"] == [{"prompt_set": "S", "i": 1}] and out["neutral_with_bos"] == []
+    tok.backend_tokenizer.save(str(tmp_path / "tokenizer.json"))
+    (tmp_path / "arm0_Q4B.json").write_text(json.dumps({"prompt_sets": sets, "neutral_prompts": ["Text:\n"], "bos_id": 1}))
+    A.main(["tokcheck", "--plan-dir", str(tmp_path), "--tokenizer", f"Q4B={tmp_path}"])
+
+
+def test_deterministic_mode(tmp_path):
+    """Bug 6: deterministic algorithms on, warn_only off, CUBLAS_WORKSPACE_CONFIG set before torch; G-ident exactly 0."""
+    job = D.build("qwen3", tmp_path, "arm0")
+    assert torch.are_deterministic_algorithms_enabled() and not torch.is_deterministic_algorithms_warn_only_enabled()
+    src = pathlib.Path(J.__file__).read_text()
+    main = src[src.index("def main():"):]
+    assert main.index('os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"') < main.index("import torch")
+    job.measure_rms()
+    spans = job.gate_spans()
+    clean = [job.logits(ids) for ids, _ in spans]
+    g = job.g_identity(job.plan["poles"][0], spans, clean)
+    assert g["max_abs_dlogit"] == 0.0 and g["failing_input"]["max_abs_dlogit"] > 0
+
+
+def test_known_failing_input_shift(tmp_path):
+    """Bug 7: the layer-0 MLP zero moves the readout by more than the tolerance; a shift below failing_min_shift_nats
+    aborts the job."""
+    job = D.build("qwen3", tmp_path / "a", "arm0")
+    job.measure_rms()
+    k = job.g_known()
+    assert k["pass"] and k["failing_input"]["shift"] > k["nll_abs_tol"] and not k["failing_input"]["pass"]
+    job = D.build("qwen3", tmp_path / "b", "arm0", edit_plan=lambda p: p["known"].__setitem__("failing_min_shift_nats", 100.0))
+    with pytest.raises(SystemExit, match="gate failure"):
+        job.run()
+    m = json.loads((job.out / "metrics.json").read_text())
+    assert m["status"] == "aborted_gate" and m["gates"]["known"] is False
+
+
+def test_freeze_before_unblind_and_room(tmp_path):
+    """Bug 8: unblind refuses without a committed thresholds file and an earlier PREDICTIONS commit; on a fixture R-pass
+    fails at n = 5, passes at the full n, R-null is <= 0.05 and R-equiv is reported."""
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+    git("init", "-q")
+    thr, jr = tmp_path / "thresholds_arm0_T.json", tmp_path / "JOURNAL.md"
+    with pytest.raises(PermissionError, match="missing"):
+        A.unblind_refusals(thr, jr)
+    thr.write_text("{}")
+    jr.write_text("# journal\n")
+    git("add", "JOURNAL.md")
+    git("commit", "-q", "-m", "journal")
+    with pytest.raises(PermissionError, match="not committed"):
+        A.unblind_refusals(thr, jr)
+    git("add", thr.name)
+    git("commit", "-q", "-m", "thresholds")
+    with pytest.raises(PermissionError, match="no PREDICTIONS heading"):
+        A.unblind_refusals(thr, jr)
+    jr.write_text("# journal\n\n## 2026-10-26T03:07:48Z — PREDICTIONS\n")
+    git("add", "JOURNAL.md")
+    git("commit", "-q", "-m", "predictions after thresholds")
+    with pytest.raises(PermissionError, match="not strictly before"):
+        A.unblind_refusals(thr, jr)
+    thr2 = tmp_path / "thresholds_arm0_U.json"
+    thr2.write_text("{}")
+    git("add", thr2.name)
+    git("commit", "-q", "-m", "thresholds after predictions")
+    A.unblind_refusals(thr2, jr)
+    half = np.random.default_rng(0).choice([-1.0, 0.0, 1.0], size=150, p=[0.15, 0.7, 0.15])
+    null = np.concatenate([half, -half])                               # y_s1 - y_s2: two exchangeable shuffled labels
+    rng = np.random.default_rng(R.SEED)
+    delta_w = float(np.percentile(np.abs(null[rng.integers(0, 300, (R.N_BOOT, 300))].mean(1)), 97.5))
+    rm = R.room("H_write", null, 300, 0.15, delta_w, **FAST)
+    assert rm["failing_input_n5"]["fails"] and rm["r_pass"] >= 0.8 and rm["r_null"] <= 0.05 and rm["readable"]
+    assert 0 <= rm["r_equiv"] <= 1 and "R-equiv" in R.room_stamp(rm)
+
+
+def budget_cells(gen=10.0, probe=12.0, fwd=13000.0):
+    th = {"gen_rows_per_s": gen, "gen_rows_per_s_arm1probe": probe, "arm1_mean_prompt_tokens": 300.0,
+          "score_tokens_per_s": 8000.0, "forward_tokens_per_s": fwd}
+    plan = {"natural_spans": {"calibration_windows": list(range(16)), "test_windows": list(range(16)), "spans_per_window": 16,
+                              "prompt_tokens": 32, "cont_tokens": 96}, "bos_id": None}
+    return {m: {"metrics": {"throughput": th}, "manifest": {"load_s": 300.0, "stage_s": {"rms": 10.0, "gates": 200.0}}, "plan": plan}
+            for m in ("Q4B", "G4", "O7")}
+
+
+BUDGET_PLAN = {"models": {m: {"arm2_rows": 18450, "arm2_score_tokens": 2.55e6} for m in ("Q4B", "G4", "O7")}}
+DOSES = {m: {"arm2_doses": [2, 4, 8]} for m in ("Q4B", "G4", "O7")}
+
+
+def test_budget_uses_arm_rate():
+    """Bug 9 (A9): Arm 1 from its own probe rate and prompt length, Arm 2 from the sweep's rate, teacher forcing at the
+    forward rate; the ladder in order; G-n stays at 0.7 of the drawn ONE poles."""
+    base = A.budget_compute(budget_cells(), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})
+    assert base["decision"] == "run" and len(base["steps"]) == 1
+    p0 = base["steps"][0]["projected_hours"]
+    rows1, rows2 = 4 * 20 * 17 * 10, 120 * 3 * 5 * 10 + 50 + 400
+    slow_probe = A.budget_compute(budget_cells(probe=6.0), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})["steps"][0]["projected_hours"]
+    assert slow_probe["arm1_Q4B"] - p0["arm1_Q4B"] == pytest.approx(rows1 * (1 / 6 - 1 / 12) / 3600)
+    assert slow_probe["arm2_Q4B"] == p0["arm2_Q4B"]                    # Arm 2 never uses Arm 1's rate
+    slow_gen = A.budget_compute(budget_cells(gen=5.0), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})["steps"][0]["projected_hours"]
+    assert slow_gen["arm2_O7"] - p0["arm2_O7"] == pytest.approx(rows2 * (1 / 5 - 1 / 10) / 3600) and slow_gen["arm1_Q4B"] == p0["arm1_Q4B"]
+    slow_fwd = A.budget_compute(budget_cells(fwd=1000.0), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})["steps"][0]["projected_hours"]
+    assert slow_fwd["arm1_Q4B"] - p0["arm1_Q4B"] == pytest.approx(32 * 16 * 128 * (1 / 1000 - 1 / 13000) / 3600)
+    tight = A.budget_compute(budget_cells(gen=2.0, probe=2.0), BUDGET_PLAN, DOSES, 4.0, {"Q4B": 4, "G4": 3})
+    assert [s["applied"] for s in tight["steps"]] == [list(A.LADDER[:k]) for k in range(len(tight["steps"]))]
+    assert all(a["total"] > b["total"] for a, b in zip(tight["steps"], tight["steps"][1:]))
+    stop = A.budget_compute(budget_cells(gen=0.1, probe=0.1), BUDGET_PLAN, DOSES, 10.0, {"Q4B": 4, "G4": 3})
+    assert stop["decision"].startswith("stop (P11)") and stop["steps"][-1]["g_n_arm2_min_poles"] == 42
+
+
+def test_budget_min_from_preflight():
+    """A15 (§9.4 L3b): Arm 0 minutes from the pre_q4b preflight's measured rates (O7 at 0.56) and load + gate time + 0.1 h
+    over plan/budget.json's work counts, max(60, ceil(78 x hours)); a preflight that did not complete is refused."""
+    bp = json.loads((PLAN_DIR / "budget.json").read_text())
+    th = {"forward_tokens_per_s": 13000.0, "gen_rows_per_s": 12.0, "score_tokens_per_s": 9000.0}
+    met = {"model_key": "Q4B", "stage": "arm0", "status": "complete", "throughput": th}
+    man = {"load_s": 120.0, "stage_s": {"rms": 30.0, "gates": 210.0}}
+    out = A.budget_min_compute(met, man, bp)
+    fixed = 360.0 / 3600 + 0.1
+    b = bp["models"]["O7"]
+    h7 = fixed + ((b["arm0_forward_tokens"] + b["arm0_tonly_tokens"]) / (0.56 * 13000) + b["arm0_sweep_rows"] / (0.56 * 12) +
+                  b["arm0_score_tokens"] / (0.56 * 9000)) / 3600
+    assert out["cells"]["O7"]["projected_hours"] == pytest.approx(h7) and out["cells"]["O7"]["budget_min"] == max(60, math.ceil(78 * h7))
+    assert out["cells"]["Q4B"]["rate_factor"] == 1.0 and out["cells"]["Q4B"]["budget_min"] == math.ceil(78 * out["cells"]["Q4B"]["projected_hours"])
+    fast = A.budget_min_compute({**met, "throughput": {k: 100 * v for k, v in th.items()}}, {"load_s": 1.0, "stage_s": {"gates": 1.0}}, bp)
+    assert all(c["budget_min"] == 60 for c in fast["cells"].values())                       # the 60-minute floor
+    assert A.budget_compute(budget_cells(), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})["steps"][0]["budget_min"]["arm1_Q4B"] >= 60
+    with pytest.raises(AssertionError, match="not a completed Q4B arm0 preflight"):
+        A.budget_min_compute({**met, "status": "aborted_gate"}, man, bp)
+
+
+@pytest.mark.parametrize("arch", ["gemma3", "olmo3"])
+def test_hook_after_postnorm(arch):
+    """Bug 10: on tiny Gemma 3 and Olmo 3 the realized change at the layer output equals v within bf16 rounding; the
+    MLP-input placement fails G-place; the down_proj-output placement (reported) is not v."""
+    m = tiny_model(arch)
+    ids = ids_batch(T=40)[0].tolist()
+    rms = R.residual_rms(m, [ids_batch(T=40)], 1)["layers"][1]["rms"]
+    w = R.pole_direction(m, 1, 13, 1)
+    good = R.realized_change(m, ids, 8, 1, w, 4 * rms, "layer_output")
+    assert good["cos_median"] > 0.99 and abs(good["ratio_median"] - 1) < 0.05
+    bad = R.realized_change(m, ids, 8, 1, w, 4 * rms, "mlp_input")
+    assert bad["cos_median"] < 0.95 or not 0.9 <= bad["ratio_median"] <= 1.1
+    rep = R.realized_change(m, ids, 8, 1, w, 4 * rms, "down_proj_output")
+    assert abs(rep["ratio_median"] - 1) > 0.1
+
+
+def test_no_same_neuron_control(tmp_path):
+    """Bug 11: make_plan.same_neuron and the Arm 2 builder in plan/make_plan.py on a synthetic answers file never pair two
+    poles of one neuron, even when the other pole of the neuron is the only exact match."""
+    mp = JG.make_plan_module(PLAN_DIR)
+    mv = {"density": 0.1, "meanabs": 0.1, "ho_med": 1.0}
+    rows = {}
+    one = [pid(1, 100 + i, 1) for i in range(90)]
+    for i, p in enumerate(one):
+        rows[p] = {"layer": 1, "neuron": 100 + i, "sign": 1, "tercile": i % 3, "class": "ONE", "eligible": True, **mv}
+    rows[pid(1, 100, 1)].update(density=0.5)
+    same = pid(1, 100, -1)
+    rows[same] = {"layer": 1, "neuron": 100, "sign": -1, "tercile": 0, "class": "UNK", "eligible": True, **mv, "density": 0.5}
+    for i in range(50):
+        rows[pid(1, 500 + i, -1)] = {"layer": 1, "neuron": 500 + i, "sign": -1, "tercile": i % 3, "class": "UNK", "eligible": True,
+                                     **mv, "density": 0.1 * (1.01 + i / 100)}
+    assert mp.same_neuron(rows, pid(1, 100, 1), same) and not mp.same_neuron(rows, pid(1, 100, 1), pid(1, 500, -1))
+    state, results = tmp_path / "state", tmp_path / "results"
+    state.mkdir()
+    results.mkdir()
+    (state / "dose_scale_Q4B.json").write_text(json.dumps({"alpha_c": 8}))
+    (results / "judge_a0-yn-Q4B.jsonl").write_text("".join(json.dumps(jrow(i, "yn_true", p, "yes" if i % 2 else "no")) + "\n"
+                                                           for i, p in enumerate(one)))
+    (results / "reexplain_Q4B.jsonl").write_text("".join(json.dumps({"pole": p, "explanation": f"x {p}"}) + "\n" for p in rows))
+    known = {"contexts": [{"clean_nll_banked": 1.0, "dnll_banked": 0.1}] * 20}
+    arm0 = {"pc": {"poles": [], "texts": "t"}, "gen_gate": {"alphas": [1, 32]}, "floor": {"alpha_fail": 32}, "natural_spans": {}}
+    roles = {"inputs": {}}
+    plan = mp.build_arm2("Q4B", rows, one, [], set(), arm0, known, {"revision": "r", "bos_id": None, "tokens_sha256": "s", "hidden": 64},
+                         {"repo": "x", "branch": None, "tokname": "qwen3"}, state, results, roles)
+    ents = roles["arm2"]
+    assert plan["primary_dose"] == 4.0 and any(e["role"] == "UNK" for e in ents)
+    for e in ents:
+        assert e["matched"] is None or not mp.same_neuron(rows, e["pole"], e["matched"])
+        assert not any(mp.same_neuron(rows, e["pole"], c) for c in e["candidates"] if c != e["pole"])
+    assert same not in [e["pole"] for e in ents if e["matched"] == pid(1, 100, 1)]
+
+
+# ------------------------------------------------------------------------------------------ one test per analysis subcommand
+def test_gates0_projection_and_repair_fit(dry_bank):
+    out, plan = dry_bank
+    proj = {r["pole"]: r for r in R.read_jsonl(out / "arm0" / "projections.jsonl")}
+    vocab = {p: {"promoted": [[x["str"], x["logit"] * r["w_down_norm"]] for x in r["top_full"][:10]]} for p, r in proj.items()}
+    recs = {json.loads(f.read_text())["pole"]: json.loads(f.read_text()) for f in (out / "arm0" / "repair").glob("*.json")}
+    g = A.gates0_compute(proj, vocab, recs)
+    assert g["g_proj"]["pass"] and g["g_proj"]["failing_input"]["fails"]
+    assert not A.g_proj(proj, {p: {"promoted": v["promoted"][::-1]} for p, v in vocab.items()})["pass"]
+    assert all(f["pass"] and f["tonly_identity_max"] == 0.0 for f in g["g_repair_fit"].values()), g["g_repair_fit"]
+    assert g["repair_fit_summary"]["n"] == len(plan["repair"])
+    rec = next(iter(recs.values()))
+    assert [c["k"] for c in rec["contexts"]] == list(range(len(rec["contexts"])))
+    assert all(c["tonly_dnll"] == pytest.approx(c["tonly_ablated_nll"] - c["tonly_clean_nll"]) for c in rec["contexts"])
+
+
+def test_dose_scale_rule(dry_bank):
+    out, plan = dry_bank
+    cal = [r for r in R.read_jsonl(out / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"]
+    rms = json.loads((out / "arm0" / "rms.json").read_text())
+    d = A.dose_scale_compute("Q4B", R.read_jsonl(out / "sweep" / "samples.jsonl"), cal, R.read_jsonl(out / "samples" / "coherence_inputs.jsonl"),
+                             rms, plan["sweep"]["poles"])
+    assert set(d["collapse_rate_by_dose"]) == {"-4.0", "-1.0", "1.0", "4.0"} and d["liu_alpha_star"] > 0
+    sweep = [{"alpha": 0.0, "nll_clean_mean": spread(i, 0), "n_new_tokens": 20} for i in range(40)] + \
+        [{"alpha": a, "nll_clean_mean": 9.0 if (a >= 8 and k < 12) else 2.0, "n_new_tokens": 20} for a in (-16.0, -8.0, 4.0, 8.0, 16.0) for k in range(20)]
+    d = A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 2.5}] * 10, coh_inputs(), rms, plan["sweep"]["poles"])
+    assert d["alpha_c"] == 8.0 and d["d_p"] == 4.0 and d["arm2_doses"] == [2, 4] and d["arm1_doses"][0] == -8.0
+    assert d["liu_inputs"]["held_out_alpha_c_prediction"] == (16, 32)                   # A17
+
+
+def test_replacement_rule():
+    roles = {"model_key": "Q4B", "arm1": [{"target": f"C{k}", "status": "candidate_replacement", "order": k} for k in range(3)] +
+             [{"target": "K", "status": "kept"}]}
+    fire = lambda p, n: [{"pole": p, "fires": i < n} for i in range(20)]  # noqa: E731
+    rule = {"threshold_frac": 0.3, "min_prompts": 15}
+    r = A.replacement_compute(roles, fire("C0", 14) + fire("C1", 15) + fire("C2", 20), rule)
+    assert r["replacement"] == "C1" and r["firing"] == {"C0": 14, "C1": 15, "C2": 20}
+    r = A.replacement_compute(roles, fire("C0", 3) + fire("C1", 0) + fire("C2", 14), rule)
+    assert r["replacement"] is None and r["statement"].startswith("dropped: no candidate fires on at least 15 of 20")
+
+
+def test_label_wording_a4():
+    """A4: REFUTED only when wholly on the wrong side; NOT SHOWN when covering the null outside the margin; EQUIVALENT inside;
+    the room stamp follows every label; H_pred_conf is an equivalence row."""
+    assert A.label_dir({"est": 0.1, "lo": -0.05, "hi": 0.3}).startswith("NOT SHOWN, interval crosses 0")
+    assert A.label_dir({"est": 0.0, "lo": -0.05, "hi": 0.05}).startswith("EQUIVALENT")
+    assert A.label_dir({"est": -0.2, "lo": -0.3, "hi": -0.0}).startswith("REFUTED")
+    assert A.label_dir({"est": 0.2, "lo": 0.1, "hi": 0.3}).startswith("SUPPORTED, interval above 0")
+    assert A.label_dir({"est": -0.3, "lo": -0.4, "hi": -0.1}, flip=True).startswith("SUPPORTED")
+    assert A.label_write({"est": 0.05, "lo": -0.02, "hi": 0.12}, {"lo": 0.0, "hi": 0.1}, 0.04).startswith("NOT SHOWN")
+    assert A.label_write({"est": 0.2, "lo": 0.1, "hi": 0.3}, {"lo": -0.1, "hi": 0.2}, 0.05).startswith("ABOVE SHUFFLE, NOT ABOVE FIXED-LABEL NULL")
+    assert A.label_repair({"est": 1.0, "lo": 0.9, "hi": 1.2}).startswith("EQUIVALENT TO NO REPAIR")
+    assert A.label_repair({"est": 2.0, "lo": 1.0, "hi": math.inf}).startswith("REFUTED")
+    assert A.label_suff({"est": 0.34, "lo": 0.3, "hi": 0.4}, {"lo": -0.1, "hi": 0.1}).startswith("EQUIVALENT TO CHANCE")
+    assert A.label_suff({"est": 0.4, "lo": 0.3, "hi": 0.5}, {"lo": -0.1, "hi": 0.1}).startswith("NOT SHOWN")
+    assert A.label_conf({"est": 0.0, "lo": -0.1, "hi": 0.15}).startswith("SUPPORTED")
+    assert A.label_conf({"est": 0.3, "lo": 0.1, "hi": 0.5}).startswith("REFUTED (positive)")
+    assert A.label_conf({"est": 0.1, "lo": -0.1, "hi": 0.4}).startswith("NOT SHOWN")
+    assert A.label_swing(0.3, {"est": 0.25, "lo": 0.1, "hi": 0.4}, "presence").startswith("SWINGS")
+    assert A.label_swing(0.05, {"est": 0.0, "lo": -0.05, "hi": 0.06}, "presence").startswith("NO SWING")
+    assert A.label_swing(0.15, {"est": 0.1, "lo": -0.05, "hi": 0.2}, "presence").startswith("UNRESOLVED")
+    rm = {"r_pass": 0.5, "r_equiv": 0.3, "stamps": ["underpowered for a direction"], "readable": True, "equiv_readable": False}
+    assert R.apply_room("EQUIVALENT, interval crosses 0", set(), rm).startswith("EQUIVALENT NOT READABLE")
+    assert R.apply_room("NOT SHOWN, x", set(), rm).endswith("[R-pass 0.50, R-equiv 0.30; underpowered for a direction]")
+
+
+def test_freeze0_unblind0_study0(tmp_path):
+    """Arm 0 per model, then study0 on three verdict files: B1 (A16) = with-vocabulary minus re-explained s over ONE
+    items, pooled over the counted models, with its room row (plant +0.10, margin +-0.05)."""
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
+    with pytest.raises(AssertionError, match="outside the retest pairs"):
+        A.freeze0_compute("Q4B", roles, yn, retest, pc, **FAST)
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
+    assert len(thr["null_values"]["B1"]) == 320 and thr["room"]["B1_model"]["effect"] == 0.10
+    assert 0 < thr["delta_w"] < 0.1 and thr["g_judge0"]["pass"] and thr["g_retest"]["yn_true"]["kappa"] == 1.0
+    assert thr["g_retest"]["yn_true"]["failing_input"]["fails"] and 0.1 < thr["fixed_rate"]["est"] < 0.3
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
+    assert v["rows"]["H_write"]["label"].startswith("H_WRITE") and v["n_items"] == 360 and v["g_n"]["pass"]
+    b1 = v["rows"]["B1_model"]
+    assert b1["n"] == 320 and b1["L"]["est"] > 0 and "[R-pass" in b1["label"] and "chance 1/3" in v["rows"]["fc3"]["label"]
+    assert len(v["pair_values_B1"]) == 320 and len(v["null_values_B1"]) == 320
+    lit = v["secondary"]["literal_overlap"]
+    assert lit["reexplained"]["n_literal"] == 80 and lit["original"]["n_literal"] == 160 and lit["with_vocab"]["n_literal"] == 160
+    for m in ("Q4B", "G4", "O7"):
+        (tmp_path / f"verdict_arm0_{m}.json").write_text(json.dumps({**v, "model_key": m}))
+    A.main(["study0", "--results-dir", str(tmp_path)])
+    st = json.loads((tmp_path / "study_arm0.json").read_text())
+    assert st["B1_pooled"]["L"]["n"] == 960 and st["B1_pooled"]["label"].startswith("SUPPORTED, interval above 0")
+    assert st["B1_pooled"]["room"]["effect"] == 0.10 and "B1 leak L" in (tmp_path / "grid.md").read_text()
+    labs = [v["rows"]["H_write"]["label"], v["rows"]["H_write"]["label"], "CANCELLED (x)"]
+    assert A.study_label(labs, "H_WRITE") == "H_WRITE"
+    assert A.study_label(["EQUIVALENT, a", "EQUIVALENT, b", "NOT SHOWN, c"], "SUPPORTED") == "EQUIVALENT"
+
+
+def repair_recs(ratio=lambda i: 0.3, n_poles=30, d_even=lambda i: 0.05):
+    rng = np.random.default_rng(0)
+    roles = {"model_key": "Q4B", "poles": {}, "pairs": []}
+    recs = {}
+    for i in range(n_poles):
+        p = pid(4, i, 1 if i % 2 == 0 else -1)
+        roles["poles"][p] = {"class": "ONE" if i % 2 == 0 else "UNK"}
+        cs = []
+        for k in range(100):
+            d = (0.05 if k % 2 else d_even(i)) + 0.01 * rng.standard_normal()
+            cs.append({"k": k, "tok": 2048 * k + 5, "a_ours": 2.0, "a_off": 2.0, "clean_nll_ours": 1.0, "clean_nll_off": 1.0,
+                       "clean_nll_manual": 1.001, "clean_nll_manual_early": 3.0, "direct_dnll": d, "direct_dnll_postrenorm": d,
+                       "direct_dnll_finalrenorm": d, "tonly_dnll": ratio(i) * 0.05, "dnll_off": ratio(i) * 0.05,
+                       "tonly_identity_max_abs_dlogit": 0.0 if k == 0 else None})
+        recs[p] = {"pole": p, "layer": 4, "contexts": cs}
+    roles["pairs"] = [{"one": pid(4, 2 * j, 1), "ctrl": pid(4, 2 * j + 1, -1)} for j in range(n_poles // 2)]
+    return roles, recs
+
+
+def test_repair_odd_even_and_pooled():
+    """A6: qualify on odd k, estimate on even k from the t-only total; D_p <= 0 on the even half gives an infinite ratio."""
+    roles, recs = repair_recs()
+    r = A.repair_compute(roles, recs, GATES_OK)
+    assert r["H_repair"]["label"].startswith("H_REPAIR, interval below 0.5") and r["n_qualifying"] == 30
+    roles2, recs2 = repair_recs(lambda i: (0.5, 1.0, 1.5)[i % 3])
+    r2 = A.repair_compute(roles2, recs2, GATES_OK)
+    assert r2["H_repair"]["label"].split(",")[0] in ("NOT SHOWN", "EQUIVALENT TO NO REPAIR")
+    roles3, recs3 = repair_recs(d_even=lambda i: -0.05 if i < 20 else 0.05)
+    r3 = A.repair_compute(roles3, recs3, GATES_OK)
+    assert r3["n_direct_not_replicated"] == 20 and r3["M_r"]["est"] == math.inf and r3["H_repair"]["label"].startswith("REFUTED")
+    p = A.repair_pooled({"Q4B": r, "G4": r3}, {"Q4B": roles, "G4": roles3})
+    assert p["pairs_dropped_infinite"] == 10 and p["paired_ratio_diff"]["n"] == 20
+    bad = dict(recs)
+    k0 = next(iter(bad))
+    bad[k0] = {**bad[k0], "contexts": [{**c, "tonly_identity_max_abs_dlogit": 0.5 if c["k"] == 0 else None} for c in bad[k0]["contexts"]]}
+    assert A.repair_compute(roles, bad, GATES_OK)["n_fit"] == 29                # identity != 0: the pole leaves the rows
+
+
+def test_freeze1_unblind1_paired_and_room():
+    """SPEC §7.3 (A18): R-pass plants 0.30 on a copy of the control; on a control with S_c near 0 (per-prompt swing
+    +-0.1) the SWINGS rule (|S_t| >= 0.20) fires in >= 80% at 20 prompts and below 80% on the first 2 prompts."""
+    thr, t = arm1_run(ctrl_amp=0.05)
+    p = thr["pairs"]["L11N1+"]
+    assert p["d_star"] == 2 and p["room"]["r_pass"] >= 0.8 and p["room"]["failing_input_2_prompts"]["fails"]
+    assert t["label"].startswith("SWINGS, interval above 0 (paired S_t - S_c)") and "underpowered for a swing" not in t["label"]
+    assert "[R-pass" in t["label"] and t["firing_count"] == 17
+    assert A.ROOM1_PLANT == {"presence": 0.30, "count": 1.5}
+    assert t["S"]["L11N1+"] == pytest.approx(0.8) and abs(t["S"]["L11N2+"]) < 0.05
+    roles, plan, sets, cal, inp = arm1_world(ctrl_amp=0.05)
+    blind = {"S": [r if r["pole"] != "L11N1+" else {k: r[k] for k in ("pole", "alpha", "prompt_i", "k", "n_new_tokens", "nll_clean_mean",
+                                                                   "realized_cos")} for r in sets["S"]]}
+    thr2 = A.freeze1_compute("Q4B", roles, plan, blind, cal, inp, None, **ROOM1)            # never reads a target completion
+    assert thr2["pairs"]["L11N1+"]["room"] == p["room"]
+    _, flat = arm1_run(target_rate={-2: 0.5, -1: 0.5, 0: 0.5, 1: 0.5, 2: 0.5})
+    assert flat["label"].split(",")[0].split(" [")[0] in ("NO SWING", "UNRESOLVED")
+
+
+def test_freeze2_unblind2_two_way():
+    roles, fc3, guess, thr, samples = arm2_world()
+    assert thr["g_judge2"]["pass"] and thr["g_coh"]["pass"] and thr["g_coh"]["passing_inputs"]["label_prompted"]["pass"]
+    with pytest.raises(AssertionError, match="steered answer"):
+        A.freeze2_compute("Q4B", roles, fc3, [], [], [], coh_inputs(), [], **FAST)
+    v = A.unblind2_compute("Q4B", roles, thr, fc3, guess, GATES_OK, 4.0, samples)
+    assert v["g_n"]["pass"] and head_of(v["rows"]["H_suff"]["label"]) in ("SUPPORTED", "ABOVE CHANCE, NOT ABOVE ALPHA = 0", "NOT SHOWN")
+    assert "chance 1/3" in v["rows"]["H_suff"]["label"] and "[R-pass" in v["rows"]["H_suff"]["label"]
+    assert v["rows"]["H_suff"]["o_dp"]["lo"] < v["rows"]["H_suff"]["o_dp"]["est"] < v["rows"]["H_suff"]["o_dp"]["hi"]
+    assert len(v["secondary"]["guesses"]) == 10 and v["rows"]["H_pred_conf"]["spearman"]["est"] is not None
+
+
+def head_of(label):
+    return label.split(",")[0].split(" [")[0]
+
+
+def test_missed_predictions_table():
+    v1 = {"Q4B": {"targets": {"L27N2924-": {"label": "NO SWING, x", "S": {"L27N2924-": 0.01, "L27N7674+": 0.02}, "control": "L27N7674+"},
+                              "L11N5238+": {"label": "NO SWING, y", "S": {"L11N5238+": 0.0, "L11N4144+": 0.3}, "control": "L11N4144+"}}}}
+    rows = A.missed_compute(v1, {"Q4B": {"alpha_c": 8}, "G4": {"alpha_c": 32}})
+    by = {r["prediction"]: r for r in rows}
+    assert by["SPEC §5.6 Q4B L27N2924-"]["missed"] and not by["SPEC §5.6 Q4B L11N5238+"]["missed"]
+    assert by["SPEC §5.6 Q4B L11N5238+ control"]["missed"] and by["SPEC §5.6 summary: alpha_c >= 16 (Q4B)"]["missed"]
+    assert by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (Q4B)"]["missed"]
+    assert not by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (G4)"]["missed"]               # A17: 16 or 32
+
+
+# ------------------------------------------------------------------------------------------ judge and RE-EXPLAIN
+def test_reexplain_requests():
+    """Bug 15 (A1, A16, A19): on the real parent files the rebuilt rx requests differ from the parent only by the two user
+    lines and the two system passages, the rxv requests only by the model; ids carry the explainer: prefix and pass
+    make_request; the model is the record's reported_models[0]; both batches hash to the manifest; a request edited
+    anywhere else, or an id without its role prefix, is refused."""
+    rx, rxv, rep = JG.rebuild_reexplain("Q4B", PLAN_DIR)
+    assert rep["n_requests"] == 550 and rep["by_class"] == {"ONE": 358, "UNK": 192} and rep["n_verified"] == 550
+    assert rep["with_vocab"]["n_requests"] == rep["with_vocab"]["n_verified"] == 358 and rep["n_through_make_request"] == 550
+    assert all(r["id"].startswith("explainer:rx:") for r in rx) and all(r["id"].startswith("explainer:rxv:") for r in rxv)
+    rec = json.loads(pathlib.Path(json.loads((PLAN_DIR / "judge_prompts.json").read_text())["judge"]["sources"]
+                                  ["model_backend_temperature"]["path"]).read_text())
+    assert all(r["model"] == rec["reported_models"][0] for r in rx + rxv)
+    man = json.loads((PLAN_DIR / "reexplain_Q4B.json").read_text())
+    parent = {q["id"]: q for q in R.read_jsonl(man["parent_requests"]["path"])}
+    q = parent["explainer:" + rxv[0]["id"][len("explainer:rxv:"):] + ":0"]
+    assert {k for k in JG.REQUEST_KEYS if rxv[0][k] != q[k]} <= {"id", "model"} and "Output vocabulary, most promoted: " in rxv[0]["user"]
+    with pytest.raises(AssertionError, match="user differs"):
+        JG.verify_reexplain_vocab([{**rxv[0], "user": rxv[0]["user"] + "\n"}], parent, rec["reported_models"][0])
+    with pytest.raises(ValueError, match="must start with the role"):
+        JG.through_make_request([{**rx[0], "id": "rx:" + rx[0]["id"][len("explainer:rx:"):]}])
+    assert JG.canonical_sha256(rxv) == man["with_vocab"]["requests_sha256"]
+    rows, dec = JG.collect_reexplain({rxv[0]["id"]: {"explanation": "e", "class": "ONE", "confidence": 0.5, "jobs": "j"}},
+                                     {rxv[1]["id"]}, [rxv[0]["id"], rxv[1]["id"]], "m", JG.RX_ID["rxv"])
+    assert rows[0]["pole"] == rxv[0]["id"][len("explainer:rxv:"):] and dec == [{"pole": rxv[1]["id"][14:], "id": rxv[1]["id"]}]
+    two = rx[:2]
+    assert JG.verify_reexplain(two, parent, rec["reported_models"][0])["n_verified"] == 2
+    with pytest.raises(AssertionError, match="user text edited"):
+        JG.verify_reexplain([{**two[0], "user": two[0]["user"].replace("\n", "\n\n", 1)}], parent, rec["reported_models"][0])
+    with pytest.raises(AssertionError, match="system text edited"):
+        JG.verify_reexplain([{**two[0], "system": two[0]["system"] + " extra"}], parent, rec["reported_models"][0])
+    with pytest.raises(AssertionError, match="model"):
+        JG.verify_reexplain([{**two[0], "model": "some-other-model"}], parent, rec["reported_models"][0])
+    assert JG.canonical_sha256(rx) == man["requests_sha256"]
+
+
+def judge_fixture(dry_bank, tmp_path):
+    out, plan = dry_bank
+    items = [q["pole"] for q in plan["poles"]]
+    roles = {"model_key": "Q4B", "one": items[:6],
+             "poles": {p: {"label": f"Fires on the word list in code number {k}", "class": "ONE" if k < 6 else "UNK"}
+                       for k, p in enumerate(items)}}
+    draws = {"model_key": "Q4B", "items": items, "retest": items[:2],
+             "judge0_pc": [{"pole": e["pole"], "shuf1": items[0]} for e in plan["judge0_pc"]],
+             "draws": {p: {"shuf1": items[(k + 1) % 8], "shuf2": items[(k + 2) % 8], "fixed_list": items[(k + 3) % 8],
+                           "fc3_candidates": [p, items[(k + 4) % 8], items[(k + 5) % 8]], "fc3_truth": "A"} for k, p in enumerate(items)}}
+    shutil.copy(PLAN_DIR / "judge_prompts.json", tmp_path / "judge_prompts.json")
+    (tmp_path / "roles_Q4B.json").write_text(json.dumps(roles))
+    (tmp_path / "judge_draws_Q4B.json").write_text(json.dumps(draws))
+    res = tmp_path / "results"
+    res.mkdir()
+    (res / "reexplain_Q4B.jsonl").write_text("".join(json.dumps({"pole": p, "explanation": f"Marks a token in prose, case {k}",
+                                                                 "class": "ONE"}) + "\n" for k, p in enumerate(items)))
+    (res / "reexplain_vocab_Q4B.jsonl").write_text("".join(json.dumps({"pole": p, "explanation": f"Writes words in prose, case {k}",
+                                                                       "class": "ONE"}) + "\n" for k, p in enumerate(items[:6])))
+    return out, items, roles, res
+
+
+def test_judge_build0_and_collect(dry_bank, tmp_path):
+    out, items, roles, res = judge_fixture(dry_bank, tmp_path)
+    jd = tmp_path / "judge"
+    for step in ("J0", "A0"):
+        JG.main(["build", "--step", step, "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
+                 "--out", str(jd)])
+    reqs, keys = R.read_jsonl(jd / "requests" / "a0-yn-Q4B.jsonl"), R.read_jsonl(jd / "keys" / "a0-yn-Q4B.jsonl")
+    jp = json.loads((PLAN_DIR / "judge_prompts.json").read_text())["judge"]
+    assert len(reqs) == 32 and all(tuple(r) == JG.REQUEST_KEYS and (r["model"], r["temperature"], r["max_tokens"]) ==
+                                   (jp["model"], jp["temperature"], jp["max_tokens"]) for r in reqs)
+    assert all(re.fullmatch(r"judge:a0-yn-Q4B:\d{6}", r["id"]) for r in reqs) and [r["id"] for r in reqs] == [k["id"] for k in keys]
+    assert sorted({k["task"] for k in keys}) == ["yn_fixed", "yn_shuf1", "yn_shuf2", "yn_true"]
+    fixed = [k for k in keys if k["task"] == "yn_fixed"]
+    assert all(k["shown_label_pole"] == k["pole"] and k["list_pole"] != k["pole"] for k in fixed)
+    assert {k["label_set"] for k in R.read_jsonl(jd / "keys" / "a0-yn-orig-Q4B.jsonl")} == {"original"}
+    kv = R.read_jsonl(jd / "keys" / "a0-yn-vocab-Q4B.jsonl")
+    assert {k["label_set"] for k in kv} == {"with_vocab"} and {k["pole"] for k in kv} <= set(items[:6])
+    assert sorted({k["task"] for k in kv}) == ["yn_shuf1", "yn_shuf2", "yn_true"]
+    assert all("Writes words in prose" in r["user"] for r in R.read_jsonl(jd / "requests" / "a0-yn-vocab-Q4B.jsonl"))
+    assert len(R.read_jsonl(jd / "requests" / "a0-retest-Q4B.jsonl")) == 4 and len(R.read_jsonl(jd / "requests" / "j0-Q4B.jsonl")) == 44
+    for b in ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"):
+        batch = f"{b}-Q4B"
+        rq = R.read_jsonl(jd / "requests" / f"{batch}.jsonl")
+        ans = lambda r: {"match": "yes"} if "match" in r["schema"]["properties"] else {"choice": "A"}  # noqa: E731
+        L.append_jsonl(jd / "responses" / f"{batch}.jsonl", [{"id": r["id"], "model": r["model"], "text": json.dumps(ans(r)),
+                                                               "utc": "2026-10-26T00:00:00Z", "backend": "manual"} for r in rq[1:]])
+        L.append_jsonl(jd / "responses" / f"{batch}.declined.jsonl", [{"id": rq[0]["id"]}])
+    JG.main(["collect", "--step", "A0", "--model", "Q4B", "--out", str(jd), "--results-dir", str(res), "--backend", "manual"])
+    r_ = R.read_jsonl(res / "judge_a0-fc3-Q4B.jsonl")
+    assert len(r_) == 8 and sum(x["declined"] for x in r_) == 1 and all(x["correct"] for x in r_ if not x["declined"])
+    assert all(x["preflight"] is False and x["label_set"] == "reexplained" for x in r_)
+
+
+def test_judge_requests_blind(dry_bank, tmp_path):
+    """Bug 14 (A11): across every request build writes for J0, A0, J2, A2, no system or user text holds a pole id, a
+    layer pattern, a class name, a dose, a model name or the study name; ids are opaque and start with "judge:"."""
+    out, items, roles, res = judge_fixture(dry_bank, tmp_path)
+    jd = tmp_path / "judge"
+    for step in ("J0", "A0"):
+        JG.main(["build", "--step", step, "--model", "Q4B", "--bank", str(out), "--plan-dir", str(tmp_path), "--results-dir", str(res),
+                 "--out", str(jd)])
+    roles2, _, _, _, _ = arm2_world()
+    labels = {p: f"Marks a token in prose, case {k}" for k, p in enumerate(roles2["poles"])}
+    plan = {"doses": [2.0, 4.0], "primary_dose": 4.0, "neutral_prompts": ["a", "b"], "poles": [{"pole": e["pole"]} for e in roles2["arm2"]]}
+    samples = [{"condition": "steer", "pole": None, "alpha": 0.0, "prompt_i": i, "k": k, "completion": f"some text {k}", "n_new_tokens": 20,
+                "nll_clean_mean": 2.0} for i in range(2) for k in range(5)]
+    samples += [{"condition": "steer", "pole": e["pole"], "alpha": 4.0, "prompt_i": 0, "k": k, "completion": f"steered text {k}",
+                 "n_new_tokens": 20, "nll_clean_mean": 2.0} for e in roles2["arm2"][:5] for k in range(4)]
+    jp = JG.load_prompts(PLAN_DIR)
+    built = []
+    for step in ("J2", "A2"):
+        built += JG.build2_compute(step, "Q4B", roles2, jp, plan, samples, BAND, labels)[0]
+    reqs = [r for f in sorted((jd / "requests").glob("*.jsonl")) for r in R.read_jsonl(f)] + [r for _, rq, _ in built for r in rq]
+    assert len(reqs) > 50
+    forbidden = re.compile(r"L\d+N\d+|\b(ONE|UNK|TWO-REL|UNREL)\b|(?i:\balpha\b|α|\bdose\b|claude|sonnet|opus|qwen|gemma|olmo|neuronrw|neuronoff)")
+    poles = set(items) | set(roles2["poles"])
+    for r in reqs:
+        assert r["id"].startswith("judge:") and re.fullmatch(r"judge:[a-z0-9-]+-Q4B:\d{6}", r["id"]), r["id"]
+        for field in ("system", "user"):
+            assert not forbidden.search(r[field]), (r["id"], forbidden.search(r[field]).group(0))
+            assert not any(p in r[field] for p in poles)
+
+
+BAND = {"lo": 1.0, "hi": 3.0, "hi_alpha0": 3.0, "hi_natural": 3.0, "n_alpha0": 100, "n_natural": 256}
+
+
+def test_judge_build2_coherent_cells(tmp_path):
+    roles, _, _, _, _ = arm2_world()
+    poles = [e["pole"] for e in roles["arm2"]]
+    labels = {p: f"label {p}" for p in roles["poles"]}
+    plan = {"doses": [2.0, 4.0], "primary_dose": 4.0, "neutral_prompts": ["a", "b"], "poles": [{"pole": p} for p in poles]}
+    samples = [{"condition": "steer", "pole": None, "alpha": 0.0, "prompt_i": i, "k": k, "completion": f"t{k}", "n_new_tokens": 20,
+                "nll_clean_mean": 2.0} for i in range(2) for k in range(10)]
+    p0 = poles[0]
+    samples += [{"condition": "steer", "pole": p0, "alpha": 4.0, "prompt_i": 0, "k": k, "completion": f"s{k}", "n_new_tokens": 20,
+                 "nll_clean_mean": 2.0 if k < 3 else 9.0} for k in range(10)]
+    samples += [{"condition": "steer", "pole": p0, "alpha": 2.0, "prompt_i": 0, "k": k, "completion": f"u{k}", "n_new_tokens": 20,
+                 "nll_clean_mean": 2.0 if k < 2 else 9.0} for k in range(10)]
+    samples += [{"condition": "label_prompt", "pole": p0, "alpha": 0.0, "prompt_i": None, "k": k, "completion": f"l{k}",
+                 "n_new_tokens": 20, "nll_clean_mean": 2.0} for k in range(10)]
+    jp = JG.load_prompts(PLAN_DIR)
+    out = {b: (r, k) for b, r, k in JG.build2_compute("A2", "Q4B", roles, jp, plan, samples, BAND, labels)[0]}
+    keys = out["a2-fc3-Q4B"][1]
+    mine = [k for k in keys if k["pole"] == p0]
+    assert sorted((k["task"], k["alpha"], k["n_texts_shown"]) for k in mine) == \
+        [("fc3_alpha0", 0.0, 10), ("fc3_alpha0", 0.0, 10), ("fc3_label_prompt", 0.0, 10), ("fc3_steer", 4.0, 3)]
+    assert len(out["a2-guess-Q4B"][1]) == 1 and out["a2-guess-Q4B"][1][0]["n_texts_shown"] == 3
+    n = round(0.1 * len(keys))
+    pick = sorted(np.random.default_rng([R.SEED, 0, 13]).choice(len(keys), n, replace=False).tolist())
+    assert [k["retest_of"] for k in out["a2-retest-Q4B"][1]] == [keys[j]["id"] for j in pick] or \
+        sorted(k["retest_of"] for k in out["a2-retest-Q4B"][1]) == sorted(keys[j]["id"] for j in pick)
+    j2 = JG.build2_compute("J2", "Q4B", roles, jp, plan, samples, BAND, labels)[0][0]
+    assert j2[0] == "j2-Q4B" and all(k["preflight"] and k["task"] in ("fc3_alpha0", "fc3_label_prompt") for k in j2[2])
+
+
+# ------------------------------------------------------------------------------------------ the job, dry (every stage)
+@pytest.mark.parametrize("arch", ARCHS)
+def test_dry_run_every_stage_writes_metrics_inside_the_loop(arch, tmp_path):
+    """arm0, arm1, arm2 on the tiny model: every model gate (G-gen included) passes with its failing input failing;
+    every SCHEMA v3 key is present; metrics.json is read back from disk after every write; generate calls are counted
+    one write at a time; G-coh is recorded (a random model gives every string the same NLL, so it cannot pass);
+    steered rows carry realized_cos."""
+    rms = None
+    for stage in ("arm0", "arm1", "arm2"):
+        job = D.build(arch, tmp_path, stage, rms=rms)
+        seen = D.run_watched(job)
+        m = json.loads((job.out / "metrics.json").read_text())
+        assert m["status"] == "complete" and all(m["gates"][g] for g in D.MODEL_GATES) and seen[-1]["status"] == "complete"
+        assert isinstance(m["gates"]["coherence"], bool)
+        assert D.schema_check(job.out, stage) > 20
+        ctl = json.loads((job.out / "controls.json").read_text())
+        assert ctl["identity"]["max_abs_dlogit"] == 0.0 and ctl["identity"]["failing_input"]["max_abs_dlogit"] > 0
+        assert all(x["failing_input"]["steps"][0]["cos"] == 0.0 for x in ctl["gen"])
+        if stage == "arm0":
+            rms = json.loads((job.out / "arm0" / "rms.json").read_text())
+            assert sorted({x["repair_poles_done"] for x in seen if "repair_poles_done" in x}) == [0, 1, 2, 3]
+            assert m["throughput"]["gen_rows_per_s_arm1probe"] > 0 and m["throughput"]["arm1_mean_prompt_tokens"] > 0
+        else:
+            calls = [x["n_generate_calls_done"] for x in seen if "n_generate_calls_done" in x]
+            planned = m["progress"]["n_generate_calls_planned"]
+            assert calls[-1] == planned and sorted(set(calls)) == list(range(1, planned + 1))
+            assert json.loads((job.out / stage / "rms_check.json").read_text())["max_rel_diff"] == 0.0
+
+
+def test_job_aborts_on_a_planted_known_number_failure(tmp_path):
+    def plant(plan):
+        plan["known"]["own_clean_nll_mean_banked"] += 1.0
+    job = D.build("qwen3", tmp_path, "arm0", edit_plan=plant)
+    with pytest.raises(SystemExit, match="gate failure"):
+        job.run()
+    m = json.loads((job.out / "metrics.json").read_text())
+    assert m["status"] == "aborted_gate" and m["gates"]["known"] is False and m["gates"]["identity"] is True
+    assert not (job.out / "arm0" / "projections.jsonl").exists() and not (job.out / "sweep" / "samples.jsonl").exists()
+
+
+def test_job_refuses_an_rms_file_of_another_model(tmp_path):
+    job = D.build("qwen3", tmp_path / "a", "arm1")
+    job.rms_banked = {**job.rms_banked, "model_key": "G4"}
+    with pytest.raises(AssertionError, match="another model"):
+        job.measure_rms()
