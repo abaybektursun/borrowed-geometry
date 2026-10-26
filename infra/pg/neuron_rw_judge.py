@@ -1,4 +1,4 @@
-"""NEURONRW judge and RE-EXPLAIN records (studies/neuronrw/SCHEMA.md v3 §1.6-§1.7, §4; SPEC §5.0, §5.1, §5.7, §5.8,
+"""NEURONRW judge and RE-EXPLAIN records (studies/neuronrw/SCHEMA.md v5 §1.6-§1.7, §4; SPEC §5.0, §5.1, §5.7, §5.8,
 §9.5). Laptop only: builds request files for the parent's client (`infra/pg/neurons_llm.py`, unchanged from
 `neurons/explain`), runs RE-EXPLAIN through it when asked, and collects answers through `neurons_llm.collect`.
 
@@ -9,13 +9,18 @@
     python -m infra.pg.neuron_rw_judge build --step J2|A2 --model M --bank <arm2 out> --arm0-bank <arm0 out> [...]
     python -m infra.pg.neuron_rw_judge collect --step RX|J0|A0|J2|A2 --model M [--out ...] [--results-dir ...]
 
-RE-EXPLAIN (SPEC §5.0, A1): `plan/make_plan.py:reexplain_requests` rebuilds every request from the parent's
+RE-EXPLAIN (SPEC §5.0, A1, A16, A19): two batches per model, `rx-<M>` (ids `explainer:rx:<pole>`, vocabulary lines
+removed, every audit pole) and `rxv-<M>` (ids `explainer:rxv:<pole>`, the parent request verbatim with only the model
+replaced, ONE poles; B1). Every request is passed through `neurons_llm.make_request`, so the client's role-prefix and
+schema asserts hold. `plan/make_plan.py:reexplain_requests` rebuilds every request from the parent's
 explainer requests; `verify_reexplain` checks each one independently against its parent (every field equal except
 the model, which is read from the parent's judge record file; the user text equals the parent's minus exactly the two
 lines `Output vocabulary, most promoted: ` and `Output vocabulary, most suppressed: `; the system text equals the
 parent's with the clause ", and the ten vocabulary items ... unembedding)." replaced by "." and the bullet "- The
 promoted and suppressed vocabulary is the output view. ..." deleted, each found exactly once, whitespace-tolerant
-patterns written from the SPEC text); the canonical lines must hash to `plan/reexplain_<M>.json → requests_sha256`.
+patterns written from the SPEC text); `verify_reexplain_vocab` checks that a with-vocabulary request equals its parent
+in every field but the id and the model; the canonical lines of each batch must hash to `plan/reexplain_<M>.json →
+requests_sha256` and `→ with_vocab.requests_sha256`.
 
 Judge requests: every line is made by the parent's `neurons_llm.make_request` (role "judge", so ids start with
 "judge:"); id = "judge:<batch>:<6-digit index>" in a seeded order; model, temperature and max_tokens from
@@ -25,7 +30,8 @@ file. Keys (never shown to the judge) in <out>/keys/<batch>.jsonl with the SCHEM
 Rules fixed here where SCHEMA, SPEC and the plan files are silent (for the spec writer to ratify):
 - K1 Request order: numpy default_rng([20261025, model_index, ORDER_SEED[batch kind]]).permutation of the batch's
   requests in build order.
-- K2 Labels: "reexplained" = results/reexplain_<M>.jsonl `explanation`; "original" = roles poles `label`. A request
+- K2 Labels: "reexplained" = results/reexplain_<M>.jsonl `explanation`; "with_vocab" = results/reexplain_vocab_<M>.jsonl
+  `explanation` (a0-yn-vocab-<M>: yn_true, yn_shuf1, yn_shuf2 for the ONE items, A16); "original" = roles poles `label`. A request
   whose shown label (or list) belongs to a pole without a re-explanation is not built, and counted.
 - K3 G-judge0 goes to a0-pc-<M> (tasks pc_true, pc_shuf; re-explained labels; firing-token lists of
   arm0/firing_tokens.jsonl); a0-retest-<M> repeats the re-explained yn_true and fc3 of judge_draws.retest.
@@ -53,7 +59,7 @@ from infra.pg.neuron_rw_core import MODEL_INDEX, SEED, coherence_band, is_cohere
 REQUEST_KEYS = ("id", "role", "model", "temperature", "max_tokens", "system", "user", "schema")
 KEY_FIELDS = ("id", "label_set", "task", "model_key", "pole", "shown_label_pole", "list_pole", "candidates", "truth",
               "alpha", "prompt_i", "n_texts_shown", "retest_of", "preflight")
-ORDER_SEED = {"j0": 19, "a0-yn": 20, "a0-yn-orig": 28, "a0-fc3": 21, "a0-retest": 22, "a0-pc": 23, "j2": 27, "a2-fc3": 24,
+ORDER_SEED = {"j0": 19, "a0-yn": 20, "a0-yn-vocab": 29, "a0-yn-orig": 28, "a0-fc3": 21, "a0-retest": 22, "a0-pc": 23, "j2": 27, "a2-fc3": 24,
               "a2-guess": 25, "a2-retest": 26}
 RETEST2_SEED = 13
 SETTINGS = pathlib.Path(__file__).resolve().parent / "settings" / "deepinfra_neuronrw_judge.json"
@@ -61,9 +67,11 @@ PLAN_DIR = pathlib.Path(__file__).resolve().parents[2] / "studies" / "neuronrw" 
 N_PREFLIGHT = 20
 MIN_SHOWN = 3
 LETTERS = ("A", "B", "C")
-STEP_BATCHES = {"RX": ("rx",), "J0": ("j0",), "A0": ("a0-yn", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"), "J2": ("j2",),
+STEP_BATCHES = {"RX": ("rx", "rxv"), "J0": ("j0",), "A0": ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"),
+                "J2": ("j2",),
                 "A2": ("a2-fc3", "a2-guess", "a2-retest")}
 USER_PREFIXES = ("Output vocabulary, most promoted: ", "Output vocabulary, most suppressed: ")
+RX_ID = {"rx": "explainer:rx:", "rxv": "explainer:rxv:"}          # SPEC A19
 SYS_CLAUSE_RE = re.compile(r",\s+and\s+the\s+ten\s+vocabulary\s+items\s+its\s+output\s+most\s+promotes\s+and\s+most\s+"
                            r"suppresses\s+\(the\s+direct\s+effect\s+of\s+the\s+neuron's\s+output\s+weights\s+read\s+through\s+"
                            r"the\s+unembedding\)\.")
@@ -98,7 +106,8 @@ def verify_reexplain(rx: list, parent: dict, model: str) -> dict:
     and the two system passages differ (module docstring). Returns counts; raises on the first difference."""
     n_sys = 0
     for r in rx:
-        pole = r["id"][len("rx:"):]
+        assert r["id"].startswith(RX_ID["rx"]), f"{r['id']}: not an {RX_ID['rx']} id"
+        pole = r["id"][len(RX_ID["rx"]):]
         q = parent[f"explainer:{pole}:0"]
         assert tuple(r) == REQUEST_KEYS, f"{r['id']}: keys {tuple(r)}"
         assert r["model"] == model, f"{r['id']}: model {r['model']} is not the record's {model}"
@@ -116,13 +125,36 @@ def verify_reexplain(rx: list, parent: dict, model: str) -> dict:
     return {"n_verified": len(rx), "n_system_edited": n_sys}
 
 
+def verify_reexplain_vocab(rxv: list, parent: dict, model: str) -> dict:
+    """A16: each with-vocabulary request equals its parent request in every field but the id and the model."""
+    for r in rxv:
+        assert r["id"].startswith(RX_ID["rxv"]), f"{r['id']}: not an {RX_ID['rxv']} id"
+        q = parent[f"explainer:{r['id'][len(RX_ID['rxv']):]}:0"]
+        assert tuple(r) == REQUEST_KEYS, f"{r['id']}: keys {tuple(r)}"
+        assert r["model"] == model, f"{r['id']}: model {r['model']} is not the record's {model}"
+        for k in REQUEST_KEYS[1:]:
+            assert k == "model" or r[k] == q[k], f"{r['id']}: {k} differs from the parent request"
+    return {"n_verified": len(rxv)}
+
+
+def through_make_request(rows: list) -> int:
+    """Every line rebuilt by the parent client's make_request (role prefix, Opus refusal, schema check) must come back
+    unchanged (SPEC A19)."""
+    from infra.pg import neurons_llm as L
+    for r in rows:
+        assert L.make_request(r["id"], r["role"], r["model"], r["temperature"], r["max_tokens"], r["system"], r["user"],
+                              r["schema"]) == r, f"{r['id']}: make_request changes the line"
+    return len(rows)
+
+
 def canonical_sha256(rx: list) -> str:
     return hashlib.sha256("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rx).encode("utf-8")).hexdigest()
 
 
 def rebuild_reexplain(model_key: str, plan_dir=PLAN_DIR) -> tuple:
-    """(requests, report): make_plan.reexplain_requests on roles.reexplain_poles with the judge settings read from the
-    parent record file, verified against the parent requests and hashed against the manifest."""
+    """(rx requests, rxv requests, report): make_plan.reexplain_requests on roles.reexplain_poles (rx) and roles.one with
+    keep_vocab=True (rxv), the judge settings read from the parent record file, each verified against the parent
+    requests, passed through make_request, and hashed against the manifest."""
     pd = pathlib.Path(plan_dir)
     mp = make_plan_module(pd)
     roles = json.loads((pd / f"roles_{model_key}.json").read_text())
@@ -138,27 +170,36 @@ def rebuild_reexplain(model_key: str, plan_dir=PLAN_DIR) -> tuple:
         f"{parent_path} changed since the manifest"
     parent = {q["id"]: q for q in read_jsonl(parent_path)}
     rep = verify_reexplain(rx, parent, judge["model"])
-    sha = canonical_sha256(rx)
-    assert sha == man["requests_sha256"] == hashlib.sha256(mp.reexplain_lines(rx).encode("utf-8")).hexdigest(), \
-        f"rebuilt requests hash {sha}, manifest {man['requests_sha256']}"
-    assert [r["id"] for r in rx] == man["ids"] and len(rx) == man["n_requests"], "rebuilt ids differ from the manifest"
+    rxv, _ = mp.reexplain_requests(model_key, roles["one"], judge, keep_vocab=True)
+    rep_v = verify_reexplain_vocab(rxv, parent, judge["model"])
+    wv = man["with_vocab"]
+    for rows, m_ in ((rx, man), (rxv, wv)):
+        sha = canonical_sha256(rows)
+        assert sha == m_["requests_sha256"] == hashlib.sha256(mp.reexplain_lines(rows).encode("utf-8")).hexdigest(), \
+            f"{m_['batch']}: rebuilt requests hash {sha}, manifest {m_['requests_sha256']}"
+        assert [r["id"] for r in rows] == m_["ids"] and len(rows) == m_["n_requests"], f"{m_['batch']}: ids differ from the manifest"
+        through_make_request(rows)
     cls = {}
     for p in roles["reexplain_poles"]:
         c = roles["poles"][p]["class"]
         cls[c] = cls.get(c, 0) + 1
-    return rx, {"model_key": model_key, "batch": man["batch"], "n_requests": len(rx), "by_class": cls, "requests_sha256": sha,
-                "model": judge["model"], **rep}
+    assert all(roles["poles"][p]["class"] == "ONE" for p in roles["one"]), "roles.one holds a pole that is not ONE"
+    return rx, rxv, {"model_key": model_key, "batch": man["batch"], "n_requests": len(rx), "by_class": cls,
+                     "requests_sha256": canonical_sha256(rx), "model": judge["model"], **rep, "n_through_make_request": len(rx),
+                     "with_vocab": {"batch": wv["batch"], "n_requests": len(rxv), "requests_sha256": canonical_sha256(rxv),
+                                    **rep_v, "n_through_make_request": len(rxv)}}
 
 
 def cmd_reexplain(a):
     from infra.pg import neurons_llm as L
-    rx, rep = rebuild_reexplain(a.model, a.plan_dir)
+    rx, rxv, rep = rebuild_reexplain(a.model, a.plan_dir)
     print("REEXPLAIN_VERIFIED", json.dumps(rep))
     if a.dry_run:
         return
-    L.write_requests(a.out, rep["batch"], rx)
-    L.run_batch(a.out, rep["batch"], L.load_settings(SETTINGS), a.concurrency)
-    print("REEXPLAIN_RUN_OK", rep["batch"], a.out)
+    for batch, rows in ((rep["batch"], rx), (rep["with_vocab"]["batch"], rxv)):
+        L.write_requests(a.out, batch, rows)
+        L.run_batch(a.out, batch, L.load_settings(SETTINGS), a.concurrency)
+        print("REEXPLAIN_RUN_OK", batch, a.out)
 
 
 # ------------------------------------------------------------------------------------------ judge builder
@@ -188,6 +229,7 @@ class Builder:
             reqs.append({**r, "id": rid})
             keys.append({**k, "id": rid})
             assert tuple(reqs[-1]) == REQUEST_KEYS
+        through_make_request(reqs)                          # final ids pass the client's role-prefix assert (A19)
         return batch, reqs, keys
 
     def retest(self, kind: str, src: list) -> tuple:
@@ -236,8 +278,8 @@ PRIMARY0 = ("yn_true", "yn_shuf1", "yn_shuf2", "yn_fixed", "fc3")
 
 
 def build0_compute(step: str, model_key: str, roles: dict, draws: dict, jp: dict, projections: dict, firing_tokens: dict,
-                   reexplained: dict) -> tuple:
-    """([(batch, requests, keys)], counts) for J0 or A0 (SPEC §5.1, A1, A8)."""
+                   reexplained: dict, with_vocab: dict) -> tuple:
+    """([(batch, requests, keys)], counts) for J0 or A0 (SPEC §5.1, A1, A8, A16)."""
     assert draws["model_key"] == roles["model_key"] == model_key, "draws, roles and --model differ"
     original = {p: roles["poles"][p]["label"] for p in roles["poles"]}
     if step == "J0":
@@ -250,12 +292,15 @@ def build0_compute(step: str, model_key: str, roles: dict, draws: dict, jp: dict
     x, sk = arm0_pairs(b, draws, projections, firing_tokens, reexplained, draws["items"], draws["judge0_pc"], PRIMARY0, "reexplained")
     xo, sko = arm0_pairs(b, draws, projections, firing_tokens, original, draws["items"], [], ("yn_true", "yn_shuf1", "yn_shuf2"),
                          "original")
+    one = set(roles["one"])
+    xv, skv = arm0_pairs(b, draws, projections, firing_tokens, with_vocab, [p for p in draws["items"] if p in one], [],
+                         ("yn_true", "yn_shuf1", "yn_shuf2"), "with_vocab")
     yn, fc3 = b.finish("a0-yn", x["yn"]), b.finish("a0-fc3", x["fc3"])
     orig = {(k["task"], k["pole"]): (r, k) for _, reqs, keys in (yn, fc3) for r, k in zip(reqs, keys)}
     retest = set(draws["retest"])
     src = [orig[(t, p)] for p in draws["items"] if p in retest for t in ("yn_true", "fc3") if (t, p) in orig]
-    return [yn, b.finish("a0-yn-orig", xo["yn"]), fc3, b.finish("a0-pc", x["pc"]), b.retest("a0-retest", src)], \
-        {"skipped_no_label": sk, "skipped_no_label_original": sko}
+    return [yn, b.finish("a0-yn-vocab", xv["yn"]), b.finish("a0-yn-orig", xo["yn"]), fc3, b.finish("a0-pc", x["pc"]),
+            b.retest("a0-retest", src)], {"skipped_no_label": sk, "skipped_no_label_with_vocab": skv, "skipped_no_label_original": sko}
 
 
 def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, labels: dict, poles: list, steered: bool) -> dict:
@@ -325,8 +370,8 @@ def arm2_band(arm0_bank, samples: list, model_key: str) -> dict:
     return coherence_band(cal, [r for r in read_jsonl(b0 / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"])
 
 
-def reexplained_labels(results_dir, model_key: str) -> dict:
-    return {r["pole"]: r["explanation"] for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{model_key}.jsonl")}
+def reexplained_labels(results_dir, model_key: str, variant: str = "") -> dict:
+    return {r["pole"]: r["explanation"] for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{variant}{model_key}.jsonl")}
 
 
 # ------------------------------------------------------------------------------------------ files and commands
@@ -341,9 +386,10 @@ def cmd_build(a):
     from infra.pg import neurons_llm as L
     pd = pathlib.Path(a.plan_dir)
     if a.step == "RX":
-        rx, rep = rebuild_reexplain(a.model, pd)
+        rx, rxv, rep = rebuild_reexplain(a.model, pd)
         L.write_requests(a.out, rep["batch"], rx)
-        print("BUILD_OK RX", rep["batch"], json.dumps(rep))
+        L.write_requests(a.out, rep["with_vocab"]["batch"], rxv)
+        print("BUILD_OK RX", rep["batch"], rep["with_vocab"]["batch"], json.dumps(rep))
         return
     roles = json.loads((pd / f"roles_{a.model}.json").read_text())
     jp, bank = load_prompts(pd), pathlib.Path(a.bank)
@@ -352,7 +398,8 @@ def cmd_build(a):
         draws = json.loads((pd / f"judge_draws_{a.model}.json").read_text())
         proj = {r["pole"]: r for r in read_jsonl(bank / "arm0" / "projections.jsonl")}
         ft = {r["pole"]: r for r in read_jsonl(bank / "arm0" / "firing_tokens.jsonl")}
-        out, counts = build0_compute(a.step, a.model, roles, draws, jp, proj, ft, labels)
+        vocab = reexplained_labels(a.results_dir, a.model, "vocab_") if a.step == "A0" else {}
+        out, counts = build0_compute(a.step, a.model, roles, draws, jp, proj, ft, labels, vocab)
     else:
         assert a.arm0_bank, "J2 and A2 need --arm0-bank (the sweep's alpha = 0 samples and the calibration spans)"
         plan = json.loads((pd / f"arm2_{a.model}.json").read_text())
@@ -382,17 +429,18 @@ def collect_compute(keys: list, answers: dict, declined: set) -> list:
     return out
 
 
-def collect_reexplain(answers: dict, declined: set, ids: list, model: str) -> tuple:
-    """SCHEMA §4: results/reexplain_<M>.jsonl lines {pole, explanation, class, confidence, jobs, model} and the declined
-    poles."""
+def collect_reexplain(answers: dict, declined: set, ids: list, model: str, prefix: str) -> tuple:
+    """SCHEMA §4: results/reexplain_[vocab_]<M>.jsonl lines {pole, explanation, class, confidence, jobs, model} and the
+    declined poles."""
     rows, dec = [], []
     for rid in ids:
-        v = answers.get(rid)
+        assert rid.startswith(prefix), f"{rid}: not a {prefix} id"
+        v, pole = answers.get(rid), rid[len(prefix):]
         assert v is not None or rid in declined, f"{rid}: neither answered nor declined"
         if v is None:
-            dec.append({"pole": rid[len("rx:"):], "id": rid})
+            dec.append({"pole": pole, "id": rid})
             continue
-        rows.append({"pole": rid[len("rx:"):], "explanation": v["explanation"], "class": v["class"], "confidence": v["confidence"],
+        rows.append({"pole": pole, "explanation": v["explanation"], "class": v["class"], "confidence": v["confidence"],
                      "jobs": v["jobs"], "model": model})
     return rows, dec
 
@@ -403,11 +451,12 @@ def cmd_collect(a):
     rd = pathlib.Path(a.results_dir)
     if a.step == "RX":
         man = json.loads((pathlib.Path(a.plan_dir) / f"reexplain_{a.model}.json").read_text())
-        answers = L.collect(a.out, man["batch"], backend)
-        rows, dec = collect_reexplain(answers, set(L.declined(a.out, man["batch"])), man["ids"], man["model"])
-        write_new(rd / f"reexplain_{a.model}.jsonl", rows)
-        write_new(rd / f"reexplain_{a.model}_declined.jsonl", dec)
-        print("COLLECT_OK", man["batch"], json.dumps({"answered": len(rows), "declined": len(dec)}))
+        for m_, kind, name in ((man, "rx", f"reexplain_{a.model}"), (man["with_vocab"], "rxv", f"reexplain_vocab_{a.model}")):
+            answers = L.collect(a.out, m_["batch"], backend)
+            rows, dec = collect_reexplain(answers, set(L.declined(a.out, m_["batch"])), m_["ids"], man["model"], RX_ID[kind])
+            write_new(rd / f"{name}.jsonl", rows)
+            write_new(rd / f"{name}_declined.jsonl", dec)
+            print("COLLECT_OK", m_["batch"], json.dumps({"answered": len(rows), "declined": len(dec)}))
         return
     for kind in STEP_BATCHES[a.step]:
         batch = f"{kind}-{a.model}"

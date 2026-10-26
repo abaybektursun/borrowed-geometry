@@ -1,4 +1,4 @@
-"""NEURONRW job (studies/neuronrw/SCHEMA.md v3 §2-3; SPEC.md §2, §6, §9.1.2; plans as built by plan/make_plan.py).
+"""NEURONRW job (studies/neuronrw/SCHEMA.md v5 §2-3; SPEC.md §2, §6, §9.1.2; plans as built by plan/make_plan.py).
 
     python -m infra.aws_pg.jobs.neuron_rw --stage arm0|arm1|arm2 --model-key Q4B --repo Qwen/Qwen3-4B-Base \
         --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \

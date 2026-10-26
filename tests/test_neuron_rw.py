@@ -364,8 +364,8 @@ def jrow(i, task, pole, answer, label_set="reexplained", **kw):
     return {"id": f"judge:x:{i:06d}", "label_set": label_set, "task": task, "pole": pole, "answer": answer, "preflight": False, **kw}
 
 
-def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=0.7, seed=0):
-    """roles + judge rows (both label sets, yn_fixed, fc3, pc, retest), projections and re-explanations."""
+def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=0.7, p_vocab=0.75, seed=0):
+    """roles + judge rows (three label sets, yn_fixed, fc3, pc, retest), projections and both re-explanations."""
     rng = np.random.default_rng(seed)
     one = [pid(i % 30, i, 1) for i in range(n_one)]
     unk = [pid(i % 30, 1000 + i, -1) for i in range(n_unk)]
@@ -375,7 +375,7 @@ def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=
                   "explainer_model": "anthropic/claude-opus-5-5"} for i, p in enumerate(unk)}
     roles = {"model_key": "Q4B", "one": sorted(one), "unk": sorted(unk), "poles": poles,
              "pairs": [{"pair_id": f"P{i}", "one": one[i], "ctrl": unk[i]} for i in range(n_unk)]}
-    yn, orig, fc3, k = [], [], [], 0
+    yn, orig, voc, fc3, k = [], [], [], [], 0
     for p in one + unk:
         for task, pr in (("yn_true", p_true), ("yn_shuf1", p_shuf), ("yn_shuf2", p_shuf), ("yn_fixed", p_fixed)):
             yn.append(jrow(k, task, p, "yes" if rng.random() < pr else "no"))
@@ -383,6 +383,9 @@ def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=
         for task, pr in (("yn_true", p_orig), ("yn_shuf1", p_shuf), ("yn_shuf2", p_shuf)):
             orig.append(jrow(k, task, p, "yes" if rng.random() < pr else "no", "original"))
             k += 1
+            if p in poles and poles[p]["class"] == "ONE":
+                voc.append(jrow(k, task, p, "yes" if rng.random() < (p_vocab if task == "yn_true" else pr) else "no", "with_vocab"))
+                k += 1
         ok = rng.random() < 0.5
         fc3.append(jrow(k, "fc3", p, "A" if ok else "B", correct=ok, truth="A"))
         k += 1
@@ -393,13 +396,15 @@ def arm0_world(n_one=320, n_unk=40, p_true=0.6, p_shuf=0.2, p_fixed=0.2, p_orig=
             for i, p in enumerate(one + unk)}
     rx = {p: {"explanation": f"re-explained {i}" + (" tables" if i % 4 == 0 else ""), "class": "ONE" if i % 5 else "UNK"}
           for i, p in enumerate(one + unk)}
-    return roles, yn, orig, fc3, retest, pc, proj, rx
+    rxv = {p: {"explanation": f"with vocabulary {i} tables", "class": "ONE"} for i, p in enumerate(one)}
+    return roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv
 
 
-def freeze0_of(roles, yn, fc3, retest, pc):
+def freeze0_of(roles, yn, voc, fc3, retest, pc):
     ret = {r["retest_of"] for r in retest}
     return A.freeze0_compute("Q4B", roles, [r for r in yn if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] +
-                             [r for r in fc3 if r["id"] in ret], retest, pc, **FAST)
+                             [r for r in voc if r["task"] in ("yn_shuf1", "yn_shuf2")] + [r for r in fc3 if r["id"] in ret],
+                             retest, pc, **FAST)
 
 
 G0 = {"g_proj": {"pass": True, "failing_input": {"fails": True}}}
@@ -416,9 +421,9 @@ def spread(i, k):
 
 
 def arm1_world(n_prompts=20, n_samples=10, doses=(-2, -1, 0, 1, 2), target_rate=None, ctrl_rate=0.5, collapse=None, realized=1.0,
-               ctrl_shift=0.0):
-    """One target/control pair; presence of 'FOREIGN KEY' per (pole, alpha); the control swings +-0.4 by prompt with mean
-    2 * ctrl_shift;
+               ctrl_amp=0.2):
+    """One target/control pair; presence of 'FOREIGN KEY' per (pole, alpha); the control swings +-2 * ctrl_amp by prompt
+    with mean 0;
     collapse(pole, alpha, k) marks rows collapsed (nll 9); realized(pole, alpha) the steered rows' realized_cos."""
     target_rate = target_rate or {-2: 0.1, -1: 0.2, 0: 0.3, 1: 0.6, 2: 0.9}
     rz = realized if callable(realized) else (lambda p, a: realized)
@@ -426,7 +431,7 @@ def arm1_world(n_prompts=20, n_samples=10, doses=(-2, -1, 0, 1, 2), target_rate=
     rows = []
     for i in range(n_prompts):
         s_i = 1 if i % 2 == 0 else -1
-        ctrl = {d: ctrl_rate + (0.2 * s_i + ctrl_shift) * np.sign(d) for d in doses}
+        ctrl = {d: ctrl_rate + ctrl_amp * s_i * np.sign(d) for d in doses}
         for k in range(n_samples):
             for pole, a, rate in [(None, 0.0, target_rate[0])] + [(p, float(a), r[a]) for a in doses if a != 0
                                                                    for p, r in (("L11N1+", target_rate), ("L11N2+", ctrl))]:
@@ -517,22 +522,23 @@ def test_jsonl_split_u2028(tmp_path):
 def test_cancel_stamp_everywhere():
     """Bug 2: a cancelled model's labels carry the stamp in the verdict, every secondary row and grid.md; zero counting
     models print "0 counted models"; an interval crossing its margin says so."""
-    roles, yn, orig, fc3, retest, pc, proj, rx = arm0_world()
-    thr = freeze0_of(roles, yn, fc3, retest, pc)
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
     bad = {"gates": {**GATES_OK["gates"], "determinism": False}}
-    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, orig, fc3, bad, proj, rx, **FAST)
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, bad, proj, rx, rxv, **FAST)
     stamp = "CANCELLED (job gate determinism failed)"
     assert all(r["label"] == stamp and r["label_if_not_cancelled"] for r in v["rows"].values())
     sec = v["secondary"]
     rows = list(sec["by_sign"].values()) + list(sec["by_explainer"].values()) + list(sec["by_tercile"].values()) + \
-        [sec["H_ONE_without_same_neuron"], sec["reexplained_as_ONE"], sec["original_label_set"]["D_w"]] + \
+        [sec["H_ONE_without_same_neuron"], sec["reexplained_as_ONE"], sec["original_label_set"]["D_w"],
+         sec["with_vocab_label_set"]["D_w"]] + \
         [x for ls in sec["literal_overlap"].values() for x in (ls["literal"], ls["non_literal"])]
     assert all(r["label"] == stamp for r in rows)
     assert all("CANCELLED" in line for line in A.grid0(v))
     assert A.study_label([stamp] * 3, "H_WRITE") == "MIXED (0 counted models)"
     assert "| 0 counted models" in A.study_grid(0, {"H_write": "MIXED (0 counted models)"}, [], ["G4", "O7", "Q4B"])[0]
     assert "interval crosses margin delta_w 0.15" in A.label_write({"est": 0.1, "lo": 0.05, "hi": 0.2}, {"lo": 0.1, "hi": 0.2}, 0.15)
-    ok = A.unblind0_compute("Q4B", roles, thr, G0, yn, orig, fc3, GATES_OK, proj, rx, **FAST)
+    ok = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
     assert ok["rows"]["H_write"]["label"].startswith("H_WRITE, interval above margin") and "[R-pass" in ok["rows"]["H_write"]["label"]
 
 
@@ -687,6 +693,27 @@ def test_budget_uses_arm_rate():
     assert stop["decision"].startswith("stop (P11)") and stop["steps"][-1]["g_n_arm2_min_poles"] == 42
 
 
+def test_budget_min_from_preflight():
+    """A15 (§9.4 L3b): Arm 0 minutes from the pre_q4b preflight's measured rates (O7 at 0.56) and load + gate time + 0.1 h
+    over plan/budget.json's work counts, max(60, ceil(78 x hours)); a preflight that did not complete is refused."""
+    bp = json.loads((PLAN_DIR / "budget.json").read_text())
+    th = {"forward_tokens_per_s": 13000.0, "gen_rows_per_s": 12.0, "score_tokens_per_s": 9000.0}
+    met = {"model_key": "Q4B", "stage": "arm0", "status": "complete", "throughput": th}
+    man = {"load_s": 120.0, "stage_s": {"rms": 30.0, "gates": 210.0}}
+    out = A.budget_min_compute(met, man, bp)
+    fixed = 360.0 / 3600 + 0.1
+    b = bp["models"]["O7"]
+    h7 = fixed + ((b["arm0_forward_tokens"] + b["arm0_tonly_tokens"]) / (0.56 * 13000) + b["arm0_sweep_rows"] / (0.56 * 12) +
+                  b["arm0_score_tokens"] / (0.56 * 9000)) / 3600
+    assert out["cells"]["O7"]["projected_hours"] == pytest.approx(h7) and out["cells"]["O7"]["budget_min"] == max(60, math.ceil(78 * h7))
+    assert out["cells"]["Q4B"]["rate_factor"] == 1.0 and out["cells"]["Q4B"]["budget_min"] == math.ceil(78 * out["cells"]["Q4B"]["projected_hours"])
+    fast = A.budget_min_compute({**met, "throughput": {k: 100 * v for k, v in th.items()}}, {"load_s": 1.0, "stage_s": {"gates": 1.0}}, bp)
+    assert all(c["budget_min"] == 60 for c in fast["cells"].values())                       # the 60-minute floor
+    assert A.budget_compute(budget_cells(), BUDGET_PLAN, DOSES, 1.0, {"Q4B": 4, "G4": 3})["steps"][0]["budget_min"]["arm1_Q4B"] >= 60
+    with pytest.raises(AssertionError, match="not a completed Q4B arm0 preflight"):
+        A.budget_min_compute({**met, "status": "aborted_gate"}, man, bp)
+
+
 @pytest.mark.parametrize("arch", ["gemma3", "olmo3"])
 def test_hook_after_postnorm(arch):
     """Bug 10: on tiny Gemma 3 and Olmo 3 the realized change at the layer output equals v within bf16 rounding; the
@@ -766,7 +793,7 @@ def test_dose_scale_rule(dry_bank):
         [{"alpha": a, "nll_clean_mean": 9.0 if (a >= 8 and k < 12) else 2.0, "n_new_tokens": 20} for a in (-16.0, -8.0, 4.0, 8.0, 16.0) for k in range(20)]
     d = A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 2.5}] * 10, coh_inputs(), rms, plan["sweep"]["poles"])
     assert d["alpha_c"] == 8.0 and d["d_p"] == 4.0 and d["arm2_doses"] == [2, 4] and d["arm1_doses"][0] == -8.0
-    assert d["liu_inputs"]["held_out_alpha_c_prediction"] == 16
+    assert d["liu_inputs"]["held_out_alpha_c_prediction"] == (16, 32)                   # A17
 
 
 def test_replacement_rule():
@@ -805,18 +832,29 @@ def test_label_wording_a4():
     assert R.apply_room("NOT SHOWN, x", set(), rm).endswith("[R-pass 0.50, R-equiv 0.30; underpowered for a direction]")
 
 
-def test_freeze0_unblind0_study0():
-    roles, yn, orig, fc3, retest, pc, proj, rx = arm0_world()
+def test_freeze0_unblind0_study0(tmp_path):
+    """Arm 0 per model, then study0 on three verdict files: B1 (A16) = with-vocabulary minus re-explained s over ONE
+    items, pooled over the counted models, with its room row (plant +0.10, margin +-0.05)."""
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
     with pytest.raises(AssertionError, match="outside the retest pairs"):
         A.freeze0_compute("Q4B", roles, yn, retest, pc, **FAST)
-    thr = freeze0_of(roles, yn, fc3, retest, pc)
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
+    assert len(thr["null_values"]["B1"]) == 320 and thr["room"]["B1_model"]["effect"] == 0.10
     assert 0 < thr["delta_w"] < 0.1 and thr["g_judge0"]["pass"] and thr["g_retest"]["yn_true"]["kappa"] == 1.0
     assert thr["g_retest"]["yn_true"]["failing_input"]["fails"] and 0.1 < thr["fixed_rate"]["est"] < 0.3
-    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, orig, fc3, GATES_OK, proj, rx, **FAST)
+    v = A.unblind0_compute("Q4B", roles, thr, G0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, **FAST)
     assert v["rows"]["H_write"]["label"].startswith("H_WRITE") and v["n_items"] == 360 and v["g_n"]["pass"]
-    assert v["rows"]["B1"]["L"]["est"] > 0 and "chance 1/3" in v["rows"]["fc3"]["label"]
+    b1 = v["rows"]["B1_model"]
+    assert b1["n"] == 320 and b1["L"]["est"] > 0 and "[R-pass" in b1["label"] and "chance 1/3" in v["rows"]["fc3"]["label"]
+    assert len(v["pair_values_B1"]) == 320 and len(v["null_values_B1"]) == 320
     lit = v["secondary"]["literal_overlap"]
-    assert lit["reexplained"]["n_literal"] == 80 and lit["original"]["n_literal"] == 160
+    assert lit["reexplained"]["n_literal"] == 80 and lit["original"]["n_literal"] == 160 and lit["with_vocab"]["n_literal"] == 160
+    for m in ("Q4B", "G4", "O7"):
+        (tmp_path / f"verdict_arm0_{m}.json").write_text(json.dumps({**v, "model_key": m}))
+    A.main(["study0", "--results-dir", str(tmp_path)])
+    st = json.loads((tmp_path / "study_arm0.json").read_text())
+    assert st["B1_pooled"]["L"]["n"] == 960 and st["B1_pooled"]["label"].startswith("SUPPORTED, interval above 0")
+    assert st["B1_pooled"]["room"]["effect"] == 0.10 and "B1 leak L" in (tmp_path / "grid.md").read_text()
     labs = [v["rows"]["H_write"]["label"], v["rows"]["H_write"]["label"], "CANCELLED (x)"]
     assert A.study_label(labs, "H_WRITE") == "H_WRITE"
     assert A.study_label(["EQUIVALENT, a", "EQUIVALENT, b", "NOT SHOWN, c"], "SUPPORTED") == "EQUIVALENT"
@@ -861,17 +899,16 @@ def test_repair_odd_even_and_pooled():
 
 
 def test_freeze1_unblind1_paired_and_room():
-    """SPEC §7.3 as written plants exactly the SWINGS threshold (0.20) on a copy of the control, so a control with S_c near
-    0 gives R-pass near 0.5 and the pair is stamped "underpowered for a swing"; a control with S_c = +0.1 passes."""
-    thr, t = arm1_run()
+    """SPEC §7.3 (A18): R-pass plants 0.30 on a copy of the control; on a control with S_c near 0 (per-prompt swing
+    +-0.1) the SWINGS rule (|S_t| >= 0.20) fires in >= 80% at 20 prompts and below 80% on the first 2 prompts."""
+    thr, t = arm1_run(ctrl_amp=0.05)
     p = thr["pairs"]["L11N1+"]
-    assert p["d_star"] == 2 and 0.3 < p["room"]["r_pass"] < 0.8 and p["room"]["failing_input_2_prompts"]["fails"]
-    assert t["label"].startswith("SWINGS, interval above 0 (paired S_t - S_c)") and "underpowered for a swing" in t["label"]
+    assert p["d_star"] == 2 and p["room"]["r_pass"] >= 0.8 and p["room"]["failing_input_2_prompts"]["fails"]
+    assert t["label"].startswith("SWINGS, interval above 0 (paired S_t - S_c)") and "underpowered for a swing" not in t["label"]
     assert "[R-pass" in t["label"] and t["firing_count"] == 17
-    up = arm1_run(ctrl_shift=0.05)[0]["pairs"]["L11N1+"]["room"]
-    assert up["r_pass"] >= 0.8 and up["failing_input_2_prompts"]["fails"] and "underpowered for a swing" not in up["stamps"]
+    assert A.ROOM1_PLANT == {"presence": 0.30, "count": 1.5}
     assert t["S"]["L11N1+"] == pytest.approx(0.8) and abs(t["S"]["L11N2+"]) < 0.05
-    roles, plan, sets, cal, inp = arm1_world()
+    roles, plan, sets, cal, inp = arm1_world(ctrl_amp=0.05)
     blind = {"S": [r if r["pole"] != "L11N1+" else {k: r[k] for k in ("pole", "alpha", "prompt_i", "k", "n_new_tokens", "nll_clean_mean",
                                                                    "realized_cos")} for r in sets["S"]]}
     thr2 = A.freeze1_compute("Q4B", roles, plan, blind, cal, inp, None, **ROOM1)            # never reads a target completion
@@ -899,25 +936,39 @@ def head_of(label):
 def test_missed_predictions_table():
     v1 = {"Q4B": {"targets": {"L27N2924-": {"label": "NO SWING, x", "S": {"L27N2924-": 0.01, "L27N7674+": 0.02}, "control": "L27N7674+"},
                               "L11N5238+": {"label": "NO SWING, y", "S": {"L11N5238+": 0.0, "L11N4144+": 0.3}, "control": "L11N4144+"}}}}
-    rows = A.missed_compute(v1, {"Q4B": {"alpha_c": 8}})
+    rows = A.missed_compute(v1, {"Q4B": {"alpha_c": 8}, "G4": {"alpha_c": 32}})
     by = {r["prediction"]: r for r in rows}
     assert by["SPEC §5.6 Q4B L27N2924-"]["missed"] and not by["SPEC §5.6 Q4B L11N5238+"]["missed"]
     assert by["SPEC §5.6 Q4B L11N5238+ control"]["missed"] and by["SPEC §5.6 summary: alpha_c >= 16 (Q4B)"]["missed"]
     assert by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (Q4B)"]["missed"]
+    assert not by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (G4)"]["missed"]               # A17: 16 or 32
 
 
 # ------------------------------------------------------------------------------------------ judge and RE-EXPLAIN
 def test_reexplain_requests():
-    """Bug 15 (A1): on the real parent files the rebuilt requests differ from the parent only by the two user lines and
-    the two system passages, the model is the record's reported_models[0], and the canonical lines hash to the manifest;
-    a request edited anywhere else is refused."""
-    rx, rep = JG.rebuild_reexplain("Q4B", PLAN_DIR)
+    """Bug 15 (A1, A16, A19): on the real parent files the rebuilt rx requests differ from the parent only by the two user
+    lines and the two system passages, the rxv requests only by the model; ids carry the explainer: prefix and pass
+    make_request; the model is the record's reported_models[0]; both batches hash to the manifest; a request edited
+    anywhere else, or an id without its role prefix, is refused."""
+    rx, rxv, rep = JG.rebuild_reexplain("Q4B", PLAN_DIR)
     assert rep["n_requests"] == 550 and rep["by_class"] == {"ONE": 358, "UNK": 192} and rep["n_verified"] == 550
+    assert rep["with_vocab"]["n_requests"] == rep["with_vocab"]["n_verified"] == 358 and rep["n_through_make_request"] == 550
+    assert all(r["id"].startswith("explainer:rx:") for r in rx) and all(r["id"].startswith("explainer:rxv:") for r in rxv)
     rec = json.loads(pathlib.Path(json.loads((PLAN_DIR / "judge_prompts.json").read_text())["judge"]["sources"]
                                   ["model_backend_temperature"]["path"]).read_text())
-    assert all(r["model"] == rec["reported_models"][0] for r in rx)
+    assert all(r["model"] == rec["reported_models"][0] for r in rx + rxv)
     man = json.loads((PLAN_DIR / "reexplain_Q4B.json").read_text())
     parent = {q["id"]: q for q in R.read_jsonl(man["parent_requests"]["path"])}
+    q = parent["explainer:" + rxv[0]["id"][len("explainer:rxv:"):] + ":0"]
+    assert {k for k in JG.REQUEST_KEYS if rxv[0][k] != q[k]} <= {"id", "model"} and "Output vocabulary, most promoted: " in rxv[0]["user"]
+    with pytest.raises(AssertionError, match="user differs"):
+        JG.verify_reexplain_vocab([{**rxv[0], "user": rxv[0]["user"] + "\n"}], parent, rec["reported_models"][0])
+    with pytest.raises(ValueError, match="must start with the role"):
+        JG.through_make_request([{**rx[0], "id": "rx:" + rx[0]["id"][len("explainer:rx:"):]}])
+    assert JG.canonical_sha256(rxv) == man["with_vocab"]["requests_sha256"]
+    rows, dec = JG.collect_reexplain({rxv[0]["id"]: {"explanation": "e", "class": "ONE", "confidence": 0.5, "jobs": "j"}},
+                                     {rxv[1]["id"]}, [rxv[0]["id"], rxv[1]["id"]], "m", JG.RX_ID["rxv"])
+    assert rows[0]["pole"] == rxv[0]["id"][len("explainer:rxv:"):] and dec == [{"pole": rxv[1]["id"][14:], "id": rxv[1]["id"]}]
     two = rx[:2]
     assert JG.verify_reexplain(two, parent, rec["reported_models"][0])["n_verified"] == 2
     with pytest.raises(AssertionError, match="user text edited"):
@@ -932,7 +983,9 @@ def test_reexplain_requests():
 def judge_fixture(dry_bank, tmp_path):
     out, plan = dry_bank
     items = [q["pole"] for q in plan["poles"]]
-    roles = {"model_key": "Q4B", "poles": {p: {"label": f"Fires on the word list in code number {k}", "class": "ONE"} for k, p in enumerate(items)}}
+    roles = {"model_key": "Q4B", "one": items[:6],
+             "poles": {p: {"label": f"Fires on the word list in code number {k}", "class": "ONE" if k < 6 else "UNK"}
+                       for k, p in enumerate(items)}}
     draws = {"model_key": "Q4B", "items": items, "retest": items[:2],
              "judge0_pc": [{"pole": e["pole"], "shuf1": items[0]} for e in plan["judge0_pc"]],
              "draws": {p: {"shuf1": items[(k + 1) % 8], "shuf2": items[(k + 2) % 8], "fixed_list": items[(k + 3) % 8],
@@ -944,6 +997,8 @@ def judge_fixture(dry_bank, tmp_path):
     res.mkdir()
     (res / "reexplain_Q4B.jsonl").write_text("".join(json.dumps({"pole": p, "explanation": f"Marks a token in prose, case {k}",
                                                                  "class": "ONE"}) + "\n" for k, p in enumerate(items)))
+    (res / "reexplain_vocab_Q4B.jsonl").write_text("".join(json.dumps({"pole": p, "explanation": f"Writes words in prose, case {k}",
+                                                                       "class": "ONE"}) + "\n" for k, p in enumerate(items[:6])))
     return out, items, roles, res
 
 
@@ -962,8 +1017,12 @@ def test_judge_build0_and_collect(dry_bank, tmp_path):
     fixed = [k for k in keys if k["task"] == "yn_fixed"]
     assert all(k["shown_label_pole"] == k["pole"] and k["list_pole"] != k["pole"] for k in fixed)
     assert {k["label_set"] for k in R.read_jsonl(jd / "keys" / "a0-yn-orig-Q4B.jsonl")} == {"original"}
+    kv = R.read_jsonl(jd / "keys" / "a0-yn-vocab-Q4B.jsonl")
+    assert {k["label_set"] for k in kv} == {"with_vocab"} and {k["pole"] for k in kv} <= set(items[:6])
+    assert sorted({k["task"] for k in kv}) == ["yn_shuf1", "yn_shuf2", "yn_true"]
+    assert all("Writes words in prose" in r["user"] for r in R.read_jsonl(jd / "requests" / "a0-yn-vocab-Q4B.jsonl"))
     assert len(R.read_jsonl(jd / "requests" / "a0-retest-Q4B.jsonl")) == 4 and len(R.read_jsonl(jd / "requests" / "j0-Q4B.jsonl")) == 44
-    for b in ("a0-yn", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"):
+    for b in ("a0-yn", "a0-yn-vocab", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"):
         batch = f"{b}-Q4B"
         rq = R.read_jsonl(jd / "requests" / f"{batch}.jsonl")
         ans = lambda r: {"match": "yes"} if "match" in r["schema"]["properties"] else {"choice": "A"}  # noqa: E731

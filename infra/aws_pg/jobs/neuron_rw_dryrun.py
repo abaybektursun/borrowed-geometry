@@ -1,4 +1,4 @@
-"""Weight-free dry run of the NEURONRW job (studies/neuronrw/SCHEMA.md v3): a tiny random model of one architecture
+"""Weight-free dry run of the NEURONRW job (studies/neuronrw/SCHEMA.md v5): a tiny random model of one architecture
 (neuron_off_dryrun.tiny_model; nothing downloaded), its byte-level tokenizer, a fake corpus, fake arm0 / arm1 / arm2
 plans in the SCHEMA §1 formats, and `neuron_rw.Job.run` for each stage writing every output under <out>/<stage>.
 After every metrics.json write the file is read back from disk, so the check sees what a poller would see.
@@ -237,7 +237,7 @@ def run_watched(job) -> list:
     return seen
 
 
-SCHEMA_KEYS = {   # SCHEMA v3 §3: keys every output must carry
+SCHEMA_KEYS = {   # SCHEMA v5 §3: keys every output must carry
     "metrics": {"schema", "stage", "status", "started_utc", "updated_utc", "model_key", "repo", "revision", "branch",
                 "device_name", "transformers", "torch", "pg_git_sha", "plan_sha256", "gates", "throughput", "progress"},
     "gates": {"determinism", "identity", "place", "gen", "known", "floor_random_dir", "floor_position", "pc", "coherence"},
@@ -266,7 +266,7 @@ MODEL_GATES = ("determinism", "identity", "place", "gen", "known", "floor_random
 
 
 def schema_check(out: pathlib.Path, stage: str) -> int:
-    """Every SCHEMA v3 key on every output of the stage; returns the number of objects checked."""
+    """Every SCHEMA v5 key on every output of the stage; returns the number of objects checked."""
     from infra.pg.neuron_rw_core import read_jsonl
     K = SCHEMA_KEYS
     m, ctl = json.loads((out / "metrics.json").read_text()), json.loads((out / "controls.json").read_text())

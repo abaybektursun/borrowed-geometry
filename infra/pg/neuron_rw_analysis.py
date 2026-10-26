@@ -1,10 +1,11 @@
-"""NEURONRW analysis (studies/neuronrw/SPEC.md §5.1-§5.7, §6 analysis gates, §7, §12, amendments A1-A14; SCHEMA.md v3 §5).
+"""NEURONRW analysis (studies/neuronrw/SPEC.md §5.1-§5.7, §6 analysis gates, §7, §12, amendments A1-A19; SCHEMA.md v5 §5).
 Laptop only: banked JSON and local tokenizer files.
 
     python -m infra.pg.neuron_rw_analysis tokcheck --plan-dir P --tokenizer Q4B=<tok dir> --tokenizer G4=... --tokenizer O7=...
     python -m infra.pg.neuron_rw_analysis gates0 --model M --plan-dir P --bank <arm0 out> --results-dir R
     python -m infra.pg.neuron_rw_analysis dose_scale --model M --bank <arm0 out> --out P/dose_scale_M.json
     python -m infra.pg.neuron_rw_analysis replacement --plan-dir P --bank <Q4B arm0 out> --out P/arm1_replacement_Q4B.json
+    python -m infra.pg.neuron_rw_analysis budget_min --plan-dir P --preflight <pre_q4b out>     # §9.4 L3b (A15)
     python -m infra.pg.neuron_rw_analysis budget --plan-dir P --bank Q4B=<arm0 out> ... --spent-hours H --out R/budget_<k>.json
     python -m infra.pg.neuron_rw_analysis freeze0 --model M --plan-dir P --results-dir R --out R/thresholds_arm0_M.json
     python -m infra.pg.neuron_rw_analysis unblind0 --model M --plan-dir P --bank <arm0 out> --results-dir R \
@@ -19,7 +20,8 @@ Laptop only: banked JSON and local tokenizer files.
     python -m infra.pg.neuron_rw_analysis unblind2 --model M ... --thresholds ... --journal JOURNAL.md --out R/verdict_arm2_M.json
     python -m infra.pg.neuron_rw_analysis study2 --results-dir R
     python -m infra.pg.neuron_rw_analysis missed --results-dir R --plan-dir P
-The Arm 2 draw is done by plan/make_plan.py (SCHEMA v3 §1.4), not here.
+The Arm 2 draw is done by plan/make_plan.py (SCHEMA v5 §1.4), not here. B1 (A16) is per model in unblind0 (secondary)
+and pooled over the counted models in study0 (the B1 row of the hypotheses table).
 
 The statistics are pure functions of loaded JSON (`*_compute`); the commands read files, check git and write. Every
 output file is new (never overwritten); grid rows are appended to <results>/grid.md. Bootstraps (one-way, paired over
@@ -38,8 +40,8 @@ Rules fixed here where SPEC is silent (for the spec writer to ratify):
   m* x mean over the sweep poles' layers of mean_norm / rms (arm0/rms.json), m* = 1.37 (Q4B), 0.31 (G4), none (O7).
 - A3 Room checks (§7.5): the simulated supported and EQUIVALENT conditions are the rule's primary columns
   (neuron_rw_core.rule_fires). Arm 1 room (§7.3): each of 2,000 outer replicates resamples the 20 prompts, makes a
-  within-prompt bootstrap copy of the control's coherent samples at +-d*, plants the swing at the rate level (+0.20,
-  count +1.0, clipped to [0, 1] for presence), and computes the SWINGS (R-pass) or NO SWING (R-equiv, unplanted copy)
+  within-prompt bootstrap copy of the control's coherent samples at +-d*, plants the swing at the rate level (0.30,
+  count 1.5, A18; clipped to [0, 1] for presence), and computes the SWINGS (R-pass) or NO SWING (R-equiv, unplanted copy)
   rule with an inner paired bootstrap of 1,000.
 - A4 G-retest: Cohen's kappa over (original, retest) pairs; one category only gives null (cancelled branch); failing
   input: the originals of a derangement (default_rng([20261025, model_index, 11]), redrawn until no fixed point).
@@ -51,7 +53,10 @@ Rules fixed here where SPEC is silent (for the spec writer to ratify):
   realized_cos is below 0.95 leaves the pole out at that dose (counted); d_p = plan.primary_dose.
 - A8 budget (§12, A9): fixed = arm0 manifest load_s + stage_s rms and gates + 0.1 h; Arm 1 rows / gen_rows_per_s_arm1probe
   + rows x (arm1_mean_prompt_tokens + 128) / score; Arm 2 rows / the sweep's gen_rows_per_s + rows x (plan/budget.json
-  arm2 score tokens per row) / score; both plus the in-stage natural spans at the forward rate.
+  arm2 score tokens per row) / score; both plus the in-stage natural spans at the forward rate. budget_min (§9.4 L3b,
+  A15): the preflight's load_s and stage_s rms + gates are read from its manifest.json (metrics.json carries the rates
+  only); the same fixed hours for all three models, O7's rates only scaled by 0.56. Every cell's minutes =
+  max(60, ceil(78 x hours)).
 - A9 Repair: G-repair-fit's identity criterion reads tonly_identity_max_abs_dlogit where the job measured it (k = 0).
 - A10 Missed predictions: SPEC §5.6 rows and the alpha_c rows of §11 (Liu's held-out values, A12).
 Fail loud: no try/except, no fallback.
@@ -74,6 +79,7 @@ from infra.pg.neuron_rw_core import (EQUIV, N_BOOT, ROOM_INNER, ROOM_OUTER, ROOM
                                      paired_ratio_boot, pooled, read_jsonl, room, split_halves, two_group, two_way_boot)
 
 KAPPA_MIN = 0.50
+B1_EFFECT = 0.10              # SPEC §7.5 room table, B1 row (A16): planted +0.10 on the paired difference
 JUDGE_FLOOR, JUDGE_CEIL = 0.60, 0.50
 LETTER_TOL = 0.10
 PROJ_SHARE, PROJ_REL = 0.99, 1e-3
@@ -82,6 +88,7 @@ GN = {"arm0_items": 300, "repair_poles": 20, "repair_pairs": 15, "arm2_share": 0
 ARM1_MIN_COHERENT, REALIZED_MIN = 50, 0.95
 SWING = {"presence": 0.20, "count": 1.0}
 NO_SWING = {"presence": 0.10, "count": 0.5}
+ROOM1_PLANT = {"presence": 0.30, "count": 1.5}       # SPEC §7.3 R-pass plant (A18)
 CEILING = 0.95
 POOR_MATCH = math.log(2)
 ALPHA_C_NONE = 64
@@ -95,7 +102,7 @@ PREDICTIONS_5_6 = {   # SPEC §5.6: (predicted label, predicted |S|, predicted s
     "L08N3398-": ("NO SWING", "< 0.10", None), "L07N10202-": ("NO SWING", "< 0.10", None),
     "L06N599+": ("NO SWING", "< 0.10", None), "L08N7823+": ("NO SWING", "< 0.10", None),
     "L35N1881-": ("SWINGS", ">= 1.0", "-")}
-ALPHA_C_PRED = {"Q4B": 64, "G4": 16}                 # SPEC §5.3 held-out prediction from Liu 2026 (A12); none for O7
+ALPHA_C_PRED = {"Q4B": (64,), "G4": (16, 32)}        # SPEC §5.3 held-out prediction from Liu 2026 (A12, A17); none for O7
 
 
 # ------------------------------------------------------------------------------------------ small helpers
@@ -396,7 +403,34 @@ def replacement_compute(roles: dict, firing: list, rule: dict) -> dict:
             "statement": None if chosen else f"dropped: no candidate fires on at least {rule['min_prompts']} of 20 prompts"}
 
 
-# ------------------------------------------------------------------------------------------ §12 budget (A9)
+# ------------------------------------------------------------------------------------------ §12 budget (A9, A15)
+BUDGET_FLOOR_MIN, BUDGET_FACTOR, O7_RATE = 60, 1.3, 0.56
+
+
+def budget_minutes(hours: float) -> int:
+    """A15: --budget-min = max(60, ceil(60 x 1.3 x projected hours))."""
+    return max(BUDGET_FLOOR_MIN, math.ceil(60 * BUDGET_FACTOR * hours))
+
+
+def budget_min_compute(metrics: dict, manifest: dict, budget_plan: dict) -> dict:
+    """§9.4 L3b (A15): each Arm 0 cell's hours from the pre_q4b preflight's measured forward, generation and scoring rates
+    (metrics.json throughput; O7 at 0.56 of them) and its load and gate time (manifest.json load_s, stage_s rms and
+    gates) plus 0.1 h, over the work counts of plan/budget.json (make_plan.hours' formula)."""
+    assert (metrics["model_key"], metrics["stage"], metrics["status"]) == ("Q4B", "arm0", "complete"), \
+        f"not a completed Q4B arm0 preflight: {metrics['model_key']} {metrics['stage']} {metrics['status']}"
+    t = metrics["throughput"]
+    fixed = (manifest["load_s"] + manifest["stage_s"].get("rms", 0.0) + manifest["stage_s"]["gates"]) / 3600 + 0.1
+    cells = {}
+    for m, b in budget_plan["models"].items():
+        f = O7_RATE if m == "O7" else 1.0
+        fwd, gen, score = (f * t[k] for k in ("forward_tokens_per_s", "gen_rows_per_s", "score_tokens_per_s"))
+        h = fixed + ((b["arm0_forward_tokens"] + b["arm0_tonly_tokens"]) / fwd + b["arm0_sweep_rows"] / gen +
+                     b["arm0_score_tokens"] / score) / 3600
+        cells[m] = {"rate_factor": f, "projected_hours": h, "budget_min": budget_minutes(h)}
+    return {"rule": "max(60, ceil(60 x 1.3 x projected hours)); SPEC §9.4 L3b, A15", "fixed_hours": fixed,
+            "rates": {k: t[k] for k in ("forward_tokens_per_s", "gen_rows_per_s", "score_tokens_per_s")}, "cells": cells}
+
+
 def budget_compute(cells: dict, budget_plan: dict, dose_scale: dict, spent: float, n_pairs: dict) -> dict:
     """cells: {M: {"metrics", "manifest", "plan"} of the model's arm0 cell}."""
     def fixed(m):
@@ -430,6 +464,7 @@ def budget_compute(cells: dict, budget_plan: dict, dose_scale: dict, spent: floa
         pr = project(c)
         total = spent + sum(pr.values())
         steps.append({"step": k, "applied": list(LADDER[:k]), "config": dict(c), "projected_hours": pr, "total": total,
+                      "budget_min": {cell: budget_minutes(h) for cell, h in pr.items()},
                       "fits": total <= PLANNING_LINE, "g_n_arm2_min_poles": math.ceil(GN["arm2_share"] * c["arm2_one"])})
         if total <= PLANNING_LINE or k == len(edits):
             break
@@ -467,7 +502,8 @@ def retest_gate(orig: list, re_rows: list, model_key: str) -> dict:
 
 def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: list, pc_rows: list,
                     outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """Control data only (SPEC §7.5): yn_shuf1, yn_shuf2, yn_fixed and pc_* answers and the retest pairs."""
+    """Control data only (SPEC §7.5): yn_shuf1, yn_shuf2, yn_fixed and pc_* answers and the retest pairs; the B1 null
+    (A16) from the shuffled answers of both label sets."""
     ret = {x["retest_of"] for x in retest_rows}
     assert not any(r["task"] in ("yn_true", "fc3") and r["id"] not in ret for r in ctrl_rows), \
         "freeze0 was handed a yn_true or fc3 answer outside the retest pairs"
@@ -479,11 +515,13 @@ def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: l
     terc = {t: [p for p in one if roles["poles"][p]["tercile"] == t] for t in (0, 2)}
     pairs = [(s1[x["one"]] - s2[x["one"]]) - (s1[x["ctrl"]] - s2[x["ctrl"]]) for x in roles["pairs"]
              if all(q in s1 and q in s2 for q in (x["one"], x["ctrl"]))]
+    v1, v2 = yes(ctrl_rows, "yn_shuf1", "with_vocab"), yes(ctrl_rows, "yn_shuf2", "with_vocab")
     null = {"H_write": d.tolist(), "H_depth_t2": [s1[p] - s2[p] for p in terc[2]], "H_depth_t0": [s1[p] - s2[p] for p in terc[0]],
-            "H_ONE": pairs}
+            "H_ONE": pairs, "B1": [(v1[p] - v2[p]) - (s1[p] - s2[p]) for p in one if p in v1 and p in v2]}
     rooms = {"H_write": room("H_write", null["H_write"], len(d), 0.15, delta_w or 0.0, outer, inner),
              "H_depth": room("H_depth", (null["H_depth_t2"], null["H_depth_t0"]), (len(terc[2]), len(terc[0])), 0.20, 0.0, outer, inner),
-             "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner)}
+             "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner),
+             "B1_model": room("B1", null["B1"], len(null["B1"]), B1_EFFECT, 0.0, outer, inner)}
     pt, ps = list(yes(pc_rows, "pc_true").values()), list(yes(pc_rows, "pc_shuf").values())
     rate = lambda v: float(np.mean(v)) if len(v) else float("nan")  # noqa: E731
     shuf = rate(list(s1.values()) + list(s2.values()))
@@ -514,12 +552,15 @@ def item_scores(roles: dict, yn_rows: list, fc3_rows: list, label_set: str) -> d
     return out
 
 
-def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_rows: list, yn_orig_rows: list, fc3_rows: list,
-                     metrics: dict, projections: dict, reexplain: dict, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """§7.1 on re-explained labels (primary), original labels (secondary, B1)."""
+def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_rows: list, yn_vocab_rows: list, yn_orig_rows: list,
+                     fc3_rows: list, metrics: dict, projections: dict, reexplain: dict, reexplain_vocab: dict,
+                     outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
+    """§7.1 on re-explained labels (primary); with-vocabulary labels for B1 (A16; per model here, pooled in study0);
+    original labels in secondary rows only."""
     it = item_scores(roles, yn_rows, fc3_rows, "reexplained")
     full = {p: v for p, v in it.items() if v["f"] is not None and v["c3"] is not None}      # all five primary answers
     io = item_scores(roles, yn_orig_rows, [], "original")
+    iv = item_scores(roles, yn_vocab_rows, [], "with_vocab")
     one = [p for p in roles["one"] if p in full]
     S = lambda ps, src=full: [src[p]["s"] for p in ps]  # noqa: E731
     D, Df = ci(S(one)), ci([full[p]["f"] for p in one])
@@ -529,7 +570,8 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     depth = two_group(S(terc[2]), S(terc[0]), diff)
     pairs = [x for x in roles["pairs"] if x["one"] in full and x["ctrl"] in full]
     pv = [full[x["one"]]["s"] - full[x["ctrl"]]["s"] for x in pairs]
-    b1 = ci([io[p]["s"] - full[p]["s"] for p in one if p in io])
+    b1_vals = [iv[p]["s"] - full[p]["s"] for p in one if p in iv]
+    b1 = ci(b1_vals)
     gn = {"n_items": len(full), "pass": len(full) >= GN["arm0_items"],
           "failing_input": {"n": GN["arm0_items"] - 1, "fails": GN["arm0_items"] - 1 < GN["arm0_items"]}}
     reasons = model_gate_reasons(metrics)
@@ -546,6 +588,7 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     rm_d = room("H_depth", (thr["null_values"]["H_depth_t2"], thr["null_values"]["H_depth_t0"]), (len(terc[2]), len(terc[0])),
                 0.20, 0.0, outer, inner)
     rm_o = room("H_ONE", thr["null_values"]["H_ONE"], len(pairs), 0.15, 0.0, outer, inner)
+    rm_b = room("B1", thr["null_values"]["B1"], len(b1_vals), B1_EFFECT, 0.0, outer, inner)
     lw = apply_room(label_write(D, Df, thr["delta_w"]), {"H_WRITE"}, rm_w) + sfx(yn_st)
     ld = apply_room(label_dir(depth, eq=EQUIV["H_depth"]), {"SUPPORTED"}, rm_d) + sfx(yn_st)
     hone = ci(pv)
@@ -555,18 +598,19 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     fc3 = {cls: ci([full[p]["c3"] for p in full if roles["poles"][p]["class"] == cls]) for cls in ("ONE", "UNK")}
     row = lambda s: {**stamped("ROW" + relation(s["lo"], s["hi"], 0.0, "0"), reasons), "D_w": s}  # noqa: E731
     top = {p: [x["str"] for x in projections[p]["top"]] for p in projections}
-    rx_lab = {p: r["explanation"] for p, r in reexplain.items()}
-    lit = {ls: {p: literal_overlap(lab[p], top[p]) for p in one if p in lab}
-           for ls, lab in (("reexplained", rx_lab), ("original", {p: roles["poles"][p]["label"] for p in roles["poles"]}))}
+    labs = {"reexplained": {p: r["explanation"] for p, r in reexplain.items()},
+            "with_vocab": {p: r["explanation"] for p, r in reexplain_vocab.items()},
+            "original": {p: roles["poles"][p]["label"] for p in roles["poles"]}}
+    src = {"reexplained": full, "with_vocab": iv, "original": io}
+    lit = {ls: {p: literal_overlap(lab[p], top[p]) for p in one if p in lab} for ls, lab in labs.items()}
     rx_one = [p for p in one if p in reexplain and reexplain[p]["class"] == "ONE"]
     nsn = ci([v for x, v in zip(pairs, pv) if x["one"][:-1] != x["ctrl"][:-1]])
-    sec = {"original_label_set": {"A": ci([io[p]["y_true"] for p in one if p in io]),
-                                  "Sh": ci([(io[p]["y_s1"] + io[p]["y_s2"]) / 2 for p in one if p in io]),
-                                  "D_w": row(ci([io[p]["s"] for p in one if p in io]))},
-           "literal_overlap": {ls: {"literal": row(ci([(full if ls == "reexplained" else io)[p]["s"] for p in one
-                                                       if lit[ls].get(p) and p in (full if ls == "reexplained" else io)])),
-                                    "non_literal": row(ci([(full if ls == "reexplained" else io)[p]["s"] for p in one
-                                                           if p in lit[ls] and not lit[ls][p] and p in (full if ls == "reexplained" else io)])),
+    sec = {**{f"{ls}_label_set": {"A": ci([src[ls][p]["y_true"] for p in one if p in src[ls]]),
+                                     "Sh": ci([(src[ls][p]["y_s1"] + src[ls][p]["y_s2"]) / 2 for p in one if p in src[ls]]),
+                                     "D_w": row(ci([src[ls][p]["s"] for p in one if p in src[ls]]))} for ls in ("with_vocab", "original")},
+           "literal_overlap": {ls: {"literal": row(ci([src[ls][p]["s"] for p in one if lit[ls].get(p) and p in src[ls]])),
+                                    "non_literal": row(ci([src[ls][p]["s"] for p in one
+                                                           if p in lit[ls] and not lit[ls][p] and p in src[ls]])),
                                     "n_literal": sum(lit[ls].values())} for ls in lit},
            "reexplained_as_ONE": row(ci(S(rx_one))),
            "by_sign": {str(sg): row(ci(S([p for p in one if roles["poles"][p]["sign"] == sg]))) for sg in (1, -1)},
@@ -580,13 +624,15 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
     rows = {"H_write": {**stamped(lw, reasons), "D_w": D, "D_f": Df, "delta_w": thr["delta_w"], "room": rm_w},
             "H_depth": {**stamped(ld, reasons), "diff_t2_minus_t0": depth, "room": rm_d},
             "H_ONE_model": {**stamped(lo_, reasons), "d": hone, "n_pairs": len(pairs), "room": rm_o},
-            "B1": {**stamped(label_dir(b1, eq=(-0.05, 0.05)), reasons), "L": b1},
+            "B1_model": {**stamped(apply_room(label_dir(b1, eq=EQUIV["B1"]), {"SUPPORTED"}, rm_b), reasons), "L": b1,
+                         "n": len(b1_vals), "room": rm_b},
             "fc3": {**stamped("ACCURACY" + relation(fc3["ONE"]["lo"], fc3["ONE"]["hi"], 1 / 3, "chance 1/3") + sfx(fc3_st), reasons),
                     "by_class": fc3, "letter_shares": shares,
                     "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())}}
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
-            "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"]}
+            "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
+            "pair_values_B1": b1_vals, "null_values_B1": thr["null_values"]["B1"]}
 
 
 # ------------------------------------------------------------------------------------------ self-repair (§7.2, A6)
@@ -712,7 +758,7 @@ def arm1_room(ctrl_counts_vals: dict, readout: str, n_prompts=None, outer: int =
     (unplanted copy reads NO SWING); ctrl_counts_vals {+1/-1: [per-prompt arrays of the control's coherent values]}."""
     vals = {s: v[:n_prompts] if n_prompts else v for s, v in ctrl_counts_vals.items()}
     n = len(vals[1.0])
-    thr, ns = SWING[readout], NO_SWING[readout]
+    thr, ns, plant = SWING[readout], NO_SWING[readout], ROOM1_PLANT[readout]
     plant_down = sum(map(sum, vals[-1.0])) / max(1, sum(map(len, vals[-1.0]))) >= 0.5 if readout == "presence" else False
     rng = np.random.default_rng(SEED)
     hit_pass = hit_eq = 0
@@ -729,7 +775,7 @@ def arm1_room(ctrl_counts_vals: dict, readout: str, n_prompts=None, outer: int =
             pn = {s: kn[s].copy() for s in kn}
             if planted:
                 s = -1.0 if plant_down else 1.0
-                pn[s] = pn[s] + (-1 if plant_down else 1) * thr * kd[s]
+                pn[s] = pn[s] + (-1 if plant_down else 1) * plant * kd[s]
                 if readout == "presence":
                     pn[s] = np.clip(pn[s], 0, kd[s])
             counts = {"t1.0": (pn[1.0], kd[1.0]), "t-1.0": (pn[-1.0], kd[-1.0]), "c1.0": (cn[1.0], cd[1.0]), "c-1.0": (cn[-1.0], cd[-1.0])}
@@ -968,9 +1014,9 @@ def missed_compute(verdicts1: dict, dose_scales: dict) -> list:
         rows.append({"prediction": f"SPEC §5.6 summary: alpha_c >= 16 ({m})", "predicted": ">= 16", "observed": str(d["alpha_c"]),
                      "artifact": f"plan/dose_scale_{m}.json alpha_c", "missed": not d["alpha_c"] >= 16})
         if m in ALPHA_C_PRED:
-            rows.append({"prediction": f"SPEC §5.3 / §11 held-out alpha_c from Liu 2026 ({m})", "predicted": str(ALPHA_C_PRED[m]),
+            rows.append({"prediction": f"SPEC §5.3 / §11 held-out alpha_c from Liu 2026 ({m})", "predicted": " or ".join(map(str, ALPHA_C_PRED[m])),
                          "observed": str(d["alpha_c"]), "artifact": f"plan/dose_scale_{m}.json alpha_c",
-                         "missed": d["alpha_c"] != ALPHA_C_PRED[m]})
+                         "missed": d["alpha_c"] not in ALPHA_C_PRED[m]})
     return rows
 
 
@@ -1017,7 +1063,7 @@ def grid0(v):
     return [f"| {v['model_key']} | 0 | H_write D_w | {r['H_write']['label']} | {fmt(r['H_write']['D_w'])} | {v['n_one']} ONE |",
             f"| {v['model_key']} | 0 | H_depth | {r['H_depth']['label']} | {fmt(r['H_depth']['diff_t2_minus_t0'])} | |",
             f"| {v['model_key']} | 0 | H_ONE (per model, secondary) | {r['H_ONE_model']['label']} | {fmt(r['H_ONE_model']['d'])} | {r['H_ONE_model']['n_pairs']} pairs |",
-            f"| {v['model_key']} | 0 | B1 leak L | {r['B1']['label']} | {fmt(r['B1']['L'])} | |",
+            f"| {v['model_key']} | 0 | B1 leak L (per model, secondary) | {r['B1_model']['label']} | {fmt(r['B1_model']['L'])} | {r['B1_model']['n']} ONE |",
             f"| {v['model_key']} | 0 | fc3 ONE | {r['fc3']['label']} | {fmt(r['fc3']['by_class']['ONE'])} | |"]
 
 
@@ -1044,9 +1090,9 @@ def roles_of(a, m=None) -> tuple:
     return pd, json.loads((pd / f"roles_{m or a.model}.json").read_text())
 
 
-def load_reexplain(results_dir, model_key: str) -> dict:
-    """{pole: results/reexplain_<M>.jsonl line}."""
-    return {r["pole"]: r for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{model_key}.jsonl")}
+def load_reexplain(results_dir, model_key: str, variant: str = "") -> dict:
+    """{pole: results/reexplain_<variant><M>.jsonl line}; variant "vocab_" is the B1 with-vocabulary set (A16)."""
+    return {r["pole"]: r for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{variant}{model_key}.jsonl")}
 
 
 def cmd_tokcheck(a):
@@ -1057,7 +1103,12 @@ def cmd_tokcheck(a):
         plan = json.loads((pd / f"arm0_{m}.json").read_text())
         path = pathlib.Path(d) / "tokenizer.json" if pathlib.Path(d).is_dir() else pathlib.Path(d)
         tk = Tokenizer.from_file(str(path))
-        out[m] = {"tokenizer": str(path), "sha256": sha256(path),
+        arm1 = pd / f"arm1_{m}.json"
+        if arm1.exists():          # the Arm 1 job's prompts are arm0's records without the continuation
+            got = json.loads(arm1.read_text())["prompt_sets"]
+            assert got == {k: [{"i": r["i"], "prompt": r["prompt"]} for r in plan["prompt_sets"][k]] for k in got}, \
+                f"arm1_{m}.json prompts differ from arm0_{m}.json"
+        out[m] = {"tokenizer": str(path), "sha256": sha256(path), "arm1_sets_covered": sorted(got) if arm1.exists() else [],
                   **tokcheck_compute(plan["prompt_sets"], plan["neutral_prompts"], lambda t: tk.encode(t, add_special_tokens=False).ids,
                                      plan["bos_id"])}
     print("TOKCHECK", json.dumps(out))
@@ -1112,12 +1163,24 @@ def cmd_budget(a):
     print("BUDGET_OK", json.dumps(finite({"decision": out["decision"], "applied": out["applied"], "total": out["steps"][-1]["total"]})))
 
 
+def cmd_budget_min(a):
+    pre = pathlib.Path(a.preflight)
+    out = {**budget_min_compute(json.loads((pre / "metrics.json").read_text()), json.loads((pre / "manifest.json").read_text()),
+                                json.loads((pathlib.Path(a.plan_dir) / "budget.json").read_text())),
+           "inputs": {str(pre / f): sha256(pre / f) for f in ("metrics.json", "manifest.json")}, "created_utc": utc()}
+    if a.out:
+        write_json(a.out, out)
+    print("BUDGET_MIN", json.dumps({m: c["budget_min"] for m, c in out["cells"].items()}),
+          json.dumps(finite({m: round(c["projected_hours"], 3) for m, c in out["cells"].items()})))
+
+
 def cmd_freeze0(a):
     _, roles = roles_of(a)
     rd = pathlib.Path(a.results_dir)
     retest = judge_rows(rd, f"a0-retest-{a.model}")
     ret = {r["retest_of"] for r in retest}
     ctrl = [r for r in judge_rows(rd, f"a0-yn-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] + \
+        [r for r in judge_rows(rd, f"a0-yn-vocab-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2")] + \
         [r for r in judge_rows(rd, f"a0-fc3-{a.model}") if r["id"] in ret]                # filtered by role before use
     out = {**freeze0_compute(a.model, roles, ctrl, retest, judge_rows(rd, f"a0-pc-{a.model}")), "created_utc": utc()}
     write_json(a.out, out)
@@ -1132,9 +1195,10 @@ def cmd_unblind0(a):
     rd, b = pathlib.Path(a.results_dir), pathlib.Path(a.bank)
     v = unblind0_compute(a.model, roles, json.loads(pathlib.Path(a.thresholds).read_text()),
                          json.loads((rd / f"gates0_{a.model}.json").read_text()), judge_rows(rd, f"a0-yn-{a.model}"),
-                         judge_rows(rd, f"a0-yn-orig-{a.model}"), judge_rows(rd, f"a0-fc3-{a.model}"),
-                         json.loads((b / "metrics.json").read_text()),
-                         {r["pole"]: r for r in read_jsonl(b / "arm0" / "projections.jsonl")}, load_reexplain(rd, a.model))
+                         judge_rows(rd, f"a0-yn-vocab-{a.model}"), judge_rows(rd, f"a0-yn-orig-{a.model}"),
+                         judge_rows(rd, f"a0-fc3-{a.model}"), json.loads((b / "metrics.json").read_text()),
+                         {r["pole"]: r for r in read_jsonl(b / "arm0" / "projections.jsonl")}, load_reexplain(rd, a.model),
+                         load_reexplain(rd, a.model, "vocab_"))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(rd / "grid.md", grid0(v))
     print("UNBLIND0_OK", json.dumps(finite({k: r["label"] for k, r in v["rows"].items()}), ensure_ascii=False))
@@ -1152,16 +1216,23 @@ def cmd_study0(a):
     hone = pooled([vs[m]["pair_values_H_ONE"] for m in counted])
     null = [x for m in counted for x in vs[m]["null_values_H_ONE"]]
     rm = room("H_ONE", null, hone["n"], 0.15) if null else None
+    b1 = pooled([vs[m]["pair_values_B1"] for m in counted])
+    b1_null = [x for m in counted for x in vs[m]["null_values_B1"]]
+    rm_b = room("B1", b1_null, b1["n"], B1_EFFECT) if b1_null else None
+    cancelled = [] if len(counted) == len(vs) else [f"models cancelled: {sorted(set(vs) - set(counted))}"]
     out = {"models": sorted(vs), "counted": counted,
            "H_write": study_label([v["rows"]["H_write"]["label"] for v in vs.values()], "H_WRITE"),
            "H_depth": study_label([v["rows"]["H_depth"]["label"] for v in vs.values()], "SUPPORTED"),
            "H_ONE_pooled": {**stamped(apply_room(label_dir(hone, eq=EQUIV["H_ONE"]), {"SUPPORTED"}, rm),
                                       [] if len(counted) == len(vs) else [f"models cancelled: {sorted(set(vs) - set(counted))}"]),
-                            "d": hone, "room": rm}}
+                            "d": hone, "room": rm},
+           "B1_pooled": {**stamped(apply_room(label_dir(b1, eq=EQUIV["B1"]), {"SUPPORTED"}, rm_b), cancelled), "L": b1, "room": rm_b}}
     write_json(rd / "study_arm0.json", out)
     append_grid(rd / "grid.md", study_grid(0, {"H_write": out["H_write"], "H_depth": out["H_depth"]}, counted, sorted(vs)) +
-                [f"| pooled | 0 | H_ONE | {out['H_ONE_pooled']['label']} | {fmt(hone)} | {hone['n']} pairs, {len(counted)} counted models |"])
-    print("STUDY0_OK", json.dumps({k: out[k] for k in ("H_write", "H_depth", "counted")}))
+                [f"| pooled | 0 | H_ONE | {out['H_ONE_pooled']['label']} | {fmt(hone)} | {hone['n']} pairs, {len(counted)} counted models |",
+                 f"| pooled | 0 | B1 leak L | {out['B1_pooled']['label']} | {fmt(b1)} | {b1['n']} ONE items, {len(counted)} counted models |"])
+    print("STUDY0_OK", json.dumps({**{k: out[k] for k in ("H_write", "H_depth", "counted")}, "B1": out["B1_pooled"]["label"]},
+                                  ensure_ascii=False))
 
 
 def cmd_repair(a):
@@ -1301,6 +1372,7 @@ def main(argv=None):
     p("gates0", "--model", "--plan-dir", "--bank", "--results-dir")
     p("dose_scale", "--model", "--bank", "--out")
     p("replacement", "--plan-dir", "--bank", "--out")
+    p("budget_min", "--plan-dir", "--preflight").add_argument("--out")
     b = p("budget", "--plan-dir", "--out", multi=("--bank",))
     b.add_argument("--spent-hours", type=float, required=True)
     p("freeze0", "--model", "--plan-dir", "--results-dir", "--out")

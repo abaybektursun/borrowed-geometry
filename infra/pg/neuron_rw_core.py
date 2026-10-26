@@ -1,4 +1,4 @@
-"""NEURONRW core (studies/neuronrw/SCHEMA.md v3, SPEC §9.1 item 1): push poles' W_down columns into the residual stream, read what the
+"""NEURONRW core (studies/neuronrw/SCHEMA.md v5, SPEC §9.1 item 1): push poles' W_down columns into the residual stream, read what the
 model writes, and measure the direct path of one neuron's write.
 
 The object (as in NEURONOFF): a = act(g) * u, the input of `mlp.down_proj`, one coordinate per neuron; a pole is
@@ -399,7 +399,7 @@ def nll_rows(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
 
 @torch.no_grad()
 def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, layer: int, neuron: int) -> dict:
-    """SCHEMA v3 §3.3 repair fields from one clean forward of ids ([1, T]) at `positions` (targets = the next token at
+    """SCHEMA v5 §3.3 repair fields from one clean forward of ids ([1, T]) at `positions` (targets = the next token at
     each), SPEC §2.3 (A6). Returns {"logits": the model's logits at the positions (model dtype, for the t-only identity
     check), "rows": per position}, each row, fp32:
       a_ours            the clean a_i (down_proj input);
@@ -850,12 +850,12 @@ def two_way_boot(steer: dict, zero: dict, prompts0: list, stat, n_boot: int = N_
 
 # ------------------------------------------------------------------------------------------ room checks (§7.5, A4)
 EQUIV = {"H_write": (-0.10, 0.10), "H_depth": (-0.15, 0.15), "H_ONE": (-0.10, 0.10), "H_suff": (1 / 3 - 0.08, 1 / 3 + 0.08),
-         "H_pred_agree": (0.8, 1.25), "H_pred_conf": (-0.2, 0.2)}
+         "H_pred_agree": (0.8, 1.25), "H_pred_conf": (-0.2, 0.2), "B1": (-0.05, 0.05)}
 
 
 def rule_interval(rule: str, vals, rng, inner: int) -> tuple:
     """(estimate, lo, hi) of the rule's statistic on one outer draw, by an inner bootstrap."""
-    if rule in ("H_write", "H_ONE", "H_suff"):
+    if rule in ("H_write", "H_ONE", "H_suff", "B1"):
         m = vals[rng.integers(0, len(vals), (inner, len(vals)))].mean(1)
         return float(vals.mean()), float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
     if rule in ("H_depth", "H_pred_agree"):
