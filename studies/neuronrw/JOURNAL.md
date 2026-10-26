@@ -183,3 +183,27 @@ Copied verbatim from the predicted column of `SPEC.md` §11 as amended.
 - Open: R0 cannot finish until the DeepInfra spending limit is raised (a user decision). SPEC §9.2 puts R0 before L1,
   so no GPU cell is launched. Next action once raised: rerun `run-many --batches rx-G4,rxv-G4,rx-O7,rxv-O7`, collect
   G4 and O7, commit, sync, then L1.
+
+## 2026-10-26T09:23:38Z — R0 RE-EXPLAIN complete (2,674 of 2,674); stopped before L1 on the coordinator's instruction
+
+- The DeepInfra limit was raised by $50. Resumed per the handoff, without-vocabulary batches first:
+  run 4 `--batches rx-G4,rx-O7` 09:09:44Z–09:15:29Z (rx-G4 +46 → 557/557, rx-O7 560/560); run 5
+  `--batches rxv-G4,rxv-O7` 09:16:03Z–09:22:02Z (rxv-G4 338/338, rxv-O7 311/311). Both exited 0; no 402, no timeout.
+  The coordinator's later instruction not to run the rxv batches arrived after run 5 had finished, so they are answered.
+- Every answer attempt 1, finish_reason stop, model `anthropic/claude-sonnet-5-5`; `validate_many` found 0 problems in
+  all six batches, so no reject round was needed. Declined 0 in every batch (P12: 0% of any model's ONE poles
+  without a re-explanation).
+- Collected (`collect --step RX --model G4|O7 --out bank/rw/reexplain`): `results/reexplain_G4.jsonl` 557,
+  `reexplain_vocab_G4.jsonl` 338, `reexplain_O7.jsonl` 560, `reexplain_vocab_O7.jsonl` 311; declined files empty.
+  `bank/rw/reexplain/calls.jsonl` holds 2,674 ids, equal to the usage files' ids.
+- Re-explained class against the parent's (rx). G4: parent ONE → ONE 306, TWO-REL 25, UNREL 5, UNK 2 (306/338 = 0.905);
+  parent UNK → ONE 180, TWO-REL 23, UNREL 9, UNK 7. O7: parent ONE → ONE 292, TWO-REL 13, UNREL 5, UNK 1 (292/311 =
+  0.939); parent UNK → ONE 213, TWO-REL 21, UNREL 6, UNK 9. With-vocabulary (rxv), parent ONE → ONE: G4 300/338,
+  O7 287/311 (Q4B 324/358, entry 05:37:24Z).
+- Cost of this resume (usage-file token counts; calls.jsonl carries none) at $2 / $10 per M: 19,709,584 input +
+  431,470 output tokens = $43.73 (rx-G4 $1.64, rx-O7 $19.40, rxv-G4 $11.86, rxv-O7 $10.84). RE-EXPLAIN total
+  41,909,707 input + 921,711 output = $93.04.
+- Banked: `bank/rw/reexplain/` synced to `s3://pg-lineage-769063704696/results/neurons/rw/reexplain/1/`; every response,
+  usage and calls file's sha256 equal on both sides.
+- Open: the coordinator stopped the run here while the user decides whether to cut the judge-step scale. No GPU cell
+  launched; next runbook step is §9.4 L1.
