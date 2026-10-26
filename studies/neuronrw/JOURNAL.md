@@ -378,3 +378,13 @@ L3b (from this preflight; `bank/rw/pre_q4b/2/analysis/budget_min.json`): fixed 0
 87.0 s, + 0.1 h); rates forward 6,027 tokens/s, generation 16.54 rows/s, scoring 15,940 tokens/s (O7 × 0.56); projected
 Arm 0 hours Q4B 1.419, G4 1.779, O7 0.276 → `--budget-min` Q4B 111, G4 139, O7 60. Arm 1 probe 20.33 rows/s, Arm 1 mean
 prompt 41.0 tokens.
+
+## 2026-10-26T11:12:21Z — Post-freeze amendment A23 (SPEC §13, §14.2)
+
+Director's decision after preflight attempt 2 (`pre_q4b/2`, counted as attempt 2; every job gate passed, G-known exact,
+G-pc 0.541 [0.335, 0.793], A21 α = −1 entries pass and their wrong-sign inputs fail, firing tokens 11–20). A23 fixes
+G-repair-fit: the fit compares the manual path computed in the model's dtype (`clean_nll_manual_model_dtype`) with the
+model's NLL, limits unchanged, frozen fp32 reading printed beside it, failing input a wrong final-norm epsilon; and the
+fit's other failing input reads the residual at layer n_layers // 2 and must shift NLL by more than 0.5 nats on every
+pole at `pre_q4b/3`. Found before any arm ran and before any unblinding; no hypothesis threshold moves. Code not merged
+here (the runner merges it). Next: the code pass, then preflight attempt 3 at `results/neurons/rw/pre_q4b/3`.

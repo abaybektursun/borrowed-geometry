@@ -1034,6 +1034,18 @@ gate and the retest rate kept), with a stop rule at a projected $28. A22 changes
 decide the headlines. Predictions left without power at the new n are marked underpowered in the JOURNAL before any
 data. The A20/A21 code (`neurons/rw-code` 1b46ff2e) is merged at 949e6f4d; the `plans/2` hashes are in §14.2.
 
+**Post-freeze amendment A23 (dated 2026-10-26; director's decision after preflight attempt 2; before any arm ran and
+before any unblinding).** Preflight attempt 2, `results/neurons/rw/pre_q4b/2` (i-048d967ab24b75477, `status: complete`;
+JOURNAL 2026-10-26T10:56:38Z), passed every job gate with every registered failing input failing: G-det 0.0 (21.04);
+G-ident 0.0 (0.4375); G-place at α = 1 and 32 as in attempt 1, and the new A21 entries at α = −1 (real hook cos
+median 0.99636–0.99694, wrong-sign hook −0.9963 to −0.9969, each failing); G-gen 0.9937–1.0 (per-forward-index hook 0);
+G-known exact again (100 of 100 a exact; own clean NLL 1.3216137015563436 and own ΔNLL 0.3082006178121082 equal to the
+banked values; layer-0 failing input 3.366 nats); G-floor-dir 0.0 (9.375); G-floor-pos 0.0 (23.44); G-pc 0.541 nats
+[0.335, 0.793] (α = 0 input 0.0); G-coh passed (natural test spans 0.934, α = 0 test half 0.900); A20 firing tokens
+11–20 per pole, every count equal to the plan's and at least 10; G-proj 20 of 20. G-repair-fit landed wrong (A23
+below), so attempt 2 did not clear the preflight. It counts as attempt 2; the next preflight runs at
+`results/neurons/rw/pre_q4b/3`.
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1241,6 +1253,31 @@ decisions).**
   the frozen rule, which also counts the label-prompted cells, would give 300. A22 adopts 288. Judge calls run through
   `neuron_rw_judge run`, which prints the projection and refuses a step past $28 (§9.5, §9.4 L6 and L12). Totals as
   implemented: J0 140, A0 2,640, J2 120, A2 4,008; 6,908 calls; Arm 0 plans byte-identical to `plans/2`.
+
+**Post-freeze amendment A23 (2026-10-26, after preflight attempt 2, before any arm and any unblinding; director's
+decision).**
+
+- **A23** (instrument fix; §6 G-repair-fit, §7.2, SCHEMA §3.3 repair fields). Two defects, found on the three preflight
+  poles of `pre_q4b/2`.
+  (1) Precision mismatch. The frozen gate compared the fp32 manual path (bf16 final residual upcast, fp32 final norm and
+  unembedding) with the model's own bf16 NLL. On L04N5557- the gap had median 0.021 and p95 0.070 nats, spread over 71
+  of 100 contexts, and on all three poles it scaled with 1 − p(target) at about 0.03: bf16 rounding of logits of
+  magnitude 16–32. On tiny fp32 models the manual path equals the model to 0.0, so the formula (epsilon, gain,
+  softcap) is right. The frozen gate therefore measured how uncertain a pole's contexts are (L04N5557- had 77
+  contexts at NLL ≥ 0.5, the other two poles 5 and 22), not whether the manual path is right. Amended: the gate
+  compares the manual path computed in the model's dtype — the same formula (the final norm's epsilon and gain, the
+  unembedding, the softcap) evaluated in bf16, new per-context field `clean_nll_manual_model_dtype` — with the model's
+  NLL; limits median ≤ 0.01 and p95 ≤ 0.05 nats and the 30% model rule are unchanged. The fp32 manual path still
+  produces every repair quantity. The frozen reading is printed beside the amended one, and every self-repair label
+  carries both. Registered failing input of the amended comparison: the same model-dtype manual path with the
+  final-norm epsilon replaced by the context's own mean(r²) (the normalized vector shrinks by about 1/√2), which must
+  exceed the limits on every preflight pole. Observation that would show the amended gate is too loose: that planted
+  wrong-epsilon path passing.
+  (2) No room in the frozen failing input. The residual read at layer n_layers − 2 had to shift NLL by more than 0.5
+  nats; it shifted 0.203 and 0.096 nats on two of the three poles. Amended: the read is at layer n_layers // 2; the
+  0.5-nat rule stands; the per-pole shift is banked and must exceed 0.5 on every preflight pole at preflight 3
+  (`pre_q4b/3`), else the gate is cancelled as designed.
+  No threshold of a hypothesis moves.
 
 ## 15. References
 
