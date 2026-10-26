@@ -729,6 +729,10 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
                      "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())} if fc3_run else
                     {**stamped("NOT MEASURED (A22: Arm 0 fc3 is not run)", reasons), "by_class": None, "letter_shares": None,
                      "B3_letters_ok": None})}
+    gfz = gp.get("frozen")
+    if gfz is not None and not gfz["pass"]:                    # A28 (3): the frozen exact-order G-proj reading beside every label
+        stamp_labels(rows, f" [frozen G-proj reading: exact-order share {gfz['share_top10_equal']:.3f} < {PROJ_SHARE}, CANCELLED under "
+                           f"the frozen rule]")
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
             "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
@@ -1245,11 +1249,27 @@ def literal_split_compute(model_key: str, roles: dict, sub: dict, yn_rows: list,
         ent = [e for e in roles["arm2"] if e["role"] == "ONE"]
         poles = [e["pole"] for e in ent if e["pole"] in cells and d_p in cells[e["pole"]] and e["pole"] in reexplain]
         gain = {p: float(np.mean(list(cells[p][d_p].values()))) - float(np.mean(list(cells[p][0.0].values()))) for p in poles}
-        out["arm2"] = {"d_p": d_p, **{g: {"n": len(ps), "paired_gain": ci([gain[p] for p in ps]),
+        prompts0 = sorted({i for p in poles for i in cells[p].get(0.0, {})})
+
+        def two_way(ps):                          # §5.7 two-way bootstrap of the paired difference (A28 (2), P-lit)
+            if not ps:
+                return {"est": None, "lo": None, "hi": None}
+            with np.errstate(invalid="ignore"):
+                return two_way_boot({p: list(cells[p][d_p].values()) for p in ps}, {p: cells[p].get(0.0, {}) for p in ps}, prompts0,
+                                    lambda md, m0, q: {"paired": float(np.nanmean(md - m0))})["paired"]
+        out["arm2"] = {"d_p": d_p, **{g: {"n": len(ps), "poles": ps, "paired_gain": ci([gain[p] for p in ps]),
+                                          "paired_gain_two_way": two_way(ps),
                                           "o_dp": float(np.mean([np.mean(list(cells[p][d_p].values())) for p in ps])) if ps else None,
                                           "o_0": float(np.mean([np.mean(list(cells[p][0.0].values())) for p in ps])) if ps else None}
                                        for g, ps in {g: [p for p in poles if lit(p) == (g == "literal")]
                                                      for g in ("literal", "non_literal")}.items()}}
+        lt, nl = out["arm2"]["literal"]["paired_gain_two_way"], out["arm2"]["non_literal"]["paired_gain_two_way"]
+        ok = lt["est"] is not None and nl["lo"] is not None
+        out["arm2"]["p_lit"] = {
+            "rule": "A28 (2), registered on O7: literal two-way paired gain point >= 0.30 and the non-literal interval includes 0.10 "
+                    "or lies below it; refuted if the non-literal interval lies entirely above 0.15",
+            "reading": None if not ok else "P-lit refuted" if nl["lo"] > 0.15 else
+            "P-lit confirmed" if lt["est"] >= 0.30 and nl["lo"] <= 0.10 else "P-lit not confirmed"}
     if samples is not None:
         role = {e["pole"]: e["role"] for e in roles["arm2"]}
         allp = {}
@@ -1761,10 +1781,14 @@ def study0_frozen(vs: dict, known_failing: dict) -> dict:
         per[m] = rs
         lab[m] = {k: (cancel_stamp(rs) if rs else frozen_room_label(v["rows"][k]["label"], v["rows"][k].get("room"), sup))
                   for k, sup in (("H_write", {"H_WRITE"}), ("H_depth", {"SUPPORTED"}))}
+    room_only = {m: frozen_room_label(v["rows"]["H_write"]["label"], v["rows"]["H_write"].get("room"), {"H_WRITE"}) for m, v in vs.items()}
+    a24_only = {m: cancel_stamp(per[m]) if per[m] else v["rows"]["H_write"]["label"] for m, v in vs.items()}
     return {"rule": "frozen: exact-order G-proj, layer-0 G-known failing input, constant-plant room check",
             "reasons": per, "labels": lab,
             "H_write": study_label([lab[m]["H_write"] for m in vs], "H_WRITE"),
-            "H_depth": study_label([lab[m]["H_depth"] for m in vs], "SUPPORTED")}
+            "H_depth": study_label([lab[m]["H_depth"] for m in vs], "SUPPORTED"),
+            "H_write_room_check_only": {"labels": room_only, "study": study_label(list(room_only.values()), "H_WRITE")},
+            "H_write_frozen_g_proj_g_known_only": {"labels": a24_only, "study": study_label(list(a24_only.values()), "H_WRITE")}}
 
 
 def study2_frozen(vs: dict) -> dict:
@@ -1794,8 +1818,23 @@ def cmd_literal_split(a):
     write_json(rd / f"literal_split_{a.model}.json", {**out, "created_utc": utc()})
     show = {"arm0": {g: (x["n"], fmt(x["D_w"])) for g, x in out["arm0"].items()}}
     if out["arm2"]:
-        show["arm2"] = {g: (out["arm2"][g]["n"], fmt(out["arm2"][g]["paired_gain"])) for g in ("literal", "non_literal")}
+        show["arm2"] = {g: (out["arm2"][g]["n"], fmt(out["arm2"][g]["paired_gain"]), "two-way " + fmt(out["arm2"][g]["paired_gain_two_way"]))
+                        for g in ("literal", "non_literal")}
+        show["p_lit"] = out["arm2"]["p_lit"]["reading"]
     print("LITERAL_SPLIT", a.model, json.dumps(show, ensure_ascii=False))
+
+
+def liu_not_decidable(rows: list, ds: dict) -> list:
+    """A28 (3), review 5c: a Liu row of a model whose sweep band failed G-coh reads "not decidable with this coherence
+    instrument", with the stamp; in place."""
+    for r in rows:
+        m = re.search(r"\((G4|O7|Q4B)\)$", r["prediction"])
+        if m and "Liu" in r["prediction"] and ds[m.group(1)]["stamp"]:
+            for k in ("observed_frozen", "observed_amended"):
+                r[k] += f" [collapse instrument failed G-coh on {m.group(1)}]"
+            r["missed_frozen"] = r["missed_amended"] = None
+            r["why"] = "not decidable with this coherence instrument"
+    return rows
 
 
 def cmd_missed(a):
@@ -1803,11 +1842,7 @@ def cmd_missed(a):
     ds = {json.loads(p.read_text())["model_key"]: json.loads(p.read_text()) for p in sorted(pd.glob("dose_scale_*.json"))}
     rows = [{**r, "observed_frozen": r["observed"], "observed_amended": r["observed"], "missed_frozen": r["missed"],
              "missed_amended": r["missed"]} for r in missed_compute(verdicts(rd, 1), ds)]
-    for r in rows:                                   # review 5c: the frozen G4 alpha_c comes from a failed collapse instrument
-        m = re.search(r"\((G4|O7|Q4B)\)$", r["prediction"])
-        if m and "Liu" in r["prediction"] and ds[m.group(1)]["stamp"]:
-            for k in ("observed_frozen", "observed_amended"):
-                r[k] += f" [collapse instrument failed G-coh on {m.group(1)}]"
+    liu_not_decidable(rows, ds)
     v2s = verdicts(rd, 2)
     gates = [(str(f.parent.parent.relative_to(pathlib.Path(a.bank_root))), json.loads(f.read_text())["gates"])
              for f in sorted(pathlib.Path(a.bank_root).glob("*/*/out/metrics.json"))]
@@ -1817,15 +1852,15 @@ def cmd_missed(a):
                                {m: json.loads((pd / f"roles_{m}.json").read_text()) for m in v2s}, gates)
     out = rd / "missed_predictions.md"
     assert not out.exists(), f"refusing to overwrite {out}"
-    res = lambda x: "not scorable" if x is None else "MISSED" if x else "hit"  # noqa: E731
+    res = lambda x, r: r.get("why", "not scorable") if x is None else "MISSED" if x else "hit"  # noqa: E731
     nf, na = sum(r["missed_frozen"] is True for r in rows), sum(r["missed_amended"] is True for r in rows)
     out.write_text("# Missed predictions (SPEC §5.6, §11)\n\n"
-                   f"{nf} of {len(rows)} missed under the frozen rules ({sum(r['missed_frozen'] is None for r in rows)} not scorable); "
+                   f"{nf} of {len(rows)} missed under the frozen rules ({sum(r['missed_frozen'] is None for r in rows)} not scorable or not decidable); "
                    f"{na} of {len(rows)} missed under the amendments.\n\n"
                    "| prediction | predicted | observed (frozen rules) | observed (amended) | frozen | amended | artifact |\n"
                    "|---|---|---|---|---|---|---|\n" +
                    "\n".join(f"| {r['prediction']} | {r['predicted']} | {r['observed_frozen']} | {r['observed_amended']} | "
-                             f"{res(r['missed_frozen'])} | {res(r['missed_amended'])} | {r['artifact']} |" for r in rows) + "\n")
+                             f"{res(r['missed_frozen'], r)} | {res(r['missed_amended'], r)} | {r['artifact']} |" for r in rows) + "\n")
     print("MISSED_OK", json.dumps({"n": len(rows), "missed_frozen": nf, "missed_amended": na}))
 
 

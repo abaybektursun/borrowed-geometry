@@ -1746,6 +1746,9 @@ def test_literal_split_and_repetition():
     assert out["arm0"]["literal"]["n"] == 10 and out["arm0"]["literal"]["D_w"]["est"] == 1.0
     assert out["arm0"]["non_literal"]["n"] == 30 and out["arm0"]["non_literal"]["D_w"]["est"] == pytest.approx(0.1)
     assert out["arm2"]["literal"]["paired_gain"]["est"] == 1.0 and out["arm2"]["non_literal"]["paired_gain"]["est"] == 0.0
+    assert out["arm2"]["literal"]["paired_gain_two_way"]["est"] == 1.0 and out["arm2"]["p_lit"]["reading"] == "P-lit confirmed"
+    hi = [r if r["task"] != "fc3_steer" else {**r, "correct": True} for r in fc3]       # every pole gains 1.0: refuted
+    assert A.literal_split_compute("Q4B", roles, SUB, yn, proj, rx, hi, 32.0)["arm2"]["p_lit"]["reading"] == "P-lit refuted"
     rep = out["repetition"]["by_dose"]
     assert rep["32.0"]["share_cells_repetitive"] == 1.0 and rep["0.0"]["share_cells_repetitive"] == 0.0
     assert rep["0.0"]["band_collapse_share"] == 1.0 and rep["32.0"]["band_collapse_share"] == 0.0
@@ -1814,3 +1817,28 @@ def test_frozen_study_readings(tmp_path):
     i_f = next(i for i, x in enumerate(grid) if "H_suff (frozen rule)" in x)
     i_a = next(i for i, x in enumerate(grid) if "H_suff (amended, exploratory)" in x)
     assert i_f < i_a and any("frozen coherent-only: CANCELLED" in x for x in grid)
+
+
+def test_a28_closeout_readings():
+    """A28 (3): a Liu row of a model whose sweep G-coh failed reads "not decidable with this coherence instrument";
+    unblind0 prints the frozen exact-order G-proj reading beside every label of that model; study0's frozen block shows
+    the room-check-only and the G-proj/G-known-only readings."""
+    rows = A.liu_not_decidable([{"prediction": "SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (G4)", "observed_frozen": "64",
+                                 "observed_amended": "64", "missed_frozen": True, "missed_amended": True},
+                                {"prediction": "SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (Q4B)", "observed_frozen": "64",
+                                 "observed_amended": "64", "missed_frozen": False, "missed_amended": False}],
+                               {"G4": {"stamp": "coherence gate not shown to work"}, "Q4B": {"stamp": None}})
+    assert rows[0]["missed_amended"] is None and rows[0]["why"] == "not decidable with this coherence instrument"
+    assert rows[0]["observed_frozen"].endswith("[collapse instrument failed G-coh on G4]") and rows[1]["missed_amended"] is False
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
+    g0 = {"g_proj": {**G0["g_proj"], "frozen": {"share_top10_equal": 0.880, "pass": False}}}
+    v = A.unblind0_compute("G4", roles, thr, g0, yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, SUB, **FAST)
+    assert all("[frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule]" in r["label"]
+               for r in v["rows"].values())
+    room_cf = {"frozen_constant_plant": {"failing_input_n5": {"fails": False}}}
+    vv = lambda fz: {"g_proj": {"frozen": {"share_top10_equal": fz, "pass": fz >= 0.99}},  # noqa: E731
+                     "rows": {k: {"label": lab, "room": room_cf} for k, lab in (("H_write", "H_WRITE, x"), ("H_depth", "NOT SHOWN, y"))}}
+    fr = A.study0_frozen({"Q4B": vv(1.0), "G4": vv(0.88)}, {m: {"shift": 3.0, "min_shift_nats": 0.5} for m in ("Q4B", "G4")})
+    assert set(fr["H_write_room_check_only"]["labels"].values()) == {"H_WRITE NOT READABLE (frozen constant-plant room check cannot fail)"}
+    assert fr["H_write_frozen_g_proj_g_known_only"]["study"] == "MIXED (1 counted models)"
