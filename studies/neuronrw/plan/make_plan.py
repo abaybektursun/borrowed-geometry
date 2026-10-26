@@ -128,7 +128,7 @@ def reexplain_requests(model, poles, judge, keep_vocab=False):
         r = reqs[f"explainer:{p}:0"]
         assert r["role"] == "explainer", r["role"]
         if keep_vocab:
-            out.append({"id": f"rxv:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
+            out.append({"id": f"explainer:rxv:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
                         "max_tokens": r["max_tokens"], "system": r["system"], "user": r["user"], "schema": r["schema"]})
             continue
         system = r["system"]
@@ -139,7 +139,7 @@ def reexplain_requests(model, poles, judge, keep_vocab=False):
             assert sum(x.startswith(pre) for x in lines) == 1, f"{p}: {pre!r} not found once"
         user = "\n".join(x for x in lines if not x.startswith(USER_VOCAB))
         assert "Output vocabulary" not in user and "most suppresses" not in system and "suppressed vocabulary" not in system
-        out.append({"id": f"rx:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
+        out.append({"id": f"explainer:rx:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
                     "max_tokens": r["max_tokens"], "system": system, "user": user, "schema": r["schema"]})
     return out, path
 

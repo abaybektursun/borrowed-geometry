@@ -1,6 +1,6 @@
 # NEURONRW — data contract (plans, job outputs, judge records, sample bank)
 
-Status: v4, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
+Status: v5, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
 branch `neurons/rw-code`). `SPEC.md` holds the measurement rules; this file holds names, shapes and units.
 Where the two differ on a rule, `SPEC.md` wins; where they differ on a file layout, this file wins.
 A change to this file is a new commit with a dated line in §9, never a silent edit.
@@ -148,8 +148,8 @@ the parent's records by `make_plan.py:judge_settings`.
 ### 1.7 `plan/reexplain_<M>.json` (RE-EXPLAIN manifest, frozen at freeze; SPEC §5.0)
 
 `{"schema": "neuronrw/reexplain-manifest/v2", "model_key", "batch": "rx-<M>", "n_requests", "requests_sha256", "ids":
-["rx:<pole>", ...], "model", "model_source", "with_vocab": {"batch": "rxv-<M>", "n_requests", "requests_sha256", "ids":
-["rxv:<pole>", ...] (ONE poles only), "edits"}, "parent_requests": {"path", "sha256"}, "edits": {...}}`. The `with_vocab`
+["explainer:rx:<pole>", ...], "model", "model_source", "with_vocab": {"batch": "rxv-<M>", "n_requests", "requests_sha256",
+"ids": ["explainer:rxv:<pole>", ...] (ONE poles only), "edits"}, "parent_requests": {"path", "sha256"}, "edits": {...}}`. The `with_vocab`
 requests are the parent request verbatim with only the model replaced (SPEC A16). The requests
 (neurons_llm format, `role: "explainer"`, the parent's temperature, `max_tokens` and schema) are rebuilt by
 `neuron_rw_judge build --step RX` through `make_plan.py:reexplain_requests` (`keep_vocab=True` for `rxv-<M>`); each
@@ -306,7 +306,8 @@ Directory `studies/neuronrw/judge/` (committed); RE-EXPLAIN uses `bank/rw/reexpl
 
 Request line: `{"id", "role": "judge", "model", "temperature", "max_tokens", "system", "user", "schema"}` with model,
 temperature and `max_tokens` from `plan/judge_prompts.json → judge` (as built: `anthropic/claude-sonnet-5-5`, 1.0, 8000). Response line: `{"id", "model", "text", "utc"}`, `text` one JSON object valid under `schema`.
-Ids are opaque: `<batch>:<6-digit index>`; request order within a batch is a seeded permutation.
+Ids are opaque: `judge:<batch>:<6-digit index>` (`neurons_llm.make_request` requires the `<role>:` prefix); request
+order within a batch is a seeded permutation.
 
 Batches (per model M) and response schemas (`plan/judge_prompts.json → schemas`):
 
@@ -381,3 +382,4 @@ including `grid.md` (SPEC §8 bug 2).
   `a0-yn-orig-<M>`; key fields `label_set`, `list_pole`, task `yn_fixed`; `results/reexplain_<M>.jsonl`.
 - 2026-10-26 v4 (SPEC A15–A17): RE-EXPLAIN manifest v2 with the `with_vocab` block (batch `rxv-<M>`, ONE poles,
   own sha256); judge batch `a0-yn-vocab-<M>` and label set `with_vocab`; `results/reexplain_vocab_<M>.jsonl`.
+- 2026-10-26 v5 (SPEC A19): RE-EXPLAIN ids `explainer:rx:<pole>`, `explainer:rxv:<pole>`; judge ids `judge:<batch>:<index>`.
