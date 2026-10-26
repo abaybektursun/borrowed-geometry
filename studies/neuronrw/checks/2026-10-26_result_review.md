@@ -211,3 +211,81 @@ The O7 Arm 2 samples are banked and not judged (about $9.55). Before judging, re
 gain is confined to literal poles, with this refuting observation: a non-literal pole-level paired gain whose interval
 lies above 0. Then judge O7 once. A literal gain at least 0.30 above the non-literal gain would confirm the token-copy
 reading on a third model.
+
+---
+
+## Addendum 2026-10-26 (second pass, `neurons/rw` at dbebba9c)
+
+Verdict: the closeout can stand once two FAIL items and the wording FLAGs below are fixed. Every number I recomputed in
+this pass matches its artifact. The two FAILs are statements of the frozen reading:
+- the frozen B1 label, which is NOT SHOWN, not EQUIVALENT;
+- the frozen missed count, which is 16, not 15: the H_write row is missing.
+
+- Snapshot: commits 550cba04 (A28, 18:40:05Z) to dbebba9c (19:40:58Z).
+- Same method as the first pass: answers parsed from `judge/responses/`, joined to `judge/keys/`; samples from
+  `bank/rw/`; scripts in reviewer scratch.
+- A28 timing: A28 was recorded at 18:40:05Z. The first O7 Arm 2 judge call was at 19:14:19Z
+  (`judge/responses/a2-fc3-O7.usage.jsonl`). The O7 literal set computed from the banked projections and re-explained
+  labels equals A28's registered 16 poles exactly.
+
+### A. Recomputed items
+
+| # | item | reported | recomputed | status | discrepancy and fix |
+|---|---|---|---|---|---|
+| A1 | O7 Arm 2 H_suff | o(16) 0.450 [0.350, 0.550]; paired 0.156 [0.044, 0.263] | 0.450 [0.350, 0.5502]; 0.15625 [0.04375, 0.2625] with the code's 5 α 0 slots | PASS | Also checked: 1,000/1,000 shown texts equal the banked cells; candidates in A/B/C order; min cell median `realized_cos` 0.9977; 0 pole ids in requests. Per dose: α 0 0.294, α 2 0.325, α 4 0.331. |
+| A2 | O7 G-judge2, κ | 1.00 / 0.325 / failing 0.275; κ 0.92 / 0.80 | identical; κ 0.921 (22 pairs) / 0.796 (74); derangements −0.10 / 0.021 | PASS | — |
+| A3 | P-lit on O7 | literal 0.250 [0.031, 0.500] two-way, [0.094, 0.438] pole-only; non-literal 0.133 [0.016, 0.250] / [0.039, 0.227]; "not confirmed, not refuted" | identical | PASS (numbers, reading) | See C3 on how much room the test had. |
+| A4 | literal split reproduces the first pass on Q4B and G4 | `results/literal_split_{Q4B,G4}.json` | Arm 0 and pole-only Arm 2 identical. Two-way equal in the code's sorted pole order: Q4B literal 0.500 [0.294, 0.706], non-literal 0.103 [−0.048, 0.262]; G4 0.500 [0.188, 0.750], 0.227 [0.063, 0.391]. | PASS | — |
+| A5 | repetition at d_p | Q4B 29.3% vs band 4.1%; G4 48.3% vs 28.4%; O7 7.0% vs 2.3% | 0.2925 / 0.0408, 0.4825 / 0.2838, 0.07 / 0.0228 (ONE cells; ONE samples for the band) | PASS | My first pass's 4.4% was the band share over all poles (0.0438); 4.1% is over ONE poles. A28 (3) quotes 4.4%; state the population beside it. |
+| A6 | missed-prediction arithmetic | 15 of 25 frozen, 17 of 25 amended; seven §11 rows | Counted from `results/missed_predictions.md`: 15 frozen MISSED, 2 not scorable (Liu G4, H_suff), 17 amended. All seven §11 rows from the first pass are present. | PASS | See C1 for what the list still leaves out. |
+| A7 | G4 Arm 0 verdict re-render | no number changed | Diffing `verdict_arm0_G4_preA28.json` against `verdict_arm0_G4.json`: only five `rows.*.label` strings (frozen G-proj stamp appended) and `created_utc` differ | PASS | Minor: the labels under `secondary` (literal_overlap, by_sign, by_explainer, …) carry no frozen G-proj stamp (§7.7). Fix: stamp them, or state at the top of the file that every G4 Arm 0 row is CANCELLED under the frozen G-proj. |
+| A8 | judge spend | $31.19 over 6,910 calls | 12,086,650 in + 701,593 out = $31.19. 6,910 usage rows = 6,908 requests + 2 re-asks. O7 A2 $8.69 (1,336 calls), under the $48 stop. | PASS | — |
+| A9 | sample quotes in RESULTS §8 | L26N3166- prompt 1 k 0; L07N7370+ prompt 0 k 0; Arm 0 token lists and labels | All four match the banks. L26N3166- is right at prompts 0 and 1; L07N7370+ is wrong at both. | PASS | Optional: L26N3166-'s α 0 call at prompt 1 was also right (B), so that cell is not a gain over α 0. Say so beside the quote. |
+
+### B. FAIL items
+
+| # | where | discrepancy | exact fix |
+|---|---|---|---|
+| B1 | `RESULTS.md` §1 table, rows "H_ONE pooled" and "B1 pooled" (column "frozen rule (decides)"); §7; `CLOSEOUT.md` §1 item 5; `results/study_arm0.json → frozen_rule` (no pooled rows); `results/missed_predictions.md` B1 row, frozen column ("the frozen room check changes no label here") | Under the frozen rules, G4's Arm 0 labels are CANCELLED (exact-order G-proj) and O7 has no Arm 0 data (two G-known aborts). `cmd_study0` pools counted models only, so the frozen pooled rows are Q4B alone. Frozen B1 = 0.020 [−0.020, 0.060] over 100 items: NOT SHOWN, because the interval is not inside ±0.05. Frozen H_ONE = 0.020 [−0.110, 0.150] over 50 pairs: NOT SHOWN. EQUIVALENT 0.013 and 0.050 over 150 pairs are amended readings (A24). | (1) RESULTS §1: frozen column "B1: NOT SHOWN, Q4B alone, L 0.020 [−0.020, 0.060] (G4 and O7 not counted)" with amended "EQUIVALENT, L 0.013 [−0.010, 0.037], 3 models (A24)"; same for H_ONE (frozen 0.020 [−0.110, 0.150], 50 pairs; amended 0.050 [−0.033, 0.133], 150 pairs). (2) RESULTS §7 and CLOSEOUT §1.5: prefix "Under the amendments (A24)" and give the frozen reading. (3) Add frozen pooled B1 and H_ONE to `study_arm0.json → frozen_rule`. (4) missed_predictions.md B1 frozen column: "NOT SHOWN, Q4B alone, L 0.020 [−0.020, 0.060]"; the result is still MISSED. |
+| B2 | `results/missed_predictions.md` header; `RESULTS.md` §1 and §9; `CLOSEOUT.md` §2.7; `README.md` row "every §5.6 and §11 prediction against its outcome" | The §11 row "H_write, study label: SUPPORTED" is absent. Under the frozen rules it reads MIXED (1 counted models), so it is a frozen miss and an amended hit. The frozen count is 16 missed, not 15. Also absent, though their frozen or amended outcome is not a hit: H_pred_agree, H_pred_conf and H_depth Arm 2 (predicted NOT SHOWN; frozen CANCELLED under P8; amended Q4B hit), H_repair and H_repair_ONE (CANCELLED), fc3 accuracy (not measured), the TeX target and its control (slot dropped). "25" counts listed rows, not predictions. | Add the H_write row (frozen MISSED, amended hit) and the not-scorable rows above. Print the counts as "frozen: 16 missed, 10 not scorable, N hit, of T predictions; amended: 17 missed, 6 not scorable, …", with T = every row of §5.6 and §11. Change README's "every … prediction" only once the file lists every prediction. |
+
+### C. FLAG items
+
+| # | where | discrepancy | exact fix |
+|---|---|---|---|
+| C1 | `RESULTS.md` opening paragraph: "so the effect is mostly token copying but not only" | Three problems. (a) "Token copying" names a mechanism; what was measured is a label that names one of the pole's own top-20 output tokens. (b) The literal poles carry most of the summed gain only in Arm 0 (60%, 57%, 80% of summed D_w) and in Q4B's Arm 2 (57%). On G4 and O7 the non-literal poles carry 64% and 68% of the summed Arm 2 gain. (c) "Not only" is shown on G4 and O7 (non-literal 0.227 [0.063, 0.391], 0.133 [0.016, 0.250]) and not on Q4B, the one counted Arm 2 model (0.103 [−0.048, 0.262]). | Replace with: "Arm 0's agreement sits mostly (57–80% of summed D_w) in the 17–19% of items whose label names one of the pole's own top-20 output tokens. In Arm 2 those poles gain more per pole on every model (0.50, 0.50, 0.25 against 0.10, 0.23, 0.13). They carry most of the summed gain on Q4B (57%), and not on G4 (36%) or O7 (32%), where the other poles' gain is above 0." |
+| C2 | `RESULTS.md` §3, last paragraph: "P-lit is not confirmed. What it means: the effect is carried mostly, but not only, by poles whose label names their own output token." | This inverts the held-out result. P-lit failed because the literal gain on O7 (0.250) fell short of 0.30, and O7's literal advantage is 0.12 (0.250 − 0.133). The held-out model does not show the literal concentration. | Replace with: "P-lit is not confirmed: on the held-out model the literal poles gained 0.250 against 0.133 for the rest, and the rest carry 68% of the summed gain. The literal concentration seen in sample on Q4B is not replicated on O7." |
+| C3 | `RESULTS.md` §3 ("the refuting observation did not occur"); `results/literal_split_{Q4B,G4}.json → arm2.p_lit.reading` | The refuting branch (non-literal two-way lower end > 0.15) needed a non-literal gain of about 0.27 at O7's half-width (about 0.12). G4's non-literal 0.227 would not have refuted it, and the code reads G4 as "P-lit confirmed". The Q4B and G4 files print "P-lit confirmed" on the data P-lit was built from. | RESULTS §3: add "the refuting observation had little room: it needed a non-literal gain near 0.27; G4's 0.227 would not have fired it." In the Q4B and G4 split files, print "in sample (P-lit was built from these data)" instead of a confirm reading. |
+| C4 | `CLOSEOUT.md` §2 item 3 | It cites P-lit's non-confirmation as support for "not established beyond token-copy poles". It is evidence against the token-copy concentration on O7. G4 and O7 show non-literal gains above 0. | Replace with: "That steering by label works on poles whose label names no output token: not shown on Q4B, the counted model (0.103 [−0.048, 0.262]). On G4 and O7, whose dose scale is not validated, the non-literal gain is above 0 (0.227 [0.063, 0.391], 0.133 [0.016, 0.250]), and P-lit was not confirmed on O7." Use "literal poles" for "token-copy poles". |
+| C5 | `RESULTS.md` §4: "in 3 of 6 correct Q4B dose-32 cells … a repetition loop of a token the label names (section 9)" | Two errors. (a) This is my own first-pass error: L19N5468- repeats "Python:" and "Python module". That shows the label's pattern (a category noun after a proper noun), not a token the label names. (b) The samples are section 8, not 9. | Replace with: "in 2 of 6 correct cells (L26N3166- 'anyone', L31N9536- 'a') the text shows the label as a repetition loop of a token the label names; in a third (L19N5468-) the label's pattern appears inside a repetition loop (section 8)." |
+| C6 | `RESULTS.md` §2 table, column "label (amended)"; §2 text "D_w is close to A on every model"; §7 rows H_depth and H_pred_*; §4 label cells for G4 and O7 | (a) The §2 column prints the amended label first. (b) On O7, D_w is 0.125 against A 0.190. (c) The §7 per-model rows are amended readings without a frozen label: H_depth frozen is Q4B SUPPORTED NOT READABLE and G4/O7 CANCELLED; the Arm 2 rows are CANCELLED under P8. (d) The G4 and O7 H_suff frozen reading (CANCELLED, P8) is not printed. | (a) Column "label: frozen; amended", frozen first. (b) "on Q4B and G4 (0.175 against 0.180, 0.185 against 0.200); on O7 Sh is 0.065, so D_w is 0.125 against A 0.190". (c) Prefix §7's per-model rows "amended:" and give the frozen label. (d) Add "frozen CANCELLED (P8)" to the G4 and O7 cells. |
+| C7 | `RESULTS.md` §9 Novel: "Arm 2 is a larger base-model test … than Gur-Arieh et al. 2025's near-chance result" | Gur-Arieh used Llama-3.1-8B-Instruct, not a base model. Their number of neurons is not recorded in `LIT_steering.md`, so "larger" is unverified. The Arm 0 sentence against Arad 2025 is correct. | Replace with: "Arm 2 tests steering single neurons by input label in base models (80 poles per model), which `LIT_steering.md` §D lists as not done before. Gur-Arieh et al. 2025, on an instruct model with a different protocol, found input-based labels near chance (36.9% against 33.3%). LIT §C2–C3 predicted the overlap pattern seen here." |
+| C8 | `results/grid.md` | The file was appended, not regenerated. Superseded rows still stand above the new frozen-first block: line 18 study H_write "H_WRITE", line 40 study H_suff "SUPPORTED (decided on Q4B alone, A27)" without the coherence stamp, line 8 the G4 H_write row without the frozen G-proj stamp, line 42 "O7 … not judged" directly above O7's judged rows. Line 64, the study H_depth Arm 2 row, has no frozen reading (CANCELLED, P8). `study_arm2.json → H_depth` likewise. | Regenerate `grid.md` with current rows only, keeping the old file as `grid_preA28.md` (as was done for the study files), or mark lines 8, 18–19 and 40–42 "superseded by lines 47–64". Add "frozen: CANCELLED (P8)" to the study H_depth Arm 2 row in `grid.md` and `study_arm2.json`. |
+| C9 | `RESULTS.md` §10 (amendments table) | The table gives what each amendment changed. It does not give when each was recorded relative to what had been seen: A25 came after all A0 answers were committed; A27 came after the Q4B preview G-coh reading and before any Arm 2 judge call; A28 came after this review and before any O7 call. | Add a column "recorded (commit, UTC) / visible before it", from §2 of this review plus A28 (550cba04, 18:40:05Z; no O7 Arm 2 answer existed). |
+| C10 | `RESULTS.md` §11 row "3a, 4d … no number moves"; `results/study_arm2.json → Q4B_H_suff.frozen_coherent_only.paired_minus_alpha0.n_finite` 9,227 | The 5-slot α 0 resampling is still used in every unblind2 interval. On O7, resampling only the two judged prompts gives paired [0.050, 0.2625] against the printed [0.044, 0.263]. No label moves. | Change "no number moves" to "no label moves (O7 paired lower end 0.050 with the two judged prompts against 0.044 printed)". |
+| C11 | root `README.md` bullet; study `README.md` status line: "the amended readings sit mostly in poles whose label names their own output token" | True for Arm 0 and for Q4B's Arm 2 (57%). The held-out O7 test did not confirm it. | Append: "; the held-out test on O7 did not confirm this". |
+
+### D. Dispositions of the first pass
+
+| first-pass item | disposition at dbebba9c | status |
+|---|---|---|
+| E1 missed list | regenerated with the §11 rows | partly: see B2 |
+| E2 stamps | added to verdicts and the study files; `grid.md` appended | partly: see C8 and A7 |
+| 6 amendments | frozen-first study files; RESULTS states both readings | partly: see B1, C6, C9 |
+| 5c Liu G4 | "not decidable with this coherence instrument" in RESULTS §6, missed list, CLOSEOUT §2.4 | PASS |
+| 9 dose-32 repetition | measured by the study's code (A5) | PASS (see C5 for my own error) |
+| 10 novelty | Arm 0 narrowed to Arad 2025 | PASS for Arm 0; C7 for Arm 2 |
+| §10 next check | P-lit registered before O7's judge, then judged once | PASS |
+| 3a, 4d | recorded | see C10 |
+| H_write and H_suff wording | frozen first in RESULTS §1, CLOSEOUT status line, README | PASS, apart from C1 and C2 |
+
+- Banned words: 0 hits in `RESULTS.md`, `CLOSEOUT.md`, the study `README.md`, the root `README.md` bullet, the handoff,
+  `SPEC.md`, `JOURNAL.md` and `results/*.md`. PASS.
+- Reviewer's own errors this pass: C5 (a), from my first pass. A5's 4.4% against 4.1% was a population difference, now
+  stated.
+- Not done this pass:
+  - the O7 frozen coherent-only reading, beyond reading it from the verdict (0.473 [0.360, 0.580]);
+  - O7 H_pred_conf (ρ −0.365 [−0.539, −0.129], REFUTED NOT READABLE) is printed in `grid.md` but not discussed in
+    RESULTS;
+  - the handoff rewrite, beyond its spend lines;
+  - no web search.
