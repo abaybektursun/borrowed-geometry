@@ -936,3 +936,12 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
   `s3://pg-lineage-769063704696/results/neurons/rw/BANK_SHA256.txt` and verified equal.
 - `pg ps`: no instances; `pg audit` at 18:13:36Z: 0 running, 0 reapers, 0 orphans, clean. Instance-hours 5.99 over 13
   instances; judge spend $22.50 (5,574 calls); RE-EXPLAIN $93.04. Final handoff `studies/neuronrw/handoff/2026-10-26_run.md`.
+
+## 2026-10-26T18:40:05Z — Post-freeze amendment A28 (SPEC §13, §14.2); P-lit registered before any O7 Arm 2 judge call
+
+A22 budget parameters become `limit_usd` 50, `stop_usd` 48 (spend so far $22.50; O7 A2 projected about $9.55). Held-out
+prediction P-lit registered on O7's Arm 2 before it is judged (no O7 Arm 2 key or response file exists): literal poles
+by the reviewer's rule (`literal_overlap` on the banked top-20 and the re-explained label; reproduces Q4B's 17 / 63);
+O7 16 literal / 64 non-literal, listed in SPEC §14.2. Prediction: literal paired gain ≥ 0.30 and non-literal interval
+including 0.10 or below; refuted by a non-literal interval entirely above 0.15. Review findings accepted for the
+closeout are listed in SPEC §14.2 A28 (3).

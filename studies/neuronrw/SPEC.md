@@ -1089,6 +1089,11 @@ repeated-token failing input has no room in Arm 1 on either model (NLL 1.339 ins
 0.064 on G4; the floor comes from code continuations, which repetition cannot undercut), and Q4B's Arm 2 job preview
 band reads the label-prompted continuations 0.745 coherent. Cost so far: about 5.0 instance-hours, judge spend $4.14.
 
+**Post-freeze amendment A28 (dated 2026-10-26; before any O7 Arm 2 judge call).** The independent result review is
+committed as `studies/neuronrw/checks/2026-10-26_result_review.md` (ade57f08). A28 raises the judge budget for O7's
+Arm 2, registers the held-out prediction P-lit on O7's Arm 2 before it is judged, and records the review findings
+accepted for the closeout (§14.2). O7's Arm 2 answers have not been requested (no O7 Arm 2 key or response file exists).
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1410,6 +1415,46 @@ hypothesis threshold moves).**
   test half below 0.90; H_suff is then stamped on Q4B too, and the study has no headline sufficiency verdict.
   Cost so far: about 5.0 instance-hours of the 12-hour cap; judge spend $4.14, and every later judge step stays under
   the A22 $28 stop rule.
+
+**Post-freeze amendment A28 (2026-10-26, before any O7 Arm 2 judge call; director's decision).**
+
+- **A28 (1) Budget** (A22 cost rule). The user raised the provider limit by $20 for O7's Arm 2, so the A22 parameters
+  become `limit_usd` 50 and `stop_usd` 48. Judge spend so far $22.50; O7 A2 projected about $9.55. The code writer
+  changes `make_plan.py` accordingly.
+- **A28 (2) Held-out prediction P-lit** (from the review's literal-pole finding, §6 of the review file). Definition,
+  the reviewer's rule quoted: "These are items where the re-explained label names a token of the pole's own judged
+  top-20, by the frozen `literal_overlap` rule; recomputed from the request texts." Computed from banked data only: the
+  pole's attested top-20 (`bank/rw/arm0_<cell>/out/arm0/projections.jsonl → top`, the list the Arm 0 judge saw) and its
+  re-explained label (`results/reexplain_<M>.jsonl`), through `neuron_rw_core.literal_overlap` (§5.1). Recomputed on
+  Q4B's 80 Arm 2 ONE poles it gives the reviewer's 17 literal / 63 non-literal split (G4 16 / 64). O7's split, fixed now
+  before any O7 Arm 2 answer: 16 literal of 80 — L01N8975+, L04N3936-, L07N7004-, L11N10245-, L12N9261-, L13N2406-,
+  L13N2999-, L13N9773+, L14N671+, L16N1206-, L19N6189+, L21N8785-, L22N3469+, L26N6019+, L29N10781-, L31N1349+ — and 64
+  non-literal.
+  Prediction: on O7's Arm 2 at its d_p (16), the pole-level paired on-label gain o(d_p) − o(0) (the two-way bootstrap of
+  §5.7) has a point estimate of at least 0.30 on the literal poles, and the non-literal poles' interval includes 0.10 or
+  lies below it. Refuting observation: a non-literal gain whose interval lies entirely above 0.15. Any other outcome is
+  printed "P-lit not confirmed" with both intervals.
+  Built from: Q4B Arm 2 literal 17 poles gain 0.50 [0.29, 0.71], non-literal 63 poles 0.10 [−0.03, 0.24]; G4 Arm 2
+  (exploratory dose) literal 0.50, non-literal 0.227 [0.086, 0.359]; Arm 0 literal D_w 0.55–0.62 against non-literal
+  0.03–0.10 over the three models. O7's labels stay stamped under A27 and outside the H_suff study verdict; P-lit is a
+  statement about where the effect sits.
+- **A28 (3) Review findings accepted for the closeout.**
+  - The frozen rule decides the headline; the amended readings are exploratory. H_write: frozen reading NOT READABLE on
+    every model under the frozen room check, and MIXED with one counted model under A24 alone. H_suff: frozen reading
+    CANCELLED under P8, and MIXED (one counted model) under the two-model study rule that A27 replaced.
+  - The §11 predictions are added to the missed count: H_suff (predicted NOT SHOWN, observed SUPPORTED 0.531), the D1 X2
+    comparison, B1 (observed EQUIVALENT 0.013), the Arm 0 absolute rates, H_depth (Arm 0; observed MIXED), the gate row
+    (G-known failed in `arm0_o7/1` and `arm1_q4b/1`), and the α = 0 Arm 2 rate (G4 0.244). "11 of 18" was a count over a
+    partial list.
+  - Dose-32 repetition: about 29% of Q4B ONE cells by the reviewer's distinct-bigram metric (chosen after seeing the
+    data), against 4.4% collapsed by the coherence band.
+  - Liu's G4 verdict is reworded from "missed" to "not decidable with this coherence instrument" (the sweep band failed
+    G-coh on G4).
+  - The missing stamps are added to `results/grid.md` and `results/study_arm2.json` (and the G4 H_write row of
+    `verdict_arm0_G4.json`).
+  - Novelty is narrowed to Arad et al. 2025's token-identity measure: Arm 0's agreement sits in the token-identity overlap
+    their input score counts; what is new is the object (MLP neuron poles in three base-model families) and the read
+    side (labels written without the output tokens).
 
 ## 15. References
 
