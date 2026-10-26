@@ -207,3 +207,11 @@ Copied verbatim from the predicted column of `SPEC.md` §11 as amended.
   usage and calls file's sha256 equal on both sides.
 - Open: the coordinator stopped the run here while the user decides whether to cut the judge-step scale. No GPU cell
   launched; next runbook step is §9.4 L1.
+
+## 2026-10-26T09:27:15Z — L1 preflight launched
+
+- Hold lifted by the coordinator ("user says finish"). R0 already complete (entry 09:23:38Z), so the runbook continues at
+  §9.4 L1.
+- `pre_q4b/1`: instance i-04eabec1d94728a7e, g6e.4xlarge (g6e.2xlarge tried first, no capacity), launch command issued
+  09:24:58Z, returned 09:27:15Z; reaper `at(2026-10-26T10:22:13)`; `--budget-min 45`; prefix
+  `results/neurons/rw/pre_q4b/1`, plan `results/neurons/rw/plans/1/arm0_Q4B.json`.
