@@ -1,0 +1,822 @@
+# NEURONRW — do clean neurons write what they read?
+
+Answer the study will give, in one line per arm: (Arm 0) per model, the share of poles whose output tokens a blind
+judge says match their input label, minus the same share for shuffled labels, with its 95% interval; (self-repair)
+the median ratio of a pole's measured ablation ΔNLL to its direct-path ΔNLL; (Arm 1) for seven code-construct poles,
+the change in construct presence between the largest coherent positive and negative steering dose, against the
+matched control's interval; (Arm 2) per model, the share of steered ONE poles whose continuations a blind judge
+assigns to their own label out of three, against 1/3 and against the same judge on unsteered text.
+
+## 0. Status and provenance
+
+- Status: **DRAFT**, 2026-10-25. Frozen at tag `neuronrw-freeze-1` (§13 freeze record), placed only after the director
+  reports the code merged and the adversarial review in. Nothing in §4–§7 changes after the tag except by a dated
+  amendment in §13.
+- Branch `neurons/rw`, worktree `../interp_research-neuronrw`, based on `neurons/off` (b98c9eb4). Code branch
+  `neurons/rw-code`, worktree `../interp_research-neuronrw-code`. Banks are untracked and read by absolute path.
+- Parents: "already clean" D1 (`../interp_research-drafts/studies/already-clean/SPEC_D1.md`, labels and classes);
+  NEURONOFF (closed; `studies/neuronoff/SPEC.md`, `RESULTS.md`, `CLOSEOUT.md`, `checks/2026-10-25_result_review.md`,
+  `LIT_steering.md`).
+- Director's brief: `NEURONRW_BRIEF.md` (session scratchpad, 2026-10-25). Changes from it are listed in §14.
+- Companion files: `SCHEMA.md` (file contract), `AUDIT.md` (already-done measurements, the output-token leak,
+  literature read), `plan/` (frozen items, draws and prompts; built by `plan/make_plan.py`), `JOURNAL.md` (from the
+  PREDICTIONS commit on).
+
+## 1. Question, decision, hypotheses
+
+**Object.** A neuron pole, as in the parents. For neuron i of layer l, `a = act(W_gate x) · (W_up x)` is the
+down_proj input; the positive pole fires where a > 0, the negative pole where a < 0. When the pole fires it adds
+`a · W_down[:, i]` to the MLP output, so it writes along `w = sign · u_i`, `u_i = W_down[:, i] / ||W_down[:, i]||₂`.
+The parent gave each audit pole an input label (the explainer's `explanation`, what makes it fire) and a class
+(ONE = one job, explanation passed the blind test; UNK = failed or declined).
+
+**Question.** Does the vocabulary a pole writes toward agree with its input label? Is a pole's ablation effect
+smaller than its direct path implies (self-repair)? Can pushing a pole along w make the model write its label?
+
+**Decision.** If labels and write directions agree above shuffle (H_write) and steering produces the label (H_suff),
+an input label is also a usable output label, and the next neuron study can steer by label. If they agree on paper
+but steering does not produce the label, input labels describe what the model reads; the next study selects poles
+by output-side tests (Arm 0 agreement, depth) before any steering claim. If neither holds, input labels say nothing
+about what a pole writes, and the parent's legibility result is a statement about reading only.
+
+**Hypotheses and refuting observations.** Statistics are defined in §7. "lo" and "hi" are the ends of a 95%
+percentile bootstrap interval (10,000 resamples, `numpy.random.default_rng(20261025)` fresh for each interval).
+
+| id | claim | supported when | refuted when |
+|---|---|---|---|
+| H_write (Arm 0) | a pole's top-20 output tokens match its input label more often than a shuffled label | lo(D_w) > 0, D_w ≥ δ_w, and the no-mention stratum (§7.1) has lo > 0 | lo(D_w) ≤ 0 (the true-label rate's interval reaches the shuffle rate) |
+| H_depth (Arm 0) | agreement rises with depth | lo(D_w,late − D_w,early) > 0 | the interval of D_w,late − D_w,early contains 0, or hi < 0 |
+| H_ONE (Arm 0) | ONE poles agree more than matched UNK poles | lo(paired mean of s_ONE − s_UNK) > 0 | the paired interval contains 0, or hi < 0 |
+| H_repair | the measured ablation ΔNLL is less than half the direct-path ΔNLL | hi(median ratio) < 0.5 | the interval of the median ratio contains 1 |
+| H_repair_ONE | ONE poles are repaired more (lower ratio) than matched UNK poles | hi(median paired ratio difference) < 0 | the paired interval contains 0, or lo > 0 |
+| SWINGS (Arm 1, per pole) | steering the pole moves construct presence by ≥ 20 points across its coherent range, beyond its control | abs(S_target) ≥ 0.20 (count readout: ≥ 1.0) and S_target outside the control's 95% interval | S_target inside the control's 95% interval ("NO SWING") |
+| H_suff (Arm 2) | steered ONE poles produce continuations a judge assigns to their own label above chance, at the primary coherent dose | lo(mean o) > 1/3 and lo(paired mean of o − o_α=0) > 0 | the interval of mean o contains 1/3, or hi < 1/3 |
+| H_pred_agree (Arm 2) | Arm 0 agreement predicts steering success: the agree stratum's on-label rate is at least twice the disagree stratum's | lo(R) > 1 and R ≥ 2 | the interval of R contains 1, or hi < 1 |
+| H_pred_conf (Arm 2) | explainer confidence does not predict steering success | the Spearman interval contains 0 | the Spearman interval excludes 0 |
+| H_depth (Arm 2) | on-label rate rises with depth | lo(o_late − o_early) > 0 | the interval contains 0, or hi < 0 |
+| B1 leak confound | Arm 0 agreement comes from the explainer having seen the output tokens (AUDIT §3) | the no-mention stratum's D_w interval contains 0 while the full set's does not | the no-mention stratum has lo > 0 |
+| B2 instrument fault | the steering hook adds something other than α·RMS_l·w after the post-MLP norm | any gate of §6 fails | every gate passes, each registered failing input fails and each registered passing input passes |
+| B3 judge bias | the judge prefers some labels or letters whatever the text | the α = 0 on-label rate exceeds 0.5 (G-judge2 ceiling) or the fc3 letter shares differ from 1/3 by more than 0.1 | the α = 0 rate is ≤ 0.5 and every letter share is within 1/3 ± 0.1 |
+
+Between "supported" and "refuted" a label reads as in §7 (for example "above shuffle, below margin" or "repair
+present, not below 0.5"); such a label is reported, never promoted to "supported".
+
+## 2. The instrument
+
+### 2.1 Where the norm sits (Hugging Face `transformers` main, commit c9b377c53abd6deb23ee32c8abe7ccdebb568c27, fetched 2026-10-25)
+
+`src/transformers/models/gemma3/modeling_gemma3.py`, `Gemma3DecoderLayer.forward`, lines 412–416:
+```
+        residual = hidden_states
+        hidden_states = self.pre_feedforward_layernorm(hidden_states)
+        hidden_states = self.mlp(hidden_states)
+        hidden_states = self.post_feedforward_layernorm(hidden_states)
+        hidden_states = residual + hidden_states
+```
+`Gemma3RMSNorm.forward`, line 148: `output = output * (1.0 + self.weight.float())` (gain is 1 + weight).
+
+`src/transformers/models/olmo3/modeling_olmo3.py`, `Olmo3DecoderLayer.forward`, lines 262–265:
+```
+        residual = hidden_states
+        hidden_states = self.mlp(hidden_states)
+        hidden_states = self.post_feedforward_layernorm(hidden_states)
+        hidden_states = residual + hidden_states
+```
+(Olmo 3 has no norm before the MLP; `Olmo3RMSNorm.forward` line 58 returns `(self.weight * hidden_states)`.)
+
+`src/transformers/models/qwen3/modeling_qwen3.py`, `Qwen3DecoderLayer.forward`, lines 311–314:
+```
+        residual = hidden_states
+        hidden_states = self.post_attention_layernorm(hidden_states)
+        hidden_states = self.mlp(hidden_states)
+        hidden_states = residual + hidden_states
+```
+(no norm after the MLP). In Gemma 3 and Olmo 3 a vector added to the down_proj output is renormalized by
+`post_feedforward_layernorm`, so its realized size saturates (NEURONOFF `LIT_steering.md` §C1). The job runs the
+`transformers` version on the pg AMI (5.9.0 in NEURONOFF's manifests); the code writer checks that the installed
+version has the same three orderings and the same decoder-layer return type, and G-place (§6) checks the realized
+vector on real weights.
+
+### 2.2 Steering hook
+
+A forward hook on the decoder layer module `decoder_layers(model)[l]` (`infra/pg/neuron_off_core.py:decoder_layers`)
+adds, to the layer's output hidden state, `v = α · RMS_l · w` at every sequence position ≥ P − 1, where P is the
+prompt length including BOS (the last prompt token and every generated token). The add is in fp32 (`h.float() + v`),
+cast back to the model dtype. Rows of one batch may carry different poles and doses; a row's vector is zero at
+layers other than its pole's. The add runs at α = 0 too (G-ident). Positions < P − 1 are never changed (G-floor-pos).
+`w` is computed once per pole from the model's bf16 `W_down` in fp32. Sign: a negative pole pushes −u_i at α > 0.
+
+**Dose units.** `RMS_l = sqrt(mean over positions p ≥ 1 and coordinates j of h_l[p, j]²)`, h_l the decoder layer l
+output on corpus windows 0–15 (BOS prepended when defined; window position 0 excluded, as the harvest's mask
+domain), fp32, banked once per model in `arm0/rms.json`. α is dimensionless; `α · RMS_l` is the L2 norm of the added
+vector. For reference, the residual vector's L2 norm is about `sqrt(d) · RMS_l` (d = 2560 for Q4B and G4, 4096 for O7),
+so α = 8 adds a vector of about 0.16 (Q4B, G4) or 0.125 (O7) of a typical residual norm. Arms 1 and 2 read RMS_l from
+the same model's Arm 0 bank.
+
+**Realized dose.** The residual stream is bf16; `bf16(h + v) − h` differs from v by rounding (relative spacing 2⁻⁷
+per coordinate, about 0.1 · RMS_l in L2 norm for d = 2560). The job banks the realized vector's cosine with w and its
+norm ratio at the smallest and largest dose of every stage (G-place).
+
+**Sampling.** Temperature 0.7, `top_k = 0`, `top_p = 1.0`, `repetition_penalty = 1.0`, 128 new tokens, stop at EOS
+allowed, every knob set explicitly (`neuron_off_core.generation_config`). Rows of one `generate` call share one prompt
+(no padding) and at most 160 rows. Seed: `torch.manual_seed(20261025 + 1000 · prompt_i + c)` before the c-th call of
+prompt_i, c counted from 0 in plan row order. Deterministic kernels throughout
+(`torch.use_deterministic_algorithms(True)`, `CUBLAS_WORKSPACE_CONFIG=:4096:8` set before CUDA starts; no
+`warn_only`). Tokenization: every call `add_special_tokens=False`; the job prepends BOS when the tokenizer defines
+one (G4 id 2, O7 id 100257, Q4B none).
+
+**Coherence score.** `nll_clean_mean` = mean NLL of the completion's tokens under the unhooked model, prompt as
+context, fp32 log-softmax (§5.2 uses it).
+
+### 2.3 Arm 0 instruments (weights, plus one clean forward per model)
+
+- **Projection.** `scores = W_U · (gain ⊙ w)` in fp32, with `gain = final_norm(ones(d))` in fp32 (the harvest's
+  `vocab_table` rule) and `W_U = model.get_output_embeddings().weight`. Top 20 and bottom 20 over the attested
+  vocabulary (token ids that occur at least once in the model's 50M-token corpus, minus tokenizer.json special ids:
+  Q4B 105,000, G4 152,437, O7 91,951 ids; `plan/arm0_<M>.json → attested_vocab`), and the same over the full vocabulary.
+  The judge sees the attested top 20 (§5.1).
+- **Direct path (self-repair).** At each NEURONOFF held-out context t of a measured pole: `delta_r` = the pole's
+  contribution to the residual stream at position t only, removed: Qwen 3 `a_i(t) · W_down[:, i]`; Gemma 3 and
+  Olmo 3 `postnorm(y) − postnorm(y − a_i(t) · W_down[:, i])` with y the clean down_proj output at t and postnorm the
+  layer's `post_feedforward_layernorm` math in fp32. `r` = the clean input to the final norm at t. Frozen-scale
+  logits (primary, Rushing & Nanda's convention): `W_U · (gain ⊙ (r − delta_r) · s)`, `s = 1 / sqrt(mean(r²) + eps)`
+  of the clean r. Renormalized logits (secondary): the final norm recomputed on `r − delta_r`. Gemma's
+  `final_logit_softcapping` is applied when the config sets it. `direct_dnll = NLL(target | r − delta_r) −
+  NLL(target | r)`, both through the same fp32 path, target = NEURONOFF's `target_id`. The total effect is NEURONOFF's
+  banked `dnll` at the same context (pole zeroed at every firing position of the window; NEURONOFF SCHEMA §6).
+
+### 2.4 Before-model and after-model, pairing
+
+Same checkpoint without and with the hook: Q4B `Qwen/Qwen3-4B-Base` @ 906bfd4b4dc7f14ee4320094d8b41684abff8539;
+G4 `google/gemma-3-4b-pt` @ cc012e0a6d0787b4adcc0fa2c4da74402494554d; O7 `allenai/Olmo-3-1025-7B` branch
+`stage1-step1413814` @ 373bad25002f1624757a73235c5ca844c6375c25. Weights bf16, SDPA attention, `inference_mode`.
+Arm 0 pairs each pole's true label with its own shuffled labels (paired per pole) and ONE with UNK by NEURONOFF's
+pairs. Arm 1 pairs a target with its matched control on the same 20 prompts. Arm 2 pairs each pole's steered judge
+calls with its own α = 0 judge calls on the same candidate triple.
+
+## 3. Design
+
+| piece | what it adds | without it |
+|---|---|---|
+| Arm 0 judge, true against two shuffled labels per pole | H_write against the best null: the same list, a wrong label | "agreement" could be a judge that says yes |
+| Arm 0 three-way forced choice | a check on yes-bias with a fixed chance line (1/3) | yes/no alone mixes agreement with leniency |
+| no-mention stratum | B1: the explainer saw the output tokens (AUDIT §3) | agreement could be copied tokens |
+| self-repair ratio | sufficiency and necessity on the same poles without new ablations | NEURONOFF's small ΔNLL is uninterpretable |
+| dose sweep and α_c | a dose grid set by measured collapse, the same rule in every model | a fixed grid could be all-coherent or all-collapsed |
+| coherence gate, two-sided | steered text is read only where it is text | collapse would read as an on-label or off-label effect |
+| Arm 1 matched controls | a pole's swing against what pushing any same-layer pole does | a swing could be generic damage |
+| Arm 2 α = 0 judge null and label-prompted positive control | the best null (judge label bias) and proof the judge can fire | NEURONOFF lesson: a positive control without room |
+| three models | replication across Qwen 3, Gemma 3, OLMo 3 | one family |
+
+## 4. Data and items
+
+### 4.1 Models, weights, corpus
+
+Weights: Q4B and G4 from the S3 cache (`--weights models--Qwen--Qwen3-4B-Base`, `--weights models--google--gemma-3-4b-pt`;
+`infra/pg/matrix_repo_facts.json:_meta.bucket_dirs`); O7 by in-job Hub download (`--no-weights`, `--revision
+stage1-step1413814`). Corpus: `s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus`, token arrays
+`tok/<qwen3|gemma3|olmo3>/`; the job asserts each `tokens_sha256` equals the plan's.
+
+### 4.2 Arm 0 items (`plan/roles_<M>.json`, `plan/arm0_<M>.json → poles`)
+
+All class-ONE poles of the parent verdict file (Q4B 358, G4 338, O7 311; 1,007) and the `ctrl` poles of NEURONOFF's
+`plan/pairs_<M>.json` (96, 97, 100; all UNK). Items: 454, 435, 411. Depth terciles of ONE poles (parent `tercile`):
+Q4B 150 / 101 / 107, G4 146 / 98 / 94, O7 129 / 95 / 87. Explainer of ONE poles: Q4B 288 Opus / 70 Sonnet, G4 282 / 56,
+O7 233 / 78. ONE labels that contain a shown output token (`mentions_shown`): 73, 64, 71.
+
+### 4.3 Self-repair poles (`plan/arm0_<M>.json → repair`)
+
+Every NEURONOFF Arm A pole in `bank/off/<q4b|g4>/1/out/poles/` that passed G-ident and G-fit: Q4B 156 poles (15,600
+contexts in 9,540 windows), G4 201 poles (20,100 contexts in 11,549 windows; G4 L16N8452+ failed G-fit). O7 has no
+NEURONOFF bank and no self-repair row. G-pc (NEURONOFF's per-pole positive control) is not used: its floor had no
+room (NEURONOFF review finding 6).
+
+### 4.4 Known-number poles (`plan/arm0_<M>.json → known`)
+
+Q4B L31N6653+ and G4 L30N10175+: the NEURONOFF Arm A pole with the largest `own_dnll` mean among poles passing
+G-ident, G-fit and G-pc. Banked over 100 contexts: own clean NLL mean 1.3216 / 2.8553 nats, own ΔNLL mean 0.3082 /
+2.5112 nats. O7 L23N1402- (first Arm A pole of NEURONOFF's O7 plan): harvest `a` at its 100 held-out contexts, plus
+the harvest's mean NLL over the first 120,000 corpus targets, 2.675372037760417 nats.
+
+### 4.5 Arm 1 poles (`plan/roles_<M>.json → arm1`, `plan/arm1_<M>.json`)
+
+Kept (NEURONOFF Arm B targets with their ctrl1, d as NEURONOFF §5.2): Q4B L11N5238+ (SQL FOREIGN KEY) / L11N4144+
+(0.61); Q4B L27N2924- (Angular) / L27N7674+ (0.06); Q4B L08N3398- (HTML title attribute) / L08N9674- (1.43); G4
+L07N10202- (React useEffect) / L07N5834- (0.46); G4 L06N599+ (Python import … as) / L06N8972- (0.45); G4 L08N7823+
+(SQL REFERENCES) / L08N6441+ (0.43). Prompts: `studies/neuronoff/prompts/<pole>.jsonl` (20 each). TeX L04N5165+
+never fires on its prompts (AUDIT §2) and is replaced by the §5.5 rule from this frozen candidate list (Q4B ONE poles
+whose label matches `LaTeX|\bTeX\b|backslash`, ordered by the parent's `blind_max_score`, descending): L16N9243+
+(0.786; control L16N2662-, d 0.34), L29N34+ (0.622; L29N8202-, 1.43), L35N1881- (0.564; L35N7677+, 0.38). Candidate
+controls: the nearest unused UNK pole of the layer by NEURONOFF's distance, no caliper, never the other pole of the
+same neuron (it writes −w). A control with d > log 2 is printed "poor control match" (L08N9674-, L29N8202-).
+
+### 4.6 Arm 2 items (rule frozen now in `plan/arm2_rule.json`; drawn after the Arm 0 judge, §9.4 L9)
+
+80 ONE poles and 40 matched UNK poles per model, drawn by the rule quoted in §5.7. The population excludes the
+sweep poles, the Arm 1 targets and the TeX candidates.
+
+### 4.7 Fixed prompt lists
+
+Neutral prompts (Arm 2, the sweep, and the coherence calibration): `"Here is some text:\n"`, `"The following was
+written yesterday.\n\n"`, `"Notes\n\n"`, `"Here is a document:\n\n"`, `"Text:\n"`. Judge prompts:
+`plan/judge_prompts.json` (system and user templates, response schemas, render rules), quoted in §5.8.
+
+### 4.8 Plans, hashes, reproducibility
+
+`python3 -I studies/neuronrw/plan/make_plan.py --out <dir>` rebuilds every plan file byte for byte (checked
+2026-10-25: two runs, 14 of 14 files identical). `plan/budget.json → models.<M>.plan_sha256` records the hashes. The
+builder reads the parent verdict file, the harvest banks, NEURONOFF's pairs and plans and banks, and the w2c
+explanation files; each input's path and sha256 is in `roles_<M>.json → inputs`.
+
+## 5. Arm measurements
+
+### 5.1 Arm 0 — read against write (weights only; the judge runs on the laptop)
+
+Per item p (frozen draws in `plan/judge_draws_<M>.json`):
+- `yn_true`: the attested top-20 list of p against p's label; `yn_shuf1`, `yn_shuf2`: the same list against the labels
+  of two other items of the same model (`shuf1`, `shuf2`). The three requests sit in one batch in permuted order.
+- `fc3`: the same list against three labels, p's and two other items' (`fc3_distractors`), in the frozen letter order
+  (`fc3_truth`; truth letters balanced A / B / C over items).
+- Retest: a frozen 10% of items (`retest`) repeat `yn_true` and `fc3` with new ids.
+- Positive control G-judge0: for 100 frozen ONE poles (`judge0_pc`), the pole's own firing-token list (the first 20
+  distinct decoded strings of the tokens at its top-1000 positions in rank order; written by the Arm 0 job to
+  `arm0/firing_tokens.jsonl`) against its true label (registered passing input) and against `shuf1` (registered
+  failing input).
+
+Per item: `y_true`, `y_s1`, `y_s2` ∈ {0, 1} (1 = "yes"); `s = y_true − (y_s1 + y_s2) / 2`; `c3` = 1 if the fc3 choice is
+the truth letter. A missing or declined answer leaves the item out of every row that needs it; counts are printed.
+
+### 5.2 Coherence gate (Arms 1 and 2 and the sweep)
+
+Band per arm and model, frozen on control data before any steered sample is read:
+- `L` = 2.5th percentile of `nll_clean_mean` over the arm's α = 0 samples.
+- `U` = the larger of the 97.5th percentile over the same α = 0 samples and the 97.5th percentile over the natural
+  calibration spans (corpus windows 0–15, 16 spans of 32 prompt + 96 continuation tokens each, 256 spans).
+- α = 0 samples per band: sweep — the sweep's 100; Arm 1 — that model's Arm 1 α = 0 samples (Q4B 800, G4 600); Arm 2 —
+  the sweep's 100 and Arm 2's 50 pooled (same prompts, same sampling).
+
+A sample is coherent if `n_new_tokens ≥ 8` and `L ≤ nll_clean_mean ≤ U`; otherwise it is collapsed. Collapsed samples
+are counted per pole and dose and printed beside every readout as "coherent n / total"; they are never dropped
+without the count. The floor L is a tightening of the brief's one-sided rule: repetition loops have low NLL under the
+clean model and would pass a ceiling-only gate. U includes natural text because samples at temperature 0.7 have
+lower NLL than human text, so a margin from α = 0 samples alone would mark coherent off-prompt text as collapsed.
+
+Registered inputs, run by every generating job on real weights and banked in `samples/coherence_inputs.jsonl`:
+failing input 1, neutral prompt 0 followed by the first sweep pole's attested top-1 token repeated 96 times, must be
+collapsed; failing input 2, neutral prompt 0 followed by 96 attested ids drawn by `default_rng([20261025,
+model_index, 10])`, must be collapsed; passing input 1, the natural test spans (windows 16–31, 256 spans), coherent
+share ≥ 0.90; passing input 2, the arm's α = 0 samples, coherent share ≥ 0.90. Any of the four landing wrong
+cancels that arm's coherent-only readouts for the model ("coherence gate not shown to work"); the all-sample curves
+are then reported as exploratory.
+
+### 5.3 Dose scale α_c (from the Arm 0 sweep)
+
+Sweep: 10 frozen ONE poles per model (`arm0_<M>.json → sweep`), doses ±1, ±2, ±4, ±8, ±16, ±32, the 5 neutral prompts,
+4 samples per prompt (200 samples per dose over the 10 poles), and 20 α = 0 samples per prompt. `C(α)` = collapsed
+share at dose α pooled over the 10 poles (sweep band). Rule (`neuron_rw_analysis dose_scale`):
+- `α_c` = the smallest positive sweep dose with `C(+α) ≥ 0.5`; `α_c = 1` if `C(+1) ≥ 0.5`; `α_c = 64` if no dose up to
+  32 reaches 0.5.
+- Arm 1 grid = `α_c × {−1, −1/2, −1/4, −1/8, 0, 1/8, 1/4, 1/2, 1}` (the brief's grid when α_c = 8).
+- Arm 2 doses = `sorted({2, 4} ∪ {α_c / 2})`; primary dose `d_p = α_c / 2`, the largest sweep dose below the collapse
+  point (the brief's "+2, +4 and the first dose above the knee if different", stated as a rule).
+- Written to `plan/dose_scale_<M>.json`; `make_plan.py` then rewrites `arm1_<M>.json` (byte-identical when α_c = 8);
+  both files are committed with a JOURNAL line before the arm's launch.
+
+### 5.4 Arm 1 — the volume knob
+
+Per pair (target, control) and prompt set: 20 prompts × 10 samples at each of the 9 doses for each pole; the α = 0
+samples are generated once and shared (3,400 samples per pair). Construct counts by NEURONOFF's frozen regexes
+(`studies/neuronoff/SPEC.md` §5.4, copied into `roles_<M>.json → arm1[].regex`) on `prompt[-200:] + completion`; a
+match counts only if it ends inside the completion. `R(α)` = share of coherent samples with at least one match (the
+TeX prompt set: mean match count per coherent sample). `C(α)` = collapsed share.
+
+`d*` = the largest positive grid dose d with `C(+d) ≤ 0.5` and `C(−d) ≤ 0.5` for both the target and the control.
+Swing `S = R(+d*) − R(−d*)`. Interval: 95% percentile bootstrap over the 20 prompts (resample prompts, pool the coherent
+samples of the drawn prompts, recompute both rates). The brief's "swing across the coherent range" is read as the
+difference between the two ends of the largest dose range coherent for both poles; a maximum minus minimum over
+doses would be biased upward by noise. Every curve R(α), C(α) of both poles is banked and plotted.
+
+### 5.5 TeX replacement rule
+
+The Q4B Arm 0 job measures, for each Arm 1 target, each TeX candidate (§4.5) and L04N5165+, `sign · a` at every
+position ≥ 1 of BOS + prompt + continuation for the 20 prompts of its set (`arm0/firing.jsonl`). A prompt fires if the
+maximum is ≥ 0.3 of the pole's banked maximum `|a|` (NEURONOFF's R3 threshold). The first candidate in frozen order
+with at least 15 firing prompts replaces L04N5165+ and takes the TeX prompt set and its count readout. If none
+qualifies, the TeX slot is dropped and reported "dropped: no candidate fires on at least 15 of 20 prompts".
+`neuron_rw_analysis replacement` writes `plan/arm1_replacement_Q4B.json`; `make_plan.py` adds the pair to
+`arm1_Q4B.json`. Kept targets are not re-selected; their firing count is printed beside their label.
+
+### 5.6 Arm 1 pre-registered predictions (written 2026-10-25, before any GPU run)
+
+The readout is `S` (presence points; TeX set: macros per completion). "Control" = the matched control's |S|.
+
+| pole | label | predicted label | predicted abs(S) | predicted sign of S | control |
+|---|---|---|---|---|---|
+| Q4B L11N5238+ | SQL FOREIGN KEY | NO SWING | < 0.10 | — | < 0.10 |
+| Q4B L27N2924- | Angular | SWINGS | ≥ 0.20 | + | < 0.10 |
+| Q4B L08N3398- | HTML title attribute | NO SWING | < 0.10 | — | < 0.10 |
+| G4 L07N10202- | React useEffect | NO SWING | < 0.10 | — | < 0.10 |
+| G4 L06N599+ | Python import … as | NO SWING | < 0.10 | — | < 0.10 |
+| G4 L08N7823+ | SQL REFERENCES | NO SWING | < 0.10 | — | < 0.10 |
+| Q4B TeX replacement | TeX prompt set | SWINGS if L35N1881- is chosen (a last-layer pole whose label names LaTeX openers); NO SWING otherwise | ≥ 1.0 macro if L35N1881- | − (it suppresses backslash openers) | < 0.5 macro |
+
+Summary predictions: at most 2 of 7 targets SWING (probability 0.6); every control has |S| < 0.10 (probability 0.5);
+the dose that collapses half the sweep samples, α_c, is at least 16 in every model (probability 0.6).
+
+**Missed predictions are reported.** The result document carries a section "Missed predictions" that lists, one row
+each, every prediction in this section and in §11 whose observed value lands outside the predicted one, with the
+artifact path and key (NEURONOFF review finding 5). A prediction is never dropped from the grid.
+
+### 5.7 Arm 2 — sufficiency at scale
+
+Draw (rule frozen in `plan/arm2_rule.json`, executed by `neuron_rw_analysis draw2` once the Arm 0 `yn_true` answers
+are collected and committed):
+- Population: the model's ONE poles minus the sweep poles, the Arm 1 targets and the TeX candidates.
+- Strata: Arm 0 `yn_true` answer (agree = yes, disagree = no) × parent tercile, in the order agree-0, agree-1, agree-2,
+  disagree-0, disagree-1, disagree-2. Quotas 14, 14, 13, 13, 13, 13 (80). A stratum short of its quota gives all its
+  poles, and the shortfall passes one pole at a time to the next stratum in order (cycling) that still has poles.
+- Draw: `default_rng([20261025, model_index, 7]).permutation` over each stratum's poles sorted by id, strata in
+  order; the first quota poles are drawn; draw order is round robin over strata.
+- Controls: in draw order, each drawn ONE pole takes the nearest unused UNK pole of its layer (eligible, NEURONOFF
+  distance, no caliper, never the other pole of the same neuron); poles in layers without one are skipped; stop at 40.
+- Distractors: two other Arm 2 poles of the same model and tercile, never the pole's matched partner, drawn by
+  `default_rng([20261025, model_index, 8])`; the same triple and letter at every dose and at α = 0; truth letters
+  balanced by `default_rng([20261025, model_index, 9])`.
+- `model_index` Q4B 0, G4 1, O7 2.
+
+Samples: every Arm 2 pole at every Arm 2 dose (§5.3), 5 neutral prompts × 10 samples; α = 0: 5 × 10 (shared by all
+poles); label-prompted positive control: the first 40 drawn ONE poles, prompt `"Here is some text about the
+following: {label}\n\n"`, 10 samples at α = 0.
+
+Judge calls: for each pole, dose (including α = 0) and prompt with at least 3 coherent samples, one `a2_fc3` request
+showing every coherent sample of that cell (at most 10) and the pole's triple; at `d_p` also one `a2_guess` request on
+the same texts, sent as a separate request without candidates. `o_p(α)` = share of the pole's judged prompts at dose α
+whose choice is the truth letter. A pole contributes at α if at least one prompt was judged there.
+
+### 5.8 Judge protocol (all judge steps)
+
+- Backend and model, from the parent's own judge records: `openai_compat` at `https://api.deepinfra.com/v1/openai`,
+  model `anthropic/claude-sonnet-5-5`, temperature 1.0, `max_tokens` 8000, `response_format: json_schema`, key in
+  env `NEURONS_API_KEY_1` — the settings recorded in
+  `../interp_research-neurons-explain/bank/w4/o7_gate_v2_sonnet_js/explain/responses/w4j-judge-s0.backend.json`
+  (reported model `anthropic/claude-sonnet-5-5`; 720 judge calls). The parent's labels came from
+  `anthropic/claude-opus-5-5` and `anthropic/claude-sonnet-5-5` through the same backend (`bank/w2c/<cell>/explain/
+  calls.jsonl`); Opus is not callable through the API under the parent's model policy (`infra/pg/neurons_llm.py`,
+  `OPUS_RULE`, 2026-10-20), so the judge is the Sonnet ID. The code writer copies that sidecar's `settings` object
+  verbatim to `infra/pg/settings/deepinfra_neuronrw_judge.json`.
+- Model check before each judge step: the ID must appear in `GET https://api.deepinfra.com/v1/openai/models`, and every
+  response must report the request's model (`neurons_llm` collect rule). Otherwise the step stops and the director is
+  told; no other model is substituted.
+- Client: `infra/pg/neurons_llm.py` from `neurons/explain` (unchanged): request, response, backend sidecar, usage and
+  call-log formats as SCHEMA §4.
+- Blind: the judge sees only token strings or continuations and label texts. No pole id, class, layer, dose, model
+  name or study name. Request ids are opaque; request order is a seeded permutation; candidate letters are balanced.
+- Prompts: `plan/judge_prompts.json`, frozen. Arm 0 yes/no system text: "You compare two descriptions of one unit
+  inside a language model. The first is a list of 20 vocabulary tokens, strongest first, that the unit's output pushes
+  the model to predict. … Answer "yes" if the token list clearly relates to the described inputs: the same words or
+  word pieces, the same topic, the same language or syntax, or tokens that would naturally come right after the
+  described inputs. Otherwise answer "no"." The file holds the full texts of `a0_yn`, `a0_fc3`, `a2_guess`, `a2_fc3`.
+- Chance: 1/3 for every fc3 task. Null for yes/no: the same list with a shuffled label.
+- Who runs it: the director, as separate steps (§9.5); the executor builds requests and collects answers.
+
+## 6. Instrument readouts and gates
+
+Every gate has a floor, a ceiling, a cancelled branch, a registered failing input (must fail) and a registered
+passing input (must pass). Both inputs run on real data in the preflight cell `pre_q4b` (model gates, G-proj,
+G-repair-fit, G-coh) or in the judge preflight batches J0 and J2 (judge gates), and again in every full job or judge
+step; both results are banked beside the gate. NaN or a missing value takes the cancelled branch. A job aborts
+(`status: aborted_gate`) if a model gate fails, a registered failing input passes, or a registered passing input
+fails; pivot P1 (§9.6) applies.
+
+| gate | scope | pass condition (floor / ceiling) | cancelled branch | registered failing input (must fail) | registered passing input (must pass) |
+|---|---|---|---|---|---|
+| G-det | every job | clean forward twice on corpus windows 0–1: max abs Δlogit = 0 / 0 | job aborts | window 1 with the token at position 100 replaced by (id + 1) mod V: max abs Δlogit > 0 after position 100 | the clean repeat itself |
+| G-ident | every job | steering hook at α = 0 against no hook, natural calibration spans 0–1, steering from P − 1: max abs Δlogit = 0 / 0 | job aborts | the same hook at α = 1: max abs Δlogit > 0 | the hook at α = 0 |
+| G-place | every job, first 3 pc poles, natural span 0 | realized `Δh = bf16(h + v) − h` at the hooked layer output, median over steered positions, at α = 1 and at the stage's largest dose: cos(Δh, w) ≥ 0.95 / ≤ 1 + 1e-6 and ‖Δh‖ / (α · RMS_l) in [0.9, 1.1] | job aborts | the same vector added to the MLP input (forward pre-hook on `mlp`): cos < 0.95 or ratio outside [0.9, 1.1] at the layer output | the decoder-layer output hook. Reported, not gating: the down_proj-output placement in G4 and O7 (the saturating location of LIT_steering §C1), with its ratio |
+| G-known | every job | Q4B, G4: median abs(a_ours / a_banked − 1) ≤ 0.01; abs(own clean NLL mean − banked) ≤ 0.002 nats; abs(own ΔNLL mean − banked) ≤ 0.002 nats, on the plan's known contexts (100 in Arm 0, first 20 later); O7: median rel. error of a ≤ 0.03 and abs(mean NLL over the first 120,000 targets − 2.675372037760417) ≤ 0.005; floor 0 (an exact match is allowed and flagged) | job aborts; P1 | layer 0's whole MLP output zeroed on the mask domain (`neuron_off_core.PoleAblator` mode `mlp_zero`): the clean NLL mean (O7: the 120,000-target mean) must move by at least 0.5 nats; a smaller shift aborts the job (NEURONOFF moved the 120,000-target mean by 1.852 and 1.712 nats) | the unhooked model |
+| G-floor-dir | every job | a random unit direction (`default_rng(20261025)`, normal, normalized) at α = 0 on the natural spans 0–1: max abs Δlogit = 0 / 0 | job aborts | the same direction at the stage's largest dose: > 0 | the direction at α = 0 |
+| G-floor-pos | every job | the real hook at the stage's largest dose: max abs Δlogit over positions < P − 1 = 0 / 0 | job aborts | the hook started at position 0: > 0 at positions < P − 1 | the real hook |
+| G-pc (pooled positive control) | every job | mean continuation ΔNLL, steered at the stage's pc dose (Arm 0: 32; Arms 1, 2: α_c) minus unhooked, over 50 frozen audit poles × natural spans 0–9 × 96 positions: ≥ 0.05 / ≤ 15 nats | job aborts ("instrument not shown to fire") | α = 0: 0 < 0.05 | the pc dose; room to pass: the pc dose is the sweep dose at which half the samples collapse or above, so the logits move far |
+| G-coh | every generating job | §5.2: both collapse inputs flagged; natural test spans ≥ 0.90 coherent; α = 0 samples ≥ 0.90 coherent; L < U | the arm's coherent-only readouts cancelled for that model | repeated-token and random-token strings (must be marked collapsed) | natural test spans and α = 0 samples (must be marked coherent at ≥ 0.90) |
+| G-proj (Arm 0, analysis) | model | share of Arm 0 items whose full-vocabulary top-10 decoded strings equal the harvest `vocab.json` promoted list in order ≥ 0.99 / ≤ 1; median abs(score · ‖W_down[:, i]‖ / banked − 1) ≤ 1e-3 | Arm 0 labels cancelled | our bottom-10 (the opposite sign) against the banked promoted list: share < 0.99 | the correct sign |
+| G-repair-fit (Arm 0, Q4B and G4) | pole | median abs(a_ours / a_off − 1) ≤ 0.01; median abs(clean NLL − NEURONOFF clean NLL) ≤ 0.002; manual fp32 path on the clean final residual against the model's own NLL: median abs difference ≤ 0.01 and 95th percentile ≤ 0.05 nats | pole leaves the repair rows (counted); more than 30% of a model's poles out cancels its repair labels | the manual path applied to the residual entering layer n_layers − 2 instead of the final norm: median abs difference > 0.5 | the final residual |
+| G-judge0 | model, Arm 0 | yes-rate of firing-token lists against their true labels ≥ 0.60; ceiling: yes-rate of `yn_shuf1` and `yn_shuf2` in the main batch ≤ 0.50 | Arm 0 labels cancelled ("judge not shown to fire" or "judge not discriminating") | firing-token lists against `shuf1` labels: yes-rate < 0.60 | firing-token lists against true labels |
+| G-judge2 | model, Arm 2 | on-label rate of the label-prompted continuations (40 poles) ≥ 0.60; ceiling: on-label rate of all α = 0 calls ≤ 0.50 | Arm 2 labels cancelled | α = 0 neutral continuations of the same 40 poles: rate < 0.60 | label-prompted continuations |
+| G-retest | judge task (a0 yn, a0 fc3, a2 fc3) | Cohen's kappa between original and retest answers ≥ 0.50 / ≤ 1 | the task's labels stamped "judge unreliable (kappa k)" | the retest answers against the originals of a seeded derangement of the items (`default_rng([20261025, model_index, 11])`): kappa < 0.50 | the same items |
+| G-n | model | Arm 0: ≥ 300 items with all four answers; repair: ≥ 20 qualifying poles (H_repair), ≥ 15 qualifying pairs pooled (H_repair_ONE); Arm 2: ≥ 56 of 80 ONE poles contributing at d_p | Arm 0 / repair: "underpowered"; Arm 2: "no coherent dose" (H_suff cancelled for that model) | the same check on the first 299 items / 19 poles / 14 pairs / 55 poles: must fail | the full set |
+
+Readouts carried by every number before unblinding (CLAUDE.md Instruments §4): fit on both sides (G-known and
+G-repair-fit for measured poles; G-proj for projections), a positive control that fired (G-pc for steering; G-judge0
+and G-judge2 for judges), and the value on an identity pair (G-ident). An arm missing any of the three for a model is
+cancelled and stamped in its verdict file.
+
+## 7. Frozen decision rules and statistics
+
+All intervals: 95% percentile bootstrap, 10,000 resamples, `numpy.random.default_rng(20261025)` fresh per interval,
+numpy-linear 2.5th and 97.5th percentiles. Units are stated on both sides of every comparison.
+
+### 7.1 Arm 0 (per model; H_write and H_depth on ONE items; H_ONE on NEURONOFF pairs)
+
+- `A` = mean y_true (agreement rate), `Sh` = mean (y_s1 + y_s2) / 2 (shuffle rate), both with intervals: absolute rates.
+- `D_w` = mean over ONE items of s; interval over ONE items.
+- `δ_w` (frozen in `thresholds_arm0_<M>.json` from shuffled answers only) = 97.5th percentile over 10,000 bootstrap
+  resamples of ONE items of `abs(mean(y_s1 − y_s2))`, without sign flips: how much two shuffled labels' yes-rates
+  differ.
+- No-mention stratum: ONE items with `mentions_shown` false; `D_w,nm` with interval.
+- Labels: **H_WRITE** if lo(D_w) > 0, D_w ≥ δ_w and lo(D_w,nm) > 0; **ABOVE SHUFFLE, NOT ROBUST TO LEAK** if lo > 0 and
+  D_w ≥ δ_w but lo(D_w,nm) ≤ 0; **ABOVE SHUFFLE, BELOW MARGIN** if lo > 0 and D_w < δ_w; **REFUTED** if lo ≤ 0. A label
+  whose D_w interval contains δ_w prints "interval crosses margin".
+- H_depth: `D_w(tercile 2) − D_w(tercile 0)` over ONE items, each tercile resampled separately. **SUPPORTED** lo > 0;
+  **REFUTED** if the interval contains 0; **REVERSED** (refuted) if hi < 0.
+- H_ONE: pairs = NEURONOFF `pairs`; `d_k = s(one_k) − s(ctrl_k)`. Primary row pooled over the three models (n = 293,
+  resampled within model); per-model rows secondary. **SUPPORTED** lo > 0; **REFUTED** if the interval contains 0;
+  **REVERSED** if hi < 0. Secondary: the same without the 22 same-neuron pairs.
+- fc3: accuracy per model and class with interval, read against 1/3; letter shares of the choices (B3).
+- Secondary rows (frozen; never the headline): by pole sign (F41), by explainer model, by tercile, A and Sh per tercile,
+  ONE against UNK in absolute A.
+- Study label for H_write and H_depth: SUPPORTED if at least two models give the supported label and no model gives
+  REFUTED or REVERSED; REFUTED if at least two models give REFUTED; otherwise MIXED. Labels of cancelled models do not
+  count; with two counting models both must agree.
+
+### 7.2 Self-repair (Q4B, G4)
+
+- Per pole: `T_p` = mean NEURONOFF `dnll` over its 100 contexts (total effect, nats); `D_p` = mean `direct_dnll_frozen`
+  (direct effect, nats). Qualifying: the interval of `D_p` over its 100 contexts has lo > 0.
+- `r_p = T_p / D_p` on qualifying poles; `M_r` = median with interval over poles, per model and pooled (resampled
+  within model).
+- Labels: **H_REPAIR** hi(M_r) < 0.5; **REPAIR, NOT BELOW 0.5** 0.5 ≤ hi < 1; **REFUTED: NO REPAIR SHOWN** the interval
+  contains 1; **REFUTED: AMPLIFIED** lo > 1.
+- H_repair_ONE: NEURONOFF pairs with both poles measured and qualifying; `r_one − r_ctrl`; median, pooled over Q4B and
+  G4 (primary) and per model. **SUPPORTED** hi < 0; **REFUTED** if the interval contains 0; **REVERSED** lo > 0.
+- Always printed: median T_p and D_p per class with intervals (absolute scores), the qualifying count out of measured,
+  the renormalized variant, and the share of G4 layer 10–11 contexts at window position 1 (F42).
+- The lines 0.5 and 1 are the brief's, fixed, not tuned; the interval width is printed beside the label.
+
+### 7.3 Arm 1 (per target)
+
+- **INSTRUMENT NOT SHOWN TO FIRE**: the Arm 1 job's G-place or G-pc failed; or no d* exists ("no coherent range"); or
+  either pole has fewer than 50 coherent samples (of 200) at +d* or −d*. Never read as NO SWING.
+- **SWINGS**: abs(S_target) ≥ 0.20 (count readout: ≥ 1.0 macro per completion) and S_target outside the control's
+  interval. **SWING, BELOW THRESHOLD**: outside the interval, below the threshold. **NO SWING** (refuted): S_target
+  inside the control's interval.
+- Room (frozen in `thresholds_arm1_<M>.json` from control lines): the control interval's width is below 0.40 (count:
+  2.0), so an S_target of 0.20 beyond the control's centre can fall outside it; otherwise the pair is stamped "no room".
+  Registered failing input of the room check: the control interval recomputed from its first 2 prompts must be wider
+  than 0.40.
+- Printed beside every label: the firing count (k of 20 prompts), d*, the control's d and "poor control match" when
+  d > log 2, coherent counts at ±d*, and R(0).
+
+### 7.4 Arm 2 (per model; ONE poles contributing at d_p)
+
+- `o(d_p)` mean with interval over poles; paired `o(d_p) − o(0)` mean with interval.
+- H_suff: **SUPPORTED** lo(mean o) > 1/3 and lo(paired) > 0; **ABOVE CHANCE, NOT ABOVE α = 0** lo(mean o) > 1/3 and
+  lo(paired) ≤ 0; **REFUTED** the interval of mean o contains 1/3 or hi < 1/3; **CANCELLED: NO COHERENT DOSE** if G-n
+  fails.
+- H_pred_agree: `R = mean o(d_p) over agree strata / mean o(d_p) over disagree strata`, each group resampled
+  separately. **SUPPORTED** lo(R) > 1 and R ≥ 2; **AGREE ABOVE DISAGREE, BELOW 2×** lo > 1 and R < 2; **REFUTED** the
+  interval contains 1, or hi < 1. The difference of the two means is printed beside R.
+- H_pred_conf: Spearman ρ between explainer confidence and o(d_p) (average ranks for ties), interval over poles.
+  **NOT REFUTED** the interval contains 0; **REFUTED** it excludes 0 (sign printed).
+- H_depth (Arm 2): `o(d_p)` tercile 2 minus tercile 0, each resampled separately; labels as §7.1.
+- Secondary rows: every other dose; ONE against matched UNK (paired over the 40 pairs) at d_p; by explainer model; ten
+  free-text guesses per model printed beside their true labels.
+- Study label: as §7.1.
+
+### 7.5 Thresholds frozen on control data, and room on both sides
+
+`freezeK` writes `results/thresholds_armK_<M>.json` from control data only and refuses to read any other row (it
+filters by role from `roles_<M>.json` before opening a file). Control data: Arm 0 — `yn_shuf1`, `yn_shuf2` answers
+and retest pairs; Arm 1 — α = 0 samples, natural spans, control-pole samples, and both poles' coherence flags (for d*;
+the target's regex counts are not read); Arm 2 — α = 0 samples and judge answers, natural spans, label-prompted
+answers. The executor commits each thresholds file by name before `unblindK` runs; `unblindK` refuses otherwise.
+
+Room checks, stamped in the same file. For each rule below, 2,000 outer draws of size n from the null values
+(R-null) and from the null values plus the planted effect E (R-pass); in each draw the rule's label is computed with
+an inner bootstrap of 1,000. R-null: the supported label fires in at most 5% of draws. R-pass: it fires in at least
+80%. Registered failing input: R-pass at n = 5 must fail; if it does not, the room check is cancelled ("room check
+cannot fail") and the rule's supported label cannot be read.
+
+| rule | null values | n | E |
+|---|---|---|---|
+| H_write | `y_s1 − y_s2` per ONE item | ONE items | +0.15 |
+| H_depth (Arm 0) | `y_s1 − y_s2`, tercile 0 and tercile 2 items | the two tercile sizes | +0.20 on tercile 2 |
+| H_ONE | `(y_s1 − y_s2)(one) − (y_s1 − y_s2)(ctrl)` per pair | 293 pooled | +0.15 |
+| H_suff | `o(0) − mean o(0) + 1/3` per ONE pole | 80 | +0.15 |
+| H_pred_agree | `o(0)` in both groups | the two group sizes | agree values × 2 |
+| H_pred_conf | `o(0)` against confidence, confidence permuted per draw | 80 | `+0.3 · (rank(confidence) / n − 0.5)` |
+| H_depth (Arm 2) | `o(0)`, terciles 0 and 2 | the two tercile sizes | +0.20 on tercile 2 |
+
+A rule whose R-pass is below 0.8 at the real n is stamped "underpowered for a direction"; one whose R-null exceeds
+0.05 is stamped "rule fires on the null" and its supported label cannot be read. `unblindK` repeats R-null and R-pass
+at the realized n and stamps both. Self-repair has fixed lines (0.5, 1) and no control set; its interval width is
+printed instead.
+
+### 7.6 Multiplicity
+
+The decisive readouts are H_write (Arm 0) and H_suff (Arm 2), per model, combined by the study rule. Every other
+hypothesis and row is secondary and labelled so; no p-values are used. Arm 1 gives seven case-study labels, each with
+its own interval; no family-wise claim is made from them.
+
+### 7.7 Stamps
+
+Every printed label of a cancelled model, arm or pole carries its cancellation stamp in every file it is written to
+(verdicts, secondary rows, `grid.md`, the result document). A label whose interval crosses its margin prints
+"interval crosses margin". A study row with fewer than two counting models prints "N counted models" with N.
+
+## 8. Bugs not to repeat, and threats to validity
+
+### 8.1 Bugs not to repeat (brief), each with a named test in `tests/test_neuron_rw.py`
+
+| # | bug (source) | rule in this study | test |
+|---|---|---|---|
+| 1 | `str.splitlines()` split records at U+2028 (NEURONOFF deviation 1) | every JSON-lines read splits on `"\n"` only | `test_jsonl_split_u2028`: a fixture line holding U+2028, U+2029 and U+0085 inside strings parses to the right record count in every reader of the code |
+| 2 | cancelled labels printed without a stamp (NEURONOFF review finding 2) | §7.7 | `test_cancel_stamp_everywhere`: a cancelled model's labels carry the stamp in the verdict, every secondary row and `grid.md`; a study row with zero counting models prints "0 counted models"; an interval crossing its margin prints "interval crosses margin" |
+| 3 | a pole that never fired read NOT-SPECIAL (finding 4) | §7.3 and §7.4 | `test_not_shown_to_fire_label`: Arm 1 with G-place failed, with no d*, and with 49 coherent samples each give INSTRUMENT NOT SHOWN TO FIRE, never NO SWING; Arm 2 with 55 contributing poles gives CANCELLED: NO COHERENT DOSE |
+| 4 | per-pole positive control with no room (finding 6) | G-pc pooled over 50 poles × 10 spans; no gate kills an item on n ≤ 10 | `test_pc_pooled_room`: the pc gate takes the pooled array, its α = 0 input fails and a fixture with a planted shift passes; a code search asserts no per-item kill path with n ≤ 10 |
+| 5 | double BOS from the tokenizer | `add_special_tokens=False`, BOS prepended by the job | `test_tokenize_one_bos`: a fixture tokenizer that adds BOS by default yields exactly one BOS through the job's encoder; plus `neuron_rw_analysis tokcheck` on the local tokenizer folders before freeze (F1) |
+| 6 | non-deterministic kernels | deterministic mode, identity ceiling 0, no `warn_only` | `test_deterministic_mode`: after job setup `torch.are_deterministic_algorithms_enabled()` is true, `torch.is_deterministic_algorithms_warn_only_enabled()` is false, `CUBLAS_WORKSPACE_CONFIG` is set; G-ident at α = 0 gives exactly 0 on the tiny model |
+| 7 | a known-number failing input that could stay inside the tolerance | G-known's failing input must move the number by ≥ 0.5 nats | `test_known_failing_input_shift`: on the tiny model the layer-0 MLP zero moves the readout by more than the tolerance, and a fixture whose shift is below `failing_min_shift_nats` makes the job abort |
+| 8 | thresholds not frozen first; kill rules without room | §7.5 | `test_freeze_before_unblind_and_room`: `unblindK` refuses without a committed thresholds file and an earlier PREDICTIONS commit; on a fixture R-pass fails at n = 5, passes at the full n, and R-null is ≤ 0.05 |
+| 9 | a mixed-throughput budget rule dropped a third of the plan (NEURONOFF deviation 5) | §12: each arm's own measured rate | `test_budget_uses_arm_rate`: the budget function reads generation rows/s for generation and forward tokens/s for teacher forcing, from the arm's own stage, and applies the ladder in order |
+| 10 | a hook that saturates behind a post-MLP norm (LIT_steering §C1) | §2.2 hook location; G-place | `test_hook_after_postnorm`: on tiny Gemma 3 and Olmo 3 configs the realized Δh at the layer output equals v within bf16 rounding; the MLP-input placement fails G-place |
+| 11 | the other pole of a neuron used as a steering control (found 2026-10-25 while building the plan) | §4.5, §5.7 | `test_no_same_neuron_control`: the Arm 2 control rule and the TeX candidate controls never return a pole of the same neuron |
+
+### 8.2 Threats to validity
+
+| threat | effect | mitigation |
+|---|---|---|
+| T1 the explainer saw the top-10 output tokens (AUDIT §3) | H_write inflated by copying | no-mention stratum must agree for H_WRITE (§7.1); B1 row |
+| T2 judge leniency (yes-bias) | agreement rate inflated | paired shuffle baseline; fc3 with chance 1/3; G-judge0 ceiling on the shuffle yes-rate |
+| T3 judge label-choice bias (generic labels picked for any text) | on-label rate off 1/3 at α = 0 | paired α = 0 null for H_suff; letters balanced; G-judge2 ceiling |
+| T4 the judge model also wrote some labels (Sonnet explained 20–25% of ONE poles) | the judge may favour its own phrasing | rows by explainer model (§7.1, §7.4) |
+| T5 explainer split by depth (AUDIT §3) | H_depth partly Opus against Sonnet | rows by explainer model within tercile |
+| T6 bf16 rounding of small additions | a small dose is not the intended vector | G-place at α = 1 and the largest dose; realized cosine banked at every dose; doses below 1 are printed with their realized cosine |
+| T7 RMS inflated by a few large positions or coordinates | doses not comparable across layers | position 0 excluded; mean and median norms banked; α_c expresses doses relative to measured collapse |
+| T8 coherence gate misclassifies | on-label text marked collapsed, or collapse marked text | two-sided band with a natural-text ceiling; four registered inputs; all-sample curves banked |
+| T9 attested vocabulary changes the top-20 | judged list differs from the harvest's | full-vocabulary lists banked; G-proj on the full vocabulary |
+| T10 Arm 1 presence near ceiling at α = 0 (AUDIT §2) | upward swing impossible | signed S between ±d*; room check on the control interval |
+| T11 the total effect zeroes the pole at every firing position of the window, the direct effect only at the readout position | the ratio mixes self-repair with indirect paths from other positions | stated with every ratio; the renormalized variant printed |
+| T12 batched rows draw different random numbers across doses | no per-sample pairing across doses | readouts are per-dose rates; no paired-sample claim |
+| T13 10 sweep poles set α_c for the model | α_c may not fit every pole | per-pole collapse rates in Arms 1 and 2 are printed; Arm 1 uses d* per pair |
+| T14 F41 (negative poles' explainer saw swapped vocabulary lines) | negative-pole labels may describe what the pole suppresses | row by pole sign |
+| T15 the TeX replacement is chosen by a firing check | selection on the input side | the rule and candidate order are frozen; the readout (construct count) is not read by the selection |
+
+## 9. Runbook (an agent executes this without asking)
+
+Paths: `S` = `/Users/abaybektursun/projects/interp_research-neuronrw` (spec and launch worktree), `C` =
+`/Users/abaybektursun/projects/interp_research-neuronrw-code`. Bucket `B` = `s3://pg-lineage-769063704696`. AWS calls go
+through `./infra/aws_pg/pg` (profile `fuelos`, region `us-east-1`, fixed in `infra/aws_pg/config.py`) or carry
+`--profile fuelos --region us-east-1`. Never run a model on the laptop. Never poll `job.log`.
+
+### 9.1 Code owed before freeze (code writer, in `C` on `neurons/rw-code`)
+
+1. `infra/pg/neuron_rw_core.py`: steering hook (§2.2; per-row vectors; start P − 1; fp32 add; runs at α = 0), the
+   MLP-input and down_proj-output placements (G-place inputs), realized-Δ capture, projections (§2.3), the direct path
+   with fp32 post-norm and final-norm math per family and softcap, `nll_clean_mean` scoring (memory rule: at most
+   4,096 fp32 logit positions at once), the firing check (§5.5), the coherence band and classifier (§5.2), bootstrap
+   and room-check helpers (§7.5).
+2. `infra/aws_pg/jobs/neuron_rw.py`: stages `arm0`, `arm1`, `arm2` and `--smoke` (SCHEMA §2), gates of §6 in order
+   G-det, G-ident, G-place, G-known, G-floor-dir, G-floor-pos, G-pc, then stage work, G-coh after the α = 0 samples;
+   outputs of SCHEMA §3; throughput split into forward, generation and scoring.
+3. `infra/aws_pg/jobs/neuron_rw_dryrun.py`: tiny random Qwen 3, Gemma 3 and Olmo 3 configs; the full pipeline minus
+   real weights; every SCHEMA output written; each gate's registered inputs land as registered.
+4. `infra/pg/neuron_rw_analysis.py`: `gates0`, `dose_scale`, `replacement`, `freeze0|1|2`, `unblind0|1|2`, `draw2`,
+   `repair`, `budget`, `tokcheck` (SCHEMA §5).
+5. `infra/pg/neuron_rw_judge.py`: `build` (requests and keys for steps J0, A0, J2, A2 from plans, banks and
+   `judge_prompts.json`), `collect` (through `neurons_llm.collect`), `results/judge_<batch>.jsonl`.
+6. `git checkout neurons/explain -- infra/pg/neurons_llm.py` (unchanged) and
+   `infra/pg/settings/deepinfra_neuronrw_judge.json` (§5.8).
+7. `tests/test_neuron_rw.py`: the tests of §8.1, plus one per analysis subcommand.
+Reused unchanged: `infra/pg/neuron_off_core.py` (`PoleAblator`, `next_token`, `bos_prefix`, `decoder_layers`,
+`generation_config`), `infra/pg/neurons_harvest.py` (`text_tower`, `dump`), `infra/aws_pg/jobs/neurons_harvest.py`
+(`download`, `fetch`, `fetch_corpus`).
+
+### 9.2 Offline gate and freeze (laptop, no weights)
+
+- F1. In `C`: `python -m pytest -q tests/test_neuron_rw.py` passes; for arch in qwen3, gemma3, olmo3 and stage in arm0,
+  arm1, arm2: `python -m infra.aws_pg.jobs.neuron_rw_dryrun --arch <arch> --stage <stage> --out /tmp/neuronrw_dry/<arch>_<stage>`
+  runs green, every registered failing input fails and every passing input passes, `metrics.json` is rewritten during
+  the run, every SCHEMA key is present, `samples/` is written. `python -m infra.pg.neuron_rw_analysis tokcheck` on the
+  local `tok/<qwen3|gemma3|olmo3>/tokenizer/` folders (tokenizer files only): the prefix property holds for 139 of 140
+  Arm 1 records with Q4B TeX prompt 7 failing (as NEURONOFF), and each neutral prompt encodes without a BOS from the
+  tokenizer. Record the pass lines in `JOURNAL.md`.
+- F2. In `S`: `python3 -I studies/neuronrw/plan/make_plan.py --out /tmp/neuronrw_plan_check`, then `cmp` each JSON file
+  with the committed one; identical expected; a difference stops the run as a spec defect.
+- F3. In `S`: `git merge --no-ff neurons/rw-code` (disjoint files). `.pgvenv` symlink present. `git status --short` empty
+  apart from untracked bank folders.
+- F4. `JOURNAL.md` with a heading `## <UTC> — PREDICTIONS` copying §5.6 and the predicted column of §11 verbatim,
+  committed by name before any thresholds file exists. Then, only after the director reports the code merged and the
+  adversarial review in: `git tag neuronrw-freeze-1`, and a dated freeze line in §13 (tag, SHA, UTC), committed by name.
+- F5. `aws s3 cp studies/neuronrw/plan/arm0_<M>.json $B/results/neurons/rw/plans/1/arm0_<M>.json --profile fuelos
+  --region us-east-1` for M in Q4B, G4, O7.
+
+### 9.3 Blind protocol
+
+Job plans carry no class, label or role. During runs the executor opens `metrics.json`, `controls.json`, `samples/`
+and the first pole's or prompt's lines of each cell, and logs which. `roles_<M>.json` is joined to per-pole results only
+by `freezeK` (control rows), `unblindK`, `draw2` (after `unblind0`) and `repair`. Judge requests carry no pole id.
+
+### 9.4 Launch sequence
+
+`M` and `m` name the model in upper and lower case. `CORPUS=$B/results/neurons/w1/q4b/1/out/corpus/corpus`.
+Q4B args `--model-key Q4B --repo Qwen/Qwen3-4B-Base --tokname qwen3`, weights `--weights models--Qwen--Qwen3-4B-Base`;
+G4 `--model-key G4 --repo google/gemma-3-4b-pt --tokname gemma3`, `--weights models--google--gemma-3-4b-pt`;
+O7 `--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 --tokname olmo3`, `--no-weights`.
+
+- L1. Preflight (known number first):
+  ```
+  cd S && ./infra/aws_pg/pg run infra.aws_pg.jobs.neuron_rw \
+    --args " --stage arm0 --smoke --model-key Q4B --repo Qwen/Qwen3-4B-Base --tokname qwen3 --corpus $CORPUS --plan $B/results/neurons/rw/plans/1/arm0_Q4B.json" \
+    --s3-prefix results/neurons/rw/pre_q4b/1 --type g6e.2xlarge,g6e.4xlarge --budget-min 45 \
+    --weights models--Qwen--Qwen3-4B-Base --detach --json
+  ```
+- L2. `./infra/aws_pg/pg watch results/neurons/rw/pre_q4b/1`; read `out/metrics.json` and `out/controls.json`. Pass:
+  `status: complete`, every gate true, every registered failing input failed, every registered passing input passed.
+- L3. Sample check, written to `JOURNAL.md` before any number: open `out/samples/*.jsonl`, `out/arm0/projections.jsonl`
+  (first 3 lines), `out/arm0/repair/` (one file), `out/sweep/samples.jsonl` (one sample per dose). Answer: is the input
+  the spec's (prompt as the model saw it, BOS once for G4 and O7, none for Q4B); is the output in format; is the scored
+  quantity the model's own; does the realized dose match the intended one; are the collapse inputs marked collapsed.
+- L4. Arm 0 cells, launched together, each `--budget-min 60`:
+  ```
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.neuron_rw --args " --stage arm0 <M args> --corpus $CORPUS --plan $B/results/neurons/rw/plans/1/arm0_<M>.json" \
+    --s3-prefix results/neurons/rw/arm0_<m>/1 --type g6e.2xlarge,g6e.4xlarge --budget-min 60 <M weights> --detach --json
+  ```
+- L5. After each `STATUS exit=0`: `aws s3 sync $B/results/neurons/rw/arm0_<m>/1/ S/bank/rw/arm0_<m>/1/ --profile fuelos
+  --region us-east-1`. Then `neuron_rw_analysis gates0 --model <M>` (G-proj, G-repair-fit), `dose_scale --model <M>`,
+  and for Q4B `replacement`. Rerun `make_plan.py --out studies/neuronrw/plan` (rewrites `arm1_<M>.json` only); commit
+  `dose_scale_<M>.json`, `arm1_replacement_Q4B.json` and the arm1 plans by name with a JOURNAL line; upload the arm1
+  plans to `$B/results/neurons/rw/plans/2/`.
+- L6. Arm 0 judge (director, §9.5): J0 preflight on Q4B, then A0 for the three models; `collect`; G-retest;
+  `freeze0` per model → commit the thresholds files → `unblind0` per model. Then `repair --model Q4B` and `--model G4`.
+- L7. Budget rule (§12) with each model's measured Arm 0 sweep rates; write the decision and any ladder cut in the
+  JOURNAL.
+- L8. Arm 1 cells (Q4B, G4), `--stage arm1`, plans `$B/results/neurons/rw/plans/2/arm1_<M>.json`, prefixes
+  `results/neurons/rw/arm1_<m>/1`, `--budget-min` = ceil(60 × 1.3 × projected hours).
+- L9. `draw2 --model <M>` for the three models → commit `arm2_<M>.json` and the updated roles files → upload to
+  `$B/results/neurons/rw/plans/3/` → Arm 2 cells, `--stage arm2`, prefixes `results/neurons/rw/arm2_<m>/1`, budgets
+  as L8.
+- L10. Liveness: `./infra/aws_pg/pg ps` and each cell's `out/metrics.json → updated_utc`. The first line of every status
+  report is the run / unrun / parked count over the roster (pre_q4b, arm0 × 3, arm1 × 2, arm2 × 3). Never score a
+  running cell. Sync after `STATUS exit=0` as L5.
+- L11. Arm 1: sample check (one sample per pole and dose) → `freeze1` → commit → `unblind1`.
+- L12. Arm 2: sample check → judge (director): J2 preflight on Q4B, then A2 for the three models; `collect`; G-retest →
+  `freeze2` → commit → `unblind2`.
+- L13. A different model reads the artifacts (CLAUDE.md Provenance §3) before the result document is written.
+
+### 9.5 Judge steps (run by the director)
+
+```
+set -a; . ~/.config/interp_research/keys.env; set +a          # exports NEURONS_API_KEY_1; never printed
+curl -s https://api.deepinfra.com/v1/openai/models -H "Authorization: Bearer $NEURONS_API_KEY_1" | python3 -c "import json,sys; ids={m['id'] for m in json.load(sys.stdin)['data']}; assert 'anthropic/claude-sonnet-5-5' in ids, 'judge model not listed'"
+python -m infra.pg.neuron_rw_judge build --step <J0|A0|J2|A2> --model <M> --out studies/neuronrw/judge
+python -m infra.pg.neurons_llm run-many --explain studies/neuronrw/judge --batches <batches printed by build> \
+    --settings infra/pg/settings/deepinfra_neuronrw_judge.json --concurrency 8
+python -m infra.pg.neuron_rw_judge collect --step <step> --model <M>
+```
+J0: the first 20 Arm 0 items of Q4B (all four requests each) and 20 G-judge0 pairs; the gates of §6 are computed on
+these real answers and must land as registered before A0 starts. J2: the first 20 Arm 2 ONE poles of Q4B, their
+label-prompted and α = 0 calls. Preflight answers are kept and excluded from the readouts (counted).
+
+### 9.6 Pivots (pre-specified)
+
+- P1 a model gate fails: re-run the cell once at a fresh attempt on `--type g6e.2xlarge`. A second failure: that model
+  leaves that arm, reported with both values; other cells proceed.
+- P2 capacity: the launcher tries the next type; no capacity for 2 h → stop and hand off.
+- P3 budget kill mid-cell: completed poles and generate calls stand (written as they finish); readouts use complete
+  (pole, dose, prompt) cells; poles missing a dose are excluded and counted; G-n decides. A fresh-attempt re-launch of
+  the missing poles only if the cap allows.
+- P4 G-det, G-ident or G-floor fails: no re-run without a code fix and a dated amendment, then a fresh preflight.
+- P5 deterministic mode raises on an op: a code change that selects a deterministic kernel, a dated amendment, a fresh
+  preflight. `warn_only` and turning deterministic mode off are not allowed.
+- P6 G-pc's passing input fails in the preflight: the pc dose is raised to 64 once by a dated amendment; a second
+  failure makes that model's steering arms read "instrument not shown to fire".
+- P7 the judge model is not listed or a response reports another model: stop and tell the director; no substitute.
+- P8 G-coh fails: §5.2 cancelled branch; the run continues.
+- P9 no TeX candidate qualifies: the slot is dropped (§5.5).
+- P10 G-judge0 or G-judge2 lands wrong in its preflight: stop the judge step and hand off to the director; a changed
+  judge prompt is a dated amendment made before the full batch, and the preflight items stay excluded.
+- P11 the budget ladder (§12) reaches its last step: stop and hand off as a spec defect.
+
+### 9.7 Sessions and handoff
+
+S1: §9.2, L1–L4; ends with `studies/neuronrw/handoff/S1.md` (open instance ids, prefixes, budgets, exact next action).
+S2: L5–L9; ends with `handoff/S2.md`. S3: L10–L13. Each handoff starts with the run / unrun / parked count.
+
+## 10. Artifacts
+
+Per cell under `S/bank/rw/<cell>/<attempt>/out/` (SCHEMA §3). Study files: `results/thresholds_armK_<M>.json`,
+`results/verdict_armK_<M>.json`, `results/repair_<M>.json`, `results/judge_<batch>.jsonl`, `results/grid.md`,
+`results/REGISTRY.md` (every number → file, key, input sha256), `judge/` (requests, responses, keys, call log).
+Figures, after the checker, each with its null drawn: F1 Arm 0 agreement and shuffle rates per model and tercile, with
+the no-mention stratum; F2 self-repair T_p against D_p with the 0.5 and 1 lines; F3 sweep collapse curves with α_c;
+F4 Arm 1 R(α) and C(α) per pair, target and control; F5 Arm 2 on-label rate per dose with the 1/3 line and the α = 0
+rate; F6 Arm 2 agree against disagree strata.
+
+## 11. Prediction grid (predicted column frozen at F4; observed filled once by `unblindK`)
+
+| readout | predicted (2026-10-25) | probability | observed | label |
+|---|---|---|---|---|
+| H_write, study label | SUPPORTED | 0.6 (ABOVE SHUFFLE, NOT ROBUST TO LEAK in ≥ 2 models 0.2; REFUTED 0.1; MIXED 0.1) | ____ | ____ |
+| Arm 0 absolute rates, every model | A between 0.25 and 0.55; Sh between 0.05 and 0.25 | 0.6 | ____ | ____ |
+| H_depth (Arm 0), study label | SUPPORTED (late above early; Geva et al. 2021, Gurnee et al. 2024) | 0.6 | ____ | ____ |
+| H_ONE, pooled | REFUTED (interval contains 0) | 0.55 | ____ | ____ |
+| fc3 accuracy, ONE, every model | above 1/3 with lo > 1/3, point between 0.40 and 0.60 | 0.6 | ____ | ____ |
+| H_repair, pooled | REPAIR, NOT BELOW 0.5 | 0.35 (H_REPAIR 0.25; NO REPAIR SHOWN 0.2; AMPLIFIED 0.2) | ____ | ____ |
+| H_repair_ONE, pooled | REFUTED (interval contains 0) | 0.7 | ____ | ____ |
+| self-repair qualifying poles | fewer than half the measured poles qualify in each model | 0.6 | ____ | ____ |
+| α_c | ≥ 16 in every model | 0.6 | ____ | ____ |
+| Arm 1 SWINGS count | ≤ 2 of 7 (per pole: §5.6) | 0.6 | ____ | ____ |
+| H_suff, study label | REFUTED (on-label rate 0.33–0.42; Gur-Arieh et al. 2025 found 36.9% against 33.3%) | 0.55 (SUPPORTED 0.25; ABOVE CHANCE, NOT ABOVE α = 0 0.2) | ____ | ____ |
+| parent D1 X2 prediction ("steering-lens agreement above shuffled on poles that pass §6.1", p 0.7) | quoted for comparison; this study predicts it fails | 0.55 | ____ | ____ |
+| H_pred_agree, study label | REFUTED (agree above disagree in point estimate, interval of R contains 1) | 0.55 | ____ | ____ |
+| H_pred_conf, study label | NOT REFUTED | 0.75 | ____ | ____ |
+| H_depth (Arm 2), study label | REFUTED | 0.6 | ____ | ____ |
+| G-pc, G-place, G-known pass in every job | yes | 0.8 | ____ | ____ |
+| G-judge0 and G-judge2 pass | yes | 0.75 | ____ | ____ |
+| α = 0 Arm 2 on-label rate, every model | between 0.25 and 0.42 | 0.8 | ____ | ____ |
+
+## 12. Compute budget
+
+Hard cap 12 GPU-hours (instance-hours of every cell). Planning line 11.0 h; the rest covers one P1 re-run.
+
+Planning throughput (`plan/budget.json → rates`; the rule below replaces it with measured rates): forward 13,355
+tokens/s for the 4B models (NEURONOFF's Arm-A-only preflight rate), scoring 8,622 (Q4B) and 9,452 (G4) tokens/s
+(NEURONOFF's main-cell rates), O7 at 0.56 of the 4B rate (parameter ratio 4.0B / 7.3B, as NEURONOFF §12); generation
+12 rows/s (4B) and 6 rows/s (O7) at 160 rows per call, an assumption: NEURONOFF measured 3.0 (Q4B) and 2.6 (G4) rows/s at
+20 rows per call (`studies/neuronoff/results/{q4b,g4}/1/manifest.json → stage_s.arm_b`: 1,609.7 s for 4 × 1,200
+samples; 1,411.3 s for 3 × 1,200), and a larger batch reads the weights once for more rows. Fixed time per cell 0.25 h
+(4B) and 0.35 h (O7, Hub download).
+
+| cell | work (from `plan/budget.json`) | arithmetic | GPU-h |
+|---|---|---|---|
+| pre_q4b | smoke: gates, 20 projections, 3 repair poles, 2 sweep poles | 0.25 + small | 0.30 |
+| arm0_q4b | 11.04M forward tokens; 2,500 sweep rows; 0.35M scoring tokens | 0.25 + (11.04M / 13,355 + 2,500 / 12 + 0.345M / 8,622) / 3,600 | 0.55 |
+| arm0_g4 | 13.83M; 2,500; 0.35M | 0.25 + (13.83M / 13,355 + 2,500 / 12 + 0.345M / 9,452) / 3,600 | 0.61 |
+| arm0_o7 | 0.58M; 2,500; 0.35M | 0.35 + (0.58M / 7,479 + 2,500 / 6 + 0.345M / 5,293) / 3,600 | 0.51 |
+| arm1_q4b | 4 pairs × 20 prompts × 17 doses-and-poles × 10 = 13,600 rows; 5.82M scoring tokens | 0.25 + (13,600 / 12 + 5.82M / 8,622) / 3,600 | 0.75 |
+| arm1_g4 | 3 pairs: 10,200 rows; 4.37M | 0.25 + (10,200 / 12 + 4.37M / 9,452) / 3,600 | 0.61 |
+| arm2_q4b | 120 poles × 3 doses × 5 × 10 + 50 + 400 = 18,450 rows; 2.55M | 0.25 + (18,450 / 12 + 2.55M / 8,622) / 3,600 | 0.76 |
+| arm2_g4 | as Q4B | 0.25 + (18,450 / 12 + 2.55M / 9,452) / 3,600 | 0.75 |
+| arm2_o7 | as Q4B | 0.35 + (18,450 / 6 + 2.55M / 5,293) / 3,600 | 1.34 |
+| **total** | | | **6.2** |
+
+At NEURONOFF's measured 20-row rates (3.0, 2.6, 1.46 rows/s) the same plan costs 14.2 GPU-h (`plan/budget.json →
+total_hours_at_batch20_rate` 13.9 + preflight 0.3), over the cap; the ladder below then cuts it. Runs: 9 launches.
+Judge calls (API, laptop, no GPU): Arm 0 about 5,700 (1,300 items × 4 + 10% retest) + 300 G-judge0; Arm 2 about 9,900
+(3 models × 120 poles × 4 dose cells × 5 prompts + guesses at d_p + label-prompted + retest).
+
+**Budget rule (frozen; each arm's own measured throughput).** After the Arm 0 cells: `gen_M` = that model's
+`metrics.json → throughput.gen_rows_per_s` from its own sweep (generation calls only, 160-row batches with per-row
+doses, the code path Arms 1 and 2 use), `score_M` = `throughput.score_tokens_per_s`, fixed time = the cell's measured
+load and gate time plus 0.1 h. Projected hours per cell = fixed + rows / gen_M + scoring tokens / score_M. Spent =
+the instance-hours of every finished cell from `./infra/aws_pg/pg ps` records. If spent + projected Arm 1 + projected
+Arm 2 ≤ 11.0 h, everything runs. Otherwise apply, in order, until it fits: (1) Arm 2 doses := {d_p, d_p / 2};
+(2) Arm 2 samples per prompt 10 → 6; (3) Arm 1 samples per prompt 10 → 6; (4) Arm 2 drops O7; (5) Arm 2 keeps the first
+60 ONE and 30 UNK poles in draw order; (6) stop (P11). Each step is recomputed with the measured rates and written
+in the JOURNAL. After the Arm 1 cells the Arm 2 projection is recomputed with the Arm 1 cells' measured generation rate
+for Q4B and G4.
+
+## 13. Amendments and freeze record
+
+Not frozen. The tag `neuronrw-freeze-1` is placed after F1–F4 and the director's go (§9.2).
+
+## 14. Changes from the director's brief, and why
+
+1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
+   settings, §5.8). The parent's labels also came from `anthropic/claude-opus-5-5`, which the parent's own code refuses
+   to call through an API since 2026-10-20.
+2. The judged top-20 is taken over the attested vocabulary (tokens that occur in the corpus); Gemma's 262,208-row
+   vocabulary holds unused tokens. Full-vocabulary lists are banked, and G-proj checks them against the harvest.
+3. Leak control (tightening): the parent's explainer saw the top-10 output tokens (AUDIT §3); H_WRITE requires the
+   no-mention stratum to agree.
+4. Coherence gate: two-sided (a floor catches repetition loops), and the ceiling also admits natural text (samples at
+   temperature 0.7 have lower NLL than human text). Frozen on α = 0 samples and natural spans.
+5. Doses: the brief's grid scaled by α_c, the measured collapse dose (identical to the brief when α_c = 8); Arm 2 doses
+   {2, 4} plus α_c / 2, primary dose α_c / 2 — the brief's "first dose above the collapse knee" stated as a rule.
+6. Arm 2: "10 samples each from 5 neutral prompts" read as 10 samples per prompt (50 per dose), one judge call per
+   prompt; H_suff also requires beating the pole's own α = 0 judge rate (tightening); the free-text guess is a separate
+   request at d_p only, so the candidates cannot leak into it.
+7. Self-repair: the ratio is taken on poles whose direct effect is shown (interval above 0), because a ratio over a
+   near-zero denominator explodes (CLAUDE.md Instruments §9); absolute T and D are printed. In Gemma 3 and Olmo 3 the
+   direct path goes through `post_feedforward_layernorm`. The frozen-scale convention follows Rushing & Nanda 2024.
+8. Floor gate: the brief's random direction at α = 0 is kept, and a position floor (no change before P − 1) added,
+   because a zero dose cannot fail on any direction. G-place added: the realized vector is audited, not the intended one.
+9. Known number: Q4B and G4 use the NEURONOFF pole with the largest own ΔNLL among poles passing every gate (a and own
+   ΔNLL as the brief says); O7 has no NEURONOFF bank, so it uses the harvest's a and its 120,000-target NLL.
+10. TeX: a frozen candidate list and rule; firing is measured on GPU over all positions in the Arm 0 job, because the
+    brief's 15-of-20 test needs activations that only a forward gives.
+11. Judge positive controls (G-judge0, G-judge2) and a retest kappa added: NEURONOFF's lesson that a positive control
+    must be shown to pass on real data.
+12. Arm 1 swing measured between ±d*; the refutation is the brief's (inside the control's interval).
+13. H_pred_agree uses the ratio of raw on-label rates; a ratio of rates above chance would divide by a value near 0.
+14. Arm 0 UNK items are NEURONOFF's pair controls only (293), as the brief says; same-neuron pairs are kept in H_ONE
+    and a row without them is reported. No steering control is ever the other pole of the same neuron.
+15. H_write and H_depth are computed on ONE items; UNK items enter H_ONE only.
+16. Budget at the planning rates is 6.2 GPU-h, against the brief's ≈ 10 (Arm 0 ≈ 3, Arm 1 ≈ 1, Arm 2 ≈ 6); at NEURONOFF's measured 20-row rates it is 14.2 and
+    the frozen ladder cuts it.
+
+## 15. References
+
+Read for the claims used (AUDIT §4 records queries and locations): Geva et al. 2021 (EMNLP), §4 and Figure 4; Gurnee
+et al. 2024, §5.1; Rushing & Nanda 2024 (ICML), §2–3. Cited only through `studies/neuronoff/LIT_steering.md`, as read
+by the NEURONOFF literature agent: Gur-Arieh et al. 2025; McGrath et al. 2023; Liu 2026; Kazemi 2026.
