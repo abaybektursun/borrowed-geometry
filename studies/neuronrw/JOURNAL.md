@@ -1004,3 +1004,15 @@ closeout are listed in SPEC §14.2 A28 (3).
   H_depth, gates, α = 0 Arm 2 rate) are now included.
 - `results/grid.md`: rows appended by the G4 re-render, study0 and study2, carrying the frozen G-proj stamp, the frozen-rule
   reasons and study readings, and the amended rows marked exploratory.
+
+## 2026-10-26T19:35:20Z — Handoff updated after A28; bank sync re-verified; closed
+
+- Handoff `studies/neuronrw/handoff/2026-10-26_run.md` updated: frozen-first verdict table, O7 Arm 2 numbers, P-lit
+  verdict with both intervals, literal split for three models, repetition shares beside the band's, judge spend by step
+  ($31.19 total, 6,910 calls), missed predictions 15/25 frozen and 17/25 amended, Liu G4 "not decidable", the A28 line,
+  and the review's FLAG/FAIL items with what was done for each.
+- Bank: no bank file changed in this stage (O7's judge records live in the committed `studies/neuronrw/judge/`). Sync
+  dry-runs (cells to `results/neurons/rw/`, RE-EXPLAIN to `reexplain/1/`) find nothing to upload; all 579 local files
+  re-hashed equal to `bank/rw/BANK_SHA256.txt`, so the manifest is unchanged (sha256 6f232bea…, 579 lines) and its S3 copy
+  hashes equal.
+- `pg ps`: no instances; `pg audit` 19:35:20Z: 0 running, 0 reapers, 0 orphans, clean.

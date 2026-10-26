@@ -69,3 +69,7 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 ## Addendum 18:13Z — close
 - Bank `bank/rw/` verified against S3 file by file (579 files, 0 mismatches; manifest `results/neurons/rw/BANK_SHA256.txt`).
 - `pg audit` 18:13:36Z: 0 running, 0 reapers, 0 orphans, clean. NEURONRW used 13 instances, 5.99 instance-hours.
+
+## Addendum 19:35Z — A28 stage
+- DeepInfra limit raised by $20 (A28; stop $48). O7 A2: 1,336 calls, $8.69, 0 declined. Judge total $31.19.
+- No GPU instance launched in this stage; `pg audit` 19:35:20Z clean; bank manifest unchanged and verified.
