@@ -10,6 +10,8 @@ casts it back to the model dtype. Modes:
             where-and-cast path runs exactly as for pole. Must reproduce the unhooked logits.
   floor     the pole path with an empty mask: a_i := a_i everywhere. Must give delta NLL exactly 0.
   mlp_zero  the whole down_proj input := 0, so the layer's MLP output is 0 (down_proj has no bias). Positive control.
+  add       a_i := a_i + delta at every editable position (studies/x/evilqwen): the residual stream gains
+            delta * W_down[:, i]. delta 0 must reproduce the unhooked logits.
 Positions below `exclude_first` (sequence positions, counted across the forwards of one `with` block, so a cached
 generation step at position 200 is position 200) are never edited: the job passes BOS + window position 0, the
 positions the harvest left out. After each forward the hook holds, for pole, identity and floor mode, `a` (the
@@ -31,7 +33,7 @@ import torch.nn.functional as F
 
 from infra.pg.neurons_harvest import parse_pole, text_tower
 
-MODES = ("pole", "identity", "floor", "mlp_zero")
+MODES = ("pole", "identity", "floor", "mlp_zero", "add")
 SIGNS = ("+", "-")
 TEMPERATURE = 0.7
 MAX_NEW_TOKENS = 128
@@ -54,7 +56,7 @@ def bos_prefix(tok) -> list:
 
 class PoleAblator:
     def __init__(self, model, mode: str, layer: int, neuron: int | None = None, sign: str | None = None,
-                 exclude_first: int = 0):
+                 exclude_first: int = 0, delta: float | None = None):
         assert mode in MODES, f"mode {mode!r} not in {MODES}"
         layers = decoder_layers(model)
         assert 0 <= layer < len(layers), f"layer {layer} out of range 0..{len(layers) - 1}"
@@ -63,7 +65,12 @@ class PoleAblator:
         if mode in ("pole", "identity", "floor"):
             assert sign in SIGNS, f"mode {mode} needs sign '+' or '-', got {sign!r}"
             assert 0 <= neuron < self.down.in_features, f"neuron {neuron} out of range 0..{self.down.in_features - 1}"
+        if mode == "add":
+            assert neuron is not None and 0 <= neuron < self.down.in_features, \
+                f"neuron {neuron} out of range 0..{self.down.in_features - 1}"
+            assert delta is not None and math.isfinite(delta), f"mode add needs a finite delta, got {delta!r}"
         self.mode, self.layer, self.neuron, self.sign, self.exclude_first = mode, layer, neuron, sign, exclude_first
+        self.delta = delta
         self.a = self.a_next = self.fire = self.edit = None
         self.handle = None
         self.calls = self.offset = self.n_edited = 0
@@ -95,6 +102,9 @@ class PoleAblator:
             self.a, self.fire, self.edit = a, fire, edit
             self.a_next = xf[..., (self.neuron + 1) % xf.shape[-1]].clone()
             self.n_edited += int(edit.sum())
+        elif self.mode == "add":
+            xf[..., self.neuron] += editable.to(xf.dtype) * self.delta
+            self.n_edited += int(editable.sum())
         self.offset += T
         self.calls += 1
         return (xf.to(x.dtype),) + tuple(args[1:])
