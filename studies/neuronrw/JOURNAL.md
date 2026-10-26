@@ -615,3 +615,11 @@ director, because a change to the room check is only clean before the labels are
 
 Judge spend so far: 2,780 calls, 1,814,829 input + 50,683 output tokens = $4.14 (J0 $0.23, A0 3 × 880). Instance-hours
 about 3.2 (preflights 0.72, arm0_q4b 0.87, arm0_g4 1.14, arm0_o7/1 0.22, arm0_o7/3 0.32).
+
+## 2026-10-26T14:14:50Z — Post-freeze amendment A25 (SPEC §13, §14.2)
+
+Director's decision after freeze0 and before unblind0; nothing unblinded, no true-label yes-rate seen; δ_w and the
+H_write rule unchanged. The §7.5 Arm 0 room check planted a constant +0.15 on nulls that are almost all 0 (shuffled
+yes-rates 0.005 / 0.015 / 0.065), so its n = 5 failing input read 1.00 / 0.95 / 0.83 and could not fail. A25 plants
+Bernoulli true-label answers at `p_sh + E (1 − p_sh)` instead, keeps the frozen reading beside it, and adds a +0.0-plant
+failing input. Next: `freeze0` re-run with the amended check (frozen files kept as `*_preA25`), then `unblind0` once.

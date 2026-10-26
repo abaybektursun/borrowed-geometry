@@ -1057,6 +1057,15 @@ G-repair-fit 0 of 201 out, G-pc 12.318 nats [10.70, 14.14]; G-proj and G-coh lan
 (`arm0_o7/1`): G-known's readings passed (activation median error 0.0043; 120,000-target NLL 2.6753136 against
 2.6753720, Δ 5.8e-5), but its failing input lacked room and the cell aborted (A24 (2)). Amendments in §14.2.
 
+**Post-freeze amendment A25 (dated 2026-10-26; director's decision after freeze0 and before unblind0; nothing
+unblinded, no true-label yes-rate seen; δ_w and the H_write decision rule unchanged).** What passed (JOURNAL
+2026-10-26T13:45:00Z–14:12:00Z): J0 G-judge0 PASS (firing-token lists against true labels 1.00, shuffle 0.025, failing
+input pc_shuf 0.10); A0 2,640 calls answered with 0 declined; G-retest yn_true κ 1.0 on all three models; O7 Arm 0
+attempt 2 (`arm0_o7/3`) green, with the A24 G-known failing input shifting 2.32 nats, and the A24 fallback running
+α_c = 32 for O7 after its own G-coh failure (repeated-token NLL 0.252 ≥ L 0.126); judge spend $4.14. What landed
+wrong: the §7.5 room check's registered failing input (R-pass at n = 5) read 1.00 / 0.95 / 0.83 (Q4B / G4 / O7), so it
+cannot fail (A25 in §14.2).
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1321,6 +1330,28 @@ decision; no hypothesis threshold moves).**
   finds the ±α_c continuations mostly not text.
 - **Runner rule.** A model whose Arm 0 cell fails twice is dropped from Arm 1 and Arm 2, and the run continues with the
   other models; the run stops only if Q4B drops.
+
+**Post-freeze amendment A25 (2026-10-26, after freeze0, before unblind0; director's decision; nothing unblinded and no
+true-label yes-rate seen; δ_w and the H_write decision rule unchanged).**
+
+- **A25** (§7.5 Arm 0 room checks). Readings (`results/thresholds_arm0_{Q4B,G4,O7}.json`): shuffled-label yes-rates on
+  the ONE items 0.005 / 0.015 / 0.065; the registered failing input of the room check (R-pass at n = 5) read 1.00 /
+  0.95 / 0.83, so the frozen check cannot fail on any model and would stamp the supported labels of H_write, H_ONE and
+  B1 (all three models) and of H_depth (Q4B) NOT READABLE. Cause: the frozen plant adds a constant +0.15 to the per-item
+  null `y_s1 − y_s2`, which is almost all zeros because the judge almost never accepts a shuffled label, so the planted
+  sample has near-zero variance and clears the interval at any n. That is a construction error in the check, not
+  evidence about the test: the real statistic draws its variance from the true-label answers, which the check never
+  varied. Amended: the plant replaces the true-label answers of the planted group by Bernoulli draws with probability
+  `p_sh + E (1 − p_sh)`, with `p_sh` the model's pooled shuffled-label yes-rate on the ONE items and E the row's planted
+  effect (H_write 0.15; H_depth 0.20 on tercile 2; H_ONE 0.15 on the ONE side; B1 0.10 on the with-vocabulary side); the
+  unplanted group's true-label answers are Bernoulli(`p_sh`); shuffled answers stay as judged. The statistic, interval,
+  replicates, n grid, pass bounds and δ_w are unchanged; R-null and R-equiv use the unplanted (+0.0) draws. Registered
+  failing inputs: the amended plant at n = 5 must give R-pass < 0.80, and the +0.0 plant must fire the supported label
+  at no more than the nominal 5% at n = 5 and fail the 0.80 power requirement at full n. The frozen constant-plant
+  reading is printed beside the amended one, and every affected label carries both. Too loose if the amended R-pass at
+  n = 5 still reads 0.80 or more on a model: the frozen stamp then stands for that model. Procedure: `freeze0` is
+  re-run with the amended check, the frozen thresholds files are kept as `results/thresholds_arm0_<M>_preA25.json`, and
+  `unblind0` then runs once.
 
 ## 15. References
 
