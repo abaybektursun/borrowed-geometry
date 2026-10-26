@@ -1,13 +1,14 @@
-"""NEURONRW job (studies/neuronrw/SCHEMA.md v2 §2-3; SPEC.md §2, §6, §9.1.2; plans as built by plan/make_plan.py).
+"""NEURONRW job (studies/neuronrw/SCHEMA.md v3 §2-3; SPEC.md §2, §6, §9.1.2; plans as built by plan/make_plan.py).
 
     python -m infra.aws_pg.jobs.neuron_rw --stage arm0|arm1|arm2 --model-key Q4B --repo Qwen/Qwen3-4B-Base \
         --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \
         --plan s3://pg-lineage-769063704696/results/neurons/rw/plans/<attempt>/<plan file> \
         [--rms <s3 path of the model's arm0/rms.json>] [--revision stage1-step1413814] [--smoke] --out <dir>
 
-Order: load -> residual RMS -> model gates G-det, G-ident, G-place, G-known, G-floor-dir, G-floor-pos, G-pc
-(controls.json; a gate failing or its failing input passing writes status "aborted_gate" and raises) -> stage work ->
-G-coh once the alpha = 0 samples exist (controls.json rewritten with `coherence`; never aborts, SPEC P8) -> status
+Order: load -> residual RMS (J1; the gates' doses are alpha * RMS, so it runs before them) -> model gates G-det,
+G-ident, G-place, G-gen, G-known, G-floor-dir, G-floor-pos, G-pc (controls.json; a gate failing or its failing input
+passing writes status "aborted_gate" and raises) -> stage work (arm0: sweep, Arm 1 throughput probe, final-norm gain,
+projections, natural spans, firing check, judge0_pc firing tokens, repair) -> G-coh once the alpha = 0 samples exist (controls.json rewritten with `coherence`; never aborts, SPEC P8) -> status
 complete. metrics.json is rewritten (temp file, then rename) after the gates, every projection chunk, every repair
 pole, every generate call and G-coh. Samples are appended as each generate call returns. NaN and inf -> null.
 
@@ -28,7 +29,10 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   change of the layer output (neuron_rw_core.realized_change) passes when cos_min <= median cos <= 1 + 1e-6 and the
   median norm ratio is inside ratio_band; failing input the same vector at the MLP input (each must fail); reported
   for Gemma 3 and Olmo 3: the down_proj-output placement. The gate passes when every entry passes and every
-  failing input fails.
+  failing input fails. G-gen (A2): one entry per (first 3 pc poles, alpha of gen_gate.alphas): gen_gate.rows rows on
+  neutral prompt 0, one cached generate of max(gen_gate.steps) + 1 tokens, median over rows of cos and norm ratio of
+  the realized change at each decode step of gen_gate.steps; every step inside the bounds passes; failing input the
+  same call with the hook keyed on the index within the current forward (decode steps get no vector; must fail).
 - J6 G-pc: texts = natural spans named by pc.texts ("natural_spans calibration spans a..b", calibration spans in
   window order then span order); per pc pole the mean over every cont token of NLL(steered from P - 1 at pc.alpha) -
   NLL(unhooked); mean_dnll = mean over poles; ci95 = percentile bootstrap over poles (10,000,
@@ -47,7 +51,8 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
 - J10 Generation (sweep, arm1, arm2): per prompt, the alpha = 0 rows (pole null; n_samples_alpha0 in the sweep,
   n_samples otherwise) once, then every pole x nonzero dose x n_samples rows in plan order, chunked at max_rows;
   torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th call of the prompt. k counts the rows of one
-  (pole, alpha, prompt). realized_cos (steered rows only) is the steer's cosine at P - 1 in the first forward.
+  (pole, alpha, prompt). realized_cos (steered rows only; A2) is the minimum over prefill P - 1 and decode steps 1-3
+  of cos(bf16(h + v) - h, w); the analysis reads the cell median.
 - J11 Firing check (arm0, SPEC §5.5): per plan.firing_check entry and prompt of its set, max over positions >= 1 of
   sign * a_i in one clean forward of BOS + prompt + continuation (neuron_rw_core.firing_max); fires =
   frac_of_banked_max >= firing_rule.threshold_frac; prefix_property as NEURONOFF A7. The selection of the TeX
@@ -57,12 +62,23 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
 - J13 G-coh (SPEC §5.2, §6), every generating stage: samples/coherence_inputs.jsonl holds failing 1 = neutral prompt
   0 + the attested top-1 projection token of the first sweep pole (arm0) or plan.poles[0] (arm1, arm2, which carry no
   sweep) repeated 96 times; failing 2 = neutral prompt 0 + 96 attested ids by default_rng([20261025, model_index,
-  10]).choice; passing 1 = the natural test spans; passing 2 = the stage's alpha = 0 rows. The job's band uses the
-  stage's own alpha = 0 rows (arm2: Arm 2's only; the analysis pools the sweep's, SPEC §5.2).
+  10]).choice; passing 1 = the natural test spans; passing 2 = the test half of the stage's alpha = 0 rows
+  (neuron_rw_core.split_halves, default_rng([20261025, model_index, 12]).permutation; A7); passing 3 (arm2) = the
+  label-prompted rows. The band: L = p2.5 of the calibration half, U = max(p97.5 calibration half, p97.5 natural
+  calibration spans). The job's band uses the stage's own alpha = 0 rows (arm2: Arm 2's only; the analysis pools
+  the sweep's, SPEC §5.2).
 - J14 arm2 plan.label_prompts: per entry n_samples unhooked rows (condition "label_prompt", the entry's pole,
   alpha 0, prompt_i null) in arm2/samples.jsonl, seed base_seed + 1000 * (100 + entry index) + c.
 - J15 Firing tokens (arm0, SPEC §5.1): per plan.judge0_pc entry, the first 20 distinct strings tok.decode([tokens[t]])
   over its top_tok positions in rank order, with the number of ranks read.
+- J16 Repair (arm0, A6): per window one clean forward (neuron_rw_core.repair_readout: direct path with both norm
+  scales frozen, the two recomputed variants, clean NLL), then per context one t-only ablation forward
+  (neuron_off_core.PoleAblator, mode pole, exclude_first = t) read at the same positions; tonly_dnll = ablated -
+  clean NLL. At k = 0 of each pole the same forward with the identity hook gives tonly_identity_max_abs_dlogit
+  (G-repair-fit needs 0); other contexts carry null there.
+- J17 Throughput probe (arm0, A9): plan.throughput_probe.calls generate calls of .rows rows on the Arm 1 prompt, rows
+  steered at the sweep poles x sweep doses in turn; gen_rows_per_s_arm1probe = rows / generation seconds;
+  arm1_mean_prompt_tokens over plan.prompt_sets (BOS included). Completions are not banked.
 Fail loud: no try/except, no fallback; asserts carry their reason.
 """
 from __future__ import annotations
@@ -160,6 +176,7 @@ class Job:
         self.tp = {"forward_tokens": 0, "forward_s": 0.0, "gen_rows": 0, "gen_new_tokens": 0, "gen_s": 0.0,
                    "score_tokens": 0, "score_s": 0.0}
         self.stage_s, self.rms_abs = {}, None
+        self.probe = {"gen_rows_per_s_arm1probe": None, "arm1_mean_prompt_tokens": None}
         gen = C.generation_config(tok, self.S["temperature"], self.S["max_new_tokens"], self.S["top_k"], self.S["top_p"])
         self.m = {"schema": METRICS_SCHEMA, "stage": stage, "status": "running", "started_utc": utc(), "updated_utc": None,
                   "model_key": plan["model_key"], **{k: meta.get(k) for k in ("repo", "revision", "branch", "device_name",
@@ -183,6 +200,7 @@ class Job:
         for k in ("forward", "score"):
             t[f"{k}_tokens_per_s"] = t[f"{k}_tokens"] / t[f"{k}_s"] if t[f"{k}_s"] > 0 else None
         t["gen_rows_per_s"] = t["gen_rows"] / t["gen_s"] if t["gen_s"] > 0 else None
+        t.update(self.probe)
         for k in ("forward_s", "gen_s", "score_s"):
             t[k] = round(t[k], 3)
         self.m["throughput"] = t
@@ -256,7 +274,7 @@ class Job:
     def record(self, arm, pole, prompt_set, i, alpha, k, seed, r, condition="steer") -> dict:
         """SCHEMA §3.4; realized_cos only on steered rows."""
         steered = pole is not None and condition == "steer"
-        r = {k_: v for k_, v in r.items() if k_ != "realized_cos" or steered}
+        r = {k_: v for k_, v in r.items() if k_ != "realized_steps" and (k_ != "realized_cos" or steered)}
         return {"arm": arm, "condition": condition, "pole": None if pole is None else pole["pole"], "prompt_set": prompt_set,
                 "prompt_i": i, "alpha": float(alpha), "alpha_abs": self.alpha_abs(pole["layer"], alpha) if steered else 0.0,
                 "layer": pole["layer"] if steered else None, "k": k, "seed": seed, **r}
@@ -358,6 +376,37 @@ class Job:
                                                                                      "ratio_min", "ratio_max", "n_positions")},
                             "pass": ok(good), "failing_input": {**bad, "pass": ok(bad)},
                             "reported": read("down_proj_output") if post else None})
+        return out
+
+    def g_gen(self) -> list:
+        """SPEC §6 G-gen (A2): the first 3 pc poles, neutral prompt 0, gen_gate.rows rows, each alpha of gen_gate; the
+        realized change at decode steps 1-3 of a cached generate (median over rows); every step must have cos_min <=
+        cos <= 1 + 1e-6 and ratio inside ratio_band. Failing input: the same call with the hook keyed on the index
+        within the current forward (it never steers a decode step)."""
+        R, gg = self.R, self.plan["gen_gate"]
+        lo, hi = gg["ratio_band"]
+        if "neutral_prompts" in self.plan:
+            assert self.plan["neutral_prompts"][0] == NEUTRAL_PROMPT_0, "neutral prompt 0 differs from SPEC §4.7"
+        S = {**self.S, "max_new_tokens": max(gg["steps"]) + 1}
+
+        def read(q, alpha, keyed):
+            rows = [(q["layer"], self.direction(q), self.alpha_abs(q["layer"], alpha))] * gg["rows"]
+            res = self.timed("forward", gg["rows"] * S["max_new_tokens"],
+                             lambda: R.generate_rows(self.model, self.tok, NEUTRAL_PROMPT_0, rows, SEED, S, keyed))
+            steps = []
+            for st in gg["steps"]:
+                vals = [(c, r_) for row in res for (k, c, r_) in row["realized_steps"] if k == st]
+                assert len(vals) == gg["rows"], f"decode step {st} read on {len(vals)} of {gg['rows']} rows"
+                steps.append({"step": st, "cos": float(np.median([c for c, _ in vals])), "ratio": float(np.median([r_ for _, r_ in vals]))})
+            ok = all(gg["cos_min"] <= x["cos"] <= 1 + 1e-6 and lo <= x["ratio"] <= hi for x in steps)
+            return steps, ok
+        out = []
+        for q in self.plan["pc"]["poles"][:3]:
+            for a in gg["alphas"]:
+                good, ok = read(q, a, "absolute")
+                bad, bad_ok = read(q, a, "per_forward")
+                out.append({"pole": q["pole"], "alpha": a, "steps": good, "pass": ok,
+                            "failing_input": {"hook": "per-forward index", "steps": bad, "pass": bad_ok}})
         return out
 
     def pc_texts(self) -> list:
@@ -485,8 +534,8 @@ class Job:
                                   "max_abs_dlogit": fail, "pass": fail == 0.0}}
 
     def gates(self):
-        """SPEC §9.1.2 order: G-det, G-ident, G-place, G-known, G-floor-dir, G-floor-pos, G-pc (G-coh after the alpha = 0
-        samples, `coherence`)."""
+        """SPEC §9.1 item 2 order: G-det, G-ident, G-place, G-gen, G-known, G-floor-dir, G-floor-pos, G-pc (G-coh after
+        the alpha = 0 samples, `coherence`)."""
         t0 = time.time()
         layers = sorted({p["layer"] for p in self.steered_poles()})
         probe = self.torch.tensor([self.prefix + self.tokens[:16].tolist()])
@@ -499,19 +548,21 @@ class Job:
         clean = [self.logits(ids) for ids, _ in spans]
         ident = self.g_identity(p0, spans, clean)
         place = self.g_place(spans[0])
+        gen = self.g_gen()
         known = self.g_known()
         floor = self.g_floor(p0, spans, clean)
         del clean
         pc = self.g_pc()
         gin = {"natural_calibration_spans": [0, 1], "P": [P for _, P in spans], "bos": bool(self.prefix)}
         self.controls = {"identity": {**ident, "input": gin}, "known": known, "floor": {**floor, "input": gin},
-                         "pc": pc, "place": place, "determinism": det, "coherence": None,
+                         "pc": pc, "place": place, "gen": gen, "determinism": det, "coherence": None,
                          "placement": {l: {k: x[k] for k in ("hook_module", "post_mlp_norm", "call_order", "last_child", "pass")}
                                        for l, x in placement.items()}}
         dump(self.out / "controls.json", self.controls)
         g = {"determinism": det["pass"] and not det["failing_input"]["pass"],
              "identity": ident["pass"] and not ident["failing_input"]["pass"],
              "place": all(r["pass"] and not r["failing_input"]["pass"] for r in place),
+             "gen": all(r["pass"] and not r["failing_input"]["pass"] for r in gen),
              "known": known["pass"] and not known["failing_input"]["pass"],
              "floor_random_dir": floor["random_dir"]["pass"] and not floor["random_dir"]["failing_input"]["pass"],
              "floor_position": floor["position"]["pass"] and not floor["position"]["failing_input"]["pass"],
@@ -520,6 +571,7 @@ class Job:
             {"gate": "determinism", "input": {"windows": [0, 1]}, "readout": det},
             {"gate": "identity", "input": {**gin, "text_span0": self.dec(spans[0][0][len(self.prefix):])}, "readout": ident},
             {"gate": "place", "input": {**gin, "natural_calibration_spans": [0]}, "readout": place},
+            {"gate": "gen", "input": {"prompt": NEUTRAL_PROMPT_0, "rows": self.plan["gen_gate"]["rows"]}, "readout": gen},
             {"gate": "known", "input": {"pole": self.plan["known"]["pole"],
                                         "windows": sorted({c["tok"] // self.W for c in self.plan["known"]["contexts"]})},
              "readout": known},
@@ -534,10 +586,18 @@ class Job:
         self.save()
         print("[neuron_rw] gates", json.dumps(finite(g)), flush=True)
 
-    def coherence(self, alpha0: list, calibration: list, inputs: list):
-        """G-coh (SPEC §5.2, §6): band from the stage's alpha = 0 rows and the natural calibration spans, the registered
-        inputs classified; controls.json rewritten with `coherence`; never aborts (P8)."""
-        gc = self.R.g_coh(self.R.coherence_band(alpha0, calibration), inputs)
+    def coherence(self, alpha0: list, calibration: list, test_spans: list, att_t, pole: dict, label_rows=None):
+        """G-coh (SPEC §5.2, §6, A7): the stage's alpha = 0 rows split into halves (neuron_rw_core.split_halves); band from
+        the calibration half and the natural calibration spans; the registered inputs (written to
+        samples/coherence_inputs.jsonl) classified; controls.json rewritten with `coherence`; never aborts (P8)."""
+        R = self.R
+        cal, test = R.split_halves(alpha0, self.plan["model_key"])
+        rows = self.coherence_inputs(pole, test, att_t, test_spans, label_rows)
+        by = {r["input"]: r for r in rows}
+        gc = R.g_coh(R.coherence_band(cal, calibration),
+                     {"repeated": by["failing_1_repeated_token"], "random": by["failing_2_random_attested"]}, test_spans, test,
+                     label_rows)
+        gc["split"] = {"n_calibration": len(cal), "n_test": len(test), "rule": self.plan["coherence"]["split_seed"]}
         self.controls["coherence"] = gc
         dump(self.out / "controls.json", self.controls)
         self.m["gates"]["coherence"] = gc["pass"]
@@ -586,6 +646,8 @@ class Job:
 
     # ---------------------------------------------------------------------------------- stage arm0
     def arm0(self):
+        """SPEC §9.1 item 2 (A9): the sweep first, then the Arm 1 throughput probe, projections, natural spans, firing
+        check, judge0_pc firing tokens, repair; G-coh once the natural spans exist."""
         torch, R, plan = self.torch, self.R, self.plan
         pr = self.m["progress"]
         poles = plan["poles"][:SMOKE["projections"]] if self.smoke else plan["poles"]
@@ -594,6 +656,18 @@ class Job:
         pr.update({"n_projection_poles": len(poles), "projections_done": 0, "repair_poles_planned": len(repair),
                    "repair_poles_done": 0, "sweep_poles_done": 0, "rms_done": True, "natural_spans_done": False,
                    "firing_check_done": False})
+        t0 = time.time()
+        sw, fs = plan["sweep"], self.out / "sweep" / "samples.jsonl"
+        assert 0 not in sw["doses"], "alpha 0 is not a sweep dose (J10)"
+        fs.write_text("")
+        a0 = []
+        for i, prompt in enumerate(plan["neutral_prompts"]):
+            recs = self.run_prompt("sweep", None, i, prompt, self.grid(sweep, sw["doses"], sw["n_samples_alpha0"]), fs)
+            a0 += [r for r in recs if r["pole"] is None]
+        pr["sweep_poles_done"] = len(sweep)
+        self.save()
+        self.stage_t("sweep", t0)
+        self.throughput_probe(sweep, sw["doses"])
         g = R.final_norm_gain(self.model)
         dump(self.out / "arm0" / "final_norm_gain.json", {"d_model": int(g.numel()), "gain": g.cpu().tolist(),
                                                           "rule": "final_norm(ones(d)) in fp32"})
@@ -618,12 +692,6 @@ class Job:
         append_jsonl(self.out / "samples" / "projections.jsonl", first)
         self.stage_t("projections", t0)
         t0 = time.time()
-        for q in repair:
-            self.repair_pole(q)
-            pr["repair_poles_done"] += 1
-            self.save()
-        self.stage_t("repair", t0)
-        t0 = time.time()
         self.natural_spans()
         pr["natural_spans_done"] = True
         self.save()
@@ -633,35 +701,69 @@ class Job:
         pr["firing_check_done"] = True
         self.save()
         self.stage_t("firing_check", t0)
-        t0 = time.time()
-        sw, fs = plan["sweep"], self.out / "sweep" / "samples.jsonl"
-        assert 0 not in sw["doses"], "alpha 0 is not a sweep dose (J10)"
-        fs.write_text("")
-        a0 = []
-        for i, prompt in enumerate(plan["neutral_prompts"]):
-            recs = self.run_prompt("sweep", None, i, prompt, self.grid(sweep, sw["doses"], sw["n_samples_alpha0"]), fs)
-            a0 += [r for r in recs if r["pole"] is None]
-        pr["sweep_poles_done"] = len(sweep)
-        self.save()
-        self.stage_t("sweep", t0)
         self.firing_tokens()
-        self.coherence_inputs(plan["sweep"]["poles"][0], a0, att_t, self.test_spans)
-        self.coherence(a0, self.cal_spans, R.read_jsonl(self.out / "samples" / "coherence_inputs.jsonl"))
+        t0 = time.time()
+        for q in repair:
+            self.repair_pole(q)
+            pr["repair_poles_done"] += 1
+            self.save()
+        self.stage_t("repair", t0)
+        self.coherence(a0, self.cal_spans, self.test_spans, att_t, plan["sweep"]["poles"][0])
+
+    def throughput_probe(self, sweep: list, doses: list):
+        """SPEC §12 (A9): plan.throughput_probe.calls generate calls of plan.throughput_probe.rows rows on the Arm 1 prompt,
+        rows steered at the sweep poles x sweep doses in turn (the per-row dose path of Arms 1 and 2), seed base_seed +
+        1000 * prompt_i + c; generation time only. Also the mean Arm 1 prompt length in tokens (BOS included) over the
+        prompts of plan.prompt_sets. Completions are not banked (a timing readout)."""
+        pb = self.plan["throughput_probe"]
+        t = self.probe
+        if pb is None:
+            return
+        t0 = time.time()
+        cyc = [(q, a) for q in sweep for a in doses]
+        rows = [(cyc[k % len(cyc)][0]["layer"], self.direction(cyc[k % len(cyc)][0]),
+                 self.alpha_abs(cyc[k % len(cyc)][0]["layer"], cyc[k % len(cyc)][1])) for k in range(pb["rows"])]
+        n = 0
+        for c in range(pb["calls"]):
+            self.R.generate_rows(self.model, self.tok, pb["prompt"], rows, self.seed(pb["prompt_i"], c), self.S)
+            self.sync()
+            n += len(rows)
+        t["gen_rows_per_s_arm1probe"] = n / (time.time() - t0)
+        lens = [len(self.R.prompt_ids(self.tok, x["prompt"])) for ps in self.plan["prompt_sets"].values() for x in ps]
+        t["arm1_mean_prompt_tokens"] = float(np.mean(lens)) if lens else None
+        self.stage_t("throughput_probe", t0)
+        self.save()
 
     def repair_pole(self, q: dict):
-        R = self.R
+        """SPEC §2.3 (A6), SCHEMA §3.3: per window one clean pass (neuron_rw_core.repair_readout), then per context the
+        t-only total effect: the same window input with neuron_off_core.PoleAblator (mode pole, exclude_first = the
+        context's position, so position t is the first edited and nothing after it reaches t's logits), read at the same
+        positions; at k = 0 of each pole the same forward with the identity hook (G-repair-fit, J16)."""
+        R, C = self.R, self.C
         out, keep = [], {}
+        kidx = {c["rank"]: k for k, c in enumerate(q["contexts"])}
         for cs, ids, pos in self.by_window(q["contexts"]):
-            rr = self.timed("forward", ids.numel(), lambda: R.repair_readout(self.model, ids, pos, [c["target_id"] for c in cs],
-                                                                             q["layer"], q["neuron"]))
-            for c, j, r in zip(cs, pos, rr):
-                out.append({"rank": c["rank"], "tok": c["tok"], "target_id": c["target_id"], "a_ours": r["a_ours"],
+            tgt = [c["target_id"] for c in cs]
+            rr = self.timed("forward", ids.numel(), lambda: R.repair_readout(self.model, ids, pos, tgt, q["layer"], q["neuron"]))
+            for j, (c, t_pos, r) in enumerate(zip(cs, pos, rr["rows"])):
+                k = kidx[c["rank"]]
+                abl = C.PoleAblator(self.model, "pole", q["layer"], q["neuron"], sstr(q["sign"]), exclude_first=t_pos)
+                ablated = float(self.fwd(ids, abl, positions=pos, targets=tgt)["nll"][0, j])
+                ident = None
+                if k == 0:
+                    idn = C.PoleAblator(self.model, "identity", q["layer"], q["neuron"], sstr(q["sign"]), exclude_first=t_pos)
+                    li = self.fwd(ids, idn, keep_logits=True, positions=pos, targets=tgt)["logits"]
+                    ident = float((li[0, j].float() - rr["logits"][j].float()).abs().max())
+                out.append({"k": k, "rank": c["rank"], "tok": c["tok"], "target_id": c["target_id"], "a_ours": r["a_ours"],
                             "a_off": c["a_off"], "clean_nll_ours": r["clean_nll_ours"], "clean_nll_off": c["clean_nll_off"],
-                            **{k: r[k] for k in ("clean_nll_manual", "direct_nll_frozen", "direct_nll_renorm",
-                                                 "direct_dnll_frozen", "direct_dnll_renorm")},
+                            **{x: r[x] for x in ("clean_nll_manual", "direct_dnll", "direct_dnll_postrenorm",
+                                                 "direct_dnll_finalrenorm")},
+                            "tonly_clean_nll": r["clean_nll_ours"], "tonly_ablated_nll": ablated,
+                            "tonly_dnll": ablated - r["clean_nll_ours"], "tonly_identity_max_abs_dlogit": ident,
                             "dnll_off": c["dnll_off"], "delta_r_norm": r["delta_r_norm"], "final_rms": r["final_rms"],
                             "clean_nll_manual_early": r["clean_nll_manual_early"]})
-                keep[c["rank"]] = ids[0, :j + 1].tolist()
+                keep[c["rank"]] = ids[0, :t_pos + 1].tolist()
+        out.sort(key=lambda x: x["k"])
         dump(self.out / "arm0" / "repair" / f"{stem(q['pole'])}.json",
              {"pole": q["pole"], "layer": q["layer"], "neuron": q["neuron"], "sign": q["sign"],
               "w_down_norm": float(R.w_down_column(self.model, q["layer"], q["neuron"]).norm()), "contexts": out})
@@ -730,7 +832,7 @@ class Job:
         f.write_text("")
         append_jsonl(f, rows)
 
-    def coherence_inputs(self, pole: dict, a0: list, att_t, test_spans: list):
+    def coherence_inputs(self, pole: dict, a0_test: list, att_t, test_spans: list, label_rows=None) -> list:
         """J13."""
         R = self.R
         if "neutral_prompts" in self.plan:
@@ -749,17 +851,19 @@ class Job:
         rows.append({"input": "passing_1_natural_test_spans", "role": "passing", "n": len(test_spans),
                      "nll_clean_mean": [x["nll_clean_mean"] for x in test_spans],
                      "n_new_tokens": [x["n_new_tokens"] for x in test_spans]})
-        rows.append({"input": "passing_2_alpha0_samples", "role": "passing", "n": len(a0),
-                     "nll_clean_mean": [x["nll_clean_mean"] for x in a0], "n_new_tokens": [x["n_new_tokens"] for x in a0]})
+        for name, rr in (("passing_2_alpha0_test_half", a0_test), ("passing_3_label_prompted", label_rows)):
+            if rr is not None:
+                rows.append({"input": name, "role": "passing", "n": len(rr), "nll_clean_mean": [x["nll_clean_mean"] for x in rr],
+                             "n_new_tokens": [x["n_new_tokens"] for x in rr]})
         append_jsonl(self.out / "samples" / "coherence_inputs.jsonl", rows)
+        return rows
 
-    def stage_coherence_inputs(self, a0: list):
+    def stage_coherence(self, a0: list, label_rows=None):
         """J13 for arm1 and arm2: attested ids and natural calibration and test spans recomputed in the stage."""
         att = attested_ids(self.tokens, special_ids(self.tok))
         ns = self.plan["natural_spans"]
         cal, test = self.span_nlls(ns["calibration_windows"], "calibration"), self.span_nlls(ns["test_windows"], "test")
-        self.coherence_inputs(self.plan["poles"][0], a0, self.torch.from_numpy(att.astype(np.int64)), test)
-        self.coherence(a0, cal, self.R.read_jsonl(self.out / "samples" / "coherence_inputs.jsonl"))
+        self.coherence(a0, cal, test, self.torch.from_numpy(att.astype(np.int64)), self.plan["poles"][0], label_rows)
 
     # ---------------------------------------------------------------------------------- stages arm1, arm2
     def arm1(self):
@@ -783,7 +887,7 @@ class Job:
             pr["poles_done"] += [q["pole"] for q in qs]
             self.save()
         self.stage_t("arm1", t0)
-        self.stage_coherence_inputs(a0)
+        self.stage_coherence(a0)
 
     def arm2(self):
         plan, pr = self.plan, self.m["progress"]
@@ -799,17 +903,19 @@ class Job:
             a0 += [r for r in self.run_prompt("arm2", None, i, prompt, grid, path) if r["pole"] is None]
         pr["poles_done"] = [q["pole"] for q in plan["poles"]]
         self.save()
+        labelled = []
         for e_i, e in enumerate(plan["label_prompts"]):                     # J14
             for c, rows in enumerate(self.chunks([(None, None, 0.0)] * n0)):
                 seed = self.seed(100 + e_i, c)
                 got = [self.record("arm2", e, None, None, 0.0, c * self.S["max_rows"] + k, seed, r, "label_prompt") | {"prompt": e["prompt"]}
                        for k, r in enumerate(self.generate(e["prompt"], rows, seed))]
                 append_jsonl(path, got)
+                labelled += got
                 pr["n_generate_calls_done"] += 1
                 pr["n_samples_written"] += len(got)
                 self.save()
         self.stage_t("arm2", t0)
-        self.stage_coherence_inputs(a0)
+        self.stage_coherence(a0, labelled)
 
     # ---------------------------------------------------------------------------------- run
     def run(self):

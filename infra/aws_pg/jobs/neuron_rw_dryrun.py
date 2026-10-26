@@ -1,4 +1,4 @@
-"""Weight-free dry run of the NEURONRW job (studies/neuronrw/SCHEMA.md v1): a tiny random model of one architecture
+"""Weight-free dry run of the NEURONRW job (studies/neuronrw/SCHEMA.md v3): a tiny random model of one architecture
 (neuron_off_dryrun.tiny_model; nothing downloaded), its byte-level tokenizer, a fake corpus, fake arm0 / arm1 / arm2
 plans in the SCHEMA §1 formats, and `neuron_rw.Job.run` for each stage writing every output under <out>/<stage>.
 After every metrics.json write the file is read back from disk, so the check sees what a poller would see.
@@ -132,6 +132,11 @@ def fake_plans(model, tok, tokens, arch: str) -> dict:
     spans = {"calibration_windows": [0, 1], "test_windows": [2, 3], "spans_per_window": 4, "prompt_tokens": 8,
              "cont_tokens": 24}
     common = {"known": known, "pc": pc, "place": {"alphas": [1, 4], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
+              "gen_gate": {"alphas": [1, 4], "steps": [1, 2, 3], "cos_min": 0.95, "ratio_band": [0.9, 1.1],
+                           "poles": "first 3 pc poles", "prompt": "neutral prompt 0", "rows": 4},
+              "coherence": {"split_seed": "default_rng([20261025, model_index, 12]).permutation; first half calibrates, "
+                                          "second half tests", "lo_pct": 2.5, "hi_pct": 97.5, "min_new_tokens": 8,
+                            "passing_min_share": 0.9},
               "floor": {"random_dir_seed": 20261025, "alpha_fail": 4}, "natural_spans": spans}
     sampling = {"temperature": 0.7, "top_k": 0, "top_p": 1.0, "repetition_penalty": 1.0, "max_new_tokens": 12,
                 "seed_rule": "torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th generate call of "
@@ -148,15 +153,20 @@ def fake_plans(model, tok, tokens, arch: str) -> dict:
                       "n_samples_alpha0": 4},
             "firing_check": [{**t, "banked_max_abs": float(a_ref[1][:, 1:, 9].mul(t["sign"]).max()), "prompt_set": "L01N9p"}],
             "firing_rule": {"threshold_frac": 0.3, "min_prompts": 2}, "prompt_sets": {"L01N9p": pset},
+            "repair_rule": {"total_t_only": "one extra forward per context", "direct_primary": "both scales frozen",
+                            "direct_secondary": ["post-MLP norm recomputed, final frozen", "final norm recomputed"]},
+            "throughput_probe": {"prompt_set": "L01N9p", "prompt_i": 0, "rows": 16, "calls": 2, "prompt": pset[0]["prompt"]},
             "judge0_pc": [{**q, "top_tok": top_positions(a_ref, windows, q)} for q in poles[:2]],
             "neutral_prompts": NEUTRAL, "sampling": sampling}
     arm1 = {"schema": "neuronrw/plan-arm1/v1", **mf, **common, "dose_scale": {"alpha_c": 4, "source": "brief default"},
             "doses": [-4, 0, 4], "poles": [{**t, "prompt_set": "L01N9p"}, {**c, "prompt_set": "L01N9p"}],
             "prompt_sets": {"L01N9p": [{"i": x["i"], "prompt": x["prompt"]} for x in pset]},
             "rms_source": "dry arm0 out/arm0/rms.json", "sampling": {**sampling, "n_samples": 3}}
-    arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "doses": [2, 4],
+    arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "dose_scale": {"alpha_c": 8, "source": "dry"},
+            "doses": [2.0, 4.0], "primary_dose": 4.0,
             "poles": [pole(0, 7, 1), pole(0, 8, -1), pole(1, 7, 1), pole(1, 8, -1)], "neutral_prompts": NEUTRAL,
-            "label_prompts": [{**pole(0, 7, 1), "prompt": "Here is some text about the following: imports\n\n"}],
+            "label_prompts": [{**pole(0, 7, 1), "prompt": "Here is some text about the following: imports\n\n"},
+                              {**pole(1, 7, 1), "prompt": "Here is some text about the following: tables\n\n"}],
             "sampling": {**sampling, "n_samples": 2}, "draw": {"rule_sha256": None, "arm0_agreement_sha256": None}}
     return {"arm0": arm0, "arm1": arm1, "arm2": arm2}
 
@@ -227,13 +237,15 @@ def run_watched(job) -> list:
     return seen
 
 
-SCHEMA_KEYS = {   # SCHEMA v2 §3: keys every output must carry
+SCHEMA_KEYS = {   # SCHEMA v3 §3: keys every output must carry
     "metrics": {"schema", "stage", "status", "started_utc", "updated_utc", "model_key", "repo", "revision", "branch",
                 "device_name", "transformers", "torch", "pg_git_sha", "plan_sha256", "gates", "throughput", "progress"},
-    "gates": {"determinism", "identity", "place", "known", "floor_random_dir", "floor_position", "pc", "coherence"},
+    "gates": {"determinism", "identity", "place", "gen", "known", "floor_random_dir", "floor_position", "pc", "coherence"},
     "throughput": {"forward_tokens", "forward_s", "forward_tokens_per_s", "gen_rows", "gen_new_tokens", "gen_s",
-                   "gen_rows_per_s", "score_tokens", "score_s", "score_tokens_per_s"},
-    "controls": {"identity", "known", "floor", "pc", "place", "coherence", "determinism"},
+                   "gen_rows_per_s", "score_tokens", "score_s", "score_tokens_per_s", "gen_rows_per_s_arm1probe",
+                   "arm1_mean_prompt_tokens"},
+    "controls": {"identity", "known", "floor", "pc", "place", "gen", "coherence", "determinism"},
+    "gen": {"pole", "alpha", "steps", "pass", "failing_input"},
     "place": {"pole", "alpha", "cos_median", "ratio_median", "pass", "failing_input", "reported"},
     "coherence": {"band", "failing_inputs", "passing_inputs", "pass"},
     "band": {"lo", "hi", "hi_alpha0", "hi_natural", "n_alpha0", "n_natural"},
@@ -241,24 +253,26 @@ SCHEMA_KEYS = {   # SCHEMA v2 §3: keys every output must carry
                "completion_token_ids", "n_new_tokens", "stopped_eos", "nll_clean_mean", "nll_clean_n"},
     "projection": {"pole", "layer", "neuron", "sign", "w_down_norm", "top", "bottom", "top_full", "bottom_full"},
     "repair": {"pole", "layer", "neuron", "sign", "w_down_norm", "contexts"},
-    "repair_context": {"rank", "tok", "target_id", "a_ours", "a_off", "clean_nll_ours", "clean_nll_off", "clean_nll_manual",
-                       "direct_nll_frozen", "direct_nll_renorm", "direct_dnll_frozen", "direct_dnll_renorm", "dnll_off",
-                       "delta_r_norm", "final_rms"},
+    "repair_context": {"k", "rank", "tok", "target_id", "a_ours", "a_off", "clean_nll_ours", "clean_nll_off", "clean_nll_manual",
+                       "direct_dnll", "direct_dnll_postrenorm", "direct_dnll_finalrenorm", "tonly_clean_nll",
+                       "tonly_ablated_nll", "tonly_dnll", "tonly_identity_max_abs_dlogit", "dnll_off", "delta_r_norm",
+                       "final_rms"},
     "natural_span": {"set", "window", "span", "nll_clean_mean"},
     "firing": {"pole", "prompt_set", "i", "prefix_property", "max_sign_a", "argmax_pos", "frac_of_banked_max", "fires"},
     "firing_tokens": {"pole", "tokens", "n_ranks_read"},
     "rms": {"windows", "exclude_first", "n_positions", "layers"},
 }
-MODEL_GATES = ("determinism", "identity", "place", "known", "floor_random_dir", "floor_position", "pc")
+MODEL_GATES = ("determinism", "identity", "place", "gen", "known", "floor_random_dir", "floor_position", "pc")
 
 
 def schema_check(out: pathlib.Path, stage: str) -> int:
-    """Every SCHEMA v2 key on every output of the stage; returns the number of objects checked."""
+    """Every SCHEMA v3 key on every output of the stage; returns the number of objects checked."""
     from infra.pg.neuron_rw_core import read_jsonl
     K = SCHEMA_KEYS
     m, ctl = json.loads((out / "metrics.json").read_text()), json.loads((out / "controls.json").read_text())
     checks = [(K["metrics"], m), (K["gates"], m["gates"]), (K["throughput"], m["throughput"]), (K["controls"], ctl),
-              (K["coherence"], ctl["coherence"]), (K["band"], ctl["coherence"]["band"])] + [(K["place"], x) for x in ctl["place"]]
+              (K["coherence"], ctl["coherence"]), (K["band"], ctl["coherence"]["band"])] + [(K["place"], x) for x in ctl["place"]] + \
+        [(K["gen"], x) for x in ctl["gen"]]
     samples = {"arm0": ["sweep/samples.jsonl"], "arm2": ["arm2/samples.jsonl"],
                "arm1": [str(f.relative_to(out)) for f in sorted((out / "arm1" / "samples").glob("*.jsonl"))]}[stage]
     rows = [r for f in samples for r in read_jsonl(out / f)]
@@ -303,6 +317,8 @@ def main():
                                                ctl["floor"]["random_dir"]["failing_input"]["max_abs_dlogit"]),
                           "floor_position": (ctl["floor"]["position"]["max_abs_dlogit_before_P_minus_1"],
                                              ctl["floor"]["position"]["failing_input"]["max_abs_dlogit_before_P_minus_1"]),
+                          "gen": [(x["steps"][0]["cos"], x["steps"][-1]["ratio"], x["failing_input"]["steps"][0]["cos"])
+                                  for x in ctl["gen"][:2]],
                           "place": [(x["cos_median"], x["ratio_median"], x["failing_input"]["cos_median"],
                                      x["failing_input"]["ratio_median"], x["reported"] and x["reported"]["ratio_median"])
                                     for x in ctl["place"][:2]],

@@ -1,60 +1,80 @@
-"""NEURONRW judge records (studies/neuronrw/SCHEMA.md v2 §4; SPEC §5.1, §5.7, §5.8, §9.5). Laptop only: builds blind
-request files for the parent's client (`infra/pg/neurons_llm.py`, unchanged from `neurons/explain`) and collects its
-responses through `neurons_llm.collect`. No API call here.
+"""NEURONRW judge and RE-EXPLAIN records (studies/neuronrw/SCHEMA.md v3 §1.6-§1.7, §4; SPEC §5.0, §5.1, §5.7, §5.8,
+§9.5). Laptop only: builds request files for the parent's client (`infra/pg/neurons_llm.py`, unchanged from
+`neurons/explain`), runs RE-EXPLAIN through it when asked, and collects answers through `neurons_llm.collect`.
 
-    python -m infra.pg.neuron_rw_judge build --step J0|A0 --model M --bank <arm0 out> [--plan-dir studies/neuronrw/plan] \
-        [--out studies/neuronrw/judge]
+    python -m infra.pg.neuron_rw_judge reexplain --model M --dry-run            # rebuild, verify, hash; no API call
+    python -m infra.pg.neuron_rw_judge reexplain --model M [--out bank/rw/reexplain] [--concurrency 8]   # + run
+    python -m infra.pg.neuron_rw_judge build --step RX --model M [--out bank/rw/reexplain]
+    python -m infra.pg.neuron_rw_judge build --step J0|A0 --model M --bank <arm0 out> [--out studies/neuronrw/judge]
     python -m infra.pg.neuron_rw_judge build --step J2|A2 --model M --bank <arm2 out> --arm0-bank <arm0 out> [...]
-    python -m infra.pg.neurons_llm run-many --explain studies/neuronrw/judge --batches <printed by build> \
-        --settings infra/pg/settings/deepinfra_neuronrw_judge.json --concurrency 8
-    python -m infra.pg.neuron_rw_judge collect --step <step> --model M [--out studies/neuronrw/judge] \
-        [--results-dir studies/neuronrw/results] [--backend openai_compat|manual|mixed]
+    python -m infra.pg.neuron_rw_judge collect --step RX|J0|A0|J2|A2 --model M [--out ...] [--results-dir ...]
 
-Layout (SCHEMA §4): <out>/requests/<batch>.jsonl (the parent's request lines, keys in REQUEST_KEYS order),
-<out>/keys/<batch>.jsonl (never shown to the judge); the client writes <out>/responses/ and <out>/calls.jsonl.
-Collected answers: <results-dir>/judge_<batch>.jsonl, one line per id: key fields + "answer" + "correct" (+ "declined").
-Every file is new: an existing file is never overwritten.
+RE-EXPLAIN (SPEC §5.0, A1): `plan/make_plan.py:reexplain_requests` rebuilds every request from the parent's
+explainer requests; `verify_reexplain` checks each one independently against its parent (every field equal except
+the model, which is read from the parent's judge record file; the user text equals the parent's minus exactly the two
+lines `Output vocabulary, most promoted: ` and `Output vocabulary, most suppressed: `; the system text equals the
+parent's with the clause ", and the ten vocabulary items ... unembedding)." replaced by "." and the bullet "- The
+promoted and suppressed vocabulary is the output view. ..." deleted, each found exactly once, whitespace-tolerant
+patterns written from the SPEC text); the canonical lines must hash to `plan/reexplain_<M>.json → requests_sha256`.
+
+Judge requests: every line is made by the parent's `neurons_llm.make_request` (role "judge", so ids start with
+"judge:"); id = "judge:<batch>:<6-digit index>" in a seeded order; model, temperature and max_tokens from
+`plan/judge_prompts.json → judge` (read from the parent's records by make_plan.py), asserted equal to the settings
+file. Keys (never shown to the judge) in <out>/keys/<batch>.jsonl with the SCHEMA §4 fields.
 
 Rules fixed here where SCHEMA, SPEC and the plan files are silent (for the spec writer to ratify):
 - K1 Request order: numpy default_rng([20261025, model_index, ORDER_SEED[batch kind]]).permutation of the batch's
-  requests in build order; ids "<batch>:<6-digit index>" in the permuted order. (The parent's make_request wants ids
-  that start with "judge:"; its write, run and collect steps do not check the prefix, and SCHEMA §4 fixes this form.)
-- K2 Token lists: Arm 0 the attested "top" list of arm0/projections.jsonl (20 strings, strongest first); G-judge0 the
-  20 strings of arm0/firing_tokens.jsonl; both through the a0_yn templates (pc_true: the pole's label; pc_shuf: its
-  frozen shuf1 label).
-- K3 J0 = the first 20 items of judge_draws.items (yn_true, yn_shuf1, yn_shuf2, fc3) and the first 20 judge0_pc poles
-  (pc_true, pc_shuf), preflight true. J2 = the first 20 Arm 2 ONE poles by draw_index: their label-prompted cell and
-  their alpha = 0 cells, preflight true. A0 and A2 hold every item again with preflight false.
-- K4 Arm 2 coherence: the Arm 2 band of SPEC §5.2 (the sweep's alpha = 0 samples and Arm 2's pooled, natural
-  calibration spans; neuron_rw_core.coherence_band) decides which samples are shown; a cell needs >= 3 coherent
-  samples; texts in k order. alpha = 0 cells (pole null rows, shared) are judged with each pole's own triple (task
-  fc3_alpha0); the label-prompted cell is the pole's label_prompt rows (task fc3_label_prompt, prompt_i null).
-- K5 a2-retest: a seeded 10% (round half to even) of the a2-fc3 requests, default_rng([20261025, model_index, 126])
-  .choice without replacement; a0-retest: the frozen judge_draws.retest items' yn_true and fc3.
+  requests in build order.
+- K2 Labels: "reexplained" = results/reexplain_<M>.jsonl `explanation`; "original" = roles poles `label`. A request
+  whose shown label (or list) belongs to a pole without a re-explanation is not built, and counted.
+- K3 G-judge0 goes to a0-pc-<M> (tasks pc_true, pc_shuf; re-explained labels; firing-token lists of
+  arm0/firing_tokens.jsonl); a0-retest-<M> repeats the re-explained yn_true and fc3 of judge_draws.retest.
+- K4 Arm 2 (SPEC §5.7): the Arm 2 coherence band (the sweep's and Arm 2's alpha = 0 rows pooled in file order, split
+  by neuron_rw_core.split_halves; natural calibration spans) decides which samples are shown; a cell needs >= 3
+  coherent samples; texts in k order; alpha = 0 cells (shared rows) use each pole's own triple (task fc3_alpha0); the
+  label-prompted cell (condition label_prompt) is task fc3_label_prompt; guesses at plan.primary_dose.
+- K5 a2-retest: 10% (round half to even) of the a2-fc3 requests by default_rng([20261025, model_index, 13]).choice
+  without replacement (SPEC A11).
 Fail loud: no try/except, no fallback.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import pathlib
+import re
 
 import numpy as np
 
-from infra.pg.neuron_rw_core import MODEL_INDEX, SEED, coherence_band, is_coherent, read_jsonl
+from infra.pg.neuron_rw_core import MODEL_INDEX, SEED, coherence_band, is_coherent, read_jsonl, split_halves
 
 REQUEST_KEYS = ("id", "role", "model", "temperature", "max_tokens", "system", "user", "schema")
-KEY_FIELDS = ("id", "task", "model_key", "pole", "shown_label_pole", "candidates", "truth", "alpha", "prompt_i",
-              "n_texts_shown", "retest_of", "preflight")
-ORDER_SEED = {"j0": 19, "a0-yn": 20, "a0-fc3": 21, "a0-retest": 22, "a0-pc": 23, "j2": 27, "a2-fc3": 24, "a2-guess": 25,
-              "a2-retest": 26}
+KEY_FIELDS = ("id", "label_set", "task", "model_key", "pole", "shown_label_pole", "list_pole", "candidates", "truth",
+              "alpha", "prompt_i", "n_texts_shown", "retest_of", "preflight")
+ORDER_SEED = {"j0": 19, "a0-yn": 20, "a0-yn-orig": 28, "a0-fc3": 21, "a0-retest": 22, "a0-pc": 23, "j2": 27, "a2-fc3": 24,
+              "a2-guess": 25, "a2-retest": 26}
+RETEST2_SEED = 13
 SETTINGS = pathlib.Path(__file__).resolve().parent / "settings" / "deepinfra_neuronrw_judge.json"
+PLAN_DIR = pathlib.Path(__file__).resolve().parents[2] / "studies" / "neuronrw" / "plan"
 N_PREFLIGHT = 20
 MIN_SHOWN = 3
 LETTERS = ("A", "B", "C")
-STEP_BATCHES = {"J0": ("j0",), "A0": ("a0-yn", "a0-fc3", "a0-pc", "a0-retest"), "J2": ("j2",),
+STEP_BATCHES = {"RX": ("rx",), "J0": ("j0",), "A0": ("a0-yn", "a0-yn-orig", "a0-fc3", "a0-pc", "a0-retest"), "J2": ("j2",),
                 "A2": ("a2-fc3", "a2-guess", "a2-retest")}
+USER_PREFIXES = ("Output vocabulary, most promoted: ", "Output vocabulary, most suppressed: ")
+SYS_CLAUSE_RE = re.compile(r",\s+and\s+the\s+ten\s+vocabulary\s+items\s+its\s+output\s+most\s+promotes\s+and\s+most\s+"
+                           r"suppresses\s+\(the\s+direct\s+effect\s+of\s+the\s+neuron's\s+output\s+weights\s+read\s+through\s+"
+                           r"the\s+unembedding\)\.")
+SYS_BULLET_RE = re.compile(r"- The promoted and suppressed vocabulary is the output view\.[^\n]*\n(?:  [^\n]*\n)*")
+
+
+def make_plan_module(plan_dir=PLAN_DIR):
+    spec = importlib.util.spec_from_file_location("neuronrw_make_plan", pathlib.Path(plan_dir) / "make_plan.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def render(strings: list) -> str:
@@ -65,39 +85,106 @@ def render(strings: list) -> str:
 def load_prompts(plan_dir) -> dict:
     jp = json.loads((pathlib.Path(plan_dir) / "judge_prompts.json").read_text())
     assert jp["schema"] == "neuronrw/judge-prompts/v1", jp["schema"]
-    st = json.loads(SETTINGS.read_text())
-    assert jp["model"] == st["models"]["judge"], f"judge_prompts model {jp['model']} != settings {st['models']['judge']}"
-    assert (jp["backend"], jp["base_url"], jp["temperature"]) == (st["backend"], st["base_url"], st["temperature"]), \
-        "judge_prompts and the settings file differ"
+    st, j = json.loads(SETTINGS.read_text()), jp["judge"]
+    assert j["model"] == st["models"]["judge"] == st["models"]["explainer"], f"judge model {j['model']} vs settings {st['models']}"
+    assert (j["backend"], j["base_url"], j["temperature"], j["key_env"]) == \
+        (st["backend"], st["base_url"], st["temperature"], st["key_env"]), "judge_prompts.json judge and the settings file differ"
     return jp
 
 
+# ------------------------------------------------------------------------------------------ RE-EXPLAIN (§5.0)
+def verify_reexplain(rx: list, parent: dict, model: str) -> dict:
+    """Every rebuilt request against its parent request (`explainer:<pole>:0`): only the model, the two user lines
+    and the two system passages differ (module docstring). Returns counts; raises on the first difference."""
+    n_sys = 0
+    for r in rx:
+        pole = r["id"][len("rx:"):]
+        q = parent[f"explainer:{pole}:0"]
+        assert tuple(r) == REQUEST_KEYS, f"{r['id']}: keys {tuple(r)}"
+        assert r["model"] == model, f"{r['id']}: model {r['model']} is not the record's {model}"
+        for k in ("role", "temperature", "max_tokens", "schema"):
+            assert r[k] == q[k], f"{r['id']}: {k} differs from the parent request"
+        lines = q["user"].split("\n")
+        drop = [x for x in lines if x.startswith(USER_PREFIXES)]
+        assert sorted(x[:len(USER_PREFIXES[0])] == USER_PREFIXES[0] for x in drop) == [False, True], \
+            f"{r['id']}: the two vocabulary lines are not found once each"
+        assert r["user"].split("\n") == [x for x in lines if not x.startswith(USER_PREFIXES)], f"{r['id']}: user text edited beyond the two lines"
+        sys_ = q["system"]
+        assert len(SYS_CLAUSE_RE.findall(sys_)) == 1 and len(SYS_BULLET_RE.findall(sys_)) == 1, f"{r['id']}: system passages not found once"
+        assert r["system"] == SYS_BULLET_RE.sub("", SYS_CLAUSE_RE.sub(".", sys_)), f"{r['id']}: system text edited beyond the two passages"
+        n_sys += r["system"] != sys_
+    return {"n_verified": len(rx), "n_system_edited": n_sys}
+
+
+def canonical_sha256(rx: list) -> str:
+    return hashlib.sha256("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rx).encode("utf-8")).hexdigest()
+
+
+def rebuild_reexplain(model_key: str, plan_dir=PLAN_DIR) -> tuple:
+    """(requests, report): make_plan.reexplain_requests on roles.reexplain_poles with the judge settings read from the
+    parent record file, verified against the parent requests and hashed against the manifest."""
+    pd = pathlib.Path(plan_dir)
+    mp = make_plan_module(pd)
+    roles = json.loads((pd / f"roles_{model_key}.json").read_text())
+    man = json.loads((pd / f"reexplain_{model_key}.json").read_text())
+    judge = mp.judge_settings()
+    jp = load_prompts(pd)
+    assert {k: v for k, v in judge.items() if k != "sources"} == {k: v for k, v in jp["judge"].items() if k != "sources"}, \
+        "judge settings read now differ from plan/judge_prompts.json"
+    rec = json.loads(pathlib.Path(judge["sources"]["model_backend_temperature"]["path"]).read_text())
+    assert judge["model"] == rec["reported_models"][0] == man["model"], "re-explain model is not the record's reported model"
+    rx, parent_path = mp.reexplain_requests(model_key, roles["reexplain_poles"], judge)
+    assert hashlib.sha256(pathlib.Path(parent_path).read_bytes()).hexdigest() == man["parent_requests"]["sha256"], \
+        f"{parent_path} changed since the manifest"
+    parent = {q["id"]: q for q in read_jsonl(parent_path)}
+    rep = verify_reexplain(rx, parent, judge["model"])
+    sha = canonical_sha256(rx)
+    assert sha == man["requests_sha256"] == hashlib.sha256(mp.reexplain_lines(rx).encode("utf-8")).hexdigest(), \
+        f"rebuilt requests hash {sha}, manifest {man['requests_sha256']}"
+    assert [r["id"] for r in rx] == man["ids"] and len(rx) == man["n_requests"], "rebuilt ids differ from the manifest"
+    cls = {}
+    for p in roles["reexplain_poles"]:
+        c = roles["poles"][p]["class"]
+        cls[c] = cls.get(c, 0) + 1
+    return rx, {"model_key": model_key, "batch": man["batch"], "n_requests": len(rx), "by_class": cls, "requests_sha256": sha,
+                "model": judge["model"], **rep}
+
+
+def cmd_reexplain(a):
+    from infra.pg import neurons_llm as L
+    rx, rep = rebuild_reexplain(a.model, a.plan_dir)
+    print("REEXPLAIN_VERIFIED", json.dumps(rep))
+    if a.dry_run:
+        return
+    L.write_requests(a.out, rep["batch"], rx)
+    L.run_batch(a.out, rep["batch"], L.load_settings(SETTINGS), a.concurrency)
+    print("REEXPLAIN_RUN_OK", rep["batch"], a.out)
+
+
+# ------------------------------------------------------------------------------------------ judge builder
 class Builder:
-    def __init__(self, model_key: str, roles: dict, jp: dict, preflight: bool):
+    def __init__(self, model_key: str, jp: dict, preflight: bool):
         self.mk, self.jp, self.pre = model_key, jp, preflight
-        self.lab = {p: roles["poles"][p]["label"] for p in roles["poles"]}
 
     def req(self, template: str, schema: str, **fields) -> dict:
-        t, jp = self.jp[template], self.jp
-        return {"id": None, "role": jp["role"], "model": jp["model"], "temperature": float(jp["temperature"]),
-                "max_tokens": int(jp["max_tokens"]), "system": t["system"], "user": t["user"].format(**fields),
-                "schema": jp["schemas"][schema]}
+        from infra.pg import neurons_llm as L
+        t, j = self.jp[template], self.jp["judge"]
+        return L.make_request("judge:pending", "judge", j["model"], j["temperature"], j["max_tokens"], t["system"],
+                              t["user"].format(**fields), self.jp["schemas"][schema])
 
-    def key(self, task, pole, shown=None, candidates=None, truth=None, alpha=None, prompt_i=None, n_texts=None) -> dict:
-        return dict(zip(KEY_FIELDS, (None, task, self.mk, pole, shown, candidates, truth, alpha, prompt_i, n_texts, None,
-                                     self.pre)))
-
-    def labels3(self, c: list) -> dict:
-        return {"A": self.lab[c[0]], "B": self.lab[c[1]], "C": self.lab[c[2]]}
+    def key(self, label_set, task, pole, shown=None, list_pole=None, candidates=None, truth=None, alpha=None, prompt_i=None,
+            n_texts=None) -> dict:
+        return dict(zip(KEY_FIELDS, (None, label_set, task, self.mk, pole, shown, list_pole, candidates, truth, alpha,
+                                     prompt_i, n_texts, None, self.pre)))
 
     def finish(self, kind: str, pairs: list) -> tuple:
-        """K1: permute (request, key) pairs and assign ids; returns (batch name, requests, keys)."""
+        """K1: permute (request, key) pairs and assign ids judge:<batch>:<6 digits>; returns (batch, requests, keys)."""
         batch = f"{kind}-{self.mk}"
         perm = np.random.default_rng([SEED, MODEL_INDEX[self.mk], ORDER_SEED[kind]]).permutation(len(pairs))
         reqs, keys = [], []
         for j, i in enumerate(perm):
             r, k = pairs[i]
-            rid = f"{batch}:{j:06d}"
+            rid = f"judge:{batch}:{j:06d}"
             reqs.append({**r, "id": rid})
             keys.append({**k, "id": rid})
             assert tuple(reqs[-1]) == REQUEST_KEYS
@@ -107,47 +194,71 @@ class Builder:
         return self.finish(kind, [({**r, "id": None}, {**k, "id": None, "retest_of": r["id"]}) for r, k in src])
 
 
-# ------------------------------------------------------------------------------------------ Arm 0 (J0, A0)
-def arm0_pairs(b: Builder, draws: dict, projections: dict, firing_tokens: dict, items: list, pc: list) -> dict:
+def arm0_pairs(b: Builder, draws: dict, projections: dict, firing_tokens: dict, labels: dict, items: list, pc: list,
+               tasks: tuple, label_set: str) -> tuple:
+    """(pairs by kind, n skipped for a missing label)."""
     def toks(p):
         top = projections[p]["top"]
         assert len(top) == 20, f"{p}: {len(top)} attested top tokens"
         return render([x["str"] for x in top])
-    out = {"yn": [], "fc3": [], "pc": []}
+    out, skipped = {"yn": [], "fc3": [], "pc": []}, 0
     for p in items:
         d = draws["draws"][p]
-        for task, shown in (("yn_true", p), ("yn_shuf1", d["shuf1"]), ("yn_shuf2", d["shuf2"])):
-            out["yn"].append((b.req("a0_yn", "yn", tokens=toks(p), label=b.lab[shown]), b.key(task, p, shown)))
-        c = d["fc3_candidates"]
-        assert c[LETTERS.index(d["fc3_truth"])] == p, f"{p}: the truth letter does not point at the pole"
-        out["fc3"].append((b.req("a0_fc3", "fc3", tokens=toks(p), **b.labels3(c)),
-                           b.key("fc3", p, candidates=list(c), truth=d["fc3_truth"])))
+        specs = {"yn_true": (p, p), "yn_shuf1": (d["shuf1"], p), "yn_shuf2": (d["shuf2"], p), "yn_fixed": (p, d["fixed_list"])}
+        for task in tasks:
+            if task == "fc3":
+                c = d["fc3_candidates"]
+                assert c[LETTERS.index(d["fc3_truth"])] == p, f"{p}: the truth letter does not point at the pole"
+                if not all(q in labels for q in c):
+                    skipped += 1
+                    continue
+                out["fc3"].append((b.req("a0_fc3", "fc3", tokens=toks(p), A=labels[c[0]], B=labels[c[1]], C=labels[c[2]]),
+                                   b.key(label_set, "fc3", p, list_pole=p, candidates=list(c), truth=d["fc3_truth"])))
+                continue
+            shown, lst = specs[task]
+            if shown not in labels:
+                skipped += 1
+                continue
+            out["yn"].append((b.req("a0_yn", "yn", tokens=toks(lst), label=labels[shown]), b.key(label_set, task, p, shown, lst)))
     for e in pc:
         ft = firing_tokens[e["pole"]]["tokens"]
         assert len(ft) == 20, f"{e['pole']}: {len(ft)} firing tokens"
         for task, shown in (("pc_true", e["pole"]), ("pc_shuf", e["shuf1"])):
-            out["pc"].append((b.req("a0_yn", "yn", tokens=render(ft), label=b.lab[shown]), b.key(task, e["pole"], shown)))
-    return out
+            if shown not in labels:
+                skipped += 1
+                continue
+            out["pc"].append((b.req("a0_yn", "yn", tokens=render(ft), label=labels[shown]),
+                              b.key(label_set, task, e["pole"], shown, e["pole"])))
+    return out, skipped
 
 
-def build0_compute(step: str, model_key: str, roles: dict, draws: dict, jp: dict, projections: dict, firing_tokens: dict) -> list:
+PRIMARY0 = ("yn_true", "yn_shuf1", "yn_shuf2", "yn_fixed", "fc3")
+
+
+def build0_compute(step: str, model_key: str, roles: dict, draws: dict, jp: dict, projections: dict, firing_tokens: dict,
+                   reexplained: dict) -> tuple:
+    """([(batch, requests, keys)], counts) for J0 or A0 (SPEC §5.1, A1, A8)."""
     assert draws["model_key"] == roles["model_key"] == model_key, "draws, roles and --model differ"
+    original = {p: roles["poles"][p]["label"] for p in roles["poles"]}
     if step == "J0":
-        b = Builder(model_key, roles, jp, True)
-        x = arm0_pairs(b, draws, projections, firing_tokens, draws["items"][:N_PREFLIGHT], draws["judge0_pc"][:N_PREFLIGHT])
-        return [b.finish("j0", x["yn"] + x["fc3"] + x["pc"])]
+        b = Builder(model_key, jp, True)
+        x, sk = arm0_pairs(b, draws, projections, firing_tokens, reexplained, draws["items"][:N_PREFLIGHT],
+                           draws["judge0_pc"][:N_PREFLIGHT], PRIMARY0, "reexplained")
+        return [b.finish("j0", x["yn"] + x["fc3"] + x["pc"])], {"skipped_no_label": sk}
     assert step == "A0", step
-    b = Builder(model_key, roles, jp, False)
-    x = arm0_pairs(b, draws, projections, firing_tokens, draws["items"], draws["judge0_pc"])
+    b = Builder(model_key, jp, False)
+    x, sk = arm0_pairs(b, draws, projections, firing_tokens, reexplained, draws["items"], draws["judge0_pc"], PRIMARY0, "reexplained")
+    xo, sko = arm0_pairs(b, draws, projections, firing_tokens, original, draws["items"], [], ("yn_true", "yn_shuf1", "yn_shuf2"),
+                         "original")
     yn, fc3 = b.finish("a0-yn", x["yn"]), b.finish("a0-fc3", x["fc3"])
     orig = {(k["task"], k["pole"]): (r, k) for _, reqs, keys in (yn, fc3) for r, k in zip(reqs, keys)}
-    re_items = set(draws["retest"])
-    src = [orig[(t, p)] for p in draws["items"] if p in re_items for t in ("yn_true", "fc3")]
-    return [yn, fc3, b.finish("a0-pc", x["pc"]), b.retest("a0-retest", src)]
+    retest = set(draws["retest"])
+    src = [orig[(t, p)] for p in draws["items"] if p in retest for t in ("yn_true", "fc3") if (t, p) in orig]
+    return [yn, b.finish("a0-yn-orig", xo["yn"]), fc3, b.finish("a0-pc", x["pc"]), b.retest("a0-retest", src)], \
+        {"skipped_no_label": sk, "skipped_no_label_original": sko}
 
 
-# ------------------------------------------------------------------------------------------ Arm 2 (J2, A2)
-def arm2_pairs(b: Builder, roles: dict, plan: dict, d_p: float, samples: list, band: dict, poles: list) -> dict:
+def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, labels: dict, poles: list, steered: bool) -> dict:
     ent = {e["pole"]: e for e in roles["arm2"]}
     cells = {}
     for r in samples:
@@ -157,57 +268,68 @@ def arm2_pairs(b: Builder, roles: dict, plan: dict, d_p: float, samples: list, b
     def shown(rows):
         rows = sorted((r for r in rows if is_coherent(r, band)), key=lambda r: r["k"])
         return rows if len(rows) >= MIN_SHOWN else None
-    out = {"fc3": [], "guess": []}
+    out = {"fc3": [], "guess": [], "skipped_no_label": 0}
+    d_p = float(plan["primary_dose"])
     for p in poles:
         e = ent[p]
         c = e["candidates"]
         assert c[LETTERS.index(e["truth"])] == p, f"{p}: the truth letter does not point at the pole"
-        doses = [0.0] if b.pre else [0.0] + [float(x) for x in plan["doses"]]
-        for alpha in doses:
+        if not all(q in labels for q in c):
+            out["skipped_no_label"] += 1
+            continue
+        lab3 = {"A": labels[c[0]], "B": labels[c[1]], "C": labels[c[2]]}
+        for alpha in [0.0] + ([float(x) for x in plan["doses"]] if steered else []):
             for i in range(len(plan["neutral_prompts"])):
                 rows = shown(cells.get((None if alpha == 0 else p, alpha, i), []))
                 if rows is None:
                     continue
                 texts = render([r["completion"] for r in rows])
-                out["fc3"].append((b.req("a2_fc3", "fc3", texts=texts, **b.labels3(c)),
-                                   b.key("fc3_alpha0" if alpha == 0 else "fc3_steer", p, candidates=list(c), truth=e["truth"],
-                                         alpha=alpha, prompt_i=i, n_texts=len(rows))))
-                if alpha == d_p:
+                out["fc3"].append((b.req("a2_fc3", "fc3", texts=texts, **lab3),
+                                   b.key("reexplained", "fc3_alpha0" if alpha == 0 else "fc3_steer", p, candidates=list(c),
+                                         truth=e["truth"], alpha=alpha, prompt_i=i, n_texts=len(rows))))
+                if steered and alpha == d_p:
                     out["guess"].append((b.req("a2_guess", "guess", texts=texts),
-                                         b.key("guess", p, alpha=alpha, prompt_i=i, n_texts=len(rows))))
+                                         b.key("reexplained", "guess", p, alpha=alpha, prompt_i=i, n_texts=len(rows))))
         rows = shown(cells.get(("label", p, None), []))
         if rows is not None:
-            out["fc3"].append((b.req("a2_fc3", "fc3", texts=render([r["completion"] for r in rows]), **b.labels3(c)),
-                               b.key("fc3_label_prompt", p, candidates=list(c), truth=e["truth"], alpha=0.0,
+            out["fc3"].append((b.req("a2_fc3", "fc3", texts=render([r["completion"] for r in rows]), **lab3),
+                               b.key("reexplained", "fc3_label_prompt", p, candidates=list(c), truth=e["truth"], alpha=0.0,
                                      n_texts=len(rows))))
     return out
 
 
-def build2_compute(step: str, model_key: str, roles: dict, jp: dict, plan: dict, d_p: float, samples: list,
-                   band: dict) -> list:
+def build2_compute(step: str, model_key: str, roles: dict, jp: dict, plan: dict, samples: list, band: dict, labels: dict) -> tuple:
     assert {e["pole"] for e in roles["arm2"]} == {q["pole"] for q in plan["poles"]}, "roles.arm2 and the plan differ"
-    assert d_p in plan["doses"], f"primary dose {d_p} not in the plan's doses {plan['doses']}"
+    assert float(plan["primary_dose"]) in [float(x) for x in plan["doses"]], "primary dose not among the plan's doses"
     if step == "J2":
-        b = Builder(model_key, roles, jp, True)
-        first = [e["pole"] for e in sorted(roles["arm2"], key=lambda e: e["draw_index"]) if e["role"] == "ONE"][:N_PREFLIGHT]
-        return [b.finish("j2", arm2_pairs(b, roles, plan, d_p, samples, band, first)["fc3"])]
+        b = Builder(model_key, jp, True)
+        first = [e["pole"] for e in sorted((e for e in roles["arm2"] if e["role"] == "ONE"), key=lambda e: e["draw_index"])][:N_PREFLIGHT]
+        x = arm2_pairs(b, roles, plan, samples, band, labels, first, False)
+        return [b.finish("j2", x["fc3"])], {"skipped_no_label": x["skipped_no_label"]}
     assert step == "A2", step
-    b = Builder(model_key, roles, jp, False)
-    x = arm2_pairs(b, roles, plan, d_p, samples, band, [q["pole"] for q in plan["poles"]])
+    b = Builder(model_key, jp, False)
+    x = arm2_pairs(b, roles, plan, samples, band, labels, [q["pole"] for q in plan["poles"]], True)
     fc3 = b.finish("a2-fc3", x["fc3"])
     n = int(round(0.10 * len(fc3[1])))
-    pick = sorted(np.random.default_rng([SEED, MODEL_INDEX[model_key], 126]).choice(len(fc3[1]), n, replace=False).tolist())
-    return [fc3, b.finish("a2-guess", x["guess"]), b.retest("a2-retest", [(fc3[1][j], fc3[2][j]) for j in pick])]
+    pick = sorted(np.random.default_rng([SEED, MODEL_INDEX[model_key], RETEST2_SEED]).choice(len(fc3[1]), n, replace=False).tolist())
+    return [fc3, b.finish("a2-guess", x["guess"]), b.retest("a2-retest", [(fc3[1][j], fc3[2][j]) for j in pick])], \
+        {"skipped_no_label": x["skipped_no_label"]}
 
 
-def arm2_band(arm0_bank, samples: list) -> dict:
+def arm2_band(arm0_bank, samples: list, model_key: str) -> dict:
+    """SPEC §5.2: the sweep's and Arm 2's alpha = 0 rows pooled in file order, the calibration half."""
     b0 = pathlib.Path(arm0_bank)
     a0 = [r for r in read_jsonl(b0 / "sweep" / "samples.jsonl") if r["alpha"] == 0] + \
         [r for r in samples if r["condition"] == "steer" and r["pole"] is None]
-    return coherence_band(a0, [r for r in read_jsonl(b0 / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"])
+    cal, _ = split_halves(a0, model_key)
+    return coherence_band(cal, [r for r in read_jsonl(b0 / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"])
 
 
-# ------------------------------------------------------------------------------------------ files
+def reexplained_labels(results_dir, model_key: str) -> dict:
+    return {r["pole"]: r["explanation"] for r in read_jsonl(pathlib.Path(results_dir) / f"reexplain_{model_key}.jsonl")}
+
+
+# ------------------------------------------------------------------------------------------ files and commands
 def write_new(path, rows: list):
     path = pathlib.Path(path)
     assert not path.exists(), f"refusing to overwrite {path}"
@@ -216,25 +338,30 @@ def write_new(path, rows: list):
 
 
 def cmd_build(a):
+    from infra.pg import neurons_llm as L
     pd = pathlib.Path(a.plan_dir)
+    if a.step == "RX":
+        rx, rep = rebuild_reexplain(a.model, pd)
+        L.write_requests(a.out, rep["batch"], rx)
+        print("BUILD_OK RX", rep["batch"], json.dumps(rep))
+        return
     roles = json.loads((pd / f"roles_{a.model}.json").read_text())
     jp, bank = load_prompts(pd), pathlib.Path(a.bank)
+    labels = reexplained_labels(a.results_dir, a.model)
     if a.step in ("J0", "A0"):
         draws = json.loads((pd / f"judge_draws_{a.model}.json").read_text())
         proj = {r["pole"]: r for r in read_jsonl(bank / "arm0" / "projections.jsonl")}
         ft = {r["pole"]: r for r in read_jsonl(bank / "arm0" / "firing_tokens.jsonl")}
-        out = build0_compute(a.step, a.model, roles, draws, jp, proj, ft)
+        out, counts = build0_compute(a.step, a.model, roles, draws, jp, proj, ft, labels)
     else:
         assert a.arm0_bank, "J2 and A2 need --arm0-bank (the sweep's alpha = 0 samples and the calibration spans)"
         plan = json.loads((pd / f"arm2_{a.model}.json").read_text())
-        d_p = json.loads((pd / f"dose_scale_{a.model}.json").read_text())["alpha_c"] / 2
         samples = read_jsonl(bank / "arm2" / "samples.jsonl")
-        band = arm2_band(a.arm0_bank, samples)
-        out = build2_compute(a.step, a.model, roles, jp, plan, d_p, samples, band)
+        out, counts = build2_compute(a.step, a.model, roles, jp, plan, samples, arm2_band(a.arm0_bank, samples, a.model), labels)
     for batch, reqs, keys in out:
         write_new(pathlib.Path(a.out) / "requests" / f"{batch}.jsonl", reqs)
         write_new(pathlib.Path(a.out) / "keys" / f"{batch}.jsonl", keys)
-    print("BUILD_OK", a.step, ",".join(b for b, _, _ in out), json.dumps({b: len(r) for b, r, _ in out}))
+    print("BUILD_OK", a.step, ",".join(b for b, _, _ in out), json.dumps({**{b: len(r) for b, r, _ in out}, **counts}))
 
 
 def collect_compute(keys: list, answers: dict, declined: set) -> list:
@@ -255,15 +382,38 @@ def collect_compute(keys: list, answers: dict, declined: set) -> list:
     return out
 
 
+def collect_reexplain(answers: dict, declined: set, ids: list, model: str) -> tuple:
+    """SCHEMA §4: results/reexplain_<M>.jsonl lines {pole, explanation, class, confidence, jobs, model} and the declined
+    poles."""
+    rows, dec = [], []
+    for rid in ids:
+        v = answers.get(rid)
+        assert v is not None or rid in declined, f"{rid}: neither answered nor declined"
+        if v is None:
+            dec.append({"pole": rid[len("rx:"):], "id": rid})
+            continue
+        rows.append({"pole": rid[len("rx:"):], "explanation": v["explanation"], "class": v["class"], "confidence": v["confidence"],
+                     "jobs": v["jobs"], "model": model})
+    return rows, dec
+
+
 def cmd_collect(a):
     from infra.pg import neurons_llm as L
     backend = a.backend or json.loads(SETTINGS.read_text())["backend"]
+    rd = pathlib.Path(a.results_dir)
+    if a.step == "RX":
+        man = json.loads((pathlib.Path(a.plan_dir) / f"reexplain_{a.model}.json").read_text())
+        answers = L.collect(a.out, man["batch"], backend)
+        rows, dec = collect_reexplain(answers, set(L.declined(a.out, man["batch"])), man["ids"], man["model"])
+        write_new(rd / f"reexplain_{a.model}.jsonl", rows)
+        write_new(rd / f"reexplain_{a.model}_declined.jsonl", dec)
+        print("COLLECT_OK", man["batch"], json.dumps({"answered": len(rows), "declined": len(dec)}))
+        return
     for kind in STEP_BATCHES[a.step]:
         batch = f"{kind}-{a.model}"
         answers = L.collect(a.out, batch, backend)
-        rows = collect_compute(read_jsonl(pathlib.Path(a.out) / "keys" / f"{batch}.jsonl"), answers,
-                               set(L.declined(a.out, batch)))
-        path = pathlib.Path(a.results_dir) / f"judge_{batch}.jsonl"
+        rows = collect_compute(read_jsonl(pathlib.Path(a.out) / "keys" / f"{batch}.jsonl"), answers, set(L.declined(a.out, batch)))
+        path = rd / f"judge_{batch}.jsonl"
         write_new(path, rows)
         print("COLLECT_OK", batch, json.dumps({"n": len(rows), "declined": sum(r["declined"] for r in rows),
                                                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}))
@@ -272,21 +422,31 @@ def cmd_collect(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="neuron_rw_judge")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("reexplain")
+    r.add_argument("--model", required=True)
+    r.add_argument("--dry-run", action="store_true", help="rebuild, verify and hash the requests; write nothing, call nothing")
+    r.add_argument("--plan-dir", default=str(PLAN_DIR))
+    r.add_argument("--out", default="bank/rw/reexplain")
+    r.add_argument("--concurrency", type=int, default=8)
     b = sub.add_parser("build")
-    b.add_argument("--step", required=True, choices=["J0", "A0", "J2", "A2"])
+    b.add_argument("--step", required=True, choices=sorted(STEP_BATCHES))
     b.add_argument("--model", required=True)
-    b.add_argument("--bank", required=True, help="J0, A0: the arm0 out dir; J2, A2: the arm2 out dir")
+    b.add_argument("--bank", default=None, help="J0, A0: the arm0 out dir; J2, A2: the arm2 out dir")
     b.add_argument("--arm0-bank", default=None)
-    b.add_argument("--plan-dir", default="studies/neuronrw/plan")
+    b.add_argument("--plan-dir", default=str(PLAN_DIR))
+    b.add_argument("--results-dir", default="studies/neuronrw/results")
     b.add_argument("--out", default="studies/neuronrw/judge")
     c = sub.add_parser("collect")
     c.add_argument("--step", required=True, choices=sorted(STEP_BATCHES))
     c.add_argument("--model", required=True)
+    c.add_argument("--plan-dir", default=str(PLAN_DIR))
     c.add_argument("--out", default="studies/neuronrw/judge")
     c.add_argument("--results-dir", default="studies/neuronrw/results")
     c.add_argument("--backend", default=None, help="neurons_llm collect backend; default the settings file's")
     a = ap.parse_args(argv)
-    {"build": cmd_build, "collect": cmd_collect}[a.cmd](a)
+    if a.cmd == "build" and a.step != "RX":
+        assert a.bank, f"build --step {a.step} needs --bank"
+    {"reexplain": cmd_reexplain, "build": cmd_build, "collect": cmd_collect}[a.cmd](a)
 
 
 if __name__ == "__main__":

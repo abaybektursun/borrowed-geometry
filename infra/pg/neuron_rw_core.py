@@ -1,4 +1,4 @@
-"""NEURONRW core (studies/neuronrw/SCHEMA.md v1): push poles' W_down columns into the residual stream, read what the
+"""NEURONRW core (studies/neuronrw/SCHEMA.md v3, SPEC §9.1 item 1): push poles' W_down columns into the residual stream, read what the
 model writes, and measure the direct path of one neuron's write.
 
 The object (as in NEURONOFF): a = act(g) * u, the input of `mlp.down_proj`, one coordinate per neuron; a pole is
@@ -25,13 +25,21 @@ The hook (SCHEMA §2) holds one row spec per batch row: (layer or None, w or Non
 (SCHEMA conventions). On every call at a hooked layer it copies the layer output to fp32, adds alpha_abs_b * w_b to
 row b (0 for a row steered at another layer or at none) at every sequence position >= `start` (positions counted
 across the forwards of one `with` block, so cached generation step k is position P + k), and casts back to the model
-dtype. It runs its add on every call, including alpha 0, so alpha = 0 exercises the whole add-and-cast path and must
+dtype. The layer output may be a bare tensor or a tuple led by one; the hook returns the same type and raises on
+anything else (A11). It records, per steered row, the realized change bf16(h + v) - h at P - 1 and decode steps 1-3
+(cos and norm ratio against alpha_abs * w); `realized_cos` is their minimum (A2). keyed="per_forward" counts positions
+within the current forward instead (the G-gen failing input: it never steers a decode step). It runs its add on every
+call, including alpha 0, so alpha = 0 exercises the whole add-and-cast path and must
 reproduce the unhooked logits exactly. Directions: `pole_direction` (sign * u_i), `random_direction` (a seeded unit
 Gaussian), `orthogonal_direction` (a seeded unit direction orthogonal to the effective unembeddings of given tokens).
 
 Also here: per-layer residual RMS on a text sample (b), the vocabulary projection of a pole (c), the direct-effect
-readout of one neuron's write at given positions for the self-repair ratio (d), batched steered sampling with each
-row's mean NLL under the unhooked model (e), and the one JSON-lines reader (f), which splits on "\\n" only.
+readout of one neuron's write at given positions for the self-repair ratio (d; both norm scales frozen as primary,
+post-MLP and final norm recomputed as secondaries, A6), batched steered sampling with each row's mean NLL under the
+unhooked model (e), the one JSON-lines reader (f), which splits on "\\n" only, the G-place placements, the firing
+readout, the literal-overlap rule (A1), the coherence band with its seeded half split (A7), and the statistics:
+one-way, paired-over-prompts (Arm 1, A3) and two-way (Arm 2, A10) bootstraps, the A4 rule intervals and the room
+checks R-null, R-pass, R-equiv.
 
 Fail loud: no try/except, no fallback; asserts carry their reason.
 """
@@ -157,17 +165,41 @@ def orthogonal_direction(model, token_ids: list, seed: int) -> torch.Tensor:
 
 
 # ------------------------------------------------------------------------------------------ (a) the hook
+N_REALIZED_STEPS = 4            # prefill position P - 1 and decode steps 1-3 (SPEC §2.2, A2)
+
+
+def hidden_of(out):
+    """The hidden state of a decoder layer's output: a bare tensor, or element 0 of a tuple (A11); raises otherwise."""
+    if isinstance(out, torch.Tensor):
+        return out
+    if isinstance(out, tuple) and out and isinstance(out[0], torch.Tensor):
+        return out[0]
+    raise TypeError(f"decoder layer output of type {type(out).__name__} is neither a tensor nor a tuple led by one")
+
+
+def with_hidden(out, h):
+    """`out` with its hidden state replaced by h, the same type."""
+    return h if isinstance(out, torch.Tensor) else (h,) + tuple(out[1:])
+
+
 class ResidualSteer:
     """Forward hooks on the decoder layers named by the row specs. rows: one (layer or None, w or None, alpha_abs)
-    per batch row; a row with layer None must have alpha_abs 0 and receives no add. `calls` counts forwards (calls
-    of the first hooked layer); `n_edited` counts (row, position) pairs steered since the `with` block opened;
-    `realized_cos[b]` = cos(bf16(h + v) - h, w) at position `start` in the first forward (None at alpha 0)."""
+    per batch row; a row with layer None must have alpha_abs 0 and receives no add.
+    keyed "absolute" (the instrument): positions are absolute, a running offset over the forwards of one `with` block
+    (prefill, then one position per decode step); the add lands at every position >= start.
+    keyed "per_forward" (G-gen's registered failing input): the index within the current forward is compared with
+    start, so a decode step (one position, index 0) is never steered.
+    `calls` counts forwards (calls of the first hooked layer); `n_edited` counts (row, position) pairs steered;
+    `realized[b]` = [(step, cos, ratio)] of the realized bf16(h + v) - h against w at absolute positions start + step,
+    step 0..3 (step 0 = prefill position P - 1, steps 1-3 = decode steps 1-3), ratio = ||dh|| / |alpha_abs|;
+    `realized_cos[b]` = the smallest of those cosines (None for an unsteered or alpha = 0 row)."""
 
     fire = None                     # neuron_off_core.next_token reads ablator.fire; a steer has no firing mask
 
-    def __init__(self, model, rows: list, start: int):
+    def __init__(self, model, rows: list, start: int, keyed: str = "absolute"):
         assert rows, "no rows"
         assert start >= 0, f"start {start} < 0"
+        assert keyed in ("absolute", "per_forward"), keyed
         d, dev = d_model(model), model.device
         layers = sorted({r[0] for r in rows if r[0] is not None})
         self.placement = {l: placement(model, l) for l in layers}
@@ -185,8 +217,9 @@ class ResidualSteer:
                     rows_l.append(torch.zeros(d, dtype=torch.float32, device=dev))
             self.delta[l] = torch.stack(rows_l)                                    # [B, d]
         self.dirs = [None if w is None else w.to(dev) for _, w, _ in rows]
-        self.realized_cos = [None] * len(rows)          # cos(realized change, w) at position `start`, first forward
-        self.n_rows = len(rows)
+        self.alphas = [float(a) for _, _, a in rows]
+        self.realized = [[] for _ in rows]
+        self.n_rows, self.keyed = len(rows), keyed
         self.rows_at = {l: sum(r[0] == l for r in rows) for l in layers}
         self.layer_of = [r[0] for r in rows]
         self.modules = {l: text_tower(model).layers[l] for l in layers}
@@ -199,9 +232,14 @@ class ResidualSteer:
     def calls(self) -> int:
         return self.n_calls[min(self.n_calls)] if self.n_calls else 0
 
+    @property
+    def realized_cos(self) -> list:
+        return [min(c for _, c, _ in r) if r else None for r in self.realized]
+
     def __enter__(self):
         assert not self.handles, "hooks already registered"
         self.offset = {l: 0 for l in self.offset}
+        self.realized = [[] for _ in range(self.n_rows)]
         self.n_edited = 0
         self.handles = [m.register_forward_hook(lambda mod, a, o, l=l: self._hook(l, o)) for l, m in self.modules.items()]
         return self
@@ -212,23 +250,27 @@ class ResidualSteer:
         self.handles = []
 
     def _hook(self, l, out):
-        h = out[0] if isinstance(out, tuple) else out
+        h = hidden_of(out)
         B, T = h.shape[:2]
         assert B == self.n_rows, f"batch {B} rows, steer built for {self.n_rows}"
         hf = h.to(torch.float32, copy=True)
-        mask = (self.offset[l] + torch.arange(T, device=h.device)) >= self.start
+        absolute = self.offset[l] + torch.arange(T, device=h.device)
+        mask = (absolute if self.keyed == "absolute" else torch.arange(T, device=h.device)) >= self.start
         hf[:, mask] += self.delta[l][:, None, :]
         h2 = hf.to(h.dtype)
-        j = self.start - self.offset[l]
-        if self.n_calls[l] == 0 and 0 <= j < T:                 # SCHEMA §3.4 realized_cos
-            dh = h2[:, j].float() - h[:, j].float()
-            for b in range(B):
-                if self.layer_of[b] == l and self.dirs[b] is not None and float(dh[b].norm()) > 0:
-                    self.realized_cos[b] = float(dh[b] @ self.dirs[b] / dh[b].norm())
+        for step in range(N_REALIZED_STEPS):                    # realized dose at P - 1 and decode steps 1-3
+            j = self.start + step - self.offset[l]
+            if 0 <= j < T:
+                dh = h2[:, j].float() - h[:, j].float()
+                for b in range(B):
+                    if self.layer_of[b] == l and self.alphas[b] != 0.0:
+                        n = float(dh[b].norm())
+                        self.realized[b].append((step, float(dh[b] @ self.dirs[b]) / n if n > 0 else 0.0,
+                                                 n / abs(self.alphas[b])))
         self.n_edited += self.rows_at[l] * int(mask.sum())
         self.offset[l] += T
         self.n_calls[l] += 1
-        return (h2,) + tuple(out[1:]) if isinstance(out, tuple) else h2
+        return with_hidden(out, h2)
 
 
 def steer_one(model, layer: int, w: torch.Tensor, alpha_abs: float, start: int, n: int = 1) -> ResidualSteer:
@@ -257,7 +299,7 @@ def residual_rms(model, windows: list, exclude_first: int) -> dict:
     handles = []
     for i, lyr in enumerate(layers):
         def grab(m, a, o, i=i):
-            h = o[0] if isinstance(o, tuple) else o
+            h = hidden_of(o)
             norms[i].append(h[0, exclude_first:].float().norm(dim=-1).double().cpu())
         handles.append(lyr.register_forward_hook(grab))
     for ids in windows:
@@ -356,23 +398,22 @@ def nll_rows(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
-def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, layer: int, neuron: int) -> list:
-    """SCHEMA §3.3 repair context fields from one clean forward of ids ([1, T]) at `positions` (targets = the next
-    token at each). Per position, fp32:
-      a_ours           the clean a_i (down_proj input) there;
-      clean_nll_ours   the model's own NLL of the target (its logits at that position);
-      delta_r          the layer's residual contribution minus the same with a_i := 0 at that position only:
-                       Qwen 3 a_i * W_down[:, i]; Gemma 3, Olmo 3 post_feedforward_layernorm(y) -
-                       post_feedforward_layernorm(y - a_i * W_down[:, i]), y the clean down_proj output, each norm
-                       recomputed (the module applied to fp32 input);
-      h, s             the final residual (final-norm input) and s = 1 / sqrt(mean(h^2) + eps), final_rms = sqrt(mean h^2);
-      clean_nll_manual NLL from W_U @ (gamma * h * s) (gamma = norm_gain_exact): the frozen-scale path on the clean
-                       residual, which must agree with clean_nll_ours (G-repair-fit);
-      direct_nll_frozen  NLL from W_U @ (gamma * (h - delta_r) * s): the clean final-norm scale kept;
-      direct_nll_renorm  NLL from W_U @ final_norm(h - delta_r): the final norm recomputed;
-      direct_dnll_frozen, direct_dnll_renorm = each minus clean_nll_manual; delta_r_norm = ||delta_r||_2;
-      clean_nll_manual_early  the same frozen-scale path applied to the residual entering decoder layer n_layers - 2
-                       instead of the final norm's input (G-repair-fit's registered failing input, SPEC §6).
+def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, layer: int, neuron: int) -> dict:
+    """SCHEMA v3 §3.3 repair fields from one clean forward of ids ([1, T]) at `positions` (targets = the next token at
+    each), SPEC §2.3 (A6). Returns {"logits": the model's logits at the positions (model dtype, for the t-only identity
+    check), "rows": per position}, each row, fp32:
+      a_ours            the clean a_i (down_proj input);
+      clean_nll_ours    the model's own NLL of the target;
+      delta_r (primary) Qwen 3 a_i * W_down[:, i]; Gemma 3, Olmo 3 gain_post * (a_i * W_down[:, i]) * s_post, s_post =
+                        1 / sqrt(mean(y^2) + eps) of the clean down_proj output y (post-MLP scale frozen);
+      h, s              the clean final residual and s = 1 / sqrt(mean(h^2) + eps); final_rms = sqrt(mean h^2);
+      clean_nll_manual  NLL from W_U @ (gamma * h * s), gamma = norm_gain_exact (G-repair-fit, against clean_nll_ours);
+      direct_dnll       NLL(W_U @ (gamma * (h - delta_r) * s)) - clean_nll_manual: both scales frozen (PRIMARY);
+      direct_dnll_postrenorm   delta_r = postnorm(y) - postnorm(y - a_i * W_down[:, i]) (post-MLP norm recomputed),
+                        final scale frozen; equals the primary for Qwen 3;
+      direct_dnll_finalrenorm  NLL(W_U @ final_norm(h - delta_r)) - clean_nll_manual (final norm recomputed);
+      clean_nll_manual_early   the frozen-scale path on the residual entering layer n_layers - 2 (G-repair-fit's
+                        registered failing input); delta_r_norm = ||delta_r (primary)||.
     Every manual path applies the config's final_logit_softcapping when set (SPEC §2.3)."""
     assert ids.shape[0] == 1 and len(positions) == len(targets) > 0, "a batch of 1 and one target per position"
     tower = text_tower(model)
@@ -391,29 +432,93 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
     for h in handles:
         h.remove()
     tgt = torch.tensor(targets, device=model.device)
-    a, h = cap["a"][pos], cap["h"][pos]
-    col = w_down_column(model, layer, neuron)
-    removed = a[:, None] * col[None, :]
+    a, h, e = cap["a"][pos], cap["h"][pos], cap["early"][pos]
+    removed = a[:, None] * w_down_column(model, layer, neuron)[None, :]
     if post:
         norm = getattr(lyr, post)
         y = cap["y"][pos]
-        delta_r = norm(y) - norm(y - removed)
+        d_frozen = norm_gain_exact(norm)[None, :] * removed * inv_rms(y, norm_eps(norm))[:, None]
+        d_renorm = norm(y) - norm(y - removed)
     else:
-        delta_r = removed
-    s = inv_rms(h, norm_eps(tower.norm))
+        d_frozen = d_renorm = removed
+    s = inv_rms(h, norm_eps(tower.norm))[:, None]
     g = norm_gain_exact(tower.norm)
     K = len(positions)
-    e = cap["early"][pos]
-    x = torch.cat([g * h * s[:, None], g * (h - delta_r) * s[:, None], tower.norm(h - delta_r).float(),
+    x = torch.cat([g * h * s, g * (h - d_frozen) * s, g * (h - d_renorm) * s, tower.norm(h - d_frozen).float(),
                    g * e * inv_rms(e, norm_eps(tower.norm))[:, None]])
-    nll = nll_rows(softcap(model, unembed(model, x)), tgt.repeat(4)).cpu()
-    clean_manual, frozen, renorm, early = nll[:K], nll[K:2 * K], nll[2 * K:3 * K], nll[3 * K:]
+    nll = nll_rows(softcap(model, unembed(model, x)), tgt.repeat(5)).cpu().view(5, K)
     own = nll_rows(logits, tgt).cpu()
-    return [{"a_ours": float(a[k]), "clean_nll_ours": float(own[k]), "clean_nll_manual": float(clean_manual[k]),
-             "direct_nll_frozen": float(frozen[k]), "direct_nll_renorm": float(renorm[k]),
-             "direct_dnll_frozen": float(frozen[k] - clean_manual[k]), "direct_dnll_renorm": float(renorm[k] - clean_manual[k]),
-             "delta_r_norm": float(delta_r[k].norm()), "final_rms": float(h[k].pow(2).mean().sqrt()),
-             "clean_nll_manual_early": float(early[k])} for k in range(K)]
+    rows = [{"a_ours": float(a[k]), "clean_nll_ours": float(own[k]), "clean_nll_manual": float(nll[0, k]),
+             "direct_dnll": float(nll[1, k] - nll[0, k]), "direct_dnll_postrenorm": float(nll[2, k] - nll[0, k]),
+             "direct_dnll_finalrenorm": float(nll[3, k] - nll[0, k]), "clean_nll_manual_early": float(nll[4, k]),
+             "delta_r_norm": float(d_frozen[k].norm()), "final_rms": float(h[k].pow(2).mean().sqrt())} for k in range(K)]
+    return {"logits": logits, "rows": rows}
+
+
+# ------------------------------------------------------------------------------------------ literal overlap (§5.1, A1)
+NO_SPACE_SCRIPTS = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL", "THAI", "LAO", "KHMER", "MYANMAR", "TIBETAN")
+SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "er", "ed", "es", "ly", "s")
+
+
+def _norm_text(t: str) -> str:
+    import unicodedata
+    return unicodedata.normalize("NFKC", t).casefold()
+
+
+def _strip_ps(t: str) -> str:
+    import unicodedata
+    t = t.strip()
+    while t and unicodedata.category(t[0])[0] in "PS":
+        t = t[1:]
+    while t and unicodedata.category(t[-1])[0] in "PS":
+        t = t[:-1]
+    return t.strip()
+
+
+def _destem(w: str) -> str:
+    for suf in SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[:-len(suf)]
+    return w
+
+
+def literal_match(label: str, token: str) -> bool:
+    """SPEC §5.1 rule for one token against one label (NFKC + casefold; P/S stripped; scripts without spaces match as
+    substrings; otherwise word match, one-suffix stems of >= 3 characters, or a >= 4-character prefix either way;
+    1-character tokens skipped, 2-3-character tokens only by equality)."""
+    import unicodedata
+    lab, t = _norm_text(label), _strip_ps(_norm_text(token))
+    if not any(unicodedata.category(ch)[0] in "LN" for ch in t):
+        return False
+    if any(any(sc in unicodedata.name(ch, "") for sc in NO_SPACE_SCRIPTS) for ch in t):
+        return t in lab
+    if len(t) <= 1:
+        return False
+    words, cur = [], ""
+    for ch in lab:
+        if unicodedata.category(ch)[0] in "LN":
+            cur += ch
+        elif cur:
+            words.append(cur)
+            cur = ""
+    if cur:
+        words.append(cur)
+    for w in words:
+        if t == w:
+            return True
+        if len(t) <= 3:
+            continue
+        st, sw = _destem(t), _destem(w)
+        if (st != t or sw != w) and st == sw and len(st) >= 3:
+            return True
+        if w.startswith(t) or (len(w) >= 4 and t.startswith(w)):
+            return True
+    return False
+
+
+def literal_overlap(label: str, tokens: list) -> bool:
+    """True if the label names any token of the judged top-20 (SPEC §5.1, A1)."""
+    return any(literal_match(label, t) for t in tokens)
 
 
 # ------------------------------------------------------------------------------------------ (e) steered sampling
@@ -425,18 +530,19 @@ def prompt_ids(tok, prompt: str) -> list:
 
 
 @torch.no_grad()
-def generate_rows(model, tok, prompt: str, rows: list, seed: int, sampling: dict) -> list:
+def generate_rows(model, tok, prompt: str, rows: list, seed: int, sampling: dict, keyed: str = "absolute") -> list:
     """One generate call: len(rows) continuations of BOS + prompt, row b steered by rows[b] = (layer or None, w or
     None, alpha_abs) from sequence position P - 1 onward (P = prompt length with BOS: the first generated token is
     already steered). torch.manual_seed(seed) right before generate; every sampling knob from `sampling`
     (temperature, top_k, top_p, max_new_tokens; repetition_penalty must be 1.0). A call whose rows all have layer
     None runs with no hook. Each item: completion (new tokens before the first EOS, decoded with
-    skip_special_tokens=True), completion_token_ids, n_new_tokens, stopped_eos, realized_cos (the steer's, None for
-    an unsteered row or alpha 0)."""
+    skip_special_tokens=True), completion_token_ids, n_new_tokens, stopped_eos, realized_cos (the smallest realized
+    cosine over P - 1 and decode steps 1-3, None for an unsteered row or alpha 0) and realized_steps (the job keeps
+    them for G-gen and drops them from the sample record). keyed "per_forward" is G-gen's failing input."""
     assert sampling.get("repetition_penalty", 1.0) == 1.0, "repetition_penalty other than 1.0 is not supported"
     p = prompt_ids(tok, prompt)
     ids = torch.tensor([p], device=model.device).repeat(len(rows), 1)
-    steer = ResidualSteer(model, rows, start=len(p) - 1) if any(r[0] is not None for r in rows) else None
+    steer = ResidualSteer(model, rows, start=len(p) - 1, keyed=keyed) if any(r[0] is not None for r in rows) else None
     cfg = C.generation_config(tok, sampling["temperature"], sampling["max_new_tokens"], sampling["top_k"], sampling["top_p"])
     torch.manual_seed(seed)
     with steer if steer is not None else contextlib.nullcontext():
@@ -449,7 +555,8 @@ def generate_rows(model, tok, prompt: str, rows: list, seed: int, sampling: dict
         new = o[:o.index(eos)] if stop else o
         res.append({"completion": tok.decode(new, skip_special_tokens=True), "completion_token_ids": new,
                     "n_new_tokens": len(new), "stopped_eos": stop,
-                    "realized_cos": None if steer is None else steer.realized_cos[b]})
+                    "realized_cos": None if steer is None else steer.realized_cos[b],
+                    "realized_steps": [] if steer is None else steer.realized[b]})
     return res
 
 
@@ -503,7 +610,7 @@ def realized_change(model, ids: list, P: int, layer: int, w: torch.Tensor, alpha
     cap = {}
 
     def run(key):
-        h = lyr.register_forward_hook(lambda m, a, o: cap.__setitem__(key, (o[0] if isinstance(o, tuple) else o)[0].float()))
+        h = lyr.register_forward_hook(lambda m, a, o: cap.__setitem__(key, hidden_of(o)[0].float()))
         model(input_ids=t, attention_mask=torch.ones_like(t), use_cache=False, logits_to_keep=1)
         h.remove()
     run("clean")
@@ -544,21 +651,29 @@ def firing_max(model, ids: list, layer: int, neuron: int, sign: int, first: int)
     return float(x[j]), j + first
 
 
-# ------------------------------------------------------------------------------------------ coherence (§5.2)
+# ------------------------------------------------------------------------------------------ coherence (§5.2, A7)
 MIN_NEW = 8
 COH_SHARE = 0.90
 
 
-def coherence_band(alpha0: list, natural: list) -> dict:
-    """SPEC §5.2: L = 2.5th percentile of nll_clean_mean over the alpha = 0 rows (rows with a null value, n_new = 0,
-    counted and not used); U = max(97.5th percentile of the same, 97.5th percentile over the natural calibration
-    spans). SCHEMA §3.1 band keys."""
-    v = [r["nll_clean_mean"] for r in alpha0 if r["nll_clean_mean"] is not None]
+def split_halves(alpha0: list, model_key: str) -> tuple:
+    """SPEC §5.2 (A7): default_rng([20261025, model_index, 12]).permutation over the rows in file order; the first half
+    (floor(n/2) rows) calibrates, the rest tests."""
+    perm = np.random.default_rng([SEED, MODEL_INDEX[model_key], 12]).permutation(len(alpha0))
+    h = len(alpha0) // 2
+    return [alpha0[i] for i in perm[:h]], [alpha0[i] for i in perm[h:]]
+
+
+def coherence_band(calibration: list, natural: list) -> dict:
+    """SPEC §5.2: L = 2.5th percentile of nll_clean_mean over the calibration half of the alpha = 0 rows (null rows,
+    n_new = 0, counted and not used); U = max(97.5th percentile of the same, 97.5th percentile over the natural
+    calibration spans). SCHEMA §3.1 band keys."""
+    v = [r["nll_clean_mean"] for r in calibration if r["nll_clean_mean"] is not None]
     s = [r["nll_clean_mean"] for r in natural]
     assert v and s, "coherence band needs alpha = 0 samples and calibration spans"
     ha, hn = float(np.percentile(v, 97.5)), float(np.percentile(s, 97.5))
     return {"lo": float(np.percentile(v, 2.5)), "hi": max(ha, hn), "hi_alpha0": ha, "hi_natural": hn,
-            "n_alpha0": len(v), "n_alpha0_empty": len(alpha0) - len(v), "n_natural": len(s)}
+            "n_alpha0": len(v), "n_alpha0_empty": len(calibration) - len(v), "n_natural": len(s)}
 
 
 def is_coherent(row: dict, band: dict) -> bool:
@@ -566,18 +681,17 @@ def is_coherent(row: dict, band: dict) -> bool:
     return row["n_new_tokens"] >= MIN_NEW and v is not None and band["lo"] <= v <= band["hi"]
 
 
-def g_coh(band: dict, inputs: list) -> dict:
-    """SPEC §6 G-coh on the registered inputs of samples/coherence_inputs.jsonl: both failing inputs collapsed, both
-    passing inputs coherent at >= 0.90, L < U. SCHEMA §3.1 coherence block."""
-    by = {r["input"]: r for r in inputs}
-    fail = {k: {"nll": by[n]["nll_clean_mean"], "collapsed": not is_coherent(by[n], band)}
-            for k, n in (("repeated", "failing_1_repeated_token"), ("random", "failing_2_random_attested"))}
+def g_coh(band: dict, failing: dict, natural_test: list, alpha0_test: list, label_prompted: list | None = None) -> dict:
+    """SPEC §6 G-coh (A7): both failing inputs ({"repeated": row, "random": row}) collapsed; the natural test spans,
+    the test half of the alpha = 0 rows and (Arm 2) the label-prompted rows coherent at >= 0.90; L < U.
+    SCHEMA §3.1 coherence block."""
+    fail = {k: {"nll": r["nll_clean_mean"], "collapsed": not is_coherent(r, band)} for k, r in failing.items()}
     pas = {}
-    for k, n in (("natural_test", "passing_1_natural_test_spans"), ("alpha0", "passing_2_alpha0_samples")):
-        r = by[n]
-        flags = [is_coherent({"nll_clean_mean": v, "n_new_tokens": m}, band) for v, m in zip(r["nll_clean_mean"], r["n_new_tokens"])]
-        share = sum(flags) / len(flags) if flags else float("nan")
-        pas[k] = {"n": len(flags), "share_coherent": share, "pass": bool(flags) and share >= COH_SHARE}
+    for k, rows in (("natural_test", natural_test), ("alpha0", alpha0_test), ("label_prompted", label_prompted)):
+        if rows is None:
+            continue
+        share = sum(is_coherent(r, band) for r in rows) / len(rows) if rows else float("nan")
+        pas[k] = {"n": len(rows), "share_coherent": share, "pass": bool(rows) and share >= COH_SHARE}
     ok = all(x["collapsed"] for x in fail.values()) and all(x["pass"] for x in pas.values()) and band["lo"] < band["hi"]
     return {"band": band, "failing_inputs": fail, "passing_inputs": pas, "pass": bool(ok)}
 
@@ -587,7 +701,7 @@ SEED = 20261025
 N_BOOT = 10_000
 MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}
 ROOM_OUTER, ROOM_INNER = 2_000, 1_000
-ROOM_NULL_MAX, ROOM_PASS_MIN, ROOM_FAIL_N = 0.05, 0.80, 5
+ROOM_NULL_MAX, ROOM_PASS_MIN, ROOM_FAIL_N, ROOM_EQUIV_MIN = 0.05, 0.80, 5, 0.50
 
 
 def num(x) -> bool:
@@ -683,89 +797,165 @@ def derangement(n: int, model_key: str) -> np.ndarray:
             return p
 
 
+# ------------------------------------------------------------------------------------------ paired and two-way bootstraps
+def paired_ratio_boot(counts: dict, combine, n_boot: int = N_BOOT) -> dict:
+    """SPEC §5.4 (A3): one prompt index set per replicate, shared by every rate. counts: {name: (num [n], den [n])}
+    per prompt; each rate = sum(num[drawn]) / sum(den[drawn]); combine({name: rate array}) -> statistic array."""
+    names = sorted(counts)
+    n = len(counts[names[0]][0])
+    assert all(len(counts[k][0]) == len(counts[k][1]) == n for k in names), "every rate needs one value per prompt"
+    nd = {k: (np.asarray(counts[k][0], dtype=np.float64), np.asarray(counts[k][1], dtype=np.float64)) for k in names}
+    with np.errstate(divide="ignore", invalid="ignore"):
+        est = float(combine({k: np.array([nd[k][0].sum() / nd[k][1].sum()]) for k in names})[0])
+        idx = np.random.default_rng(SEED).integers(0, n, (n_boot, n))
+        v = combine({k: nd[k][0][idx].sum(1) / nd[k][1][idx].sum(1) for k in names})
+    v = v[np.isfinite(v)]
+    lo, hi = _pct(v) if len(v) else (None, None)
+    return {"est": est, "lo": lo, "hi": hi, "n_prompts": n, "n_finite": int(len(v))}
+
+
+def two_way_boot(steer: dict, zero: dict, prompts0: list, stat, n_boot: int = N_BOOT) -> dict:
+    """SPEC §5.7 (A10): each replicate resamples poles, then each drawn pole's judged prompts at the steered dose, and
+    the shared alpha = 0 prompts once (one draw used for every pole's alpha = 0 term). steer {pole: [0/1 outcomes]};
+    zero {pole: {prompt_i: 0/1}}; stat(m_d [P], m_0 [P], poles) -> {name: value}. Returns {name: {est, lo, hi}}."""
+    poles = sorted(steer)
+    arrs = [np.asarray(steer[p], dtype=np.float64) for p in poles]
+    ks = np.array([len(a) for a in arrs])
+    Z = np.array([[zero.get(p, {}).get(q, np.nan) for q in prompts0] for p in poles], dtype=np.float64).reshape(len(poles), len(prompts0))
+    with np.errstate(invalid="ignore"):
+        m0_full = np.nanmean(Z, axis=1) if len(prompts0) else np.full(len(poles), np.nan)
+    est = stat(np.array([a.mean() for a in arrs]), m0_full, poles)
+    rng = np.random.default_rng(SEED)
+    reps = {k: [] for k in est}
+    for _ in range(n_boot):
+        idx = rng.integers(0, len(poles), len(poles))
+        md = np.empty(len(poles))
+        for k in np.unique(ks[idx]):
+            slots = np.nonzero(ks[idx] == k)[0]
+            mat = np.stack([arrs[idx[j]] for j in slots])
+            md[slots] = mat[np.arange(len(slots))[:, None], rng.integers(0, k, (len(slots), k))].mean(1)
+        p0 = rng.integers(0, len(prompts0), len(prompts0))
+        with np.errstate(invalid="ignore"):
+            m0 = np.nanmean(Z[idx][:, p0], axis=1) if len(prompts0) else np.full(len(poles), np.nan)
+        for k, v in stat(md, m0, [poles[j] for j in idx]).items():
+            reps[k].append(v)
+    out = {}
+    for k, v in reps.items():
+        v = np.asarray(v, dtype=np.float64)
+        v = v[np.isfinite(v)]
+        lo, hi = _pct(v) if len(v) else (None, None)
+        out[k] = {"est": est[k], "lo": lo, "hi": hi, "n": len(poles), "n_finite": int(len(v))}
+    return out
+
+
 # ------------------------------------------------------------------------------------------ room checks (§7.5, A4)
-def _lo_mean(s: np.ndarray, rng, inner: int) -> float:
-    return float(np.percentile(s[rng.integers(0, len(s), (inner, len(s)))].mean(1), 2.5))
+EQUIV = {"H_write": (-0.10, 0.10), "H_depth": (-0.15, 0.15), "H_ONE": (-0.10, 0.10), "H_suff": (1 / 3 - 0.08, 1 / 3 + 0.08),
+         "H_pred_agree": (0.8, 1.25), "H_pred_conf": (-0.2, 0.2)}
 
 
-def fires(rule: str, vals, rng, inner: int, margin: float = 0.0, conf=None) -> bool:
-    """The rule's simulated supported condition on one outer draw (A4)."""
+def rule_interval(rule: str, vals, rng, inner: int) -> tuple:
+    """(estimate, lo, hi) of the rule's statistic on one outer draw, by an inner bootstrap."""
     if rule in ("H_write", "H_ONE", "H_suff"):
-        s = vals
-        lo = _lo_mean(s, rng, inner)
-        target = 1 / 3 if rule == "H_suff" else 0.0
-        return lo > target and (rule != "H_write" or s.mean() >= margin)
+        m = vals[rng.integers(0, len(vals), (inner, len(vals)))].mean(1)
+        return float(vals.mean()), float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
     if rule in ("H_depth", "H_pred_agree"):
         x, y = vals
         mx = x[rng.integers(0, len(x), (inner, len(x)))].mean(1)
         my = y[rng.integers(0, len(y), (inner, len(y)))].mean(1)
-        if rule == "H_depth":
-            return float(np.percentile(mx - my, 2.5)) > 0
         with np.errstate(divide="ignore", invalid="ignore"):
-            r = mx / my
+            r = mx - my if rule == "H_depth" else mx / my
+            e = x.mean() - y.mean() if rule == "H_depth" else x.mean() / y.mean()
         r = r[np.isfinite(r)]
-        return bool(len(r)) and float(np.percentile(r, 2.5)) > 1 and (y.mean() > 0 and x.mean() / y.mean() >= 2)
+        return (float(e), float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))) if len(r) else (float("nan"),) * 3
     assert rule == "H_pred_conf", rule
-    o, c = vals
-    idx = rng.integers(0, len(o), (inner, len(o)))
-    v = np.array([spearman(o[i], c[i]) for i in idx])
+    o, cf = vals
+    v = np.array([spearman(o[i], cf[i]) for i in rng.integers(0, len(o), (inner, len(o)))])
     v = v[np.isfinite(v)]
-    return bool(len(v)) and (np.percentile(v, 2.5) > 0 or np.percentile(v, 97.5) < 0)
+    return (spearman(o, cf), float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))) if len(v) else (float("nan"),) * 3
+
+
+def rule_fires(rule: str, est: float, lo: float, hi: float, margin: float = 0.0) -> tuple:
+    """(supported, equivalent) of the rule on one interval (A3, A4); H_pred_conf's "supported" here is its directional
+    REFUTED, the label the planted relation must make fire (§7.5)."""
+    if not (num(lo) and num(hi)):
+        return False, False
+    a, b = EQUIV[rule]
+    eq = a < lo and hi < b
+    if rule == "H_write":
+        return lo > 0 and est >= margin, eq
+    if rule == "H_suff":
+        return lo > 1 / 3, eq
+    if rule == "H_pred_agree":
+        return lo > 1 and est >= 2, eq
+    if rule == "H_pred_conf":
+        return lo > 0 or hi < 0, eq
+    return lo > 0, eq
 
 
 def room_draws(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
-    """R-null and R-pass at size n (an int, or a pair of group sizes); `null` an array or a pair of arrays."""
+    """R-null, R-equiv (null draws) and R-pass (planted draws) at size n (an int, or a pair of group sizes)."""
     rng = np.random.default_rng(SEED)
 
     def draw(planted: bool):
-        hits = 0
+        sup = eq = 0
         for _ in range(outer):
             if rule in ("H_depth", "H_pred_agree"):
                 x0, y0 = (np.asarray(v, dtype=np.float64) for v in null)
-                x = x0[rng.integers(0, len(x0), n[0])]
-                y = y0[rng.integers(0, len(y0), n[1])]
+                x, y = x0[rng.integers(0, len(x0), n[0])], y0[rng.integers(0, len(y0), n[1])]
                 if planted:
-                    x = x * 2 if rule == "H_pred_agree" else x + effect
+                    x = x * effect if rule == "H_pred_agree" else x + effect
                 vals = (x, y)
             elif rule == "H_pred_conf":
                 o0, c0 = (np.asarray(v, dtype=np.float64) for v in null)
                 i = rng.integers(0, len(o0), n)
-                o, c = o0[i], rng.permutation(c0[i])
+                o, cf = o0[i], rng.permutation(c0[i])
                 if planted:
-                    o = o + effect * (ranks(c) / n - 0.5)
-                vals = (o, c)
+                    o = o + effect * (ranks(cf) / n - 0.5)
+                vals = (o, cf)
             else:
                 v0 = np.asarray(null, dtype=np.float64)
                 vals = v0[rng.integers(0, len(v0), n)] + (effect if planted else 0.0)
-            hits += fires(rule, vals, rng, inner, margin)
-        return hits / outer
-    return {"n": n, "r_null": draw(False), "r_pass": draw(True)}
+            f = rule_fires(rule, *rule_interval(rule, vals, rng, inner), margin)
+            sup, eq = sup + f[0], eq + f[1]
+        return sup / outer, eq / outer
+    r_null, r_equiv = draw(False)
+    r_pass, _ = draw(True)
+    return {"n": n, "r_null": r_null, "r_pass": r_pass, "r_equiv": r_equiv}
 
 
 def room(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
     """§7.5 with its registered failing input (R-pass at n = 5 must fail) and stamps."""
-    if (isinstance(n, tuple) and min(n) < 1) or (not isinstance(n, tuple) and n < 1) or not np.size(null[0] if
-                                                                                                   isinstance(null, tuple) else null):
-        return {"n": n, "cancelled": True, "stamps": ["room check not computed (no data)"], "readable": False}
+    if (isinstance(n, tuple) and min(n) < 1) or (not isinstance(n, tuple) and n < 1) or \
+            not np.size(null[0] if isinstance(null, tuple) else null):
+        return {"n": n, "cancelled": True, "r_pass": None, "r_equiv": None, "stamps": ["room check not computed (no data)"],
+                "readable": False, "equiv_readable": False}
     r = room_draws(rule, null, n, effect, margin, outer, inner)
     n5 = (ROOM_FAIL_N, ROOM_FAIL_N) if isinstance(n, tuple) else ROOM_FAIL_N
     f = room_draws(rule, null, n5, effect, margin, outer, inner)
     can_fail = f["r_pass"] < ROOM_PASS_MIN
-    stamps = []
-    if not can_fail:
-        stamps.append("room check cannot fail")
-    if r["r_null"] > ROOM_NULL_MAX:
-        stamps.append("rule fires on the null")
-    if r["r_pass"] < ROOM_PASS_MIN:
-        stamps.append("underpowered for a direction")
-    return {**r, "effect": effect, "failing_input_n5": {**f, "fails": can_fail}, "cancelled": not can_fail,
-            "stamps": stamps, "readable": can_fail and r["r_null"] <= ROOM_NULL_MAX}
+    stamps = ([] if can_fail else ["room check cannot fail"]) + \
+        (["rule fires on the null"] if r["r_null"] > ROOM_NULL_MAX else []) + \
+        (["underpowered for a direction"] if r["r_pass"] < ROOM_PASS_MIN else []) + \
+        (["no room for equivalence"] if r["r_equiv"] < ROOM_EQUIV_MIN else [])
+    return {**r, "effect": effect, "failing_input_n5": {**f, "fails": can_fail}, "cancelled": not can_fail, "stamps": stamps,
+            "readable": can_fail and r["r_null"] <= ROOM_NULL_MAX, "equiv_readable": r["r_equiv"] >= ROOM_EQUIV_MIN}
+
+
+def room_stamp(rm: dict | None) -> str:
+    """The R-pass and R-equiv stamp printed beside every label (A4)."""
+    if rm is None:
+        return ""
+    f = lambda x: "—" if x is None else f"{x:.2f}"  # noqa: E731
+    extra = f"; {'; '.join(rm['stamps'])}" if rm["stamps"] else ""
+    return f" [R-pass {f(rm.get('r_pass'))}, R-equiv {f(rm.get('r_equiv'))}{extra}]"
 
 
 def apply_room(label: str, supported: set, rm: dict | None) -> str:
-    """A supported label whose room check says it cannot be read is replaced by that statement."""
+    """A supported (or EQUIVALENT) label whose room check says it cannot be read is replaced by that statement; the
+    room stamp follows every label."""
     if rm is None:
         return label
-    if label.split(",")[0] in supported and not rm["readable"]:
-        return f"{label.split(',')[0]} NOT READABLE ({'; '.join(rm['stamps'])})" + label[len(label.split(',')[0]):]
-    return label + ("" if not rm["stamps"] else f" [{'; '.join(rm['stamps'])}]")
+    h = label.split(",")[0]
+    if (h in supported and not rm["readable"]) or (h.startswith("EQUIVALENT") and not rm["equiv_readable"]):
+        label = f"{h} NOT READABLE" + label[len(h):]
+    return label + room_stamp(rm)
