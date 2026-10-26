@@ -1,0 +1,30 @@
+# NEURONRW — do clean neurons write what they read?
+
+Status: **CLOSED** 2026-10-26 (`CLOSEOUT.md`). Freeze tag `neuronrw-freeze-1` = 967a8db3; amendments A20–A28 after
+the freeze. Under the frozen rules there is no headline (H_write MIXED with 1 counted model, H_suff MIXED with 0); the
+amended readings are exploratory and sit mostly in poles whose label names their own output token (`RESULTS.md`).
+
+## Files
+
+| file | content |
+|---|---|
+| `RESULTS.md` | result document: verdicts frozen first, Arm 0, literal split and P-lit, Arm 2, Arm 1, dose scale, samples, amendments, cost |
+| `CLOSEOUT.md` | what is established and what is not, bugs not to repeat, next steps |
+| `SPEC.md` | pre-registration; freeze record and post-freeze amendments in §13 and §14.2 |
+| `SCHEMA.md` | file contract (v6) |
+| `AUDIT.md` | prior measurements, the output-token leak, literature read |
+| `JOURNAL.md` | predictions, launches, gate readings, decisions, in time order |
+| `handoff/2026-10-26_run.md` | final run handoff: roster, gate and readout tables, spend, amendments, review actions |
+| `checks/2026-10-26_result_review.md` | independent review: every headline number recomputed, findings |
+| `plan/` | items, draws, prompts, judge prompts, budget, dose scales (`make_plan.py`, byte-reproducible) |
+| `judge/` | judge requests, responses, keys, call log |
+| `results/verdict_arm{0,1,2}_<M>.json` | per-model verdicts with stamps |
+| `results/study_arm0.json`, `results/study_arm2.json`, `results/grid.md` | study labels, frozen rule first |
+| `results/thresholds_arm{0,1,2}_<M>.json` | thresholds frozen on control data before each unblind (`*_preA25` = before A25) |
+| `results/literal_split_<M>.json` | literal / non-literal split in both arms, repetition shares |
+| `results/missed_predictions.md` | every §5.6 and §11 prediction against its outcome |
+| `results/repair_<M>.json`, `results/repair_pooled.json` | self-repair (cancelled, underpowered) |
+| `results/gates0_<M>.json`, `results/j0_gates_Q4B.json` | Arm 0 analysis gates and the J0 judge gate |
+| `results/judge_*.jsonl`, `results/reexplain*_<M>.jsonl` | collected judge answers and re-explained labels |
+| `results/*_preA24.json`, `results/*_preA28.*` | files as written before an amendment, kept for comparison |
+| `bank/rw/` | full banks (untracked; S3 `s3://pg-lineage-769063704696/results/neurons/rw/`) |
