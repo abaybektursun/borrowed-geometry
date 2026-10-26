@@ -1868,7 +1868,8 @@ def test_a28_closeout_readings():
                      "pair_values_B1": [0.0, 1.0], "null_values_B1": [0.0, 0.0], "pair_values_H_ONE": [0.0, 1.0], "null_values_H_ONE": [0.0, 0.0],
                      "rows": {k: {"label": lab, "room": room_cf} for k, lab in (("H_write", "H_WRITE, x"), ("H_depth", "NOT SHOWN, y"))}}
     fr = A.study0_frozen({"Q4B": vv(1.0), "G4": vv(0.88)}, {m: {"shift": 3.0, "min_shift_nats": 0.5} for m in ("Q4B", "G4")}, **FAST)
-    assert set(fr["H_write_room_check_only"]["labels"].values()) == {"H_WRITE NOT READABLE (frozen constant-plant room check cannot fail)"}
+    assert all(x.startswith("H_WRITE NOT READABLE (frozen constant-plant room check cannot fail)")
+               for x in fr["H_write_room_check_only"]["labels"].values())
     assert fr["H_write_frozen_g_proj_g_known_only"]["study"] == "MIXED (1 counted models)"
 
 
@@ -1903,3 +1904,30 @@ def test_review_second_pass(tmp_path):
     assert g.index("H_depth (frozen rule)") < g.index("H_depth (amended, exploratory)")
     with pytest.raises(AssertionError, match="refusing to overwrite"):
         A.main(["grid", "--results-dir", str(tmp_path), "--out", str(tmp_path / "grid_new.md")])
+
+
+def test_g4_secondary_rows_carry_frozen_g_proj_stamp():
+    """Review A7: every Arm 0 label of a model that fails the frozen exact-order G-proj, primary and secondary (the
+    with-vocabulary and original-label yes-rate rows, literal overlap, by sign, by explainer, by tercile, ...), carries
+    the frozen G-proj stamp; study0's room-check-only reading of that model carries it too; a passing model carries none."""
+    def labels(o):
+        if isinstance(o, dict):
+            return [v for k, v in o.items() if k == "label"] + [x for k, v in o.items() if k != "label" for x in labels(v)]
+        return [x for v in o for x in labels(v)] if isinstance(o, list) else []
+    roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
+    thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
+    stamp = "[frozen G-proj reading: exact-order share 0.880 < 0.99, CANCELLED under the frozen rule]"
+    g4 = A.unblind0_compute("G4", roles, thr, {"g_proj": {**G0["g_proj"], "frozen": {"share_top10_equal": 0.880, "pass": False}}},
+                            yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, SUB, **FAST)
+    sec = labels(g4["secondary"])
+    assert len(sec) > 15 and all(stamp in x for x in sec + labels(g4["rows"]))
+    assert stamp in g4["secondary"]["with_vocab_label_set"]["A"]["label"] and stamp in g4["secondary"]["original_label_set"]["A"]["label"]
+    q = A.unblind0_compute("Q4B", roles, thr, {"g_proj": {**G0["g_proj"], "frozen": {"share_top10_equal": 0.998, "pass": True}}},
+                           yn, voc, orig, fc3, GATES_OK, proj, rx, rxv, SUB, **FAST)
+    assert not any("frozen G-proj" in x for x in labels(q["secondary"]) + labels(q["rows"]))
+    room_cf = {"frozen_constant_plant": {"failing_input_n5": {"fails": False}}}
+    vv = lambda fz: {"g_proj": {"frozen": {"share_top10_equal": fz, "pass": fz >= 0.99}}, "model_reasons": [],  # noqa: E731
+                     "pair_values_B1": [0.0, 1.0], "null_values_B1": [0.0, 0.0], "pair_values_H_ONE": [0.0, 1.0], "null_values_H_ONE": [0.0, 0.0],
+                     "rows": {k: {"label": lab, "room": room_cf} for k, lab in (("H_write", "H_WRITE, x"), ("H_depth", "NOT SHOWN, y"))}}
+    fr = A.study0_frozen({"Q4B": vv(1.0), "G4": vv(0.88)}, {m: {"shift": 3.0, "min_shift_nats": 0.5} for m in ("Q4B", "G4")}, **FAST)
+    assert fr["H_write_room_check_only"]["labels"]["G4"].endswith(stamp) and "frozen G-proj" not in fr["H_write_room_check_only"]["labels"]["Q4B"]

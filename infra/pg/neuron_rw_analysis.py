@@ -730,10 +730,8 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
                      "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())} if fc3_run else
                     {**stamped("NOT MEASURED (A22: Arm 0 fc3 is not run)", reasons), "by_class": None, "letter_shares": None,
                      "B3_letters_ok": None})}
-    gfz = gp.get("frozen")
-    if gfz is not None and not gfz["pass"]:                    # A28 (3): the frozen exact-order G-proj reading beside every label
-        stamp_labels(rows, f" [frozen G-proj reading: exact-order share {gfz['share_top10_equal']:.3f} < {PROJ_SHARE}, CANCELLED under "
-                           f"the frozen rule]")
+    stamp_labels(rows, g_proj_frozen_stamp(gp))             # A28 (3), review A7: every Arm 0 label, primary and secondary
+    stamp_labels(sec, g_proj_frozen_stamp(gp))
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
             "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
@@ -1888,6 +1886,15 @@ def cmd_study2(a):
 
 
 # ------------------------------------------------------------------------------------------ frozen-rule readings (review E2)
+def g_proj_frozen_stamp(gp: dict) -> str:
+    """The frozen exact-order G-proj reading printed beside every Arm 0 label of a model that fails it (A28 (3), review
+    A7); "" when the frozen reading passes or is absent."""
+    fz = gp.get("frozen")
+    if fz is None or fz["pass"]:
+        return ""
+    return f" [frozen G-proj reading: exact-order share {fz['share_top10_equal']:.3f} < {PROJ_SHARE}, CANCELLED under the frozen rule]"
+
+
 def frozen_arm0_reasons(v: dict, known_failing: dict) -> list:
     """The frozen rules that would cancel a model's Arm 0 labels: G-proj by exact-order lists (before A24 (1)) and the
     layer-0-only G-known failing input (before A24 (2)); `known_failing` = the Arm 0 job's controls.json known
@@ -1920,7 +1927,8 @@ def study0_frozen(vs: dict, known_failing: dict, outer=ROOM_OUTER, inner=ROOM_IN
         per[m] = rs
         lab[m] = {k: (cancel_stamp(rs) if rs else frozen_room_label(v["rows"][k]["label"], v["rows"][k].get("room"), sup))
                   for k, sup in (("H_write", {"H_WRITE"}), ("H_depth", {"SUPPORTED"}))}
-    room_only = {m: frozen_room_label(v["rows"]["H_write"]["label"], v["rows"]["H_write"].get("room"), {"H_WRITE"}) for m, v in vs.items()}
+    room_only = {m: frozen_room_label(v["rows"]["H_write"]["label"], v["rows"]["H_write"].get("room"), {"H_WRITE"}) +
+                 g_proj_frozen_stamp(v["g_proj"]) for m, v in vs.items()}
     fc = sorted(m for m in vs if not per[m] and not vs[m]["model_reasons"])
 
     def pool(vals, nulls, rule, effect):
