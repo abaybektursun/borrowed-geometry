@@ -261,7 +261,7 @@ SCHEMA_KEYS = {   # SCHEMA v5 §3: keys every output must carry
     "band": {"lo", "hi", "hi_alpha0", "hi_natural", "n_alpha0", "n_natural"},
     "sample": {"arm", "condition", "pole", "prompt_set", "prompt_i", "alpha", "alpha_abs", "layer", "k", "seed", "completion",
                "completion_token_ids", "n_new_tokens", "stopped_eos", "nll_clean_mean", "nll_clean_n"},
-    "projection": {"pole", "layer", "neuron", "sign", "w_down_norm", "top", "bottom", "top_full", "bottom_full"},
+    "projection": {"pole", "layer", "neuron", "sign", "w_down_norm", "top", "bottom", "top_full", "bottom_full", "neighbour"},
     "repair": {"pole", "layer", "neuron", "sign", "w_down_norm", "failing_input", "contexts"},
     "repair_context": {"k", "rank", "tok", "target_id", "a_ours", "a_off", "clean_nll_ours", "clean_nll_off", "clean_nll_manual",
                        "direct_dnll", "direct_dnll_postrenorm", "direct_dnll_finalrenorm", "tonly_clean_nll",

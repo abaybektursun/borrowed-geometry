@@ -319,19 +319,29 @@ def g_proj(projections: dict, vocab: dict) -> dict:
     """§6 G-proj, amended A24: the numeric check (median relative error of our top-10 scores against the banked ones
     <= 1e-3) is primary; a pole's top-10 list matches when at least PROJ_OVERLAP of its 10 strings are in the banked
     top-10 (order ignored; multiset intersection, so repeated decoded strings count once each), and >= 0.99 of poles
-    must match. Registered failing input: each pole's banked list against
-    our top 10 of the neighbouring neuron's column (the next audited pole of another neuron in sorted order), which
-    must fail the share rule. The frozen exact-order share is printed beside."""
+    must match. Registered failing input: each pole's banked list against the top 10 of the neighbouring neuron's
+    column (neuron i + 1, same layer and sign; projections.jsonl "neighbour", banked by the job from A24 on), which must
+    fail the share rule (too loose if it matches on more than 1% of poles). A bank made before A24 carries no
+    neighbour column; the input is then the next audited pole of another neuron in sorted order, labelled as such.
+    The frozen exact-order share is printed beside."""
     poles = sorted(projections)
     neuron = lambda p: p[:-1]  # noqa: E731
     top = {p: [x["str"] for x in projections[p]["top_full"][:10]] for p in poles}
     bank = {p: [t for t, _ in vocab[p]["promoted"][:10]] for p in poles}
-    overlap = lambda a, b: sum((Counter(a) & Counter(b)).values())  # noqa: E731      multiset: repeated strings (byte tokens) count
+    overlap = lambda a, b: sum((Counter(a) & Counter(b)).values())  # noqa: E731
     exact = [top[p] == bank[p] for p in poles]
     ov = [overlap(top[p], bank[p]) for p in poles]
-    nb = {p: next(poles[(i + j) % len(poles)] for j in range(1, len(poles)) if neuron(poles[(i + j) % len(poles)]) != neuron(p))
-          for i, p in enumerate(poles)}
-    ov_bad = [overlap(top[nb[p]], bank[p]) for p in poles]
+    has = {"neighbour" in projections[p] for p in poles}
+    assert len(has) == 1, "some projection lines carry the neighbour column and some do not"
+    if has == {True}:
+        rule = "the banked list against our top 10 of the neighbouring neuron's column (neuron i + 1, same layer and sign)"
+        ov_bad = [overlap(projections[p]["neighbour"]["top_full"][:10], bank[p]) for p in poles]
+    else:
+        rule = ("bank made before A24 (no neighbour column): the banked list against our top 10 of the next audited pole "
+                "of another neuron in sorted order")
+        nb = {p: next(poles[(i + j) % len(poles)] for j in range(1, len(poles)) if neuron(poles[(i + j) % len(poles)]) != neuron(p))
+              for i, p in enumerate(poles)}
+        ov_bad = [overlap(top[nb[p]], bank[p]) for p in poles]
     rel = [abs(x["logit"] * projections[p]["w_down_norm"] / v - 1.0) for p in poles
            for x, (_, v) in zip(projections[p]["top_full"][:10], vocab[p]["promoted"][:10]) if v != 0]
     share = float(np.mean([o >= PROJ_OVERLAP for o in ov]))
@@ -343,8 +353,8 @@ def g_proj(projections: dict, vocab: dict) -> dict:
             "pass": bool(numeric and share >= PROJ_SHARE),
             "frozen": {"rule": "top-10 lists equal in order (frozen reading)", "share_top10_equal": float(np.mean(exact)),
                        "pass": bool(numeric and float(np.mean(exact)) >= PROJ_SHARE)},
-            "failing_input": {"rule": "the banked list against our top 10 of the neighbouring neuron's column", "share": fshare,
-                              "median_overlap": float(np.median(ov_bad)), "fails": fshare < PROJ_SHARE}}
+            "failing_input": {"rule": rule, "share": fshare, "median_overlap": float(np.median(ov_bad)),
+                              "fails": fshare <= 1 - PROJ_SHARE}}
 
 
 def repair_fit(rec: dict) -> dict:
@@ -1413,6 +1423,30 @@ def cmd_freeze1(a):
                                                                                     for t, p in out["pairs"].items()}})))
 
 
+def stamp_labels(obj, text: str):
+    """Append `text` to every label string of a verdict (keys "label" and "label_if_not_cancelled"), in place."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("label", "label_if_not_cancelled") and isinstance(v, str):
+                obj[k] = v + text
+            else:
+                stamp_labels(v, text)
+    elif isinstance(obj, list):
+        for v in obj:
+            stamp_labels(v, text)
+    return obj
+
+
+def dose_stamp(plan_dir, model: str) -> str:
+    """§13 reading 2 and A24 (3): the sweep's G-coh stamp and the running alpha_c, printed beside every Arm 1 and Arm 2
+    label of the model ("" when its G-coh passed)."""
+    d = json.loads((pathlib.Path(plan_dir) / f"dose_scale_{model}.json").read_text())
+    if d["stamp"] is None:
+        return ""
+    run = f"; running alpha_c {d['alpha_c']} (A24), frozen alpha_c {d['alpha_c_frozen']}" if d.get("alpha_c_fallback") else ""
+    return f" [{d['stamp']}{run}]"
+
+
 def cmd_unblind1(a):
     assert not pathlib.Path(a.out).exists(), f"refusing to overwrite {a.out}"
     unblind_refusals(a.thresholds, a.journal)
@@ -1420,6 +1454,7 @@ def cmd_unblind1(a):
     f = b0 / "arm0" / "firing.jsonl"
     v = unblind1_compute(a.model, roles, plan, json.loads(pathlib.Path(a.thresholds).read_text()), sets,
                          json.loads((b / "metrics.json").read_text()), read_jsonl(f) if f.exists() else [])
+    stamp_labels(v, dose_stamp(a.plan_dir, a.model))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(pathlib.Path(a.out).parent / "grid.md", grid1(v))
     print("UNBLIND1_OK", json.dumps(finite({t: r["label"] for t, r in v["targets"].items()}), ensure_ascii=False))
@@ -1454,6 +1489,7 @@ def cmd_unblind2(a):
     v = unblind2_compute(a.model, roles, json.loads(pathlib.Path(a.thresholds).read_text()), judge_rows(rd, f"a2-fc3-{a.model}"),
                          judge_rows(rd, f"a2-guess-{a.model}"), json.loads((b / "metrics.json").read_text()), float(plan["primary_dose"]),
                          samples, len(plan["neutral_prompts"]))
+    stamp_labels(v, dose_stamp(pd, a.model))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(rd / "grid.md", grid2(v))
     print("UNBLIND2_OK", json.dumps(finite({k: r["label"] for k, r in v["rows"].items()}), ensure_ascii=False))

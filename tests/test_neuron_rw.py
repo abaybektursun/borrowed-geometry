@@ -634,6 +634,8 @@ def test_known_failing_input_shift(tmp_path):
     k = job.g_known()
     assert k["pass"] and k["failing_input"]["shift"] > k["nll_abs_tol"] and not k["failing_input"]["pass"]
     assert k["failing_input"]["layers_zeroed"] == [0, R.known_zero_last(job.model)]       # A24: layers 0 .. n_layers // 4
+    l0 = k["failing_input"]["layer0_only"]
+    assert l0["reported"] and l0["shift"] == pytest.approx(k["failing_input"]["shift"])     # tiny models: n_layers // 4 = 0
     job = D.build("qwen3", tmp_path / "b", "arm0", edit_plan=lambda p: p["known"].__setitem__("failing_min_shift_nats", 100.0))
     with pytest.raises(SystemExit, match="gate failure"):
         job.run()
@@ -1508,6 +1510,15 @@ def test_g_proj_amended_overlap():
     assert three["share_top10_overlap"] == 0.98 and not three["pass"]
     off = {p: {**v, "top_full": [{**x, "logit": x["logit"] * 1.01} for x in v["top_full"]]} for p, v in proj(lambda p: range(10)).items()}
     assert not A.g_proj(off, vocab)["pass"] and not A.g_proj(off, vocab)["numeric_pass"]    # numeric check primary
+    assert same["failing_input"]["rule"].startswith("bank made before A24")
+    nb = {p: {**v, "neighbour": {"neuron": 0, "top_full": [f" n{j}" for j in range(10)]}} for p, v in proj(lambda p: range(10)).items()}
+    lit = A.g_proj(nb, vocab)
+    assert lit["failing_input"]["rule"].startswith("the banked list against our top 10 of the neighbouring") and lit["failing_input"]["fails"]
+    leak = {p: {**v, "neighbour": {"neuron": 0, "top_full": toks[p][:10] if p in poles[:2] else [f" n{j}" for j in range(10)]}}
+            for p, v in nb.items()}
+    assert not A.g_proj(leak, vocab)["failing_input"]["fails"]                              # 2% of poles at 9-of-10: too loose
+    with pytest.raises(AssertionError, match="neighbour column"):
+        A.g_proj({**proj(lambda p: range(10)), poles[0]: nb[poles[0]]}, vocab)
 
 
 def test_known_failing_input_zeroes_early_layers(m32):
@@ -1527,3 +1538,17 @@ def test_known_failing_input_zeroes_early_layers(m32):
         h.remove()
     assert all(float(outs[l].abs().max()) == 0.0 for l in (0, 1))
     assert R.known_zero_last(m32) == len(tower.layers) // 4
+
+
+
+def test_dose_stamp_on_arm1_arm2_labels(tmp_path):
+    """A24 (3) and §13 reading 2: a model whose sweep G-coh failed gets its stamp and running alpha_c beside every Arm 1
+    and Arm 2 label; a model whose G-coh passed gets nothing."""
+    (tmp_path / "dose_scale_G4.json").write_text(json.dumps({"stamp": "coherence gate not shown to work", "alpha_c": 32,
+                                                             "alpha_c_frozen": 64, "alpha_c_fallback": {"pc_alpha": 32}}))
+    (tmp_path / "dose_scale_Q4B.json").write_text(json.dumps({"stamp": None, "alpha_c": 64, "alpha_c_frozen": 64, "alpha_c_fallback": None}))
+    v = {"targets": {"T": {"label": "SWINGS, x", "S": {}}}, "rows": {"H_suff": {"label": "CANCELLED (y)", "label_if_not_cancelled": "NOT SHOWN"}}}
+    A.stamp_labels(v, A.dose_stamp(tmp_path, "G4"))
+    tail = " [coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64]"
+    assert v["targets"]["T"]["label"] == "SWINGS, x" + tail and v["rows"]["H_suff"]["label_if_not_cancelled"].endswith(tail)
+    assert A.dose_stamp(tmp_path, "Q4B") == ""
