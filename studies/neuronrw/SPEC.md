@@ -833,7 +833,7 @@ O7 `--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 -
   and for Q4B `replacement`. Rerun `make_plan.py --out studies/neuronrw/plan` (rewrites `arm1_<M>.json` only); commit
   `dose_scale_<M>.json`, `arm1_replacement_Q4B.json` and the arm1 plans by name with a JOURNAL line; upload the arm1
   plans to `$B/results/neurons/rw/plans/2/`.
-- L6. Arm 0 judge (director, §9.5): J0 preflight on Q4B, then A0 for the three models; `collect`; G-retest;
+- L6. Arm 0 judge (director, §9.5; `neuron_rw_judge run`, A22): J0 preflight on Q4B, then A0 for the three models; `collect`; G-retest;
   `freeze0` per model → commit the thresholds files → `unblind0` per model. Then `repair --model Q4B` and `--model G4`.
 - L7. Budget rule (§12) with each model's measured Arm 0 sweep rates; write the decision and any ladder cut in the
   JOURNAL.
@@ -847,7 +847,7 @@ O7 `--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 -
   report is the run / unrun / parked count over the roster (pre_q4b, arm0 × 3, arm1 × 2, arm2 × 3). Never score a
   running cell. Sync after `STATUS exit=0` as L5.
 - L11. Arm 1: sample check (one sample per pole and dose) → `freeze1` → commit → `unblind1`.
-- L12. Arm 2: sample check → judge (director): J2 preflight on Q4B, then A2 for the three models; `collect`; G-retest →
+- L12. Arm 2: sample check → judge (director; `neuron_rw_judge run`, A22): J2 preflight on Q4B, then A2 for the three models; `collect`; G-retest →
   `freeze2` → commit → `unblind2`.
 - L13. A different model reads the artifacts (CLAUDE.md Provenance §3) before the result document is written.
 
@@ -857,11 +857,13 @@ O7 `--model-key O7 --repo allenai/Olmo-3-1025-7B --revision stage1-step1413814 -
 set -a; . ~/.config/interp_research/keys.env; set +a          # exports NEURONS_API_KEY_1; never printed
 MODEL=$(python3 -c "import json; print(json.load(open('studies/neuronrw/plan/judge_prompts.json'))['judge']['model'])")
 curl -s https://api.deepinfra.com/v1/openai/models | python3 -c "import json,sys; ids={m['id'] for m in json.load(sys.stdin)['data']}; assert sys.argv[1] in ids, 'judge model not listed'" "$MODEL"
-python -m infra.pg.neuron_rw_judge build --step <RX|J0|A0|J2|A2> --model <M> --out <studies/neuronrw/judge | bank/rw/reexplain for RX>
-python -m infra.pg.neurons_llm run-many --explain studies/neuronrw/judge --batches <batches printed by build> \
-    --settings infra/pg/settings/deepinfra_neuronrw_judge.json --concurrency 8
+python -m infra.pg.neuron_rw_judge build --step <J0|A0|J2|A2> --model <M> --out studies/neuronrw/judge
+python -m infra.pg.neuron_rw_judge run --step <J0|A0|J2|A2> --model <M> --out studies/neuronrw/judge --concurrency 8
 python -m infra.pg.neuron_rw_judge collect --step <step> --model <M>
 ```
+Amended 2026-10-26 (A22 addendum): judge calls go through `neuron_rw_judge run`, which prints the A22 cost projection
+and refuses a step whose projected cumulative judge spend would pass $28; `neurons_llm run-many` is no longer used for
+judge steps. RE-EXPLAIN, finished in R0, ran through `neurons_llm run-many` after `neuron_rw_judge reexplain --dry-run`.
 RX: `--explain bank/rw/reexplain`, batches `rx-<M>`, the same settings file. J0: the first 20 Arm 0 items of Q4B
 (all primary requests each) and 20 G-judge0 pairs; the gates of §6 are computed on
 these real answers and must land as registered before A0 starts. J2: the first 20 Arm 2 ONE poles of Q4B, their
@@ -1231,6 +1233,14 @@ decisions).**
   (Arm 0; about 0.25), H_ONE (about 0.12; EQUIVALENT unreachable), H_suff's NOT SHOWN band (EQUIVALENT TO CHANCE
   unreachable; SUPPORTED needs about 0.45), H_pred_agree, H_pred_conf, H_depth (Arm 2). The fc3 accuracy row is not
   measured under A22.
+- **A22 addendum (2026-10-26, before any judge call; rules the code fixed where A22 was silent, at `neurons/rw-code`
+  d6b405c5, merged at 921586de).** (1) The A0 retest items (10% of the subsample, 15 per model) are drawn with
+  `default_rng([20261025, model_index, 18])`. (2) The B1 room null is `y_s1 − y_s2` of the re-explained set, because the
+  with-vocabulary set no longer has shuffled answers. (3) The with-vocabulary and original-label rows report only the
+  yes-rate A, since only `yn_true` is judged for them. (4) The A2 retest is drawn from the fc3 cells only: 288 calls;
+  the frozen rule, which also counts the label-prompted cells, would give 300. A22 adopts 288. Judge calls run through
+  `neuron_rw_judge run`, which prints the projection and refuses a step past $28 (§9.5, §9.4 L6 and L12). Totals as
+  implemented: J0 140, A0 2,640, J2 120, A2 4,008; 6,908 calls; Arm 0 plans byte-identical to `plans/2`.
 
 ## 15. References
 

@@ -290,3 +290,13 @@ fresh preflight at `results/neurons/rw/pre_q4b/2`.
     rate ≥ 0.45); α = 0 Arm 2 on-label rate; G-judge0 and G-judge2 pass; G-pc, G-place, G-gen, G-known pass; every
     GPU-only row (self-repair, α_c, Liu α_c, Arm 1). The re-explained-class row was already observed in R0 (Q4B
     329/358, G4 306/338, O7 292/311 re-explained ONE).
+
+## 2026-10-26T10:35:46Z — A22 code merged; A22 addendum
+
+- `neurons/rw-code` d6b405c5 (A22: subsample, task lists, judged Arm 2 prompts, cost stop rule) merged into
+  `neurons/rw` at 921586de. F2: `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py` reproduces 17 of 17 plan files
+  byte for byte.
+- A22 addendum (SPEC §14.2): A0 retest seed `[20261025, model_index, 18]`; B1 room null from the re-explained set's
+  `y_s1 − y_s2`; with-vocabulary and original-label rows report the yes-rate A only; A2 retest 288 (fc3 cells only)
+  adopted over the frozen rule's 300. Judge steps run through `neuron_rw_judge run` (projection printed, refusal past
+  $28). No judge call has been made.
