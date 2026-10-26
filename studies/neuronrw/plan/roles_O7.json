@@ -26,9 +26,12 @@
   "w2c_explanations": {
    "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c/o7/explain/explanations.jsonl",
    "sha256": "64b89bec9efcf480e7d1286c7db2f5c423cf3a4bc9a8231cdba4fb675594edb4"
+  },
+  "parent_explainer_requests": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c/o7/explain/requests/c1-explainer.jsonl",
+   "sha256": "7b6055d96620d3378b741e893d4448f6baf810593820b0a6674e494a7ad815b9"
   }
  },
- "leak_rule": "the explanation, lowercased, contains one of the 20 tokens the explainer was shown (harvest vocab.json promoted and suppressed lists), each stripped and lowercased, at least 3 characters long with at least one letter, bounded by a non-alphanumeric character or the string end on both sides",
  "one": [
   "L00N181+",
   "L00N181-",
@@ -443,6 +446,568 @@
   "L30N7717+",
   "L30N8447-",
   "L31N1349-"
+ ],
+ "reexplain_poles": [
+  "L00N181+",
+  "L00N181-",
+  "L00N1929+",
+  "L00N1929-",
+  "L00N2968+",
+  "L00N2968-",
+  "L00N3387+",
+  "L00N3387-",
+  "L00N5623+",
+  "L00N5623-",
+  "L00N7006+",
+  "L00N7006-",
+  "L00N828-",
+  "L00N8952+",
+  "L00N8952-",
+  "L00N9356+",
+  "L00N9356-",
+  "L01N10284+",
+  "L01N10284-",
+  "L01N3050+",
+  "L01N3050-",
+  "L01N369+",
+  "L01N369-",
+  "L01N4337+",
+  "L01N4337-",
+  "L01N6100+",
+  "L01N6100-",
+  "L01N7380+",
+  "L01N7380-",
+  "L01N8419+",
+  "L01N8419-",
+  "L01N8975+",
+  "L01N9435-",
+  "L02N1367+",
+  "L02N1367-",
+  "L02N4436+",
+  "L02N4436-",
+  "L02N4649+",
+  "L02N4649-",
+  "L02N5291+",
+  "L02N5291-",
+  "L02N5785+",
+  "L02N5785-",
+  "L02N58+",
+  "L02N7124-",
+  "L02N7380+",
+  "L02N7380-",
+  "L02N91+",
+  "L02N91-",
+  "L03N10451-",
+  "L03N1487+",
+  "L03N1487-",
+  "L03N4280+",
+  "L03N4280-",
+  "L03N6372+",
+  "L03N6372-",
+  "L03N7155+",
+  "L03N7155-",
+  "L03N7540+",
+  "L03N7540-",
+  "L03N7574+",
+  "L03N7574-",
+  "L03N7746+",
+  "L03N9245+",
+  "L03N9245-",
+  "L03N9631+",
+  "L04N10274+",
+  "L04N10274-",
+  "L04N2801+",
+  "L04N2801-",
+  "L04N3542+",
+  "L04N3542-",
+  "L04N3936+",
+  "L04N3936-",
+  "L04N5845+",
+  "L04N5845-",
+  "L04N6289+",
+  "L04N6289-",
+  "L04N6542+",
+  "L04N6542-",
+  "L04N7402+",
+  "L04N7402-",
+  "L04N7919+",
+  "L04N7919-",
+  "L04N802-",
+  "L05N2634+",
+  "L05N2634-",
+  "L05N3483+",
+  "L05N3483-",
+  "L05N4149+",
+  "L05N4149-",
+  "L05N534+",
+  "L05N534-",
+  "L05N6854+",
+  "L05N8662+",
+  "L05N8662-",
+  "L05N8714+",
+  "L05N8714-",
+  "L05N9161+",
+  "L05N9161-",
+  "L05N924+",
+  "L05N924-",
+  "L06N10970+",
+  "L06N10970-",
+  "L06N2185+",
+  "L06N2537+",
+  "L06N2537-",
+  "L06N4452+",
+  "L06N572+",
+  "L06N572-",
+  "L06N6273-",
+  "L06N7759+",
+  "L06N7759-",
+  "L06N8439+",
+  "L06N8439-",
+  "L06N8759+",
+  "L06N8759-",
+  "L06N9844+",
+  "L06N9844-",
+  "L07N10364+",
+  "L07N10364-",
+  "L07N1160+",
+  "L07N1160-",
+  "L07N2194+",
+  "L07N2194-",
+  "L07N4017+",
+  "L07N4017-",
+  "L07N534+",
+  "L07N534-",
+  "L07N5613+",
+  "L07N5613-",
+  "L07N6924+",
+  "L07N7004+",
+  "L07N7004-",
+  "L07N8340+",
+  "L07N8340-",
+  "L07N8409+",
+  "L07N8409-",
+  "L08N10948+",
+  "L08N10948-",
+  "L08N179+",
+  "L08N179-",
+  "L08N3846+",
+  "L08N3846-",
+  "L08N5063+",
+  "L08N5063-",
+  "L08N6643+",
+  "L08N6643-",
+  "L08N6822+",
+  "L08N6822-",
+  "L08N8341+",
+  "L08N9190+",
+  "L08N9190-",
+  "L09N10255+",
+  "L09N10681-",
+  "L09N1264+",
+  "L09N1264-",
+  "L09N1456+",
+  "L09N1456-",
+  "L09N2031+",
+  "L09N2031-",
+  "L09N7823+",
+  "L09N7823-",
+  "L09N8024+",
+  "L09N8024-",
+  "L09N8078+",
+  "L09N8078-",
+  "L09N8242+",
+  "L09N8242-",
+  "L10N10529+",
+  "L10N10529-",
+  "L10N10702+",
+  "L10N10702-",
+  "L10N1636+",
+  "L10N1636-",
+  "L10N3963+",
+  "L10N3963-",
+  "L10N4041+",
+  "L10N4041-",
+  "L10N4224+",
+  "L10N4224-",
+  "L10N5687+",
+  "L10N5687-",
+  "L10N9052+",
+  "L10N9052-",
+  "L10N9100+",
+  "L10N9100-",
+  "L10N9794+",
+  "L10N9794-",
+  "L11N10245-",
+  "L11N1636+",
+  "L11N1636-",
+  "L11N2927+",
+  "L11N2927-",
+  "L11N445+",
+  "L11N445-",
+  "L11N4690+",
+  "L11N4690-",
+  "L11N4871+",
+  "L11N4871-",
+  "L11N5928+",
+  "L11N5928-",
+  "L11N7229+",
+  "L11N7229-",
+  "L11N7616+",
+  "L11N7616-",
+  "L11N8963+",
+  "L11N8963-",
+  "L12N1003+",
+  "L12N1003-",
+  "L12N10223+",
+  "L12N10223-",
+  "L12N1642+",
+  "L12N1642-",
+  "L12N2948+",
+  "L12N2948-",
+  "L12N5447+",
+  "L12N5447-",
+  "L12N5641+",
+  "L12N5641-",
+  "L12N727+",
+  "L12N727-",
+  "L12N8337+",
+  "L12N8337-",
+  "L12N9261+",
+  "L12N9261-",
+  "L12N9888+",
+  "L12N9888-",
+  "L13N1380+",
+  "L13N1380-",
+  "L13N2306+",
+  "L13N2306-",
+  "L13N2406+",
+  "L13N2406-",
+  "L13N2486+",
+  "L13N2659+",
+  "L13N2659-",
+  "L13N2847+",
+  "L13N2847-",
+  "L13N2999+",
+  "L13N2999-",
+  "L13N6183+",
+  "L13N6183-",
+  "L13N8376-",
+  "L13N9773+",
+  "L13N9773-",
+  "L14N3173+",
+  "L14N3173-",
+  "L14N4543+",
+  "L14N4543-",
+  "L14N4978+",
+  "L14N4978-",
+  "L14N5001+",
+  "L14N5001-",
+  "L14N5412+",
+  "L14N5412-",
+  "L14N6165-",
+  "L14N671+",
+  "L14N671-",
+  "L14N6896+",
+  "L14N6896-",
+  "L14N9004+",
+  "L14N9004-",
+  "L14N9086+",
+  "L14N9086-",
+  "L15N10014+",
+  "L15N10014-",
+  "L15N10355+",
+  "L15N10355-",
+  "L15N10390+",
+  "L15N10390-",
+  "L15N1600+",
+  "L15N1600-",
+  "L15N4472+",
+  "L15N4472-",
+  "L15N458+",
+  "L15N458-",
+  "L15N474+",
+  "L15N474-",
+  "L15N6531+",
+  "L15N6531-",
+  "L16N10389+",
+  "L16N10389-",
+  "L16N10459-",
+  "L16N1206+",
+  "L16N1206-",
+  "L16N2846+",
+  "L16N2846-",
+  "L16N3013+",
+  "L16N3013-",
+  "L16N5767+",
+  "L16N5767-",
+  "L16N6982+",
+  "L16N6982-",
+  "L16N7180+",
+  "L16N7180-",
+  "L16N7733+",
+  "L16N7733-",
+  "L16N864+",
+  "L16N864-",
+  "L17N10828+",
+  "L17N10828-",
+  "L17N3399+",
+  "L17N4727+",
+  "L17N4727-",
+  "L17N5377+",
+  "L17N5377-",
+  "L17N5407+",
+  "L17N5407-",
+  "L17N7622+",
+  "L17N7622-",
+  "L17N8536+",
+  "L17N8536-",
+  "L17N88+",
+  "L17N88-",
+  "L18N10944+",
+  "L18N10944-",
+  "L18N2010+",
+  "L18N2010-",
+  "L18N2982+",
+  "L18N2982-",
+  "L18N2993+",
+  "L18N2993-",
+  "L18N3476+",
+  "L18N3476-",
+  "L18N6315+",
+  "L18N6315-",
+  "L18N703+",
+  "L18N703-",
+  "L18N8102+",
+  "L18N8102-",
+  "L18N8942+",
+  "L18N8942-",
+  "L18N9686+",
+  "L18N9686-",
+  "L19N10961+",
+  "L19N10961-",
+  "L19N1154+",
+  "L19N1154-",
+  "L19N1554+",
+  "L19N1554-",
+  "L19N2718+",
+  "L19N6189+",
+  "L19N6189-",
+  "L19N7374+",
+  "L19N7374-",
+  "L19N7865+",
+  "L19N7865-",
+  "L19N9036-",
+  "L20N10809+",
+  "L20N10809-",
+  "L20N5759+",
+  "L20N5759-",
+  "L20N5782+",
+  "L20N5782-",
+  "L20N5787+",
+  "L20N5787-",
+  "L20N8203+",
+  "L20N8203-",
+  "L20N8272+",
+  "L20N8272-",
+  "L20N8604+",
+  "L20N8604-",
+  "L20N978-",
+  "L21N10623+",
+  "L21N10623-",
+  "L21N2063+",
+  "L21N2063-",
+  "L21N2147+",
+  "L21N2147-",
+  "L21N3516+",
+  "L21N3516-",
+  "L21N3982+",
+  "L21N3982-",
+  "L21N6379+",
+  "L21N6379-",
+  "L21N6487-",
+  "L21N7258+",
+  "L21N7258-",
+  "L21N7401+",
+  "L21N7401-",
+  "L21N8785+",
+  "L21N8785-",
+  "L22N10231+",
+  "L22N10231-",
+  "L22N1949+",
+  "L22N1949-",
+  "L22N3469+",
+  "L22N3469-",
+  "L22N4270+",
+  "L22N6104+",
+  "L22N6104-",
+  "L22N692+",
+  "L22N7483+",
+  "L22N7483-",
+  "L22N7806+",
+  "L22N7990+",
+  "L22N7990-",
+  "L22N8185+",
+  "L22N8185-",
+  "L23N10037+",
+  "L23N10037-",
+  "L23N10071+",
+  "L23N10071-",
+  "L23N10179-",
+  "L23N1402+",
+  "L23N1402-",
+  "L23N1430+",
+  "L23N1430-",
+  "L23N1485+",
+  "L23N1485-",
+  "L23N6535+",
+  "L23N809+",
+  "L23N809-",
+  "L23N8425+",
+  "L23N8425-",
+  "L24N1234+",
+  "L24N269+",
+  "L24N2862+",
+  "L24N2862-",
+  "L24N3498+",
+  "L24N3498-",
+  "L24N3927+",
+  "L24N3927-",
+  "L24N5066+",
+  "L24N5066-",
+  "L24N5586+",
+  "L24N5586-",
+  "L24N7411+",
+  "L24N7411-",
+  "L24N7822+",
+  "L24N7822-",
+  "L24N8193+",
+  "L24N8193-",
+  "L25N10498+",
+  "L25N10498-",
+  "L25N10599+",
+  "L25N10599-",
+  "L25N10878+",
+  "L25N10878-",
+  "L25N2013+",
+  "L25N2013-",
+  "L25N5377+",
+  "L25N5377-",
+  "L25N5542+",
+  "L25N5542-",
+  "L25N5749+",
+  "L25N5749-",
+  "L25N8888-",
+  "L26N10050+",
+  "L26N10050-",
+  "L26N3583+",
+  "L26N3583-",
+  "L26N4202+",
+  "L26N4202-",
+  "L26N5340+",
+  "L26N5340-",
+  "L26N5599-",
+  "L26N6019+",
+  "L26N6019-",
+  "L26N718+",
+  "L26N718-",
+  "L26N9188+",
+  "L26N9188-",
+  "L26N929+",
+  "L26N929-",
+  "L26N9711+",
+  "L26N9711-",
+  "L27N10591-",
+  "L27N10663+",
+  "L27N10663-",
+  "L27N3309+",
+  "L27N3309-",
+  "L27N7623+",
+  "L27N7623-",
+  "L27N7794+",
+  "L27N7794-",
+  "L27N8684+",
+  "L27N8684-",
+  "L27N8796+",
+  "L27N8796-",
+  "L27N8999+",
+  "L27N8999-",
+  "L27N955+",
+  "L27N955-",
+  "L27N9651+",
+  "L27N9651-",
+  "L28N10177+",
+  "L28N10177-",
+  "L28N1930+",
+  "L28N1930-",
+  "L28N3+",
+  "L28N3-",
+  "L28N4478+",
+  "L28N4478-",
+  "L28N4613+",
+  "L28N4613-",
+  "L28N4785+",
+  "L28N4785-",
+  "L28N5955+",
+  "L28N5955-",
+  "L28N6373-",
+  "L28N8194+",
+  "L28N8194-",
+  "L29N10720+",
+  "L29N10720-",
+  "L29N10781+",
+  "L29N10781-",
+  "L29N10799+",
+  "L29N10799-",
+  "L29N38+",
+  "L29N38-",
+  "L29N4563+",
+  "L29N4563-",
+  "L29N4666+",
+  "L29N4666-",
+  "L29N518+",
+  "L29N518-",
+  "L29N7207+",
+  "L29N7207-",
+  "L29N9282+",
+  "L29N9282-",
+  "L30N10031+",
+  "L30N10031-",
+  "L30N1510+",
+  "L30N1510-",
+  "L30N3071+",
+  "L30N3071-",
+  "L30N3233+",
+  "L30N3233-",
+  "L30N6280+",
+  "L30N6280-",
+  "L30N6507+",
+  "L30N6507-",
+  "L30N7717+",
+  "L30N7717-",
+  "L30N8447+",
+  "L30N8447-",
+  "L30N9731+",
+  "L30N9731-",
+  "L31N10276+",
+  "L31N10276-",
+  "L31N10791+",
+  "L31N10791-",
+  "L31N1349+",
+  "L31N1349-",
+  "L31N3149+",
+  "L31N3149-",
+  "L31N3262+",
+  "L31N3262-",
+  "L31N3362+",
+  "L31N3362-",
+  "L31N3868+",
+  "L31N3868-",
+  "L31N4660+",
+  "L31N4660-",
+  "L31N6449+",
+  "L31N6449-",
+  "L31N7529+",
+  "L31N7529-"
  ],
  "pairs": [
   {
@@ -1180,7 +1745,6 @@
     "stock",
     "�인"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.32780566811561584,
    "match_vars": {
@@ -1222,7 +1786,6 @@
     ",[],",
     " pain"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3014473617076874,
    "match_vars": {
@@ -1264,7 +1827,6 @@
     "oka",
     " dod"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.38825350999832153,
    "match_vars": {
@@ -1306,7 +1868,6 @@
     "oop",
     "̀"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.1692238748073578,
    "match_vars": {
@@ -1348,7 +1909,6 @@
     " DY",
     " filib"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5088708996772766,
    "match_vars": {
@@ -1390,7 +1950,6 @@
     "ominator",
     " Sunset"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3367725610733032,
    "match_vars": {
@@ -1432,7 +1991,6 @@
     " sharedPreferences",
     " Hip"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.34850314259529114,
    "match_vars": {
@@ -1474,7 +2032,6 @@
     "ala",
     "atom"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.306180864572525,
    "match_vars": {
@@ -1516,7 +2073,6 @@
     " recharge",
     " wholesale"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6044391989707947,
    "match_vars": {
@@ -1558,7 +2114,6 @@
     " useHistory",
     "ainter"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5321508646011353,
    "match_vars": {
@@ -1600,7 +2155,6 @@
     "leh",
     "aug"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.14968951046466827,
    "match_vars": {
@@ -1642,7 +2196,6 @@
     "ables",
     "orate"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.32656344771385193,
    "match_vars": {
@@ -1684,7 +2237,6 @@
     " hver",
     "ait"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5999670624732971,
    "match_vars": {
@@ -1726,7 +2278,6 @@
     "rika",
     " clashes"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.46829381585121155,
    "match_vars": {
@@ -1768,7 +2319,6 @@
     " Alleg",
     " neglig"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4429363012313843,
    "match_vars": {
@@ -1810,7 +2360,6 @@
     "itsu",
     "idle"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3439069986343384,
    "match_vars": {
@@ -1852,7 +2401,6 @@
     "Sy",
     " specifier"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41310185194015503,
    "match_vars": {
@@ -1894,7 +2442,6 @@
     "/vendors",
     "-font"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4138731062412262,
    "match_vars": {
@@ -1936,7 +2483,6 @@
     " Ung",
     " thereafter"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2421720027923584,
    "match_vars": {
@@ -1978,7 +2524,6 @@
     "toi",
     "quier"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.23955939710140228,
    "match_vars": {
@@ -2020,7 +2565,6 @@
     "ibles",
     "-placeholder"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.21041175723075867,
    "match_vars": {
@@ -2062,7 +2606,6 @@
     " Jes",
     "Tambah"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.18323570489883423,
    "match_vars": {
@@ -2104,7 +2647,6 @@
     " pe",
     " nao"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6283476948738098,
    "match_vars": {
@@ -2146,7 +2688,6 @@
     "antro",
     " staged"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3732075095176697,
    "match_vars": {
@@ -2188,7 +2729,6 @@
     "yte",
     "otte"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2234734147787094,
    "match_vars": {
@@ -2230,7 +2770,6 @@
     " ple",
     "rn"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3735852539539337,
    "match_vars": {
@@ -2272,7 +2811,6 @@
     " contemporary",
     " Edgar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.29855865240097046,
    "match_vars": {
@@ -2314,7 +2852,6 @@
     "IFn",
     " Gala"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.37746214866638184,
    "match_vars": {
@@ -2356,7 +2893,6 @@
     "igos",
     " Packages"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3542187213897705,
    "match_vars": {
@@ -2398,7 +2934,6 @@
     "stm",
     " Constr"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.28358814120292664,
    "match_vars": {
@@ -2440,7 +2975,6 @@
     " bead",
     "plib"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.23213045299053192,
    "match_vars": {
@@ -2482,7 +3016,6 @@
     "Uploader",
     "mez"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.1991470754146576,
    "match_vars": {
@@ -2524,7 +3057,6 @@
     "enny",
     " CSA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.37736696004867554,
    "match_vars": {
@@ -2566,7 +3098,6 @@
     "PTY",
     " nomine"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2712874412536621,
    "match_vars": {
@@ -2608,7 +3139,6 @@
     "odge",
     "ikki"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2362625002861023,
    "match_vars": {
@@ -2650,7 +3180,6 @@
     " anmeld",
     "iage"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.20617568492889404,
    "match_vars": {
@@ -2692,7 +3221,6 @@
     " befind",
     " små"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2185129076242447,
    "match_vars": {
@@ -2734,7 +3262,6 @@
     " Chatt",
     "FTER"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.21835723519325256,
    "match_vars": {
@@ -2776,7 +3303,6 @@
     " rigs",
     " Manhattan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2603444457054138,
    "match_vars": {
@@ -2818,7 +3344,6 @@
     "longleftrightarrow",
     "kop"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2992781102657318,
    "match_vars": {
@@ -2860,7 +3385,6 @@
     "ả",
     " Griffin"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.16542799770832062,
    "match_vars": {
@@ -2902,7 +3426,6 @@
     " Pavel",
     " fis"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2073127031326294,
    "match_vars": {
@@ -2944,7 +3467,6 @@
     ".ex",
     "cs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2080470323562622,
    "match_vars": {
@@ -2986,7 +3508,6 @@
     "|}\n",
     " kne"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.43675798177719116,
    "match_vars": {
@@ -3028,7 +3549,6 @@
     " ann",
     "oku"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.35089269280433655,
    "match_vars": {
@@ -3070,7 +3590,6 @@
     "quipment",
     "icker"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.28760847449302673,
    "match_vars": {
@@ -3112,7 +3631,6 @@
     " Vig",
     "gg"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6439598798751831,
    "match_vars": {
@@ -3154,7 +3672,6 @@
     "uf",
     "emi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2395005226135254,
    "match_vars": {
@@ -3196,7 +3713,6 @@
     "ystore",
     " exits"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.19467756152153015,
    "match_vars": {
@@ -3238,7 +3754,6 @@
     "ec",
     "ern"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.20184765756130219,
    "match_vars": {
@@ -3280,7 +3795,6 @@
     "oma",
     "afil"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.29429253935813904,
    "match_vars": {
@@ -3322,7 +3836,6 @@
     "ale",
     "nbsp"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.26422417163848877,
    "match_vars": {
@@ -3364,7 +3877,6 @@
     " DialogInterface",
     " hol"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.13913410902023315,
    "match_vars": {
@@ -3406,7 +3918,6 @@
     "ざ",
     "ickle"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.17877909541130066,
    "match_vars": {
@@ -3448,7 +3959,6 @@
     "\")!=",
     "SCO"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41506901383399963,
    "match_vars": {
@@ -3490,7 +4000,6 @@
     "coder",
     "alles"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.24653039872646332,
    "match_vars": {
@@ -3532,7 +4041,6 @@
     "ncy",
     "nst"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.22925616800785065,
    "match_vars": {
@@ -3574,7 +4082,6 @@
     "IDD",
     " Turbo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.34324896335601807,
    "match_vars": {
@@ -3616,7 +4123,6 @@
     "entine",
     "Sdk"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1718941926956177,
    "match_vars": {
@@ -3658,7 +4164,6 @@
     "科",
     "ACHINE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3759157061576843,
    "match_vars": {
@@ -3700,7 +4205,6 @@
     "UTTON",
     "ly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.25156718492507935,
    "match_vars": {
@@ -3742,7 +4246,6 @@
     "anne",
     "SPA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2539924085140228,
    "match_vars": {
@@ -3784,7 +4287,6 @@
     "rypted",
     "itung"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7120206952095032,
    "match_vars": {
@@ -3826,7 +4328,6 @@
     "inge",
     "IRMWARE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2565513551235199,
    "match_vars": {
@@ -3868,7 +4369,6 @@
     "isko",
     "abwe"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.40714573860168457,
    "match_vars": {
@@ -3910,7 +4410,6 @@
     " Saras",
     "pendicular"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8154892325401306,
    "match_vars": {
@@ -3952,7 +4451,6 @@
     " Buck",
     "onder"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2915787398815155,
    "match_vars": {
@@ -3994,7 +4492,6 @@
     "cline",
     " Spam"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.33417943120002747,
    "match_vars": {
@@ -4036,7 +4533,6 @@
     "iens",
     "Ware"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.1890871524810791,
    "match_vars": {
@@ -4078,7 +4574,6 @@
     "_polygon",
     "respect"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.1870163381099701,
    "match_vars": {
@@ -4120,7 +4615,6 @@
     " Tide",
     " Contin"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.341957926750183,
    "match_vars": {
@@ -4162,7 +4656,6 @@
     "omm",
     "@student"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.36318540573120117,
    "match_vars": {
@@ -4204,7 +4697,6 @@
     " vox",
     "recht"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.25141671299934387,
    "match_vars": {
@@ -4246,7 +4738,6 @@
     " $('[",
     " Acad"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.37417072057724,
    "match_vars": {
@@ -4288,7 +4779,6 @@
     "anvas",
     "gua"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41349807381629944,
    "match_vars": {
@@ -4330,7 +4820,6 @@
     "ikon",
     "ensburg"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.532678484916687,
    "match_vars": {
@@ -4372,7 +4861,6 @@
     "iets",
     "ucht"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7125155925750732,
    "match_vars": {
@@ -4414,7 +4902,6 @@
     "inte",
     " Olson"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41208505630493164,
    "match_vars": {
@@ -4456,7 +4943,6 @@
     "unidad",
     "CAT"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.803839385509491,
    "match_vars": {
@@ -4498,7 +4984,6 @@
     "uff",
     "-paid"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8668951988220215,
    "match_vars": {
@@ -4540,7 +5025,6 @@
     "dda",
     " Toolbox"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.39318230748176575,
    "match_vars": {
@@ -4582,7 +5066,6 @@
     " wür",
     " statistical"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.789541482925415,
    "match_vars": {
@@ -4624,7 +5107,6 @@
     "YNAM",
     "pek"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.23230886459350586,
    "match_vars": {
@@ -4666,7 +5148,6 @@
     "dlg",
     "ouser"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.087438702583313,
    "match_vars": {
@@ -4708,7 +5189,6 @@
     "itemap",
     "ez"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0095789432525635,
    "match_vars": {
@@ -4750,7 +5230,6 @@
     " contrario",
     "bine"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7030514478683472,
    "match_vars": {
@@ -4792,7 +5271,6 @@
     "ubre",
     "/GPL"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.344643235206604,
    "match_vars": {
@@ -4834,7 +5312,6 @@
     "allet",
     "algo"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.7802587747573853,
    "match_vars": {
@@ -4876,7 +5353,6 @@
     "ippet",
     "ibo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41411349177360535,
    "match_vars": {
@@ -4918,7 +5394,6 @@
     "rish",
     " Fah"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5853592157363892,
    "match_vars": {
@@ -4960,7 +5435,6 @@
     "romatic",
     " sink"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5580229163169861,
    "match_vars": {
@@ -5002,7 +5476,6 @@
     " traj",
     "locker"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.729775071144104,
    "match_vars": {
@@ -5044,7 +5517,6 @@
     ".getOwnProperty",
     " Howell"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6382346749305725,
    "match_vars": {
@@ -5086,7 +5558,6 @@
     "gaben",
     " knocking"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.35114267468452454,
    "match_vars": {
@@ -5128,7 +5599,6 @@
     "eras",
     " imprint"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6733705997467041,
    "match_vars": {
@@ -5170,7 +5640,6 @@
     "plier",
     "iew"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.24488812685012817,
    "match_vars": {
@@ -5212,7 +5681,6 @@
     "sy",
     " seedu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0950855016708374,
    "match_vars": {
@@ -5254,7 +5722,6 @@
     "odo",
     "[o"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9699864387512207,
    "match_vars": {
@@ -5296,7 +5763,6 @@
     "uli",
     "-uri"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5138704776763916,
    "match_vars": {
@@ -5338,7 +5804,6 @@
     "notated",
     "ec"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3745315074920654,
    "match_vars": {
@@ -5380,7 +5845,6 @@
     ".bits",
     "+\":"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2267482727766037,
    "match_vars": {
@@ -5422,7 +5886,6 @@
     "ohen",
     "chia"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9016973972320557,
    "match_vars": {
@@ -5464,7 +5927,6 @@
     " BUFF",
     " Barth"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.885606586933136,
    "match_vars": {
@@ -5506,7 +5968,6 @@
     ".Zip",
     " crem"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.22751663625240326,
    "match_vars": {
@@ -5548,7 +6009,6 @@
     "[end",
     "AndPassword"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41328540444374084,
    "match_vars": {
@@ -5590,7 +6050,6 @@
     "eat",
     " Presents"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4332782030105591,
    "match_vars": {
@@ -5632,7 +6091,6 @@
     "aż",
     " Meadow"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3192130327224731,
    "match_vars": {
@@ -5674,7 +6132,6 @@
     "auty",
     "autical"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3305351436138153,
    "match_vars": {
@@ -5716,7 +6173,6 @@
     " subtype",
     "ListGroup"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41978752613067627,
    "match_vars": {
@@ -5758,7 +6214,6 @@
     " sw",
     "roads"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2497071623802185,
    "match_vars": {
@@ -5800,7 +6255,6 @@
     "icl",
     "(photo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3374263346195221,
    "match_vars": {
@@ -5842,7 +6296,6 @@
     ".vocab",
     ".lua"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.30979660153388977,
    "match_vars": {
@@ -5884,7 +6337,6 @@
     " FOREIGN",
     "+\"<"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.40879204869270325,
    "match_vars": {
@@ -5926,7 +6378,6 @@
     "erialize",
     ".ma"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4300181269645691,
    "match_vars": {
@@ -5968,7 +6419,6 @@
     " peny",
     " weave"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2857629656791687,
    "match_vars": {
@@ -6010,7 +6460,6 @@
     "tain",
     "afx"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.454803466796875,
    "match_vars": {
@@ -6052,7 +6501,6 @@
     "ille",
     " scrimmage"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3318254947662354,
    "match_vars": {
@@ -6094,7 +6542,6 @@
     "/background",
     "anvas"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2949924170970917,
    "match_vars": {
@@ -6136,7 +6583,6 @@
     "comed",
     "äd"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3586534857749939,
    "match_vars": {
@@ -6178,7 +6624,6 @@
     "(Art",
     "ito"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.44780129194259644,
    "match_vars": {
@@ -6220,7 +6665,6 @@
     "ا",
     " Eag"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7008259296417236,
    "match_vars": {
@@ -6262,7 +6706,6 @@
     "edium",
     "ź"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.803846001625061,
    "match_vars": {
@@ -6304,7 +6747,6 @@
     " curtain",
     " outlook"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3370112478733063,
    "match_vars": {
@@ -6346,7 +6788,6 @@
     "?><",
     "burger"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0854871273040771,
    "match_vars": {
@@ -6388,7 +6829,6 @@
     "NoSuch",
     "ichert"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8310515880584717,
    "match_vars": {
@@ -6430,7 +6870,6 @@
     "YTE",
     "yro"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1398978233337402,
    "match_vars": {
@@ -6472,7 +6911,6 @@
     " Citadel",
     " abbreviated"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4198438823223114,
    "match_vars": {
@@ -6514,7 +6952,6 @@
     " Jeffrey",
     "edd"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5373575687408447,
    "match_vars": {
@@ -6556,7 +6993,6 @@
     " éc",
     "сл"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5050010681152344,
    "match_vars": {
@@ -6598,7 +7034,6 @@
     "esteem",
     " hacked"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.2746749818325043,
    "match_vars": {
@@ -6640,7 +7075,6 @@
     "�",
     " spar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.329353928565979,
    "match_vars": {
@@ -6682,7 +7116,6 @@
     " Cot",
     "owan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3705596923828125,
    "match_vars": {
@@ -6724,7 +7157,6 @@
     "erm",
     "uppe"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6748290061950684,
    "match_vars": {
@@ -6766,7 +7198,6 @@
     "aml",
     "keh"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6583287715911865,
    "match_vars": {
@@ -6808,7 +7239,6 @@
     "bt",
     "charm"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.681861162185669,
    "match_vars": {
@@ -6850,7 +7280,6 @@
     "hud",
     " Sud"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5748846530914307,
    "match_vars": {
@@ -6892,7 +7321,6 @@
     " ObjectMapper",
     "rades"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7200738787651062,
    "match_vars": {
@@ -6934,7 +7362,6 @@
     "aways",
     " Stub"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7956955432891846,
    "match_vars": {
@@ -6976,7 +7403,6 @@
     "zzo",
     "ukkan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3288663625717163,
    "match_vars": {
@@ -7018,7 +7444,6 @@
     " Gret",
     " \".\";\n"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.35295090079307556,
    "match_vars": {
@@ -7060,7 +7485,6 @@
     " Sche",
     " Salvador"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6576986908912659,
    "match_vars": {
@@ -7102,7 +7526,6 @@
     "infra",
     " Depart"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8466085195541382,
    "match_vars": {
@@ -7144,7 +7567,6 @@
     "ideographic",
     "ágina"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9403430223464966,
    "match_vars": {
@@ -7186,7 +7608,6 @@
     ".cd",
     " thirteen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.47972968220710754,
    "match_vars": {
@@ -7228,7 +7649,6 @@
     " cade",
     " ju"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.0459790229797363,
    "match_vars": {
@@ -7270,7 +7690,6 @@
     " Kata",
     "/Register"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1329761743545532,
    "match_vars": {
@@ -7312,7 +7731,6 @@
     " clinical",
     "oupon"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.6116918921470642,
    "match_vars": {
@@ -7354,7 +7772,6 @@
     "porto",
     ".toolbox"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.5664937496185303,
    "match_vars": {
@@ -7396,7 +7813,6 @@
     " Corner",
     "/assert"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.47983822226524353,
    "match_vars": {
@@ -7438,7 +7854,6 @@
     " Kro",
     " arous"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6683546900749207,
    "match_vars": {
@@ -7480,7 +7895,6 @@
     " Plays",
     ".street"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.634135901927948,
    "match_vars": {
@@ -7522,7 +7936,6 @@
     "aley",
     "lew"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.6817994117736816,
    "match_vars": {
@@ -7564,7 +7977,6 @@
     " Recap",
     "uments"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.529178261756897,
    "match_vars": {
@@ -7606,7 +8018,6 @@
     " reun",
     " Braz"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8203215599060059,
    "match_vars": {
@@ -7648,7 +8059,6 @@
     "置",
     "isser"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4733877182006836,
    "match_vars": {
@@ -7690,7 +8100,6 @@
     "etty",
     "ージ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.621742308139801,
    "match_vars": {
@@ -7732,7 +8141,6 @@
     " Neal",
     " AssertionError"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3692180812358856,
    "match_vars": {
@@ -7774,7 +8182,6 @@
     "astle",
     "pers"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.37208911776542664,
    "match_vars": {
@@ -7816,7 +8223,6 @@
     " deed",
     "istro"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.947331964969635,
    "match_vars": {
@@ -7858,7 +8264,6 @@
     "-mini",
     "roller"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8114781975746155,
    "match_vars": {
@@ -7900,7 +8305,6 @@
     "(iOS",
     "unsupported"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0145078897476196,
    "match_vars": {
@@ -7942,7 +8346,6 @@
     "mino",
     "Track"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3770349025726318,
    "match_vars": {
@@ -7984,7 +8387,6 @@
     " adulte",
     " Jab"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7378638982772827,
    "match_vars": {
@@ -8026,7 +8428,6 @@
     "leurs",
     "olib"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.33458852767944336,
    "match_vars": {
@@ -8068,7 +8469,6 @@
     "anj",
     "longleftrightarrow"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.031165361404419,
    "match_vars": {
@@ -8110,7 +8510,6 @@
     " Bench",
     "goals"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.4635736644268036,
    "match_vars": {
@@ -8152,7 +8551,6 @@
     "_allocate",
     "undle"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6168875098228455,
    "match_vars": {
@@ -8194,7 +8592,6 @@
     " categories",
     " trick"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5849723219871521,
    "match_vars": {
@@ -8236,7 +8633,6 @@
     "ngen",
     "hte"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5258925557136536,
    "match_vars": {
@@ -8278,7 +8674,6 @@
     "extra",
     "abad"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.371864914894104,
    "match_vars": {
@@ -8320,7 +8715,6 @@
     "-prev",
     "/animations"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.758971691131592,
    "match_vars": {
@@ -8362,7 +8756,6 @@
     " content",
     "_campaign"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7807215452194214,
    "match_vars": {
@@ -8404,7 +8797,6 @@
     " Licensing",
     " GetComponent"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.2889012098312378,
    "match_vars": {
@@ -8446,7 +8838,6 @@
     "TouchEvent",
     "toISOString"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6924495697021484,
    "match_vars": {
@@ -8488,7 +8879,6 @@
     " meld",
     "iegel"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6110728979110718,
    "match_vars": {
@@ -8530,7 +8920,6 @@
     " både",
     "bras"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7231038212776184,
    "match_vars": {
@@ -8572,7 +8961,6 @@
     "andon",
     "ICA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4595998227596283,
    "match_vars": {
@@ -8614,7 +9002,6 @@
     "tur",
     " misd"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.2973136901855469,
    "match_vars": {
@@ -8656,7 +9043,6 @@
     "Guard",
     "rema"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.46958839893341064,
    "match_vars": {
@@ -8698,7 +9084,6 @@
     " Mush",
     " Leh"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1209712028503418,
    "match_vars": {
@@ -8740,7 +9125,6 @@
     " golf",
     "aar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8381189107894897,
    "match_vars": {
@@ -8782,7 +9166,6 @@
     "inerary",
     "aby"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5939018726348877,
    "match_vars": {
@@ -8824,7 +9207,6 @@
     " bev",
     "shaw"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8293479084968567,
    "match_vars": {
@@ -8866,7 +9248,6 @@
     "istogram",
     " Exit"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1072237491607666,
    "match_vars": {
@@ -8908,7 +9289,6 @@
     ".Cloud",
     "(iOS"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0737733840942383,
    "match_vars": {
@@ -8950,7 +9330,6 @@
     "float",
     "rup"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.072772741317749,
    "match_vars": {
@@ -8992,7 +9371,6 @@
     "dale",
     "�"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.523682713508606,
    "match_vars": {
@@ -9034,7 +9412,6 @@
     " USC",
     "jest"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.025740146636963,
    "match_vars": {
@@ -9076,7 +9453,6 @@
     "issor",
     " maybe"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.266762733459473,
    "match_vars": {
@@ -9118,7 +9494,6 @@
     "ibur",
     "ain"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9222798347473145,
    "match_vars": {
@@ -9160,7 +9535,6 @@
     "_resolver",
     "ead"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.44972455501556396,
    "match_vars": {
@@ -9202,7 +9576,6 @@
     " LoginForm",
     "arius"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4370065927505493,
    "match_vars": {
@@ -9244,7 +9617,6 @@
     ".weixin",
     "<decltype"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.47568780183792114,
    "match_vars": {
@@ -9286,7 +9658,6 @@
     "dcc",
     " disk"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1528524160385132,
    "match_vars": {
@@ -9328,7 +9699,6 @@
     "raw",
     " elig"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4819103479385376,
    "match_vars": {
@@ -9370,7 +9740,6 @@
     "ieu",
     "iov"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0084145069122314,
    "match_vars": {
@@ -9412,7 +9781,6 @@
     "/Framework",
     " Shields"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.271959900856018,
    "match_vars": {
@@ -9454,7 +9822,6 @@
     "ints",
     "vos"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7801507115364075,
    "match_vars": {
@@ -9496,7 +9863,6 @@
     "ola",
     "?>\n\n\n"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.3544999063014984,
    "match_vars": {
@@ -9538,7 +9904,6 @@
     "elog",
     "atest"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6026953458786011,
    "match_vars": {
@@ -9580,7 +9945,6 @@
     " Paras",
     "aza"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.928936719894409,
    "match_vars": {
@@ -9622,7 +9986,6 @@
     "Pts",
     "rika"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.07651948928833,
    "match_vars": {
@@ -9664,7 +10027,6 @@
     "thinkable",
     " oss"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8776700496673584,
    "match_vars": {
@@ -9706,7 +10068,6 @@
     " Lesb",
     " saldo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1553215980529785,
    "match_vars": {
@@ -9748,7 +10109,6 @@
     "AZE",
     " TRANSACTION"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.35180866718292236,
    "match_vars": {
@@ -9790,7 +10150,6 @@
     "iden",
     "937"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7202044129371643,
    "match_vars": {
@@ -9832,7 +10191,6 @@
     "orp",
     "oxel"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.820817708969116,
    "match_vars": {
@@ -9874,7 +10232,6 @@
     "cate",
     "mixed"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0810343027114868,
    "match_vars": {
@@ -9916,7 +10273,6 @@
     " analyzes",
     " corners"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7518059611320496,
    "match_vars": {
@@ -9958,7 +10314,6 @@
     " hyp",
     "mainwindow"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.0871834754943848,
    "match_vars": {
@@ -10000,7 +10355,6 @@
     "wi",
     "Seleccione"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1272423267364502,
    "match_vars": {
@@ -10042,7 +10396,6 @@
     "spir",
     "usra"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1344279050827026,
    "match_vars": {
@@ -10084,7 +10437,6 @@
     "ardo",
     "ardi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41733673214912415,
    "match_vars": {
@@ -10126,7 +10478,6 @@
     "REEN",
     "rip"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6622839570045471,
    "match_vars": {
@@ -10168,7 +10519,6 @@
     "mere",
     " Cabr"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9660193920135498,
    "match_vars": {
@@ -10210,7 +10560,6 @@
     " OUTER",
     " apologize"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8438975811004639,
    "match_vars": {
@@ -10252,7 +10601,6 @@
     " Constitutional",
     " itself"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6105818748474121,
    "match_vars": {
@@ -10294,7 +10642,6 @@
     "\tswitch",
     "kir"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.329400062561035,
    "match_vars": {
@@ -10336,7 +10683,6 @@
     " Blanco",
     " Churchill"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.4513644874095917,
    "match_vars": {
@@ -10378,7 +10724,6 @@
     "fuse",
     "imed"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.12576162815094,
    "match_vars": {
@@ -10420,7 +10765,6 @@
     " Injectable",
     " singly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3369662761688232,
    "match_vars": {
@@ -10462,7 +10806,6 @@
     "squ",
     "primir"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.903728723526001,
    "match_vars": {
@@ -10504,7 +10847,6 @@
     " CIT",
     "r"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.549198865890503,
    "match_vars": {
@@ -10546,7 +10888,6 @@
     "plex",
     "expects"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1428698301315308,
    "match_vars": {
@@ -10588,7 +10929,6 @@
     " bypass",
     " independ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.41739165782928467,
    "match_vars": {
@@ -10630,7 +10970,6 @@
     " Cutting",
     "mai"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.285334825515747,
    "match_vars": {
@@ -10672,7 +11011,6 @@
     "ibbon",
     "phere"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6942747831344604,
    "match_vars": {
@@ -10714,7 +11052,6 @@
     "contest",
     " Lage"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.3419971466064453,
    "match_vars": {
@@ -10756,7 +11093,6 @@
     "erd",
     "ют"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.9972081184387207,
    "match_vars": {
@@ -10798,7 +11134,6 @@
     "ants",
     "ycz"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.4993557929992676,
    "match_vars": {
@@ -10840,7 +11175,6 @@
     " exert",
     "RIORITY"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.005124568939209,
    "match_vars": {
@@ -10882,7 +11216,6 @@
     "azor",
     "OVE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.224689245223999,
    "match_vars": {
@@ -10924,7 +11257,6 @@
     "aphore",
     " Klo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1978965997695923,
    "match_vars": {
@@ -10966,7 +11298,6 @@
     " Nowadays",
     "RenderingContext"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.0988569259643555,
    "match_vars": {
@@ -11008,7 +11339,6 @@
     "nEnter",
     " Baz"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2247283458709717,
    "match_vars": {
@@ -11050,7 +11380,6 @@
     "FromBody",
     "bat"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.890612244606018,
    "match_vars": {
@@ -11092,7 +11421,6 @@
     " Lance",
     "kins"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7282993793487549,
    "match_vars": {
@@ -11134,7 +11462,6 @@
     "apter",
     "acci"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.089524745941162,
    "match_vars": {
@@ -11176,7 +11503,6 @@
     " QApplication",
     "awa"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5483222007751465,
    "match_vars": {
@@ -11218,7 +11544,6 @@
     "-footer",
     " giochi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1987454891204834,
    "match_vars": {
@@ -11260,7 +11585,6 @@
     "ester",
     "ickt"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.736183226108551,
    "match_vars": {
@@ -11302,7 +11626,6 @@
     "kon",
     " luckily"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5497187376022339,
    "match_vars": {
@@ -11344,7 +11667,6 @@
     "ero",
     "vecs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8889882564544678,
    "match_vars": {
@@ -11386,7 +11708,6 @@
     " pyt",
     "PreparedStatement"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.416259765625,
    "match_vars": {
@@ -11428,7 +11749,6 @@
     "�",
     " Ort"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1028684377670288,
    "match_vars": {
@@ -11470,7 +11790,6 @@
     "gens",
     ".Rendering"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.780247688293457,
    "match_vars": {
@@ -11512,7 +11831,6 @@
     "や",
     "out"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7462259531021118,
    "match_vars": {
@@ -11554,7 +11872,6 @@
     "estone",
     "uzzi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8779810667037964,
    "match_vars": {
@@ -11596,7 +11913,6 @@
     "MG",
     "edi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.3512158393859863,
    "match_vars": {
@@ -11638,7 +11954,6 @@
     "ptions",
     "_factory"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8674343824386597,
    "match_vars": {
@@ -11680,7 +11995,6 @@
     ".mul",
     "alendar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.829514503479004,
    "match_vars": {
@@ -11722,7 +12036,6 @@
     "aming",
     "NAMESPACE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.2019997835159302,
    "match_vars": {
@@ -11764,7 +12077,6 @@
     " Middleton",
     " homemade"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8697514533996582,
    "match_vars": {
@@ -11806,7 +12118,6 @@
     "ederland",
     " steering"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.3856406211853027,
    "match_vars": {
@@ -11848,7 +12159,6 @@
     "\")));",
     " impro"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.178825855255127,
    "match_vars": {
@@ -11890,7 +12200,6 @@
     "beck",
     "heit"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8365482091903687,
    "match_vars": {
@@ -11932,7 +12241,6 @@
     " Laud",
     "oa"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.675715446472168,
    "match_vars": {
@@ -11974,7 +12282,6 @@
     " Swift",
     " surprises"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5737549066543579,
    "match_vars": {
@@ -12016,7 +12323,6 @@
     "(Android",
     " Cupertino"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.940085768699646,
    "match_vars": {
@@ -12058,7 +12364,6 @@
     "inth",
     "amas"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5459429025650024,
    "match_vars": {
@@ -12100,7 +12405,6 @@
     " Organ",
     "Organ"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.0565567016601562,
    "match_vars": {
@@ -12142,7 +12446,6 @@
     " buffers",
     "emple"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.2158467769622803,
    "match_vars": {
@@ -12184,7 +12487,6 @@
     "´t",
     "�t"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.6086440086364746,
    "match_vars": {
@@ -12226,7 +12528,6 @@
     "EDI",
     " Rosenberg"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.4321227073669434,
    "match_vars": {
@@ -12268,7 +12569,6 @@
     " Bundes",
     "aler"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1970704793930054,
    "match_vars": {
@@ -12310,7 +12610,6 @@
     "});\n\n\n\n",
     " Pole"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.5308808088302612,
    "match_vars": {
@@ -12352,7 +12651,6 @@
     " aggrav",
     "atti"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2721800804138184,
    "match_vars": {
@@ -12394,7 +12692,6 @@
     "receipt",
     " mooie"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0475308895111084,
    "match_vars": {
@@ -12436,7 +12733,6 @@
     " Zw",
     "ikon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5766673684120178,
    "match_vars": {
@@ -12478,7 +12774,6 @@
     " XCTest",
     "thren"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.09879469871521,
    "match_vars": {
@@ -12520,7 +12815,6 @@
     "lek",
     " Healthy"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5619525909423828,
    "match_vars": {
@@ -12562,7 +12856,6 @@
     "ู",
     "ieran"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.3300669193267822,
    "match_vars": {
@@ -12604,7 +12897,6 @@
     " volunteers",
     "ichel"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1467056274414062,
    "match_vars": {
@@ -12646,7 +12938,6 @@
     "&display",
     "rix"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.949572741985321,
    "match_vars": {
@@ -12688,7 +12979,6 @@
     "stdClass",
     "ayne"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.920174598693848,
    "match_vars": {
@@ -12730,7 +13020,6 @@
     "ICC",
     " fellow"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.307157516479492,
    "match_vars": {
@@ -12772,7 +13061,6 @@
     "aly",
     "ted"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.0133540630340576,
    "match_vars": {
@@ -12814,7 +13102,6 @@
     "uat",
     " Jahr"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.3372106552124023,
    "match_vars": {
@@ -12856,7 +13143,6 @@
     "aley",
     " strictly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9701646566390991,
    "match_vars": {
@@ -12898,7 +13184,6 @@
     "_SCHEMA",
     "andid"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.917064189910889,
    "match_vars": {
@@ -12940,7 +13225,6 @@
     "iban",
     "pants"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7587334513664246,
    "match_vars": {
@@ -12982,7 +13266,6 @@
     "lian",
     " LOVE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.2593345642089844,
    "match_vars": {
@@ -13024,7 +13307,6 @@
     "acey",
     "�"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.5407118797302246,
    "match_vars": {
@@ -13066,7 +13348,6 @@
     " Reset",
     " meeting"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.9322655200958252,
    "match_vars": {
@@ -13108,7 +13389,6 @@
     "cxx",
     " parti"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.565107822418213,
    "match_vars": {
@@ -13150,7 +13430,6 @@
     "aye",
     "anda"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6802235245704651,
    "match_vars": {
@@ -13192,7 +13471,6 @@
     " either",
     " merely"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0694611072540283,
    "match_vars": {
@@ -13234,7 +13512,6 @@
     "vern",
     " Radar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8986036777496338,
    "match_vars": {
@@ -13276,7 +13553,6 @@
     "aval",
     "oon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.919925332069397,
    "match_vars": {
@@ -13318,7 +13594,6 @@
     " Hale",
     "рос"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5866003036499023,
    "match_vars": {
@@ -13360,7 +13635,6 @@
     "PROFILE",
     "exo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8066349625587463,
    "match_vars": {
@@ -13402,7 +13676,6 @@
     "elts",
     "gameObject"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.095868706703186,
    "match_vars": {
@@ -13444,7 +13717,6 @@
     " Battle",
     " Brom"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4851994514465332,
    "match_vars": {
@@ -13486,7 +13758,6 @@
     "regunta",
     "ucene"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.370661735534668,
    "match_vars": {
@@ -13528,7 +13799,6 @@
     "adro",
     "UnitOfWork"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.0659942626953125,
    "match_vars": {
@@ -13570,7 +13840,6 @@
     " oggi",
     " present"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.893613576889038,
    "match_vars": {
@@ -13612,7 +13881,6 @@
     "uko",
     " trg"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.4730663299560547,
    "match_vars": {
@@ -13654,7 +13922,6 @@
     " uh",
     "stroy"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.253132700920105,
    "match_vars": {
@@ -13696,7 +13963,6 @@
     " neighb",
     ".UTC"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3467785120010376,
    "match_vars": {
@@ -13738,7 +14004,6 @@
     "ox",
     "MS"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.660551071166992,
    "match_vars": {
@@ -13780,7 +14045,6 @@
     " burning",
     " burner"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.6538782119750977,
    "match_vars": {
@@ -13822,7 +14086,6 @@
     "alach",
     "-d"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.314186096191406,
    "match_vars": {
@@ -13864,7 +14127,6 @@
     " Tall",
     "ridged"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.1768999099731445,
    "match_vars": {
@@ -13906,7 +14168,6 @@
     "';\n\n\n\n",
     " aside"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.977952718734741,
    "match_vars": {
@@ -13948,7 +14209,6 @@
     "NT",
     " Indeed"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.774293899536133,
    "match_vars": {
@@ -13990,7 +14250,6 @@
     "Been",
     "got"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6075865030288696,
    "match_vars": {
@@ -14032,7 +14291,6 @@
     "indre",
     " Hil"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0753467082977295,
    "match_vars": {
@@ -14074,7 +14332,6 @@
     "ports",
     "zos"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.176454544067383,
    "match_vars": {
@@ -14116,7 +14373,6 @@
     " weed",
     " congregation"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6987295150756836,
    "match_vars": {
@@ -14158,7 +14414,6 @@
     "artin",
     " conflic"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.466182231903076,
    "match_vars": {
@@ -14200,7 +14455,6 @@
     "reet",
     "ú"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.923669159412384,
    "match_vars": {
@@ -14242,7 +14496,6 @@
     "ListModel",
     " lifelong"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8595367074012756,
    "match_vars": {
@@ -14284,7 +14537,6 @@
     "@email",
     "ingu"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.835500717163086,
    "match_vars": {
@@ -14326,7 +14578,6 @@
     " conceal",
     "-secret"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.6547484397888184,
    "match_vars": {
@@ -14368,7 +14619,6 @@
     " recher",
     " improvement"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.5192549228668213,
    "match_vars": {
@@ -14410,7 +14660,6 @@
     " seasons",
     " outbreak"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.219605922698975,
    "match_vars": {
@@ -14452,7 +14701,6 @@
     ".gs",
     "une"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.3122661113739014,
    "match_vars": {
@@ -14494,7 +14742,6 @@
     " Originally",
     " ORIGINAL"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.5949742794036865,
    "match_vars": {
@@ -14536,7 +14783,6 @@
     " BaseEntity",
     " Ges"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.968822181224823,
    "match_vars": {
@@ -14578,7 +14824,6 @@
     "OTA",
     "�"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8484234809875488,
    "match_vars": {
@@ -14620,7 +14865,6 @@
     " Dort",
     "/filepath"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.398951292037964,
    "match_vars": {
@@ -14662,7 +14906,6 @@
     "eto",
     " elevation"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4733216762542725,
    "match_vars": {
@@ -14704,7 +14947,6 @@
     " direction",
     " urges"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1727488040924072,
    "match_vars": {
@@ -14746,7 +14988,6 @@
     "omer",
     "ự"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.7059712409973145,
    "match_vars": {
@@ -14788,7 +15029,6 @@
     ".files",
     "ocracy"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.7873358726501465,
    "match_vars": {
@@ -14830,7 +15070,6 @@
     "ninger",
     " Mart"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3917182683944702,
    "match_vars": {
@@ -14872,7 +15111,6 @@
     "’m",
     "'re"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.334018230438232,
    "match_vars": {
@@ -14914,7 +15152,6 @@
     "raquo",
     "md"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.9405829906463623,
    "match_vars": {
@@ -14956,7 +15193,6 @@
     " rootReducer",
     "kie"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.770174503326416,
    "match_vars": {
@@ -14998,7 +15234,6 @@
     " devez",
     " Something"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.3737658262252808,
    "match_vars": {
@@ -15040,7 +15275,6 @@
     " Listed",
     " Divide"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.501453399658203,
    "match_vars": {
@@ -15082,7 +15316,6 @@
     "ят",
     " Pruitt"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.547191619873047,
    "match_vars": {
@@ -15124,7 +15357,6 @@
     "achinery",
     "��"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.084718704223633,
    "match_vars": {
@@ -15166,7 +15398,6 @@
     " principalmente",
     "%m"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8500885963439941,
    "match_vars": {
@@ -15208,7 +15439,6 @@
     "iali",
     " homo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.376003384590149,
    "match_vars": {
@@ -15250,7 +15480,6 @@
     "eldom",
     " station"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.718325138092041,
    "match_vars": {
@@ -15292,7 +15521,6 @@
     "Clean",
     " apo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.4141900539398193,
    "match_vars": {
@@ -15334,7 +15562,6 @@
     "porter",
     "ationship"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.259624481201172,
    "match_vars": {
@@ -15376,7 +15603,6 @@
     "ped",
     "jumbotron"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7038249969482422,
    "match_vars": {
@@ -15418,7 +15644,6 @@
     "strup",
     "isa"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.380030632019043,
    "match_vars": {
@@ -15460,7 +15685,6 @@
     " revital",
     " transforming"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7962582111358643,
    "match_vars": {
@@ -15502,7 +15726,6 @@
     "oir",
     "onda"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.889097690582275,
    "match_vars": {
@@ -15544,7 +15767,6 @@
     "essaging",
     " Newly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.9106647968292236,
    "match_vars": {
@@ -15586,7 +15808,6 @@
     " successfully",
     "ajar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.4767684936523438,
    "match_vars": {
@@ -15628,7 +15849,6 @@
     " aalborg",
     "allah"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.233556270599365,
    "match_vars": {
@@ -15670,7 +15890,6 @@
     "BorderColor",
     "gram"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5906925201416016,
    "match_vars": {
@@ -15712,7 +15931,6 @@
     ".paint",
     "_paint"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.961791753768921,
    "match_vars": {
@@ -15754,7 +15972,6 @@
     " Delivery",
     "imb"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.129133224487305,
    "match_vars": {
@@ -15796,7 +16013,6 @@
     "criptor",
     " crown"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.7052292823791504,
    "match_vars": {
@@ -15838,7 +16054,6 @@
     "glich",
     " incompatible"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.7213613986968994,
    "match_vars": {
@@ -15880,7 +16095,6 @@
     " Crus",
     "Ast"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.059073448181152,
    "match_vars": {
@@ -15922,7 +16136,6 @@
     " illustration",
     " documentary"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.9934775829315186,
    "match_vars": {
@@ -15964,7 +16177,6 @@
     " spot",
     "ere"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.502191543579102,
    "match_vars": {
@@ -16006,7 +16218,6 @@
     " Oaks",
     "ypad"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.364968776702881,
    "match_vars": {
@@ -16048,7 +16259,6 @@
     "ORM",
     " STACK"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5666027069091797,
    "match_vars": {
@@ -16090,7 +16300,6 @@
     "usaha",
     "-inline"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.945864677429199,
    "match_vars": {
@@ -16132,7 +16341,6 @@
     "byn",
     "ByName"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.0652341842651367,
    "match_vars": {
@@ -16174,7 +16382,6 @@
     "KY",
     " już"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.606440544128418,
    "match_vars": {
@@ -16216,7 +16423,6 @@
     "athy",
     "onth"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.800175666809082,
    "match_vars": {
@@ -16258,7 +16464,6 @@
     "gregation",
     "inherit"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.360091686248779,
    "match_vars": {
@@ -16300,7 +16505,6 @@
     " replaces",
     " Replace"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.983768939971924,
    "match_vars": {
@@ -16342,7 +16546,6 @@
     " grade",
     " Rec"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.971908569335938,
    "match_vars": {
@@ -16384,7 +16587,6 @@
     " Finished",
     " recl"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.138808727264404,
    "match_vars": {
@@ -16426,7 +16628,6 @@
     " Gim",
     "apiro"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.702385902404785,
    "match_vars": {
@@ -16468,7 +16669,6 @@
     " scope",
     " Nack"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.722522735595703,
    "match_vars": {
@@ -16510,7 +16710,6 @@
     "repo",
     " pits"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.1267595291137695,
    "match_vars": {
@@ -16552,7 +16751,6 @@
     " Ceremony",
     " stap"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.9643876552581787,
    "match_vars": {
@@ -16594,7 +16792,6 @@
     "Pinterest",
     "vertis"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.862370729446411,
    "match_vars": {
@@ -16636,7 +16833,6 @@
     "agma",
     "-r"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.1151533126831055,
    "match_vars": {
@@ -16678,7 +16874,6 @@
     " tactic",
     "appro"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.1725988388061523,
    "match_vars": {
@@ -16720,7 +16915,6 @@
     "ga",
     "assembly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5496103763580322,
    "match_vars": {
@@ -16762,7 +16956,6 @@
     " keyPressed",
     "inary"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.062731742858887,
    "match_vars": {
@@ -16804,7 +16997,6 @@
     "anyl",
     "intage"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.378434181213379,
    "match_vars": {
@@ -16846,7 +17038,6 @@
     " Shel",
     " Pul"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.830326795578003,
    "match_vars": {
@@ -16888,7 +17079,6 @@
     " poverty",
     "izando"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.153773784637451,
    "match_vars": {
@@ -16930,7 +17120,6 @@
     "achs",
     "StreamWriter"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.875265121459961,
    "match_vars": {
@@ -16972,7 +17161,6 @@
     "NEY",
     "rouw"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.691071510314941,
    "match_vars": {
@@ -17014,7 +17202,6 @@
     ".twitch",
     " sum"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.310596466064453,
    "match_vars": {
@@ -17056,7 +17243,6 @@
     "thr",
     "æ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.350078105926514,
    "match_vars": {
@@ -17098,7 +17284,6 @@
     "ikon",
     " satisfactory"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.8076372146606445,
    "match_vars": {
@@ -17140,7 +17325,6 @@
     "ILLA",
     "Formats"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.141321182250977,
    "match_vars": {
@@ -17182,7 +17366,6 @@
     " lub",
     " Amen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.68430233001709,
    "match_vars": {
@@ -17224,7 +17407,6 @@
     "Builders",
     " thinker"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.898836135864258,
    "match_vars": {
@@ -17266,7 +17448,6 @@
     " prospects",
     " timings"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5028977394104004,
    "match_vars": {
@@ -17308,7 +17489,6 @@
     "posables",
     "xbd"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.626594066619873,
    "match_vars": {
@@ -17350,7 +17530,6 @@
     " TED",
     "hiro"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.01792049407959,
    "match_vars": {
@@ -17392,7 +17571,6 @@
     "ichel",
     " (...)"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.082362174987793,
    "match_vars": {
@@ -17434,7 +17612,6 @@
     "quan",
     "unj"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.913090705871582,
    "match_vars": {
@@ -17476,7 +17653,6 @@
     " strtoupper",
     "HOOK"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.21121597290039,
    "match_vars": {
@@ -17518,7 +17694,6 @@
     " quarantine",
     " infectious"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.65043830871582,
    "match_vars": {
@@ -17560,7 +17735,6 @@
     "ainment",
     "ong"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.255018711090088,
    "match_vars": {
@@ -17602,7 +17776,6 @@
     "uler",
     "erdale"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.9443671703338623,
    "match_vars": {
@@ -17644,7 +17817,6 @@
     "possibly",
     " might"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.016706466674805,
    "match_vars": {
@@ -17686,7 +17858,6 @@
     "actually",
     "<{\n"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.416128158569336,
    "match_vars": {
@@ -17728,7 +17899,6 @@
     "+\"_",
     " Goose"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 27.125883102416992,
    "match_vars": {
@@ -17770,7 +17940,6 @@
     "UNDER",
     " bajo"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.6608126163482666,
    "match_vars": {
@@ -17812,7 +17981,6 @@
     "<header",
     "рат"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.989190578460693,
    "match_vars": {
@@ -17854,7 +18022,6 @@
     "_mount",
     " ///<"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.35650634765625,
    "match_vars": {
@@ -17896,7 +18063,6 @@
     " convinced",
     " Attempts"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.7289185523986816,
    "match_vars": {
@@ -17938,7 +18104,6 @@
     " Dmitry",
     "(\"'\","
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 12.305014610290527,
    "match_vars": {
@@ -17980,7 +18145,6 @@
     " Hur",
     "alah"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.77501678466797,
    "match_vars": {
@@ -18022,7 +18186,6 @@
     " signed",
     "vol"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.597343683242798,
    "match_vars": {
@@ -18064,7 +18227,6 @@
     " shredd",
     " rebound"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.891786575317383,
    "match_vars": {
@@ -18106,7 +18268,6 @@
     " Eins",
     "');\n\n\n\n"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.0734028816223145,
    "match_vars": {
@@ -18148,7 +18309,6 @@
     "jing",
     " Higgins"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.6822028160095215,
    "match_vars": {
@@ -18190,7 +18350,6 @@
     "STA",
     "inkel"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.055416584014893,
    "match_vars": {
@@ -18232,7 +18391,6 @@
     " Hole",
     " pier"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.9229507446289062,
    "match_vars": {
@@ -18274,7 +18432,6 @@
     "osal",
     " spons"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 19.153562545776367,
    "match_vars": {
@@ -18316,7 +18473,6 @@
     "assin",
     " Tab"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.20007038116455,
    "match_vars": {
@@ -18358,7 +18514,6 @@
     " coc",
     " releg"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.542547225952148,
    "match_vars": {
@@ -18400,7 +18555,6 @@
     " evaluations",
     " assessments"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.625099182128906,
    "match_vars": {
@@ -18442,7 +18596,6 @@
     "orum",
     "emann"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.1139302253723145,
    "match_vars": {
@@ -18484,7 +18637,6 @@
     "wert",
     "maxlength"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.290045738220215,
    "match_vars": {
@@ -18526,7 +18678,6 @@
     "(exports",
     "hap"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 18.351743698120117,
    "match_vars": {
@@ -18568,7 +18719,6 @@
     "cult",
     " breeding"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.948395729064941,
    "match_vars": {
@@ -18610,7 +18760,6 @@
     "anca",
     " Nicholson"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 25.36254119873047,
    "match_vars": {
@@ -18652,7 +18801,6 @@
     "uo",
     ".Throw"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.502275466918945,
    "match_vars": {
@@ -18694,7 +18842,6 @@
     " Catch",
     " attraction"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.280904293060303,
    "match_vars": {
@@ -18736,7 +18883,6 @@
     "apiro",
     "nonnull"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 19.30463409423828,
    "match_vars": {
@@ -18778,7 +18924,6 @@
     "_scale",
     "-span"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.440334796905518,
    "match_vars": {
@@ -18820,7 +18965,6 @@
     "ieran",
     " horm"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.070557594299316,
    "match_vars": {
@@ -18862,7 +19006,6 @@
     "ratulations",
     " Wallace"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.065101146697998,
    "match_vars": {
@@ -18904,7 +19047,6 @@
     "ensus",
     "oter"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.454648494720459,
    "match_vars": {
@@ -18946,7 +19088,6 @@
     "adas",
     " Rack"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.433077812194824,
    "match_vars": {
@@ -18988,7 +19129,6 @@
     "avi",
     " pencil"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.511333465576172,
    "match_vars": {
@@ -19030,7 +19170,6 @@
     " Analytics",
     " statistic"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.51001262664795,
    "match_vars": {
@@ -19072,7 +19211,6 @@
     " Senior",
     "Senior"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.132933616638184,
    "match_vars": {
@@ -19114,7 +19252,6 @@
     " description",
     "eph"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.6716108322143555,
    "match_vars": {
@@ -19156,7 +19293,6 @@
     "oo",
     "Bạn"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.759403228759766,
    "match_vars": {
@@ -19198,7 +19334,6 @@
     " incent",
     "hait"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.189544200897217,
    "match_vars": {
@@ -19240,7 +19375,6 @@
     "plat",
     " CONTENT"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 26.112974166870117,
    "match_vars": {
@@ -19282,7 +19416,6 @@
     " serait",
     " nicer"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.35335636138916,
    "match_vars": {
@@ -19324,7 +19457,6 @@
     ".ViewModels",
     "437"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.190326690673828,
    "match_vars": {
@@ -19366,7 +19498,6 @@
     "ORIZONTAL",
     "ATAL"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.1154069900512695,
    "match_vars": {
@@ -19408,7 +19539,6 @@
     "_tD",
     "_mE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.025160789489746,
    "match_vars": {
@@ -19450,7 +19580,6 @@
     "leared",
     "ew"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.16633939743042,
    "match_vars": {
@@ -19492,7 +19621,6 @@
     "unce",
     "]|["
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.588793754577637,
    "match_vars": {
@@ -19534,7 +19662,6 @@
     " seal",
     " Seal"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.73620080947876,
    "match_vars": {
@@ -19576,7 +19703,6 @@
     " Tops",
     "ales"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 26.030120849609375,
    "match_vars": {
@@ -19618,7 +19744,6 @@
     "cy",
     "ías"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.145946502685547,
    "match_vars": {
@@ -19660,7 +19785,6 @@
     " flor",
     " cake"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.67009973526001,
    "match_vars": {
@@ -19702,7 +19826,6 @@
     "nard",
     "hausen"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 30.829044342041016,
    "match_vars": {
@@ -19744,7 +19867,6 @@
     "ofire",
     "<nav"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.519981384277344,
    "match_vars": {
@@ -19786,7 +19908,6 @@
     " Handy",
     " resident"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.290678024291992,
    "match_vars": {
@@ -19828,7 +19949,6 @@
     " Fre",
     "htar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.825315475463867,
    "match_vars": {
@@ -19870,7 +19990,6 @@
     ".Emit",
     "gee"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.706295490264893,
    "match_vars": {
@@ -19912,7 +20031,6 @@
     "loquent",
     "straint"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.074760437011719,
    "match_vars": {
@@ -19954,7 +20072,6 @@
     " advanced",
     "cole"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.264607429504395,
    "match_vars": {
@@ -19996,7 +20113,6 @@
     " Wonderland",
     " miracle"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 48.195838928222656,
    "match_vars": {
@@ -20038,7 +20154,6 @@
     " competit",
     " compete"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.931922912597656,
    "match_vars": {
@@ -20080,7 +20195,6 @@
     " Wolff",
     "va"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.774277210235596,
    "match_vars": {
@@ -20122,7 +20236,6 @@
     " Ol",
     "oron"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.151843547821045,
    "match_vars": {
@@ -20164,7 +20277,6 @@
     "uby",
     "Declared"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.942718505859375,
    "match_vars": {
@@ -20206,7 +20318,6 @@
     "edu",
     " partial"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.023852348327637,
    "match_vars": {
@@ -20248,7 +20359,6 @@
     "375",
     "orb"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.081992149353027,
    "match_vars": {
@@ -20290,7 +20400,6 @@
     "RESS",
     "uning"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.998785972595215,
    "match_vars": {
@@ -20332,7 +20441,6 @@
     "_charset",
     "endor"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.502077102661133,
    "match_vars": {
@@ -20374,7 +20482,6 @@
     "azar",
     "ledo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.7429609298706055,
    "match_vars": {
@@ -20416,7 +20523,6 @@
     "idders",
     "etz"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 23.97255516052246,
    "match_vars": {
@@ -20458,7 +20564,6 @@
     "nde",
     "iska"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.157065391540527,
    "match_vars": {
@@ -20500,7 +20605,6 @@
     "USIC",
     "raph"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.65095043182373,
    "match_vars": {
@@ -20542,7 +20646,6 @@
     "iot",
     "ails"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.051721572875977,
    "match_vars": {
@@ -20584,7 +20687,6 @@
     " köln",
     "anten"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.66761589050293,
    "match_vars": {
@@ -20626,7 +20728,6 @@
     "jan",
     "anus"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 22.607757568359375,
    "match_vars": {
@@ -20668,7 +20769,6 @@
     "ình",
     " permanent"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 45.834556579589844,
    "match_vars": {
@@ -20710,7 +20810,6 @@
     "iddy",
     " Econom"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.77837610244751,
    "match_vars": {
@@ -20752,7 +20851,6 @@
     "iden",
     " Nack"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 27.225847244262695,
    "match_vars": {
@@ -20794,7 +20892,6 @@
     " vis",
     "uju"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.523202896118164,
    "match_vars": {
@@ -20836,7 +20933,6 @@
     "uten",
     " Highest"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.748538970947266,
    "match_vars": {
@@ -20878,7 +20974,6 @@
     "odd",
     "odia"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 21.811710357666016,
    "match_vars": {
@@ -20920,7 +21015,6 @@
     "ombre",
     " ranch"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.582087516784668,
    "match_vars": {
@@ -20962,7 +21056,6 @@
     "endi",
     " cunning"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.77214241027832,
    "match_vars": {
@@ -21004,7 +21097,6 @@
     "cmb",
     " pans"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.82509994506836,
    "match_vars": {
@@ -21046,7 +21138,6 @@
     " Circ",
     "aise"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.433549880981445,
    "match_vars": {
@@ -21088,7 +21179,6 @@
     "Mahon",
     " appel"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.977354049682617,
    "match_vars": {
@@ -21130,7 +21220,6 @@
     "vale",
     "asto"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.572681427001953,
    "match_vars": {
@@ -21172,7 +21261,6 @@
     " compress",
     " annihil"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.686817169189453,
    "match_vars": {
@@ -21214,7 +21302,6 @@
     " deserve",
     "IVING"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.34963607788086,
    "match_vars": {
@@ -21256,7 +21343,6 @@
     "were",
     "Were"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 12.586350440979004,
    "match_vars": {
@@ -21298,7 +21384,6 @@
     "ucher",
     " preced"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 24.00379180908203,
    "match_vars": {
@@ -21340,7 +21425,6 @@
     "odes",
     "oles"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.262868881225586,
    "match_vars": {
@@ -21382,7 +21466,6 @@
     "HAV",
     "teil"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.844762802124023,
    "match_vars": {
@@ -21424,7 +21507,6 @@
     " yapı",
     "dfa"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 58.92481994628906,
    "match_vars": {
@@ -21466,7 +21548,6 @@
     "OUT",
     "\tout"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.793128967285156,
    "match_vars": {
@@ -21508,7 +21589,6 @@
     "launcher",
     "rieb"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.64185905456543,
    "match_vars": {
@@ -21550,7 +21630,6 @@
     " []\r\n\r\n",
     "ucci"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.468290328979492,
    "match_vars": {
@@ -21592,7 +21671,6 @@
     " AsyncStorage",
     "roe"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.761746406555176,
    "match_vars": {
@@ -21634,7 +21712,6 @@
     "VICE",
     " sou"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.537543296813965,
    "match_vars": {
@@ -21676,7 +21753,6 @@
     " diminished",
     " expanded"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.72100830078125,
    "match_vars": {
@@ -21718,7 +21794,6 @@
     "lesen",
     " stops"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 39.83564376831055,
    "match_vars": {
@@ -21760,7 +21835,6 @@
     " Ware",
     " Russ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.47228717803955,
    "match_vars": {
@@ -21802,7 +21876,6 @@
     " relie",
     " ark"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.92536163330078,
    "match_vars": {
@@ -21844,7 +21917,6 @@
     " ti",
     " fo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 24.503494262695312,
    "match_vars": {
@@ -21886,7 +21958,6 @@
     " noqa",
     "vil"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.272607803344727,
    "match_vars": {
@@ -21928,7 +21999,6 @@
     "rate",
     "fee"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.225868225097656,
    "match_vars": {
@@ -21970,7 +22040,6 @@
     "/cal",
     " pack"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.78653335571289,
    "match_vars": {
@@ -22012,7 +22081,6 @@
     "-board",
     "iare"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.94939613342285,
    "match_vars": {
@@ -22054,7 +22122,6 @@
     "tv",
     "thouse"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.157514572143555,
    "match_vars": {
@@ -22096,7 +22163,6 @@
     "ubern",
     "lyn"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 41.57779312133789,
    "match_vars": {
@@ -22138,7 +22204,6 @@
     " attacks",
     "attack"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.647079467773438,
    "match_vars": {
@@ -22180,7 +22245,6 @@
     "adj",
     " adj"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.512080192565918,
    "match_vars": {
@@ -22222,7 +22286,6 @@
     " Dod",
     "oce"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.749258995056152,
    "match_vars": {
@@ -22264,7 +22327,6 @@
     "®,",
     ",...\n\n"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 50.4584846496582,
    "match_vars": {
@@ -22306,7 +22368,6 @@
     " verdade",
     " bigotry"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.27618408203125,
    "match_vars": {
@@ -22348,7 +22409,6 @@
     " billig",
     "Declared"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.665379524230957,
    "match_vars": {
@@ -22390,7 +22450,6 @@
     " Hubb",
     "iga"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.235103607177734,
    "match_vars": {
@@ -22432,7 +22491,6 @@
     "igon",
     " Gl"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.19618034362793,
    "match_vars": {
@@ -22474,7 +22532,6 @@
     "wo",
     " box"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.240164756774902,
    "match_vars": {
@@ -22516,7 +22573,6 @@
     " Shea",
     "lap"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.371488571166992,
    "match_vars": {
@@ -22558,7 +22614,6 @@
     "uku",
     " Scanner"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.382473945617676,
    "match_vars": {
@@ -22600,7 +22655,6 @@
     "Rib",
     " Cosmetic"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 45.0651969909668,
    "match_vars": {
@@ -22642,7 +22696,6 @@
     " Train",
     "trained"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.46442985534668,
    "match_vars": {
@@ -22684,7 +22737,6 @@
     " flat",
     " Smooth"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.586736679077148,
    "match_vars": {
@@ -22726,7 +22778,6 @@
     "omas",
     " mess"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 24.090255737304688,
    "match_vars": {
@@ -22768,7 +22819,6 @@
     "ield",
     " greetings"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.275182723999023,
    "match_vars": {
@@ -22810,7 +22860,6 @@
     "pel",
     " Aux"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.296758651733398,
    "match_vars": {
@@ -22852,7 +22901,6 @@
     "bare",
     " bare"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 12.130973815917969,
    "match_vars": {
@@ -22894,7 +22942,6 @@
     "));\n\n\n",
     " soft"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 52.58726119995117,
    "match_vars": {
@@ -22936,7 +22983,6 @@
     "msp",
     "Share"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 14.379534721374512,
    "match_vars": {
@@ -22978,7 +23024,6 @@
     "kap",
     "-services"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.788488388061523,
    "match_vars": {
@@ -23020,7 +23065,6 @@
     " createAction",
     " hur"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.231456756591797,
    "match_vars": {
@@ -23062,7 +23106,6 @@
     " deut",
     " cle"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.63405418395996,
    "match_vars": {
@@ -23104,7 +23147,6 @@
     ".*/\n",
     "﻿/*\n"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.618751525878906,
    "match_vars": {
@@ -23146,7 +23188,6 @@
     " �",
     " Tet"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 46.20401382446289,
    "match_vars": {
@@ -23188,7 +23229,6 @@
     "ASE",
     "llum"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 32.44390869140625,
    "match_vars": {
@@ -23230,7 +23270,6 @@
     "RSpec",
     " piger"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.390708923339844,
    "match_vars": {
@@ -23272,7 +23311,6 @@
     " employers",
     " Customer"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 46.295204162597656,
    "match_vars": {
@@ -23314,7 +23352,6 @@
     "rena",
     "custom"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.785747528076172,
    "match_vars": {
@@ -23356,7 +23393,6 @@
     "adows",
     "(ValueError"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.626202583312988,
    "match_vars": {
@@ -23398,7 +23434,6 @@
     "ridge",
     "rir"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.287182807922363,
    "match_vars": {
@@ -23440,7 +23475,6 @@
     " Big",
     " Poster"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.614187240600586,
    "match_vars": {
@@ -23482,7 +23516,6 @@
     " linked",
     "083"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.089614868164062,
    "match_vars": {
@@ -23524,7 +23557,6 @@
     "ToFit",
     " agli"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.05820655822754,
    "match_vars": {
@@ -23566,7 +23598,6 @@
     "agn",
     "subscriptions"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.871437072753906,
    "match_vars": {
@@ -23608,7 +23639,6 @@
     "addock",
     "isers"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.373875617980957,
    "match_vars": {
@@ -23650,7 +23680,6 @@
     " Fixture",
     "afx"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.22573471069336,
    "match_vars": {
@@ -23692,7 +23721,6 @@
     " Auss",
     ".Dial"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 25.067964553833008,
    "match_vars": {
@@ -23734,7 +23762,6 @@
     " Laguna",
     "emer"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.37603187561035,
    "match_vars": {
@@ -23776,7 +23803,6 @@
     " ogs",
     "ngine"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.013216018676758,
    "match_vars": {
@@ -23818,7 +23844,6 @@
     " Hopkins",
     " Ins"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.43329906463623,
    "match_vars": {
@@ -23860,7 +23885,6 @@
     "ded",
     "ified"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 62.206321716308594,
    "match_vars": {
@@ -23902,7 +23926,6 @@
     "rd",
     " eds"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 35.03277587890625,
    "match_vars": {
@@ -23944,7 +23967,6 @@
     "egend",
     "sei"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.546829223632812,
    "match_vars": {
@@ -23986,7 +24008,6 @@
     " previews",
     ".tt"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.298871994018555,
    "match_vars": {
@@ -24028,7 +24049,6 @@
     "Nevertheless",
     " Nevertheless"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 152.0506591796875,
    "match_vars": {
@@ -24070,7 +24090,6 @@
     ".any",
     "_ANY"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.117269992828369,
    "match_vars": {
@@ -24112,7 +24131,6 @@
     " Biology",
     ".react"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 33.179630279541016,
    "match_vars": {
@@ -24154,7 +24172,6 @@
     "-Line",
     "_line"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 23.119741439819336,
    "match_vars": {
@@ -24196,7 +24213,6 @@
     " Particularly",
     "-specific"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 23.10153579711914,
    "match_vars": {
@@ -24238,7 +24254,6 @@
     "bsp",
     "wyn"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 32.21897888183594,
    "match_vars": {
@@ -24280,7 +24295,6 @@
     " D",
     " A"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.172863006591797,
    "match_vars": {
@@ -24322,7 +24336,6 @@
     "aN",
     "W"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 25.673078536987305,
    "match_vars": {
@@ -24364,7 +24377,6 @@
     " Herc",
     "-ar"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 26.882577896118164,
    "match_vars": {
@@ -24406,7 +24418,6 @@
     " poss",
     " 是"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 39.08999252319336,
    "match_vars": {
@@ -24448,7 +24459,6 @@
     "ayment",
     "arc"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.673206329345703,
    "match_vars": {
@@ -24490,7 +24500,6 @@
     "versation",
     "40"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 31.806941986083984,
    "match_vars": {
@@ -24532,7 +24541,6 @@
     "ember",
     "Eval"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.7097806930542,
    "match_vars": {
@@ -24574,7 +24582,6 @@
     "uffs",
     " Capture"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.24934959411621,
    "match_vars": {
@@ -24616,7 +24623,6 @@
     "alien",
     "eldorf"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.450416564941406,
    "match_vars": {
@@ -24658,7 +24664,6 @@
     " feliz",
     ".disconnect"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.973407745361328,
    "match_vars": {
@@ -24700,7 +24705,6 @@
     "atra",
     "úmero"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 18.44431495666504,
    "match_vars": {
@@ -24742,7 +24746,6 @@
     " Pirate",
     " Terrorism"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 49.562931060791016,
    "match_vars": {
@@ -24784,7 +24787,6 @@
     " stderr",
     "�"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 24.047008514404297,
    "match_vars": {
@@ -24826,7 +24828,6 @@
     "enable",
     ".jsx"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.703147888183594,
    "match_vars": {
@@ -24868,7 +24869,6 @@
     "[sizeof",
     "ilog"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 35.39761734008789,
    "match_vars": {
@@ -24910,7 +24910,6 @@
     "raz",
     "iner"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.907943725585938,
    "match_vars": {
@@ -24952,7 +24951,6 @@
     "ęk",
     "ne"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 45.66748809814453,
    "match_vars": {
@@ -24994,7 +24992,6 @@
     "acas",
     " bekan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 25.6061954498291,
    "match_vars": {
@@ -25036,7 +25033,6 @@
     "oux",
     "ey"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.708532333374023,
    "match_vars": {
@@ -25078,7 +25074,6 @@
     "jk",
     "kan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.542516708374023,
    "match_vars": {
@@ -25120,7 +25115,6 @@
     "ertools",
     "ourse"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 23.714845657348633,
    "match_vars": {
@@ -25162,7 +25156,6 @@
     "izi",
     "avia"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 27.069738388061523,
    "match_vars": {
@@ -25204,7 +25197,6 @@
     " assays",
     " clinic"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 46.689308166503906,
    "match_vars": {
@@ -25246,7 +25238,6 @@
     "ABS",
     "/manual"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.867382049560547,
    "match_vars": {
@@ -25288,7 +25279,6 @@
     "GRES",
     "splice"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.470054626464844,
    "match_vars": {
@@ -25330,7 +25320,6 @@
     " vive",
     "auty"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.008272171020508,
    "match_vars": {
@@ -25372,7 +25361,6 @@
     " revers",
     "ansa"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.919960021972656,
    "match_vars": {
@@ -25414,7 +25402,6 @@
     " Papers",
     "specs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 28.56040382385254,
    "match_vars": {
@@ -25456,7 +25443,6 @@
     "PRI",
     " prio"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 19.394559860229492,
    "match_vars": {
@@ -25498,7 +25484,6 @@
     "arde",
     "etry"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 46.91851043701172,
    "match_vars": {
@@ -25540,7 +25525,6 @@
     " gland",
     " glad"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 41.83539581298828,
    "match_vars": {
@@ -25582,7 +25566,6 @@
     " wang",
     "@Setter"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 142.59762573242188,
    "match_vars": {
@@ -25624,7 +25607,6 @@
     "charging",
     "olith"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 28.61366844177246,
    "match_vars": {
@@ -25666,7 +25648,6 @@
     "mer",
     "util"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 30.210140228271484,
    "match_vars": {
@@ -25708,7 +25689,6 @@
     "ellung",
     " créd"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.067026138305664,
    "match_vars": {
@@ -25750,7 +25730,6 @@
     "oplay",
     "reck"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.506813049316406,
    "match_vars": {
@@ -25792,7 +25771,6 @@
     "errated",
     "Linked"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.508071899414062,
    "match_vars": {
@@ -25834,7 +25812,6 @@
     "JKLM",
     " Bond"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 25.957000732421875,
    "match_vars": {
@@ -25876,7 +25853,6 @@
     "isman",
     "relative"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 26.622554779052734,
    "match_vars": {
@@ -25918,7 +25894,6 @@
     "home",
     " Household"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 28.8925724029541,
    "match_vars": {
@@ -25960,7 +25935,6 @@
     " OSC",
     " Owens"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 50.44911575317383,
    "match_vars": {
@@ -26002,7 +25976,6 @@
     "indr",
     "ąd"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 53.661155700683594,
    "match_vars": {
@@ -26044,7 +26017,6 @@
     "�",
     " Tout"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 28.373069763183594,
    "match_vars": {
@@ -26086,7 +26058,6 @@
     " defaults",
     " mutants"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 83.16134643554688,
    "match_vars": {
@@ -26128,7 +26099,6 @@
     " Found",
     "emens"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 37.24017333984375,
    "match_vars": {
@@ -26170,7 +26140,6 @@
     "Calcul",
     "calculate"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 49.39217758178711,
    "match_vars": {
@@ -26212,7 +26181,6 @@
     "fdb",
     "eec"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 46.725494384765625,
    "match_vars": {
@@ -26254,7 +26222,6 @@
     " five",
     "seven"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 53.436805725097656,
    "match_vars": {
@@ -26296,7 +26263,6 @@
     "eel",
     "DOWN"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 36.27721405029297,
    "match_vars": {
@@ -26338,7 +26304,6 @@
     " Secure",
     "secured"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.355548858642578,
    "match_vars": {

@@ -66,12 +66,27 @@
  "render": {
   "tokens": "one JSON string per line, json.dumps(tok.decode([id]), ensure_ascii=False)",
   "texts": "one JSON string per line, json.dumps(completion, ensure_ascii=False), coherent samples only",
-  "label": "roles_<M>.json poles.<pole>.label verbatim"
+  "label": "primary: results/reexplain_<M>.jsonl explanation verbatim (label_set reexplained); secondary: roles_<M>.json poles.<pole>.label verbatim (label_set original)"
  },
- "model": "anthropic/claude-sonnet-5-5",
- "backend": "openai_compat",
- "base_url": "https://api.deepinfra.com/v1/openai",
- "temperature": 1.0,
- "max_tokens": 8000,
- "role": "judge"
+ "role": "judge",
+ "judge": {
+  "model": "anthropic/claude-sonnet-5-5",
+  "backend": "openai_compat",
+  "base_url": "https://api.deepinfra.com/v1/openai",
+  "key_env": "NEURONS_API_KEY_1",
+  "temperature": 1.0,
+  "response_format": "json_schema",
+  "max_tokens": 8000,
+  "sources": {
+   "model_backend_temperature": {
+    "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_gate_v2_sonnet_js/explain/responses/w4j-judge-s0.backend.json",
+    "sha256": "478164f16e493306ce8ba0d3823e53fd3c621d62b8ffc290b4a5ee6eee64b5fb",
+    "keys": "reported_models[0]; settings"
+   },
+   "max_tokens": {
+    "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_gate_v2_sonnet_js/explain/requests/w4j-judge-s0.jsonl",
+    "sha256": "6ad61cabb6d11d1d9edc2dee5c2421927cf52a96365ee32a87f71097b470f022"
+   }
+  }
+ }
 }

@@ -26,9 +26,12 @@
   "w2c_explanations": {
    "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c/g4/explain/explanations.jsonl",
    "sha256": "7903648ad08e25880d244bcd9a7ec52db8e322c535b46ec46d01c1ed2590b183"
+  },
+  "parent_explainer_requests": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c/g4/explain/requests/c1-explainer.jsonl",
+   "sha256": "ed767262799243a65121b6d5e1df032c7f9441688b2ffe83f46e848059646914"
   }
  },
- "leak_rule": "the explanation, lowercased, contains one of the 20 tokens the explainer was shown (harvest vocab.json promoted and suppressed lists), each stripped and lowercased, at least 3 characters long with at least one letter, bounded by a non-alphanumeric character or the string end on both sides",
  "one": [
   "L00N169+",
   "L00N169-",
@@ -467,6 +470,565 @@
   "L32N1152+",
   "L32N1152-",
   "L32N1796-"
+ ],
+ "reexplain_poles": [
+  "L00N169+",
+  "L00N169-",
+  "L00N1794+",
+  "L00N2761+",
+  "L00N2761-",
+  "L00N3150+",
+  "L00N3150-",
+  "L00N419+",
+  "L00N419-",
+  "L00N5230+",
+  "L00N5230-",
+  "L00N6518+",
+  "L00N6518-",
+  "L00N770+",
+  "L00N770-",
+  "L00N8703+",
+  "L00N8703-",
+  "L01N28+",
+  "L01N28-",
+  "L01N2838+",
+  "L01N2838-",
+  "L01N4035+",
+  "L01N4035-",
+  "L01N5562+",
+  "L01N5562-",
+  "L01N5729+",
+  "L01N5729-",
+  "L01N6867-",
+  "L01N8351+",
+  "L01N8351-",
+  "L01N8779+",
+  "L01N8779-",
+  "L01N9569+",
+  "L01N9569-",
+  "L02N226+",
+  "L02N226-",
+  "L02N289+",
+  "L02N289-",
+  "L02N3067+",
+  "L02N3067-",
+  "L02N4128+",
+  "L02N4128-",
+  "L02N4327+",
+  "L02N4327-",
+  "L02N4924+",
+  "L02N4924-",
+  "L02N54+",
+  "L02N54-",
+  "L02N5540+",
+  "L02N822+",
+  "L02N822-",
+  "L03N10039+",
+  "L03N10039-",
+  "L03N10205+",
+  "L03N10205-",
+  "L03N3885+",
+  "L03N3885-",
+  "L03N3925+",
+  "L03N4716+",
+  "L03N4716-",
+  "L03N6660+",
+  "L03N6660-",
+  "L03N7018+",
+  "L03N7018-",
+  "L03N8239+",
+  "L03N8239-",
+  "L03N9728-",
+  "L04N3175+",
+  "L04N3175-",
+  "L04N3842-",
+  "L04N4329+",
+  "L04N4973-",
+  "L04N5375+",
+  "L04N5375-",
+  "L04N7359+",
+  "L04N746+",
+  "L04N746-",
+  "L04N8650+",
+  "L04N8650-",
+  "L04N9107+",
+  "L04N9107-",
+  "L05N2702-",
+  "L05N3359+",
+  "L05N3359-",
+  "L05N3458+",
+  "L05N3458-",
+  "L05N4009+",
+  "L05N4009-",
+  "L05N5162-",
+  "L05N6081+",
+  "L05N6081-",
+  "L05N7786+",
+  "L05N9115+",
+  "L05N9115-",
+  "L06N2449+",
+  "L06N2449-",
+  "L06N3238+",
+  "L06N3238-",
+  "L06N4101+",
+  "L06N4101-",
+  "L06N599+",
+  "L06N6873+",
+  "L06N6873-",
+  "L06N8054+",
+  "L06N8054-",
+  "L06N8103+",
+  "L06N8103-",
+  "L06N811+",
+  "L06N811-",
+  "L06N8972+",
+  "L06N8972-",
+  "L07N10202+",
+  "L07N10202-",
+  "L07N2032+",
+  "L07N2032-",
+  "L07N2359+",
+  "L07N2359-",
+  "L07N4140+",
+  "L07N4140-",
+  "L07N532+",
+  "L07N532-",
+  "L07N5834+",
+  "L07N5834-",
+  "L07N7848+",
+  "L07N7848-",
+  "L07N929+",
+  "L07N9691+",
+  "L07N9691-",
+  "L08N1079-",
+  "L08N3736+",
+  "L08N497-",
+  "L08N5222+",
+  "L08N5222-",
+  "L08N6441+",
+  "L08N6441-",
+  "L08N6515+",
+  "L08N6515-",
+  "L08N7758+",
+  "L08N7758-",
+  "L08N7823+",
+  "L08N7823-",
+  "L08N9640+",
+  "L08N9640-",
+  "L09N10185+",
+  "L09N10185-",
+  "L09N167+",
+  "L09N167-",
+  "L09N3578+",
+  "L09N3578-",
+  "L09N4350-",
+  "L09N4710+",
+  "L09N4710-",
+  "L09N6180+",
+  "L09N6180-",
+  "L09N6347+",
+  "L09N6347-",
+  "L09N9673+",
+  "L09N9673-",
+  "L09N9715+",
+  "L09N9715-",
+  "L10N1890+",
+  "L10N1890-",
+  "L10N2884+",
+  "L10N2884-",
+  "L10N4243+",
+  "L10N4243-",
+  "L10N7279+",
+  "L10N7279-",
+  "L10N7517+",
+  "L10N7517-",
+  "L10N7669+",
+  "L10N7669-",
+  "L10N795-",
+  "L10N9464+",
+  "L10N9464-",
+  "L10N9543+",
+  "L10N9543-",
+  "L11N10044+",
+  "L11N10044-",
+  "L11N1220+",
+  "L11N1220-",
+  "L11N150+",
+  "L11N150-",
+  "L11N3689+",
+  "L11N3689-",
+  "L11N843+",
+  "L11N843-",
+  "L11N8470+",
+  "L11N8470-",
+  "L11N8839+",
+  "L11N8839-",
+  "L11N9800+",
+  "L11N9800-",
+  "L12N1429+",
+  "L12N1429-",
+  "L12N2349+",
+  "L12N2349-",
+  "L12N2378+",
+  "L12N2378-",
+  "L12N3344+",
+  "L12N3344-",
+  "L12N4911+",
+  "L12N4911-",
+  "L12N8208+",
+  "L12N8208-",
+  "L12N9137+",
+  "L12N9137-",
+  "L12N9456+",
+  "L12N9456-",
+  "L12N9942+",
+  "L12N9942-",
+  "L13N1875+",
+  "L13N1875-",
+  "L13N290+",
+  "L13N290-",
+  "L13N414+",
+  "L13N414-",
+  "L13N5135+",
+  "L13N5135-",
+  "L13N6288+",
+  "L13N6288-",
+  "L13N7364+",
+  "L13N7364-",
+  "L13N7491+",
+  "L13N7491-",
+  "L13N8332+",
+  "L13N8332-",
+  "L13N9495-",
+  "L14N2316+",
+  "L14N2316-",
+  "L14N2741+",
+  "L14N2741-",
+  "L14N3525+",
+  "L14N3525-",
+  "L14N5064+",
+  "L14N5064-",
+  "L14N6393+",
+  "L14N6393-",
+  "L14N6656+",
+  "L14N676+",
+  "L14N676-",
+  "L14N682-",
+  "L14N8610+",
+  "L14N8610-",
+  "L15N1275+",
+  "L15N1275-",
+  "L15N1284+",
+  "L15N1284-",
+  "L15N2145+",
+  "L15N2145-",
+  "L15N2237+",
+  "L15N2237-",
+  "L15N2311+",
+  "L15N2311-",
+  "L15N2472-",
+  "L15N2952+",
+  "L15N2952-",
+  "L15N7970+",
+  "L15N7970-",
+  "L15N9089+",
+  "L16N2951+",
+  "L16N2951-",
+  "L16N4226+",
+  "L16N4226-",
+  "L16N4630+",
+  "L16N4630-",
+  "L16N4652+",
+  "L16N4652-",
+  "L16N5034+",
+  "L16N5034-",
+  "L16N6415+",
+  "L16N6415-",
+  "L16N8375+",
+  "L16N8375-",
+  "L16N8452+",
+  "L16N8452-",
+  "L17N1489+",
+  "L17N1489-",
+  "L17N263+",
+  "L17N4161+",
+  "L17N4161-",
+  "L17N426+",
+  "L17N426-",
+  "L17N6077+",
+  "L17N6077-",
+  "L17N8385+",
+  "L17N8385-",
+  "L17N8681+",
+  "L17N8681-",
+  "L17N9317+",
+  "L17N9317-",
+  "L17N9667+",
+  "L17N9667-",
+  "L18N101+",
+  "L18N101-",
+  "L18N1046+",
+  "L18N1122+",
+  "L18N1122-",
+  "L18N1159+",
+  "L18N1159-",
+  "L18N2649+",
+  "L18N2649-",
+  "L18N3736+",
+  "L18N3736-",
+  "L18N5367+",
+  "L18N5367-",
+  "L18N6682-",
+  "L18N804+",
+  "L18N804-",
+  "L19N3216+",
+  "L19N3216-",
+  "L19N3897+",
+  "L19N3897-",
+  "L19N4173+",
+  "L19N4173-",
+  "L19N4400+",
+  "L19N4400-",
+  "L19N4413+",
+  "L19N4413-",
+  "L19N4877+",
+  "L19N4877-",
+  "L19N5005+",
+  "L19N5005-",
+  "L19N608+",
+  "L19N608-",
+  "L19N8848+",
+  "L19N8848-",
+  "L20N1682+",
+  "L20N1682-",
+  "L20N3525+",
+  "L20N3525-",
+  "L20N5217+",
+  "L20N5217-",
+  "L20N5228+",
+  "L20N5228-",
+  "L20N5879+",
+  "L20N5879-",
+  "L20N6507+",
+  "L20N6507-",
+  "L20N6535+",
+  "L20N6535-",
+  "L20N8832+",
+  "L20N8832-",
+  "L20N9020+",
+  "L20N9020-",
+  "L21N2802+",
+  "L21N2802-",
+  "L21N5392+",
+  "L21N5392-",
+  "L21N5798+",
+  "L21N5798-",
+  "L21N6835+",
+  "L21N6835-",
+  "L21N7662+",
+  "L21N7662-",
+  "L21N8311-",
+  "L21N9477+",
+  "L21N9477-",
+  "L21N9810+",
+  "L21N9810-",
+  "L21N9849+",
+  "L22N1709+",
+  "L22N1709-",
+  "L22N4049+",
+  "L22N4049-",
+  "L22N486+",
+  "L22N486-",
+  "L22N6965-",
+  "L22N7313+",
+  "L22N7313-",
+  "L22N8401+",
+  "L22N8401-",
+  "L22N9147+",
+  "L22N9147-",
+  "L22N9321+",
+  "L23N10053+",
+  "L23N3137+",
+  "L23N3137-",
+  "L23N366+",
+  "L23N366-",
+  "L23N5356+",
+  "L23N5356-",
+  "L23N5378+",
+  "L23N5378-",
+  "L23N5382+",
+  "L23N5382-",
+  "L23N5851-",
+  "L23N7693+",
+  "L23N7693-",
+  "L23N910+",
+  "L23N910-",
+  "L24N1919+",
+  "L24N1919-",
+  "L24N1997+",
+  "L24N1997-",
+  "L24N3271-",
+  "L24N3704+",
+  "L24N3704-",
+  "L24N5934+",
+  "L24N5934-",
+  "L24N6751+",
+  "L24N6751-",
+  "L24N6884+",
+  "L24N8171+",
+  "L24N8171-",
+  "L24N9882+",
+  "L24N9882-",
+  "L25N1814+",
+  "L25N1814-",
+  "L25N3227+",
+  "L25N3227-",
+  "L25N3973+",
+  "L25N3973-",
+  "L25N5115+",
+  "L25N5115-",
+  "L25N5679+",
+  "L25N5679-",
+  "L25N644-",
+  "L25N6962+",
+  "L25N6962-",
+  "L25N7615+",
+  "L25N7615-",
+  "L25N9519+",
+  "L25N9519-",
+  "L26N1382+",
+  "L26N1382-",
+  "L26N2364+",
+  "L26N2364-",
+  "L26N2836+",
+  "L26N2836-",
+  "L26N4833+",
+  "L26N4833-",
+  "L26N6139+",
+  "L26N6139-",
+  "L26N7840+",
+  "L26N7840-",
+  "L26N9340-",
+  "L26N9372+",
+  "L26N9372-",
+  "L26N9472+",
+  "L26N9472-",
+  "L27N10083+",
+  "L27N10083-",
+  "L27N1674+",
+  "L27N1674-",
+  "L27N2664+",
+  "L27N2664-",
+  "L27N3256+",
+  "L27N3256-",
+  "L27N3655+",
+  "L27N3655-",
+  "L27N409+",
+  "L27N5081+",
+  "L27N6487+",
+  "L27N6487-",
+  "L27N6897+",
+  "L27N6897-",
+  "L28N2019+",
+  "L28N2019-",
+  "L28N2301+",
+  "L28N2301-",
+  "L28N2702+",
+  "L28N2702-",
+  "L28N576+",
+  "L28N576-",
+  "L28N5924+",
+  "L28N5924-",
+  "L28N7525+",
+  "L28N7525-",
+  "L28N8275+",
+  "L28N8275-",
+  "L28N949+",
+  "L28N949-",
+  "L29N442+",
+  "L29N442-",
+  "L29N4505+",
+  "L29N4505-",
+  "L29N4926+",
+  "L29N4926-",
+  "L29N6173+",
+  "L29N6173-",
+  "L29N6627+",
+  "L29N6627-",
+  "L29N8196+",
+  "L29N8196-",
+  "L29N8328+",
+  "L29N8328-",
+  "L29N8532+",
+  "L29N8532-",
+  "L29N9853+",
+  "L29N9853-",
+  "L30N10175+",
+  "L30N10175-",
+  "L30N1199+",
+  "L30N1199-",
+  "L30N3331+",
+  "L30N3331-",
+  "L30N3725+",
+  "L30N3725-",
+  "L30N3907+",
+  "L30N3907-",
+  "L30N5206+",
+  "L30N5206-",
+  "L30N7117+",
+  "L30N7117-",
+  "L30N7998-",
+  "L30N863-",
+  "L31N3077+",
+  "L31N3077-",
+  "L31N3299+",
+  "L31N3299-",
+  "L31N6209-",
+  "L31N7089+",
+  "L31N7089-",
+  "L31N7248+",
+  "L31N7248-",
+  "L31N8076+",
+  "L31N8076-",
+  "L31N8157+",
+  "L31N8157-",
+  "L31N8180+",
+  "L31N8180-",
+  "L31N9849+",
+  "L31N9849-",
+  "L32N1152+",
+  "L32N1152-",
+  "L32N1796+",
+  "L32N1796-",
+  "L32N3+",
+  "L32N3-",
+  "L32N3034+",
+  "L32N3034-",
+  "L32N4165+",
+  "L32N4165-",
+  "L32N4451+",
+  "L32N4451-",
+  "L32N5928+",
+  "L32N5928-",
+  "L32N7621+",
+  "L32N7621-",
+  "L32N9465+",
+  "L32N9465-",
+  "L33N10031+",
+  "L33N10031-",
+  "L33N10047+",
+  "L33N10047-",
+  "L33N3168+",
+  "L33N3168-",
+  "L33N36+",
+  "L33N36-",
+  "L33N4341+",
+  "L33N4341-",
+  "L33N482+",
+  "L33N482-",
+  "L33N6706+",
+  "L33N6706-",
+  "L33N8636+"
  ],
  "pairs": [
   {
@@ -1183,7 +1745,6 @@
     "usions",
     "その後"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.383627891540527,
    "match_vars": {
@@ -1225,7 +1786,6 @@
     "creet",
     "comboBox"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.74283218383789,
    "match_vars": {
@@ -1267,7 +1827,6 @@
     "udo",
     "us"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.196871757507324,
    "match_vars": {
@@ -1309,7 +1868,6 @@
     " dãy",
     "THEOREM"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.735586166381836,
    "match_vars": {
@@ -1351,7 +1909,6 @@
     " scientific",
     "Edit"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.379881858825684,
    "match_vars": {
@@ -1393,7 +1950,6 @@
     " gastronomy",
     " capitalismo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.062378883361816,
    "match_vars": {
@@ -1435,7 +1991,6 @@
     " fistula",
     " bridal"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.679452896118164,
    "match_vars": {
@@ -1477,7 +2032,6 @@
     "を追加",
     "μη"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.967724323272705,
    "match_vars": {
@@ -1519,7 +2073,6 @@
     " );",
     " \\}$"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.360910415649414,
    "match_vars": {
@@ -1561,7 +2114,6 @@
     " Agro",
     " ofici"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 49.125,
    "match_vars": {
@@ -1603,7 +2155,6 @@
     "дача",
     "ма"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.697294235229492,
    "match_vars": {
@@ -1645,7 +2196,6 @@
     "\\|,",
     " laget"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.1979475021362305,
    "match_vars": {
@@ -1687,7 +2237,6 @@
     "ид",
     "бл"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.805188179016113,
    "match_vars": {
@@ -1729,7 +2278,6 @@
     " populer",
     "鍥"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.98402214050293,
    "match_vars": {
@@ -1771,7 +2319,6 @@
     "ification",
     " identification"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.1015625,
    "match_vars": {
@@ -1813,7 +2360,6 @@
     " веке",
     "কারী"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.561748743057251,
    "match_vars": {
@@ -1855,7 +2401,6 @@
     "尔多",
     " SBOM"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.8037109375,
    "match_vars": {
@@ -1897,7 +2442,6 @@
     "ap",
     "im"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.451167106628418,
    "match_vars": {
@@ -1939,7 +2483,6 @@
     " بلد",
     "minute"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.590818405151367,
    "match_vars": {
@@ -1981,7 +2524,6 @@
     " kennen",
     " conç"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.023435592651367,
    "match_vars": {
@@ -2023,7 +2565,6 @@
     "orted",
     " 인"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.132732391357422,
    "match_vars": {
@@ -2065,7 +2606,6 @@
     "\"${",
     " Ambedkar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.062483787536621,
    "match_vars": {
@@ -2107,7 +2647,6 @@
     "ılar",
     " fore"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.758075714111328,
    "match_vars": {
@@ -2149,7 +2688,6 @@
     "з",
     "อร"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.878868103027344,
    "match_vars": {
@@ -2191,7 +2729,6 @@
     "ી",
     "corollary"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 59.712890625,
    "match_vars": {
@@ -2233,7 +2770,6 @@
     " жовтня",
     "한테"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.319324493408203,
    "match_vars": {
@@ -2275,7 +2811,6 @@
     " Millions",
     " کرام"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.221084594726562,
    "match_vars": {
@@ -2317,7 +2852,6 @@
     "АТ",
     "ACCEPTED"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.395801544189453,
    "match_vars": {
@@ -2359,7 +2893,6 @@
     "등학교",
     " للط"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.0597615242004395,
    "match_vars": {
@@ -2401,7 +2934,6 @@
     " OSError",
     "нк"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.446322441101074,
    "match_vars": {
@@ -2443,7 +2975,6 @@
     " proclamation",
     " HA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.142393112182617,
    "match_vars": {
@@ -2485,7 +3016,6 @@
     "ppure",
     "対応"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.650388717651367,
    "match_vars": {
@@ -2527,7 +3057,6 @@
     " 나머지",
     "]=='"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.769357681274414,
    "match_vars": {
@@ -2569,7 +3098,6 @@
     " Martine",
     " wisely"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.355703353881836,
    "match_vars": {
@@ -2611,7 +3139,6 @@
     " humeral",
     "嚜"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.189433097839355,
    "match_vars": {
@@ -2653,7 +3180,6 @@
     "ಗಳಿವೆ",
     " ascend"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.182589530944824,
    "match_vars": {
@@ -2695,7 +3221,6 @@
     "igheid",
     "ﾄ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.35009765625,
    "match_vars": {
@@ -2737,7 +3262,6 @@
     " Namen",
     " مزاح"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.48241424560547,
    "match_vars": {
@@ -2779,7 +3303,6 @@
     "obb",
     "ută"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.793123245239258,
    "match_vars": {
@@ -2821,7 +3344,6 @@
     "зать",
     "ценка"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 24.943359375,
    "match_vars": {
@@ -2863,7 +3385,6 @@
     "बै",
     "ვ"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 42.841796875,
    "match_vars": {
@@ -2905,7 +3426,6 @@
     " despite",
     " While"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.24934196472168,
    "match_vars": {
@@ -2947,7 +3467,6 @@
     " hold",
     "chauff"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.917917251586914,
    "match_vars": {
@@ -2989,7 +3508,6 @@
     " による",
     "WITH"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.91440773010254,
    "match_vars": {
@@ -3031,7 +3549,6 @@
     " velocidad",
     "мно"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.40428924560547,
    "match_vars": {
@@ -3073,7 +3590,6 @@
     "ങ്ക്",
     " Faced"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.50151538848877,
    "match_vars": {
@@ -3115,7 +3631,6 @@
     "ló",
     "ordinate"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.182489395141602,
    "match_vars": {
@@ -3157,7 +3672,6 @@
     "胯",
     " isotherms"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.17836570739746,
    "match_vars": {
@@ -3199,7 +3713,6 @@
     "os",
     " Porte"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.161925315856934,
    "match_vars": {
@@ -3241,7 +3754,6 @@
     " byteArray",
     " ActionListener"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 41.5380859375,
    "match_vars": {
@@ -3283,7 +3795,6 @@
     "ί",
     "ங்கிணை"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.356416702270508,
    "match_vars": {
@@ -3325,7 +3836,6 @@
     "decorated",
     "غه"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.730453491210938,
    "match_vars": {
@@ -3367,7 +3877,6 @@
     "га",
     "hatiti"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 35.99609375,
    "match_vars": {
@@ -3409,7 +3918,6 @@
     " pleases",
     "Please"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.17385482788086,
    "match_vars": {
@@ -3451,7 +3959,6 @@
     " प्रशंसा",
     "ranged"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.440601348876953,
    "match_vars": {
@@ -3493,7 +4000,6 @@
     " nidd",
     " peacefully"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 66.7265625,
    "match_vars": {
@@ -3535,7 +4041,6 @@
     "iono",
     "yp"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 45.9580078125,
    "match_vars": {
@@ -3577,7 +4082,6 @@
     " bå",
     " काटने"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 60.15625,
    "match_vars": {
@@ -3619,7 +4123,6 @@
     "uhà",
     "Tous"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 48.9375,
    "match_vars": {
@@ -3661,7 +4164,6 @@
     " Recommendations",
     " stup"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 29.376953125,
    "match_vars": {
@@ -3703,7 +4205,6 @@
     " Meyer",
     " bayan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 27.546875,
    "match_vars": {
@@ -3745,7 +4246,6 @@
     " Einstellungen",
     " 집"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 55.30078125,
    "match_vars": {
@@ -3787,7 +4287,6 @@
     "볕",
     " refraction"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 48.0009765625,
    "match_vars": {
@@ -3829,7 +4328,6 @@
     " boarding",
     "boarding"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.390625,
    "match_vars": {
@@ -3871,7 +4369,6 @@
     " 보기",
     "기와"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.374985694885254,
    "match_vars": {
@@ -3913,7 +4410,6 @@
     " líder",
     "साईट"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.53897476196289,
    "match_vars": {
@@ -3955,7 +4451,6 @@
     "шее",
     "𝐥"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 28.280256271362305,
    "match_vars": {
@@ -3997,7 +4492,6 @@
     "alien",
     "哉"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 47.4609375,
    "match_vars": {
@@ -4039,7 +4533,6 @@
     " निवार",
     "emptive"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.867995262145996,
    "match_vars": {
@@ -4081,7 +4574,6 @@
     " वरीय",
     " Revolutionary"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 41.5810546875,
    "match_vars": {
@@ -4123,7 +4615,6 @@
     "اتھن",
     " образом"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.710983276367188,
    "match_vars": {
@@ -4165,7 +4656,6 @@
     "ရပ်",
     "hev"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.319112777709961,
    "match_vars": {
@@ -4207,7 +4697,6 @@
     "installed",
     " findAll"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 22.204071044921875,
    "match_vars": {
@@ -4249,7 +4738,6 @@
     " plaf",
     "ذاء"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.995359420776367,
    "match_vars": {
@@ -4291,7 +4779,6 @@
     " permeate",
     " قات"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.084715843200684,
    "match_vars": {
@@ -4333,7 +4820,6 @@
     "깜",
     " prüfen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.841299057006836,
    "match_vars": {
@@ -4375,7 +4861,6 @@
     "alti",
     "rar"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 21.1611328125,
    "match_vars": {
@@ -4417,7 +4902,6 @@
     " praia",
     " lifegu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.954401016235352,
    "match_vars": {
@@ -4459,7 +4943,6 @@
     "embangan",
     "xiety"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.509745597839355,
    "match_vars": {
@@ -4501,7 +4984,6 @@
     " rho",
     " }\""
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.683090209960938,
    "match_vars": {
@@ -4543,7 +5025,6 @@
     " microbial",
     "نا"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.742816925048828,
    "match_vars": {
@@ -4585,7 +5066,6 @@
     " gewählt",
     " सर्क"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.401167869567871,
    "match_vars": {
@@ -4627,7 +5107,6 @@
     "תן",
     "un"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.14404296875,
    "match_vars": {
@@ -4669,7 +5148,6 @@
     "checkbox",
     "isPartOf"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.2568159103393555,
    "match_vars": {
@@ -4711,7 +5189,6 @@
     "œuvre",
     "ृत्य"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 21.779296875,
    "match_vars": {
@@ -4753,7 +5230,6 @@
     " изготовления",
     " manuscripts"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.406249046325684,
    "match_vars": {
@@ -4795,7 +5271,6 @@
     "弦",
     "支払"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.7939453125,
    "match_vars": {
@@ -4837,7 +5312,6 @@
     " Sweater",
     "shirts"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.50192642211914,
    "match_vars": {
@@ -4879,7 +5353,6 @@
     "एस",
     " Российской"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.28125,
    "match_vars": {
@@ -4921,7 +5394,6 @@
     " Beans",
     "すと"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.810293674468994,
    "match_vars": {
@@ -4963,7 +5435,6 @@
     " eröff",
     "ружи"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.369132995605469,
    "match_vars": {
@@ -5005,7 +5476,6 @@
     "₄",
     "ambahan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.8782806396484375,
    "match_vars": {
@@ -5047,7 +5517,6 @@
     " developmentally",
     "<unused2050>"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7171179056167603,
    "match_vars": {
@@ -5089,7 +5558,6 @@
     "te",
     " see"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.083878517150879,
    "match_vars": {
@@ -5131,7 +5599,6 @@
     " Dynamical",
     " Güney"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.342151641845703,
    "match_vars": {
@@ -5173,7 +5640,6 @@
     "filenames",
     "ignition"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.544525623321533,
    "match_vars": {
@@ -5215,7 +5681,6 @@
     "ft",
     "Ind"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 30.46875,
    "match_vars": {
@@ -5257,7 +5722,6 @@
     "<unused1086>",
     " Riemannian"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.055601596832275,
    "match_vars": {
@@ -5299,7 +5763,6 @@
     " dėl",
     "{\\"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.687291145324707,
    "match_vars": {
@@ -5341,7 +5804,6 @@
     " bounty",
     " señales"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.390625,
    "match_vars": {
@@ -5383,7 +5845,6 @@
     "ځ",
     "első"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.42578125,
    "match_vars": {
@@ -5425,7 +5886,6 @@
     " geared",
     " thị"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.8556928634643555,
    "match_vars": {
@@ -5467,7 +5927,6 @@
     "ي",
     "ㅢ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.2265625,
    "match_vars": {
@@ -5509,7 +5968,6 @@
     "任意の",
     "৯"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 19.8515625,
    "match_vars": {
@@ -5551,7 +6009,6 @@
     "schaft",
     "het"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 27.7578125,
    "match_vars": {
@@ -5593,7 +6050,6 @@
     "雾",
     " announcing"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.18344497680664,
    "match_vars": {
@@ -5635,7 +6091,6 @@
     " মাতার",
     "ultipl"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 35.974609375,
    "match_vars": {
@@ -5677,7 +6132,6 @@
     " sterling",
     " contender"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.935956954956055,
    "match_vars": {
@@ -5719,7 +6173,6 @@
     "rus",
     "boost"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.25473403930664,
    "match_vars": {
@@ -5761,7 +6214,6 @@
     "𝗿",
     "ект"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.46282958984375,
    "match_vars": {
@@ -5803,7 +6255,6 @@
     " использу",
     "UnderTest"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.926235675811768,
    "match_vars": {
@@ -5845,7 +6296,6 @@
     " casilla",
     "holders"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.124857902526855,
    "match_vars": {
@@ -5887,7 +6337,6 @@
     "甠",
     " нет"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.605521202087402,
    "match_vars": {
@@ -5929,7 +6378,6 @@
     "्रिय",
     " rab"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.981503486633301,
    "match_vars": {
@@ -5971,7 +6419,6 @@
     "сть",
     " ent"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.66402816772461,
    "match_vars": {
@@ -6013,7 +6460,6 @@
     "्स",
     "ेत"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 23.730459213256836,
    "match_vars": {
@@ -6055,7 +6501,6 @@
     "Fetched",
     " dicho"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.479032516479492,
    "match_vars": {
@@ -6097,7 +6542,6 @@
     "alam",
     "kari"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.242937088012695,
    "match_vars": {
@@ -6139,7 +6583,6 @@
     " conceito",
     " sın"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.30905532836914,
    "match_vars": {
@@ -6181,7 +6624,6 @@
     "Makefile",
     " సీ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 23.888671875,
    "match_vars": {
@@ -6223,7 +6665,6 @@
     "육",
     "candidate"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.90524673461914,
    "match_vars": {
@@ -6265,7 +6706,6 @@
     " През",
     " ==========="
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 31.3359375,
    "match_vars": {
@@ -6307,7 +6747,6 @@
     "Ako",
     "نده"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.740141868591309,
    "match_vars": {
@@ -6349,7 +6788,6 @@
     " sidelines",
     " smallest"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.691874980926514,
    "match_vars": {
@@ -6391,7 +6829,6 @@
     " precluded",
     " সম্পন্ন"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.845129013061523,
    "match_vars": {
@@ -6433,7 +6870,6 @@
     "дати",
     " eases"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.602744102478027,
    "match_vars": {
@@ -6475,7 +6911,6 @@
     " ​​​​",
     "$)"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.2804460525512695,
    "match_vars": {
@@ -6517,7 +6952,6 @@
     " estis",
     "Zespół"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.68759536743164,
    "match_vars": {
@@ -6559,7 +6993,6 @@
     " Saver",
     " Directors"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.369668483734131,
    "match_vars": {
@@ -6601,7 +7034,6 @@
     " ($\\",
     " обстоя"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.629758834838867,
    "match_vars": {
@@ -6643,7 +7075,6 @@
     " RBD",
     " activités"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.147891998291016,
    "match_vars": {
@@ -6685,7 +7116,6 @@
     "െ",
     "邦"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.050006866455078,
    "match_vars": {
@@ -6727,7 +7157,6 @@
     " eingestellt",
     " forfait"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.389996528625488,
    "match_vars": {
@@ -6769,7 +7198,6 @@
     "slime",
     "knife"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.048727035522461,
    "match_vars": {
@@ -6811,7 +7239,6 @@
     "uble",
     "бір"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.278193473815918,
    "match_vars": {
@@ -6853,7 +7280,6 @@
     " fracturing",
     " disorder"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.3836188316345215,
    "match_vars": {
@@ -6895,7 +7321,6 @@
     " scl",
     "ピソード"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.336318492889404,
    "match_vars": {
@@ -6937,7 +7362,6 @@
     " रुका",
     " Specs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.70860481262207,
    "match_vars": {
@@ -6979,7 +7403,6 @@
     "igation",
     " oxide"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.700132846832275,
    "match_vars": {
@@ -7021,7 +7444,6 @@
     "poems",
     " dal"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.264045715332031,
    "match_vars": {
@@ -7063,7 +7485,6 @@
     " सां",
     "Meanwhile"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.777105331420898,
    "match_vars": {
@@ -7105,7 +7526,6 @@
     " filoz",
     " έναν"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.950553894042969,
    "match_vars": {
@@ -7147,7 +7567,6 @@
     "隙",
     "精度"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.702754974365234,
    "match_vars": {
@@ -7189,7 +7608,6 @@
     " Prix",
     "и"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.065509796142578,
    "match_vars": {
@@ -7231,7 +7649,6 @@
     " Fag",
     "$};"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.487661361694336,
    "match_vars": {
@@ -7273,7 +7690,6 @@
     "Length",
     "EndY"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.41817855834961,
    "match_vars": {
@@ -7315,7 +7731,6 @@
     "elif",
     "TRACE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.7970194816589355,
    "match_vars": {
@@ -7357,7 +7772,6 @@
     "nia",
     "پور"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.342682838439941,
    "match_vars": {
@@ -7399,7 +7813,6 @@
     "improved",
     "ل"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.8961849212646484,
    "match_vars": {
@@ -7441,7 +7854,6 @@
     "ndo",
     "ksi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.480037689208984,
    "match_vars": {
@@ -7483,7 +7895,6 @@
     "ASHI",
     "уы"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.929710626602173,
    "match_vars": {
@@ -7525,7 +7936,6 @@
     " vår",
     "---’"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2908992767333984,
    "match_vars": {
@@ -7567,7 +7977,6 @@
     " moot",
     "getSize"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.710384368896484,
    "match_vars": {
@@ -7609,7 +8018,6 @@
     "وزر",
     " 乗"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.94052791595459,
    "match_vars": {
@@ -7651,7 +8059,6 @@
     "こと",
     "f"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.348140716552734,
    "match_vars": {
@@ -7693,7 +8100,6 @@
     "funcionario",
     "గ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.374870777130127,
    "match_vars": {
@@ -7735,7 +8141,6 @@
     " elimination",
     " misconceptions"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.167656660079956,
    "match_vars": {
@@ -7777,7 +8182,6 @@
     "𝚢",
     "yla"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.725950717926025,
    "match_vars": {
@@ -7819,7 +8223,6 @@
     "älle",
     " ricost"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.806000709533691,
    "match_vars": {
@@ -7861,7 +8264,6 @@
     " into",
     " влияние"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1922831535339355,
    "match_vars": {
@@ -7903,7 +8305,6 @@
     "drain",
     " جميعا"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.3651607036590576,
    "match_vars": {
@@ -7945,7 +8346,6 @@
     " proportionality",
     "业绩"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.827368974685669,
    "match_vars": {
@@ -7987,7 +8387,6 @@
     " scoot",
     "ẹp"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6185939311981201,
    "match_vars": {
@@ -8029,7 +8428,6 @@
     " দলীয়",
     "以上に"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.468039035797119,
    "match_vars": {
@@ -8071,7 +8469,6 @@
     " यानि",
     " alot"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.9324443340301514,
    "match_vars": {
@@ -8113,7 +8510,6 @@
     "hood",
     "மா"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7327301502227783,
    "match_vars": {
@@ -8155,7 +8551,6 @@
     "cann",
     "סים"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.7524445056915283,
    "match_vars": {
@@ -8197,7 +8592,6 @@
     "alinga",
     "었던"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.76387357711792,
    "match_vars": {
@@ -8239,7 +8633,6 @@
     " employability",
     "<unused236>"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2294631004333496,
    "match_vars": {
@@ -8281,7 +8674,6 @@
     "w",
     "kode"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.694997787475586,
    "match_vars": {
@@ -8323,7 +8715,6 @@
     " meisten",
     " einzelnen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.541990041732788,
    "match_vars": {
@@ -8365,7 +8756,6 @@
     "加入了",
     " Taiwanese"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.4081406593322754,
    "match_vars": {
@@ -8407,7 +8797,6 @@
     " Siamo",
     "उदाहरण"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.263589859008789,
    "match_vars": {
@@ -8449,7 +8838,6 @@
     "gressive",
     " insecure"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.809781074523926,
    "match_vars": {
@@ -8491,7 +8879,6 @@
     " المتحدة",
     "Excelente"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.135482311248779,
    "match_vars": {
@@ -8533,7 +8920,6 @@
     " Crab",
     " Yangzhou"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.75787353515625,
    "match_vars": {
@@ -8575,7 +8961,6 @@
     "orus",
     "ला"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1977319717407227,
    "match_vars": {
@@ -8617,7 +9002,6 @@
     " sinais",
     "VERSE"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.522464752197266,
    "match_vars": {
@@ -8659,7 +9043,6 @@
     "LEVEL",
     " toBe"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7634474039077759,
    "match_vars": {
@@ -8701,7 +9084,6 @@
     " saludos",
     " lleg"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.7174072265625,
    "match_vars": {
@@ -8743,7 +9125,6 @@
     "\">(</",
     "סה"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.524470567703247,
    "match_vars": {
@@ -8785,7 +9166,6 @@
     " знаходи",
     " Ludwig"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7652692794799805,
    "match_vars": {
@@ -8827,7 +9207,6 @@
     "izontal",
     "वत्ता"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.769026279449463,
    "match_vars": {
@@ -8869,7 +9248,6 @@
     " نظر",
     " feas"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.149221897125244,
    "match_vars": {
@@ -8911,7 +9289,6 @@
     " dick",
     " Degrees"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.625422477722168,
    "match_vars": {
@@ -8953,7 +9330,6 @@
     "𝐰",
     "𝐭"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.0837254524230957,
    "match_vars": {
@@ -8995,7 +9371,6 @@
     "్రహ",
     "క్‌"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7299137115478516,
    "match_vars": {
@@ -9037,7 +9412,6 @@
     " Interact",
     " instruct"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1625888347625732,
    "match_vars": {
@@ -9079,7 +9453,6 @@
     "τικές",
     " المتحدة"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.061585545539856,
    "match_vars": {
@@ -9121,7 +9494,6 @@
     " eslint",
     " mignon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.19622278213501,
    "match_vars": {
@@ -9163,7 +9535,6 @@
     "Validators",
     "全新"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1410846710205078,
    "match_vars": {
@@ -9205,7 +9576,6 @@
     " logros",
     "<unused270>"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.98190176486969,
    "match_vars": {
@@ -9247,7 +9617,6 @@
     "擅",
     " grad"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.3862946033477783,
    "match_vars": {
@@ -9289,7 +9658,6 @@
     " powertrain",
     " OEMs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.706760048866272,
    "match_vars": {
@@ -9331,7 +9699,6 @@
     "-#",
     " embracing"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.301166534423828,
    "match_vars": {
@@ -9373,7 +9740,6 @@
     "sub",
     "setPreferredSize"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.594770908355713,
    "match_vars": {
@@ -9415,7 +9781,6 @@
     " bersifat",
     "ára"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.628833293914795,
    "match_vars": {
@@ -9457,7 +9822,6 @@
     " 탁",
     "prehensive"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.15346097946167,
    "match_vars": {
@@ -9499,7 +9863,6 @@
     "lty",
     "ας"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.904345512390137,
    "match_vars": {
@@ -9541,7 +9904,6 @@
     " affects",
     " hibernation"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.865234375,
    "match_vars": {
@@ -9583,7 +9945,6 @@
     " readability",
     "aur"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.27978515625,
    "match_vars": {
@@ -9625,7 +9986,6 @@
     "そんな",
     "亾"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.081190586090088,
    "match_vars": {
@@ -9667,7 +10027,6 @@
     "هَا",
     "she"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.285676002502441,
    "match_vars": {
@@ -9709,7 +10068,6 @@
     "𝙡",
     "Ꮢ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.761631965637207,
    "match_vars": {
@@ -9751,7 +10109,6 @@
     "austral",
     "uws"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.0937933921813965,
    "match_vars": {
@@ -9793,7 +10150,6 @@
     "ल्ट",
     "الم"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.7701573371887207,
    "match_vars": {
@@ -9835,7 +10191,6 @@
     " nave",
     "waitFor"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.335066795349121,
    "match_vars": {
@@ -9877,7 +10232,6 @@
     "Trajectories",
     "あまり"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.8681912422180176,
    "match_vars": {
@@ -9919,7 +10273,6 @@
     " числі",
     "шуу"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.026141166687012,
    "match_vars": {
@@ -9961,7 +10314,6 @@
     "کی",
     "की"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.466999888420105,
    "match_vars": {
@@ -10003,7 +10355,6 @@
     "retail",
     "marketing"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.0739636421203613,
    "match_vars": {
@@ -10045,7 +10396,6 @@
     " concret",
     " terraces"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.375,
    "match_vars": {
@@ -10087,7 +10437,6 @@
     "took",
     "altitude"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.228134870529175,
    "match_vars": {
@@ -10129,7 +10478,6 @@
     "yad",
     " Cartan"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7609309554100037,
    "match_vars": {
@@ -10171,7 +10519,6 @@
     " Italy",
     " the"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.1472866535186768,
    "match_vars": {
@@ -10213,7 +10560,6 @@
     "interno",
     "sächlich"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.691017985343933,
    "match_vars": {
@@ -10255,7 +10601,6 @@
     ",#",
     " دل"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6049001216888428,
    "match_vars": {
@@ -10297,7 +10642,6 @@
     " silenz",
     " planets"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.5631332397460938,
    "match_vars": {
@@ -10339,7 +10683,6 @@
     "स्टिक",
     "Occasionally"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.936314046382904,
    "match_vars": {
@@ -10381,7 +10724,6 @@
     "boden",
     " aurez"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2262890338897705,
    "match_vars": {
@@ -10423,7 +10765,6 @@
     " membrana",
     " Ying"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.09174919128418,
    "match_vars": {
@@ -10465,7 +10806,6 @@
     "ForItem",
     " nj"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.290374279022217,
    "match_vars": {
@@ -10507,7 +10847,6 @@
     " جاسک",
     "Pued"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.1296463012695312,
    "match_vars": {
@@ -10549,7 +10888,6 @@
     " mia",
     " chaos"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.197287917137146,
    "match_vars": {
@@ -10591,7 +10929,6 @@
     " Besonders",
     "šten"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5519375801086426,
    "match_vars": {
@@ -10633,7 +10970,6 @@
     "Type",
     "AK"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.411000967025757,
    "match_vars": {
@@ -10675,7 +11011,6 @@
     "\\}}",
     "eck"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6153919696807861,
    "match_vars": {
@@ -10717,7 +11052,6 @@
     "izations",
     "MFC"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4730701446533203,
    "match_vars": {
@@ -10759,7 +11093,6 @@
     "𝐨",
     " pú"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9841055870056152,
    "match_vars": {
@@ -10801,7 +11134,6 @@
     " và",
     " microwaves"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7492765784263611,
    "match_vars": {
@@ -10843,7 +11175,6 @@
     "Start",
     "வுடன்"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.0344910621643066,
    "match_vars": {
@@ -10885,7 +11216,6 @@
     " poesia",
     " etat"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.57586669921875,
    "match_vars": {
@@ -10927,7 +11257,6 @@
     " almak",
     "peu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7989019155502319,
    "match_vars": {
@@ -10969,7 +11298,6 @@
     " storage",
     "XmlApplication"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.910461187362671,
    "match_vars": {
@@ -11011,7 +11339,6 @@
     " np",
     "APR"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3611055612564087,
    "match_vars": {
@@ -11053,7 +11380,6 @@
     " sebagaimana",
     "umum"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8422913551330566,
    "match_vars": {
@@ -11095,7 +11421,6 @@
     " Ayat",
     "น้อง"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.6580023765563965,
    "match_vars": {
@@ -11137,7 +11462,6 @@
     "ocardial",
     "🏼"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3738352060317993,
    "match_vars": {
@@ -11179,7 +11503,6 @@
     "ኑ",
     "Panning"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2313413619995117,
    "match_vars": {
@@ -11221,7 +11544,6 @@
     "eren",
     " IPM"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.3370881080627441,
    "match_vars": {
@@ -11263,7 +11585,6 @@
     " natürlich",
     " disagree"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.7861608266830444,
    "match_vars": {
@@ -11305,7 +11626,6 @@
     "𝘆",
     " RMA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.311120986938477,
    "match_vars": {
@@ -11347,7 +11667,6 @@
     " ${{",
     " publik"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8659093379974365,
    "match_vars": {
@@ -11389,7 +11708,6 @@
     "н",
     "reliant"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8747782707214355,
    "match_vars": {
@@ -11431,7 +11749,6 @@
     "UAGES",
     " SMD"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.853072166442871,
    "match_vars": {
@@ -11473,7 +11790,6 @@
     " avanzando",
     "ر"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9154029488563538,
    "match_vars": {
@@ -11515,7 +11831,6 @@
     "الحمد",
     " बीटा"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.057556390762329,
    "match_vars": {
@@ -11557,7 +11872,6 @@
     " undeniable",
     "들의"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.1513705253601074,
    "match_vars": {
@@ -11599,7 +11913,6 @@
     " aqueles",
     " karst"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.366636872291565,
    "match_vars": {
@@ -11641,7 +11954,6 @@
     "yai",
     "fellow"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6788336038589478,
    "match_vars": {
@@ -11683,7 +11995,6 @@
     " बाकी",
     " inver"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6823749542236328,
    "match_vars": {
@@ -11725,7 +12036,6 @@
     "ত্রি",
     "ные"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.9852054119110107,
    "match_vars": {
@@ -11767,7 +12077,6 @@
     "λά",
     " regol"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.786460816860199,
    "match_vars": {
@@ -11809,7 +12118,6 @@
     "铛",
     "Quanto"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5863664150238037,
    "match_vars": {
@@ -11851,7 +12159,6 @@
     "usega",
     "ংকর"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.2972757816314697,
    "match_vars": {
@@ -11893,7 +12200,6 @@
     "Clothes",
     "Eggs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4975861310958862,
    "match_vars": {
@@ -11935,7 +12241,6 @@
     " collapses",
     " juices"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.152266502380371,
    "match_vars": {
@@ -11977,7 +12282,6 @@
     " gunman",
     "िडिओ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.6753474473953247,
    "match_vars": {
@@ -12019,7 +12323,6 @@
     " fleshy",
     "ʖ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5164761543273926,
    "match_vars": {
@@ -12061,7 +12364,6 @@
     "ності",
     "ook"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8657426834106445,
    "match_vars": {
@@ -12103,7 +12405,6 @@
     "ukary",
     "edra"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.265815496444702,
    "match_vars": {
@@ -12145,7 +12446,6 @@
     " medicamentos",
     " fenómenos"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 0.8577014207839966,
    "match_vars": {
@@ -12187,7 +12487,6 @@
     "en",
     " guaranty"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.346329927444458,
    "match_vars": {
@@ -12229,7 +12528,6 @@
     "ۥ",
     "oubtedly"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.4968159198760986,
    "match_vars": {
@@ -12271,7 +12569,6 @@
     " Mone",
     " испол"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7931867837905884,
    "match_vars": {
@@ -12313,7 +12610,6 @@
     "日閲覧",
     " kwenye"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.0906851291656494,
    "match_vars": {
@@ -12355,7 +12651,6 @@
     "ек",
     "ի"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.246999740600586,
    "match_vars": {
@@ -12397,7 +12692,6 @@
     "SuppressLint",
     " hens"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4062297344207764,
    "match_vars": {
@@ -12439,7 +12733,6 @@
     "ოლ",
     " Confer"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.175288200378418,
    "match_vars": {
@@ -12481,7 +12774,6 @@
     "чается",
     "PLING"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.9655418395996094,
    "match_vars": {
@@ -12523,7 +12815,6 @@
     " bleed",
     " influences"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5441505908966064,
    "match_vars": {
@@ -12565,7 +12856,6 @@
     "ância",
     " setUp"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.429981231689453,
    "match_vars": {
@@ -12607,7 +12897,6 @@
     " distraught",
     "脫"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.041711807250977,
    "match_vars": {
@@ -12649,7 +12938,6 @@
     " Vinci",
     " нача"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.7601735591888428,
    "match_vars": {
@@ -12691,7 +12979,6 @@
     " Else",
     "vrez"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.477528095245361,
    "match_vars": {
@@ -12733,7 +13020,6 @@
     " başta",
     " apoi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.8740234375,
    "match_vars": {
@@ -12775,7 +13061,6 @@
     "mix",
     " hypocrisy"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.292473793029785,
    "match_vars": {
@@ -12817,7 +13102,6 @@
     " Гор",
     " naby"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.650477886199951,
    "match_vars": {
@@ -12859,7 +13143,6 @@
     "uniya",
     "طبيق"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.680999755859375,
    "match_vars": {
@@ -12901,7 +13184,6 @@
     " education",
     "பால"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.572160720825195,
    "match_vars": {
@@ -12943,7 +13225,6 @@
     "به",
     "CF"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.240455150604248,
    "match_vars": {
@@ -12985,7 +13266,6 @@
     " результатом",
     " αποτέ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.364223003387451,
    "match_vars": {
@@ -13027,7 +13307,6 @@
     " penyebab",
     " pubescent"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.153932571411133,
    "match_vars": {
@@ -13069,7 +13348,6 @@
     " BUSINESS",
     " 이어"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.730583667755127,
    "match_vars": {
@@ -13111,7 +13389,6 @@
     " identical",
     " nozzle"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.431548595428467,
    "match_vars": {
@@ -13153,7 +13430,6 @@
     " Bike",
     "зіно"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.445509910583496,
    "match_vars": {
@@ -13195,7 +13471,6 @@
     " FD",
     " lvl"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.304446697235107,
    "match_vars": {
@@ -13237,7 +13512,6 @@
     "acus",
     "leştir"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.9122700691223145,
    "match_vars": {
@@ -13279,7 +13553,6 @@
     "árias",
     " adjournment"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.9363923072814941,
    "match_vars": {
@@ -13321,7 +13594,6 @@
     "רג",
     "竞技"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.9494876861572266,
    "match_vars": {
@@ -13363,7 +13635,6 @@
     " basic",
     " Easily"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.6803141832351685,
    "match_vars": {
@@ -13405,7 +13676,6 @@
     "্বিক",
     "ни"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5429115295410156,
    "match_vars": {
@@ -13447,7 +13717,6 @@
     " equilibrium",
     "حول"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.9873098134994507,
    "match_vars": {
@@ -13489,7 +13758,6 @@
     " cheaper",
     " Seville"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.961023330688477,
    "match_vars": {
@@ -13531,7 +13799,6 @@
     " benchmarks",
     " coaches"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.147549629211426,
    "match_vars": {
@@ -13573,7 +13840,6 @@
     " remaining",
     "others"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.357121706008911,
    "match_vars": {
@@ -13615,7 +13881,6 @@
     "웬",
     " mos"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.748449325561523,
    "match_vars": {
@@ -13657,7 +13922,6 @@
     " Pozn",
     "ima"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.788343906402588,
    "match_vars": {
@@ -13699,7 +13963,6 @@
     " tepl",
     "んな"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.104665756225586,
    "match_vars": {
@@ -13741,7 +14004,6 @@
     " vuelos",
     " teamTable"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6190080642700195,
    "match_vars": {
@@ -13783,7 +14045,6 @@
     " ένας",
     "AMENT"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4198505878448486,
    "match_vars": {
@@ -13825,7 +14086,6 @@
     " sost",
     "خي"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.334269046783447,
    "match_vars": {
@@ -13867,7 +14127,6 @@
     "客様",
     "dX"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.8909192085266113,
    "match_vars": {
@@ -13909,7 +14168,6 @@
     " Moz",
     "ും"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.889445304870605,
    "match_vars": {
@@ -13951,7 +14209,6 @@
     "ﻯ",
     "blind"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8479527235031128,
    "match_vars": {
@@ -13993,7 +14250,6 @@
     " nieco",
     "आज"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.63387393951416,
    "match_vars": {
@@ -14035,7 +14291,6 @@
     " subsistence",
     " आर्थिक"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.915225028991699,
    "match_vars": {
@@ -14077,7 +14332,6 @@
     " superbe",
     " градусов"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.118160247802734,
    "match_vars": {
@@ -14119,7 +14373,6 @@
     "০০",
     "()}>"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8270299434661865,
    "match_vars": {
@@ -14161,7 +14414,6 @@
     "TextureData",
     " adsorbed"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.384986639022827,
    "match_vars": {
@@ -14203,7 +14455,6 @@
     " esclus",
     " tient"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.2102017402648926,
    "match_vars": {
@@ -14245,7 +14496,6 @@
     " foe",
     "terrorism"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.522404432296753,
    "match_vars": {
@@ -14287,7 +14537,6 @@
     "ान",
     "placed"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.973565101623535,
    "match_vars": {
@@ -14329,7 +14578,6 @@
     " SPEAK",
     " uttered"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.5545153617858887,
    "match_vars": {
@@ -14371,7 +14619,6 @@
     " единица",
     "NetStandard"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8938021659851074,
    "match_vars": {
@@ -14413,7 +14660,6 @@
     "esini",
     "HL"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.043673038482666,
    "match_vars": {
@@ -14455,7 +14701,6 @@
     "ानि",
     "डि"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.104933023452759,
    "match_vars": {
@@ -14497,7 +14742,6 @@
     " ehe",
     "@{"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.580060958862305,
    "match_vars": {
@@ -14539,7 +14783,6 @@
     "رك",
     " vriend"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.467402458190918,
    "match_vars": {
@@ -14581,7 +14824,6 @@
     " celebs",
     "NFL"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.816603660583496,
    "match_vars": {
@@ -14623,7 +14865,6 @@
     "ttl",
     "tt"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.32478666305542,
    "match_vars": {
@@ -14665,7 +14906,6 @@
     " tempting",
     "ᴇ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.598372936248779,
    "match_vars": {
@@ -14707,7 +14947,6 @@
     " મહિના",
     "ပြီ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.0052003860473633,
    "match_vars": {
@@ -14749,7 +14988,6 @@
     "tas",
     " специальных"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1271917819976807,
    "match_vars": {
@@ -14791,7 +15029,6 @@
     " bu",
     " 大き"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.283047914505005,
    "match_vars": {
@@ -14833,7 +15070,6 @@
     "му",
     "স্তা"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.011060953140259,
    "match_vars": {
@@ -14875,7 +15111,6 @@
     " Bennett",
     "<"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.309882640838623,
    "match_vars": {
@@ -14917,7 +15152,6 @@
     " temperate",
     " barracks"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.51652193069458,
    "match_vars": {
@@ -14959,7 +15193,6 @@
     " creo",
     " enligt"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.409299373626709,
    "match_vars": {
@@ -15001,7 +15234,6 @@
     "০",
     " bluntly"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.859468936920166,
    "match_vars": {
@@ -15043,7 +15275,6 @@
     "ction",
     "juang"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.873353481292725,
    "match_vars": {
@@ -15085,7 +15316,6 @@
     " sooner",
     " midpoint"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.912639856338501,
    "match_vars": {
@@ -15127,7 +15357,6 @@
     "িদ",
     " offended"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.126740455627441,
    "match_vars": {
@@ -15169,7 +15398,6 @@
     " status",
     "Either"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.073146343231201,
    "match_vars": {
@@ -15211,7 +15439,6 @@
     " disasters",
     " Stockholm"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.451303243637085,
    "match_vars": {
@@ -15253,7 +15480,6 @@
     "רים",
     ""
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.07906436920166,
    "match_vars": {
@@ -15295,7 +15521,6 @@
     "imeters",
     "illance"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.809490203857422,
    "match_vars": {
@@ -15337,7 +15562,6 @@
     "련",
     "ირო"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.754446268081665,
    "match_vars": {
@@ -15379,7 +15603,6 @@
     "crazy",
     "cognitive"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.23397159576416,
    "match_vars": {
@@ -15421,7 +15644,6 @@
     "IVES",
     "LPTMR"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.321287631988525,
    "match_vars": {
@@ -15463,7 +15685,6 @@
     "ને",
     "azaki"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.7448227405548096,
    "match_vars": {
@@ -15505,7 +15726,6 @@
     "({\\",
     " (_"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5980441570281982,
    "match_vars": {
@@ -15547,7 +15767,6 @@
     "这个",
     " Questo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.573227405548096,
    "match_vars": {
@@ -15589,7 +15808,6 @@
     "ün",
     " Drying"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.260847806930542,
    "match_vars": {
@@ -15631,7 +15849,6 @@
     "caster",
     " maiores"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.378000020980835,
    "match_vars": {
@@ -15673,7 +15890,6 @@
     " சாதாரண",
     " unincorporated"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6589796543121338,
    "match_vars": {
@@ -15715,7 +15931,6 @@
     " fielding",
     ":],"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.1618053913116455,
    "match_vars": {
@@ -15757,7 +15972,6 @@
     "দিকে",
     "venu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.263176441192627,
    "match_vars": {
@@ -15799,7 +16013,6 @@
     "い",
     " rr"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.46537184715271,
    "match_vars": {
@@ -15841,7 +16054,6 @@
     "strconv",
     "deaths"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.490509986877441,
    "match_vars": {
@@ -15883,7 +16095,6 @@
     " متنوع",
     " each"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.139876365661621,
    "match_vars": {
@@ -15925,7 +16136,6 @@
     "兩個",
     " keduanya"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.190713882446289,
    "match_vars": {
@@ -15967,7 +16177,6 @@
     "ুজ",
     "𝒌"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.730040073394775,
    "match_vars": {
@@ -16009,7 +16218,6 @@
     "可",
     " أنه"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.102354526519775,
    "match_vars": {
@@ -16051,7 +16259,6 @@
     "𝐮",
     "𝐭"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.273957252502441,
    "match_vars": {
@@ -16093,7 +16300,6 @@
     " جهاز",
     " pele"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.541635036468506,
    "match_vars": {
@@ -16135,7 +16341,6 @@
     " регистра",
     " Administrative"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6964839696884155,
    "match_vars": {
@@ -16177,7 +16382,6 @@
     " estil",
     " வழிபட்ட"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.911019325256348,
    "match_vars": {
@@ -16219,7 +16423,6 @@
     " مقام",
     " shoving"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.963536739349365,
    "match_vars": {
@@ -16261,7 +16464,6 @@
     " lựa",
     " choices"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.398240566253662,
    "match_vars": {
@@ -16303,7 +16505,6 @@
     "हत",
     " lunches"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.826743125915527,
    "match_vars": {
@@ -16345,7 +16546,6 @@
     " calor",
     " север"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.192523002624512,
    "match_vars": {
@@ -16387,7 +16587,6 @@
     "क्ता",
     " nog"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.876713752746582,
    "match_vars": {
@@ -16429,7 +16628,6 @@
     " motorcycles",
     " SUVs"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.113337755203247,
    "match_vars": {
@@ -16471,7 +16669,6 @@
     " organization",
     " website"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.7854163646698,
    "match_vars": {
@@ -16513,7 +16710,6 @@
     " Arti",
     ""
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.9122700691223145,
    "match_vars": {
@@ -16555,7 +16751,6 @@
     "рт",
     "দের"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.768460273742676,
    "match_vars": {
@@ -16597,7 +16792,6 @@
     " المش",
     " finais"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.1033453941345215,
    "match_vars": {
@@ -16639,7 +16833,6 @@
     "aus",
     " scope"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.133942127227783,
    "match_vars": {
@@ -16681,7 +16874,6 @@
     "ামী",
     " retiring"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.077577114105225,
    "match_vars": {
@@ -16723,7 +16915,6 @@
     " pav",
     "வ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.5846126079559326,
    "match_vars": {
@@ -16765,7 +16956,6 @@
     " Contreras",
     "LayoutParams"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.0270795822143555,
    "match_vars": {
@@ -16807,7 +16997,6 @@
     " if",
     "irman"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.374931335449219,
    "match_vars": {
@@ -16849,7 +17038,6 @@
     "チ",
     "חו"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.5194621086120605,
    "match_vars": {
@@ -16891,7 +17079,6 @@
     "disturbance",
     " 있었습니다"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.12794303894043,
    "match_vars": {
@@ -16933,7 +17120,6 @@
     " होने",
     "捺"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.651116371154785,
    "match_vars": {
@@ -16975,7 +17161,6 @@
     "us",
     "зви"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.2459158897399902,
    "match_vars": {
@@ -17017,7 +17202,6 @@
     "Lazy",
     "पाला"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.331479072570801,
    "match_vars": {
@@ -17059,7 +17243,6 @@
     "BEFORE",
     " sebelum"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.636648654937744,
    "match_vars": {
@@ -17101,7 +17284,6 @@
     "तला",
     " Klin"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.08357048034668,
    "match_vars": {
@@ -17143,7 +17325,6 @@
     " remplacement",
     " inclusion"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.809615135192871,
    "match_vars": {
@@ -17185,7 +17366,6 @@
     " avons",
     " réalise"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4180657863616943,
    "match_vars": {
@@ -17227,7 +17407,6 @@
     "enthalt",
     "مجھے"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.636638641357422,
    "match_vars": {
@@ -17269,7 +17448,6 @@
     "getId",
     "Proper"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.923686981201172,
    "match_vars": {
@@ -17311,7 +17489,6 @@
     "heter",
     "herent"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.174190521240234,
    "match_vars": {
@@ -17353,7 +17530,6 @@
     " encompassing",
     " blades"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.304673194885254,
    "match_vars": {
@@ -17395,7 +17571,6 @@
     " Enfin",
     " Архивная"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 18.984268188476562,
    "match_vars": {
@@ -17437,7 +17612,6 @@
     "$/../../",
     "iostream"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.075976371765137,
    "match_vars": {
@@ -17479,7 +17653,6 @@
     "emand",
     "絕"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.63871955871582,
    "match_vars": {
@@ -17521,7 +17694,6 @@
     " outerwear",
     "靴"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.2342615127563477,
    "match_vars": {
@@ -17563,7 +17735,6 @@
     " activación",
     " eyeing"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.690258026123047,
    "match_vars": {
@@ -17605,7 +17776,6 @@
     "xhtml",
     "ीकरण"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.381651401519775,
    "match_vars": {
@@ -17647,7 +17817,6 @@
     ";(",
     "*;"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1691765785217285,
    "match_vars": {
@@ -17689,7 +17858,6 @@
     " 밝혔다",
     "졌다"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.975273132324219,
    "match_vars": {
@@ -17731,7 +17899,6 @@
     " силь",
     " caul"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.944518089294434,
    "match_vars": {
@@ -17773,7 +17940,6 @@
     "alogy",
     "ivé"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.887639045715332,
    "match_vars": {
@@ -17815,7 +17981,6 @@
     " crad",
     " tuples"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.543461322784424,
    "match_vars": {
@@ -17857,7 +18022,6 @@
     "waste",
     " Tep"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.017233848571777,
    "match_vars": {
@@ -17899,7 +18063,6 @@
     " canoes",
     " Vectors"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.8914213180542,
    "match_vars": {
@@ -17941,7 +18104,6 @@
     "☃",
     " 雪"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.018494606018066,
    "match_vars": {
@@ -17983,7 +18145,6 @@
     " travelled",
     " travel"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.610818862915039,
    "match_vars": {
@@ -18025,7 +18186,6 @@
     "тика",
     "ला"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.935779094696045,
    "match_vars": {
@@ -18067,7 +18227,6 @@
     "Mil",
     "v"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.948237419128418,
    "match_vars": {
@@ -18109,7 +18268,6 @@
     " cafeteria",
     " salon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.4566211700439453,
    "match_vars": {
@@ -18151,7 +18309,6 @@
     "ূর",
     "SampleSize"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.62432861328125,
    "match_vars": {
@@ -18193,7 +18350,6 @@
     " Emotional",
     " affez"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.167152166366577,
    "match_vars": {
@@ -18235,7 +18391,6 @@
     " lipase",
     " लैंग्वे"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.760403156280518,
    "match_vars": {
@@ -18277,7 +18432,6 @@
     " silah",
     "weapon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.085540771484375,
    "match_vars": {
@@ -18319,7 +18473,6 @@
     " его",
     "他在"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.315372467041016,
    "match_vars": {
@@ -18361,7 +18514,6 @@
     " delas",
     " Она"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.92626953125,
    "match_vars": {
@@ -18403,7 +18555,6 @@
     " ALL",
     " semua"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.2724609375,
    "match_vars": {
@@ -18445,7 +18596,6 @@
     "েশ্বর",
     "as"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 14.841796875,
    "match_vars": {
@@ -18487,7 +18637,6 @@
     "Dire",
     " সাইফুদ্দিন"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.586852073669434,
    "match_vars": {
@@ -18529,7 +18678,6 @@
     "scor",
     "𝓎"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.674796104431152,
    "match_vars": {
@@ -18571,7 +18719,6 @@
     "Falling",
     "fall"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.021303653717041,
    "match_vars": {
@@ -18613,7 +18760,6 @@
     " Subsequently",
     "ભા"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.53076171875,
    "match_vars": {
@@ -18655,7 +18801,6 @@
     " landet",
     "ilik"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.488917350769043,
    "match_vars": {
@@ -18697,7 +18842,6 @@
     "เอียด",
     "ेशन"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.761302947998047,
    "match_vars": {
@@ -18739,7 +18883,6 @@
     "Defense",
     "defence"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.374931335449219,
    "match_vars": {
@@ -18781,7 +18924,6 @@
     "вере",
     "ᱫ"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 12.10287857055664,
    "match_vars": {
@@ -18823,7 +18965,6 @@
     " adrenaline",
     " бушлай"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.960458755493164,
    "match_vars": {
@@ -18865,7 +19006,6 @@
     " Idea",
     " Ideen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 15.87101936340332,
    "match_vars": {
@@ -18907,7 +19047,6 @@
     " communicates",
     " programmable"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.483193874359131,
    "match_vars": {
@@ -18949,7 +19088,6 @@
     " templ",
     "drying"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.765615463256836,
    "match_vars": {
@@ -18991,7 +19129,6 @@
     " synchronous",
     "ামুটি"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 14.453117370605469,
    "match_vars": {
@@ -19033,7 +19170,6 @@
     " License",
     "プレート"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.162939071655273,
    "match_vars": {
@@ -19075,7 +19211,6 @@
     "悱",
     "২০০"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.819708824157715,
    "match_vars": {
@@ -19117,7 +19252,6 @@
     "asth",
     "ອາ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.6100544929504395,
    "match_vars": {
@@ -19159,7 +19293,6 @@
     ",*",
     ",<"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.0875325202941895,
    "match_vars": {
@@ -19201,7 +19334,6 @@
     " університе",
     " মঞ্জ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 30.58984375,
    "match_vars": {
@@ -19243,7 +19375,6 @@
     " зав",
     " Yu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.23837947845459,
    "match_vars": {
@@ -19285,7 +19416,6 @@
     " تكبرها",
     "scrollTop"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.097105979919434,
    "match_vars": {
@@ -19327,7 +19457,6 @@
     "ASTIC",
     "리에"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.397270202636719,
    "match_vars": {
@@ -19369,7 +19498,6 @@
     "मक",
     "зел"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.021551132202148,
    "match_vars": {
@@ -19411,7 +19539,6 @@
     "OffsetY",
     " semigroup"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.259427070617676,
    "match_vars": {
@@ -19453,7 +19580,6 @@
     "nation",
     " kú"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.46794319152832,
    "match_vars": {
@@ -19495,7 +19621,6 @@
     "\\{",
     "뭉"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.458013534545898,
    "match_vars": {
@@ -19537,7 +19662,6 @@
     " எண்ணிக்க",
     "こと"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.23332691192627,
    "match_vars": {
@@ -19579,7 +19703,6 @@
     "Oke",
     " sagittal"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.21143341064453,
    "match_vars": {
@@ -19621,7 +19744,6 @@
     "$$",
     " Prairie"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.044005870819092,
    "match_vars": {
@@ -19663,7 +19785,6 @@
     "зь",
     "recover"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.039445877075195,
    "match_vars": {
@@ -19705,7 +19826,6 @@
     " supervisor",
     " MANAGEMENT"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 11.64743423461914,
    "match_vars": {
@@ -19747,7 +19867,6 @@
     "{\"",
     "\">{"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.283598899841309,
    "match_vars": {
@@ -19789,7 +19908,6 @@
     "ğ",
     "一些"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.392114162445068,
    "match_vars": {
@@ -19831,7 +19949,6 @@
     "மதி",
     " ERK"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.542323112487793,
    "match_vars": {
@@ -19873,7 +19990,6 @@
     "it",
     "チル"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.411236763000488,
    "match_vars": {
@@ -19915,7 +20031,6 @@
     "Executive",
     " underpin"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.43335485458374,
    "match_vars": {
@@ -19957,7 +20072,6 @@
     "raron",
     "asjon"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 12.157049179077148,
    "match_vars": {
@@ -19999,7 +20113,6 @@
     "趣",
     "esine"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.173717498779297,
    "match_vars": {
@@ -20041,7 +20154,6 @@
     " pää",
     "mé"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.429792404174805,
    "match_vars": {
@@ -20083,7 +20195,6 @@
     " kik",
     " milled"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.27973461151123,
    "match_vars": {
@@ -20125,7 +20236,6 @@
     "delen",
     "democratic"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.293802738189697,
    "match_vars": {
@@ -20167,7 +20277,6 @@
     " mock",
     " prototyping"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.685325622558594,
    "match_vars": {
@@ -20209,7 +20318,6 @@
     "ರ್ಮ",
     "োই"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 15.820305824279785,
    "match_vars": {
@@ -20251,7 +20359,6 @@
     " gdzie",
     " где"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.8730244636535645,
    "match_vars": {
@@ -20293,7 +20400,6 @@
     "пок",
     " 한다는"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 28.8203125,
    "match_vars": {
@@ -20335,7 +20441,6 @@
     "ूटूथ",
     "ций"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 15.67121696472168,
    "match_vars": {
@@ -20377,7 +20482,6 @@
     "wrapped",
     " wraps"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.22637939453125,
    "match_vars": {
@@ -20419,7 +20523,6 @@
     " considers",
     " CONSIDER"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.339790344238281,
    "match_vars": {
@@ -20461,7 +20564,6 @@
     "্ড",
     " coarse"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 13.09908390045166,
    "match_vars": {
@@ -20503,7 +20605,6 @@
     " agricoles",
     " Detta"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.740884304046631,
    "match_vars": {
@@ -20545,7 +20646,6 @@
     "KY",
     "etar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.378426551818848,
    "match_vars": {
@@ -20587,7 +20687,6 @@
     "Private",
     " privat"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.381490707397461,
    "match_vars": {
@@ -20629,7 +20728,6 @@
     " স্কোর",
     " หน่วย"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 22.179582595825195,
    "match_vars": {
@@ -20671,7 +20769,6 @@
     "رخ",
     " डिपॉजिट"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.700264930725098,
    "match_vars": {
@@ -20713,7 +20810,6 @@
     "팀",
     " teamTable"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.82426643371582,
    "match_vars": {
@@ -20755,7 +20851,6 @@
     " wounds",
     " machinery"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.411839008331299,
    "match_vars": {
@@ -20797,7 +20892,6 @@
     "⎞",
     " Commune"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.630988121032715,
    "match_vars": {
@@ -20839,7 +20933,6 @@
     "्या",
     " চলতি"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 8.341459274291992,
    "match_vars": {
@@ -20881,7 +20974,6 @@
     "랏",
     " Keep"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.274435997009277,
    "match_vars": {
@@ -20923,7 +21015,6 @@
     " minimum",
     "inė"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.446147441864014,
    "match_vars": {
@@ -20965,7 +21056,6 @@
     " direttamente",
     "ního"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.529234409332275,
    "match_vars": {
@@ -21007,7 +21097,6 @@
     " continuidade",
     " veinte"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.757899284362793,
    "match_vars": {
@@ -21049,7 +21138,6 @@
     "흠",
     " ㅣ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.744215965270996,
    "match_vars": {
@@ -21091,7 +21179,6 @@
     "fstream",
     "pof"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 17.23890495300293,
    "match_vars": {
@@ -21133,7 +21220,6 @@
     "Guesses",
     " guessed"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.087486267089844,
    "match_vars": {
@@ -21175,7 +21261,6 @@
     "FOL",
     " souls"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.767182350158691,
    "match_vars": {
@@ -21217,7 +21302,6 @@
     " reuni",
     "zą"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 9.648099899291992,
    "match_vars": {
@@ -21259,7 +21343,6 @@
     " writes",
     " writings"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 5.291015625,
    "match_vars": {
@@ -21301,7 +21384,6 @@
     " loaf",
     " Jehová"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 28.8974609375,
    "match_vars": {
@@ -21343,7 +21425,6 @@
     " város",
     " towns"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.707763671875,
    "match_vars": {
@@ -21385,7 +21466,6 @@
     "ύτε",
     "^{("
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 21.3251953125,
    "match_vars": {
@@ -21427,7 +21507,6 @@
     " waxay",
     " nrow"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.94337797164917,
    "match_vars": {
@@ -21469,7 +21548,6 @@
     "щика",
     " patiently"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 13.409134864807129,
    "match_vars": {
@@ -21511,7 +21589,6 @@
     " BAND",
     " ujung"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.25028657913208,
    "match_vars": {
@@ -21553,7 +21630,6 @@
     " alkalies",
     "نا"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.581886291503906,
    "match_vars": {
@@ -21595,7 +21671,6 @@
     " clotting",
     "员"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.177691459655762,
    "match_vars": {
@@ -21637,7 +21712,6 @@
     "в",
     " ardu"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 31.775390625,
    "match_vars": {
@@ -21679,7 +21753,6 @@
     " sniffing",
     " svc"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 20.525890350341797,
    "match_vars": {
@@ -21721,7 +21794,6 @@
     " Guan",
     "ري"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.064424514770508,
    "match_vars": {
@@ -21763,7 +21835,6 @@
     "𝐣",
     " Cnemidophorus"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.139050006866455,
    "match_vars": {
@@ -21805,7 +21876,6 @@
     "い",
     " ह"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.8682703971862793,
    "match_vars": {
@@ -21847,7 +21917,6 @@
     " sten",
     "PT"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.730278968811035,
    "match_vars": {
@@ -21889,7 +21958,6 @@
     "šnje",
     " Loki"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.3982977867126465,
    "match_vars": {
@@ -21931,7 +21999,6 @@
     "Men",
     "Sing"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 21.919921875,
    "match_vars": {
@@ -21973,7 +22040,6 @@
     " raiz",
     "ata"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.723942756652832,
    "match_vars": {
@@ -22015,7 +22081,6 @@
     " ninh",
     "ஆர்"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.4292752742767334,
    "match_vars": {
@@ -22057,7 +22122,6 @@
     "гнозы",
     "fqsen"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.200819730758667,
    "match_vars": {
@@ -22099,7 +22163,6 @@
     "TIP",
     " huevo"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.064768314361572,
    "match_vars": {
@@ -22141,7 +22204,6 @@
     " Corbett",
     "elte"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.312807083129883,
    "match_vars": {
@@ -22183,7 +22245,6 @@
     " bow",
     "術"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.435933589935303,
    "match_vars": {
@@ -22225,7 +22286,6 @@
     " kõ",
     "ielleicht"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.6745524406433105,
    "match_vars": {
@@ -22267,7 +22327,6 @@
     "LEVEL",
     "र्तन"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.7341678142547607,
    "match_vars": {
@@ -22309,7 +22368,6 @@
     "iere",
     "zata"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.1659467220306396,
    "match_vars": {
@@ -22351,7 +22409,6 @@
     " Wagen",
     " rese"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 7.924503803253174,
    "match_vars": {
@@ -22393,7 +22450,6 @@
     " INDI",
     " ইন্ড"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.409997940063477,
    "match_vars": {
@@ -22435,7 +22491,6 @@
     " बारी",
     " apa"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.794224977493286,
    "match_vars": {
@@ -22477,7 +22532,6 @@
     "ر",
     "ΗΣ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.719223976135254,
    "match_vars": {
@@ -22519,7 +22573,6 @@
     "❙",
     "!\\!\\"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.498287200927734,
    "match_vars": {
@@ -22561,7 +22614,6 @@
     "অ",
     "šet"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.790496826171875,
    "match_vars": {
@@ -22603,7 +22655,6 @@
     " پڑھی",
     "ний"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.626360893249512,
    "match_vars": {
@@ -22645,7 +22696,6 @@
     "Superhero",
     " 슈퍼"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.120585441589355,
    "match_vars": {
@@ -22687,7 +22737,6 @@
     "간",
     "べる"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8482022285461426,
    "match_vars": {
@@ -22729,7 +22778,6 @@
     "EXP",
     "在一"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6581865549087524,
    "match_vars": {
@@ -22771,7 +22819,6 @@
     "ang",
     "maker"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.5552918910980225,
    "match_vars": {
@@ -22813,7 +22860,6 @@
     "eker",
     "특별시"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.32244873046875,
    "match_vars": {
@@ -22855,7 +22901,6 @@
     "枟",
     "ference"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.1058239936828613,
    "match_vars": {
@@ -22897,7 +22942,6 @@
     " xb",
     " بوابة"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5135397911071777,
    "match_vars": {
@@ -22939,7 +22983,6 @@
     "션",
     " પાસે"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.2945733070373535,
    "match_vars": {
@@ -22981,7 +23024,6 @@
     " laag",
     " khăn"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.2089314460754395,
    "match_vars": {
@@ -23023,7 +23065,6 @@
     " Tron",
     "ikale"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.028891086578369,
    "match_vars": {
@@ -23065,7 +23106,6 @@
     " squat",
     "사에"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8891481161117554,
    "match_vars": {
@@ -23107,7 +23147,6 @@
     "كية",
     "lable"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.640408515930176,
    "match_vars": {
@@ -23149,7 +23188,6 @@
     " residency",
     " ismi"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.8601733446121216,
    "match_vars": {
@@ -23191,7 +23229,6 @@
     "izers",
     "结构的"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.7325608730316162,
    "match_vars": {
@@ -23233,7 +23270,6 @@
     " Oslo",
     "ContentLoaded"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.6101505756378174,
    "match_vars": {
@@ -23275,7 +23311,6 @@
     "मंद",
     "paar"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.5563507080078125,
    "match_vars": {
@@ -23317,7 +23352,6 @@
     "mmm",
     "ת"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.543894648551941,
    "match_vars": {
@@ -23359,7 +23393,6 @@
     " Deps",
     "icula"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 1.639255404472351,
    "match_vars": {
@@ -23401,7 +23434,6 @@
     "sá",
     "mRNA"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.2062785625457764,
    "match_vars": {
@@ -23443,7 +23475,6 @@
     " lentamente",
     " ধীরে"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 16.17333984375,
    "match_vars": {
@@ -23485,7 +23516,6 @@
     " Refugees",
     "ely"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.6532654762268066,
    "match_vars": {
@@ -23527,7 +23557,6 @@
     " totalSupply",
     " Cheney"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.535223960876465,
    "match_vars": {
@@ -23569,7 +23598,6 @@
     " steaming",
     "િસ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 2.9815890789031982,
    "match_vars": {
@@ -23611,7 +23639,6 @@
     " emerald",
     " boardwalk"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.967930793762207,
    "match_vars": {
@@ -23653,7 +23680,6 @@
     "ünden",
     "sap"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.432787895202637,
    "match_vars": {
@@ -23695,7 +23721,6 @@
     " waitFor",
     "면서"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.021104335784912,
    "match_vars": {
@@ -23737,7 +23762,6 @@
     "Univers",
     "𝒃"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.15470552444458,
    "match_vars": {
@@ -23779,7 +23803,6 @@
     " dagar",
     "до"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.2253098487854004,
    "match_vars": {
@@ -23821,7 +23844,6 @@
     " Juliette",
     "午"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 3.918062925338745,
    "match_vars": {
@@ -23863,7 +23885,6 @@
     "ონ",
     " odk"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.826923847198486,
    "match_vars": {
@@ -23905,7 +23926,6 @@
     "ee",
     "epad"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.744385242462158,
    "match_vars": {
@@ -23947,7 +23967,6 @@
     " rooms",
     " zones"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 14.70068359375,
    "match_vars": {
@@ -23989,7 +24008,6 @@
     "gin",
     "string"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.428397178649902,
    "match_vars": {
@@ -24031,7 +24049,6 @@
     "iop",
     "ας"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 3.0782506465911865,
    "match_vars": {
@@ -24073,7 +24090,6 @@
     " sinds",
     "Depuis"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 20.75390625,
    "match_vars": {
@@ -24115,7 +24131,6 @@
     " Kamen",
     "ന്ദ്ര"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 2.971433401107788,
    "match_vars": {
@@ -24157,7 +24172,6 @@
     " herd",
     " bandes"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 4.640750408172607,
    "match_vars": {
@@ -24199,7 +24213,6 @@
     "ऐप",
     "mitt"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.492530822753906,
    "match_vars": {
@@ -24241,7 +24254,6 @@
     " lê",
     "엡"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.872246742248535,
    "match_vars": {
@@ -24283,7 +24295,6 @@
     "🅐",
     "ᱯ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.299880981445312,
    "match_vars": {
@@ -24325,7 +24336,6 @@
     "ために",
     "𝘩"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.113776683807373,
    "match_vars": {
@@ -24367,7 +24377,6 @@
     "fk",
     "內的"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.507256507873535,
    "match_vars": {
@@ -24409,7 +24418,6 @@
     " Éireann",
     " breads"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.917269229888916,
    "match_vars": {
@@ -24451,7 +24459,6 @@
     " MONITOR",
     " мони"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 47.37109375,
    "match_vars": {
@@ -24493,7 +24500,6 @@
     "ingar",
     "enzo"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.4669907093048096,
    "match_vars": {
@@ -24535,7 +24541,6 @@
     "доро",
     "क"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 18.71286392211914,
    "match_vars": {
@@ -24577,7 +24582,6 @@
     " लापता",
     "MISS"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 6.825155258178711,
    "match_vars": {
@@ -24619,7 +24623,6 @@
     "ear",
     "वाँ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 8.194249153137207,
    "match_vars": {
@@ -24661,7 +24664,6 @@
     " Zusatz",
     "تح"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.303455829620361,
    "match_vars": {
@@ -24703,7 +24705,6 @@
     "lamp",
     "MethodBeat"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.447664737701416,
    "match_vars": {
@@ -24745,7 +24746,6 @@
     " nuggets",
     "onial"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.47967529296875,
    "match_vars": {
@@ -24787,7 +24787,6 @@
     "ประตู",
     "нис"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.056618690490723,
    "match_vars": {
@@ -24829,7 +24828,6 @@
     "ならラクマ",
     "ஶ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.156544208526611,
    "match_vars": {
@@ -24871,7 +24869,6 @@
     "ies",
     "HB"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.723143577575684,
    "match_vars": {
@@ -24913,7 +24910,6 @@
     "Когда",
     "ဤ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.019078254699707,
    "match_vars": {
@@ -24955,7 +24951,6 @@
     " superstit",
     "embol"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.29328727722168,
    "match_vars": {
@@ -24997,7 +24992,6 @@
     " 하기",
     "િક"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.731964588165283,
    "match_vars": {
@@ -25039,7 +25033,6 @@
     "ocysts",
     "Allison"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.87800407409668,
    "match_vars": {
@@ -25081,7 +25074,6 @@
     "ard",
     " chờ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.57123327255249,
    "match_vars": {
@@ -25123,7 +25115,6 @@
     " करणारे",
     " geodes"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 7.607904434204102,
    "match_vars": {
@@ -25165,7 +25156,6 @@
     "奸",
     " soggy"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.465434551239014,
    "match_vars": {
@@ -25207,7 +25197,6 @@
     "рети",
     "াস"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 0.6979936361312866,
    "match_vars": {
@@ -25249,7 +25238,6 @@
     "bond",
     " Bonding"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 21.4892578125,
    "match_vars": {
@@ -25291,7 +25279,6 @@
     "اؤ",
     "ండు"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.24934196472168,
    "match_vars": {
@@ -25333,7 +25320,6 @@
     "১",
     "૧"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 10.910420417785645,
    "match_vars": {
@@ -25375,7 +25361,6 @@
     " وظ",
     "eV"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.299715042114258,
    "match_vars": {
@@ -25417,7 +25402,6 @@
     " affine",
     " ureth"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.105929374694824,
    "match_vars": {
@@ -25459,7 +25443,6 @@
     "美好的",
     "тесь"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 6.488991737365723,
    "match_vars": {
@@ -25501,7 +25484,6 @@
     "로우",
     "ὴ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.253477096557617,
    "match_vars": {
@@ -25543,7 +25525,6 @@
     " $('",
     "पुर"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 5.627684116363525,
    "match_vars": {
@@ -25585,7 +25566,6 @@
     " whakap",
     "toolStrip"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.245942115783691,
    "match_vars": {
@@ -25627,7 +25607,6 @@
     " Attach",
     " attaches"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 26.5576171875,
    "match_vars": {
@@ -25669,7 +25648,6 @@
     "ytale",
     "dee"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 1.1565046310424805,
    "match_vars": {
@@ -25711,7 +25689,6 @@
     " Kaye",
     "ட்டிக்க"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.224202156066895,
    "match_vars": {
@@ -25753,7 +25730,6 @@
     "со",
     "awaited"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.35310173034668,
    "match_vars": {
@@ -25795,7 +25771,6 @@
     " rainy",
     "та"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 23.74120330810547,
    "match_vars": {
@@ -25837,7 +25812,6 @@
     "o",
     "ли"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 47.529296875,
    "match_vars": {
@@ -25879,7 +25853,6 @@
     "\u0002",
     "\"\"\","
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.446612358093262,
    "match_vars": {
@@ -25921,7 +25894,6 @@
     "仠",
     "tener"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 9.830265045166016,
    "match_vars": {
@@ -25963,7 +25935,6 @@
     "ța",
     " Drž"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 16.91303062438965,
    "match_vars": {
@@ -26005,7 +25976,6 @@
     " kV",
     "िय"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.451415061950684,
    "match_vars": {
@@ -26047,7 +26017,6 @@
     " hydride",
     "ractable"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 10.712018013000488,
    "match_vars": {
@@ -26089,7 +26058,6 @@
     "索引",
     " indices"
    ],
-   "mentions_shown": true,
    "eligible": true,
    "banked_max_abs": 22.939453125,
    "match_vars": {
@@ -26131,7 +26099,6 @@
     "inerary",
     "fasterxml"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.534080505371094,
    "match_vars": {
@@ -26173,7 +26140,6 @@
     "통",
     "दृ"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 11.575682640075684,
    "match_vars": {
@@ -26215,7 +26181,6 @@
     " alertness",
     "iglie"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 14.349250793457031,
    "match_vars": {
@@ -26257,7 +26222,6 @@
     "кен",
     " интересный"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 17.9443359375,
    "match_vars": {
@@ -26299,7 +26263,6 @@
     " aram",
     " tari"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 4.473587512969971,
    "match_vars": {
@@ -26341,7 +26304,6 @@
     "แ",
     " utveck"
    ],
-   "mentions_shown": false,
    "eligible": true,
    "banked_max_abs": 35.292518615722656,
    "match_vars": {

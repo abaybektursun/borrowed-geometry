@@ -1,14 +1,17 @@
 """NEURONRW plan builder (SPEC §4, SCHEMA §1). Laptop only: reads banked arrays and JSON, never a model.
 
-    python3 -I studies/neuronrw/plan/make_plan.py --out studies/neuronrw/plan
+    python3 -I studies/neuronrw/plan/make_plan.py --out studies/neuronrw/plan [--state DIR] [--results DIR]
 
 Writes per model M: roles_<M>.json (classes, labels, roles; analysis and judge only), arm0_<M>.json (job plan),
-judge_draws_<M>.json (Arm 0 judge draws); for Q4B and G4 also arm1_<M>.json; once: judge_prompts.json,
-arm2_rule.json, budget.json. Deterministic: two runs give byte-identical files.
+judge_draws_<M>.json (Arm 0 judge draws), reexplain_<M>.jsonl (RE-EXPLAIN requests, SPEC §5.0); for Q4B and G4 also
+arm1_<M>.json; once: judge_prompts.json, arm2_rule.json, budget.json. Deterministic: two runs give byte-identical files.
 
-arm1_<M>.json reads plan/dose_scale_<M>.json (alpha_c) and, for Q4B, plan/arm1_replacement_Q4B.json (the TeX
-replacement) when they exist (written by `neuron_rw_analysis dose_scale` and `replacement` after the Arm 0 cells,
-SPEC §5.3, §5.5); before that alpha_c = 8 (the brief's grid) and the TeX slot is left out. Fails loud on any surprise.
+State read when present (`--state`, default this folder): dose_scale_<M>.json (alpha_c) and arm1_replacement_Q4B.json
+(written by `neuron_rw_analysis dose_scale` and `replacement` after the Arm 0 cells, SPEC §5.3, §5.5); before that
+alpha_c = 8 (the brief's grid) and the TeX slot is left out. arm2_<M>.json is written, and roles_<M>.json gains its
+`arm2` block, only when dose_scale_<M>.json and `--results`/judge_a0-yn-<M>.jsonl and reexplain_<M>.jsonl exist
+(SPEC §5.7). The judge and re-explainer model ID and the judge max_tokens are read from the parent's record files,
+never typed (SPEC §5.8). Fails loud on any surprise.
 """
 import argparse
 import hashlib
@@ -25,7 +28,10 @@ REPO = HERE.parents[2]
 NO_PLAN = REPO / "studies/neuronoff/plan"
 NO_PROMPTS = REPO / "studies/neuronoff/prompts"
 NO_BANK = pathlib.Path("/Users/abaybektursun/projects/interp_research-neuronoff/bank/off")
-W2C = pathlib.Path("/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w2c")
+EXPLAIN = pathlib.Path("/Users/abaybektursun/projects/interp_research-neurons-explain")
+W2C = EXPLAIN / "bank/w2c"
+JUDGE_RECORD = EXPLAIN / "bank/w4/o7_gate_v2_sonnet_js/explain/responses/w4j-judge-s0.backend.json"
+JUDGE_REQUESTS = EXPLAIN / "bank/w4/o7_gate_v2_sonnet_js/explain/requests/w4j-judge-s0.jsonl"
 
 _spec = importlib.util.spec_from_file_location("neuronoff_make_plan", NO_PLAN / "make_plan.py")
 NO = importlib.util.module_from_spec(_spec)
@@ -34,7 +40,16 @@ _spec.loader.exec_module(NO)          # reuse: HARVEST, VERDICT, CORPUS, CELLS, 
 SEED = 20261025
 MODELS = ("Q4B", "G4", "O7")
 MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}
-PURPOSE = {"sweep": 1, "pc": 2, "judge0": 3, "judge0_pc": 4, "retest": 5, "letters": 6}
+PURPOSE = {"sweep": 1, "pc": 2, "judge0": 3, "judge0_pc": 4, "retest": 5, "letters": 6,
+           "arm2_draw": 7, "arm2_distractors": 8, "arm2_letters": 9}
+ARM2_QUOTA = (("agree-0", 14), ("agree-1", 14), ("agree-2", 13), ("disagree-0", 13), ("disagree-1", 13),
+              ("disagree-2", 13))
+N_ARM2_UNK, N_LABEL_PROMPT = 40, 40
+SYS_CLAUSE = (", and the ten\nvocabulary items its output most promotes and most suppresses (the direct effect of the "
+              "neuron's\noutput weights read through the unembedding).")
+SYS_BULLET = ("- The promoted and suppressed vocabulary is the output view. In the last layer, suppressing one token\n"
+              "  is a common motif (the model holds a word in mind without saying it yet).\n")
+USER_VOCAB = ("Output vocabulary, most promoted: ", "Output vocabulary, most suppressed: ")
 NO_CELL = {"Q4B": "q4b", "G4": "g4", "O7": None}
 W2C_CELL = {"Q4B": "q4b", "G4": "g4", "O7": "o7"}
 TOPN = 20
@@ -58,12 +73,11 @@ REGEX = {  # NEURONOFF SPEC §5.4, verbatim; the TeX pattern is the prompt set's
     "L04N5165+": r"\\[A-Za-z]+|\\[%&$#_{}]",
 }
 READOUT = {p: "presence" for p in REGEX} | {"L04N5165+": "count"}
-LEAK_RULE = ("the explanation, lowercased, contains one of the 20 tokens the explainer was shown (harvest vocab.json "
-             "promoted and suppressed lists), each stripped and lowercased, at least 3 characters long with at least one "
-             "letter, bounded by a non-alphanumeric character or the string end on both sides")
 SAMPLING = {"temperature": 0.7, "top_k": 0, "top_p": 1.0, "repetition_penalty": 1.0, "max_new_tokens": 128,
             "seed_rule": "torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th generate call of prompt_i "
                          "(c counts from 0 in plan row order)", "base_seed": SEED, "max_rows": 160}
+COHERENCE = {"split_seed": "default_rng([20261025, model_index, 12]).permutation; first half calibrates, second half tests",
+             "lo_pct": 2.5, "hi_pct": 97.5, "min_new_tokens": 8, "passing_min_share": 0.90}
 ATTESTED_RULE = ("token ids with count >= 1 in tokens.npy, minus the ids of tokenizer.json added_tokens entries with "
                  "special true (tok/<tokname>/tokenizer/tokenizer.json of the corpus)")
 # Planning throughput (SPEC §12): replaced by each arm's own measured rate before its launch (SPEC §12 rule).
@@ -72,11 +86,57 @@ RATE = {"forward_tok_s": {"Q4B": 13355, "G4": 13355, "O7": 7479},       # NEURON
         "gen_rows_s": {"Q4B": 12.0, "G4": 12.0, "O7": 6.0},             # assumed at 160 rows per call (SPEC §12)
         "gen_rows_s_batch20": {"Q4B": 3.0, "G4": 2.6, "O7": 1.46}}      # NEURONOFF measured at 20 rows per call
 FIXED_H = {"Q4B": 0.25, "G4": 0.25, "O7": 0.35}
+PROBE_ROWS = 2 * 160            # Arm 1 throughput probe inside the Arm 0 job (SPEC §12)
 ARM1_PROMPT_TOKENS, ARM2_PROMPT_TOKENS = 300, 10
 
 
 def rng(model, purpose):
     return np.random.default_rng([SEED, MODEL_INDEX[model], PURPOSE[purpose]])
+
+
+def same_neuron(rows, a, b):
+    """The two poles of one neuron: the other pole writes -w, so it is never a control or a draw partner."""
+    return rows[a]["layer"] == rows[b]["layer"] and rows[a]["neuron"] == rows[b]["neuron"]
+
+
+def judge_settings():
+    """Judge and re-explainer model, backend, temperature and max_tokens, read from the parent's own records."""
+    rec = json.loads(JUDGE_RECORD.read_text())
+    assert rec["backend"] == "openai_compat", rec["backend"]
+    assert len(rec["reported_models"]) == 1, rec["reported_models"]
+    m = rec["reported_models"][0]
+    assert rec["settings"]["models"]["judge"] == m == rec["settings"]["models"]["explainer"], rec["settings"]["models"]
+    reqs = read_jsonl(JUDGE_REQUESTS)
+    mt = {r["max_tokens"] for r in reqs}
+    assert len(mt) == 1 and {r["model"] for r in reqs} == {m}, (mt, {r["model"] for r in reqs})
+    return {"model": m, "backend": rec["backend"], "base_url": rec["settings"]["base_url"],
+            "key_env": rec["settings"]["key_env"], "temperature": rec["settings"]["temperature"],
+            "response_format": rec["settings"]["response_format"], "max_tokens": mt.pop(),
+            "sources": {"model_backend_temperature": {"path": str(JUDGE_RECORD), "sha256": NO.sha(JUDGE_RECORD),
+                                                      "keys": "reported_models[0]; settings"},
+                        "max_tokens": {"path": str(JUDGE_REQUESTS), "sha256": NO.sha(JUDGE_REQUESTS)}}}
+
+
+def reexplain_requests(model, poles, judge):
+    """RE-EXPLAIN (SPEC §5.0): the parent's explainer request for each pole, verbatim except the two output-vocabulary
+    lines of the user text and the two system passages that describe them; model from the parent's judge record."""
+    path = W2C / W2C_CELL[model] / "explain/requests/c1-explainer.jsonl"
+    reqs = {r["id"]: r for r in read_jsonl(path)}
+    out = []
+    for p in poles:
+        r = reqs[f"explainer:{p}:0"]
+        assert r["role"] == "explainer", r["role"]
+        system = r["system"]
+        assert system.count(SYS_CLAUSE) == 1 and system.count(SYS_BULLET) == 1, f"{p}: system passages not found once"
+        system = system.replace(SYS_CLAUSE, ".").replace(SYS_BULLET, "")
+        lines = r["user"].split("\n")
+        for pre in USER_VOCAB:
+            assert sum(x.startswith(pre) for x in lines) == 1, f"{p}: {pre!r} not found once"
+        user = "\n".join(x for x in lines if not x.startswith(USER_VOCAB))
+        assert "Output vocabulary" not in user and "most suppresses" not in system and "suppressed vocabulary" not in system
+        out.append({"id": f"rx:{p}", "role": "explainer", "model": judge["model"], "temperature": r["temperature"],
+                    "max_tokens": r["max_tokens"], "system": system, "user": user, "schema": r["schema"]})
+    return out, path
 
 
 def jdump(path, obj, indent=None):
@@ -85,15 +145,6 @@ def jdump(path, obj, indent=None):
 
 def read_jsonl(path):
     return [json.loads(x) for x in pathlib.Path(path).read_text().split("\n") if x.strip()]   # never splitlines()
-
-
-def mentions(expl, shown):
-    e = expl.lower()
-    for t in shown:
-        t = t.strip().lower()
-        if len(t) >= 3 and re.search(r"[a-z]", t) and re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", e):
-            return True
-    return False
 
 
 def pole_rows(model):
@@ -131,7 +182,6 @@ def pole_rows(model):
                    "unk_part": r.get("unk_part"), "tercile": r["tercile"], "explainer_model": r["explainer_model"],
                    "confidence": e0["confidence"], "blind_max_score": r.get("blind_max_score"),
                    "label": r["explanation"], "explainer_shown": shown,
-                   "mentions_shown": mentions(r["explanation"], shown),
                    "density": float(st["density"][N, s] / n_scored),
                    "meanabs": float((h * NO.CENTRES).sum() / n) if n else 0.0,
                    "ho_med": float(np.median(np.abs([x["a_banked"] for x in ho]))) if ho else 0.0,
@@ -180,7 +230,7 @@ def stem(p):
     return p.replace("+", "p").replace("-", "m")
 
 
-def build(model, out):
+def build(model, out, state, results, judge):
     rows, man, hd, tokdir, vpath = pole_rows(model)
     bos = 0 if man["bos_id"] is None else 1
     c = NO.CELLS[model]
@@ -197,6 +247,7 @@ def build(model, out):
     used = {q for b in pairs_doc["arm_b"] for q in (b["pole"], b["ctrl1"], b["ctrl2"])}
     for p in ARM1[model]:
         b = armb[p]
+        assert not same_neuron(rows, p, b["ctrl1"]), f"{p}: control {b['ctrl1']} is the other pole of the same neuron"
         arm1.append({"target": p, "ctrl": b["ctrl1"], "d": b["d1"], "label": b["label"], "regex": REGEX[p],
                      "readout": READOUT[p], "prompt_set": stem(p), "status": "kept"})
     candidates = []
@@ -207,14 +258,15 @@ def build(model, out):
         for p in cands:
             assert rows[p]["eligible"], f"{p}: no full held-out set"
             cand = sorted((dist(rows, p, q), q) for q in unk_pool if q not in used and rows[q]["layer"] == rows[p]["layer"]
-                          and rows[q]["neuron"] != rows[p]["neuron"])     # the other pole writes -w: never a control
+                          and not same_neuron(rows, p, q))
             assert cand, f"{p}: no UNK pole in its layer"
+            assert not same_neuron(rows, p, cand[0][1])
             used.add(cand[0][1])
             candidates.append({"target": p, "ctrl": cand[0][1], "d": cand[0][0], "label": rows[p]["label"],
                                "regex": REGEX[TEX_POLE], "readout": "count", "prompt_set": stem(TEX_POLE),
                                "status": "candidate_replacement", "order": len(candidates)})
     replacement = None
-    rp = HERE / "arm1_replacement_Q4B.json"
+    rp = state / "arm1_replacement_Q4B.json"
     if model == "Q4B" and rp.exists():
         rep = json.loads(rp.read_text())
         if rep["replacement"] is not None:
@@ -223,7 +275,7 @@ def build(model, out):
     # ---- roles (analysis and judge only)
     roles_poles = {p: {k: rows[p][k] for k in ("class", "unk_part", "layer", "neuron", "sign", "tercile",
                                                "explainer_model", "confidence", "blind_max_score", "label",
-                                               "explainer_shown", "mentions_shown", "eligible", "banked_max_abs")}
+                                               "explainer_shown", "eligible", "banked_max_abs")}
                    | {"match_vars": {k: rows[p][k] for k in NO.MATCH_VARS}} for p in sorted(rows)}
     inputs = {"verdict_poles": {"path": str(vpath), "sha256": NO.sha(vpath)},
               "harvest_manifest": {"path": str(hd / "manifest.json"), "sha256": NO.sha(hd / "manifest.json")},
@@ -241,7 +293,7 @@ def build(model, out):
                                    "identity": d["identity"]["pass"], "reproduction": d["reproduction"]["pass"],
                                    "positive_control": d["positive_control"]["pass"]}
     roles = {"schema": "neuronrw/roles/v1", "model_key": model, "seed": SEED, "inputs": inputs,
-             "leak_rule": LEAK_RULE, "one": one, "unk": unk,
+             "one": one, "unk": unk, "reexplain_poles": sorted(p for p in rows if rows[p]["class"] in ("ONE", "UNK")),
              "pairs": [{k: x[k] for k in ("pair_id", "layer", "one", "ctrl", "d")} for x in pairs_doc["pairs"]],
              "poles": roles_poles, "arm1": arm1 + candidates, "arm1_replacement": replacement and replacement["target"],
              "neuronoff_measured": measured}
@@ -302,7 +354,15 @@ def build(model, out):
             "pc": {"poles": [pl(p) for p in pc], "alpha": 32, "texts": "natural_spans calibration spans 0..9",
                    "floor_nats": 0.05, "ceiling_nats": 15.0},
             "place": {"alphas": [1, 32], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
+            "gen_gate": {"alphas": [1, 32], "steps": [1, 2, 3], "cos_min": 0.95, "ratio_band": [0.9, 1.1],
+                         "poles": "first 3 pc poles", "prompt": "neutral prompt 0", "rows": 4},
             "floor": {"random_dir_seed": SEED, "alpha_fail": 32},
+            "repair_rule": {"total_t_only": "one extra forward per context: the pole zeroed at the context position only",
+                            "direct_primary": "scale frozen at the post-MLP norm (Gemma 3, Olmo 3) and at the final norm",
+                            "direct_secondary": ["post-MLP norm recomputed, final frozen", "final norm recomputed"]},
+            "throughput_probe": ({"prompt_set": stem(ARM1[model][0]), "prompt_i": 0, "rows": 160, "calls": 2,
+                                  "prompt": prompt_set(ARM1[model][0], False)[0]["prompt"]} if ARM1[model] else None),
+            "coherence": COHERENCE,
             "firing_check": firing, "firing_rule": {"threshold_frac": 0.3, "min_prompts": 15},
             "prompt_sets": prompt_sets_c,
             "judge0_pc": [pl(p) | {"top_tok": rows[p]["top_tok"]} for p in j0pc],
@@ -311,10 +371,11 @@ def build(model, out):
     # ---- Arm 0 judge draws (frozen before any judge call)
     g = rng(model, "judge0")
     draws = {}
+    one_by_t = {t: [q for q in one if rows[q]["tercile"] == t] for t in (0, 1, 2)}
     for p in items:
-        others = [q for q in items if q != p]
-        s1, s2, d1, d2 = g.choice(others, 4, replace=False).tolist()
-        draws[p] = {"shuf1": s1, "shuf2": s2, "fc3_distractors": [d1, d2]}
+        others = [q for q in one_by_t[rows[p]["tercile"]] if q != p and not same_neuron(rows, p, q)]
+        s1, s2, fx, d1, d2 = g.choice(others, 5, replace=False).tolist()
+        draws[p] = {"shuf1": s1, "shuf2": s2, "fixed_list": fx, "fc3_distractors": [d1, d2]}
     letters = (["A", "B", "C"] * (len(items) // 3 + 1))[:len(items)]
     perm = rng(model, "letters").permutation(len(items))
     for k, p in enumerate(items):
@@ -324,15 +385,20 @@ def build(model, out):
         draws[p]["fc3_candidates"], draws[p]["fc3_truth"] = order, truth
     retest = sorted(rng(model, "retest").choice(items, int(round(RETEST_SHARE * len(items))), replace=False).tolist())
     g2 = rng(model, "judge0_pc")
-    j0pc_shuf = {p: g2.choice([q for q in one if q != p]).item() for p in j0pc}
-    judge_draws = {"schema": "neuronrw/judge-draws-arm0/v1", "model_key": model, "seed": SEED,
+    j0pc_shuf = {p: g2.choice([q for q in one_by_t[rows[p]["tercile"]] if q != p and not same_neuron(rows, p, q)]).item()
+                 for p in j0pc}
+    judge_draws = {"schema": "neuronrw/judge-draws-arm0/v2", "model_key": model, "seed": SEED,
+                   "rule": ("shuf1, shuf2 (shuffled labels), fixed_list (another pole's list against this pole's label) "
+                            "and the two fc3 distractors: five distinct ONE poles of the item's parent tercile, never the "
+                            "item or the other pole of its neuron, default_rng([20261025, model_index, 3]).choice in "
+                            "item order"),
                    "items": items, "draws": draws, "retest": retest,
                    "judge0_pc": [{"pole": p, "shuf1": j0pc_shuf[p]} for p in j0pc]}
 
     # ---- Arm 1 job plan (Q4B, G4)
     arm1_plan = None
     if ARM1[model]:
-        ds = HERE / f"dose_scale_{model}.json"
+        ds = state / f"dose_scale_{model}.json"
         alpha_c, src = (json.loads(ds.read_text())["alpha_c"], f"plan/dose_scale_{model}.json") if ds.exists() \
             else (ALPHA_C_DEFAULT, "brief default (before the Arm 0 sweep)")
         entries = arm1 + ([replacement] if replacement else [])
@@ -351,9 +417,17 @@ def build(model, out):
                      "pc": {"poles": arm0["pc"]["poles"], "alpha": alpha_c, "texts": arm0["pc"]["texts"],
                             "floor_nats": 0.05, "ceiling_nats": 15.0},
                      "place": {"alphas": [1, alpha_c], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
-                     "floor": arm0["floor"] | {"alpha_fail": alpha_c},
+                     "gen_gate": arm0["gen_gate"] | {"alphas": [1, alpha_c]},
+                     "floor": arm0["floor"] | {"alpha_fail": alpha_c}, "coherence": COHERENCE,
                      "natural_spans": arm0["natural_spans"], "rms_source": f"arm0_{model.lower()} out/arm0/rms.json",
                      "sampling": SAMPLING | {"n_samples": 10}}
+
+    # ---- RE-EXPLAIN requests (SPEC §5.0)
+    rx, rx_path = reexplain_requests(model, roles["reexplain_poles"], judge)
+    roles["inputs"]["parent_explainer_requests"] = {"path": str(rx_path), "sha256": NO.sha(rx_path)}
+
+    # ---- Arm 2 (SPEC §5.7), only once its inputs exist
+    arm2_plan = build_arm2(model, rows, one, sweep, excl, arm0, known, man, c, state, results, roles)
 
     # ---- budget inputs
     rep_ctx = [x for r in repair for x in r["contexts"]]
@@ -368,12 +442,127 @@ def build(model, out):
     n_arm1_pairs = len(ARM1[model]) + (1 if model == "Q4B" else 0)
     arm1_rows = n_arm1_pairs * 20 * (2 * 8 + 1) * 10
     arm2_rows = (80 + 40) * 3 * len(NEUTRAL_PROMPTS) * 10 + len(NEUTRAL_PROMPTS) * 10 + 40 * 10
+    tonly_tok = sum(x["tok"] % NO.WINDOW + 1 + bos for x in rep_ctx)    # t-only total effect, one forward per context
+    probe_rows = PROBE_ROWS if ARM1[model] else 0
     budget = {"repair_poles": len(repair), "repair_contexts": len(rep_ctx), "repair_windows": rep_win,
               "arm0_forward_tokens": rep_tok + known_tok + gates_tok + spans_tok + rms_tok + pc_tok + firing_tok,
-              "arm0_sweep_rows": sweep_rows, "arm0_score_tokens": sweep_rows * (ARM2_PROMPT_TOKENS + 128),
+              "arm0_tonly_tokens": tonly_tok,
+              "arm0_sweep_rows": sweep_rows + probe_rows,
+              "arm0_score_tokens": sweep_rows * (ARM2_PROMPT_TOKENS + 128) + probe_rows * (ARM1_PROMPT_TOKENS + 128),
               "arm1_rows": arm1_rows, "arm1_score_tokens": arm1_rows * (ARM1_PROMPT_TOKENS + 128),
               "arm2_rows": arm2_rows, "arm2_score_tokens": arm2_rows * (ARM2_PROMPT_TOKENS + 128)}
-    return roles, arm0, judge_draws, arm1_plan, budget
+    budget["reexplain_requests"] = len(rx)
+    return roles, arm0, judge_draws, arm1_plan, arm2_plan, rx, budget
+
+
+def build_arm2(model, rows, one, sweep, excl, arm0, known, man, c, state, results, roles):
+    """SPEC §5.7: strata, quotas, draw, controls, distractors and label prompts. None until the inputs exist."""
+    ds, yn, rxf = state / f"dose_scale_{model}.json", results / f"judge_a0-yn-{model}.jsonl", results / f"reexplain_{model}.jsonl"
+    if not (ds.exists() and yn.exists() and rxf.exists()):
+        return None
+    mi = MODEL_INDEX[model]
+    alpha_c = json.loads(ds.read_text())["alpha_c"]
+    ans = {}
+    for r in read_jsonl(yn):
+        if r["task"] == "yn_true" and r["label_set"] == "reexplained" and not r["preflight"]:
+            assert r["pole"] not in ans, f"{model} {r['pole']}: two yn_true answers"
+            assert r["answer"] in ("yes", "no"), r["answer"]
+            ans[r["pole"]] = r["answer"]
+    labels = {r["pole"]: r["explanation"] for r in read_jsonl(rxf)}
+    pop = [p for p in one if p not in excl and p not in sweep and p in ans and p in labels]
+    key = lambda p: f"{'agree' if ans[p] == 'yes' else 'disagree'}-{rows[p]['tercile']}"
+    order = [s for s, _ in ARM2_QUOTA]
+    g7 = np.random.default_rng([SEED, mi, PURPOSE["arm2_draw"]])
+    perms = {}
+    for s in order:
+        members = sorted(p for p in pop if key(p) == s)
+        perms[s] = [members[i] for i in g7.permutation(len(members))]
+    take = {s: min(q, len(perms[s])) for s, q in ARM2_QUOTA}
+    short, k = sum(q for _, q in ARM2_QUOTA) - sum(take.values()), 0
+    while short > 0:
+        assert any(take[s] < len(perms[s]) for s in order), f"{model}: population smaller than the quota"
+        s = order[k % len(order)]
+        k += 1
+        if take[s] < len(perms[s]):
+            take[s], short = take[s] + 1, short - 1
+    drawn, pos = [], {s: 0 for s in order}
+    while len(drawn) < sum(take.values()):
+        for s in order:
+            if pos[s] < take[s]:
+                drawn.append((perms[s][pos[s]], s))
+                pos[s] += 1
+    unk_pool = sorted(q for q in rows if rows[q]["class"] == "UNK" and rows[q]["eligible"] and q in labels)
+    used, partner = set(), {}
+    for p, _ in drawn:
+        if len(used) == N_ARM2_UNK:
+            break
+        if not rows[p]["eligible"]:
+            continue
+        cand = sorted((dist(rows, p, q), q) for q in unk_pool if q not in used and rows[q]["layer"] == rows[p]["layer"]
+                      and not same_neuron(rows, p, q))
+        if cand:
+            q = cand[0][1]
+            assert not same_neuron(rows, p, q)
+            used.add(q)
+            partner[p], partner[q] = q, p
+    entries = [{"pole": p, "role": "ONE", "stratum": s, "matched": partner.get(p), "draw_index": i}
+               for i, (p, s) in enumerate(drawn)]
+    entries += [{"pole": q, "role": "UNK", "stratum": None, "matched": partner[q], "draw_index": None}
+                for p, _ in drawn if p in partner for q in [partner[p]]]
+    g8 = np.random.default_rng([SEED, mi, PURPOSE["arm2_distractors"]])
+    one_by_t = {t: [q for q in one if rows[q]["tercile"] == t and q in labels] for t in (0, 1, 2)}
+    for e in entries:
+        p = e["pole"]
+        pool = [q for q in one_by_t[rows[p]["tercile"]] if q != p and q != e["matched"] and not same_neuron(rows, p, q)]
+        e["distractors"] = g8.choice(pool, 2, replace=False).tolist()
+    letters = (["A", "B", "C"] * (len(entries) // 3 + 1))[:len(entries)]
+    perm = np.random.default_rng([SEED, mi, PURPOSE["arm2_letters"]]).permutation(len(entries))
+    for k, e in enumerate(entries):
+        d1, d2 = e.pop("distractors")
+        e["truth"] = letters[perm[k]]
+        e["candidates"] = {"A": [e["pole"], d1, d2], "B": [d1, e["pole"], d2], "C": [d1, d2, e["pole"]]}[e["truth"]]
+    roles["arm2"] = entries
+    roles["inputs"]["judge_a0_yn"] = {"path": str(yn), "sha256": NO.sha(yn)}
+    roles["inputs"]["reexplain"] = {"path": str(rxf), "sha256": NO.sha(rxf)}
+    doses = sorted({2.0, 4.0, alpha_c / 2})
+    pl = lambda p: {"pole": p, "layer": rows[p]["layer"], "neuron": rows[p]["neuron"], "sign": rows[p]["sign"]}
+    return {"schema": "neuronrw/plan-arm2/v1", "model_key": model, "repo": c["repo"],
+            "revision_expected": man["revision"], "branch": c["branch"], "tokname": c["tokname"],
+            "window": NO.WINDOW, "bos_id": man["bos_id"], "corpus": NO.S3_CORPUS,
+            "corpus_tokens_sha256": man["tokens_sha256"], "d_model": man["hidden"],
+            "dose_scale": {"alpha_c": alpha_c, "source": f"plan/dose_scale_{model}.json"}, "doses": doses,
+            "primary_dose": alpha_c / 2, "poles": [pl(e["pole"]) for e in entries],
+            "neutral_prompts": NEUTRAL_PROMPTS,
+            "label_prompts": [pl(p) | {"prompt": f"Here is some text about the following: {labels[p]}\n\n"}
+                              for p, _ in drawn[:N_LABEL_PROMPT]],
+            "known": known_subset(known, 20),
+            "pc": {"poles": arm0["pc"]["poles"], "alpha": alpha_c, "texts": arm0["pc"]["texts"], "floor_nats": 0.05,
+                   "ceiling_nats": 15.0},
+            "place": {"alphas": [1, max(doses)], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
+            "gen_gate": arm0["gen_gate"] | {"alphas": [1, max(doses)]},
+            "floor": arm0["floor"] | {"alpha_fail": max(doses)}, "coherence": COHERENCE,
+            "natural_spans": arm0["natural_spans"], "rms_source": f"arm0_{model.lower()} out/arm0/rms.json",
+            "sampling": SAMPLING | {"n_samples": 10},
+            "draw": {"rule_sha256": hashlib.sha256(json.dumps(ARM2_RULE, sort_keys=True).encode()).hexdigest(),
+                     "judge_a0_yn_sha256": NO.sha(yn), "reexplain_sha256": NO.sha(rxf),
+                     "n_population": len(pop), "take": take}}
+
+
+def reexplain_lines(rx):
+    """The canonical JSON-lines text of the RE-EXPLAIN requests (neurons_llm request format)."""
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rx)
+
+
+def reexplain_manifest(model, rx, roles, judge):
+    """Small committed record of the RE-EXPLAIN batch; the requests themselves (about 23 MB per model) are rebuilt by
+    `neuron_rw_judge build --step RX`, which calls reexplain_requests() and asserts requests_sha256 (SPEC §5.0)."""
+    return {"schema": "neuronrw/reexplain-manifest/v1", "model_key": model, "batch": f"rx-{model}",
+            "n_requests": len(rx), "requests_sha256": hashlib.sha256(reexplain_lines(rx).encode("utf-8")).hexdigest(),
+            "ids": [r["id"] for r in rx], "model": judge["model"], "model_source": judge["sources"],
+            "parent_requests": roles["inputs"]["parent_explainer_requests"],
+            "edits": {"user": f"delete the lines starting with {list(USER_VOCAB)}",
+                      "system": [f"replace {SYS_CLAUSE!r} with '.'", f"delete {SYS_BULLET!r}"],
+                      "kept_verbatim": "temperature, max_tokens, schema, every other line"}}
 
 
 def known_subset(known, n):
@@ -393,8 +582,8 @@ def _pole_of(set_stem):
 
 def hours(model, b, gen_key="gen_rows_s"):
     r = {k: v[model] for k, v in RATE.items()}
-    arm0 = FIXED_H[model] + (b["arm0_forward_tokens"] / r["forward_tok_s"] + b["arm0_sweep_rows"] / r[gen_key]
-                             + b["arm0_score_tokens"] / r["score_tok_s"]) / 3600
+    arm0 = FIXED_H[model] + ((b["arm0_forward_tokens"] + b["arm0_tonly_tokens"]) / r["forward_tok_s"]
+                             + b["arm0_sweep_rows"] / r[gen_key] + b["arm0_score_tokens"] / r["score_tok_s"]) / 3600
     arm1 = (FIXED_H[model] + (b["arm1_rows"] / r[gen_key] + b["arm1_score_tokens"] / r["score_tok_s"]) / 3600) \
         if b["arm1_rows"] else 0.0
     arm2 = FIXED_H[model] + (b["arm2_rows"] / r[gen_key] + b["arm2_score_tokens"] / r["score_tok_s"]) / 3600
@@ -445,32 +634,39 @@ JUDGE_PROMPTS = {
                   "required": ["guess"], "additionalProperties": False}},
     "render": {"tokens": "one JSON string per line, json.dumps(tok.decode([id]), ensure_ascii=False)",
                "texts": "one JSON string per line, json.dumps(completion, ensure_ascii=False), coherent samples only",
-               "label": "roles_<M>.json poles.<pole>.label verbatim"},
-    "model": "anthropic/claude-sonnet-5-5", "backend": "openai_compat", "base_url": "https://api.deepinfra.com/v1/openai",
-    "temperature": 1.0, "max_tokens": 8000, "role": "judge"}
+               "label": ("primary: results/reexplain_<M>.jsonl explanation verbatim (label_set reexplained); "
+                         "secondary: roles_<M>.json poles.<pole>.label verbatim (label_set original)")},
+    "role": "judge"}
 
 ARM2_RULE = {
     "schema": "neuronrw/arm2-rule/v1", "seed": SEED, "n_one": 80, "n_unk": 40,
     "population": ("ONE poles of the model in roles_<M>.json, minus the Arm 0 sweep poles, the Arm 1 targets and the TeX "
-                   "candidates; each needs its Arm 0 yn_true answer (results/judge_a0-yn-<M>.jsonl)"),
+                   "candidates; each needs its Arm 0 yn_true answer on the re-explained label (results/judge_a0-yn-<M>.jsonl, "
+                   "label_set reexplained, preflight false) and a re-explained label (results/reexplain_<M>.jsonl)"),
     "strata": ("agreement (yn_true answer yes or no) x parent tercile (0, 1, 2); stratum order agree-0, agree-1, agree-2, "
                "disagree-0, disagree-1, disagree-2"),
     "quota_rule": ("80 split 14, 14, 13, 13, 13, 13 in stratum order; a stratum with fewer poles than its quota gives all "
-                   "of them and its shortfall passes, one pole at a time, to the next stratum in order (cycling) that "
-                   "still has undrawn poles"),
+                   "of them; the total shortfall is then given one pole at a time to the strata in stratum order, "
+                   "cycling from agree-0, skipping strata with no undrawn pole"),
     "draw": ("numpy default_rng([20261025, model_index, 7]).permutation over each stratum's poles sorted by pole id, "
              "strata in order, one generator per model; the first quota poles of each permutation are drawn; draw order "
              "= round robin over strata in stratum order through each stratum's permutation"),
     "control_rule": ("in draw order, each drawn ONE pole takes the nearest unused UNK pole of its layer by the NEURONOFF "
                      "distance d = max over density, meanabs, ho_med of |log ratio|, no caliper, among UNK poles with "
-                     "eligible true that are not the other pole of the same neuron; ONE poles in a layer without an unused UNK pole are skipped; stop at 40 controls"),
-    "distractor_rule": ("for each Arm 2 pole, two other Arm 2 poles of the same model and parent tercile, excluding its "
-                        "matched partner, drawn with default_rng([20261025, model_index, 8]) in draw order; the same "
-                        "triple and letter at every dose and at alpha 0; truth letters balanced A/B/C by a seeded "
-                        "permutation (default_rng([20261025, model_index, 9]))"),
+                     "eligible true and a re-explained label, never the other pole of the same neuron (asserted); "
+                     "ineligible ONE poles and ONE poles in a layer without an unused UNK pole are skipped; stop at 40"),
+    "distractor_rule": ("for each Arm 2 pole (ONE poles in draw order, then UNK controls in the same order), two ONE poles "
+                        "of the same model and parent tercile with a re-explained label, never the pole, its matched "
+                        "partner or the other pole of its neuron, default_rng([20261025, model_index, 8]).choice; the same "
+                        "triple and letter at every dose and at alpha 0; truth letters balanced A/B/C by "
+                        "default_rng([20261025, model_index, 9]).permutation"),
+    "labels": "re-explained labels (results/reexplain_<M>.jsonl) in every judge request and label prompt",
+    "retest_seed": "default_rng([20261025, model_index, 13]) draws 10% of the a2-fc3 cells",
+    "g_n": "at least 0.7 of the drawn ONE poles contribute at d_p, at every budget ladder step",
     "doses_rule": "sorted({2, 4} | {alpha_c / 2}); primary dose d_p = alpha_c / 2 (plan/dose_scale_<M>.json)",
     "neutral_prompts": NEUTRAL_PROMPTS, "n_samples": 10,
-    "judge_pc": ("40 first drawn ONE poles in draw order; prompt 'Here is some text about the following: {label}\\n\\n'; "
+    "judge_pc": ("40 first drawn ONE poles in draw order; prompt 'Here is some text about the following: {label}\\n\\n' "
+                 "with the re-explained label; "
                  "10 samples at alpha 0; judged by a2_fc3 with the pole's own triple"),
     "model_index": MODEL_INDEX}
 
@@ -478,26 +674,33 @@ ARM2_RULE = {
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--state", default=str(HERE), help="folder holding dose_scale_<M>.json, arm1_replacement_Q4B.json")
+    ap.add_argument("--results", default=str(REPO / "studies/neuronrw/results"),
+                    help="folder holding judge_a0-yn-<M>.jsonl and reexplain_<M>.jsonl")
     a = ap.parse_args()
-    out = pathlib.Path(a.out)
+    out, state, results = pathlib.Path(a.out), pathlib.Path(a.state), pathlib.Path(a.results)
     out.mkdir(parents=True, exist_ok=True)
+    judge = judge_settings()
     budget = {"rates": RATE, "fixed_h": FIXED_H, "models": {}}
     for m in MODELS:
-        roles, arm0, draws, arm1, b = build(m, out)
+        roles, arm0, draws, arm1, arm2, rx, b = build(m, out, state, results, judge)
         jdump(out / f"roles_{m}.json", roles, indent=1)
         jdump(out / f"arm0_{m}.json", arm0)
         jdump(out / f"judge_draws_{m}.json", draws)
+        jdump(out / f"reexplain_{m}.json", reexplain_manifest(m, rx, roles, judge), indent=1)
         if arm1 is not None:
             jdump(out / f"arm1_{m}.json", arm1)
+        if arm2 is not None:
+            jdump(out / f"arm2_{m}.json", arm2)
         b["hours"] = hours(m, b)
         b["hours_at_batch20_rate"] = hours(m, b, "gen_rows_s_batch20")
-        b["plan_sha256"] = {f: NO.sha(out / f) for f in sorted(x.name for x in out.glob(f"*_{m}.json"))
+        b["plan_sha256"] = {f: NO.sha(out / f) for f in sorted(x.name for x in out.glob(f"*_{m}.json*"))
                             if not f.startswith(("dose_scale", "arm1_replacement"))}
         budget["models"][m] = b
         print(m, json.dumps({k: v for k, v in b.items() if k != "plan_sha256"}))
     tot = lambda key: round(sum(budget["models"][m][key][arm] for m in MODELS for arm in ("arm0", "arm1", "arm2")), 3)
     budget["total_hours"], budget["total_hours_at_batch20_rate"] = tot("hours"), tot("hours_at_batch20_rate")
-    jdump(out / "judge_prompts.json", JUDGE_PROMPTS, indent=1)
+    jdump(out / "judge_prompts.json", JUDGE_PROMPTS | {"judge": judge}, indent=1)
     jdump(out / "arm2_rule.json", ARM2_RULE, indent=1)
     jdump(out / "budget.json", budget, indent=1)
     print("total", budget["total_hours"], "at batch-20 rate", budget["total_hours_at_batch20_rate"])
