@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from collections import Counter
 import json
 import math
 import pathlib
@@ -84,7 +85,7 @@ B1_EFFECT = 0.10              # SPEC §7.5 room table, B1 row (A16): planted +0.
 JUDGE_FLOOR, JUDGE_CEIL = 0.60, 0.50
 FIRING_LOW = (10, 12)        # A20: G-judge0 poles with 10-12 distinct firing tokens, printed apart from the rest
 LETTER_TOL = 0.10
-PROJ_SHARE, PROJ_REL = 0.99, 1e-3
+PROJ_SHARE, PROJ_REL, PROJ_OVERLAP = 0.99, 1e-3, 9            # A24: a top-10 list matches at >= 9 of 10 strings
 REPAIR_FIT = {"a": 0.01, "clean": 0.002, "manual_med": 0.01, "manual_p95": 0.05, "early_min": 0.5, "out_share": 0.30}
 GN = {"repair_poles": 20, "repair_pairs": 15, "arm2_share": 0.7}          # Arm 0's G-n: judge_draws a22.g_n_arm0 (A22)
 ARM1_MIN_COHERENT, REALIZED_MIN = 50, 0.95
@@ -315,17 +316,45 @@ def tokcheck_compute(prompt_sets: dict, neutral: list, encode, bos_id) -> dict:
 
 # ------------------------------------------------------------------------------------------ gates0: G-proj, G-repair-fit
 def g_proj(projections: dict, vocab: dict) -> dict:
-    same, bad, rel = [], [], []
-    for p, r in projections.items():
-        banked = vocab[p]["promoted"][:10]
-        same.append([x["str"] for x in r["top_full"][:10]] == [t for t, _ in banked])
-        bad.append([x["str"] for x in r["bottom_full"][:10]] == [t for t, _ in banked])
-        rel += [abs(x["logit"] * r["w_down_norm"] / v - 1.0) for x, (_, v) in zip(r["top_full"][:10], banked) if v != 0]
-    share, fshare = float(np.mean(same)), float(np.mean(bad))
+    """§6 G-proj, amended A24: the numeric check (median relative error of our top-10 scores against the banked ones
+    <= 1e-3) is primary; a pole's top-10 list matches when at least PROJ_OVERLAP of its 10 strings are in the banked
+    top-10 (order ignored; multiset intersection, so repeated decoded strings count once each), and >= 0.99 of poles
+    must match. Registered failing input: each pole's banked list against the top 10 of the neighbouring neuron's
+    column (neuron i + 1, same layer and sign; projections.jsonl "neighbour", banked by the job from A24 on), which must
+    fail the share rule (too loose if it matches on more than 1% of poles). A bank made before A24 carries no
+    neighbour column; the input is then the next audited pole of another neuron in sorted order, labelled as such.
+    The frozen exact-order share is printed beside."""
+    poles = sorted(projections)
+    neuron = lambda p: p[:-1]  # noqa: E731
+    top = {p: [x["str"] for x in projections[p]["top_full"][:10]] for p in poles}
+    bank = {p: [t for t, _ in vocab[p]["promoted"][:10]] for p in poles}
+    overlap = lambda a, b: sum((Counter(a) & Counter(b)).values())  # noqa: E731
+    exact = [top[p] == bank[p] for p in poles]
+    ov = [overlap(top[p], bank[p]) for p in poles]
+    has = {"neighbour" in projections[p] for p in poles}
+    assert len(has) == 1, "some projection lines carry the neighbour column and some do not"
+    if has == {True}:
+        rule = "the banked list against our top 10 of the neighbouring neuron's column (neuron i + 1, same layer and sign)"
+        ov_bad = [overlap(projections[p]["neighbour"]["top_full"][:10], bank[p]) for p in poles]
+    else:
+        rule = ("bank made before A24 (no neighbour column): the banked list against our top 10 of the next audited pole "
+                "of another neuron in sorted order")
+        nb = {p: next(poles[(i + j) % len(poles)] for j in range(1, len(poles)) if neuron(poles[(i + j) % len(poles)]) != neuron(p))
+              for i, p in enumerate(poles)}
+        ov_bad = [overlap(top[nb[p]], bank[p]) for p in poles]
+    rel = [abs(x["logit"] * projections[p]["w_down_norm"] / v - 1.0) for p in poles
+           for x, (_, v) in zip(projections[p]["top_full"][:10], vocab[p]["promoted"][:10]) if v != 0]
+    share = float(np.mean([o >= PROJ_OVERLAP for o in ov]))
+    fshare = float(np.mean([o >= PROJ_OVERLAP for o in ov_bad]))
     med = float(np.median(rel)) if rel else float("nan")
-    return {"n": len(same), "share_top10_equal": share, "median_rel_score_err": med,
-            "pass": share >= PROJ_SHARE and num(med) and med <= PROJ_REL,
-            "failing_input": {"rule": "our bottom 10 against the banked promoted list", "share": fshare, "fails": fshare < PROJ_SHARE}}
+    numeric = num(med) and med <= PROJ_REL
+    return {"n": len(poles), "median_rel_score_err": med, "numeric_pass": bool(numeric),
+            "share_top10_overlap": share, "overlap_min": PROJ_OVERLAP, "overlap_histogram": {str(k): ov.count(k) for k in sorted(set(ov))},
+            "pass": bool(numeric and share >= PROJ_SHARE),
+            "frozen": {"rule": "top-10 lists equal in order (frozen reading)", "share_top10_equal": float(np.mean(exact)),
+                       "pass": bool(numeric and float(np.mean(exact)) >= PROJ_SHARE)},
+            "failing_input": {"rule": rule, "share": fshare, "median_overlap": float(np.median(ov_bad)),
+                              "fails": fshare <= 1 - PROJ_SHARE}}
 
 
 def repair_fit(rec: dict) -> dict:
@@ -388,16 +417,32 @@ def coherence_from(alpha0: list, cal_spans: list, inputs: list, model_key: str, 
 
 
 # ------------------------------------------------------------------------------------------ §5.3 dose scale
-def dose_scale_compute(model_key: str, sweep: list, cal_spans: list, inputs: list, rms: dict, sweep_poles: list) -> dict:
+def dose_scale_compute(model_key: str, sweep: list, cal_spans: list, inputs: list, rms: dict, sweep_poles: list, pc: dict) -> dict:
+    """§5.3; A24: when the sweep's G-coh failed, alpha_c := the largest sweep dose at which the positive-control dNLL
+    stays below its ceiling. The Arm 0 bank holds one G-pc reading (controls.json pc, at the plan's pc.alpha), so the
+    fallback is that dose when it passed below the ceiling; no passing G-pc reading raises. The frozen alpha_c (and the
+    held-out predictions scored on it) is kept as alpha_c_frozen."""
     gc = coherence_from([r for r in sweep if r["alpha"] == 0], cal_spans, inputs, model_key)
     band = gc["band"]
     doses = sorted({r["alpha"] for r in sweep if r["alpha"] != 0})
     C = {d: float(np.mean([not is_coherent(r, band) for r in sweep if r["alpha"] == d])) for d in doses}
     pos = [d for d in doses if d > 0 and C[d] >= 0.5]
-    a_c = min(pos) if pos else ALPHA_C_NONE
+    a_frozen = min(pos) if pos else ALPHA_C_NONE
+    a_c, fallback = a_frozen, None
+    if not gc["pass"]:
+        ok = pc["pass"] and pc["mean_dnll"] < pc["ceiling_nats"] and pc["alpha"] in doses
+        assert ok, f"{model_key}: G-coh failed and no G-pc reading below the ceiling at a sweep dose: {pc['alpha']} {pc['mean_dnll']}"
+        a_c = pc["alpha"]
+        fallback = {"rule": "A24: G-coh failed; alpha_c := the largest sweep dose with the positive-control dNLL below its "
+                            "ceiling (the bank's G-pc reading)", "pc_alpha": pc["alpha"], "pc_mean_dnll": pc["mean_dnll"],
+                    "pc_ceiling_nats": pc["ceiling_nats"]}
+    pred = ALPHA_C_PRED.get(model_key)
     lay = {x["layer"]: x for x in rms["layers"]}
     ratio_ = float(np.mean([lay[q["layer"]]["mean_norm"] / lay[q["layer"]]["rms"] for q in sweep_poles]))
-    return {"schema": "neuronrw/dose-scale/v1", "model_key": model_key, "alpha_c": a_c,
+    return {"schema": "neuronrw/dose-scale/v1", "model_key": model_key, "alpha_c": a_c, "alpha_c_frozen": a_frozen,
+            "alpha_c_fallback": fallback,
+            "liu_verdict_frozen": None if pred is None else ("lands" if a_frozen in pred else "missed") +
+            f" (alpha_c_frozen {a_frozen} against {' or '.join(map(str, pred))})",
             "collapse_rate_by_dose": {str(d): C[d] for d in doses}, "band": {"lo": band["lo"], "hi": band["hi"]},
             "g_coh": gc, "stamp": None if gc["pass"] else "coherence gate not shown to work",
             "arm1_doses": [a_c * f for f in (-1, -0.5, -0.25, -0.125, 0, 0.125, 0.25, 0.5, 1)],
@@ -1073,12 +1118,12 @@ def missed_compute(verdicts1: dict, dose_scales: dict) -> list:
     rows.append({"prediction": "SPEC §5.6 summary: at most 2 of 7 targets SWING", "predicted": "<= 2", "observed": str(n_sw),
                  "artifact": "results/verdict_arm1_*.json", "missed": n_sw > 2})
     for m, d in dose_scales.items():
-        rows.append({"prediction": f"SPEC §5.6 summary: alpha_c >= 16 ({m})", "predicted": ">= 16", "observed": str(d["alpha_c"]),
-                     "artifact": f"plan/dose_scale_{m}.json alpha_c", "missed": not d["alpha_c"] >= 16})
+        rows.append({"prediction": f"SPEC §5.6 summary: alpha_c >= 16 ({m})", "predicted": ">= 16", "observed": str(d["alpha_c_frozen"]),
+                     "artifact": f"plan/dose_scale_{m}.json alpha_c_frozen", "missed": not d["alpha_c_frozen"] >= 16})
         if m in ALPHA_C_PRED:
             rows.append({"prediction": f"SPEC §5.3 / §11 held-out alpha_c from Liu 2026 ({m})", "predicted": " or ".join(map(str, ALPHA_C_PRED[m])),
-                         "observed": str(d["alpha_c"]), "artifact": f"plan/dose_scale_{m}.json alpha_c",
-                         "missed": d["alpha_c"] not in ALPHA_C_PRED[m]})
+                         "observed": str(d["alpha_c_frozen"]), "artifact": f"plan/dose_scale_{m}.json alpha_c_frozen",
+                         "missed": d["alpha_c_frozen"] not in ALPHA_C_PRED[m]})
     return rows
 
 
@@ -1195,11 +1240,13 @@ def cmd_dose_scale(a):
     sweep = read_jsonl(b / "sweep" / "samples.jsonl")
     sweep_poles = [{"pole": q, "layer": l} for q, l in sorted({(r["pole"], r["layer"]) for r in sweep if r["pole"] is not None})]
     out = dose_scale_compute(a.model, sweep, cal, read_jsonl(b / "samples" / "coherence_inputs.jsonl"),
-                             json.loads((b / "arm0" / "rms.json").read_text()), sweep_poles)
+                             json.loads((b / "arm0" / "rms.json").read_text()), sweep_poles,
+                             json.loads((b / "controls.json").read_text())["pc"])
     out["inputs"] = {str(b / f): sha256(b / f) for f in ("sweep/samples.jsonl", "arm0/natural_spans.jsonl", "samples/coherence_inputs.jsonl",
-                                                         "arm0/rms.json")}
+                                                         "arm0/rms.json", "controls.json")}
     write_json(a.out, out)
-    print("DOSE_SCALE_OK", json.dumps(finite({k: out[k] for k in ("model_key", "alpha_c", "collapse_rate_by_dose", "stamp", "liu_alpha_star")})))
+    print("DOSE_SCALE_OK", json.dumps(finite({k: out[k] for k in ("model_key", "alpha_c", "alpha_c_frozen", "liu_verdict_frozen",
+                                                                   "collapse_rate_by_dose", "stamp", "liu_alpha_star")})))
 
 
 def cmd_replacement(a):
@@ -1376,6 +1423,30 @@ def cmd_freeze1(a):
                                                                                     for t, p in out["pairs"].items()}})))
 
 
+def stamp_labels(obj, text: str):
+    """Append `text` to every label string of a verdict (keys "label" and "label_if_not_cancelled"), in place."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("label", "label_if_not_cancelled") and isinstance(v, str):
+                obj[k] = v + text
+            else:
+                stamp_labels(v, text)
+    elif isinstance(obj, list):
+        for v in obj:
+            stamp_labels(v, text)
+    return obj
+
+
+def dose_stamp(plan_dir, model: str) -> str:
+    """§13 reading 2 and A24 (3): the sweep's G-coh stamp and the running alpha_c, printed beside every Arm 1 and Arm 2
+    label of the model ("" when its G-coh passed)."""
+    d = json.loads((pathlib.Path(plan_dir) / f"dose_scale_{model}.json").read_text())
+    if d["stamp"] is None:
+        return ""
+    run = f"; running alpha_c {d['alpha_c']} (A24), frozen alpha_c {d['alpha_c_frozen']}" if d.get("alpha_c_fallback") else ""
+    return f" [{d['stamp']}{run}]"
+
+
 def cmd_unblind1(a):
     assert not pathlib.Path(a.out).exists(), f"refusing to overwrite {a.out}"
     unblind_refusals(a.thresholds, a.journal)
@@ -1383,6 +1454,7 @@ def cmd_unblind1(a):
     f = b0 / "arm0" / "firing.jsonl"
     v = unblind1_compute(a.model, roles, plan, json.loads(pathlib.Path(a.thresholds).read_text()), sets,
                          json.loads((b / "metrics.json").read_text()), read_jsonl(f) if f.exists() else [])
+    stamp_labels(v, dose_stamp(a.plan_dir, a.model))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(pathlib.Path(a.out).parent / "grid.md", grid1(v))
     print("UNBLIND1_OK", json.dumps(finite({t: r["label"] for t, r in v["targets"].items()}), ensure_ascii=False))
@@ -1417,6 +1489,7 @@ def cmd_unblind2(a):
     v = unblind2_compute(a.model, roles, json.loads(pathlib.Path(a.thresholds).read_text()), judge_rows(rd, f"a2-fc3-{a.model}"),
                          judge_rows(rd, f"a2-guess-{a.model}"), json.loads((b / "metrics.json").read_text()), float(plan["primary_dose"]),
                          samples, len(plan["neutral_prompts"]))
+    stamp_labels(v, dose_stamp(pd, a.model))
     write_json(a.out, {**v, "created_utc": utc()})
     append_grid(rd / "grid.md", grid2(v))
     print("UNBLIND2_OK", json.dumps(finite({k: r["label"] for k, r in v["rows"].items()}), ensure_ascii=False))

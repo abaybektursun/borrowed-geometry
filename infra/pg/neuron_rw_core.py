@@ -418,6 +418,33 @@ def manual_logits_model_dtype(model, h: torch.Tensor, eps=None) -> torch.Tensor:
     return softcap(model, F.linear(y[None], unembedding(model).to(dt))[0])
 
 
+def known_zero_last(model) -> int:
+    """A24: G-known's registered failing input zeroes the MLP outputs of layers 0 .. n_layers // 4 inclusive."""
+    return len(text_tower(model).layers) // 4
+
+
+class MlpZeroLayers:
+    """A24: neuron_off_core's mlp_zero hook on layers 0 .. last at once (positions >= exclude_first), as one ablator
+    for neuron_off_core.next_token (`calls` counts forwards)."""
+    fire = None
+
+    def __init__(self, model, last: int, exclude_first: int):
+        self.parts = [C.PoleAblator(model, "mlp_zero", l, exclude_first=exclude_first) for l in range(last + 1)]
+
+    @property
+    def calls(self) -> int:
+        return self.parts[0].calls
+
+    def __enter__(self):
+        for x in self.parts:
+            x.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        for x in self.parts:
+            x.__exit__(*exc)
+
+
 def early_layer(model) -> int:
     """G-repair-fit's registered failing input reads the residual entering this layer: n_layers // 2."""
     return len(text_tower(model).layers) // 2

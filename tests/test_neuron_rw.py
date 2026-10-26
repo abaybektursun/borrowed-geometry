@@ -633,6 +633,9 @@ def test_known_failing_input_shift(tmp_path):
     job.measure_rms()
     k = job.g_known()
     assert k["pass"] and k["failing_input"]["shift"] > k["nll_abs_tol"] and not k["failing_input"]["pass"]
+    assert k["failing_input"]["layers_zeroed"] == [0, R.known_zero_last(job.model)]       # A24: layers 0 .. n_layers // 4
+    l0 = k["failing_input"]["layer0_only"]
+    assert l0["reported"] and l0["shift"] == pytest.approx(k["failing_input"]["shift"])     # tiny models: n_layers // 4 = 0
     job = D.build("qwen3", tmp_path / "b", "arm0", edit_plan=lambda p: p["known"].__setitem__("failing_min_shift_nats", 100.0))
     with pytest.raises(SystemExit, match="gate failure"):
         job.run()
@@ -805,14 +808,25 @@ def test_dose_scale_rule(dry_bank):
     out, plan = dry_bank
     cal = [r for r in R.read_jsonl(out / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"]
     rms = json.loads((out / "arm0" / "rms.json").read_text())
+    pc = json.loads((out / "controls.json").read_text())["pc"]
     d = A.dose_scale_compute("Q4B", R.read_jsonl(out / "sweep" / "samples.jsonl"), cal, R.read_jsonl(out / "samples" / "coherence_inputs.jsonl"),
-                             rms, plan["sweep"]["poles"])
+                             rms, plan["sweep"]["poles"], {**pc, "alpha": 4})
     assert set(d["collapse_rate_by_dose"]) == {"-4.0", "-1.0", "1.0", "4.0"} and d["liu_alpha_star"] > 0
-    sweep = [{"alpha": 0.0, "nll_clean_mean": spread(i, 0), "n_new_tokens": 20} for i in range(40)] + \
+    sweep = [{"alpha": 0.0, "nll_clean_mean": 2.0, "n_new_tokens": 20} for i in range(40)] + \
         [{"alpha": a, "nll_clean_mean": 9.0 if (a >= 8 and k < 12) else 2.0, "n_new_tokens": 20} for a in (-16.0, -8.0, 4.0, 8.0, 16.0) for k in range(20)]
-    d = A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 2.5}] * 10, coh_inputs(), rms, plan["sweep"]["poles"])
-    assert d["alpha_c"] == 8.0 and d["d_p"] == 4.0 and d["arm2_doses"] == [2, 4] and d["arm1_doses"][0] == -8.0
-    assert d["liu_inputs"]["held_out_alpha_c_prediction"] == (16, 32)                   # A17
+    pc = {"alpha": 16.0, "mean_dnll": 12.3, "ceiling_nats": 15.0, "pass": True}
+    d = A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 3.2}] * 10, coh_inputs(), rms, plan["sweep"]["poles"], pc)
+    assert d["g_coh"]["pass"] and d["alpha_c"] == d["alpha_c_frozen"] == 8.0 and d["alpha_c_fallback"] is None
+    assert d["d_p"] == 4.0 and d["arm2_doses"] == [2, 4] and d["arm1_doses"][0] == -8.0
+    assert d["liu_inputs"]["held_out_alpha_c_prediction"] == (16, 32) and d["liu_verdict_frozen"].startswith("missed")   # A17
+    bad_coh = [x if x["input"] != "failing_1_repeated_token" else {**x, "nll_clean_mean": 2.0} for x in coh_inputs()]
+    f = A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 3.2}] * 10, bad_coh, rms, plan["sweep"]["poles"], pc)
+    assert not f["g_coh"]["pass"] and f["alpha_c"] == 16.0 and f["alpha_c_frozen"] == 8.0      # A24: the G-pc dose below the ceiling
+    assert f["arm1_doses"][0] == -16.0 and f["d_p"] == 8.0 and f["alpha_c_fallback"]["pc_mean_dnll"] == 12.3
+    assert f["liu_verdict_frozen"] == d["liu_verdict_frozen"] and f["stamp"] == "coherence gate not shown to work"
+    with pytest.raises(AssertionError, match="no G-pc reading below the ceiling"):
+        A.dose_scale_compute("G4", sweep, [{"nll_clean_mean": 3.2}] * 10, bad_coh, rms, plan["sweep"]["poles"],
+                             {**pc, "mean_dnll": 15.5, "pass": False})
 
 
 def test_replacement_rule():
@@ -962,12 +976,14 @@ def head_of(label):
 def test_missed_predictions_table():
     v1 = {"Q4B": {"targets": {"L27N2924-": {"label": "NO SWING, x", "S": {"L27N2924-": 0.01, "L27N7674+": 0.02}, "control": "L27N7674+"},
                               "L11N5238+": {"label": "NO SWING, y", "S": {"L11N5238+": 0.0, "L11N4144+": 0.3}, "control": "L11N4144+"}}}}
-    rows = A.missed_compute(v1, {"Q4B": {"alpha_c": 8}, "G4": {"alpha_c": 32}})
+    rows = A.missed_compute(v1, {"Q4B": {"alpha_c": 8, "alpha_c_frozen": 8}, "G4": {"alpha_c": 64, "alpha_c_frozen": 32}})
     by = {r["prediction"]: r for r in rows}
     assert by["SPEC §5.6 Q4B L27N2924-"]["missed"] and not by["SPEC §5.6 Q4B L11N5238+"]["missed"]
     assert by["SPEC §5.6 Q4B L11N5238+ control"]["missed"] and by["SPEC §5.6 summary: alpha_c >= 16 (Q4B)"]["missed"]
     assert by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (Q4B)"]["missed"]
     assert not by["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (G4)"]["missed"]               # A17: 16 or 32
+    g4 = {r["prediction"]: r for r in A.missed_compute(v1, {"G4": {"alpha_c": 32, "alpha_c_frozen": 64}})}
+    assert g4["SPEC §5.3 / §11 held-out alpha_c from Liu 2026 (G4)"]["missed"]                 # A24: scored on the frozen alpha_c
 
 
 # ------------------------------------------------------------------------------------------ judge and RE-EXPLAIN
@@ -1469,3 +1485,70 @@ def test_repair_fit_amended_and_frozen_readings():
     assert "0 of 30 poles out, PASS" in ok["H_repair"]["label"] and ok["frozen_reading"]["n_fit"] == 30
     bad = A.repair_compute(*repair_recs(wrong_err=0.001), GATES_OK)
     assert bad["H_repair"]["label"].startswith("CANCELLED") and "wrong-epsilon failing input did not exceed" in bad["H_repair"]["label"]
+
+
+
+# ------------------------------------------------------------------------------------------ A24 (Arm 0 gate fixes)
+def test_g_proj_amended_overlap():
+    """A24: a list matches at >= 9 of 10 strings (order ignored); order swaps fail the frozen exact reading and pass the
+    amended one; 8 of 10 fails; the numeric check is primary; the neighbouring neuron's column fails (overlap ~0)."""
+    poles = [f"L03N{k}+" for k in range(100, 200)]
+    toks = {p: [f" w{k}_{j}" for j in range(12)] for k, p in enumerate(poles)}
+    vocab = {p: {"promoted": [[t, 10.0 - j * 0.1] for j, t in enumerate(toks[p][:10])]} for p in poles}
+
+    def proj(order):
+        return {p: {"w_down_norm": 1.0, "top_full": [{"str": toks[p][j], "logit": 10.0 - j * 0.1} for j in order(p)]} for p in poles}
+    same = A.g_proj(proj(lambda p: range(10)), vocab)
+    assert same["pass"] and same["frozen"]["pass"] and same["failing_input"]["fails"] and same["failing_input"]["median_overlap"] == 0
+    swap = A.g_proj(proj(lambda p: [1, 0] + list(range(2, 10)) if p in poles[:10] else range(10)), vocab)
+    assert swap["pass"] and swap["share_top10_overlap"] == 1.0 and swap["frozen"]["share_top10_equal"] == 0.9 and not swap["frozen"]["pass"]
+    edge = A.g_proj(proj(lambda p: list(range(9)) + [10]), vocab)                            # the 10th/11th boundary swapped
+    assert edge["overlap_histogram"] == {"9": 100} and edge["share_top10_overlap"] == 1.0
+    two = A.g_proj(proj(lambda p: list(range(8)) + [10, 11] if p == poles[0] else range(10)), vocab)
+    assert two["share_top10_overlap"] == 0.99 and two["pass"]
+    three = A.g_proj(proj(lambda p: list(range(8)) + [10, 11] if p in poles[:2] else range(10)), vocab)
+    assert three["share_top10_overlap"] == 0.98 and not three["pass"]
+    off = {p: {**v, "top_full": [{**x, "logit": x["logit"] * 1.01} for x in v["top_full"]]} for p, v in proj(lambda p: range(10)).items()}
+    assert not A.g_proj(off, vocab)["pass"] and not A.g_proj(off, vocab)["numeric_pass"]    # numeric check primary
+    assert same["failing_input"]["rule"].startswith("bank made before A24")
+    nb = {p: {**v, "neighbour": {"neuron": 0, "top_full": [f" n{j}" for j in range(10)]}} for p, v in proj(lambda p: range(10)).items()}
+    lit = A.g_proj(nb, vocab)
+    assert lit["failing_input"]["rule"].startswith("the banked list against our top 10 of the neighbouring") and lit["failing_input"]["fails"]
+    leak = {p: {**v, "neighbour": {"neuron": 0, "top_full": toks[p][:10] if p in poles[:2] else [f" n{j}" for j in range(10)]}}
+            for p, v in nb.items()}
+    assert not A.g_proj(leak, vocab)["failing_input"]["fails"]                              # 2% of poles at 9-of-10: too loose
+    with pytest.raises(AssertionError, match="neighbour column"):
+        A.g_proj({**proj(lambda p: range(10)), poles[0]: nb[poles[0]]}, vocab)
+
+
+def test_known_failing_input_zeroes_early_layers(m32):
+    """A24: MlpZeroLayers zeroes the MLP output of layers 0 .. last at positions >= exclude_first and nowhere else."""
+    tower = text_tower(m32)
+    ids = ids_batch(T=24)
+    outs = {}
+    hs = [tower.layers[l].mlp.down_proj.register_forward_hook(lambda m, a, o, l=l: outs.__setitem__(l, o.clone()))
+          for l in range(len(tower.layers))]
+    with R.MlpZeroLayers(m32, 0, exclude_first=5) as z:
+        m32(input_ids=ids, use_cache=False)
+    assert z.calls == 1 and float(outs[0][0, 5:].abs().max()) == 0.0 and float(outs[0][0, :5].abs().max()) > 0
+    assert float(outs[1][0, 5:].abs().max()) > 0                                             # layer 1 untouched at last = 0
+    with R.MlpZeroLayers(m32, 1, exclude_first=0):
+        m32(input_ids=ids, use_cache=False)
+    for h in hs:
+        h.remove()
+    assert all(float(outs[l].abs().max()) == 0.0 for l in (0, 1))
+    assert R.known_zero_last(m32) == len(tower.layers) // 4
+
+
+
+def test_dose_stamp_on_arm1_arm2_labels(tmp_path):
+    """A24 (3) and §13 reading 2: a model whose sweep G-coh failed gets its stamp and running alpha_c beside every Arm 1
+    and Arm 2 label; a model whose G-coh passed gets nothing."""
+    (tmp_path / "dose_scale_G4.json").write_text(json.dumps({"stamp": "coherence gate not shown to work", "alpha_c": 32,
+                                                             "alpha_c_frozen": 64, "alpha_c_fallback": {"pc_alpha": 32}}))
+    (tmp_path / "dose_scale_Q4B.json").write_text(json.dumps({"stamp": None, "alpha_c": 64, "alpha_c_frozen": 64, "alpha_c_fallback": None}))
+    v = {"targets": {"T": {"label": "SWINGS, x", "S": {}}}, "rows": {"H_suff": {"label": "CANCELLED (y)", "label_if_not_cancelled": "NOT SHOWN"}}}
+    A.stamp_labels(v, A.dose_stamp(tmp_path, "G4"))
+    tail = " [coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64]"
+    assert v["targets"]["T"]["label"] == "SWINGS, x" + tail and v["rows"]["H_suff"]["label_if_not_cancelled"].endswith(tail)
+    assert A.dose_stamp(tmp_path, "Q4B") == ""
