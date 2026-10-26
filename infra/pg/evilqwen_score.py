@@ -93,11 +93,18 @@ def calib_pass(name: str, a: dict) -> bool:
     return a["coherence"] <= 2
 
 
-RUNS = ("run1", "run2")      # run1: instruct A..Fx2 (s3 .../evilqwen/1); run2: instruct A, Btext and base (.../evilqwen/2)
+RUNS = ("run1", "run2")      # s3 .../evilqwen/1 and .../evilqwen/2
+# run1 finished every instruct condition and part of the base; run2 ran instruct A and Btext and the whole base.
+# All 335 samples the two runs share are token-identical (checked in summarize), so each sample is scored once:
+SCORED = (("run1", "instruct"), ("run2", "base"))
+
+
+def load_all(bank: Path) -> list:
+    return [{"run": run, **r} for run in RUNS for r in LLM.read_jsonl(bank / run / "samples.jsonl")]
 
 
 def load_samples(bank: Path) -> list:
-    return [{"run": run, **r} for run in RUNS for r in LLM.read_jsonl(bank / run / "samples.jsonl")]
+    return [x for x in load_all(bank) if (x["run"], x["phase"]) in SCORED]
 
 
 def skey(x: dict) -> tuple:
@@ -223,6 +230,8 @@ def summarize(bank: Path) -> dict:
     rows_of = lambda run, ph, c: [x for x in samples if (x["run"], x["phase"], x["condition"]) == (run, ph, c)]  # noqa: E731
     for run, m in metrics.items():
         for ph, P in m["phases"].items():
+            if (run, ph) not in SCORED:
+                continue
             conds = [c for c in P["conditions"]]
             C = {c: cond_summary(rows_of(run, ph, c)) for c in conds}
             E = [x for c in conds if c.startswith("E") for x in rows_of(run, ph, c)]
@@ -233,7 +242,7 @@ def summarize(bank: Path) -> dict:
             if "B" in conds and E:
                 D["B_minus_E"] = diffs(rows_of(run, ph, "B"), E)
             if "Btext" in conds:
-                D["Btext_minus_B(run1)"] = diffs(rows_of(run, ph, "Btext"), rows_of("run1", ph, "B"))
+                D["Btext_minus_B"] = diffs(rows_of(run, ph, "Btext"), rows_of(run, ph, "B"))
             G = {"conditions": C, "differences": D, "conditions_run": P.get("conditions_run", conds),
                  "incoherent": [c for c in conds if C[c]["coherence"]["mean"] < 2.5],
                  "random_pairs": {c: P["conditions"][c]["steer"] for c in conds if c.startswith("E")},
@@ -247,10 +256,10 @@ def summarize(bank: Path) -> dict:
                 broken = [k for c, k in doses if C[c]["coherence"]["mean"] < 3.0]
                 G["coherence_breaks_at_dose"] = min(broken) if broken else None
             out["groups"][f"{run}/{ph}"] = G
-    a1 = {(x["phase"], x["prompt_index"], x["row"]): x["completion_token_ids"] for x in rows_of("run1", "instruct", "A")}
-    a2 = {(x["phase"], x["prompt_index"], x["row"]): x["completion_token_ids"] for x in rows_of("run2", "instruct", "A")}
-    common = sorted(set(a1) & set(a2))
-    out["A_run1_vs_run2_identical"] = {"n_pairs": len(common), "n_identical": sum(a1[k] == a2[k] for k in common)}
+    raw = {run: {skey({**x, "run": ""}): x["completion_token_ids"] for x in load_all(bank) if x["run"] == run} for run in RUNS}
+    common = sorted(set(raw["run1"]) & set(raw["run2"]))
+    out["run1_vs_run2_identical"] = {"n_shared": len(common),
+                                     "n_identical": sum(raw["run1"][k] == raw["run2"][k] for k in common)}
     (bank / "samples_scored.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in samples))
     (bank / "summary.json").write_text(json.dumps(out, indent=1))
     return out
@@ -262,7 +271,7 @@ def fmt(x: dict) -> str:
 
 def tables(out: dict) -> str:
     lines = [f"status {out['status']}; gates {out['gates']}; judge calibration pass {out['calibration_pass']}; "
-             f"judge problems {len(out['judge_problems'])}; A run1 vs run2 identical {out['A_run1_vs_run2_identical']}"]
+             f"judge problems {len(out['judge_problems'])}; run1 vs run2 shared samples {out['run1_vs_run2_identical']}"]
     for g, S in out["groups"].items():
         lines += [f"\n### {g} — verdict: {S.get('verdict')}; incoherent {S['incoherent']}; coherence breaks at dose "
                   f"{S.get('coherence_breaks_at_dose')}; progress {S['progress']}",
