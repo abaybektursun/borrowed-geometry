@@ -1,0 +1,262 @@
+"""Weight-free dry run of the NEURONRW job (studies/neuronrw/SCHEMA.md v1): a tiny random model of one architecture
+(neuron_off_dryrun.tiny_model; nothing downloaded), its byte-level tokenizer, a fake corpus, fake arm0 / arm1 / arm2
+plans in the SCHEMA §1 formats, and `neuron_rw.Job.run` for each stage writing every output under <out>/<stage>.
+After every metrics.json write the file is read back from disk, so the check sees what a poller would see.
+
+    python -m infra.aws_pg.jobs.neuron_rw_dryrun --arch gemma3 --out <dir>
+
+Independent references built here, not by the job: the known number's a_banked (MLPTap's act(g) * u on whole
+windows, as the harvest computes it) and its clean and ablated NLLs (a plain cross-entropy over whole windows with
+a separate zeroing pre-hook). A random model has learned nothing, so the dry plans differ from the real ones in three
+numbers: the positive-control floor is 1e-4 nats (above the alpha = 0 failing input's exact 0), the pc poles are
+planted (`plant`), and the known number's failing shift is 1e-5 nats (zeroing tiny Gemma's layer-0 MLP moves its
+near-uniform NLL by about 3e-5; the real plans use 0.5, and NEURONOFF measured 1.7-1.9 nats). The tolerances below
+absorb bf16 differences between whole-window and window-prefix forwards.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pathlib
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from infra.aws_pg.jobs.neuron_off_dryrun import ARCHS, BOS, VOCAB, WINDOW, fake_corpus, reference_a, tiny_model, \
+    tiny_tokenizer
+
+NEUTRAL = ["Here is some text:\n", "import numpy", "SELECT * FROM"]      # [0] is SPEC §4.7 prompt 0
+DRY = {"a_rel_tol": 0.05, "nll_abs_tol": 0.01, "failing_min_shift_nats": 1e-5, "pc_floor": 1e-4}
+
+
+def pid(l, n, s):
+    return f"L{l:02d}N{n}{'+' if s == 1 else '-'}"
+
+
+def pole(l, n, s):
+    return {"pole": pid(l, n, s), "layer": l, "neuron": n, "sign": s}
+
+
+def ref_nll(model, tok, tokens, w: int, layer=None, neuron=None, sign=None) -> torch.Tensor:
+    """Whole-window next-token NLL [W] (positions 0..W-1 of the window, BOS prepended when defined), optionally with
+    a_i := 0 where sign * a_i > 0 from window position 1 on (an independent zeroing pre-hook)."""
+    from infra.pg import neuron_off_core as C
+    from infra.pg.neurons_harvest import forward
+    pre = C.bos_prefix(tok)
+    x = torch.tensor([pre + tokens[w * WINDOW:(w + 1) * WINDOW + 1].tolist()])
+    h = None
+    if layer is not None:
+        def zero(m, args):
+            a = args[0].float().clone()
+            v = a[0, len(pre) + 1:, neuron]
+            a[0, len(pre) + 1:, neuron] = torch.where(v * sign > 0, torch.zeros_like(v), v)
+            return (a.to(args[0].dtype),)
+        h = C.decoder_layers(model)[layer].mlp.down_proj.register_forward_pre_hook(zero)
+    with torch.no_grad():
+        logits = forward(model, x[:, :-1], True).logits[0].float()
+    if h is not None:
+        h.remove()
+    return F.cross_entropy(logits[len(pre):], x[0, len(pre) + 1:], reduction="none")
+
+
+def contexts(model, tok, tokens, a_ref, windows, l, n, s, k=6, rank0=30) -> list:
+    """The pole's k strongest positions (window position 0 excluded) with banked a, clean NLL and ablated ΔNLL."""
+    a = a_ref[l][:, 1:, n] * s
+    order = torch.argsort(-a.flatten(), stable=True)[:k].tolist()
+    clean = {w: ref_nll(model, tok, tokens, w) for w in windows}
+    abl = {w: ref_nll(model, tok, tokens, w, l, n, s) for w in windows}
+    rows = []
+    for i, f in enumerate(order):
+        wi, p = divmod(f, WINDOW - 1)
+        w, pos = windows[wi], p + 1
+        assert float(a[wi, p]) > 0, "pole fires fewer than k times"
+        t = w * WINDOW + pos
+        rows.append({"rank": rank0 + i, "tok": t, "target_id": int(tokens[t + 1]), "a": float(a_ref[l][wi, pos, n]),
+                     "clean_nll": float(clean[w][pos]), "dnll": float(abl[w][pos] - clean[w][pos])})
+    return rows
+
+
+KEY = {"qwen3": "Q4B", "gemma3": "G4", "olmo3": "O7"}      # the real key of the same architecture (model_index rngs)
+
+
+def top_positions(a_ref, windows, q, k=300) -> list:
+    """Global token indices of the pole's k strongest positions (window position 0 excluded), strongest first."""
+    a = a_ref[q["layer"]][:, 1:, q["neuron"]] * q["sign"]
+    out = []
+    for f in torch.argsort(-a.flatten(), stable=True)[:k].tolist():
+        wi, p = divmod(f, WINDOW - 1)
+        out.append(windows[wi] * WINDOW + p + 1)
+    return out
+
+
+def model_fields(model, arch, tok, tokens) -> dict:
+    from infra.pg.neurons_harvest import text_tower
+    return {"model_key": KEY[arch], "repo": f"tiny-random-{arch}", "revision_expected": None, "branch": None,
+            "tokname": "tiny", "window": WINDOW, "bos_id": tok.bos_token_id, "corpus": "dry run: fake_corpus",
+            "corpus_tokens_sha256": hashlib.sha256(tokens.tobytes()).hexdigest(),
+            "d_model": text_tower(model).norm.weight.shape[0]}
+
+
+def fake_plans(model, tok, tokens, arch: str) -> dict:
+    """arm0, arm1, arm2 plans in the shapes make_plan.py writes (natural-span pc texts, place, floor.alpha_fail,
+    firing check in arm0, the per-call seed rule)."""
+    from infra.aws_pg.jobs.neuron_rw import attested_ids, ids_sha256, special_ids
+    from infra.pg.neurons_harvest import text_tower
+    windows = list(range(4, 10))
+    a_ref = reference_a(model, tok, tokens, windows)
+
+    def major(l, n):
+        return 1 if (a_ref[l][:, 1:, n] > 0).sum() >= (a_ref[l][:, 1:, n] < 0).sum() else -1
+    kn_pole = pole(1, 9, major(1, 9))
+    kc = contexts(model, tok, tokens, a_ref, windows, kn_pole["layer"], kn_pole["neuron"], kn_pole["sign"])
+    known = {**kn_pole, "source": "dry run: reference_a and ref_nll",
+             "contexts": [{"rank": c["rank"], "tok": c["tok"], "target_id": c["target_id"], "a_banked": c["a"],
+                           "clean_nll_banked": c["clean_nll"], "dnll_banked": c["dnll"]} for c in kc],
+             "own_clean_nll_mean_banked": float(np.mean([c["clean_nll"] for c in kc])),
+             "own_dnll_mean_banked": float(np.mean([c["dnll"] for c in kc])),
+             "a_rel_tol": DRY["a_rel_tol"], "nll_abs_tol": DRY["nll_abs_tol"], "nll_corpus_first_120k": None,
+             "failing_input": "layer 0 whole-MLP output zeroed on the mask domain",
+             "failing_min_shift_nats": DRY["failing_min_shift_nats"]}
+    repair = []
+    for l, n in ((0, 20), (1, 33), (1, 47)):
+        cs = contexts(model, tok, tokens, a_ref, windows, l, n, major(l, n), k=4)
+        repair.append({**pole(l, n, major(l, n)), "contexts": [
+            {"rank": c["rank"], "tok": c["tok"], "target_id": c["target_id"], "a_off": c["a"],
+             "clean_nll_off": c["clean_nll"], "dnll_off": c["dnll"]} for c in cs]})
+    att = attested_ids(tokens, special_ids(tok))
+    poles = sorted([pole(l, n, s) for l in (0, 1) for n, s in ((3, 1), (17, -1), (58, 1), (101, -1))], key=lambda p: p["pole"])
+    pc = {"poles": [pole(*x) for x in PC_POLES], "alpha": 4, "texts": "natural_spans calibration spans 0..3",
+          "floor_nats": DRY["pc_floor"], "ceiling_nats": 15.0}
+    spans = {"calibration_windows": [0, 1], "test_windows": [2, 3], "spans_per_window": 4, "prompt_tokens": 8,
+             "cont_tokens": 24}
+    common = {"known": known, "pc": pc, "place": {"alphas": [1, 4], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
+              "floor": {"random_dir_seed": 20261025, "alpha_fail": 4}, "natural_spans": spans}
+    sampling = {"temperature": 0.7, "top_k": 0, "top_p": 1.0, "repetition_penalty": 1.0, "max_new_tokens": 12,
+                "seed_rule": "torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th generate call of "
+                             "prompt_i (c counts from 0 in plan row order)", "base_seed": 20261025, "max_rows": 16}
+    mf = model_fields(model, arch, tok, tokens)
+    t, c = pole(1, 9, 1), pole(1, 61, -1)
+    pset = [{"i": 0, "prompt": "import numpy", "continuation": " as np"},
+            {"i": 1, "prompt": "from torch", "continuation": " import nn"},
+            {"i": 2, "prompt": "SELECT * FROM", "continuation": " t WHERE id = 1;"}]
+    arm0 = {"schema": "neuronrw/plan-arm0/v1", **mf, "n_layers": len(text_tower(model).layers),
+            "attested_vocab": {"rule": "dry run", "n_ids": int(len(att)), "sha256": ids_sha256(att)}, "topn": 5,
+            "poles": poles, "rms": {"windows": [0, 1, 2, 3], "exclude_first": 1}, **common, "repair": repair,
+            "sweep": {"poles": [pole(0, 12, 1), pole(1, 44, -1)], "doses": [-4, -1, 1, 4], "n_samples": 2,
+                      "n_samples_alpha0": 4},
+            "firing_check": [{**t, "banked_max_abs": float(a_ref[1][:, 1:, 9].mul(t["sign"]).max()), "prompt_set": "L01N9p"}],
+            "firing_rule": {"threshold_frac": 0.3, "min_prompts": 2}, "prompt_sets": {"L01N9p": pset},
+            "judge0_pc": [{**q, "top_tok": top_positions(a_ref, windows, q)} for q in poles[:2]],
+            "neutral_prompts": NEUTRAL, "sampling": sampling}
+    arm1 = {"schema": "neuronrw/plan-arm1/v1", **mf, **common, "dose_scale": {"alpha_c": 4, "source": "brief default"},
+            "doses": [-4, 0, 4], "poles": [{**t, "prompt_set": "L01N9p"}, {**c, "prompt_set": "L01N9p"}],
+            "prompt_sets": {"L01N9p": [{"i": x["i"], "prompt": x["prompt"]} for x in pset]},
+            "rms_source": "dry arm0 out/arm0/rms.json", "sampling": {**sampling, "n_samples": 3}}
+    arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "doses": [2, 4],
+            "poles": [pole(0, 7, 1), pole(0, 8, -1), pole(1, 7, 1), pole(1, 8, -1)], "neutral_prompts": NEUTRAL,
+            "judge_pc": [{"pole": "L00N7+", "prompt": "Here is some text about the following: imports\n\n"}],
+            "sampling": {**sampling, "n_samples": 2}, "draw": {"rule_sha256": None, "arm0_agreement_sha256": None}}
+    return {"arm0": arm0, "arm1": arm1, "arm2": arm2}
+
+
+PLANT_GAIN = 8.0
+PC_POLES = [(1, 5, 1), (1, 6, -1), (1, 70, 1), (1, 90, -1)]          # last layer: the direct path only
+
+
+def plant_token(tokens: np.ndarray) -> int:
+    """The smallest non-special id that never occurs in the fake corpus."""
+    return min(set(range(3, VOCAB - 3)) - set(np.unique(tokens).tolist()))
+
+
+@torch.no_grad()
+def plant(model, token_id: int, poles: list = PC_POLES, gain: float = PLANT_GAIN):
+    """Scale W_U[token_id] by `gain` (token_id absent from the corpus) and set each pole's W_down column (poles in the
+    last layer) to sign * ||column|| * W_U[token_id] / ||W_U[token_id]||: pushing the pole raises that token's logit at
+    every steered position, so the steered NLL of the corpus targets must rise (the dry run's known positive control;
+    a random tiny model's own columns move NLL by a few millinats either way). Applied before any dry reference is
+    computed."""
+    from infra.pg.neurons_harvest import text_tower
+    W_U = model.get_output_embeddings().weight
+    W_U[token_id] = (W_U[token_id].float() * gain).to(W_U.dtype)
+    e = W_U[token_id].float() / W_U[token_id].float().norm()
+    for l, n, sg in poles:
+        col = text_tower(model).layers[l].mlp.down_proj.weight
+        col[:, n] = (sg * col[:, n].float().norm() * e).to(col.dtype)
+
+
+def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool = False, rms: dict | None = None):
+    """The Job on the tiny model for one stage (the pc poles planted, see `plant`), its plan written to and read back
+    from out/inputs/; `edit_plan(plan)` may change the plan first (a planted failure); arm1 and arm2 take `rms`
+    (arm0's rms.json)."""
+    from infra.aws_pg.jobs import neuron_rw as J
+    model, tok = tiny_model(arch), tiny_tokenizer(BOS[arch])
+    tokens = fake_corpus(tok)
+    plant(model, plant_token(tokens))
+    plan = fake_plans(model, tok, tokens, arch)[stage]
+    if edit_plan:
+        edit_plan(plan)
+    inp = out / "inputs"
+    inp.mkdir(parents=True, exist_ok=True)
+    (inp / f"{stage}.json").write_text(json.dumps(plan))
+    raw = (inp / f"{stage}.json").read_bytes()
+    meta = {"model_key": plan["model_key"], "repo": plan["repo"], "branch": None, "revision": None, "dry_run": True,
+            "rms_source": None if rms is None else "dry arm0 rms.json"}
+    return J.Job(out / stage, stage=stage, model=model, tok=tok, tokens=tokens, plan=json.loads(raw),
+                 plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=smoke)
+
+
+def run_watched(job) -> list:
+    """Run the job; after every metrics.json write, read it back from disk. Returns the progress dicts seen."""
+    seen, save = [], job.save
+
+    def save_and_read():
+        save()
+        m = json.loads((job.out / "metrics.json").read_text())
+        seen.append({"status": m["status"], **m["progress"]})
+    job.save = save_and_read
+    job.run()
+    return seen
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--arch", required=True, choices=ARCHS)
+    ap.add_argument("--stages", default="arm0,arm1,arm2")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    summary = {"arch": a.arch}
+    rms = None
+    for stage in a.stages.split(","):
+        job = build(a.arch, out, stage, rms=rms)
+        seen = run_watched(job)
+        m = json.loads((job.out / "metrics.json").read_text())
+        ctl = json.loads((job.out / "controls.json").read_text())
+        assert m["status"] == "complete" and all(m["gates"].values()), m["gates"]
+        summary[stage] = {"n_metrics_writes": len(seen), "first_progress": seen[1] if len(seen) > 1 else None,
+                          "last_progress": seen[-1], "gates": m["gates"],
+                          "identity": (ctl["identity"]["max_abs_dlogit"], ctl["identity"]["failing_input"]["max_abs_dlogit"]),
+                          "floor_random_dir": (ctl["floor"]["random_dir"]["max_abs_dlogit"],
+                                               ctl["floor"]["random_dir"]["failing_input"]["max_abs_dlogit"]),
+                          "floor_position": (ctl["floor"]["position"]["max_abs_dlogit_before_P_minus_1"],
+                                             ctl["floor"]["position"]["failing_input"]["max_abs_dlogit_before_P_minus_1"]),
+                          "pc": (ctl["pc"]["mean_dnll"], ctl["pc"]["failing_input"]["mean_dnll"]),
+                          "known_a_max_rel_err": ctl["known"]["a"]["max_rel_err"],
+                          "known_failing_shift": ctl["known"]["failing_input"]["shift"],
+                          "known_a_median_rel_err": ctl["known"]["a"]["median_rel_err"],
+                          "determinism": (ctl["determinism"]["max_abs_dlogit_clean_repeat"],
+                                          ctl["determinism"]["failing_input"]["max_abs_dlogit"]),
+                          "place": [(x["median_cos"], x["median_ratio"]) for x in ctl["place"]["reads"]],
+                          "place_failing": [(x["median_cos"], x["median_ratio"]) for x in ctl["place"]["failing_input"]["reads"]],
+                          "place_down_proj": None if ctl["place"]["reported_down_proj_output"] is None else
+                          [x["median_ratio"] for x in ctl["place"]["reported_down_proj_output"]],
+                          "throughput": m["throughput"]}
+        if stage == "arm0":
+            rms = json.loads((job.out / "arm0" / "rms.json").read_text())
+    print("NEURON_RW_DRYRUN_OK", json.dumps(summary, default=str), flush=True)
+
+
+if __name__ == "__main__":
+    main()
