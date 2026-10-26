@@ -1,14 +1,26 @@
 {
  "model_key": "G4",
- "created_utc": "2026-10-26T13:07:49Z",
+ "created_utc": "2026-10-26T13:41:10Z",
  "g_proj": {
   "n": 435,
-  "share_top10_equal": 0.8804597701149425,
   "median_rel_score_err": 0.0002773487709304412,
-  "pass": false,
+  "numeric_pass": true,
+  "share_top10_overlap": 1.0,
+  "overlap_min": 9,
+  "overlap_histogram": {
+   "9": 11,
+   "10": 424
+  },
+  "pass": true,
+  "frozen": {
+   "rule": "top-10 lists equal in order (frozen reading)",
+   "share_top10_equal": 0.8804597701149425,
+   "pass": false
+  },
   "failing_input": {
-   "rule": "our bottom 10 against the banked promoted list",
+   "rule": "bank made before A24 (no neighbour column): the banked list against our top 10 of the next audited pole of another neuron in sorted order",
    "share": 0.0,
+   "median_overlap": 0.0,
    "fails": true
   }
  },

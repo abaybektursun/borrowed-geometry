@@ -1,0 +1,4086 @@
+{
+ "model_key": "Q4B",
+ "created_utc": "2026-10-26T12:42:38Z",
+ "g_proj": {
+  "n": 454,
+  "share_top10_equal": 0.9977973568281938,
+  "median_rel_score_err": 6.000220035828896e-07,
+  "pass": true,
+  "failing_input": {
+   "rule": "our bottom 10 against the banked promoted list",
+   "share": 0.0,
+   "fails": true
+  }
+ },
+ "g_repair_fit": {
+  "L04N5165-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.010797299328260124,
+    "p95_abs": 0.2097914550453424,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 3.1863542972132564e-05,
+    "manual_p95_abs": 0.004985343664884565,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.031824522031024226
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 13.533332251012325,
+    "fails": true
+   }
+  },
+  "L04N5557-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5423048064112663,
+    "p95_abs": 1.008238434791565,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.02108846604824066,
+    "manual_p95_abs": 0.06968480348587036,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033902989202046444
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.862241744995117,
+    "fails": true
+   }
+  },
+  "L05N471-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.18567581614479423,
+    "p95_abs": 1.2556100606918332,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0003986065275967121,
+    "manual_p95_abs": 0.041062331199645995,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03755086528135234
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.45854952186346,
+    "fails": true
+   }
+  },
+  "L05N471+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.46075878478586674,
+    "p95_abs": 1.164654624462127,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017840147018432617,
+    "manual_p95_abs": 0.06295562982559204,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.025854036468455167
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.283330917358398,
+    "fails": true
+   }
+  },
+  "L05N7701-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.44181790947914124,
+    "p95_abs": 1.2122478067874907,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015883684158325195,
+    "manual_p95_abs": 0.06011505126953125,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029597889325379313
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.026464581489563,
+    "fails": true
+   }
+  },
+  "L05N816-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6141385808587074,
+    "p95_abs": 1.48544921875,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012246161699295044,
+    "manual_p95_abs": 0.0676116108894348,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03156067610716384
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.025624544825405,
+    "fails": true
+   }
+  },
+  "L05N816+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.46242469549179077,
+    "p95_abs": 1.4312162399291992,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.009665623307228088,
+    "manual_p95_abs": 0.057465314865112284,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.030173285793605363
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.611715355888009,
+    "fails": true
+   }
+  },
+  "L06N5544+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.32112193293869495,
+    "p95_abs": 1.3169978857040403,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00867617130279541,
+    "manual_p95_abs": 0.046179810166358935,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.035904271861563586
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.139878273010254,
+    "fails": true
+   }
+  },
+  "L06N7740-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.26547765731811523,
+    "p95_abs": 1.1830526046454906,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00401267409324646,
+    "manual_p95_abs": 0.05489063262939453,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.025920504655278356
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.09999680519104,
+    "fails": true
+   }
+  },
+  "L07N1025-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6642531901597977,
+    "p95_abs": 1.3953299790620803,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017257332801818848,
+    "manual_p95_abs": 0.049854886531829824,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.028947579200836054
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.5470512509346,
+    "fails": true
+   }
+  },
+  "L07N1025+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3590427562594414,
+    "p95_abs": 1.2002577558159828,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004934776574373245,
+    "manual_p95_abs": 0.05476609468460082,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.036005281087392565
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.395204537548125,
+    "fails": true
+   }
+  },
+  "L07N472+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.10544764995574951,
+    "p95_abs": 1.189180862903595,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.007888615131378174,
+    "manual_p95_abs": 0.06794160604476929,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.04486685619673575
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.723745889496058,
+    "fails": true
+   }
+  },
+  "L07N6119-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.1777481734752655,
+    "p95_abs": 0.5848574459552764,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.018972396850585938,
+    "manual_p95_abs": 0.086293426156044,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.0531610943497107
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 12.595298409461975,
+    "fails": true
+   }
+  },
+  "L08N158+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.21405340731143951,
+    "p95_abs": 1.1760415077209472,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004108371213078499,
+    "manual_p95_abs": 0.04958204030990599,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03196582664061666
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.885285361728165,
+    "fails": true
+   }
+  },
+  "L08N3398+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5153039544820786,
+    "p95_abs": 1.1841314762830732,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015692591667175293,
+    "manual_p95_abs": 0.061370766162872306,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.030954739243171422
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.491601844783872,
+    "fails": true
+   }
+  },
+  "L11N4304-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6679326295852661,
+    "p95_abs": 1.3375852286815642,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013236582279205322,
+    "manual_p95_abs": 0.06296932101249694,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029598818421716324
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.79561963910237,
+    "fails": true
+   }
+  },
+  "L11N9054-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.18988470174372196,
+    "p95_abs": 0.8565192461013792,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004626929759979248,
+    "manual_p95_abs": 0.05897331237792969,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033380135260180625
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.861516013741493,
+    "fails": true
+   }
+  },
+  "L12N1451-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.16802754625678062,
+    "p95_abs": 1.0275189578533173,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.002687191590666771,
+    "manual_p95_abs": 0.07321615815162659,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.04392119573537606
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.089141845703125,
+    "fails": true
+   }
+  },
+  "L12N1451+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3705016151070595,
+    "p95_abs": 1.015612518787384,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015929043292999268,
+    "manual_p95_abs": 0.06591341495513917,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.04524364471216304
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.763031631708145,
+    "fails": true
+   }
+  },
+  "L12N2605-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3449217341840267,
+    "p95_abs": 1.2854270398616787,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013313338160514832,
+    "manual_p95_abs": 0.062495535612106315,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03366722560649011
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.440239369869232,
+    "fails": true
+   }
+  },
+  "L12N4813-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3841297812759876,
+    "p95_abs": 1.1890332043170928,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00999400019645691,
+    "manual_p95_abs": 0.06203097105026244,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03335746653583055
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.365145051386207,
+    "fails": true
+   }
+  },
+  "L12N4813+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3846511095762253,
+    "p95_abs": 1.2727102041244507,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0075096189975738525,
+    "manual_p95_abs": 0.05430836677551269,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03828335693104237
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.404102742671967,
+    "fails": true
+   }
+  },
+  "L12N7367-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4679204821586609,
+    "p95_abs": 1.3129749983549115,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01985594630241394,
+    "manual_p95_abs": 0.07271493673324585,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03582486173443665
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.967352509498596,
+    "fails": true
+   }
+  },
+  "L12N8184-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3364250063896179,
+    "p95_abs": 1.0131282657384872,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011467702686786652,
+    "manual_p95_abs": 0.05670479536056518,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03671325047716916
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.351846843957901,
+    "fails": true
+   }
+  },
+  "L12N8184+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2571687828749418,
+    "p95_abs": 0.8463147521018972,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0051476359367370605,
+    "manual_p95_abs": 0.059619534015655506,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02612054343888558
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.26427048444748,
+    "fails": true
+   }
+  },
+  "L12N8738+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3125513792037964,
+    "p95_abs": 1.0862417340278623,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012954100966453552,
+    "manual_p95_abs": 0.0528213545680046,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03669412503530745
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.029161960846977,
+    "fails": true
+   }
+  },
+  "L12N9034+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3607297018170357,
+    "p95_abs": 1.1424666702747344,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015736639499664307,
+    "manual_p95_abs": 0.07105081081390378,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03242287788831784
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.273158073425293,
+    "fails": true
+   }
+  },
+  "L14N4015-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.13949088752269745,
+    "p95_abs": 0.8304526127874844,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0026709455996751785,
+    "manual_p95_abs": 0.04249610304832457,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.04577849027953911
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.57391984728747,
+    "fails": true
+   }
+  },
+  "L14N4015+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.631906945258379,
+    "p95_abs": 1.3183923035860061,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010466624051332474,
+    "manual_p95_abs": 0.06816327571868896,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03423898055633487
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.778071701526642,
+    "fails": true
+   }
+  },
+  "L14N4419-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5384954214096069,
+    "p95_abs": 1.4886897325515747,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017878621816635132,
+    "manual_p95_abs": 0.05717754364013671,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.030716622221868415
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.049852721393108,
+    "fails": true
+   }
+  },
+  "L14N4419+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5125070512294769,
+    "p95_abs": 1.3374488204717634,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.025698542594909668,
+    "manual_p95_abs": 0.06456578969955444,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03330926045650283
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.046791464090347,
+    "fails": true
+   }
+  },
+  "L14N4783-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.11207239329814911,
+    "p95_abs": 0.643873107433319,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005654335021972656,
+    "manual_p95_abs": 0.06577311754226685,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.043617038511113544
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.83786094502284,
+    "fails": true
+   }
+  },
+  "L14N4783+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.34823600947856903,
+    "p95_abs": 1.3769816428422927,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011340484023094177,
+    "manual_p95_abs": 0.051610207557678214,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03796271730183906
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.697853457182646,
+    "fails": true
+   }
+  },
+  "L14N5447+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.36658256128430367,
+    "p95_abs": 0.9921761393547057,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005339542403817177,
+    "manual_p95_abs": 0.049266159534454325,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.036136926616860965
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.241269648075104,
+    "fails": true
+   }
+  },
+  "L14N593-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5119426250457764,
+    "p95_abs": 1.2773100912570952,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010422691702842712,
+    "manual_p95_abs": 0.05316771268844604,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029603246821072498
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.267684109508991,
+    "fails": true
+   }
+  },
+  "L14N7957-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6658589020371437,
+    "p95_abs": 1.3016089528799055,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.027559280395507812,
+    "manual_p95_abs": 0.06701102256774902,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03645699119298472
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.444493234157562,
+    "fails": true
+   }
+  },
+  "L14N7957+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5632192641496658,
+    "p95_abs": 1.254410684108734,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011068344116210938,
+    "manual_p95_abs": 0.05787652730941772,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03083647932035659
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.474853252992034,
+    "fails": true
+   }
+  },
+  "L15N3952-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.17399699706584215,
+    "p95_abs": 0.8203430414199829,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00463930144906044,
+    "manual_p95_abs": 0.05775468349456781,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.04528248779643109
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.242762585985474,
+    "fails": true
+   }
+  },
+  "L15N3952+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2107269987463951,
+    "p95_abs": 0.903294289112091,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004728775471448898,
+    "manual_p95_abs": 0.06154946088790893,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.041853653579183504
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.722503523342311,
+    "fails": true
+   }
+  },
+  "L15N405+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.27427302999421954,
+    "p95_abs": 1.0910631015896792,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006014633923768997,
+    "manual_p95_abs": 0.057494205236434934,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03886244243586513
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 12.973165177579176,
+    "fails": true
+   }
+  },
+  "L15N5772-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.47155189514160156,
+    "p95_abs": 1.2453982546925544,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015334397554397583,
+    "manual_p95_abs": 0.05284861624240874,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03328259980160546
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.418706595897675,
+    "fails": true
+   }
+  },
+  "L15N8849-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3834718018770218,
+    "p95_abs": 1.1296077728271483,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01550757884979248,
+    "manual_p95_abs": 0.05092608928680419,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029658921071330457
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.815151564776897,
+    "fails": true
+   }
+  },
+  "L15N8849+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4996494650840759,
+    "p95_abs": 1.2405723571777343,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01416751742362976,
+    "manual_p95_abs": 0.06297042965888977,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02612876523197518
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.961300030350685,
+    "fails": true
+   }
+  },
+  "L15N9151-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.588286817073822,
+    "p95_abs": 1.2131942212581632,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017497509717941284,
+    "manual_p95_abs": 0.05819476842880249,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033900432445178444
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.260487349703908,
+    "fails": true
+   }
+  },
+  "L15N9151+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.47669827938079834,
+    "p95_abs": 1.3770916342735289,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01974359154701233,
+    "manual_p95_abs": 0.06313719153404235,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03672636576744909
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.172200590372086,
+    "fails": true
+   }
+  },
+  "L16N2515+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.43176451325416565,
+    "p95_abs": 0.8404495507478712,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.018363118171691895,
+    "manual_p95_abs": 0.0714163064956665,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.041234372492118754
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.998333729803562,
+    "fails": true
+   }
+  },
+  "L16N2662+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3719792366027832,
+    "p95_abs": 1.118988227844238,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00996449589729309,
+    "manual_p95_abs": 0.06022881269454955,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.037117667939352214
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.63482891023159,
+    "fails": true
+   }
+  },
+  "L16N6833+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.528037466108799,
+    "p95_abs": 1.3907769858837125,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012862145900726318,
+    "manual_p95_abs": 0.05802994966506957,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02834825828467967
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.229372024536133,
+    "fails": true
+   }
+  },
+  "L16N9181-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4306180104613304,
+    "p95_abs": 1.0517015516757964,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012935027480125427,
+    "manual_p95_abs": 0.05598511695861816,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033187937511719987
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.219101890921593,
+    "fails": true
+   }
+  },
+  "L16N9181+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2982445955276489,
+    "p95_abs": 0.9670666933059686,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010235562920570374,
+    "manual_p95_abs": 0.052407866716384886,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03652974104144743
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.995312783576082,
+    "fails": true
+   }
+  },
+  "L16N9243-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.43202444911003113,
+    "p95_abs": 1.4029086351394653,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013598024845123291,
+    "manual_p95_abs": 0.05937334299087524,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.025939853922125507
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.274443728034385,
+    "fails": true
+   }
+  },
+  "L17N3004-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.13548775110393763,
+    "p95_abs": 0.6403452873229977,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005819575861096382,
+    "manual_p95_abs": 0.059120523929595936,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.04729926942748396
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.012634556740522,
+    "fails": true
+   }
+  },
+  "L17N3004+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3607172966003418,
+    "p95_abs": 1.196599221229553,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011783108115196228,
+    "manual_p95_abs": 0.06258183717727661,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03016289870764641
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.190558195114136,
+    "fails": true
+   }
+  },
+  "L17N4176+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5149637330323458,
+    "p95_abs": 1.3381173074245454,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012132346630096436,
+    "manual_p95_abs": 0.05601357221603393,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03460664818679659
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.165234625339508,
+    "fails": true
+   }
+  },
+  "L17N4778-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.49176156520843506,
+    "p95_abs": 1.272459065914154,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012566626071929932,
+    "manual_p95_abs": 0.04859728813171385,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03089998824433621
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.359665930271149,
+    "fails": true
+   }
+  },
+  "L17N4778+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5668949894607067,
+    "p95_abs": 1.3316905468702316,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011447437107563019,
+    "manual_p95_abs": 0.05957638025283813,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033419254235871824
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.264956284314394,
+    "fails": true
+   }
+  },
+  "L17N7543+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4441211298108101,
+    "p95_abs": 1.1882159724831578,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012554168701171875,
+    "manual_p95_abs": 0.06917914152145385,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03554364315077495
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.16045430675149,
+    "fails": true
+   }
+  },
+  "L17N9569+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.17286808975040913,
+    "p95_abs": 0.8918810367584227,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.003662528470158577,
+    "manual_p95_abs": 0.047707933187484744,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03383034657550977
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.843509823083878,
+    "fails": true
+   }
+  },
+  "L18N1776+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2620548293925822,
+    "p95_abs": 1.2770217210054393,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0011411244049668312,
+    "manual_p95_abs": 0.050625741481780985,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.0331377805414619
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.895977593841963,
+    "fails": true
+   }
+  },
+  "L18N2635-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.13544922415167093,
+    "p95_abs": 1.0856470584869384,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0006408686749637127,
+    "manual_p95_abs": 0.05309092998504639,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.031973738578403285
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.286157787220873,
+    "fails": true
+   }
+  },
+  "L18N2645-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4505921024829149,
+    "p95_abs": 1.334313130378723,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.008128717541694641,
+    "manual_p95_abs": 0.059348773956298825,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03507902239379631
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.375741266319892,
+    "fails": true
+   }
+  },
+  "L18N2645+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.07797622820362449,
+    "p95_abs": 0.9340621113777161,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00014316593296825886,
+    "manual_p95_abs": 0.03452609181404112,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.034209390895857936
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.149082601248665,
+    "fails": true
+   }
+  },
+  "L18N5580+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.46280501037836075,
+    "p95_abs": 1.1255049735307692,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01131245493888855,
+    "manual_p95_abs": 0.05876721143722533,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.026815529229029227
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.8275471199303865,
+    "fails": true
+   }
+  },
+  "L18N621+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5089799016714096,
+    "p95_abs": 1.8025729894638058,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.009046748280525208,
+    "manual_p95_abs": 0.05390498638153074,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.027714710053559105
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.972608089447021,
+    "fails": true
+   }
+  },
+  "L18N7160-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4287420064210892,
+    "p95_abs": 1.117805403470993,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010378479957580566,
+    "manual_p95_abs": 0.05138823986053466,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.038014551568415836
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.602751846658066,
+    "fails": true
+   }
+  },
+  "L18N7160+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4858022928237915,
+    "p95_abs": 1.0938421189785004,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.018736571073532104,
+    "manual_p95_abs": 0.06380696296691894,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03773976608938328
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.288421869277954,
+    "fails": true
+   }
+  },
+  "L18N8559-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3463340913876891,
+    "p95_abs": 1.0398318231105805,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0055713951587677,
+    "manual_p95_abs": 0.059372925758361804,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.027834642230284225
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.338912561361212,
+    "fails": true
+   }
+  },
+  "L19N1373+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.324657429009676,
+    "p95_abs": 1.0642699405550957,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010452225804328918,
+    "manual_p95_abs": 0.05778059959411621,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029176138579904233
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.856696859002113,
+    "fails": true
+   }
+  },
+  "L19N2402-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5501507930457592,
+    "p95_abs": 1.2681444585323334,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.015061795711517334,
+    "manual_p95_abs": 0.052586472034454344,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.027237627597829335
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.890794515609741,
+    "fails": true
+   }
+  },
+  "L19N6951-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4091724492609501,
+    "p95_abs": 1.4167913913726802,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012227654457092285,
+    "manual_p95_abs": 0.06102873086929321,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.039792313350218114
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.977773427963257,
+    "fails": true
+   }
+  },
+  "L19N9685+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.48341405391693115,
+    "p95_abs": 1.1628866970539091,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.019278675317764282,
+    "manual_p95_abs": 0.06121912002563476,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03803550205911584
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.998161852359772,
+    "fails": true
+   }
+  },
+  "L20N5089-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5019682496786118,
+    "p95_abs": 1.3602210700511932,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.014515072107315063,
+    "manual_p95_abs": 0.059869015216827394,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03812754198401694
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.229692220687866,
+    "fails": true
+   }
+  },
+  "L20N5089+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2536913715302944,
+    "p95_abs": 1.147442364692688,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004800308495759964,
+    "manual_p95_abs": 0.05325701236724853,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.035531023192193464
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.295980751749084,
+    "fails": true
+   }
+  },
+  "L20N5110-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6641114056110382,
+    "p95_abs": 1.2662203252315518,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.02139972150325775,
+    "manual_p95_abs": 0.05585932731628416,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03590468154149549
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.680939337296877,
+    "fails": true
+   }
+  },
+  "L20N7249-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.56206214427948,
+    "p95_abs": 1.2253289818763733,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.02175164222717285,
+    "manual_p95_abs": 0.06720777750015258,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02899300681053143
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.097585439682007,
+    "fails": true
+   }
+  },
+  "L20N7249+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5420923233032227,
+    "p95_abs": 1.199839399755001,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013959407806396484,
+    "manual_p95_abs": 0.05151863098144531,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.025829620461215945
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.676769733428955,
+    "fails": true
+   }
+  },
+  "L20N7603-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6592550277709961,
+    "p95_abs": 1.1522009640932083,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017064452171325684,
+    "manual_p95_abs": 0.05980534553527831,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.040154263910747404
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.462550938129425,
+    "fails": true
+   }
+  },
+  "L20N9552-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6002153754234314,
+    "p95_abs": 1.2274731844663618,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01735776662826538,
+    "manual_p95_abs": 0.056083154678344724,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.0291751048489718
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 5.709156692028046,
+    "fails": true
+   }
+  },
+  "L20N9552+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.42470240592956543,
+    "p95_abs": 1.1795596569776534,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.022736787796020508,
+    "manual_p95_abs": 0.061555218696594236,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03539561552427144
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.260922312736511,
+    "fails": true
+   }
+  },
+  "L21N1823-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.25531948916614056,
+    "p95_abs": 1.3751867532730095,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00495041161775589,
+    "manual_p95_abs": 0.056729698181152345,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.030679986155099714
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.874830034037586,
+    "fails": true
+   }
+  },
+  "L21N1897-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2751908153295517,
+    "p95_abs": 1.0458425879478452,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005652386695146561,
+    "manual_p95_abs": 0.04115387797355652,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.031157769961288932
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.159273982048035,
+    "fails": true
+   }
+  },
+  "L21N1897+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.20089932158589363,
+    "p95_abs": 0.8469947218894959,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004845676943659782,
+    "manual_p95_abs": 0.0447826623916626,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.040060492160066435
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.654448613524437,
+    "fails": true
+   }
+  },
+  "L21N3107-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.48538941890001297,
+    "p95_abs": 1.1829608231782913,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01604616641998291,
+    "manual_p95_abs": 0.05930091142654418,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.035191844448872106
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.533627510070801,
+    "fails": true
+   }
+  },
+  "L21N3107+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.14528979919850826,
+    "p95_abs": 0.7984792679548263,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0020334050059318542,
+    "manual_p95_abs": 0.03360170423984526,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.030867825738285986
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.575638102280209,
+    "fails": true
+   }
+  },
+  "L21N3519-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5164967775344849,
+    "p95_abs": 1.1746064424514768,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.019813239574432373,
+    "manual_p95_abs": 0.06144073009490966,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03635977268522378
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.575628213584423,
+    "fails": true
+   }
+  },
+  "L21N5637+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.15177347511053085,
+    "p95_abs": 1.0244968861341477,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.003598185256123543,
+    "manual_p95_abs": 0.05030527710914608,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.036975954347098654
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.827683983370662,
+    "fails": true
+   }
+  },
+  "L21N5732+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.42743878439068794,
+    "p95_abs": 0.8530519962310791,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.019839942455291748,
+    "manual_p95_abs": 0.06653632521629332,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03540853471569662
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.68876713514328,
+    "fails": true
+   }
+  },
+  "L21N7763-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4180851876735687,
+    "p95_abs": 1.1901165127754212,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011460408568382263,
+    "manual_p95_abs": 0.06302723884582519,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029982525568806238
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.18804407119751,
+    "fails": true
+   }
+  },
+  "L21N9387+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.43522828817367554,
+    "p95_abs": 0.9083952963352203,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017592787742614746,
+    "manual_p95_abs": 0.06251020431518554,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029202503054814005
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.322028756141663,
+    "fails": true
+   }
+  },
+  "L22N1722-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5104933977127075,
+    "p95_abs": 1.3601327896118163,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0129985511302948,
+    "manual_p95_abs": 0.06440466046333312,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.039865795202238645
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.10918664932251,
+    "fails": true
+   }
+  },
+  "L22N1722+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3090291749686003,
+    "p95_abs": 0.9528444558382033,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0055466629564762115,
+    "manual_p95_abs": 0.04296317100524902,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03740071998105063
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.5144692605535965,
+    "fails": true
+   }
+  },
+  "L22N3065-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2315431386232376,
+    "p95_abs": 1.1855938732624054,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00551006942987442,
+    "manual_p95_abs": 0.04591467380523681,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03333683117503851
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.411618437618017,
+    "fails": true
+   }
+  },
+  "L22N3065+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3843193091452122,
+    "p95_abs": 1.2189223766326895,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006856679916381836,
+    "manual_p95_abs": 0.047390270233154286,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.025952274965468126
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.58158260025084,
+    "fails": true
+   }
+  },
+  "L22N5394+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4032697081565857,
+    "p95_abs": 1.160347633808851,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.008779935538768768,
+    "manual_p95_abs": 0.055218899250030505,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03809185724892548
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.192535042762756,
+    "fails": true
+   }
+  },
+  "L22N6612-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6254876852035522,
+    "p95_abs": 1.420656371116638,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.02214336395263672,
+    "manual_p95_abs": 0.055605792999267566,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029585462832544752
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.682882070541382,
+    "fails": true
+   }
+  },
+  "L22N6612+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5374669060111046,
+    "p95_abs": 1.400600206851959,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.017685294151306152,
+    "manual_p95_abs": 0.056286036968231194,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03219387994019197
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.283356070518494,
+    "fails": true
+   }
+  },
+  "L22N6898-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5010635852813721,
+    "p95_abs": 1.349820214509964,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.018073201179504395,
+    "manual_p95_abs": 0.056048572063446045,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02958348955854498
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.702352911233902,
+    "fails": true
+   }
+  },
+  "L22N7061-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.29175668442621827,
+    "p95_abs": 0.9990452110767363,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004957718774676323,
+    "manual_p95_abs": 0.05444813966751097,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.0385885102902028
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 12.099157225340605,
+    "fails": true
+   }
+  },
+  "L22N7232+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5133534818887711,
+    "p95_abs": 1.2210834145545955,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013846874237060547,
+    "manual_p95_abs": 0.058593559265136715,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03392549328718349
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.935570299625397,
+    "fails": true
+   }
+  },
+  "L23N7445-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.32990382611751556,
+    "p95_abs": 1.2072400808334347,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010590031743049622,
+    "manual_p95_abs": 0.05090906620025633,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033627929766009576
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.04594275355339,
+    "fails": true
+   }
+  },
+  "L23N8899-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4362727999687195,
+    "p95_abs": 1.1453293442726136,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01794123649597168,
+    "manual_p95_abs": 0.060537385940551754,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03426908121537943
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.879792174324393,
+    "fails": true
+   }
+  },
+  "L23N8995-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.46907511353492737,
+    "p95_abs": 1.1771136090159415,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010941267013549805,
+    "manual_p95_abs": 0.05554801821708676,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.024955056518868667
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.473643779754639,
+    "fails": true
+   }
+  },
+  "L24N3091-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5127687975764275,
+    "p95_abs": 1.2873598814010614,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012378573417663574,
+    "manual_p95_abs": 0.04726965427398681,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.028578890367205883
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.206495788879693,
+    "fails": true
+   }
+  },
+  "L24N3091+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.40211474895477295,
+    "p95_abs": 1.0723952054977415,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.022083520889282227,
+    "manual_p95_abs": 0.05426514148712157,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03899195106655408
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.273068224079907,
+    "fails": true
+   }
+  },
+  "L24N4477-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.28322117775678635,
+    "p95_abs": 1.0164152741432189,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.012289553880691528,
+    "manual_p95_abs": 0.08126460313796993,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03961180468827172
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.405691832304,
+    "fails": true
+   }
+  },
+  "L24N6548+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.18194644525647163,
+    "p95_abs": 0.992001762986183,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004535838961601257,
+    "manual_p95_abs": 0.0376421570777893,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.030491316455495153
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.403111219406128,
+    "fails": true
+   }
+  },
+  "L24N6912-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.695717990398407,
+    "p95_abs": 1.3537036478519437,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0220356285572052,
+    "manual_p95_abs": 0.05604180693626403,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03198647312910656
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.447671219706535,
+    "fails": true
+   }
+  },
+  "L25N4752-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2651441879570484,
+    "p95_abs": 1.2250090718269346,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006844647228717804,
+    "manual_p95_abs": 0.06025515794754028,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.05094642283143619
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.898232731968164,
+    "fails": true
+   }
+  },
+  "L25N4752+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.33772751688957214,
+    "p95_abs": 1.40540097951889,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00789216160774231,
+    "manual_p95_abs": 0.06039752960205078,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03440445538620431
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.814982384443283,
+    "fails": true
+   }
+  },
+  "L25N5080+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.24152159690856934,
+    "p95_abs": 0.8529105961322784,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.009471282362937927,
+    "manual_p95_abs": 0.07370907068252563,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.040968132157172335
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.971629295498133,
+    "fails": true
+   }
+  },
+  "L25N9367+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.04354122560471296,
+    "p95_abs": 0.32139402031898495,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0004648658214136958,
+    "manual_p95_abs": 0.046023452281951885,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.04752212611674619
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.031033049337566,
+    "fails": true
+   }
+  },
+  "L26N3166-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4533570669591427,
+    "p95_abs": 1.3759388446807856,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006721034646034241,
+    "manual_p95_abs": 0.04802445769309996,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03324609745297738
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.40009381622076,
+    "fails": true
+   }
+  },
+  "L26N3713-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3505057692527771,
+    "p95_abs": 1.1020373344421386,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.008048027753829956,
+    "manual_p95_abs": 0.05825167298316955,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03682955669369807
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.447361266240478,
+    "fails": true
+   }
+  },
+  "L26N4718-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.47873133420944214,
+    "p95_abs": 0.9392014324665069,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.016545772552490234,
+    "manual_p95_abs": 0.06280478239059448,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03236262200475989
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.433755993843079,
+    "fails": true
+   }
+  },
+  "L26N4718+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3262316919863224,
+    "p95_abs": 0.8838523924350739,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.008211011067032814,
+    "manual_p95_abs": 0.06363804936408997,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03177941089463093
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.841754674911499,
+    "fails": true
+   }
+  },
+  "L26N5319-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.24715059995651245,
+    "p95_abs": 1.0343938753008841,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01508525013923645,
+    "manual_p95_abs": 0.07334460020065307,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.035964080971374435
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.833222519722767,
+    "fails": true
+   }
+  },
+  "L26N634+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4928320348262787,
+    "p95_abs": 1.132397723197937,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.02352505922317505,
+    "manual_p95_abs": 0.0657396912574768,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.037221742575574056
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.443991839885712,
+    "fails": true
+   }
+  },
+  "L26N821+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.1253401767462492,
+    "p95_abs": 0.47792292907834044,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004945710301399231,
+    "manual_p95_abs": 0.06810446977615356,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.0418235953991959
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.17364017572254,
+    "fails": true
+   }
+  },
+  "L26N8581+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3577690087258816,
+    "p95_abs": 0.8838606059551237,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00853756070137024,
+    "manual_p95_abs": 0.044648361206054664,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.028191620009096186
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.093526542186737,
+    "fails": true
+   }
+  },
+  "L27N6736-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.44257428497076035,
+    "p95_abs": 1.0373487591743467,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0180661678314209,
+    "manual_p95_abs": 0.06378245949745176,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.037657636877781064
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.937170714139938,
+    "fails": true
+   }
+  },
+  "L27N6736+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.32357597816735506,
+    "p95_abs": 1.0895595639944076,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.004150234162807465,
+    "manual_p95_abs": 0.04790860414505004,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.035335100852424556
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.536172569147311,
+    "fails": true
+   }
+  },
+  "L27N6887-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.43229007720947266,
+    "p95_abs": 1.5835975408554075,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.014456167817115784,
+    "manual_p95_abs": 0.055694466829299925,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029790829317443212
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.146523475646973,
+    "fails": true
+   }
+  },
+  "L27N7674-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3102162089198828,
+    "p95_abs": 0.8068827688693999,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.009995505213737488,
+    "manual_p95_abs": 0.05490312576293943,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03727159363065881
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.418682102113962,
+    "fails": true
+   }
+  },
+  "L27N7773+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.29239796102046967,
+    "p95_abs": 1.008757624030113,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006146751344203949,
+    "manual_p95_abs": 0.06732791066169737,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.039172503484681334
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.863887779414654,
+    "fails": true
+   }
+  },
+  "L27N9359+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.2782161831855774,
+    "p95_abs": 0.8381156504154205,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.022006437182426453,
+    "manual_p95_abs": 0.08924233913421628,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.045313064176428754
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.283759774640203,
+    "fails": true
+   }
+  },
+  "L28N3957+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.580696702003479,
+    "p95_abs": 1.2183250427246093,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.020955026149749756,
+    "manual_p95_abs": 0.0621227979660034,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03181157268881604
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 6.896558865904808,
+    "fails": true
+   }
+  },
+  "L28N4076-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3491472005844116,
+    "p95_abs": 1.251247107982635,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011152289807796478,
+    "manual_p95_abs": 0.0559328556060791,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02700288120176604
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.221820478793234,
+    "fails": true
+   }
+  },
+  "L28N4076+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.31863002479076385,
+    "p95_abs": 1.3130850613117218,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005856327712535858,
+    "manual_p95_abs": 0.047971034049987774,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.037665173454412476
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.670648790895939,
+    "fails": true
+   }
+  },
+  "L28N5632-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.579561322927475,
+    "p95_abs": 1.2483573734760283,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.020764142274856567,
+    "manual_p95_abs": 0.06453735828399658,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03448772807265406
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.02722692489624,
+    "fails": true
+   }
+  },
+  "L29N8202+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3767327666282654,
+    "p95_abs": 1.1053422152996062,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.011708557605743408,
+    "manual_p95_abs": 0.05480374097824096,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.031135377142501718
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.986155703198165,
+    "fails": true
+   }
+  },
+  "L29N9473-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3004942648112774,
+    "p95_abs": 0.6730025351047515,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.005200624465942383,
+    "manual_p95_abs": 0.06043699383735656,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.027448268867607394
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.623981604352593,
+    "fails": true
+   }
+  },
+  "L31N2970-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5878134667873383,
+    "p95_abs": 1.0293073564767834,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.014456473290920258,
+    "manual_p95_abs": 0.055728280544281,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03484152320005028
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.237568229436874,
+    "fails": true
+   }
+  },
+  "L31N2970+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.7344551086425781,
+    "p95_abs": 1.4443673729896545,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.018999934196472168,
+    "manual_p95_abs": 0.05758554935455322,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.025577836589759075
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.135820180177689,
+    "fails": true
+   }
+  },
+  "L31N3418-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5780676603317261,
+    "p95_abs": 1.2700743436813353,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01596730947494507,
+    "manual_p95_abs": 0.06839008331298826,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.026518117369249833
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.088125746697187,
+    "fails": true
+   }
+  },
+  "L31N5699+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5447091683745384,
+    "p95_abs": 1.0883882522583008,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01569211483001709,
+    "manual_p95_abs": 0.05823268890380858,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.028433062900392166
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.160495400428772,
+    "fails": true
+   }
+  },
+  "L31N6653+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.32584600895643234,
+    "p95_abs": 0.7287030309438702,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.010433822870254517,
+    "manual_p95_abs": 0.058577948808670045,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03186147314875418
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.79930105060339,
+    "fails": true
+   }
+  },
+  "L31N9536-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.26990818977355957,
+    "p95_abs": 1.0354562252759931,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.002387646585702896,
+    "manual_p95_abs": 0.05560184717178344,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.031936880435954204
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.4714201965834945,
+    "fails": true
+   }
+  },
+  "L32N1136-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.13171667978167534,
+    "p95_abs": 0.428415822982788,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.001916712149977684,
+    "manual_p95_abs": 0.03389962315559387,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.026385050362185324
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.278695479501039,
+    "fails": true
+   }
+  },
+  "L32N9698+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5927232503890991,
+    "p95_abs": 1.1233368396759031,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.019975662231445312,
+    "manual_p95_abs": 0.060650980472564696,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03693307019771981
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 7.609039455652237,
+    "fails": true
+   }
+  },
+  "L33N1962-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.5253173112869263,
+    "p95_abs": 1.0773991644382477,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.013067558407783508,
+    "manual_p95_abs": 0.05922455787658691,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03143923701441809
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.183381095528603,
+    "fails": true
+   }
+  },
+  "L33N2724+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.19922729767858982,
+    "p95_abs": 0.8536954730749126,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00926882028579712,
+    "manual_p95_abs": 0.0608138918876648,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.030525144377055852
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.055396229028702,
+    "fails": true
+   }
+  },
+  "L33N3093-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.6343122720718384,
+    "p95_abs": 1.2262380361557004,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.01669025421142578,
+    "manual_p95_abs": 0.05414643287658691,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03236111716818046
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.84925091266632,
+    "fails": true
+   }
+  },
+  "L33N3093+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.3974083662033081,
+    "p95_abs": 0.9719866871833801,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.019828200340270996,
+    "manual_p95_abs": 0.059872448444366455,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.033134119684979105
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.032214760780334,
+    "fails": true
+   }
+  },
+  "L33N4268-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.38895469903945923,
+    "p95_abs": 0.8471877574920652,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0165252685546875,
+    "manual_p95_abs": 0.04990077018737792,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.028666003083168603
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 9.108193814754486,
+    "fails": true
+   }
+  },
+  "L33N5981+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.21462182514369488,
+    "p95_abs": 0.6106152385473246,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00582079216837883,
+    "manual_p95_abs": 0.06936710178852079,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.05042234552372389
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.536353200674057,
+    "fails": true
+   }
+  },
+  "L33N9519-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.36407504975795746,
+    "p95_abs": 1.0516220331192014,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.006569676101207733,
+    "manual_p95_abs": 0.05106149315834045,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.029765743577252892
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 8.839981526136398,
+    "fails": true
+   }
+  },
+  "L34N6564+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.28191210329532623,
+    "p95_abs": 1.2325717329978942,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.008946970105171204,
+    "manual_p95_abs": 0.0571073293685913,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.027403060442947373
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.97391881980002,
+    "fails": true
+   }
+  },
+  "L34N9051-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.4393949955701828,
+    "p95_abs": 1.134916141629219,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0077172815799713135,
+    "manual_p95_abs": 0.05278205871582029,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.03050388057462149
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.16562182083726,
+    "fails": true
+   }
+  },
+  "L34N9051+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.22315935790538788,
+    "p95_abs": 1.2129106402397154,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.002168940380215645,
+    "manual_p95_abs": 0.04542684555053708,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.027622836307592706
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.624706009402871,
+    "fails": true
+   }
+  },
+  "L35N1881-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.1875643189996481,
+    "p95_abs": 1.0938109308481214,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0031595230102539062,
+    "manual_p95_abs": 0.04680714607238769,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.027909122895401223
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 12.505455369653646,
+    "fails": true
+   }
+  },
+  "L35N1881+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.10060534160584211,
+    "p95_abs": 0.8843297667801377,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.00039064884185791016,
+    "manual_p95_abs": 0.028484171628952025,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.027028899048204418
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.737143554328213,
+    "fails": true
+   }
+  },
+  "L35N6124-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.19927283003926277,
+    "p95_abs": 1.1958930730819701,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0018267380073666573,
+    "manual_p95_abs": 0.044473528861999484,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.0360793793626174
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 12.017377150477841,
+    "fails": true
+   }
+  },
+  "L35N6124+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.16586762527003884,
+    "p95_abs": 0.8272550344467162,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0011272560805082321,
+    "manual_p95_abs": 0.04566199779510497,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.02976908907295935
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.248473333893344,
+    "fails": true
+   }
+  },
+  "L35N6252+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.1168917715549469,
+    "p95_abs": 1.0584732770919798,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0006429734639823437,
+    "manual_p95_abs": 0.048835921287536624,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.030058889502432067
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 11.198815711541101,
+    "fails": true
+   }
+  },
+  "L35N8591-": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.12209350802004337,
+    "p95_abs": 1.0290476560592652,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0004074573516845703,
+    "manual_p95_abs": 0.05292031764984131,
+    "pass": false,
+    "manual_err_over_1_minus_p_median": 0.02961204667279393
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.859570026465008,
+    "fails": true
+   }
+  },
+  "L35N8591+": {
+   "tonly_identity_max": 0.0,
+   "median_a_rel_err": 0.0,
+   "median_clean_abs": 0.0,
+   "model_dtype_median_abs": 0.0,
+   "model_dtype_p95_abs": 0.0,
+   "pass": true,
+   "failing_input_amended": {
+    "rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale halved) must exceed 0.01 median or 0.05 p95 (A23)",
+    "median_abs": 0.20837487000972033,
+    "p95_abs": 1.0166906401515006,
+    "fails": true
+   },
+   "frozen": {
+    "rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+    "manual_median_abs": 0.0014562346041202545,
+    "manual_p95_abs": 0.035885727405548094,
+    "pass": true,
+    "manual_err_over_1_minus_p_median": 0.03560810845068206
+   },
+   "failing_input": {
+    "layer": 18,
+    "early_median_abs": 10.330601487541571,
+    "fails": true
+   }
+  }
+ },
+ "repair_fit_summary": {
+  "n": 156,
+  "n_out": 0,
+  "share_out": 0.0,
+  "failing_input_failed_everywhere": true,
+  "amended_failing_input_failed_everywhere": true,
+  "frozen_n_out": 128,
+  "frozen_share_out": 0.8205128205128205
+ },
+ "inputs": {
+  "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/poles/vocab.json": "30daf3e9c903d79c0535a9222b505ec0385fa1d3c5f4a9c98f677d1f4ee2ebef",
+  "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl": "567e8993afd47fc372f32a872f123ff29067dc8c74f83d842995ea339b2c25e5"
+ }
+}
