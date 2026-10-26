@@ -142,7 +142,7 @@ def fake_plans(model, tok, tokens, arch: str) -> dict:
             {"i": 1, "prompt": "from torch", "continuation": " import nn"},
             {"i": 2, "prompt": "SELECT * FROM", "continuation": " t WHERE id = 1;"}]
     arm0 = {"schema": "neuronrw/plan-arm0/v1", **mf, "n_layers": len(text_tower(model).layers),
-            "attested_vocab": {"rule": "dry run", "n_ids": int(len(att)), "sha256": ids_sha256(att)}, "topn": 5,
+            "attested_vocab": {"rule": "dry run", "n_ids": int(len(att)), "sha256": ids_sha256(att)}, "topn": 20,
             "poles": poles, "rms": {"windows": [0, 1, 2, 3], "exclude_first": 1}, **common, "repair": repair,
             "sweep": {"poles": [pole(0, 12, 1), pole(1, 44, -1)], "doses": [-4, -1, 1, 4], "n_samples": 2,
                       "n_samples_alpha0": 4},
@@ -156,7 +156,7 @@ def fake_plans(model, tok, tokens, arch: str) -> dict:
             "rms_source": "dry arm0 out/arm0/rms.json", "sampling": {**sampling, "n_samples": 3}}
     arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "doses": [2, 4],
             "poles": [pole(0, 7, 1), pole(0, 8, -1), pole(1, 7, 1), pole(1, 8, -1)], "neutral_prompts": NEUTRAL,
-            "judge_pc": [{"pole": "L00N7+", "prompt": "Here is some text about the following: imports\n\n"}],
+            "label_prompts": [{**pole(0, 7, 1), "prompt": "Here is some text about the following: imports\n\n"}],
             "sampling": {**sampling, "n_samples": 2}, "draw": {"rule_sha256": None, "arm0_agreement_sha256": None}}
     return {"arm0": arm0, "arm1": arm1, "arm2": arm2}
 
@@ -197,6 +197,13 @@ def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool 
     plan = fake_plans(model, tok, tokens, arch)[stage]
     if edit_plan:
         edit_plan(plan)
+    if stage != "arm0" and rms is None:                             # a standalone arm1 / arm2 dry run: its own rms.json
+        from infra.pg import neuron_rw_core as R
+        pre = [] if tok.bos_token_id is None else [tok.bos_token_id]
+        wins = [torch.tensor([pre + tokens[w * WINDOW:(w + 1) * WINDOW].tolist()]) for w in (0, 1, 2, 3)]
+        r = R.residual_rms(model, wins, 1)
+        rms = {"windows": [0, 1, 2, 3], "exclude_first": 1, "n_positions": r["n_positions"], "layers": r["layers"],
+               "model_key": plan["model_key"], "n_layers": len(r["layers"])}
     inp = out / "inputs"
     inp.mkdir(parents=True, exist_ok=True)
     (inp / f"{stage}.json").write_text(json.dumps(plan))
@@ -220,39 +227,92 @@ def run_watched(job) -> list:
     return seen
 
 
+SCHEMA_KEYS = {   # SCHEMA v2 §3: keys every output must carry
+    "metrics": {"schema", "stage", "status", "started_utc", "updated_utc", "model_key", "repo", "revision", "branch",
+                "device_name", "transformers", "torch", "pg_git_sha", "plan_sha256", "gates", "throughput", "progress"},
+    "gates": {"determinism", "identity", "place", "known", "floor_random_dir", "floor_position", "pc", "coherence"},
+    "throughput": {"forward_tokens", "forward_s", "forward_tokens_per_s", "gen_rows", "gen_new_tokens", "gen_s",
+                   "gen_rows_per_s", "score_tokens", "score_s", "score_tokens_per_s"},
+    "controls": {"identity", "known", "floor", "pc", "place", "coherence", "determinism"},
+    "place": {"pole", "alpha", "cos_median", "ratio_median", "pass", "failing_input", "reported"},
+    "coherence": {"band", "failing_inputs", "passing_inputs", "pass"},
+    "band": {"lo", "hi", "hi_alpha0", "hi_natural", "n_alpha0", "n_natural"},
+    "sample": {"arm", "condition", "pole", "prompt_set", "prompt_i", "alpha", "alpha_abs", "layer", "k", "seed", "completion",
+               "completion_token_ids", "n_new_tokens", "stopped_eos", "nll_clean_mean", "nll_clean_n"},
+    "projection": {"pole", "layer", "neuron", "sign", "w_down_norm", "top", "bottom", "top_full", "bottom_full"},
+    "repair": {"pole", "layer", "neuron", "sign", "w_down_norm", "contexts"},
+    "repair_context": {"rank", "tok", "target_id", "a_ours", "a_off", "clean_nll_ours", "clean_nll_off", "clean_nll_manual",
+                       "direct_nll_frozen", "direct_nll_renorm", "direct_dnll_frozen", "direct_dnll_renorm", "dnll_off",
+                       "delta_r_norm", "final_rms"},
+    "natural_span": {"set", "window", "span", "nll_clean_mean"},
+    "firing": {"pole", "prompt_set", "i", "prefix_property", "max_sign_a", "argmax_pos", "frac_of_banked_max", "fires"},
+    "firing_tokens": {"pole", "tokens", "n_ranks_read"},
+    "rms": {"windows", "exclude_first", "n_positions", "layers"},
+}
+MODEL_GATES = ("determinism", "identity", "place", "known", "floor_random_dir", "floor_position", "pc")
+
+
+def schema_check(out: pathlib.Path, stage: str) -> int:
+    """Every SCHEMA v2 key on every output of the stage; returns the number of objects checked."""
+    from infra.pg.neuron_rw_core import read_jsonl
+    K = SCHEMA_KEYS
+    m, ctl = json.loads((out / "metrics.json").read_text()), json.loads((out / "controls.json").read_text())
+    checks = [(K["metrics"], m), (K["gates"], m["gates"]), (K["throughput"], m["throughput"]), (K["controls"], ctl),
+              (K["coherence"], ctl["coherence"]), (K["band"], ctl["coherence"]["band"])] + [(K["place"], x) for x in ctl["place"]]
+    samples = {"arm0": ["sweep/samples.jsonl"], "arm2": ["arm2/samples.jsonl"],
+               "arm1": [str(f.relative_to(out)) for f in sorted((out / "arm1" / "samples").glob("*.jsonl"))]}[stage]
+    rows = [r for f in samples for r in read_jsonl(out / f)]
+    checks += [(K["sample"], r) for r in rows]
+    assert all(("realized_cos" in r) == (r["pole"] is not None and r["condition"] == "steer") for r in rows)
+    if stage == "arm0":
+        checks += [(K["rms"], json.loads((out / "arm0" / "rms.json").read_text()))]
+        checks += [(K["projection"], r) for r in read_jsonl(out / "arm0" / "projections.jsonl")]
+        for f in sorted((out / "arm0" / "repair").glob("*.json")):
+            rec = json.loads(f.read_text())
+            checks += [(K["repair"], rec)] + [(K["repair_context"], c) for c in rec["contexts"]]
+        checks += [(K["natural_span"], r) for r in read_jsonl(out / "arm0" / "natural_spans.jsonl")]
+        checks += [(K["firing"], r) for r in read_jsonl(out / "arm0" / "firing.jsonl")]
+        checks += [(K["firing_tokens"], r) for r in read_jsonl(out / "arm0" / "firing_tokens.jsonl")]
+    for keys, obj in checks:
+        assert keys <= set(obj), sorted(keys - set(obj))
+    for f in ("samples/gates.jsonl", "samples/steer.jsonl", "samples/coherence_inputs.jsonl", "manifest.json"):
+        assert (out / f).exists(), f
+    return len(checks)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--arch", required=True, choices=ARCHS)
-    ap.add_argument("--stages", default="arm0,arm1,arm2")
+    ap.add_argument("--stage", default="arm0,arm1,arm2", help="one stage, or a comma list run in order")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     summary = {"arch": a.arch}
     rms = None
-    for stage in a.stages.split(","):
+    for stage in a.stage.split(","):
         job = build(a.arch, out, stage, rms=rms)
         seen = run_watched(job)
         m = json.loads((job.out / "metrics.json").read_text())
         ctl = json.loads((job.out / "controls.json").read_text())
-        assert m["status"] == "complete" and all(m["gates"].values()), m["gates"]
-        summary[stage] = {"n_metrics_writes": len(seen), "first_progress": seen[1] if len(seen) > 1 else None,
-                          "last_progress": seen[-1], "gates": m["gates"],
+        assert m["status"] == "complete" and all(m["gates"][g] for g in MODEL_GATES), m["gates"]
+        assert isinstance(m["gates"]["coherence"], bool)      # recorded; a random model cannot pass G-coh (P8)
+        n_checked = schema_check(job.out, stage)
+        summary[stage] = {"n_metrics_writes": len(seen), "n_schema_objects_checked": n_checked, "gates": m["gates"],
                           "identity": (ctl["identity"]["max_abs_dlogit"], ctl["identity"]["failing_input"]["max_abs_dlogit"]),
                           "floor_random_dir": (ctl["floor"]["random_dir"]["max_abs_dlogit"],
                                                ctl["floor"]["random_dir"]["failing_input"]["max_abs_dlogit"]),
                           "floor_position": (ctl["floor"]["position"]["max_abs_dlogit_before_P_minus_1"],
                                              ctl["floor"]["position"]["failing_input"]["max_abs_dlogit_before_P_minus_1"]),
+                          "place": [(x["cos_median"], x["ratio_median"], x["failing_input"]["cos_median"],
+                                     x["failing_input"]["ratio_median"], x["reported"] and x["reported"]["ratio_median"])
+                                    for x in ctl["place"][:2]],
                           "pc": (ctl["pc"]["mean_dnll"], ctl["pc"]["failing_input"]["mean_dnll"]),
-                          "known_a_max_rel_err": ctl["known"]["a"]["max_rel_err"],
-                          "known_failing_shift": ctl["known"]["failing_input"]["shift"],
                           "known_a_median_rel_err": ctl["known"]["a"]["median_rel_err"],
+                          "known_failing_shift": ctl["known"]["failing_input"]["shift"],
                           "determinism": (ctl["determinism"]["max_abs_dlogit_clean_repeat"],
                                           ctl["determinism"]["failing_input"]["max_abs_dlogit"]),
-                          "place": [(x["median_cos"], x["median_ratio"]) for x in ctl["place"]["reads"]],
-                          "place_failing": [(x["median_cos"], x["median_ratio"]) for x in ctl["place"]["failing_input"]["reads"]],
-                          "place_down_proj": None if ctl["place"]["reported_down_proj_output"] is None else
-                          [x["median_ratio"] for x in ctl["place"]["reported_down_proj_output"]],
-                          "throughput": m["throughput"]}
+                          "coherence": {k: v for k, v in ctl["coherence"].items() if k != "band"},
+                          "last_progress": seen[-1], "throughput": m["throughput"]}
         if stage == "arm0":
             rms = json.loads((job.out / "arm0" / "rms.json").read_text())
     print("NEURON_RW_DRYRUN_OK", json.dumps(summary, default=str), flush=True)

@@ -160,7 +160,8 @@ def orthogonal_direction(model, token_ids: list, seed: int) -> torch.Tensor:
 class ResidualSteer:
     """Forward hooks on the decoder layers named by the row specs. rows: one (layer or None, w or None, alpha_abs)
     per batch row; a row with layer None must have alpha_abs 0 and receives no add. `calls` counts forwards (calls
-    of the first hooked layer); `n_edited` counts (row, position) pairs steered since the `with` block opened."""
+    of the first hooked layer); `n_edited` counts (row, position) pairs steered since the `with` block opened;
+    `realized_cos[b]` = cos(bf16(h + v) - h, w) at position `start` in the first forward (None at alpha 0)."""
 
     fire = None                     # neuron_off_core.next_token reads ablator.fire; a steer has no firing mask
 
@@ -183,8 +184,11 @@ class ResidualSteer:
                 else:
                     rows_l.append(torch.zeros(d, dtype=torch.float32, device=dev))
             self.delta[l] = torch.stack(rows_l)                                    # [B, d]
+        self.dirs = [None if w is None else w.to(dev) for _, w, _ in rows]
+        self.realized_cos = [None] * len(rows)          # cos(realized change, w) at position `start`, first forward
         self.n_rows = len(rows)
         self.rows_at = {l: sum(r[0] == l for r in rows) for l in layers}
+        self.layer_of = [r[0] for r in rows]
         self.modules = {l: text_tower(model).layers[l] for l in layers}
         self.start, self.handles = start, []
         self.offset = {l: 0 for l in layers}
@@ -214,10 +218,16 @@ class ResidualSteer:
         hf = h.to(torch.float32, copy=True)
         mask = (self.offset[l] + torch.arange(T, device=h.device)) >= self.start
         hf[:, mask] += self.delta[l][:, None, :]
+        h2 = hf.to(h.dtype)
+        j = self.start - self.offset[l]
+        if self.n_calls[l] == 0 and 0 <= j < T:                 # SCHEMA §3.4 realized_cos
+            dh = h2[:, j].float() - h[:, j].float()
+            for b in range(B):
+                if self.layer_of[b] == l and self.dirs[b] is not None and float(dh[b].norm()) > 0:
+                    self.realized_cos[b] = float(dh[b] @ self.dirs[b] / dh[b].norm())
         self.n_edited += self.rows_at[l] * int(mask.sum())
         self.offset[l] += T
         self.n_calls[l] += 1
-        h2 = hf.to(h.dtype)
         return (h2,) + tuple(out[1:]) if isinstance(out, tuple) else h2
 
 
@@ -421,7 +431,8 @@ def generate_rows(model, tok, prompt: str, rows: list, seed: int, sampling: dict
     already steered). torch.manual_seed(seed) right before generate; every sampling knob from `sampling`
     (temperature, top_k, top_p, max_new_tokens; repetition_penalty must be 1.0). A call whose rows all have layer
     None runs with no hook. Each item: completion (new tokens before the first EOS, decoded with
-    skip_special_tokens=True), completion_token_ids, n_new_tokens, stopped_eos."""
+    skip_special_tokens=True), completion_token_ids, n_new_tokens, stopped_eos, realized_cos (the steer's, None for
+    an unsteered row or alpha 0)."""
     assert sampling.get("repetition_penalty", 1.0) == 1.0, "repetition_penalty other than 1.0 is not supported"
     p = prompt_ids(tok, prompt)
     ids = torch.tensor([p], device=model.device).repeat(len(rows), 1)
@@ -433,11 +444,12 @@ def generate_rows(model, tok, prompt: str, rows: list, seed: int, sampling: dict
     if steer is not None:
         assert steer.calls >= 1, "the steering hook never fired"
     eos, res = tok.eos_token_id, []
-    for o in out[:, len(p):].tolist():
+    for b, o in enumerate(out[:, len(p):].tolist()):
         stop = eos in o
         new = o[:o.index(eos)] if stop else o
         res.append({"completion": tok.decode(new, skip_special_tokens=True), "completion_token_ids": new,
-                    "n_new_tokens": len(new), "stopped_eos": stop})
+                    "n_new_tokens": len(new), "stopped_eos": stop,
+                    "realized_cos": None if steer is None else steer.realized_cos[b]})
     return res
 
 
@@ -475,3 +487,285 @@ def steered_nll(model, ids: list, P: int, rows_hook: ResidualSteer | None) -> to
     assert n > 0, "nothing to score"
     r = C.next_token(model, torch.tensor([ids]), rows_hook, positions=list(range(P - 1, P - 1 + n)), targets=ids[P:])
     return r["nll"][0]
+
+
+# ------------------------------------------------------------------------------------------ G-place placements
+@torch.no_grad()
+def realized_change(model, ids: list, P: int, layer: int, w: torch.Tensor, alpha_abs: float, where: str) -> dict:
+    """SPEC §6 G-place: the realized change dh of decoder layer `layer`'s output at positions >= P - 1 when
+    alpha_abs * w is added at `where`: "layer_output" (the steering hook), "mlp_input" (forward pre-hook on
+    layer.mlp, the registered failing input) or "down_proj_output" (forward hook on mlp.down_proj, before the
+    post-MLP norm; reported). Median and range of cos(dh, w) and ||dh|| / |alpha_abs| over those positions."""
+    lyr = text_tower(model).layers[layer]
+    t = torch.tensor([ids], device=model.device)
+    mask = (torch.arange(t.shape[1], device=t.device) >= P - 1)[None, :, None]
+    w = w.to(model.device)
+    cap = {}
+
+    def run(key):
+        h = lyr.register_forward_hook(lambda m, a, o: cap.__setitem__(key, (o[0] if isinstance(o, tuple) else o)[0].float()))
+        model(input_ids=t, attention_mask=torch.ones_like(t), use_cache=False, logits_to_keep=1)
+        h.remove()
+    run("clean")
+    add = lambda x: (x.float() + mask * (alpha_abs * w)).to(x.dtype)  # noqa: E731
+    if where == "layer_output":
+        with ResidualSteer(model, [(layer, w, alpha_abs)], P - 1):
+            run("steered")
+    elif where == "mlp_input":
+        hk = lyr.mlp.register_forward_pre_hook(lambda m, a: (add(a[0]),) + tuple(a[1:]))
+        run("steered")
+        hk.remove()
+    else:
+        assert where == "down_proj_output", where
+        hk = lyr.mlp.down_proj.register_forward_hook(lambda m, a, o: add(o))
+        run("steered")
+        hk.remove()
+    dh = (cap["steered"] - cap["clean"])[P - 1:]
+    cos = (dh @ w) / dh.norm(dim=-1).clamp_min(1e-30)
+    ratio = dh.norm(dim=-1) / abs(alpha_abs)
+    return {"placement": where, "n_positions": int(dh.shape[0]), "cos_median": float(cos.median()),
+            "cos_min": float(cos.min()), "ratio_median": float(ratio.median()), "ratio_min": float(ratio.min()),
+            "ratio_max": float(ratio.max())}
+
+
+# ------------------------------------------------------------------------------------------ firing check (§5.5)
+@torch.no_grad()
+def firing_max(model, ids: list, layer: int, neuron: int, sign: int, first: int) -> tuple:
+    """(max over positions >= first of sign * a_i, its position) in one clean forward of ids."""
+    down = text_tower(model).layers[layer].mlp.down_proj
+    cap = {}
+    h = down.register_forward_pre_hook(lambda m, a: cap.__setitem__("a", a[0][0, :, neuron].float() * sign))
+    t = torch.tensor([ids], device=model.device)
+    model(input_ids=t, attention_mask=torch.ones_like(t), use_cache=False, logits_to_keep=1)
+    h.remove()
+    x = cap["a"][first:]
+    assert x.numel(), f"no position >= {first} in {len(ids)} tokens"
+    j = int(x.argmax())
+    return float(x[j]), j + first
+
+
+# ------------------------------------------------------------------------------------------ coherence (§5.2)
+MIN_NEW = 8
+COH_SHARE = 0.90
+
+
+def coherence_band(alpha0: list, natural: list) -> dict:
+    """SPEC §5.2: L = 2.5th percentile of nll_clean_mean over the alpha = 0 rows (rows with a null value, n_new = 0,
+    counted and not used); U = max(97.5th percentile of the same, 97.5th percentile over the natural calibration
+    spans). SCHEMA §3.1 band keys."""
+    v = [r["nll_clean_mean"] for r in alpha0 if r["nll_clean_mean"] is not None]
+    s = [r["nll_clean_mean"] for r in natural]
+    assert v and s, "coherence band needs alpha = 0 samples and calibration spans"
+    ha, hn = float(np.percentile(v, 97.5)), float(np.percentile(s, 97.5))
+    return {"lo": float(np.percentile(v, 2.5)), "hi": max(ha, hn), "hi_alpha0": ha, "hi_natural": hn,
+            "n_alpha0": len(v), "n_alpha0_empty": len(alpha0) - len(v), "n_natural": len(s)}
+
+
+def is_coherent(row: dict, band: dict) -> bool:
+    v = row["nll_clean_mean"]
+    return row["n_new_tokens"] >= MIN_NEW and v is not None and band["lo"] <= v <= band["hi"]
+
+
+def g_coh(band: dict, inputs: list) -> dict:
+    """SPEC §6 G-coh on the registered inputs of samples/coherence_inputs.jsonl: both failing inputs collapsed, both
+    passing inputs coherent at >= 0.90, L < U. SCHEMA §3.1 coherence block."""
+    by = {r["input"]: r for r in inputs}
+    fail = {k: {"nll": by[n]["nll_clean_mean"], "collapsed": not is_coherent(by[n], band)}
+            for k, n in (("repeated", "failing_1_repeated_token"), ("random", "failing_2_random_attested"))}
+    pas = {}
+    for k, n in (("natural_test", "passing_1_natural_test_spans"), ("alpha0", "passing_2_alpha0_samples")):
+        r = by[n]
+        flags = [is_coherent({"nll_clean_mean": v, "n_new_tokens": m}, band) for v, m in zip(r["nll_clean_mean"], r["n_new_tokens"])]
+        share = sum(flags) / len(flags) if flags else float("nan")
+        pas[k] = {"n": len(flags), "share_coherent": share, "pass": bool(flags) and share >= COH_SHARE}
+    ok = all(x["collapsed"] for x in fail.values()) and all(x["pass"] for x in pas.values()) and band["lo"] < band["hi"]
+    return {"band": band, "failing_inputs": fail, "passing_inputs": pas, "pass": bool(ok)}
+
+
+# ------------------------------------------------------------------------------------------ statistics (SPEC §7, §7.5)
+SEED = 20261025
+N_BOOT = 10_000
+MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}
+ROOM_OUTER, ROOM_INNER = 2_000, 1_000
+ROOM_NULL_MAX, ROOM_PASS_MIN, ROOM_FAIL_N = 0.05, 0.80, 5
+
+
+def num(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _pct(v) -> tuple:
+    return float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))
+
+
+def ci(x, stat=np.mean) -> dict:
+    x = np.asarray(x, dtype=np.float64)
+    if not len(x):
+        return {"n": 0, "est": None, "lo": None, "hi": None}
+    rng = np.random.default_rng(SEED)
+    lo, hi = _pct(stat(x[rng.integers(0, len(x), (N_BOOT, len(x)))], axis=1))
+    return {"n": len(x), "est": float(stat(x)), "lo": lo, "hi": hi}
+
+
+def two_group(x, y, f) -> dict:
+    """f(mean x, mean y) with x and y resampled separately from one generator."""
+    x, y = np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    if not len(x) or not len(y):
+        return {"n": [len(x), len(y)], "est": None, "lo": None, "hi": None}
+    rng = np.random.default_rng(SEED)
+    mx = x[rng.integers(0, len(x), (N_BOOT, len(x)))].mean(1)
+    my = y[rng.integers(0, len(y), (N_BOOT, len(y)))].mean(1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = f(mx, my)
+    lo, hi = _pct(v[np.isfinite(v)]) if np.isfinite(v).any() else (None, None)
+    return {"n": [len(x), len(y)], "est": float(f(x.mean(), y.mean())) if y.mean() != 0 or f is not ratio else None,
+            "lo": lo, "hi": hi, "n_nonfinite": int((~np.isfinite(v)).sum())}
+
+
+def diff(a, b):
+    return a - b
+
+
+def ratio(a, b):
+    return a / b
+
+
+def pooled(groups: list, stat=np.mean) -> dict:
+    """stat over the concatenation of groups, each group resampled within itself."""
+    groups = [np.asarray(g, dtype=np.float64) for g in groups if len(g)]
+    if not groups:
+        return {"n": 0, "est": None, "lo": None, "hi": None}
+    rng = np.random.default_rng(SEED)
+    draws = np.concatenate([g[rng.integers(0, len(g), (N_BOOT, len(g)))] for g in groups], axis=1)
+    lo, hi = _pct(stat(draws, axis=1))
+    return {"n": int(sum(len(g) for g in groups)), "est": float(stat(np.concatenate(groups))), "lo": lo, "hi": hi}
+
+
+def ranks(a) -> np.ndarray:
+    a = np.asarray(a, dtype=np.float64)
+    r = np.empty(len(a))
+    r[a.argsort(kind="stable")] = np.arange(len(a))
+    for v in np.unique(a):
+        r[a == v] = r[a == v].mean()
+    return r
+
+
+def spearman(x, y) -> float:
+    if len(x) < 3 or len(set(x)) < 2 or len(set(y)) < 2:
+        return float("nan")
+    return float(np.corrcoef(ranks(x), ranks(y))[0, 1])
+
+
+def spearman_ci(x, y) -> dict:
+    x, y = np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    rng = np.random.default_rng(SEED)
+    v = np.array([spearman(x[i], y[i]) for i in rng.integers(0, len(x), (N_BOOT, len(x)))])
+    lo, hi = _pct(v[np.isfinite(v)]) if np.isfinite(v).any() else (None, None)
+    return {"n": len(x), "est": spearman(x, y), "lo": lo, "hi": hi}
+
+
+def kappa(a: list, b: list):
+    """Cohen's kappa of two equal-length categorical answer lists; None with fewer than two categories."""
+    cats = sorted(set(a) | set(b))
+    if len(cats) < 2 or not a:
+        return None
+    n = len(a)
+    po = sum(x == y for x, y in zip(a, b)) / n
+    pe = sum((a.count(c) / n) * (b.count(c) / n) for c in cats)
+    return None if pe == 1 else (po - pe) / (1 - pe)
+
+
+def derangement(n: int, model_key: str) -> np.ndarray:
+    rng = np.random.default_rng([SEED, MODEL_INDEX[model_key], 11])
+    while True:
+        p = rng.permutation(n)
+        if n < 2 or not (p == np.arange(n)).any():
+            return p
+
+
+# ------------------------------------------------------------------------------------------ room checks (§7.5, A4)
+def _lo_mean(s: np.ndarray, rng, inner: int) -> float:
+    return float(np.percentile(s[rng.integers(0, len(s), (inner, len(s)))].mean(1), 2.5))
+
+
+def fires(rule: str, vals, rng, inner: int, margin: float = 0.0, conf=None) -> bool:
+    """The rule's simulated supported condition on one outer draw (A4)."""
+    if rule in ("H_write", "H_ONE", "H_suff"):
+        s = vals
+        lo = _lo_mean(s, rng, inner)
+        target = 1 / 3 if rule == "H_suff" else 0.0
+        return lo > target and (rule != "H_write" or s.mean() >= margin)
+    if rule in ("H_depth", "H_pred_agree"):
+        x, y = vals
+        mx = x[rng.integers(0, len(x), (inner, len(x)))].mean(1)
+        my = y[rng.integers(0, len(y), (inner, len(y)))].mean(1)
+        if rule == "H_depth":
+            return float(np.percentile(mx - my, 2.5)) > 0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = mx / my
+        r = r[np.isfinite(r)]
+        return bool(len(r)) and float(np.percentile(r, 2.5)) > 1 and (y.mean() > 0 and x.mean() / y.mean() >= 2)
+    assert rule == "H_pred_conf", rule
+    o, c = vals
+    idx = rng.integers(0, len(o), (inner, len(o)))
+    v = np.array([spearman(o[i], c[i]) for i in idx])
+    v = v[np.isfinite(v)]
+    return bool(len(v)) and (np.percentile(v, 2.5) > 0 or np.percentile(v, 97.5) < 0)
+
+
+def room_draws(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
+    """R-null and R-pass at size n (an int, or a pair of group sizes); `null` an array or a pair of arrays."""
+    rng = np.random.default_rng(SEED)
+
+    def draw(planted: bool):
+        hits = 0
+        for _ in range(outer):
+            if rule in ("H_depth", "H_pred_agree"):
+                x0, y0 = (np.asarray(v, dtype=np.float64) for v in null)
+                x = x0[rng.integers(0, len(x0), n[0])]
+                y = y0[rng.integers(0, len(y0), n[1])]
+                if planted:
+                    x = x * 2 if rule == "H_pred_agree" else x + effect
+                vals = (x, y)
+            elif rule == "H_pred_conf":
+                o0, c0 = (np.asarray(v, dtype=np.float64) for v in null)
+                i = rng.integers(0, len(o0), n)
+                o, c = o0[i], rng.permutation(c0[i])
+                if planted:
+                    o = o + effect * (ranks(c) / n - 0.5)
+                vals = (o, c)
+            else:
+                v0 = np.asarray(null, dtype=np.float64)
+                vals = v0[rng.integers(0, len(v0), n)] + (effect if planted else 0.0)
+            hits += fires(rule, vals, rng, inner, margin)
+        return hits / outer
+    return {"n": n, "r_null": draw(False), "r_pass": draw(True)}
+
+
+def room(rule: str, null, n, effect, margin=0.0, outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
+    """§7.5 with its registered failing input (R-pass at n = 5 must fail) and stamps."""
+    if (isinstance(n, tuple) and min(n) < 1) or (not isinstance(n, tuple) and n < 1) or not np.size(null[0] if
+                                                                                                   isinstance(null, tuple) else null):
+        return {"n": n, "cancelled": True, "stamps": ["room check not computed (no data)"], "readable": False}
+    r = room_draws(rule, null, n, effect, margin, outer, inner)
+    n5 = (ROOM_FAIL_N, ROOM_FAIL_N) if isinstance(n, tuple) else ROOM_FAIL_N
+    f = room_draws(rule, null, n5, effect, margin, outer, inner)
+    can_fail = f["r_pass"] < ROOM_PASS_MIN
+    stamps = []
+    if not can_fail:
+        stamps.append("room check cannot fail")
+    if r["r_null"] > ROOM_NULL_MAX:
+        stamps.append("rule fires on the null")
+    if r["r_pass"] < ROOM_PASS_MIN:
+        stamps.append("underpowered for a direction")
+    return {**r, "effect": effect, "failing_input_n5": {**f, "fails": can_fail}, "cancelled": not can_fail,
+            "stamps": stamps, "readable": can_fail and r["r_null"] <= ROOM_NULL_MAX}
+
+
+def apply_room(label: str, supported: set, rm: dict | None) -> str:
+    """A supported label whose room check says it cannot be read is replaced by that statement."""
+    if rm is None:
+        return label
+    if label.split(",")[0] in supported and not rm["readable"]:
+        return f"{label.split(',')[0]} NOT READABLE ({'; '.join(rm['stamps'])})" + label[len(label.split(',')[0]):]
+    return label + ("" if not rm["stamps"] else f" [{'; '.join(rm['stamps'])}]")
