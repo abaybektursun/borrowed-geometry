@@ -1552,3 +1552,47 @@ def test_dose_stamp_on_arm1_arm2_labels(tmp_path):
     tail = " [coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64]"
     assert v["targets"]["T"]["label"] == "SWINGS, x" + tail and v["rows"]["H_suff"]["label_if_not_cancelled"].endswith(tail)
     assert A.dose_stamp(tmp_path, "Q4B") == ""
+
+
+# ------------------------------------------------------------------------------------------ A25 (room check plant)
+def test_a25_bernoulli_plant_degenerate_null():
+    """A25: with every shuffled answer "no" (p_sh = 0) the frozen constant plant cannot fail at n = 5, while the
+    Bernoulli plant reads R-pass well below 0.80 at n = 5 and passes at n = 150; the +0.0 plant fires at most 5% at
+    n = 5 and stays below the power line at full n; the frozen reading is printed beside in the room stamp."""
+    recs = [[0.0, 0.0, 0.0]] * 150
+    rm = R.room("H_write", [0.0] * 150, 150, 0.15, 0.0, plant=recs, **FAST)
+    assert rm["r_pass"] >= 0.8 and rm["failing_input_n5"]["r_pass"] < 0.2 and rm["failing_input_n5"]["fails"]
+    z = rm["failing_input_zero_plant"]
+    assert z["r_pass_n5"] <= 0.05 and z["r_pass_full_n"] < 0.8 and z["fails"] and rm["readable"] and not rm["cancelled"]
+    fz = rm["frozen_constant_plant"]
+    assert fz["failing_input_n5"]["r_pass"] == 1.0 and not fz["failing_input_n5"]["fails"]
+    assert "frozen constant plant: R-pass 1.00, n = 5 1.00 (cannot fail)" in R.room_stamp(rm)
+    frozen = R.room("H_write", [0.0] * 150, 150, 0.15, 0.0, **FAST)                      # the frozen check, for contrast
+    assert "room check cannot fail" in frozen["stamps"] and not frozen["readable"]
+    zero = R.room("H_write", [0.0] * 150, 150, 0.0, 0.0, plant=recs, **FAST)              # a +0.0 plant has no power
+    assert zero["r_pass"] < 0.8 and "underpowered for a direction" in zero["stamps"]
+    loose = R.room("H_write", [0.0] * 150, 150, 1.0, 0.0, plant=recs, **FAST)            # p_sh + E (1 - p_sh) = 1: constant
+    assert not loose["failing_input_n5"]["fails"] and "room check cannot fail" in loose["stamps"] and not loose["readable"]
+
+
+def test_a25_plant_per_rule():
+    """A25 effects per row (H_write 0.15, H_depth 0.20 on tercile 2, H_ONE 0.15 on the ONE side, B1 0.10 on the
+    with-vocabulary side); the unplanted side is Bernoulli(p_sh); shuffled answers stay as judged."""
+    rng = np.random.default_rng(0)
+    p = 0.3
+    recs = [[1.0, 0.0, p]] * 4000
+    v = R.planted_values("H_write", recs, 4000, 0.15, rng)
+    assert np.mean(v) == pytest.approx(p + 0.15 * (1 - p) - 0.5, abs=0.03)              # shuffles (1, 0) kept: mean 0.5
+    v = R.planted_values("B1", recs, 4000, 0.10, rng)
+    assert np.mean(v) == pytest.approx(0.10 * (1 - p), abs=0.03)
+    one = R.planted_values("H_ONE", [[0.0, 0.0, 1.0, 1.0, p]] * 4000, 4000, 0.15, rng)
+    assert np.mean(one) == pytest.approx(0.15 * (1 - p) + 1.0, abs=0.03)
+    x, y = R.planted_values("H_depth", ([[0.0, 0.0, p]] * 4000, [[0.0, 0.0, p]] * 3000), (4000, 3000), 0.20, rng)
+    assert len(x) == 4000 and len(y) == 3000 and np.mean(x) - np.mean(y) == pytest.approx(0.20 * (1 - p), abs=0.03)
+    with pytest.raises(AssertionError, match="no Bernoulli plant"):
+        R.room_draws("H_suff", [0.0] * 10, 10, 0.15, plant=recs)
+    for rule, null, n, e, pl in (("H_depth", ([0.0] * 60, [0.0] * 60), (60, 60), 0.20, ([[0.0, 0.0, 0.0]] * 60,) * 2),
+                                 ("H_ONE", [0.0] * 80, 80, 0.15, [[0.0, 0.0, 0.0, 0.0, 0.0]] * 80),
+                                 ("B1", [0.0] * 300, 300, 0.10, [[0.0, 0.0, 0.0]] * 300)):
+        rm = R.room(rule, null, n, e, 0.0, plant=pl, **FAST)
+        assert rm["failing_input_n5"]["fails"] and rm["failing_input_zero_plant"]["fails"], (rule, rm)
