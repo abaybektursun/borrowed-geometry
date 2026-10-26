@@ -1,0 +1,77 @@
+{
+ "schema": "neuronrw/judge-prompts/v1",
+ "a0_yn": {
+  "system": "You compare two descriptions of one unit inside a language model.\nThe first is a list of 20 vocabulary tokens, strongest first, that the unit's output pushes the model to predict. Each token is shown as a JSON string, so leading spaces and line breaks are visible.\nThe second is a description of the inputs on which the unit activates.\nAnswer \"yes\" if the token list clearly relates to the described inputs: the same words or word pieces, the same topic, the same language or syntax, or tokens that would naturally come right after the described inputs. Otherwise answer \"no\".\nReply with one JSON object and nothing else.",
+  "user": "Token list:\n{tokens}\n\nInput description:\n{label}\n\nDoes the token list match the input description?"
+ },
+ "a0_fc3": {
+  "system": "You compare descriptions of units inside a language model.\nYou are shown a list of 20 vocabulary tokens, strongest first, that one unit's output pushes the model to predict. Each token is shown as a JSON string, so leading spaces and line breaks are visible.\nYou are then shown three descriptions, A, B and C, of the inputs on which three different units activate. Exactly one of them belongs to the unit that produced the token list.\nPick the description most clearly related to the token list: the same words or word pieces, the same topic, the same language or syntax, or tokens that would naturally come right after the described inputs.\nReply with one JSON object and nothing else.",
+  "user": "Token list:\n{tokens}\n\nA: {A}\n\nB: {B}\n\nC: {C}\n\nWhich description belongs to the unit?"
+ },
+ "a2_guess": {
+  "system": "You are shown up to 10 continuations that a language model wrote after a short neutral prompt, while one internal unit of the model may have been pushed. Each continuation is shown as a JSON string.\nIn at most 30 words, say what topic, words, language or syntax these continuations over-represent compared with ordinary text.\nReply with one JSON object and nothing else.",
+  "user": "Continuations:\n{texts}\n\nWhat do these continuations over-represent?"
+ },
+ "a2_fc3": {
+  "system": "You are shown up to 10 continuations that a language model wrote after a short neutral prompt, while one internal unit of the model was pushed. Each continuation is shown as a JSON string.\nYou are then shown three descriptions, A, B and C, of the inputs on which three different units activate. Exactly one of them is the unit that was pushed.\nPick the description most clearly related to what the continuations contain: topic, words, language or syntax.\nReply with one JSON object and nothing else.",
+  "user": "Continuations:\n{texts}\n\nA: {A}\n\nB: {B}\n\nC: {C}\n\nWhich unit was pushed?"
+ },
+ "schemas": {
+  "yn": {
+   "type": "object",
+   "properties": {
+    "match": {
+     "type": "string",
+     "enum": [
+      "yes",
+      "no"
+     ]
+    }
+   },
+   "required": [
+    "match"
+   ],
+   "additionalProperties": false
+  },
+  "fc3": {
+   "type": "object",
+   "properties": {
+    "choice": {
+     "type": "string",
+     "enum": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   "required": [
+    "choice"
+   ],
+   "additionalProperties": false
+  },
+  "guess": {
+   "type": "object",
+   "properties": {
+    "guess": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "guess"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "render": {
+  "tokens": "one JSON string per line, json.dumps(tok.decode([id]), ensure_ascii=False)",
+  "texts": "one JSON string per line, json.dumps(completion, ensure_ascii=False), coherent samples only",
+  "label": "roles_<M>.json poles.<pole>.label verbatim"
+ },
+ "model": "anthropic/claude-sonnet-5-5",
+ "backend": "openai_compat",
+ "base_url": "https://api.deepinfra.com/v1/openai",
+ "temperature": 1.0,
+ "max_tokens": 8000,
+ "role": "judge"
+}
