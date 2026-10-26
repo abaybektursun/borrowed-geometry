@@ -893,3 +893,30 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
   - H_depth (Arm 2): 0.069 [−0.195, 0.334] → NOT SHOWN (rule fires on the null, underpowered).
   - Secondary: ONE − matched UNK at d_p 0.000 [−0.200, 0.188] (40 pairs); by explainer Opus 0.491 [0.379, 0.603] (58),
     Sonnet 0.636 [0.455, 0.818] (22).
+
+## 2026-10-26T17:50:09Z — G4 and O7 Arm 2 banked; A2 G4 answered; freeze2/unblind2 G4 (exploratory); A2 O7 refused by the $28 stop rule
+
+- `arm2_o7/1` (i-0ec4b56bb8a9aface, g6e.2xlarge, launched 16:47:23Z): complete, `STATUS exit=0` 17:19:17Z, 18,450 samples;
+  model gates pass with failing inputs failing (G-det 0.0 / 24.94; G-ident 0.0 / 0.50; G-known 120k NLL Δ 5.8e-5, A24 input
+  2.32 nats; G-floor 0.0 / 4.36 and 0.0 / 14.23; G-pc 0.199 at 32); job G-coh fails (repeated-token NLL 1.510 not flagged;
+  natural 0.922, α = 0 1.00, label-prompted 0.978 pass). Banked `bank/rw/arm2_o7/1/`; reaper removed.
+- `arm2_g4/1` (i-0f79c4e824803b6e2, g6e.4xlarge, launched 16:56:39Z): complete, `STATUS exit=0` 17:29:02Z, 18,450
+  samples; model gates pass (G-known exact 2.8553433 / 2.5111956 on the Arm 0 windows, A24 input 6.21 nats; G-pc 12.318 at
+  32); job G-coh fails (repeated-token 0.324 not flagged; natural 0.887). Banked; reaper removed. `pg audit` clean 17:50Z.
+- A2 G4: projection spent $13.83 + $9.55 < $28 → run; 1,336 calls; one guess (`judge:a2-guess-G4:000042`) came back
+  empty with finish_reason content_filter three times → declined after 3 attempts (neurons_llm rule; counted).
+  `collect` had already written and logged `a2-fc3-G4` before the decline loop, so its results file was rebuilt from the
+  same answers without re-logging (sha256 0ee6442b… identical); guess and retest collected (f9dd475f…, 04fce36c…).
+- freeze2 G4: G-coh fails; G-judge2 PASS (label-prompted 1.00, α = 0 0.375, failing input 0.225); letters A 0.33, B 0.31,
+  C 0.36; G-retest κ 0.81 / 0.88. unblind2 G4 (every label exploratory under A27 (2), stamped): H_suff o(d_p 16) 0.525
+  [0.419, 0.631], paired vs α = 0 0.281 [0.138, 0.419] → SUPPORTED (exploratory); per dose α 0 0.244 [0.175, 0.319], α 2
+  0.463 [0.375, 0.550], α 4 0.500 [0.406, 0.594], α 16 0.525; H_pred_agree R 1.846 [1.279, 2.681] → AGREE ABOVE DISAGREE,
+  BELOW 2× (underpowered); H_pred_conf ρ −0.067 [−0.286, 0.154] NOT SHOWN; H_depth 0.122 [−0.158, 0.389] NOT SHOWN.
+  Frozen coherent-only reading beside: H_suff CANCELLED: NO COHERENT DOSE (47 of 80 ONE poles contributing), o(d_p) 0.489
+  [0.351, 0.628].
+- **A2 O7 refused**: `build --step A2 --model O7` printed spent $22.50 + projected $9.55 (1,336 calls at J2's mean
+  $0.00715) = $32.05 > $28 → "A22 stop rule: A2 refused". No O7 A2 request was written or sent. Judge spend $22.50
+  (5,574 calls; 8,811,505 input + 487,214 output tokens).
+- Instance-hours added: arm2_o7/1 about 0.6, arm2_g4/1 about 0.64; total about 6.2.
+- Not run yet, pending the director: A2 O7, freeze2/unblind2 O7, `missed`, `study2` (study2 writes a file that cannot be
+  rewritten, so it waits for the O7 decision).
