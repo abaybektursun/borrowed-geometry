@@ -856,3 +856,18 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
     +16 0.000.
   Collapsed share by the Arm 1 band ≤ 0.055 everywhere on Q4B; on G4 up to 0.255 / 0.69 (React pair, −32), 0.80 / 0.32
   (import control ±32), 1.00 (SQL control +32).
+
+## 2026-10-26T16:55:47Z — J2 (Q4B judge preflight) done; G-judge2 lands as registered; Q4B Arm 2 G-coh (pooled band) fails on the label-prompted input
+
+- Q4B Arm 2 G-coh on the decisive band (sweep + Arm 2 α = 0 rows pooled, 75 / 75; L 0.370, U 4.997): repeated-token
+  (0.274) and random (13.55) inputs collapsed; natural test 0.934 and α = 0 test half 0.987 pass; **label-prompted
+  continuations 0.880 coherent (< 0.90) → G-coh fails**. A27 (3) applies: the A2 judge for Q4B runs on all samples
+  without the coherence filter and its labels carry the stamp. A27 (4)'s condition (natural spans or α = 0 test half below
+  0.90) does not hold, so H_suff stays decided on Q4B, stamped.
+- `build --step J2 --model Q4B`: 120 requests (100 fc3_alpha0, 20 fc3_label_prompt; 10 texts each; no coherence
+  filter); first request inspected, no pole id in any request. Projection spent $4.14 + step $0.64 < $28 → run; 120
+  answered, 0 declined; `results/judge_j2-Q4B.jsonl` (7ea9bb61…). Cost $0.858 (316,580 in / 22,463 out; 2,638 / 187 per call).
+- G-judge2 on J2 (frozen rule, computed from the collected answers): label-prompted on-label rate 20/20 = 1.00 (floor
+  0.60, pass); α = 0 on-label rate 32/100 = 0.32 (ceiling 0.50, pass); registered failing input (α = 0 continuations of
+  the same poles) 0.32 < 0.60 (fails as registered). α = 0 letter shares A 0.38, B 0.32, C 0.30 (within 1/3 ± 0.1).
+  Preflight answers stay out of the readouts. Judge spend $4.99.
