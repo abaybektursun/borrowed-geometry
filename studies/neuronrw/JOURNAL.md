@@ -676,3 +676,9 @@ Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 
   - G4: 15 of 201 qualify (2 with D_p ≤ 0); M_r 0.725 [0.196, 3.04] → CANCELLED (underpowered); if not cancelled NOT
     SHOWN. Frozen fit: 128 of 201 out (64%) → CANCELLED.
   - Pooled: H_repair and H_repair_ONE CANCELLED (both models cancelled; 0 qualifying pairs).
+
+## 2026-10-26T14:50:00Z — L7 budget; L8 Arm 1 launches
+
+- `budget --spent-hours 3.3` with each arm's measured rates (`results/budget_1.json`): projected arm1_Q4B 0.312 h,
+  arm1_G4 0.337, arm2_Q4B 0.479, arm2_G4 0.529, arm2_O7 0.553; spent + projected 5.51 h ≤ 11.0 → decision "run", no
+  ladder step. `--budget-min` 60 for every cell (floor).

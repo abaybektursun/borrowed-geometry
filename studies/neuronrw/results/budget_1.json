@@ -1,0 +1,46 @@
+{
+ "spent_hours": 3.3,
+ "planning_line": 11.0,
+ "fixed_hours": {
+  "Q4B": 0.1348388888888889,
+  "G4": 0.1404277777777778,
+  "O7": 0.15513888888888888
+ },
+ "steps": [
+  {
+   "step": 0,
+   "applied": [],
+   "config": {
+    "two_doses": false,
+    "n2": 10,
+    "n1": 10,
+    "arm2_models": [
+     "G4",
+     "O7",
+     "Q4B"
+    ],
+    "arm2_poles": 120,
+    "arm2_one": 80
+   },
+   "projected_hours": {
+    "arm1_Q4B": 0.31245901482209426,
+    "arm2_Q4B": 0.47925679194715803,
+    "arm1_G4": 0.3365224221312373,
+    "arm2_G4": 0.5288891261989256,
+    "arm2_O7": 0.5530289597843754
+   },
+   "total": 5.51015631488379,
+   "budget_min": {
+    "arm1_Q4B": 60,
+    "arm2_Q4B": 60,
+    "arm1_G4": 60,
+    "arm2_G4": 60,
+    "arm2_O7": 60
+   },
+   "fits": true,
+   "g_n_arm2_min_poles": 56
+  }
+ ],
+ "decision": "run",
+ "applied": []
+}
