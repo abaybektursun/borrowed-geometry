@@ -1,0 +1,30 @@
+{
+ "schema": "neuronrw/arm2-rule/v1",
+ "seed": 20261025,
+ "n_one": 80,
+ "n_unk": 40,
+ "population": "ONE poles of the model in roles_<M>.json, minus the Arm 0 sweep poles, the Arm 1 targets and the TeX candidates; each needs its Arm 0 yn_true answer on the re-explained label (results/judge_a0-yn-<M>.jsonl, label_set reexplained, preflight false) and a re-explained label (results/reexplain_<M>.jsonl)",
+ "strata": "agreement (yn_true answer yes or no) x parent tercile (0, 1, 2); stratum order agree-0, agree-1, agree-2, disagree-0, disagree-1, disagree-2",
+ "quota_rule": "80 split 14, 14, 13, 13, 13, 13 in stratum order; a stratum with fewer poles than its quota gives all of them; the total shortfall is then given one pole at a time to the strata in stratum order, cycling from agree-0, skipping strata with no undrawn pole",
+ "draw": "numpy default_rng([20261025, model_index, 7]).permutation over each stratum's poles sorted by pole id, strata in order, one generator per model; the first quota poles of each permutation are drawn; draw order = round robin over strata in stratum order through each stratum's permutation",
+ "control_rule": "in draw order, each drawn ONE pole takes the nearest unused UNK pole of its layer by the NEURONOFF distance d = max over density, meanabs, ho_med of |log ratio|, no caliper, among UNK poles with eligible true and a re-explained label, never the other pole of the same neuron (asserted); ineligible ONE poles and ONE poles in a layer without an unused UNK pole are skipped; stop at 40",
+ "distractor_rule": "for each Arm 2 pole (ONE poles in draw order, then UNK controls in the same order), two ONE poles of the same model and parent tercile with a re-explained label, never the pole, its matched partner or the other pole of its neuron, default_rng([20261025, model_index, 8]).choice; the same triple and letter at every dose and at alpha 0; truth letters balanced A/B/C by default_rng([20261025, model_index, 9]).permutation",
+ "labels": "re-explained labels (results/reexplain_<M>.jsonl) in every judge request and label prompt",
+ "retest_seed": "default_rng([20261025, model_index, 13]) draws 10% of the a2-fc3 cells",
+ "g_n": "at least 0.7 of the drawn ONE poles contribute at d_p, at every budget ladder step",
+ "doses_rule": "sorted({2, 4} | {alpha_c / 2}); primary dose d_p = alpha_c / 2 (plan/dose_scale_<M>.json)",
+ "neutral_prompts": [
+  "Here is some text:\n",
+  "The following was written yesterday.\n\n",
+  "Notes\n\n",
+  "Here is a document:\n\n",
+  "Text:\n"
+ ],
+ "n_samples": 10,
+ "judge_pc": "40 first drawn ONE poles in draw order; prompt 'Here is some text about the following: {label}\\n\\n' with the re-explained label; 10 samples at alpha 0; judged by a2_fc3 with the pole's own triple",
+ "model_index": {
+  "Q4B": 0,
+  "G4": 1,
+  "O7": 2
+ }
+}

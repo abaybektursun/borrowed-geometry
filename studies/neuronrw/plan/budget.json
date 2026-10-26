@@ -1,0 +1,125 @@
+{
+ "rates": {
+  "forward_tok_s": {
+   "Q4B": 13355,
+   "G4": 13355,
+   "O7": 7479
+  },
+  "score_tok_s": {
+   "Q4B": 8622,
+   "G4": 9452,
+   "O7": 5293
+  },
+  "gen_rows_s": {
+   "Q4B": 12.0,
+   "G4": 12.0,
+   "O7": 6.0
+  },
+  "gen_rows_s_batch20": {
+   "Q4B": 3.0,
+   "G4": 2.6,
+   "O7": 1.46
+  }
+ },
+ "fixed_h": {
+  "Q4B": 0.25,
+  "G4": 0.25,
+  "O7": 0.35
+ },
+ "models": {
+  "Q4B": {
+   "repair_poles": 156,
+   "repair_contexts": 15600,
+   "repair_windows": 9540,
+   "arm0_forward_tokens": 11043951,
+   "arm0_tonly_tokens": 15447923,
+   "arm0_sweep_rows": 2820,
+   "arm0_score_tokens": 481960,
+   "arm1_rows": 13600,
+   "arm1_score_tokens": 5820800,
+   "arm2_rows": 18450,
+   "arm2_score_tokens": 2546100,
+   "reexplain_requests": 550,
+   "hours": {
+    "arm0": 0.882,
+    "arm1": 0.752,
+    "arm2": 0.759
+   },
+   "hours_at_batch20_rate": {
+    "arm0": 1.078,
+    "arm1": 1.697,
+    "arm2": 2.04
+   },
+   "plan_sha256": {
+    "arm0_Q4B.json": "91abd07639975b5f0121bbac3c15603cbb8805a483681a92f37c8885a197ab87",
+    "arm1_Q4B.json": "520185a0ecde11f3aeb60d03557f05965f9cbe435322fde0713901b52ab50e39",
+    "judge_draws_Q4B.json": "85399883fcf56c2460751996265dfcbde25a0bbc11bc56b1e95cd95d98ae4db9",
+    "reexplain_Q4B.json": "8ec3dbdaf6ddb582c73e1fad98428b8d6b034321bc7fb3e90b774e47ec1b0f3c",
+    "roles_Q4B.json": "3f133f89f9ab331b0ea459639f7262adeb3a571ab152c20f2ff199330f00cce5"
+   }
+  },
+  "G4": {
+   "repair_poles": 201,
+   "repair_contexts": 20100,
+   "repair_windows": 11549,
+   "arm0_forward_tokens": 13832217,
+   "arm0_tonly_tokens": 20472244,
+   "arm0_sweep_rows": 2820,
+   "arm0_score_tokens": 481960,
+   "arm1_rows": 10200,
+   "arm1_score_tokens": 4365600,
+   "arm2_rows": 18450,
+   "arm2_score_tokens": 2546100,
+   "reexplain_requests": 557,
+   "hours": {
+    "arm0": 1.043,
+    "arm1": 0.614,
+    "arm2": 0.752
+   },
+   "hours_at_batch20_rate": {
+    "arm0": 1.279,
+    "arm1": 1.468,
+    "arm2": 2.296
+   },
+   "plan_sha256": {
+    "arm0_G4.json": "078efbf669ae690ccf50a9a20e353a993d8f80cee33c35517ab85168a77a8d84",
+    "arm1_G4.json": "4b78d986e1539d6fabf065715354b6fc4b04099378d6269b0b60386727f61b70",
+    "judge_draws_G4.json": "0b5e16a88de3dbb5941411b97e9ac6e2eaeb933d8b117f94227629c62a6158c1",
+    "reexplain_G4.json": "5dca2cb27992f2b1e9c453c8dcb4920926c7e0b653af19e7aa58492be8a9abc3",
+    "roles_G4.json": "0f4d7f08843d6fec0c041746b43d4e8a6466dd1bad0c32c6ecafc187aa6c9fb0"
+   }
+  },
+  "O7": {
+   "repair_poles": 0,
+   "repair_contexts": 0,
+   "repair_windows": 0,
+   "arm0_forward_tokens": 583674,
+   "arm0_tonly_tokens": 0,
+   "arm0_sweep_rows": 2500,
+   "arm0_score_tokens": 345000,
+   "arm1_rows": 0,
+   "arm1_score_tokens": 0,
+   "arm2_rows": 18450,
+   "arm2_score_tokens": 2546100,
+   "reexplain_requests": 560,
+   "hours": {
+    "arm0": 0.506,
+    "arm1": 0.0,
+    "arm2": 1.338
+   },
+   "hours_at_batch20_rate": {
+    "arm0": 0.865,
+    "arm1": 0.0,
+    "arm2": 3.994
+   },
+   "plan_sha256": {
+    "arm0_O7.json": "3caceda64996bd5d0d47342b5edf881e795903279b311089f7d0bea850aa022d",
+    "judge_draws_O7.json": "18d447b156c989839e63315d1ded4cd914eccc7783590902b0ebf56f6a9970b9",
+    "reexplain_O7.json": "f059fa21da1c6671e69068eda57670bb84cdcf6e9e9c96e88117e9a9ae77fff3",
+    "roles_O7.json": "b4f62313e2878aba21c3d6a2d8d8b0c9c8589bd98726c284886d13d6bdca049a"
+   }
+  }
+ },
+ "total_hours": 6.646,
+ "total_hours_at_batch20_rate": 14.717
+}
