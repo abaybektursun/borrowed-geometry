@@ -16,6 +16,8 @@
   "response_format": "json_schema",
   "notes": "W4 judge gate trial on S_gate (2026-10-21): clusterer and judge on anthropic/claude-sonnet-5-5 after the Flash judge failed the gate (a_ctrl 0.673 and 0.716). Key in ~/.config/interp_research/keys.env as NEURONS_API_KEY_1."
  },
- "reported_models": [],
+ "reported_models": [
+  "anthropic/claude-sonnet-5-5"
+ ],
  "utc": "2026-10-26T06:14:02.257836Z"
 }
