@@ -264,7 +264,7 @@ def arm0_pairs(b: Builder, draws: dict, projections: dict, firing_tokens: dict, 
             out["yn"].append((b.req("a0_yn", "yn", tokens=toks(lst), label=labels[shown]), b.key(label_set, task, p, shown, lst)))
     for e in pc:
         ft = firing_tokens[e["pole"]]["tokens"]
-        assert len(ft) == 20, f"{e['pole']}: {len(ft)} firing tokens"
+        assert 10 <= len(ft) <= 20, f"{e['pole']}: {len(ft)} firing tokens (A20: 10 to 20)"
         for task, shown in (("pc_true", e["pole"]), ("pc_shuf", e["shuf1"])):
             if shown not in labels:
                 skipped += 1

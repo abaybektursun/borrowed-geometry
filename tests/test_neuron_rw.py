@@ -4,6 +4,7 @@ infra/pg/neuron_rw_judge.py) on tiny random models of the three architectures (n
 Run: python -m pytest tests/test_neuron_rw.py -q
 """
 import contextlib
+import hashlib
 import json
 import math
 
@@ -404,7 +405,13 @@ def freeze0_of(roles, yn, voc, fc3, retest, pc):
     ret = {r["retest_of"] for r in retest}
     return A.freeze0_compute("Q4B", roles, [r for r in yn if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] +
                              [r for r in voc if r["task"] in ("yn_shuf1", "yn_shuf2")] + [r for r in fc3 if r["id"] in ret],
-                             retest, pc, **FAST)
+                             retest, pc, n_distinct_of(pc), **FAST)
+
+
+def n_distinct_of(pc):
+    """A20 fixture: plan n_distinct per G-judge0 pole (every fifth pole has 10-12 distinct tokens)."""
+    poles = sorted({r["pole"] for r in pc})
+    return {p: 11 if k % 5 == 0 else 20 for k, p in enumerate(poles)}
 
 
 G0 = {"g_proj": {"pass": True, "failing_input": {"fails": True}}}
@@ -837,7 +844,7 @@ def test_freeze0_unblind0_study0(tmp_path):
     items, pooled over the counted models, with its room row (plant +0.10, margin +-0.05)."""
     roles, yn, voc, orig, fc3, retest, pc, proj, rx, rxv = arm0_world()
     with pytest.raises(AssertionError, match="outside the retest pairs"):
-        A.freeze0_compute("Q4B", roles, yn, retest, pc, **FAST)
+        A.freeze0_compute("Q4B", roles, yn, retest, pc, n_distinct_of(pc), **FAST)
     thr = freeze0_of(roles, yn, voc, fc3, retest, pc)
     assert len(thr["null_values"]["B1"]) == 320 and thr["room"]["B1_model"]["effect"] == 0.10
     assert 0 < thr["delta_w"] < 0.1 and thr["g_judge0"]["pass"] and thr["g_retest"]["yn_true"]["kappa"] == 1.0
@@ -1115,6 +1122,9 @@ def test_dry_run_every_stage_writes_metrics_inside_the_loop(arch, tmp_path):
         ctl = json.loads((job.out / "controls.json").read_text())
         assert ctl["identity"]["max_abs_dlogit"] == 0.0 and ctl["identity"]["failing_input"]["max_abs_dlogit"] > 0
         assert all(x["failing_input"]["steps"][0]["cos"] == 0.0 for x in ctl["gen"])
+        neg = [x for x in ctl["place"] if x["alpha"] == -1.0]                    # A21: alpha = -1, signed cosine
+        assert len(neg) == 3 and all(x["cos_median"] >= 0.95 and x["failing_input"]["cos_median"] < -0.99
+                                     and not x["failing_input"]["pass"] for x in neg)
         if stage == "arm0":
             rms = json.loads((job.out / "arm0" / "rms.json").read_text())
             assert sorted({x["repair_poles_done"] for x in seen if "repair_poles_done" in x}) == [0, 1, 2, 3]
@@ -1142,3 +1152,99 @@ def test_job_refuses_an_rms_file_of_another_model(tmp_path):
     job.rms_banked = {**job.rms_banked, "model_key": "G4"}
     with pytest.raises(AssertionError, match="another model"):
         job.measure_rms()
+
+
+# ------------------------------------------------------------------------------------------ A20, A21 (post-freeze fixes)
+def test_firing_set_rule_and_job_count(tmp_path):
+    """A20: ranked by frequency over the positions, ties by best rank, top 20, distinct count; plan and job rules agree;
+    the job raises when its count differs from the plan's or falls below 10 (registered failing inputs)."""
+    mp = JG.make_plan_module(PLAN_DIR)
+    strings = ["b", "a", "a", "c", "b", "d"] + [f"t{k % 25}" for k in range(60)]
+    top, n = J.firing_set(strings)
+    assert (top, n) == mp.firing_set(strings) and n == 29 and len(top) == 20
+    assert top[:3] == ["t0", "t1", "t2"] and J.firing_set(["b", "a", "a", "b", "c"]) == (["b", "a", "c"], 3)
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        xs = [f"s{v}" for v in rng.integers(0, rng.integers(1, 40), rng.integers(1, 200))]
+        assert J.firing_set(xs) == mp.firing_set(xs)
+    job = D.build("qwen3", tmp_path / "a", "arm0")
+    job.firing_tokens()
+    rows = R.read_jsonl(job.out / "arm0" / "firing_tokens.jsonl")
+    assert [r["n_distinct"] for r in rows] == [e["n_distinct"] for e in job.plan["judge0_pc"]] and all(10 <= len(r["tokens"]) <= 20 for r in rows)
+    job.plan["judge0_pc"][0]["n_distinct"] += 1
+    with pytest.raises(AssertionError, match="distinct firing tokens"):
+        job.firing_tokens()
+    job.plan["judge0_pc"][0] = {**job.plan["judge0_pc"][0], "top_tok": job.plan["judge0_pc"][0]["top_tok"][:1], "n_distinct": 1}
+    with pytest.raises(AssertionError, match="distinct firing tokens"):
+        job.firing_tokens()
+    with pytest.raises(AssertionError, match="firing-token tokenizer sha256"):
+        D.build("qwen3", tmp_path / "b", "arm0", edit_plan=lambda p: p["judge0_pc_rule"]["tokenizer"].__setitem__("sha256", "x"))
+
+
+def test_make_plan_judge0_pc_replacement():
+    """A20 on the committed plans: top-1,000 positions, n_distinct >= 10 everywhere, the one replacement (G4 L01N5562+,
+    1 distinct) recorded with its own same-tercile shuf1, and the runner's counts for the short poles reproduced from
+    the corpus tokens and tokenizer file."""
+    from tokenizers import Tokenizer
+    nd = {}
+    for m in ("Q4B", "G4", "O7"):
+        a0 = json.loads((PLAN_DIR / f"arm0_{m}.json").read_text())
+        dr = json.loads((PLAN_DIR / f"judge_draws_{m}.json").read_text())
+        roles = json.loads((PLAN_DIR / f"roles_{m}.json").read_text())
+        assert len(a0["judge0_pc"]) == 100 and all(len(e["top_tok"]) == 1000 and e["n_distinct"] >= 10 for e in a0["judge0_pc"])
+        assert [e["pole"] for e in a0["judge0_pc"]] == [e["pole"] for e in dr["judge0_pc"]]
+        nd[m] = {e["pole"]: e["n_distinct"] for e in a0["judge0_pc"]}
+        for x in a0["judge0_pc_replacements"]:
+            q, s1 = x["replacement"], next(e["shuf1"] for e in dr["judge0_pc"] if e["pole"] == x["replacement"])
+            assert roles["poles"][q]["class"] == roles["poles"][s1]["class"] == "ONE"
+            assert roles["poles"][q]["tercile"] == roles["poles"][s1]["tercile"] and s1[:-1] != q[:-1]
+    reps = {m: [(x["original"], x["n_distinct_original"], x["replacement"]) for x in
+                json.loads((PLAN_DIR / f"arm0_{m}.json").read_text())["judge0_pc_replacements"]] for m in nd}
+    assert reps == {"Q4B": [], "G4": [("L01N5562+", 1, "L24N8171-")], "O7": []}
+    assert {p: n for p, n in nd["Q4B"].items() if n < 20} == {"L00N4968+": 14, "L03N8511+": 11, "L33N1238+": 15}
+    assert {p: n for p, n in nd["G4"].items() if n < 20} == {"L29N4505+": 10}
+    a0 = json.loads((PLAN_DIR / "arm0_Q4B.json").read_text())
+    tk_rel = a0["judge0_pc_rule"]["tokenizer"]["path"]
+    corpus = pathlib.Path("/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus")
+    assert hashlib.sha256((corpus / tk_rel).read_bytes()).hexdigest() == a0["judge0_pc_rule"]["tokenizer"]["sha256"]
+    tk, tokens = Tokenizer.from_file(str(corpus / tk_rel)), np.load(corpus / "tok" / "qwen3" / "tokens.npy", mmap_mode="r")
+    e = next(e for e in a0["judge0_pc"] if e["pole"] == "L00N4968+")
+    assert J.firing_set([tk.decode([int(tokens[t])], skip_special_tokens=False) for t in e["top_tok"]])[1] == 14
+
+
+def test_realized_cos_signed(m32):
+    """A21: realized_cos is against the signed intended vector, so a negative dose banks about +1.0; the hook adding -v
+    (the registered failing input) gives about -1.0, and rows carrying it read INSTRUMENT NOT SHOWN TO FIRE."""
+    tok = tiny_tokenizer()
+    w = R.pole_direction(m32, 1, 5, 1)
+    S = {**SAMPLING, "max_new_tokens": 4}
+    for a in (-3.0, 3.0):
+        rows = R.generate_rows(m32, tok, "Here is some text:\n", [(1, w, a)] * 2, 7, S)
+        assert all(r["realized_cos"] > 0.9999 for r in rows)
+    ids = ids_batch(T=40)[0].tolist()
+    good = R.realized_change(m32, ids, 8, 1, w, -1.0, "layer_output")
+    bad = R.realized_change(m32, ids, 8, 1, w, -1.0, "layer_output_wrong_sign")
+    assert good["cos_median"] >= 0.95 and bad["cos_median"] < -0.9999 and abs(bad["ratio_median"] - 1) < 1e-4
+    _, t = arm1_run(realized=lambda p, a: bad["cos_median"] if a < 0 else good["cos_median"])
+    assert t["label"].startswith("INSTRUMENT NOT SHOWN TO FIRE (median realized_cos below 0.95")
+    _, t = arm1_run(realized=lambda p, a: good["cos_median"])
+    assert t["label"].startswith("SWINGS")
+
+
+def test_judge0_gate_floor_split(tmp_path):
+    """A20: the G-judge0 yes-rate is printed for the 10-12 group and the rest; "floor too low" beside the label when the
+    10-12 group is below 0.60 while the rest is at or above it; the gate still reads all poles; J0 command."""
+    nd = {f"P{k}": 11 if k < 20 else 25 for k in range(100)}
+    pt = {p: int(k >= 20 or k < 5) for k, p in enumerate(nd)}
+    g = A.judge0_gate(pt, {p: 0 for p in nd}, 0.2, nd)
+    assert g["pass"] and g["by_distinct"]["10-12"] == {"n": 20, "pc_true_yes_rate": 0.25} and "floor too low" in g["label"]
+    assert A.judge0_gate({p: 1 for p in nd}, {p: 0 for p in nd}, 0.2, nd)["floor_note"] is None
+    with pytest.raises(AssertionError, match="without a plan n_distinct"):
+        A.judge0_gate({"Q": 1}, {}, 0.2, nd)
+    (tmp_path / "arm0_T.json").write_text(json.dumps({"judge0_pc": [{"pole": p, "n_distinct": n} for p, n in nd.items()]}))
+    rows = [jrow(k, t, p, "yes" if (t == "pc_true" and pt[p]) else "no", preflight=True)
+            for k, (p, t) in enumerate((p, t) for p in list(nd)[:30] for t in ("pc_true", "pc_shuf", "yn_shuf1"))]
+    (tmp_path / "judge_j0-T.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    A.main(["judge0", "--model", "T", "--plan-dir", str(tmp_path), "--results-dir", str(tmp_path)])
+    out = json.loads((tmp_path / "j0_gates_T.json").read_text())["g_judge0"]
+    assert out["n_pc"] == 30 and out["by_distinct"]["13-20"]["n"] == 10 and "floor too low" in out["label"]

@@ -1,6 +1,9 @@
 """NEURONRW plan builder (SPEC §4, SCHEMA §1). Laptop only: reads banked arrays and JSON, never a model.
 
-    python3 -I studies/neuronrw/plan/make_plan.py --out studies/neuronrw/plan [--state DIR] [--results DIR]
+    <python with numpy and tokenizers> -I studies/neuronrw/plan/make_plan.py --out studies/neuronrw/plan [--state DIR] [--results DIR]
+
+(A20: the G-judge0 firing-token counts decode with the corpus tokenizer file through the `tokenizers` package, so the
+system python3 without it no longer runs this file; the laptop venv `nvenv` has both.)
 
 Writes per model M: roles_<M>.json (classes, labels, roles; analysis and judge only), arm0_<M>.json (job plan),
 judge_draws_<M>.json (Arm 0 judge draws), reexplain_<M>.jsonl (RE-EXPLAIN requests, SPEC §5.0); for Q4B and G4 also
@@ -22,6 +25,7 @@ import pathlib
 import re
 
 import numpy as np
+from tokenizers import Tokenizer
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -41,7 +45,8 @@ SEED = 20261025
 MODELS = ("Q4B", "G4", "O7")
 MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}
 PURPOSE = {"sweep": 1, "pc": 2, "judge0": 3, "judge0_pc": 4, "retest": 5, "letters": 6,
-           "arm2_draw": 7, "arm2_distractors": 8, "arm2_letters": 9}
+           "arm2_draw": 7, "arm2_distractors": 8, "arm2_letters": 9, "judge0_pc_spare": 14}
+FIRING_MAX, FIRING_MIN = 20, 10      # A20: top 20 distinct decoded strings by frequency, floor 10
 ARM2_QUOTA = (("agree-0", 14), ("agree-1", 14), ("agree-2", 13), ("disagree-0", 13), ("disagree-1", 13),
               ("disagree-2", 13))
 N_ARM2_UNK, N_LABEL_PROMPT = 40, 40
@@ -191,10 +196,21 @@ def pole_rows(model):
                    "meanabs": float((h * NO.CENTRES).sum() / n) if n else 0.0,
                    "ho_med": float(np.median(np.abs([x["a_banked"] for x in ho]))) if ho else 0.0,
                    "banked_max_abs": float(st["max_abs"][N, s]), "heldout": ho,
-                   "top_tok": [int(t) for t in T[j][:300] if t >= 0]}
+                   "top_tok": [int(t) for t in T[j] if t >= 0]}                    # top 1,000 (A20)
         rows[p]["eligible"] = bool(len(ho) == NO.N_HELDOUT and rows[p]["density"] > 0 and rows[p]["meanabs"] > 0
                                    and rows[p]["ho_med"] > 0)
     return rows, man, hd, tokdir, vpath
+
+
+def firing_set(strings):
+    """A20: the distinct decoded strings of a pole's top-1,000 positions (given in rank order), ranked by frequency over
+    the positions, ties by best rank; (the top FIRING_MAX, the number of distinct strings). The job's rule is the same
+    (neuron_rw.firing_set; tests/test_neuron_rw.py asserts they agree)."""
+    count, first = {}, {}
+    for k, s in enumerate(strings):
+        count[s] = count.get(s, 0) + 1
+        first.setdefault(s, k)
+    return sorted(count, key=lambda s: (-count[s], first[s]))[:FIRING_MAX], len(count)
 
 
 def dist(rows, a, b):
@@ -339,7 +355,31 @@ def build(model, out, state, results, judge):
     pool = [p for p in one if p not in excl]
     sweep = sorted(rng(model, "sweep").choice(pool, N_SWEEP, replace=False).tolist())
     pc = sorted(rng(model, "pc").choice(sorted(rows), N_PC, replace=False).tolist())
-    j0pc = sorted(rng(model, "judge0_pc").choice(one, N_JUDGE0_PC, replace=False).tolist())
+    j0pc_drawn = sorted(rng(model, "judge0_pc").choice(one, N_JUDGE0_PC, replace=False).tolist())
+    # A20: firing-token counts with the corpus tokenizer file the job decodes with; a drawn pole below FIRING_MIN is
+    # replaced by the next ONE pole of default_rng([20261025, model_index, 14]).permutation(ONE outside the drawn 100)
+    # with at least FIRING_MIN, given its own shuf1 (§5.1 rule) from the same generator after the permutation.
+    tok_path = tokdir / "tokenizer" / "tokenizer.json"
+    tk = Tokenizer.from_file(str(tok_path))
+    n_distinct = lambda p: firing_set([tk.decode([int(tokens[t])], skip_special_tokens=False) for t in rows[p]["top_tok"]])[1]  # noqa: E731
+    g14 = rng(model, "judge0_pc_spare")
+    spare = iter(g14.permutation([p for p in one if p not in set(j0pc_drawn)]).tolist())
+    nd, replaced = {}, []
+    for p in j0pc_drawn:
+        nd[p] = n_distinct(p)
+        if nd[p] >= FIRING_MIN:
+            continue
+        skipped = []
+        while True:
+            q = next(spare)                                       # StopIteration: no eligible spare, fail loud
+            nd[q] = n_distinct(q)
+            if nd[q] >= FIRING_MIN:
+                break
+            skipped.append({"pole": q, "n_distinct": nd[q]})
+        replaced.append({"original": p, "n_distinct_original": nd[p], "replacement": q, "n_distinct_replacement": nd[q],
+                         "spares_skipped": skipped,
+                         "reason": f"fewer than {FIRING_MIN} distinct decoded strings in the top-1,000 positions (A20)"})
+    j0pc = sorted(set(j0pc_drawn) - {x["original"] for x in replaced} | {x["replacement"] for x in replaced})
     pl = lambda p: {"pole": p, "layer": rows[p]["layer"], "neuron": rows[p]["neuron"], "sign": rows[p]["sign"]}
     firing = []
     for x in arm1 + candidates + ([{"target": TEX_POLE, "prompt_set": stem(TEX_POLE)}] if model == "Q4B" else []):
@@ -370,7 +410,14 @@ def build(model, out, state, results, judge):
             "coherence": COHERENCE,
             "firing_check": firing, "firing_rule": {"threshold_frac": 0.3, "min_prompts": 15},
             "prompt_sets": prompt_sets_c,
-            "judge0_pc": [pl(p) | {"top_tok": rows[p]["top_tok"]} for p in j0pc],
+            "judge0_pc": [pl(p) | {"top_tok": rows[p]["top_tok"], "n_distinct": nd[p]} for p in j0pc],
+            "judge0_pc_rule": {"positions": "the pole's top 1,000 harvested positions",
+                               "set": f"distinct decoded strings ranked by frequency, ties by best rank, top {FIRING_MAX}",
+                               "min_distinct": FIRING_MIN, "max_tokens": FIRING_MAX,
+                               "tokenizer": {"path": f"tok/{c['tokname']}/tokenizer/tokenizer.json", "sha256": NO.sha(tok_path)},
+                               "replacement_order": "default_rng([20261025, model_index, 14]).permutation of the ONE "
+                                                    "poles outside the drawn 100 (A20)"},
+            "judge0_pc_replacements": replaced,
             "neutral_prompts": NEUTRAL_PROMPTS, "sampling": SAMPLING}
 
     # ---- Arm 0 judge draws (frozen before any judge call)
@@ -390,8 +437,9 @@ def build(model, out, state, results, judge):
         draws[p]["fc3_candidates"], draws[p]["fc3_truth"] = order, truth
     retest = sorted(rng(model, "retest").choice(items, int(round(RETEST_SHARE * len(items))), replace=False).tolist())
     g2 = rng(model, "judge0_pc")
-    j0pc_shuf = {p: g2.choice([q for q in one_by_t[rows[p]["tercile"]] if q != p and not same_neuron(rows, p, q)]).item()
-                 for p in j0pc}
+    shuf_of = lambda g, p: g.choice([q for q in one_by_t[rows[p]["tercile"]] if q != p and not same_neuron(rows, p, q)]).item()  # noqa: E731
+    j0pc_shuf = {p: shuf_of(g2, p) for p in j0pc_drawn}                   # the frozen draw, unchanged by A20
+    j0pc_shuf |= {x["replacement"]: shuf_of(g14, x["replacement"]) for x in replaced}
     judge_draws = {"schema": "neuronrw/judge-draws-arm0/v2", "model_key": model, "seed": SEED,
                    "rule": ("shuf1, shuf2 (shuffled labels), fixed_list (another pole's list against this pole's label) "
                             "and the two fc3 distractors: five distinct ONE poles of the item's parent tercile, never the "
