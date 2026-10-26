@@ -945,3 +945,11 @@ by the reviewer's rule (`literal_overlap` on the banked top-20 and the re-explai
 O7 16 literal / 64 non-literal, listed in SPEC §14.2. Prediction: literal paired gain ≥ 0.30 and non-literal interval
 including 0.10 or below; refuted by a non-literal interval entirely above 0.15. Review findings accepted for the
 closeout are listed in SPEC §14.2 A28 (3).
+
+## 2026-10-26T19:13:30Z — A28 merged; plans regenerated
+
+- `git merge --no-ff neurons/rw-code` (b46a877b, A28 code and review additions) at 4fbe1e9f; code equals b46a877b;
+  `tests/test_neuron_rw.py` 109 passed. Review read: `studies/neuronrw/checks/2026-10-26_result_review.md` (ade57f08).
+- F2 with `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py` into a scratch folder: 20 plan files generated, all 20
+  byte-identical to the committed ones. Against the closing commit ca4fe721 only `judge_prompts.json` changed (sha256
+  9adc09ad… → 8278d68a…, budget `limit_usd` 50, `stop_usd` 48); the other 19 generated files are unchanged.
