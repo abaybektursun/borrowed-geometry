@@ -562,3 +562,26 @@ Code not merged here.
   1/1 yes, 13–20 19/19 yes; no "floor too low" note. Preflight answers are excluded from the readouts.
 - 13:51:08Z: `arm0_o7/3` (O7 Arm 0 attempt 2, A24) launched on i-0cb264e2a01a552a5, g6e.4xlarge (no g6e.2xlarge on try 1 at
   13:44Z or try 2), reaper `at(2026-10-26T15:01:06)`, `--budget-min 60`, plan `plans/2/arm0_O7.json`, code a900ed6b+.
+
+## 2026-10-26T14:00:00Z — A0 for Q4B and G4 answered; freeze0 written; H_write room check cannot fail; unblind0 held
+
+- A0 Q4B: `build` projection spent $0.232 + step $1.33 (880 calls at J0's mean yn cost $0.00151) + rest of study $26.04
+  < $28 → run. 880 answered, 0 declined (a0-yn 550, a0-yn-vocab 100, a0-yn-orig 100, a0-pc 100, a0-retest 30).
+- A0 G4: projection spent $1.530 + step $1.33 < $28 → run. 880 answered, 0 declined. Collected to
+  `results/judge_a0-*-{Q4B,G4}.jsonl` (committed 1632fa5d). Only counts were read.
+- `freeze0` (control rows only) → `results/thresholds_arm0_{Q4B,G4}.json`:
+  - δ_w: Q4B 0.03, G4 0.05. G-judge0 (A0, 50 poles): Q4B pc_true 0.94, shuffle 0.0067, pc_shuf 0.02 → PASS; G4 1.00,
+    0.013, 0.04 → PASS.
+  - G-retest: yn_true kappa 1.0 (15 items) on both models, derangement input −0.15 / −0.07 (fails as registered) → pass;
+    yn_shuf1 retest has one category only (all "no"), kappa null → "judge unreliable (kappa None)" for that task's
+    stamp (the code stamps Arm 0 labels from the yn_true retest).
+  - Room (§7.5): H_write Q4B R-null 0.0215, R-pass 1.00, R-equiv 0.9965; G4 0.018, 1.00, 0.9765. **Registered failing
+    input (R-pass at n = 5) does not fail on either model** (Q4B 1.00, G4 0.95), so both read "room check cannot fail"
+    and the frozen rule makes H_write's supported label NOT READABLE. Cause, read from `null_values`: the shuffled-label
+    yes-rate is near 0 (Q4B 0.0067, G4 0.013), so almost every null value y_s1 − y_s2 is 0 and the planted +0.15 gives a
+    near-constant sample that clears the interval even at n = 5. Same stamp on H_depth (Q4B), H_ONE_model (Q4B, G4; Q4B
+    also "rule fires on the null" 0.149, "no room for equivalence"), B1_model (both). G4 H_depth: "underpowered for a
+    direction" (R-pass 0.77), "no room for equivalence".
+- Decision: the thresholds files are committed (freeze before unblind holds), but unblind0 is held. Unblinding is
+  irreversible; any change to the room check's failing input has to be made before the labels are seen, so this goes
+  to the director first. O7 Arm 0 attempt 2 is running.
