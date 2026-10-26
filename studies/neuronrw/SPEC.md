@@ -9,7 +9,7 @@ assigns to their own label out of three, against 1/3 and against the same judge 
 
 ## 0. Status and provenance
 
-- Status: **DRAFT**, 2026-10-25; amended 2026-10-26 by A1–A17 (§14.2) after an adversarial review and a re-review, both
+- Status: **DRAFT**, 2026-10-25; amended 2026-10-26 by A1–A19 (§14.2) after an adversarial review and two re-reviews, all
   accepted by the director. The body below carries every amendment. Frozen at tag `neuronrw-freeze-1` (§13 freeze record), placed only
   after the director reports the code merged and the review in. Nothing in §4–§7 changes after the tag except by a
   dated amendment in §13.
@@ -276,7 +276,8 @@ without them:
   are in `studies/neuronrw/plan/make_plan.py`, lines 48–52 (A16); `make_plan.py:reexplain_requests` makes these edits
   and asserts each is found exactly once.
 - B1 variant (A16): for the 1,007 ONE poles a second request, the parent request verbatim with the vocabulary lines
-  kept and only the model replaced (batch `rxv-<M>`, ids `rxv:<pole>`; Q4B 358, G4 338, O7 311). Both labels then come
+  kept and only the model replaced (batch `rxv-<M>`, ids `explainer:rxv:<pole>`; Q4B 358, G4 338, O7 311). The main batch's ids are
+  `explainer:rx:<pole>`: `neurons_llm.make_request` requires every id to start with its role (A19). Both labels then come
   from the same model, so B1 compares seeing against not seeing the tokens and nothing else. The original labels are
   80% Opus and were selected for passing the blind test, so original minus re-explained would mix explainer and
   regression to the mean into B1.
@@ -598,8 +599,10 @@ numpy-linear 2.5th and 97.5th percentiles. Units are stated on both sides of eve
   median `realized_cos` below 0.95; or no d* exists ("no coherent range"); or either pole has fewer than 50 coherent
   samples (of 200) at +d* or −d*. Never read as NO SWING.
 - **SWINGS**, **NO SWING**, **UNRESOLVED**: §5.4, on the paired interval of `S_t − S_c`.
-- Room (frozen in `thresholds_arm1_<M>.json` from control lines): R-pass plants a swing of 0.20 (count: 1.0) on a copy
-  of the control's coherent samples — a decrease at −d* when the control's R(−d*) ≥ 0.5, otherwise an increase at +d*
+- Room (frozen in `thresholds_arm1_<M>.json` from control lines): R-pass plants a swing of 0.30 (count: 1.5) on a copy
+  of the control's coherent samples (A18: a plant equal to the 0.20 threshold leaves a near-zero control's observed
+  swing at the threshold about half the time, so R-pass would sit near 0.5 even with a working readout; 0.30 tests
+  whether a swing clearly above the threshold is seen) — a decrease at −d* when the control's R(−d*) ≥ 0.5, otherwise an increase at +d*
   — and the SWINGS rule against the unplanted control must fire in at least 80% of 2,000 replicates; R-equiv: control
   against a second bootstrap copy of itself must read NO SWING in at least 80%. Registered failing input: R-pass on the
   first 2 prompts must fall below 80%. A pair failing R-pass prints "underpowered for a swing"; failing R-equiv,
@@ -651,7 +654,7 @@ fires in at least 50%. Registered failing input: R-pass at n = 5 must fail; if i
 | H_pred_agree | `o(0)` in both groups | the two group sizes | agree values × 2.5 (A5) |
 | H_pred_conf | `o(0)` against confidence, confidence permuted per draw | 80 | `+0.3 · (rank(confidence) / n − 0.5)` (the planted relation must make REFUTED fire; R-equiv uses the permuted data) |
 | H_depth (Arm 2) | `o(0)`, terciles 0 and 2 | the two tercile sizes | +0.20 on tercile 2 |
-| SWINGS (Arm 1) | §7.3 | 20 prompts | 0.20 (count 1.0) |
+| SWINGS (Arm 1) | §7.3 | 20 prompts | 0.30 (count 1.5; A18) |
 | B1 (A16) | per ONE item, `(y_s1 − y_s2)` in the with-vocabulary set minus `(y_s1 − y_s2)` in the re-explained set | 1,007 pooled (expected half-width about 0.04 against the ±0.05 margin) | +0.10 |
 
 A rule whose R-pass is below 0.8 at the real n is stamped "underpowered for a direction"; one whose R-null exceeds
@@ -1086,6 +1089,14 @@ Each is carried in the body; this list says what changed and where.
 - **A17** (§1, §5.3, §11, AUDIT §4). The Liu held-out α_c is 64 for Q4B and {16, 32} for G4. Arad et al. 2025 is cited
   where input and output scores are discussed; its early-layer input scores lower this study's H_depth probability
   from 0.55 to 0.45 (a prediction change, written in the JOURNAL before any data).
+
+**Amendments A18–A19 (2026-10-26, before freeze; accepted by the director).**
+
+- **A18** (§7.3, §7.5). The Arm 1 R-pass plant is 0.30 (count 1.5), not 0.20: a plant equal to the SWINGS threshold
+  reads "underpowered" at R-pass ≈ 0.5 on a near-zero control.
+- **A19** (§5.0; SCHEMA §1.7, §4; `make_plan.py`). RE-EXPLAIN ids are `explainer:rx:<pole>` and `explainer:rxv:<pole>`,
+  because `neurons_llm.make_request` raises unless an id starts with `<role>:`. The same rule applies to judge requests,
+  so judge ids are `judge:<batch>:<6-digit index>` (SCHEMA §4).
 
 Declined: none.
 
