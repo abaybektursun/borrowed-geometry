@@ -3,7 +3,8 @@
     python -m infra.aws_pg.jobs.neuron_rw --stage arm0|arm1|arm2 --model-key Q4B --repo Qwen/Qwen3-4B-Base \
         --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus --tokname qwen3 \
         --plan s3://pg-lineage-769063704696/results/neurons/rw/plans/<attempt>/<plan file> \
-        [--rms <s3 path of the model's arm0/rms.json>] [--revision stage1-step1413814] [--smoke] --out <dir>
+        [--rms <s3 path of the model's arm0/rms.json> --known-plan <s3 path of the model's arm0 plan>]  # arm1, arm2
+        [--revision stage1-step1413814] [--smoke] --out <dir>
 
 Order: load -> residual RMS (J1; the gates' doses are alpha * RMS, so it runs before them) -> model gates G-det,
 G-ident, G-place, G-gen, G-known, G-floor-dir, G-floor-pos, G-pc (controls.json; a gate failing or its failing input
@@ -39,7 +40,9 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   NLL(unhooked); mean_dnll = mean over poles; ci95 = percentile bootstrap over poles (10,000,
   default_rng(20261025)); pass = floor <= mean <= ceiling; failing input alpha 0 on the same poles and texts.
 - J7 G-known: contexts grouped by corpus window, each window's input BOS + window tokens up to its last context
-  (NEURONOFF Arm A); the pole hook is neuron_off_core.PoleAblator (mode pole, mask domain from window position 1);
+  (NEURONOFF Arm A); arm1 and arm2 read the Arm 0 plan's known block (--known-plan, A26: their own 20-context block
+  cuts some windows shorter, and the bf16 forward of a shorter window drifts), with the reading on their own block
+  printed beside as "truncated_windows_reading"; the pole hook is neuron_off_core.PoleAblator (mode pole, mask domain from window position 1);
   a.pass = median |a / a_banked - 1| <= a_rel_tol (exact matches and sign mismatches counted); own_clean_nll_mean,
   own_dnll_mean and nll_corpus_first_120k against their banked values within nll_abs_tol, a null banked value giving
   a null block. Failing input (A24): the MLP outputs of layers 0 .. n_layers // 4 zeroed on the mask domain (layer 0
@@ -161,7 +164,8 @@ def boot_ci(x, seed: int = SEED, n_boot: int = N_BOOT) -> list:
 
 class Job:
     def __init__(self, out, *, stage: str, model, tok, tokens, plan: dict, plan_sha256: str, meta: dict,
-                 rms_banked: dict | None = None, smoke: bool = False, firing_tok=None, firing_tok_sha256: str | None = None):
+                 rms_banked: dict | None = None, smoke: bool = False, firing_tok=None, firing_tok_sha256: str | None = None,
+                 known_arm0: dict | None = None):
         import torch
         from infra.pg import neuron_off_core as C
         from infra.pg import neuron_rw_core as R
@@ -176,6 +180,17 @@ class Job:
             assert firing_tok is not None and firing_tok_sha256 == want, \
                 f"firing-token tokenizer sha256 {firing_tok_sha256} != plan {want}"
         self.firing_tok = firing_tok
+        if stage == "arm0":                       # A26: G-known reads the Arm 0 known windows in every stage
+            assert known_arm0 is None, "arm0 reads its own plan's known block"
+            self.known = plan["known"]
+        else:
+            assert known_arm0 is not None, "arm1 and arm2 take --known-plan, the Arm 0 plan whose known block G-known reads (A26)"
+            k1 = plan["known"]
+            assert all(k1[x] == known_arm0[x] for x in ("pole", "layer", "neuron", "sign", "nll_abs_tol", "a_rel_tol")), \
+                "the Arm 0 known block names another pole or tolerance than this plan's"
+            r0 = [c["rank"] for c in known_arm0["contexts"]]
+            assert [c["rank"] for c in k1["contexts"]] == r0[:len(k1["contexts"])], "this plan's known contexts are not Arm 0's first ones"
+            self.known = known_arm0
         assert R.d_model(model) == plan["d_model"], f"model d_model {R.d_model(model)} != plan {plan['d_model']}"
         if "n_layers" in plan:
             assert len(R.text_tower(model).layers) == plan["n_layers"], "model and plan n_layers differ"
@@ -473,6 +488,7 @@ class Job:
                 "failing_input": {"alpha": 0.0, "mean_dnll": mean0, "pass": lo_hi[0] <= mean0 <= lo_hi[1]}}
 
     def by_window(self, contexts: list):
+        """(contexts, ids, positions) per corpus window, each window's ids cut at its last context of `contexts`."""
         W, P = self.W, len(self.prefix)
         groups = {}
         for c in contexts:
@@ -494,8 +510,9 @@ class Job:
     def known_read(self, kn: dict, zero_early: bool = False, last: int | None = None) -> dict:
         """J7: per context rank, the clean NLL; without zero_early also the hook's clean a_i and the ablated NLL."""
         C = self.C
-        a, clean, abl = {}, {}, {}
+        a, clean, abl, wins = {}, {}, {}, []
         for cs, ids, pos in self.by_window(kn["contexts"]):
+            wins.append((cs[0]["tok"] // self.W, int(ids.shape[1])))
             tgt = [c["target_id"] for c in cs]
             r0 = self.fwd(ids, self.known_zero(last) if zero_early else None, positions=pos, targets=tgt)
             for k, c in enumerate(cs):
@@ -506,7 +523,7 @@ class Job:
             r1 = self.fwd(ids, pole, positions=pos, targets=tgt)
             for k, c in enumerate(cs):
                 a[c["rank"]], abl[c["rank"]] = float(r1["a"][0, pos[k]]), float(r1["nll"][0, k])
-        return {"a": a, "clean": clean, "ablated": abl}
+        return {"a": a, "clean": clean, "ablated": abl, "windows": wins}
 
     def corpus_nll(self, n_targets: int, zero_early: bool = False, last: int | None = None) -> float:
         s, n, w = 0.0, 0, 0
@@ -516,9 +533,10 @@ class Job:
             s, n, w = s + float(nll[:take].sum()), n + take, w + 1
         return s / n
 
-    def g_known(self):
-        """J7 / SPEC §6 G-known."""
-        kn, tol = self.plan["known"], self.plan["known"]["nll_abs_tol"]
+    def known_reading(self, kn: dict, corpus) -> dict:
+        """J7: the G-known readings of one known block (contexts grouped by window, each window cut at its last context
+        of this block) against its banked values; `windows` = [window, forward length] as read."""
+        tol = kn["nll_abs_tol"]
         r, cs = self.known_read(kn), kn["contexts"]
         rel = [abs(r["a"][c["rank"]] / c["a_banked"] - 1.0) for c in cs]
         a_blk = {"median_rel_err": float(np.median(rel)), "max_rel_err": float(max(rel)), "n_contexts": len(cs),
@@ -530,14 +548,25 @@ class Job:
         def blk(ours, banked):
             return None if banked is None else \
                 {"ours": ours, "banked": banked, "abs_diff": abs(ours - banked), "pass": abs(ours - banked) <= tol}
-        corpus_banked = kn.get("nll_corpus_first_120k")
-        corpus = None if corpus_banked is None else self.corpus_nll(120_000)
         out = {"a": a_blk, "own_clean_nll_mean": blk(ours_clean, kn["own_clean_nll_mean_banked"]),
                "own_dnll_mean": blk(ours_dnll, kn["own_dnll_mean_banked"]),
-               "nll_corpus_first_120k": None if corpus is None else blk(corpus, corpus_banked),
-               "ours": {"own_clean_nll_mean": ours_clean, "own_dnll_mean": ours_dnll}, "nll_abs_tol": tol}
+               "nll_corpus_first_120k": None if corpus is None else blk(corpus, kn["nll_corpus_first_120k"]),
+               "ours": {"own_clean_nll_mean": ours_clean, "own_dnll_mean": ours_dnll}, "nll_abs_tol": tol,
+               "windows": [[w, n] for w, n in r["windows"]]}
         blocks = [out[k] for k in ("own_clean_nll_mean", "own_dnll_mean", "nll_corpus_first_120k") if out[k] is not None]
         assert blocks, "G-known has no banked NLL to compare against"
+        out["pass"] = a_blk["pass"] and all(b["pass"] for b in blocks)
+        return out
+
+    def g_known(self):
+        """J7 / SPEC §6 G-known on self.known: this plan's block in arm0, the Arm 0 plan's block in arm1 and arm2 (A26),
+        so every stage reads the same windows as Arm 0; arm1 and arm2 print the reading on their own plan's block (its
+        windows cut at its last context) beside, reported and not gating."""
+        kn, tol = self.known, self.known["nll_abs_tol"]
+        corpus = None if kn.get("nll_corpus_first_120k") is None else self.corpus_nll(120_000)
+        out = self.known_reading(kn, corpus)
+        ours_clean = out["ours"]["own_clean_nll_mean"]
+
         def failed(last=None):
             if corpus is None:
                 return float(np.mean([v for v in self.known_read(kn, zero_early=True, last=last)["clean"].values()]))
@@ -552,7 +581,11 @@ class Job:
                                 "pass": shift < kn["failing_min_shift_nats"],
                                 "layer0_only": {name: fail0, "shift": abs(fail0 - ours), "reported": True,
                                                 "inside_tolerance": abs(fail0 - ours) <= tol}}
-        out["pass"] = a_blk["pass"] and all(b["pass"] for b in blocks)
+        out["known_block"] = "this plan" if self.stage == "arm0" else "the Arm 0 plan's known block (--known-plan, A26)"
+        if self.stage != "arm0":
+            out["truncated_windows_reading"] = {**self.known_reading(self.plan["known"], corpus), "reported": True,
+                                                "rule": "this plan's known contexts, each window cut at its last context "
+                                                        "(the pre-A26 gate; reported, not gating)"}
         return out
 
     def g_det(self):
@@ -611,8 +644,8 @@ class Job:
             {"gate": "identity", "input": {**gin, "text_span0": self.dec(spans[0][0][len(self.prefix):])}, "readout": ident},
             {"gate": "place", "input": {**gin, "natural_calibration_spans": [0]}, "readout": place},
             {"gate": "gen", "input": {"prompt": NEUTRAL_PROMPT_0, "rows": self.plan["gen_gate"]["rows"]}, "readout": gen},
-            {"gate": "known", "input": {"pole": self.plan["known"]["pole"],
-                                        "windows": sorted({c["tok"] // self.W for c in self.plan["known"]["contexts"]})},
+            {"gate": "known", "input": {"pole": self.known["pole"],
+                                        "windows": sorted({c["tok"] // self.W for c in self.known["contexts"]})},
              "readout": known},
             {"gate": "floor", "input": gin, "readout": floor},
             {"gate": "pc", "input": {"texts": pc["texts"]}, "readout": {k: v for k, v in pc.items() if k != "per_pole_mean_dnll"}}])
@@ -985,6 +1018,7 @@ def main():
     ap.add_argument("--tokname", required=True, choices=["olmo3", "qwen3", "gemma3"])
     ap.add_argument("--plan", required=True)
     ap.add_argument("--rms", default=None, help="arm1, arm2: arm0's out/arm0/rms.json for this model (J1)")
+    ap.add_argument("--known-plan", default=None, help="arm1, arm2: the model's Arm 0 plan; G-known reads its known block (A26)")
     ap.add_argument("--revision", default=None, help="Hub branch to download (O7); absent = the cached snapshot")
     ap.add_argument("--smoke", action="store_true", help="preflight: arm0 with the SCHEMA §2 subset and every gate")
     a = ap.parse_args()
@@ -1011,6 +1045,14 @@ def main():
         rraw = fetch(a.rms, "rms.json").read_bytes()
         rms = json.loads(rraw)
         meta["rms_source"] = {"path": a.rms, "sha256": hashlib.sha256(rraw).hexdigest(), "plan": plan.get("rms_source")}
+    known_arm0 = None
+    assert (a.known_plan is None) == (a.stage == "arm0"), "arm1 and arm2 take --known-plan (A26); arm0 does not"
+    if a.known_plan:
+        kraw = fetch(a.known_plan, "known_plan.json").read_bytes()
+        kp = json.loads(kraw)
+        assert (kp["schema"], kp["model_key"]) == (PLAN_SCHEMA["arm0"], a.model_key), "--known-plan is not this model's Arm 0 plan"
+        known_arm0 = kp["known"]
+        meta["known_plan"] = {"path": a.known_plan, "sha256": hashlib.sha256(kraw).hexdigest()}
     if a.revision:
         local, sha, meta["download"] = download(a.repo, a.revision)
     else:
@@ -1028,7 +1070,8 @@ def main():
     tk_path = pathlib.Path(corpus["tokenizer_dir"]) / "tokenizer.json"          # A20: the file the plan counted with
     m = Job(a.out, stage=a.stage, model=model, tok=tok, tokens=corpus["tokens"], plan=plan,
             plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=a.smoke,
-            firing_tok=Tokenizer.from_file(str(tk_path)), firing_tok_sha256=hashlib.sha256(tk_path.read_bytes()).hexdigest()).run()
+            firing_tok=Tokenizer.from_file(str(tk_path)), firing_tok_sha256=hashlib.sha256(tk_path.read_bytes()).hexdigest(),
+            known_arm0=known_arm0).run()
     print("NEURON_RW_OK", json.dumps({"model_key": a.model_key, "stage": a.stage, "status": m["status"],
                                       "progress": m["progress"]}), flush=True)
 
