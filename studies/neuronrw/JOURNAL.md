@@ -817,3 +817,8 @@ exploratory. G4 and O7 have no validated dose scale (A24's fallback refuted by i
 {2, 4, 16} for banking, every label exploratory and stamped, excluded from the H_suff study verdict, which is decided on
 Q4B alone (d_p 32). If G-coh fails at freeze2, the A2 judge runs on all samples of that model with the stamp. Cost so
 far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
+
+## 2026-10-26T16:46:42Z — A27 merged; G4 and O7 Arm 2 launching
+
+- `git merge --no-ff neurons/rw-code` (38d73978, A27 code) at d7971e69. G4 and O7 Arm 2 cells launch
+  from plans/5 (A24 doses {2, 4, 16}; their labels exploratory under A27 (2)).
