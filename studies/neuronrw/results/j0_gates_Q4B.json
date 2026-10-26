@@ -1,0 +1,29 @@
+{
+ "model_key": "Q4B",
+ "g_judge0": {
+  "pc_true_yes_rate": 1.0,
+  "n_pc": 20,
+  "floor": 0.6,
+  "shuffle_yes_rate": 0.025,
+  "ceiling": 0.5,
+  "failing_input": {
+   "pc_shuf_yes_rate": 0.1,
+   "fails": true
+  },
+  "by_distinct": {
+   "10-12": {
+    "n": 1,
+    "pc_true_yes_rate": 1.0
+   },
+   "13-20": {
+    "n": 19,
+    "pc_true_yes_rate": 1.0
+   }
+  },
+  "floor_note": null,
+  "label": "PASS",
+  "pass": true,
+  "reasons": []
+ },
+ "created_utc": "2026-10-26T13:45:48Z"
+}

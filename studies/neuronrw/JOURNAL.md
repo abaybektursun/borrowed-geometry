@@ -547,3 +547,16 @@ Code not merged here.
   (pc, place, floor dose 32), `budget.json` 1a7f5c11…; `dose_scale_Q4B.json` aed0129d…, `dose_scale_G4.json` 95323c89….
   Uploaded `arm1_Q4B.json` and `arm1_G4.json` to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/4/`.
 - O7 Arm 0 attempt 2 launching at `arm0_o7/3` (g6e.2xlarge, g6e.4xlarge allowed; A24).
+
+## 2026-10-26T13:47:00Z — J0 (Q4B judge preflight) done; G-judge0 passes
+
+- Model check: `anthropic/claude-sonnet-5-5` listed (175 ids). `neuron_rw_judge build --step J0 --model Q4B --bank
+  bank/rw/arm0_q4b/1/out`: 140 requests (20 items × yn_true, yn_shuf1, yn_shuf2, yn_fixed, fc3; 20 pc_true + 20 pc_shuf),
+  0 skipped; first request inspected (token list as JSON strings, label text only, no pole id; a scan for `L\d+N\d+`
+  over all 140 finds none). `run --step J0` (not budget-gated): 140 answered, 0 declined; `collect` →
+  `results/judge_j0-Q4B.jsonl` (sha256 dc16c83c…).
+- Cost from usage: 95,498 input + 4,081 output tokens = $0.232 (682 in / 29 out per call). Judge spend so far $0.232.
+- `judge0 --model Q4B` → `results/j0_gates_Q4B.json`: G-judge0 PASS — firing-token lists against their re-explained
+  labels yes-rate 1.00 (20; floor 0.60); shuffled-label yes-rate in J0 0.025 (ceiling 0.50); registered failing input
+  (firing tokens against shuf1 labels) yes-rate 0.10 (< 0.60, fails as registered). A20 split: 10–12 distinct tokens
+  1/1 yes, 13–20 19/19 yes; no "floor too low" note. Preflight answers are excluded from the readouts.
