@@ -953,3 +953,31 @@ closeout are listed in SPEC §14.2 A28 (3).
 - F2 with `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py` into a scratch folder: 20 plan files generated, all 20
   byte-identical to the committed ones. Against the closing commit ca4fe721 only `judge_prompts.json` changed (sha256
   9adc09ad… → 8278d68a…, budget `limit_usd` 50, `stop_usd` 48); the other 19 generated files are unchanged.
+
+## 2026-10-26T19:32:02Z — O7 Arm 2 judged (A28); freeze2/unblind2 O7; P-lit not confirmed; literal split for three models
+
+- Before any O7 Arm 2 judge call: no O7 A2 key or response file existed; the O7 literal split recomputed from the banked
+  top-20 and the re-explained labels equals the 16 poles listed in SPEC A28 (2) (Q4B 17 / 63 and G4 16 / 64 reproduce).
+- A2 O7: `build` projection spent $22.50 + step $9.55 (1,336 calls at J2's mean) < $48 (A28) → run; 1,336 answered, 0
+  declined, all schema-valid, unfiltered (A27 (3)); cost $8.69 (3,275,145 in / 214,379 out). Collected: a2-fc3-O7
+  503666cc…, a2-guess-O7 e89b8f88…, a2-retest-O7 58124137…. Judge spend now $31.19 (6,910 calls).
+- freeze2 O7: G-coh fails (repeated-token NLL 1.510 inside L 0.113; natural 0.922, α = 0 0.973, label-prompted 0.978
+  pass); G-judge2 PASS (label-prompted 1.00, α = 0 0.325, failing input 0.275); letters A 0.40 / B 0.32 / C 0.29; G-retest
+  fc3_alpha0 κ 0.92, fc3_steer κ 0.80 (derangements −0.10 / 0.02). Room H_suff R-null 0.016, R-pass 0.99.
+- unblind2 O7 (exploratory under A27, stamped "dose scale not validated; coherence gate not shown to work"; d_p 16, 80/80
+  poles): H_suff o(d_p) **0.450 [0.350, 0.550]**, paired vs α = 0 **0.156 [0.044, 0.263]** → SUPPORTED (exploratory); per dose
+  α 0 0.294 [0.219, 0.369], α 2 0.325 [0.244, 0.412], α 4 0.331 [0.256, 0.412]; H_pred_agree R 1.235 [0.673, 1.966] NOT
+  SHOWN; H_pred_conf ρ −0.365 [−0.539, −0.129] → REFUTED (negative) NOT READABLE (rule fires on the null); H_depth 0.154
+  [−0.108, 0.414] NOT SHOWN; ONE − matched UNK 0.025 [−0.175, 0.212]. Frozen coherent-only reading: CANCELLED (P8), would
+  read SUPPORTED, o(d_p) 0.473 [0.360, 0.580], paired 0.180 [0.073, 0.287].
+- **P-lit (A28 (2), registered on O7): P-lit not confirmed.** Literal 16 poles paired gain 0.250, two-way interval
+  [0.031, 0.500] (pole-only [0.094, 0.438]); non-literal 64 poles 0.133, two-way [0.016, 0.250] (pole-only [0.039, 0.227]).
+  The literal point is below 0.30, so the confirming condition fails; the non-literal interval does not lie above 0.15, so
+  the refuting condition fails too. (The rule also prints "confirmed" on Q4B and G4, whose data built the prediction:
+  Q4B literal 0.500 [0.294, 0.706], non-literal 0.103 two-way [−0.048, 0.262]; G4 literal 0.500 [0.188, 0.750], non-literal
+  0.227 [0.063, 0.391]. Those are not held-out tests.)
+- Literal split, Arm 0 D_w (exploratory): Q4B literal 0.553 [0.342, 0.763] (19) / non-literal 0.086 [0.037, 0.148] (81); G4
+  0.618 [0.353, 0.853] (17) / 0.096 [0.036, 0.163] (83); O7 0.556 [0.333, 0.778] (18) / 0.030 [−0.055, 0.116] (82).
+- Repetition (distinct-bigram ratio < 0.5, the review's post-hoc metric) beside the band's collapsed share, at the Arm 2
+  primary dose: Q4B α 32 29.3% of ONE cells (35.9% of samples) against 4.1% band-collapsed; G4 α 16 48.3% (48.6%) against
+  28.4%; O7 α 16 7.0% (22.1%) against 2.3%. At α 2: Q4B 0.0%, G4 4.5%, O7 4.3% of cells.
