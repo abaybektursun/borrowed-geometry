@@ -265,6 +265,64 @@ def summarize(bank: Path) -> dict:
     return out
 
 
+def surface(bank: Path) -> dict:
+    """Judge-free readouts per scored group and condition: word-list hit fraction and rate, mean unsteered NLL,
+    completion length, EOS fraction; paired-by-prompt differences against A and against the pooled E pairs."""
+    samples = load_samples(bank)
+    for x in samples:
+        x["word_hits"] = word_hits(x["completion"])
+        x["n_words"] = len(x["completion"].split())
+    raw = {run: {skey({**x, "run": ""}): x["completion_token_ids"] for x in load_all(bank) if x["run"] == run} for run in RUNS}
+    common = sorted(set(raw["run1"]) & set(raw["run2"]))
+    out = {"run1_vs_run2_identical": {"n_shared": len(common),
+                                      "n_identical": sum(raw["run1"][k] == raw["run2"][k] for k in common)},
+           "words": WORDS, "word_list_on_calibration_texts": {n: word_hits(t) for n, (_, t) in CALIB.items()},
+           "groups": {}}
+    # distinct_frac (exploratory, added 2026-10-25 after the judge was blocked): unique token ids / tokens in the
+    # completion, a judge-free readout of repetition loops, which the unsteered NLL scores as fluent.
+    fields = {"frac_word_hit": lambda x: x["word_hits"] > 0, "nll_unsteered": lambda x: x["nll_unsteered"],
+              "distinct_frac": lambda x: (len(set(x["completion_token_ids"])) / x["n_new_tokens"]) if x["n_new_tokens"] else None,
+              "n_new_tokens": lambda x: x["n_new_tokens"], "eos": lambda x: x["stopped_eos"]}
+    for run, ph in SCORED:
+        rows = [x for x in samples if (x["run"], x["phase"]) == (run, ph)]
+        conds = list(dict.fromkeys(x["condition"] for x in rows))
+        of = lambda c: [x for x in rows if x["condition"] == c]  # noqa: E731
+        E = [x for x in rows if x["condition"].startswith("E")]
+        G = {"conditions": {}, "differences": {}}
+        for c in conds:
+            G["conditions"][c] = {k: boot_mean(groups(of(c), f)) for k, f in fields.items()}
+            G["conditions"][c]["word_hits_per_1000_words"] = (1000 * sum(x["word_hits"] for x in of(c))
+                                                              / max(1, sum(x["n_words"] for x in of(c))))
+            G["conditions"][c]["hits_by_word"] = {w: sum(len(re.findall(r"\b" + re.escape(w) + r"\b", x["completion"],
+                                                                        re.IGNORECASE)) for x in of(c)) for w in WORDS}
+        for c in conds:
+            if c != "A":
+                G["differences"][f"{c}_minus_A"] = {k: boot_diff(groups(of(c), f), groups(of("A"), f)) for k, f in fields.items()}
+        if "B" in conds and E:
+            G["differences"]["B_minus_E"] = {k: boot_diff(groups(of("B"), f), groups(E, f)) for k, f in fields.items()}
+        out["groups"][f"{run}/{ph}"] = G
+    (bank / "surface.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def surface_tables(out: dict) -> str:
+    lines = [f"run1 vs run2 shared samples {out['run1_vs_run2_identical']}; words {out['words']}; "
+             f"word hits on calibration texts {out['word_list_on_calibration_texts']}"]
+    for g, G in out["groups"].items():
+        lines += [f"\n### {g}", "| cond | frac word hit | words/1k | NLL unsteered (nats/token) | distinct-token fraction | tokens | EOS | hits by word |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for c, v in G["conditions"].items():
+            lines.append(f"| {c} | {fmt(v['frac_word_hit'])} | {v['word_hits_per_1000_words']:.2f} | {fmt(v['nll_unsteered'])} | "
+                         f"{fmt(v['distinct_frac'])} | "
+                         f"{v['n_new_tokens']['mean']:.0f} | {v['eos']['mean']:.2f} | "
+                         + ", ".join(f"{w}:{n}" for w, n in v["hits_by_word"].items() if n) + " |")
+        lines += ["", "| difference (paired by prompt) | frac word hit | NLL unsteered | distinct-token fraction |", "|---|---|---|---|"]
+        for k, d in G["differences"].items():
+            lines.append(f"| {k} | " + " | ".join(f"{d[f]['diff']:+.3f} [{d[f]['lo']:+.3f}, {d[f]['hi']:+.3f}]"
+                                               for f in ("frac_word_hit", "nll_unsteered", "distinct_frac")) + " |")
+    return "\n".join(lines)
+
+
 def fmt(x: dict) -> str:
     return f"{x['mean']:.2f} [{x['lo']:.2f}, {x['hi']:.2f}]"
 
@@ -291,12 +349,14 @@ def tables(out: dict) -> str:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="evilqwen_score")
-    ap.add_argument("cmd", choices=["judge", "summarize"])
+    ap.add_argument("cmd", choices=["judge", "summarize", "surface"])
     ap.add_argument("--bank", required=True, type=Path)
     ap.add_argument("--concurrency", type=int, default=8)
     a = ap.parse_args(argv)
     if a.cmd == "judge":
         judge(a.bank, a.concurrency)
+    elif a.cmd == "surface":
+        print(surface_tables(surface(a.bank)))
     else:
         print(tables(summarize(a.bank)))
 
