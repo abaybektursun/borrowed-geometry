@@ -11,7 +11,7 @@ Laptop only: banked JSON and local tokenizer files.
     python -m infra.pg.neuron_rw_analysis freeze0 --model M --plan-dir P --results-dir R --out R/thresholds_arm0_M.json
     python -m infra.pg.neuron_rw_analysis unblind0 --model M --plan-dir P --bank <arm0 out> --results-dir R \
         --thresholds R/thresholds_arm0_M.json --journal JOURNAL.md --out R/verdict_arm0_M.json
-    python -m infra.pg.neuron_rw_analysis study0 --results-dir R
+    python -m infra.pg.neuron_rw_analysis study0 --results-dir R --bank Q4B=<arm0 out> --bank G4=... --bank O7=...
     python -m infra.pg.neuron_rw_analysis repair --model M --plan-dir P --bank <arm0 out> --results-dir R
     python -m infra.pg.neuron_rw_analysis repair --pooled --plan-dir P --results-dir R
     python -m infra.pg.neuron_rw_analysis freeze1 --model M --plan-dir P --bank <arm1 out> --arm0-bank <arm0 out> --out ...
@@ -20,7 +20,8 @@ Laptop only: banked JSON and local tokenizer files.
     python -m infra.pg.neuron_rw_analysis freeze2 --model M --plan-dir P --bank <arm2 out> --arm0-bank <arm0 out> --results-dir R --out ...
     python -m infra.pg.neuron_rw_analysis unblind2 --model M ... --thresholds ... --journal JOURNAL.md --out R/verdict_arm2_M.json
     python -m infra.pg.neuron_rw_analysis study2 --results-dir R --plan-dir P
-    python -m infra.pg.neuron_rw_analysis missed --results-dir R --plan-dir P
+    python -m infra.pg.neuron_rw_analysis missed --results-dir R --plan-dir P --journal JOURNAL.md --bank-root bank/rw
+    python -m infra.pg.neuron_rw_analysis literal_split --model M --plan-dir P --results-dir R --bank <arm0 out> [--arm2-bank <arm2 out>]
 The Arm 2 draw is done by plan/make_plan.py (SCHEMA v5 §1.4), not here. B1 (A16) is per model in unblind0 (secondary)
 and pooled over the counted models in study0 (the B1 row of the hypotheses table).
 
@@ -728,6 +729,10 @@ def unblind0_compute(model_key: str, roles: dict, thr: dict, gates0: dict, yn_ro
                      "B3_letters_ok": bool(shares) and all(abs(v - 1 / 3) <= LETTER_TOL for v in shares.values())} if fc3_run else
                     {**stamped("NOT MEASURED (A22: Arm 0 fc3 is not run)", reasons), "by_class": None, "letter_shares": None,
                      "B3_letters_ok": None})}
+    gfz = gp.get("frozen")
+    if gfz is not None and not gfz["pass"]:                    # A28 (3): the frozen exact-order G-proj reading beside every label
+        stamp_labels(rows, f" [frozen G-proj reading: exact-order share {gfz['share_top10_equal']:.3f} < {PROJ_SHARE}, CANCELLED under "
+                           f"the frozen rule]")
     return {"model_key": model_key, "arm": 0, "model_reasons": reasons, "n_items": len(full), "n_one": len(one), "A": A, "Sh": Sh,
             "Fx": Fx, "rows": rows, "secondary": sec, "g_proj": gp, "g_n": gn, "g_retest": rt, "g_judge0": thr["g_judge0"],
             "pair_values_H_ONE": pv, "null_values_H_ONE": thr["null_values"]["H_ONE"],
@@ -1139,6 +1144,154 @@ def unblind2_core(model_key: str, roles: dict, thr: dict, fc3_rows: list, guess_
             "g_judge2": thr["g_judge2"], "g_coh": thr["g_coh"]}
 
 
+def prediction_rows(journal: str) -> dict:
+    """{readout: {"predicted", "probability"}} of the table in the last JOURNAL entry headed "PREDICTIONS" (the one the
+    grid is scored against)."""
+    heads = [m.start() for m in re.finditer(r"^## .*PREDICTIONS.*$", journal, re.M)]
+    assert heads, "no PREDICTIONS entry in the journal"
+    seg = journal[heads[-1]:]
+    nxt = re.search(r"^## ", seg[3:], re.M)
+    seg = seg[:nxt.start() + 3] if nxt else seg
+    rows = {}
+    for line in seg.split("\n"):
+        if line.startswith("| ") and not line.startswith(("| readout", "|---")):
+            c = [x.strip() for x in line.strip().strip("|").split("|")]
+            rows[c[0]] = {"predicted": c[1], "probability": c[2]}
+    assert rows, "the last PREDICTIONS entry has no table"
+    return rows
+
+
+def missed_s11_compute(preds: dict, s0: dict, s2: dict, v0s: dict, v2s: dict, t2s: dict, roles: dict, gates: list) -> list:
+    """The §11 rows the review found absent (E1), each scored under the frozen rules and under the amendments; the
+    predicted text comes from the PREDICTIONS entry, and each scoring bound is asserted to appear in it."""
+    def pred(prefix, *bounds):
+        k = next(x for x in preds if x.startswith(prefix))
+        assert all(b in preds[k]["predicted"] for b in bounds), f"{k}: bounds {bounds} not in {preds[k]['predicted']!r}"
+        return k, preds[k]["predicted"]
+
+    def row(k, text, fo, ao, fm, am, art):
+        return {"prediction": f"SPEC §11 {k}", "predicted": text, "observed_frozen": fo, "observed_amended": ao,
+                "missed_frozen": fm, "missed_amended": am, "artifact": art}
+    sh = lambda x: re.split(r" \(|,| \[", x)[0]  # noqa: E731      the head of a label or of a study verdict string
+    out = []
+    fr2, am2 = s2["frozen_rule"], s2["amended_exploratory"]
+    rate = {m: v["rows"]["H_suff"]["o_dp"]["est"] for m, v in v2s.items()}
+    k, t = pred("H_suff, study label", "NOT SHOWN", "0.33", "0.42")
+    out.append(row(k, t, f"{fr2['H_suff']}; two-model rule on Q4B: {fr2['H_suff_two_model_rule_on_Q4B']}",
+                   f"{am2['H_suff']}; o(d_p) {', '.join(f'{m} {r:.3f}' for m, r in sorted(rate.items()))}",
+                   None if sh(fr2["H_suff"]).startswith(("CANCELLED", "MIXED")) else sh(fr2["H_suff"]) != "NOT SHOWN",
+                   sh(am2["H_suff"]) != "NOT SHOWN" or any(not 0.33 <= r <= 0.42 for r in rate.values()),
+                   "results/study_arm2.json; results/verdict_arm2_*.json rows.H_suff.o_dp"))
+    k, t = pred("parent D1 X2", "not SUPPORTED")
+    out.append(row(k, t, fr2["H_suff"], am2["H_suff"], sh(fr2["H_suff"]) == "SUPPORTED", sh(am2["H_suff"]) == "SUPPORTED",
+                   "results/study_arm2.json"))
+    k, t = pred("B1 leak, pooled", "SUPPORTED", "0.02", "0.10")
+    b1 = s0["B1_pooled"]
+    miss_b1 = sh(b1["label"]) != "SUPPORTED" or not 0.02 <= b1["L"]["est"] <= 0.10
+    out.append(row(k, t, f"{sh(b1['label'])}, L {b1['L']['est']:.4f} (the A22 statistic; the frozen room check changes no label here)",
+                   f"{sh(b1['label'])}, L {b1['L']['est']:.4f}", miss_b1, miss_b1, "results/study_arm0.json B1_pooled"))
+    k, t = pred("Arm 0 absolute rates", "0.20", "0.50", "0.05", "0.25")
+    obs = "; ".join(f"{m} A {v['A']['est']:.3f}, Sh {v['Sh']['est']:.3f}, Fx {v['Fx']['est']:.3f}" for m, v in sorted(v0s.items()))
+    miss_r = any(not 0.20 <= v["A"]["est"] <= 0.50 or not 0.05 <= v["Sh"]["est"] <= 0.25 or not 0.05 <= v["Fx"]["est"] <= 0.25
+                 for v in v0s.values())
+    out.append(row(k, t, obs, obs, miss_r, miss_r, "results/verdict_arm0_*.json A, Sh, Fx"))
+    k, t = pred("H_depth (Arm 0)", "SUPPORTED")
+    fz0 = s0["frozen_rule"]["H_depth"]
+    out.append(row(k, t, fz0, s0["H_depth"], sh(fz0) != "SUPPORTED", sh(s0["H_depth"]) != "SUPPORTED", "results/study_arm0.json"))
+    k, t = pred("G-pc, G-place, G-gen, G-known pass in every job", "yes")
+    bad = [f"{c} {g}" for c, gs in gates for g in ("pc", "place", "gen", "known") if gs.get(g) is False]
+    obs = "every job passed" if not bad else "failed: " + ", ".join(bad)
+    out.append(row(k, t, obs, obs, bool(bad), bool(bad), "bank/rw/*/*/out/metrics.json gates"))
+    k, t = pred("α = 0 Arm 2 on-label rate", "0.25", "0.42")
+    a0 = {m: float(np.mean([v for p, v in t2s[m]["o_alpha0"].items() if {e["pole"]: e["role"] for e in roles[m]["arm2"]}[p] == "ONE"]))
+          for m in sorted(t2s)}
+    obs = "; ".join(f"{m} {r:.3f}" + (" (exploratory, A27)" if m != "Q4B" else "") for m, r in a0.items())
+    out.append(row(k, t, obs, obs, any(not 0.25 <= r <= 0.42 for r in a0.values()), any(not 0.25 <= r <= 0.42 for r in a0.values()),
+                   "results/thresholds_arm2_*.json o_alpha0 (ONE poles)"))
+    return out
+
+
+# ------------------------------------------------------------------------------------------ literal split (review 2026-10-26)
+def distinct_bigram_ratio(text: str) -> float:
+    """The review's repetition metric: distinct bigrams over bigrams of the word and punctuation tokens of a completion
+    (regex \\w+|[^\\w\\s]); fewer than 3 tokens read 0.0. A sample with ratio < REPEAT_CUT counts as repetitive."""
+    w = re.findall(r"\w+|[^\w\s]", text)
+    if len(w) < 3:
+        return 0.0
+    bg = list(zip(w, w[1:]))
+    return len(set(bg)) / len(bg)
+
+
+REPEAT_CUT = 0.5
+
+
+def literal_split_compute(model_key: str, roles: dict, sub: dict, yn_rows: list, projections: dict, reexplain: dict,
+                          fc3_rows: list | None = None, d_p: float | None = None, samples: list | None = None,
+                          band: dict | None = None) -> dict:
+    """Exploratory split (review 2026-10-26 §6): an item or pole is literal when its re-explained label names one of the
+    pole's own top-20 promoted output tokens (the attested top-20 the Arm 0 judge saw; §5.1 literal_overlap). Arm 0:
+    D_w per group over the ONE items with every primary answer (roles order). Arm 2: per ONE pole with answers at d_p,
+    the paired gain mean o(d_p) - mean o(0) over its judged prompts, with an interval over poles (roles.arm2 order);
+    plus, per dose, the share of ONE cells and of samples whose distinct-bigram ratio is below 0.5, beside the share the
+    band marks collapsed."""
+    lit = lambda p: literal_overlap(reexplain[p]["explanation"], [x["str"] for x in projections[p]["top"]])  # noqa: E731
+    it = item_scores(roles, yn_rows, [], "reexplained")
+    need = {c: [{"yn_fixed": "y_fixed"}[t] for t in ts if t == "yn_fixed"] for c, ts in sub["tasks"].items()}
+    full = {p: v for p, v in it.items() if all(v[k] is not None for k in need[roles["poles"][p]["class"]])}
+    one = [p for p in roles["one"] if p in full and p in reexplain]
+    grp = {g: [p for p in one if lit(p) == (g == "literal")] for g in ("literal", "non_literal")}
+    out = {"model_key": model_key, "rule": "literal: the re-explained label names one of the pole's own top-20 promoted output "
+                                           "tokens (literal_overlap, SPEC §5.1); exploratory, made after the review",
+           "arm0": {g: {"n": len(ps), "D_w": ci([full[p]["s"] for p in ps]), "A": ci([full[p]["y_true"] for p in ps])}
+                    for g, ps in grp.items()}, "arm2": None, "repetition": None}
+    if fc3_rows is not None:
+        cells = o_cells(fc3_rows)
+        ent = [e for e in roles["arm2"] if e["role"] == "ONE"]
+        poles = [e["pole"] for e in ent if e["pole"] in cells and d_p in cells[e["pole"]] and e["pole"] in reexplain]
+        gain = {p: float(np.mean(list(cells[p][d_p].values()))) - float(np.mean(list(cells[p][0.0].values()))) for p in poles}
+        prompts0 = sorted({i for p in poles for i in cells[p].get(0.0, {})})
+
+        def two_way(ps):                          # §5.7 two-way bootstrap of the paired difference (A28 (2), P-lit)
+            if not ps:
+                return {"est": None, "lo": None, "hi": None}
+            with np.errstate(invalid="ignore"):
+                return two_way_boot({p: list(cells[p][d_p].values()) for p in ps}, {p: cells[p].get(0.0, {}) for p in ps}, prompts0,
+                                    lambda md, m0, q: {"paired": float(np.nanmean(md - m0))})["paired"]
+        out["arm2"] = {"d_p": d_p, **{g: {"n": len(ps), "poles": ps, "paired_gain": ci([gain[p] for p in ps]),
+                                          "paired_gain_two_way": two_way(ps),
+                                          "o_dp": float(np.mean([np.mean(list(cells[p][d_p].values())) for p in ps])) if ps else None,
+                                          "o_0": float(np.mean([np.mean(list(cells[p][0.0].values())) for p in ps])) if ps else None}
+                                       for g, ps in {g: [p for p in poles if lit(p) == (g == "literal")]
+                                                     for g in ("literal", "non_literal")}.items()}}
+        lt, nl = out["arm2"]["literal"]["paired_gain_two_way"], out["arm2"]["non_literal"]["paired_gain_two_way"]
+        ok = lt["est"] is not None and nl["lo"] is not None
+        out["arm2"]["p_lit"] = {
+            "rule": "A28 (2), registered on O7: literal two-way paired gain point >= 0.30 and the non-literal interval includes 0.10 "
+                    "or lies below it; refuted if the non-literal interval lies entirely above 0.15",
+            "reading": None if not ok else "P-lit refuted" if nl["lo"] > 0.15 else
+            "P-lit confirmed" if lt["est"] >= 0.30 and nl["lo"] <= 0.10 else "P-lit not confirmed"}
+    if samples is not None:
+        role = {e["pole"]: e["role"] for e in roles["arm2"]}
+        allp = {}
+        for r in samples:
+            if r["condition"] == "steer":
+                allp.setdefault(float(r["alpha"]), []).append(not is_coherent(r, band))
+        by = {}
+        for r in samples:
+            if r["condition"] == "steer" and (r["pole"] is None or role.get(r["pole"]) == "ONE"):
+                by.setdefault(float(r["alpha"]), {}).setdefault((r["pole"], r["prompt_i"]), []).append(r)
+        out["repetition"] = {"rule": f"distinct-bigram ratio < {REPEAT_CUT} (the review's metric, chosen after seeing the data)",
+                             "by_dose": {str(a): {"n_cells": len(cs), "n_samples": sum(map(len, cs.values())),
+                                                  "share_cells_repetitive": float(np.mean([np.mean([distinct_bigram_ratio(r["completion"])
+                                                                                                    for r in v]) < REPEAT_CUT for v in cs.values()])),
+                                                  "share_samples_repetitive": float(np.mean([distinct_bigram_ratio(r["completion"]) < REPEAT_CUT
+                                                                                             for v in cs.values() for r in v])),
+                                                  "band_collapse_share": float(np.mean([not is_coherent(r, band) for v in cs.values() for r in v])),
+                                                  "band_collapse_share_all_poles": float(np.mean(allp[a]))}
+                                         for a, cs in sorted(by.items())}}
+    return out
+
+
 # ------------------------------------------------------------------------------------------ missed predictions (A10)
 def missed_compute(verdicts1: dict, dose_scales: dict) -> list:
     rows = []
@@ -1394,15 +1547,26 @@ def cmd_study0(a):
     b1_null = [x for m in counted for x in vs[m]["null_values_B1"]]
     rm_b = room("B1", b1_null, b1["n"], B1_EFFECT, plant=[x for m in counted for x in vs[m]["plant_B1"]]) if b1_null else None
     cancelled = [] if len(counted) == len(vs) else [f"models cancelled: {sorted(set(vs) - set(counted))}"]
-    out = {"models": sorted(vs), "counted": counted,
+    known = {}
+    for spec in a.bank:
+        m, d = spec.split("=", 1)
+        known[m] = json.loads((pathlib.Path(d) / "controls.json").read_text())["known"]["failing_input"]
+    assert set(known) == set(vs), f"--bank given for {sorted(known)}, verdicts for {sorted(vs)}"
+    fr = study0_frozen(vs, known)
+    out = {"models": sorted(vs), "counted": counted, "frozen_rule": fr,
            "H_write": study_label([v["rows"]["H_write"]["label"] for v in vs.values()], "H_WRITE"),
            "H_depth": study_label([v["rows"]["H_depth"]["label"] for v in vs.values()], "SUPPORTED"),
            "H_ONE_pooled": {**stamped(apply_room(label_dir(hone, eq=EQUIV["H_ONE"]), {"SUPPORTED"}, rm),
                                       [] if len(counted) == len(vs) else [f"models cancelled: {sorted(set(vs) - set(counted))}"]),
                             "d": hone, "room": rm},
            "B1_pooled": {**stamped(apply_room(label_dir(b1, eq=EQUIV["B1"]), {"SUPPORTED"}, rm_b), cancelled), "L": b1, "room": rm_b}}
+    out["amended_exploratory"] = {"H_write": out["H_write"], "H_depth": out["H_depth"],
+                                  "note": "exploratory: holds only under A24 (1), A24 (2) and A25"}
     write_json(rd / "study_arm0.json", out)
-    append_grid(rd / "grid.md", study_grid(0, {"H_write": out["H_write"], "H_depth": out["H_depth"]}, counted, sorted(vs)) +
+    fgr = [f"| {m} | 0 | frozen-rule reasons | {'; '.join(r) if r else 'none'} | | |" for m, r in fr["reasons"].items()]
+    append_grid(rd / "grid.md", fgr + [f"| study | 0 | {k} (frozen rule) | {fr[k]} | | |" for k in ("H_write", "H_depth")] +
+                [f"| study | 0 | {k} (amended, exploratory) | {out[k]} [exploratory: A24, A25] | | {len(counted)} counted models |"
+                 for k in ("H_write", "H_depth")] +
                 [f"| pooled | 0 | H_ONE | {out['H_ONE_pooled']['label']} | {fmt(hone)} | {hone['n']} pairs, {len(counted)} counted models |",
                  f"| pooled | 0 | B1 leak L | {out['B1_pooled']['label']} | {fmt(b1)} | {b1['n']} ONE items, {len(counted)} counted models |"])
     print("STUDY0_OK", json.dumps({**{k: out[k] for k in ("H_write", "H_depth", "counted")}, "B1": out["B1_pooled"]["label"]},
@@ -1560,23 +1724,144 @@ def study2_compute(vs: dict, dose_scales: dict) -> dict:
 def cmd_study2(a):
     rd = pathlib.Path(a.results_dir)
     vs = verdicts(rd, 2)
-    out = study2_compute(vs, {m: json.loads((pathlib.Path(a.plan_dir) / f"dose_scale_{m}.json").read_text()) for m in vs})
-    counted = out["counted"]
+    amended = study2_compute(vs, {m: json.loads((pathlib.Path(a.plan_dir) / f"dose_scale_{m}.json").read_text()) for m in vs})
+    fr = study2_frozen(vs)
+    counted = amended["counted"]
+    q = vs.get("Q4B")
+    detail = None if q is None else {
+        "label": q["rows"]["H_suff"]["label"], "o_dp": q["rows"]["H_suff"]["o_dp"],
+        "frozen_coherent_only": None if "frozen_coherent_only" not in q else
+        {"label": q["frozen_coherent_only"]["rows"]["H_suff"]["label"], "o_dp": q["frozen_coherent_only"]["rows"]["H_suff"]["o_dp"],
+         "paired_minus_alpha0": q["frozen_coherent_only"]["rows"]["H_suff"]["paired_minus_alpha0"]}}
+    out = {"frozen_rule": fr, "amended_exploratory": {**amended, "note": "exploratory: holds only under A24 and A27"},
+           "Q4B_H_suff": detail, "models": amended["models"], "counted": counted,
+           "H_suff": f"frozen: {fr['H_suff']} (two-model rule on Q4B: {fr['H_suff_two_model_rule_on_Q4B']}); amended, exploratory: "
+                     f"{amended['H_suff']}",
+           "H_depth": amended["H_depth"]}
     write_json(rd / "study_arm2.json", out)
-    append_grid(rd / "grid.md", study_grid(2, {"H_suff": out["H_suff"], "H_depth": out["H_depth"]}, counted, sorted(vs)))
+    rows = [f"| study | 2 | H_suff (frozen rule) | {fr['H_suff']}; two-model rule on Q4B: {fr['H_suff_two_model_rule_on_Q4B']} | | |",
+            f"| study | 2 | H_suff (amended, exploratory) | {amended['H_suff']} [exploratory: A24, A27] | | {len(counted)} counted models |"]
+    if detail is not None:
+        fc = detail["frozen_coherent_only"]
+        rows.append(f"| Q4B | 2 | H_suff beside the study row | {detail['label']} | {fmt(detail['o_dp'])} | "
+                    f"frozen coherent-only: {fc['label'] if fc else 'none'} {fmt(fc['o_dp']) if fc else ''} |")
+    append_grid(rd / "grid.md", rows + study_grid(2, {"H_depth": amended["H_depth"]}, counted, sorted(vs)))
     print("STUDY2_OK", json.dumps(out))
+
+
+# ------------------------------------------------------------------------------------------ frozen-rule readings (review E2)
+def frozen_arm0_reasons(v: dict, known_failing: dict) -> list:
+    """The frozen rules that would cancel a model's Arm 0 labels: G-proj by exact-order lists (before A24 (1)) and the
+    layer-0-only G-known failing input (before A24 (2)); `known_failing` = the Arm 0 job's controls.json known
+    failing_input (a job made before A24 zeroed layer 0 only)."""
+    out = []
+    fz = v["g_proj"].get("frozen")
+    if fz is not None and not fz["pass"]:
+        out.append(f"frozen G-proj: exact-order share {fz['share_top10_equal']:.3f} < {PROJ_SHARE}")
+    l0 = known_failing["layer0_only"]["shift"] if known_failing.get("layer0_only") else known_failing["shift"]
+    if l0 < known_failing["min_shift_nats"]:
+        out.append(f"frozen G-known failing input (layer 0 only) shifts {l0:.3f} < {known_failing['min_shift_nats']} nats")
+    return out
+
+
+def frozen_room_label(label: str, rm: dict, supported: set) -> str:
+    """A supported label whose frozen constant-plant room check cannot fail reads NOT READABLE under the frozen rule."""
+    h = head(label)
+    fz = (rm or {}).get("frozen_constant_plant")
+    if h in supported and fz is not None and not fz["failing_input_n5"]["fails"]:
+        return f"{h} NOT READABLE (frozen constant-plant room check cannot fail)"
+    return h
+
+
+def study0_frozen(vs: dict, known_failing: dict) -> dict:
+    """§7.1 study labels under the frozen rules, printed before the amended ones (review E2)."""
+    per, lab = {}, {}
+    for m, v in vs.items():
+        rs = frozen_arm0_reasons(v, known_failing[m])
+        per[m] = rs
+        lab[m] = {k: (cancel_stamp(rs) if rs else frozen_room_label(v["rows"][k]["label"], v["rows"][k].get("room"), sup))
+                  for k, sup in (("H_write", {"H_WRITE"}), ("H_depth", {"SUPPORTED"}))}
+    room_only = {m: frozen_room_label(v["rows"]["H_write"]["label"], v["rows"]["H_write"].get("room"), {"H_WRITE"}) for m, v in vs.items()}
+    a24_only = {m: cancel_stamp(per[m]) if per[m] else v["rows"]["H_write"]["label"] for m, v in vs.items()}
+    return {"rule": "frozen: exact-order G-proj, layer-0 G-known failing input, constant-plant room check",
+            "reasons": per, "labels": lab,
+            "H_write": study_label([lab[m]["H_write"] for m in vs], "H_WRITE"),
+            "H_depth": study_label([lab[m]["H_depth"] for m in vs], "SUPPORTED"),
+            "H_write_room_check_only": {"labels": room_only, "study": study_label(list(room_only.values()), "H_WRITE")},
+            "H_write_frozen_g_proj_g_known_only": {"labels": a24_only, "study": study_label(list(a24_only.values()), "H_WRITE")}}
+
+
+def study2_frozen(vs: dict) -> dict:
+    """Arm 2 study labels under the frozen rules: P8 cancels a model whose freeze2 G-coh failed; §7.1 needs two counted
+    models (one counted model reads MIXED (1 counted models))."""
+    lab = {m: ("CANCELLED (P8: coherence gate not shown to work)" if not v["g_coh"]["pass"] else v["rows"]["H_suff"]["label"])
+           for m, v in vs.items()}
+    q = vs.get("Q4B")
+    return {"rule": "frozen: P8 (G-coh failed: CANCELLED) and the §7.1 two-model rule", "labels": lab,
+            "H_suff": study_label(list(lab.values()), "SUPPORTED"),
+            "H_suff_two_model_rule_on_Q4B": None if q is None else study_label([q["rows"]["H_suff"]["label"]], "SUPPORTED")}
+
+
+def cmd_literal_split(a):
+    pd, rd, b = pathlib.Path(a.plan_dir), pathlib.Path(a.results_dir), pathlib.Path(a.bank)
+    roles = json.loads((pd / f"roles_{a.model}.json").read_text())
+    proj = {r["pole"]: r for r in read_jsonl(b / "arm0" / "projections.jsonl")}
+    kw = {}
+    if a.arm2_bank:
+        kw["samples"] = read_jsonl(pathlib.Path(a.arm2_bank) / "arm2" / "samples.jsonl")
+        kw["band"] = json.loads((rd / f"thresholds_arm2_{a.model}.json").read_text())["band"]
+        f = rd / f"judge_a2-fc3-{a.model}.jsonl"
+        if f.exists():                               # an Arm 2 that was not judged (O7) has samples but no answers
+            kw["fc3_rows"], kw["d_p"] = read_jsonl(f), float(json.loads((pd / f"arm2_{a.model}.json").read_text())["primary_dose"])
+    out = literal_split_compute(a.model, roles, json.loads((pd / f"judge_draws_{a.model}.json").read_text())["a22"],
+                                judge_rows(rd, f"a0-yn-{a.model}"), proj, load_reexplain(rd, a.model), **kw)
+    write_json(rd / f"literal_split_{a.model}.json", {**out, "created_utc": utc()})
+    show = {"arm0": {g: (x["n"], fmt(x["D_w"])) for g, x in out["arm0"].items()}}
+    if out["arm2"]:
+        show["arm2"] = {g: (out["arm2"][g]["n"], fmt(out["arm2"][g]["paired_gain"]), "two-way " + fmt(out["arm2"][g]["paired_gain_two_way"]))
+                        for g in ("literal", "non_literal")}
+        show["p_lit"] = out["arm2"]["p_lit"]["reading"]
+    print("LITERAL_SPLIT", a.model, json.dumps(show, ensure_ascii=False))
+
+
+def liu_not_decidable(rows: list, ds: dict) -> list:
+    """A28 (3), review 5c: a Liu row of a model whose sweep band failed G-coh reads "not decidable with this coherence
+    instrument", with the stamp; in place."""
+    for r in rows:
+        m = re.search(r"\((G4|O7|Q4B)\)$", r["prediction"])
+        if m and "Liu" in r["prediction"] and ds[m.group(1)]["stamp"]:
+            for k in ("observed_frozen", "observed_amended"):
+                r[k] += f" [collapse instrument failed G-coh on {m.group(1)}]"
+            r["missed_frozen"] = r["missed_amended"] = None
+            r["why"] = "not decidable with this coherence instrument"
+    return rows
 
 
 def cmd_missed(a):
     rd, pd = pathlib.Path(a.results_dir), pathlib.Path(a.plan_dir)
     ds = {json.loads(p.read_text())["model_key"]: json.loads(p.read_text()) for p in sorted(pd.glob("dose_scale_*.json"))}
-    rows = missed_compute(verdicts(rd, 1), ds)
+    rows = [{**r, "observed_frozen": r["observed"], "observed_amended": r["observed"], "missed_frozen": r["missed"],
+             "missed_amended": r["missed"]} for r in missed_compute(verdicts(rd, 1), ds)]
+    liu_not_decidable(rows, ds)
+    v2s = verdicts(rd, 2)
+    gates = [(str(f.parent.parent.relative_to(pathlib.Path(a.bank_root))), json.loads(f.read_text())["gates"])
+             for f in sorted(pathlib.Path(a.bank_root).glob("*/*/out/metrics.json"))]
+    rows += missed_s11_compute(prediction_rows(pathlib.Path(a.journal).read_text()),
+                               json.loads((rd / "study_arm0.json").read_text()), json.loads((rd / "study_arm2.json").read_text()),
+                               verdicts(rd, 0), v2s, {m: json.loads((rd / f"thresholds_arm2_{m}.json").read_text()) for m in v2s},
+                               {m: json.loads((pd / f"roles_{m}.json").read_text()) for m in v2s}, gates)
     out = rd / "missed_predictions.md"
     assert not out.exists(), f"refusing to overwrite {out}"
-    out.write_text("# Missed predictions (SPEC §5.6, §11)\n\n| prediction | predicted | observed | artifact | result |\n|---|---|---|---|---|\n" +
-                   "\n".join(f"| {r['prediction']} | {r['predicted']} | {r['observed']} | {r['artifact']} | {'MISSED' if r['missed'] else 'hit'} |"
-                             for r in rows) + "\n")
-    print("MISSED_OK", json.dumps({"n": len(rows), "missed": sum(r["missed"] for r in rows)}))
+    res = lambda x, r: r.get("why", "not scorable") if x is None else "MISSED" if x else "hit"  # noqa: E731
+    nf, na = sum(r["missed_frozen"] is True for r in rows), sum(r["missed_amended"] is True for r in rows)
+    out.write_text("# Missed predictions (SPEC §5.6, §11)\n\n"
+                   f"{nf} of {len(rows)} missed under the frozen rules ({sum(r['missed_frozen'] is None for r in rows)} not scorable or not decidable); "
+                   f"{na} of {len(rows)} missed under the amendments.\n\n"
+                   "| prediction | predicted | observed (frozen rules) | observed (amended) | frozen | amended | artifact |\n"
+                   "|---|---|---|---|---|---|---|\n" +
+                   "\n".join(f"| {r['prediction']} | {r['predicted']} | {r['observed_frozen']} | {r['observed_amended']} | "
+                             f"{res(r['missed_frozen'], r)} | {res(r['missed_amended'], r)} | {r['artifact']} |" for r in rows) + "\n")
+    print("MISSED_OK", json.dumps({"n": len(rows), "missed_frozen": nf, "missed_amended": na}))
 
 
 def main(argv=None):
@@ -1600,7 +1885,7 @@ def main(argv=None):
     p("judge0", "--model", "--plan-dir", "--results-dir")
     p("freeze0", "--model", "--plan-dir", "--results-dir", "--out")
     p("unblind0", "--model", "--plan-dir", "--bank", "--results-dir", "--thresholds", "--journal", "--out")
-    p("study0", "--results-dir")
+    p("study0", "--results-dir", multi=("--bank",))
     r = p("repair", "--plan-dir", "--results-dir")
     r.add_argument("--model")
     r.add_argument("--bank")
@@ -1610,7 +1895,8 @@ def main(argv=None):
     p("freeze2", "--model", "--plan-dir", "--bank", "--arm0-bank", "--results-dir", "--out")
     p("unblind2", "--model", "--plan-dir", "--bank", "--arm0-bank", "--results-dir", "--thresholds", "--journal", "--out")
     p("study2", "--results-dir", "--plan-dir")
-    p("missed", "--results-dir", "--plan-dir")
+    p("missed", "--results-dir", "--plan-dir", "--journal", "--bank-root")
+    p("literal_split", "--model", "--plan-dir", "--results-dir", "--bank").add_argument("--arm2-bank")
     a = ap.parse_args(argv)
     if a.cmd == "repair":
         assert a.pooled or (a.model and a.bank), "repair needs --model and --bank, or --pooled"

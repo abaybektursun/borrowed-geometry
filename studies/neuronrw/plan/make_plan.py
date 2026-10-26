@@ -56,7 +56,7 @@ A22 = {"n_pairs": 50, "n_one_extra": 50, "tasks": {"ONE": ["yn_true", "yn_shuf1"
        "retest_share": 0.10, "retest_tasks": ["yn_true", "yn_shuf1"], "g_n_arm0": 140}
 A22_ARM2 = {"n_prompts": 2, "seed": [SEED, 15], "retest_share": 0.10, "retest_tasks": ["fc3_steer", "fc3_alpha0"],
             "retest_seed_purpose": 13, "worst_case_doses": 3}
-A22_BUDGET = {"limit_usd": 30.0, "stop_usd": 28.0, "usd_per_m_input": 2.0, "usd_per_m_output": 10.0,
+A22_BUDGET = {"limit_usd": 50.0, "stop_usd": 48.0, "usd_per_m_input": 2.0, "usd_per_m_output": 10.0,   # A28: limit raised by $20
               "a2_extra_input_tokens": 1400}
 FIRING_MAX, FIRING_MIN = 20, 10      # A20: top 20 distinct decoded strings by frequency, floor 10
 ARM2_QUOTA = (("agree-0", 14), ("agree-1", 14), ("agree-2", 13), ("disagree-0", 13), ("disagree-1", 13),
