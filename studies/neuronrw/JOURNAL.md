@@ -560,3 +560,5 @@ Code not merged here.
   labels yes-rate 1.00 (20; floor 0.60); shuffled-label yes-rate in J0 0.025 (ceiling 0.50); registered failing input
   (firing tokens against shuf1 labels) yes-rate 0.10 (< 0.60, fails as registered). A20 split: 10–12 distinct tokens
   1/1 yes, 13–20 19/19 yes; no "floor too low" note. Preflight answers are excluded from the readouts.
+- 13:51:08Z: `arm0_o7/3` (O7 Arm 0 attempt 2, A24) launched on i-0cb264e2a01a552a5, g6e.4xlarge (no g6e.2xlarge on try 1 at
+  13:44Z or try 2), reaper `at(2026-10-26T15:01:06)`, `--budget-min 60`, plan `plans/2/arm0_O7.json`, code a900ed6b+.
