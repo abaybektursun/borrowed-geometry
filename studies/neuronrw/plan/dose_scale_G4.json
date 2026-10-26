@@ -1,7 +1,15 @@
 {
  "schema": "neuronrw/dose-scale/v1",
  "model_key": "G4",
- "alpha_c": 64,
+ "alpha_c": 32,
+ "alpha_c_frozen": 64,
+ "alpha_c_fallback": {
+  "rule": "A24: G-coh failed; alpha_c := the largest sweep dose with the positive-control dNLL below its ceiling (the bank's G-pc reading)",
+  "pc_alpha": 32,
+  "pc_mean_dnll": 12.318137661311376,
+  "pc_ceiling_nats": 15.0
+ },
+ "liu_verdict_frozen": "missed (alpha_c_frozen 64 against 16 or 32)",
  "collapse_rate_by_dose": {
   "-32.0": 0.42,
   "-16.0": 0.425,
@@ -60,22 +68,22 @@
  },
  "stamp": "coherence gate not shown to work",
  "arm1_doses": [
-  -64,
-  -32.0,
+  -32,
   -16.0,
   -8.0,
+  -4.0,
   0,
+  4.0,
   8.0,
   16.0,
-  32.0,
-  64
+  32
  ],
  "arm2_doses": [
   2,
   4,
-  32.0
+  16.0
  ],
- "d_p": 32.0,
+ "d_p": 16.0,
  "liu_alpha_star": 14.845626486161187,
  "liu_inputs": {
   "m_star": 0.31,
@@ -90,6 +98,7 @@
   "bank/rw/arm0_g4/1/out/sweep/samples.jsonl": "f225ce29708c4f5344c636121aa70d93f59d13dd8a015934891af251ffe38ce6",
   "bank/rw/arm0_g4/1/out/arm0/natural_spans.jsonl": "4a63657cd691f2715ebeb10292b5d86385f3622120939525cb5165c107216d18",
   "bank/rw/arm0_g4/1/out/samples/coherence_inputs.jsonl": "d6f821db1f692fd87135580ac1f22d78508da22264df4679bea21f8cca9258b4",
-  "bank/rw/arm0_g4/1/out/arm0/rms.json": "53b5c96eb26ff4b2c30bec3f87c06896147d4870f2f88c666c3e60f60b32a8cb"
+  "bank/rw/arm0_g4/1/out/arm0/rms.json": "53b5c96eb26ff4b2c30bec3f87c06896147d4870f2f88c666c3e60f60b32a8cb",
+  "bank/rw/arm0_g4/1/out/controls.json": "1ffffed6b5f4a4ba5905f46bb895bd55f48ae3c76b24998f0aa41efa66dc2c11"
  }
 }

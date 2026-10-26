@@ -85,7 +85,7 @@
    },
    "plan_sha256": {
     "arm0_G4.json": "54c1eecd76bb078f17279ab77c94c2d0fbd4882e67589220e0a55d74eed9e4ca",
-    "arm1_G4.json": "f50c8f87e403960a2c8f0d620dd0f2816fe0c26547db40e409264174a7105780",
+    "arm1_G4.json": "b41e0648adf50e52bc2b61c3a8cf66060c6d95f7e2e7389839a6d02ffcc2b5d4",
     "judge_draws_G4.json": "d4d416721af2c9b5f83978b99fab792ef9953bb8e38a52894690a21d858bff26",
     "reexplain_G4.json": "e8c7e969bf916d8486c0ad774598040cc52d7b45f657bae3e3a286ff2e9fca53",
     "roles_G4.json": "0f4d7f08843d6fec0c041746b43d4e8a6466dd1bad0c32c6ecafc187aa6c9fb0"

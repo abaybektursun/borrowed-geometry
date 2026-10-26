@@ -2,6 +2,9 @@
  "schema": "neuronrw/dose-scale/v1",
  "model_key": "Q4B",
  "alpha_c": 64,
+ "alpha_c_frozen": 64,
+ "alpha_c_fallback": null,
+ "liu_verdict_frozen": "lands (alpha_c_frozen 64 against 64)",
  "collapse_rate_by_dose": {
   "-32.0": 0.085,
   "-16.0": 0.02,
@@ -89,6 +92,7 @@
   "bank/rw/arm0_q4b/1/out/sweep/samples.jsonl": "9d4ecbb1e9069b620eb34940c712ad333a4b3adfd3479bdd8a68e6ea141a34b9",
   "bank/rw/arm0_q4b/1/out/arm0/natural_spans.jsonl": "7c7e29e1c456c2b5f494dc2d01792bd3d389886adcdcd852d26414fe37aa182d",
   "bank/rw/arm0_q4b/1/out/samples/coherence_inputs.jsonl": "53de03c4a16640430fc409028446939193c71c4a1abb4a13dd47817980953ae1",
-  "bank/rw/arm0_q4b/1/out/arm0/rms.json": "9b6dacfdd511233c5febd8f40c6be4b68eecdae8a61531d97ed7e94ea0aaa23c"
+  "bank/rw/arm0_q4b/1/out/arm0/rms.json": "9b6dacfdd511233c5febd8f40c6be4b68eecdae8a61531d97ed7e94ea0aaa23c",
+  "bank/rw/arm0_q4b/1/out/controls.json": "906ba08ee64c3856499953e0d199ac390023606c04041afd3861a0bb45cd475c"
  }
 }

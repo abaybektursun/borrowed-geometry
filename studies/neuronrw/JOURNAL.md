@@ -527,3 +527,23 @@ g6e.2xlarge has no capacity. (3) When G-coh fails for a model, the running α_c 
 positive-control ΔNLL is below 15 nats (G4: 32); the frozen α_c (G4: 64) is the one Liu's prediction is judged on
 (missed). Runner rule: a model whose Arm 0 cell fails twice leaves Arms 1 and 2; the run stops only if Q4B leaves.
 Code not merged here.
+
+## 2026-10-26T13:45:00Z — A24 merged; G-proj recomputed; dose scale with the A24 fallback; Arm 1 plans to plans/4
+
+- `git merge --no-ff neurons/rw-code` (98e5d695, A24 code) at a900ed6b; merged code tree equals 98e5d695;
+  `tests/test_neuron_rw.py` 97 passed.
+- gates0 recomputed with the A24 analysis (the pre-A24 files kept as `results/gates0_{Q4B,G4}_preA24.json`):
+  - Q4B: numeric median error 6.0e-7 (pass); 9-of-10 overlap share 1.0 (453 lists at 10, 1 at 9) → G-proj pass;
+    frozen exact-order share 0.9978 (pass). Failing input (bank made before A24, so the next audited pole of another
+    neuron stands in for the neighbouring column, labelled so): share 0.0, median overlap 0 (fails as registered).
+  - G4: numeric 2.8e-4 (pass); overlap share 1.0 (424 at 10, 11 at 9) → G-proj pass under A24; frozen exact-order share
+    0.880 (frozen reading: Arm 0 labels cancelled). Failing input share 0.0 (fails). G4's Arm 0 labels carry both.
+  - G-repair-fit unchanged: 0/156 and 0/201 out; frozen fp32 reading 128/156 and 128/201 out.
+- `dose_scale` recomputed with the A24 code for both models (pre-A24 files moved to `results/dose_scale_{Q4B,G4}_preA24.json`,
+  because `missed` reads the new `alpha_c_frozen` field): Q4B α_c 64 = frozen 64, Liu "lands"; G4 running α_c 32 (A24
+  fallback: G-pc 12.318 nats at dose 32 below the 15-nat ceiling), frozen α_c 64, Liu "missed (64 against 16 or 32)",
+  stamp "coherence gate not shown to work". G4 Arm 1 grid ±32, ±16, ±8, ±4, 0; Arm 2 doses {2, 4, 16}, d_p 16.
+- `make_plan.py` rerun: `arm1_Q4B.json` unchanged (e406cfa4…), `arm1_G4.json` b41e0648adf50e52bc2b61c3a8cf66060c6d95f7e2e7389839a6d02ffcc2b5d4
+  (pc, place, floor dose 32), `budget.json` 1a7f5c11…; `dose_scale_Q4B.json` aed0129d…, `dose_scale_G4.json` 95323c89….
+  Uploaded `arm1_Q4B.json` and `arm1_G4.json` to a fresh `s3://pg-lineage-769063704696/results/neurons/rw/plans/4/`.
+- O7 Arm 0 attempt 2 launching at `arm0_o7/3` (g6e.2xlarge, g6e.4xlarge allowed; A24).
