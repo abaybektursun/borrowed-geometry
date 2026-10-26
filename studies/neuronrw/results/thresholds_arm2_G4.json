@@ -1,0 +1,317 @@
+{
+ "model_key": "G4",
+ "arm": 2,
+ "band": {
+  "lo": 0.3385078422468837,
+  "hi": 4.594511284705732,
+  "hi_alpha0": 2.5371185812124066,
+  "hi_natural": 4.594511284705732,
+  "n_alpha0": 75,
+  "n_alpha0_empty": 0,
+  "n_natural": 256
+ },
+ "g_coh": {
+  "band": {
+   "lo": 0.3385078422468837,
+   "hi": 4.594511284705732,
+   "hi_alpha0": 2.5371185812124066,
+   "hi_natural": 4.594511284705732,
+   "n_alpha0": 75,
+   "n_alpha0_empty": 0,
+   "n_natural": 256
+  },
+  "failing_inputs": {
+   "repeated": {
+    "nll": 0.3237612214094649,
+    "collapsed": true
+   },
+   "random": {
+    "nll": 17.189675837755203,
+    "collapsed": true
+   }
+  },
+  "passing_inputs": {
+   "natural_test": {
+    "n": 256,
+    "share_coherent": 0.88671875,
+    "pass": false
+   },
+   "alpha0": {
+    "n": 75,
+    "share_coherent": 0.92,
+    "pass": true
+   },
+   "label_prompted": {
+    "n": 400,
+    "share_coherent": 0.9425,
+    "pass": true
+   }
+  },
+  "pass": false,
+  "split": {
+   "n_calibration": 75,
+   "n_test": 75
+  }
+ },
+ "g_judge2": {
+  "label_prompted_rate": 1.0,
+  "n_label_poles": 40,
+  "floor": 0.6,
+  "alpha0_rate": 0.375,
+  "ceiling": 0.5,
+  "failing_input": {
+   "alpha0_rate_same_poles": 0.225,
+   "fails": true
+  },
+  "pass": true,
+  "reasons": []
+ },
+ "letter_shares_alpha0": {
+  "A": 0.32916666666666666,
+  "B": 0.3125,
+  "C": 0.35833333333333334
+ },
+ "B3_letters_ok": true,
+ "g_retest": {
+  "fc3_alpha0": {
+   "n": 32,
+   "kappa": 0.8095238095238095,
+   "pass": true,
+   "failing_input": {
+    "kappa": 0.047619047619047616,
+    "fails": true
+   },
+   "stamp": null
+  },
+  "fc3_steer": {
+   "n": 64,
+   "kappa": 0.8827838827838828,
+   "pass": true,
+   "failing_input": {
+    "kappa": -0.00805860805860806,
+    "fails": true
+   },
+   "stamp": null
+  }
+ },
+ "o_alpha0": {
+  "L04N4973-": 1.0,
+  "L15N2237+": 0.0,
+  "L10N9543+": 0.5,
+  "L21N5798-": 0.0,
+  "L22N8401+": 0.0,
+  "L04N7359+": 0.5,
+  "L16N2951-": 0.5,
+  "L17N4161+": 0.5,
+  "L19N3216+": 1.0,
+  "L04N9107-": 0.0,
+  "L04N4329+": 0.0,
+  "L19N608-": 1.0,
+  "L18N3736-": 1.0,
+  "L14N3525-": 0.5,
+  "L11N1220+": 0.0,
+  "L21N2802-": 0.0,
+  "L13N7364-": 0.0,
+  "L06N6873+": 0.5,
+  "L00N169-": 0.0,
+  "L03N10205+": 0.0,
+  "L28N576+": 0.5,
+  "L28N7525-": 0.5,
+  "L12N9456-": 0.0,
+  "L15N9089+": 0.0,
+  "L07N2359+": 0.5,
+  "L09N3578+": 0.5,
+  "L10N2884+": 0.5,
+  "L18N101-": 1.0,
+  "L16N4652-": 0.0,
+  "L19N4400-": 0.5,
+  "L15N1275+": 0.5,
+  "L28N5924-": 1.0,
+  "L11N8470-": 1.0,
+  "L32N9465+": 0.0,
+  "L09N9673+": 1.0,
+  "L28N2019-": 0.0,
+  "L20N6535+": 0.5,
+  "L02N3067-": 0.5,
+  "L02N226-": 0.0,
+  "L00N6518-": 0.0,
+  "L28N2019+": 0.0,
+  "L20N3525-": 0.0,
+  "L12N9456+": 1.0,
+  "L24N6884+": 0.0,
+  "L30N863-": 0.5,
+  "L23N5378+": 1.0,
+  "L28N5924+": 0.0,
+  "L24N3271-": 0.5,
+  "L19N4877+": 0.0,
+  "L15N2952+": 0.0,
+  "L28N2702-": 1.0,
+  "L00N770+": 0.0,
+  "L26N9340-": 0.5,
+  "L09N6180+": 0.5,
+  "L15N2311+": 0.5,
+  "L07N2032+": 0.0,
+  "L32N5928+": 0.0,
+  "L15N1284+": 0.5,
+  "L30N3331+": 0.0,
+  "L17N9667+": 0.0,
+  "L22N1709-": 0.0,
+  "L01N9569+": 0.0,
+  "L25N9519+": 0.0,
+  "L26N2836+": 0.5,
+  "L24N1919+": 0.0,
+  "L19N5005+": 0.0,
+  "L02N54+": 0.0,
+  "L15N2311-": 1.0,
+  "L26N7840-": 0.5,
+  "L27N3256-": 0.0,
+  "L25N7615-": 1.0,
+  "L19N8848+": 1.0,
+  "L30N10175+": 0.5,
+  "L27N6897+": 1.0,
+  "L27N409+": 0.0,
+  "L00N770-": 0.0,
+  "L04N8650+": 0.0,
+  "L01N4035-": 0.0,
+  "L16N8452+": 1.0,
+  "L18N1046+": 0.0,
+  "L26N1382+": 0.0,
+  "L21N9477-": 1.0,
+  "L14N2741+": 0.0,
+  "L23N5382+": 0.0,
+  "L31N8180-": 0.0,
+  "L04N9107+": 0.0,
+  "L30N5206+": 0.0,
+  "L17N8681+": 0.0,
+  "L21N6835-": 0.5,
+  "L18N1159+": 1.0,
+  "L08N6441+": 1.0,
+  "L10N7669-": 0.0,
+  "L26N9472-": 0.5,
+  "L03N6660-": 0.5,
+  "L16N6415+": 1.0,
+  "L19N3216-": 0.5,
+  "L27N10083-": 1.0,
+  "L18N1122-": 1.0,
+  "L28N8275-": 0.0,
+  "L14N2741-": 0.0,
+  "L26N2364+": 0.0,
+  "L26N9372-": 1.0,
+  "L28N2301-": 1.0,
+  "L21N6835+": 0.5,
+  "L07N2032-": 0.0,
+  "L27N2664+": 0.5,
+  "L03N9728-": 1.0,
+  "L08N5222+": 0.5,
+  "L32N4451+": 1.0,
+  "L30N5206-": 0.0,
+  "L01N5562+": 0.0,
+  "L07N10202+": 0.0,
+  "L14N6393+": 0.5,
+  "L15N2237-": 0.5,
+  "L12N9137-": 0.5,
+  "L24N8171+": 0.0,
+  "L20N6535-": 0.5,
+  "L25N5115-": 0.0,
+  "L09N10185+": 1.0,
+  "L11N8839-": 0.5
+ },
+ "room": {
+  "H_suff": {
+   "n": 80,
+   "r_null": 0.026,
+   "r_pass": 0.997,
+   "r_equiv": 0.134,
+   "effect": 0.15,
+   "failing_input_n5": {
+    "n": 5,
+    "r_null": null,
+    "r_pass": 0.2945,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "no room for equivalence"
+   ],
+   "readable": true,
+   "equiv_readable": false
+  },
+  "H_pred_agree": {
+   "n": [
+    20,
+    60
+   ],
+   "r_null": 0.045,
+   "r_pass": 0.648,
+   "r_equiv": 0.0,
+   "effect": 2.5,
+   "failing_input_n5": {
+    "n": [
+     5,
+     5
+    ],
+    "r_null": null,
+    "r_pass": 0.163,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "underpowered for a direction",
+    "no room for equivalence"
+   ],
+   "readable": true,
+   "equiv_readable": false
+  },
+  "H_pred_conf": {
+   "n": 80,
+   "r_null": 0.0615,
+   "r_pass": 0.982,
+   "r_equiv": 0.0,
+   "effect": 0.3,
+   "failing_input_n5": {
+    "n": 5,
+    "r_null": null,
+    "r_pass": 0.3075,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "rule fires on the null",
+    "no room for equivalence"
+   ],
+   "readable": false,
+   "equiv_readable": false
+  },
+  "H_depth": {
+   "n": [
+    26,
+    24
+   ],
+   "r_null": 0.0015,
+   "r_pass": 0.236,
+   "r_equiv": 0.013,
+   "effect": 0.2,
+   "failing_input_n5": {
+    "n": [
+     5,
+     5
+    ],
+    "r_null": null,
+    "r_pass": 0.1025,
+    "r_equiv": null,
+    "fails": true
+   },
+   "cancelled": false,
+   "stamps": [
+    "underpowered for a direction",
+    "no room for equivalence"
+   ],
+   "readable": true,
+   "equiv_readable": false
+  }
+ },
+ "created_utc": "2026-10-26T17:49:17Z"
+}
