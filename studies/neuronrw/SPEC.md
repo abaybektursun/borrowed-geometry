@@ -1025,6 +1025,13 @@ before G-coh, G-proj or G-repair-fit, so it did not pass L2. It is counted as at
 `results/neurons/rw/pre_q4b/2` on plans regenerated under A20 and uploaded to `results/neurons/rw/plans/2/` (so the
 regenerated Arm 1 plans of §9.4 L5 go to `plans/3/` and the Arm 2 plans of L9 to `plans/4/`).
 
+**Post-freeze amendment A22 (dated 2026-10-26; the user's decision; recorded before any judge call and before any
+unblinding).** The judge steps J0, A0, J2 and A2 together may spend $30; their calls are cut from about 24,300 to
+6,908 by the rules of §14.2 A22 (repeats per item first, then stratified seeded subsamples inside frozen strata; every
+gate and the retest rate kept), with a stop rule at a projected $28. A22 changes n, not thresholds; the frozen rules
+decide the headlines. Predictions left without power at the new n are marked underpowered in the JOURNAL before any
+data. The A20/A21 code (`neurons/rw-code` 1b46ff2e) is merged at 949e6f4d; the `plans/2` hashes are in §14.2.
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1163,6 +1170,69 @@ decisions).**
   rule is unchanged. Registered inputs, run at α = −1 on the G-place poles and inputs: the real hook must give a
   median cosine ≥ 0.95 (passing input), and a wrong-sign hook that adds −v must give about −1.0 and read "instrument
   not shown to fire" (failing input). Arm 2 is unaffected (positive doses only).
+- **A20 addendum (2026-10-26, with the code at `neurons/rw-code` 1b46ff2e, merged at 949e6f4d).** The replacement's
+  `shuf1` is drawn from the purpose-14 generator continued after its permutation (a ONE pole of the replacement's
+  tercile, never the other pole of its neuron). `make_plan.py` now decodes with the corpus tokenizer file and needs the
+  `tokenizers` package, so §9.2 F2 runs with the scratchpad venv's python (`nvenv/bin/python -I
+  studies/neuronrw/plan/make_plan.py --out <dir>`), not the system python. The one replacement is G4 L01N5562+ (tercile
+  0, 1 distinct string) → L24N8171- (tercile 2, 194 distinct), new `shuf1` L28N2702+ (tercile 2); no other pole of the
+  300 is below 10. Plans of `plans/2` (sha256 of the files at 949e6f4d): `arm0_Q4B.json`
+  19e5c7810c7145f77fa9fa73c68b94fa14af7da056aa6ac10a8ae624416a1826, `arm0_G4.json`
+  54c1eecd76bb078f17279ab77c94c2d0fbd4882e67589220e0a55d74eed9e4ca, `arm0_O7.json`
+  5bcb87cfa42fb768e3119fb4fbe29d73960e4c30e3dac8a56c0dad71e16b8cd7, `judge_draws_G4.json`
+  c819c3b0ef78e0fcb5cd828260b199c982b6a494e22ca29d66848ddafd6f1561, `budget.json`
+  d506fe6d4c315db6808dce336cf62218b7b60e5c218303c508ebad394bf2f5f8; the other plan files are unchanged.
+
+**Post-freeze amendment A22 (2026-10-26; the user's decision; before any judge call and before any unblinding).**
+
+- **A22** (judge-step API budget; deviation from the frozen §12 scale; §5.1, §5.7, §6 G-n and G-judge0, §7.1, §7.4,
+  §12). The judge steps J0, A0, J2 and A2 together may spend $30 (the provider limit was raised by exactly $30; about
+  $6 was left before), against about 24,300 frozen calls. A22 changes n, not thresholds, margins or decision rules; the
+  frozen rule still decides every headline. Counts (worst case, three Arm 2 doses):
+
+  | step and task | frozen calls | A22 calls | A22 rule |
+  |---|---|---|---|
+  | J0 (Q4B preflight) | 140 | 140 | unchanged |
+  | A0 primary | 6,500 (1,300 items × 5) | 1,650 | 150 items per model; ONE items yn_true, yn_shuf1, yn_shuf2, yn_fixed (4); UNK items yn_true, yn_shuf1, yn_shuf2 (3); fc3 dropped |
+  | A0 with-vocabulary (B1) | 3,021 (1,007 × 3) | 300 | the subsample's 100 ONE items per model, yn_true only |
+  | A0 original labels | 3,900 (1,300 × 3) | 300 | the subsample's 100 ONE items per model, yn_true only |
+  | A0 G-judge0 | 600 (100 poles × 2 × 3) | 300 | 50 poles per model |
+  | A0 retest | 260 | 90 | 10% of the subsample (15 items per model), yn_true and yn_shuf1 |
+  | J2 (Q4B preflight) | 120 | 120 | unchanged |
+  | A2 fc3 | 7,200 (360 poles × 4 cells × 5 prompts) | 2,880 | every drawn pole and dose cell, 2 prompts per cell |
+  | A2 guesses at d_p | 1,800 | 720 | 2 prompts |
+  | A2 label-prompted (G-judge2) | 120 | 120 | unchanged |
+  | A2 retest | 732 | 288 | 10% of A2 fc3, seed unchanged |
+  | **total** | **24,393** | **6,908** | |
+
+  Rules. (1) Every gate and the 10% retest rate stay; G-judge0 uses 50 of its 100 poles per model; G-retest runs for
+  every task that is run (a0 yn, a2 fc3; a0 fc3 is not run). (2) Repeats per item are cut first: fc3 is dropped from
+  Arm 0, and yn_fixed is kept only for ONE items, so every term of H_WRITE (D_w, δ_w, D_f) keeps its frozen formula;
+  Arm 2 judges neutral prompts 0 and 1 (`default_rng([20261025, 15]).choice(5, 2, replace=False)`, sorted), for every
+  pole, dose and α = 0. (3) Items: per model 50 NEURONOFF pairs (strata = the ONE pole's parent tercile, proportional
+  quotas by largest remainder, `default_rng([20261025, model_index, 16]).permutation` within each stratum over pairs
+  sorted by `pair_id`) plus 50 further ONE poles not in a drawn pair (strata = parent tercile, proportional,
+  `default_rng([20261025, model_index, 17])`); the G-judge0 50 are drawn from its 100 within parent-tercile strata by
+  `default_rng([20261025, model_index, 19])`. B1 becomes the paired mean of yn_true(with_vocab) − yn_true(reexplained)
+  over those ONE items, pooled over the three models (margin ±0.05 unchanged). (4) Arm 2 keeps every pole and dose cell.
+  (5) Cost rule: the runner prices each call from its `usage.jsonl` tokens at $2 per million input and $10 per million
+  output. After J0 it projects the rest: Arm 0 calls at J0's mean yn cost, every Arm 2 call at J0's mean fc3 cost plus
+  1,400 input tokens (ten 128-token continuations); if spent plus projection exceeds $28 it stops before Arm 0 and
+  reports. No step (A0, J2, A2) starts if spent plus that step's projected cost would pass $28; after J2, Arm 2 is
+  projected from J2's own mean cost. Estimate at about 350 input and 100 output tokens per Arm 0 call and 1,900 and 100
+  per Arm 2 call: about $24. (6) G-n Arm 0 becomes at least 140 of the 150 subsample items with all their primary
+  answers (failing input 139); Arm 2's G-n is unchanged (0.7 of drawn ONE poles). (7) Widening: a three-way hit rate
+  pooled over the three models at d_p goes from about ±2.7 points (1,200 cells) to about ±4.2 points (480 cells); per
+  model the Arm 2 on-label half-width goes from about 0.058 to about 0.083 (2 prompts per pole, between-pole spread
+  0.15); the Arm 0 D_w half-width per model from about 0.06 (about 340 ONE items) to about 0.11 (100). Predictions
+  that keep enough power at the new n: H_write (for D_w ≥ 0.2), the Arm 0 absolute rates, the α = 0 Arm 2 rate, the
+  D1 X2 comparison (against an on-label rate ≥ 0.45), the gate rows, and every GPU-only row. Marked underpowered now,
+  before unblinding (JOURNAL A22 entry): B1 (predicted L 0.02–0.10 against a pooled half-width about 0.07), H_depth
+  (Arm 0; about 0.25), H_ONE (about 0.12; EQUIVALENT unreachable), H_suff's NOT SHOWN band (EQUIVALENT TO CHANCE
+  unreachable; SUPPORTED needs about 0.45), H_pred_agree, H_pred_conf, H_depth (Arm 2). The fc3 accuracy row is not
+  measured under A22.
+
+## 15. References
 
 Read for the claims used (AUDIT §4 records queries and locations): Geva et al. 2021 (EMNLP), §4 and Figure 4; Gurnee
 et al. 2024, §5.1; Rushing & Nanda 2024 (ICML), §2–3; Liu 2026 (arXiv 2606.19831), Eq. 1, 3, 5, §3.2 and Table 3

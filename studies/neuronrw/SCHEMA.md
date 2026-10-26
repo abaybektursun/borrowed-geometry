@@ -1,6 +1,6 @@
 # NEURONRW — data contract (plans, job outputs, judge records, sample bank)
 
-Status: v5, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
+Status: v6, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
 branch `neurons/rw-code`). `SPEC.md` holds the measurement rules; this file holds names, shapes and units.
 Where the two differ on a rule, `SPEC.md` wins; where they differ on a file layout, this file wins.
 A change to this file is a new commit with a dated line in §9, never a silent edit.
@@ -84,7 +84,13 @@ plan. Classes, labels and roles live in `roles_<M>.json`, read only by the analy
  "firing_check": [{"pole", "layer", "neuron", "sign", "banked_max_abs", "prompt_set": "L11N5238p"}],   # Q4B, G4
  "firing_rule": {"threshold_frac": 0.3, "min_prompts": 15},
  "prompt_sets": {"L11N5238p": [{"i": 0, "prompt": "...", "continuation": "..."}] × 20},
- "judge0_pc": [{"pole", "layer", "neuron", "sign", "top_tok": [up to 300 global token indices, rank order]}] × 100,
+ "judge0_pc": [{"pole", "layer", "neuron", "sign", "n_distinct": 107,
+                "top_tok": [the pole's top-1,000 global token indices, rank order]}] × 100,          # A20
+ "judge0_pc_rule": {"positions", "set", "min_distinct": 10, "max_tokens": 20,
+                    "tokenizer": {"path": "tok/<tokname>/tokenizer/tokenizer.json", "sha256": ".."},
+                    "replacement_order": "default_rng([20261025, model_index, 14]).permutation ..."},   # A20
+ "judge0_pc_replacements": [{"original", "n_distinct_original", "replacement", "n_distinct_replacement",
+                             "spares_skipped", "reason"}],                                            # A20; G4: one
  "neutral_prompts": ["Here is some text:\n", ...],                               # 5 strings
  "sampling": {"temperature": 0.7, "top_k": 0, "top_p": 1.0, "repetition_penalty": 1.0, "max_new_tokens": 128,
               "seed_rule": "torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th generate call of prompt_i
@@ -194,7 +200,9 @@ including BOS), cast back to the model dtype; per-row alpha in a batch. It runs 
         "failing_input": {"alpha": 0.0, "mean_dnll": 0.0, "pass": false}},
  "place": [{"pole", "alpha", "cos_median", "ratio_median", "pass": true,
             "failing_input": {"placement": "mlp_input", "cos_median", "ratio_median", "pass": false},
-            "reported": {"placement": "down_proj_output", "cos_median", "ratio_median"}}],
+            "reported": {"placement": "down_proj_output", "cos_median", "ratio_median"}},
+           {"pole", "alpha": -1.0, "cos_median", "ratio_median", "pass": true,          # A21: cosine against the signed
+            "failing_input": {"hook": "wrong sign (adds -v), A21", "cos_median": -1.0, "pass": false}}],   # intended vector
  "coherence": {"band": {"lo", "hi", "hi_alpha0", "hi_natural", "n_alpha0", "n_natural"},     # added after the alpha = 0 samples
                "failing_inputs": {"repeated": {"nll", "collapsed": true}, "random": {"nll", "collapsed": true}},
                "passing_inputs": {"natural_test": {"share_coherent", "pass": true}, "alpha0": {"share_coherent", "pass": true}},
@@ -262,8 +270,9 @@ Stage `arm1`, `arm2` progress: `{"n_generate_calls_planned": .., "n_generate_cal
 - `arm0/natural_spans.jsonl`, one line per span: `{"set": "calibration" | "test", "window", "span", "nll_clean_mean"}`.
 - `arm0/firing.jsonl`, one line per (pole, prompt) of `firing_check`: `{"pole", "prompt_set", "i", "prefix_property",
   "max_sign_a", "argmax_pos", "frac_of_banked_max", "fires"}` (all positions ≥ 1 of BOS + prompt + continuation).
-- `arm0/firing_tokens.jsonl`, one line per `judge0_pc` pole: `{"pole", "tokens": [20 distinct decoded strings of
-  tokens[top_tok] in rank order], "n_ranks_read"}`.
+- `arm0/firing_tokens.jsonl`, one line per `judge0_pc` pole: `{"pole", "tokens": [the top min(20, n_distinct) distinct
+  decoded strings of tokens[top_tok] by frequency, ties by best rank], "n_ranks_read", "n_distinct"}`; the job asserts
+  `n_distinct` equals the plan's and is at least 10 (SPEC A20).
 - `sweep/samples.jsonl`, one line per sample: §3.4 sample record with `"arm": "sweep"`.
 
 ### 3.4 Sample record (stages arm0 sweep, arm1, arm2)
@@ -355,6 +364,9 @@ answered pole: `{"pole", "explanation",
   committed before it (earliest commit adding each).
 - `repair --model M` → `results/repair_<M>.json` (SPEC §7.2: odd-k selection, even-k estimation, t-only total primary).
 - The Arm 2 draw is done by `plan/make_plan.py` (§1.4), not by the analysis.
+- `judge0 --model M` → `results/j0_gates_<M>.json`: G-judge0 from the J0 (or A0) pc answers, with the yes-rate printed
+  for the 10–12-distinct-token poles and for the rest, and "floor too low" when the first group fails and the second
+  passes (SPEC A20).
 Every printed label of a cancelled model or pole carries its cancellation stamp in every file it is written to,
 including `grid.md` (SPEC §8 bug 2).
 
@@ -383,3 +395,8 @@ including `grid.md` (SPEC §8 bug 2).
 - 2026-10-26 v4 (SPEC A15–A17): RE-EXPLAIN manifest v2 with the `with_vocab` block (batch `rxv-<M>`, ONE poles,
   own sha256); judge batch `a0-yn-vocab-<M>` and label set `with_vocab`; `results/reexplain_vocab_<M>.jsonl`.
 - 2026-10-26 v5 (SPEC A19): RE-EXPLAIN ids `explainer:rx:<pole>`, `explainer:rxv:<pole>`; judge ids `judge:<batch>:<index>`.
+- 2026-10-26 v6 (SPEC A20, A21, A22): plan `judge0_pc[].n_distinct`, `judge0_pc_rule` (holding the tokenizer path and
+  sha256), `judge0_pc_replacements`; `judge0_pc[].top_tok` holds the top 1,000; `arm0/firing_tokens.jsonl` gains
+  `n_distinct` and ranks by frequency; `controls.json` place block gains the α = −1 entries with the wrong-sign failing
+  input; analysis command `judge0` → `results/j0_gates_<M>.json`. A22's subsample, task lists, judged Arm 2 prompts and
+  cost-rule parameters are to be added as plan parameters by the next plan pass (SPEC §14.2 A22).

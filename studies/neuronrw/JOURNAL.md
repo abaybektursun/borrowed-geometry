@@ -274,3 +274,19 @@ in a new frozen order (expected: one replacement, G4 L01N5562+); A21 computes `r
 intended vector and adds a wrong-sign failing input at α = −1. Both are instrument fixes found before any arm ran
 and before any unblinding; no threshold moves. Next: plan regeneration as `plans/2` and the code change, then the
 fresh preflight at `results/neurons/rw/pre_q4b/2`.
+
+## 2026-10-26T10:12:40Z — A22 judge budget ($30); predictions marked underpowered before any judge call
+
+- A20/A21 code `neurons/rw-code` 1b46ff2e merged into `neurons/rw` at 949e6f4d. F2 for `plans/2`:
+  `nvenv/bin/python -I studies/neuronrw/plan/make_plan.py` reproduces 17 of 17 plan files byte for byte. Replacement:
+  G4 L01N5562+ → L24N8171- (194 distinct), `shuf1` L28N2702+.
+- A22 (SPEC §13, §14.2): judge steps J0, A0, J2, A2 capped at $30, stop rule at a projected $28; calls cut from 24,393
+  to 6,908 (worst case). No judge call has been made; nothing is unblinded.
+- Marks on the grid of PREDICTIONS AMENDMENT 2 (that entry is not edited; these marks are scored with it):
+  - Underpowered at the A22 n: B1 pooled; H_depth (Arm 0); H_ONE pooled; H_suff (the NOT SHOWN band; EQUIVALENT TO
+    CHANCE unreachable); H_pred_agree; H_pred_conf; H_depth (Arm 2).
+  - Not measured under A22: fc3 accuracy, ONE, every model (Arm 0 fc3 is not run).
+  - Keep power: H_write study label (for D_w ≥ 0.2); Arm 0 absolute rates; parent D1 X2 comparison (against an on-label
+    rate ≥ 0.45); α = 0 Arm 2 on-label rate; G-judge0 and G-judge2 pass; G-pc, G-place, G-gen, G-known pass; every
+    GPU-only row (self-repair, α_c, Liu α_c, Arm 1). The re-explained-class row was already observed in R0 (Q4B
+    329/358, G4 306/338, O7 292/311 re-explained ONE).
