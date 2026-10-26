@@ -59,3 +59,9 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 - 15:37–15:38Z no g6e capacity for `arm2_g4/1` and `arm1_q4b/2`; the `arm2_g4/1` retry loop was stopped (cell held).
   `arm1_q4b/2` i-07260b818ef1f037a 15:45:27Z–≤16:22Z; `arm2_q4b/1` i-066ce6eccb0cf4430 15:48:20Z–≤16:22Z (both g6e.4xlarge).
   Reapers removed with `pg kill`; `pg audit` clean.
+
+## Addendum 17:50Z — Arm 2 G4 and O7
+- `arm2_o7/1` i-0ec4b56bb8a9aface (g6e.2xlarge) 16:47:23Z–≤17:28Z; `arm2_g4/1` i-0f79c4e824803b6e2 (g6e.4xlarge, after one
+  no-capacity try) 16:56:39Z–≤17:50Z. Reapers removed with `pg kill`; `pg audit` clean.
+- DeepInfra: one A2 guess request returned an empty answer with finish_reason content_filter on three attempts (declined).
+  Judge spend $22.50 of the $28 stop; the A2 O7 step was refused by the stop rule before any request was sent.
