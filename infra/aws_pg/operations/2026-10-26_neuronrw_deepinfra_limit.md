@@ -37,3 +37,11 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 - `pre_q4b/2`: i-048d967ab24b75477, g6e.4xlarge (no g6e.2xlarge capacity), RunInstances 10:41:42Z, `STATUS exit=0`,
   `terminated` by 10:56:38Z (about 0.25 instance-hours). Orphan reaper `pg-reap-i-048d967ab24b75477` removed with
   `pg kill` at 10:56Z; `pg audit` clean. Cumulative NEURONRW instance-hours: about 0.50.
+
+## Addendum 13:20Z — preflight 3, Arm 0 cells, capacity
+- `pre_q4b/3` i-0371d8098d3386111 (g6e.2xlarge) 11:28:02Z–about 11:42Z; `arm0_q4b/1` i-03e300d15a7bc3154 (g6e.4xlarge)
+  11:49:42Z–≤12:41:42Z; `arm0_g4/1` i-03658137aa0e4f225 (g6e.4xlarge) 11:51:44Z–≤13:07Z; `arm0_o7/1` i-0e7a49acab8cb02ab
+  (g6e.2xlarge) 12:43:23Z–≤12:56:34Z. Each left an orphan reaper after self-termination; each removed with `pg kill`.
+- Capacity: 11:37:42Z and 11:43:27Z no g6e.2xlarge or g6e.4xlarge in any AZ (InsufficientInstanceCapacity); launched at
+  11:49:44Z. 12:58:24Z, 13:04:46Z, 13:11:15Z no g6e.2xlarge in any AZ for the O7 P1 re-run (pinned to g6e.2xlarge by
+  SPEC P1); retry loop stopped at 13:13Z, nothing created. `pg audit` 13:13Z: 0 running, 0 reapers, clean.
