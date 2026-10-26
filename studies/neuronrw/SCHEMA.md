@@ -1,6 +1,6 @@
 # NEURONRW — data contract (plans, job outputs, judge records, sample bank)
 
-Status: v3, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
+Status: v4, 2026-10-26 (first written as v1 on 2026-10-25), written by the spec writer for the code writer (`../interp_research-neuronrw-code`,
 branch `neurons/rw-code`). `SPEC.md` holds the measurement rules; this file holds names, shapes and units.
 Where the two differ on a rule, `SPEC.md` wins; where they differ on a file layout, this file wins.
 A change to this file is a new commit with a dated line in §9, never a silent edit.
@@ -147,11 +147,13 @@ the parent's records by `make_plan.py:judge_settings`.
 
 ### 1.7 `plan/reexplain_<M>.json` (RE-EXPLAIN manifest, frozen at freeze; SPEC §5.0)
 
-`{"schema": "neuronrw/reexplain-manifest/v1", "model_key", "batch": "rx-<M>", "n_requests", "requests_sha256", "ids":
-["rx:<pole>", ...], "model", "model_source", "parent_requests": {"path", "sha256"}, "edits": {...}}`. The requests
+`{"schema": "neuronrw/reexplain-manifest/v2", "model_key", "batch": "rx-<M>", "n_requests", "requests_sha256", "ids":
+["rx:<pole>", ...], "model", "model_source", "with_vocab": {"batch": "rxv-<M>", "n_requests", "requests_sha256", "ids":
+["rxv:<pole>", ...] (ONE poles only), "edits"}, "parent_requests": {"path", "sha256"}, "edits": {...}}`. The `with_vocab`
+requests are the parent request verbatim with only the model replaced (SPEC A16). The requests
 (neurons_llm format, `role: "explainer"`, the parent's temperature, `max_tokens` and schema) are rebuilt by
-`neuron_rw_judge build --step RX` through `make_plan.py:reexplain_requests`; `requests_sha256` is the sha256 of their
-canonical lines (`json.dumps(r, ensure_ascii=False) + "\n"`, in id order).
+`neuron_rw_judge build --step RX` through `make_plan.py:reexplain_requests` (`keep_vocab=True` for `rxv-<M>`); each
+`requests_sha256` is the sha256 of the canonical lines (`json.dumps(r, ensure_ascii=False) + "\n"`, in id order).
 
 ## 2. Job: `python -m infra.aws_pg.jobs.neuron_rw`
 
@@ -311,9 +313,11 @@ Batches (per model M) and response schemas (`plan/judge_prompts.json → schemas
 | step | batch | requests | response `text` |
 |---|---|---|---|
 | RX | `rx-<M>` | RE-EXPLAIN, one request per `reexplain_<M>.json → ids` (explain dir `bank/rw/reexplain`) | the parent explainer schema |
+| RX | `rxv-<M>` | B1 variant, one request per `reexplain_<M>.json → with_vocab.ids` | the parent explainer schema |
 | J0 (Q4B) | `j0-<M>` | first 20 Arm 0 items × (yn_true, yn_shuf1, yn_shuf2, yn_fixed, fc3; re-explained) + 20 G-judge0 pairs | as below |
 | A0 | `a0-yn-<M>` | re-explained labels: yn_true, yn_shuf1, yn_shuf2, yn_fixed for every item, mixed in one permuted batch | `{"match": "yes" \| "no"}` |
-| A0 | `a0-yn-orig-<M>` | original labels: yn_true, yn_shuf1, yn_shuf2 for every item | `{"match": ...}` |
+| A0 | `a0-yn-vocab-<M>` | with-vocabulary labels (B1): yn_true, yn_shuf1, yn_shuf2 for every ONE item | `{"match": ...}` |
+| A0 | `a0-yn-orig-<M>` | original labels: yn_true, yn_shuf1, yn_shuf2 for every item (secondary) | `{"match": ...}` |
 | A0 | `a0-fc3-<M>` | fc3 for every item | `{"choice": "A" \| "B" \| "C"}` |
 | A0 | `a0-pc-<M>` | G-judge0: pc_true and pc_shuf for the 100 `judge0_pc` poles | `{"match": ...}` |
 | A0 | `a0-retest-<M>` | yn_true and fc3 of the `retest` items, new ids | as the original |
@@ -322,7 +326,7 @@ Batches (per model M) and response schemas (`plan/judge_prompts.json → schemas
 | A2 | `a2-fc3-<M>` | fc3 per (pole, dose including 0, prompt) with ≥ 3 coherent samples, plus the 40 label-prompted cells | `{"choice": ...}` |
 | A2 | `a2-retest-<M>` | a seeded 10% of `a2-fc3-<M>`, new ids | as the original |
 
-Key line (`keys/<batch>.jsonl`): `{"id", "label_set": "reexplained" | "original", "task": "yn_true" | "yn_shuf1" |
+Key line (`keys/<batch>.jsonl`): `{"id", "label_set": "reexplained" | "with_vocab" | "original", "task": "yn_true" | "yn_shuf1" |
 "yn_shuf2" | "yn_fixed" | "fc3" | "pc_true" | "pc_shuf" |
 "guess" | "fc3_steer" | "fc3_alpha0" | "fc3_label_prompt", "model_key", "pole", "shown_label_pole": null | "<pole>",
 "list_pole": null | "<pole whose token list is shown>", "candidates": null | [3 pole ids, display order A, B, C],
@@ -330,7 +334,8 @@ Key line (`keys/<batch>.jsonl`): `{"id", "label_set": "reexplained" | "original"
 "prompt_i": null | int, "n_texts_shown": null | int, "retest_of": null | "<id>", "preflight": true | false}`.
 
 Collected answers: `results/judge_<batch>.jsonl`, one line per id: key fields + `"answer"` + `"correct"` (fc3: choice ==
-truth; yn: match == "yes"). RE-EXPLAIN: `results/reexplain_<M>.jsonl`, one line per answered pole: `{"pole", "explanation",
+truth; yn: match == "yes"). RE-EXPLAIN: `results/reexplain_<M>.jsonl` (and `results/reexplain_vocab_<M>.jsonl` for `rxv-<M>`), one line per
+answered pole: `{"pole", "explanation",
 "class", "confidence", "jobs", "model"}`; declined poles are listed in `results/reexplain_<M>_declined.jsonl`.
 
 ## 5. Analysis outputs (`python -m infra.pg.neuron_rw_analysis <subcommand>`, laptop, banked JSON only)
@@ -374,3 +379,5 @@ including `grid.md` (SPEC §8 bug 2).
   §1.7 RE-EXPLAIN manifest; `controls.json` `gen` block; throughput probe fields; repair fields for the t-only total
   effect and the three direct variants; `realized_cos` over prefill and decode steps 1–3; batches `rx-<M>`,
   `a0-yn-orig-<M>`; key fields `label_set`, `list_pole`, task `yn_fixed`; `results/reexplain_<M>.jsonl`.
+- 2026-10-26 v4 (SPEC A15–A17): RE-EXPLAIN manifest v2 with the `with_vocab` block (batch `rxv-<M>`, ONE poles,
+  own sha256); judge batch `a0-yn-vocab-<M>` and label set `with_vocab`; `results/reexplain_vocab_<M>.jsonl`.
