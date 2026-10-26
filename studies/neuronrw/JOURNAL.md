@@ -871,3 +871,25 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
   0.60, pass); α = 0 on-label rate 32/100 = 0.32 (ceiling 0.50, pass); registered failing input (α = 0 continuations of
   the same poles) 0.32 < 0.60 (fails as registered). α = 0 letter shares A 0.38, B 0.32, C 0.30 (within 1/3 ± 0.1).
   Preflight answers stay out of the readouts. Judge spend $4.99.
+
+## 2026-10-26T17:16:36Z — A2 Q4B, freeze2 Q4B, unblind2 Q4B
+
+- A2 Q4B: projection spent $4.99 + step $9.55 (1,336 calls at J2's mean $0.00715) < $28 → run. Answered 1,336
+  (a2-fc3 1,000, a2-guess 240, a2-retest 96), 0 declined, unfiltered (A27 (3)). Judge spend now $13.83 (4,236 calls).
+- freeze2 Q4B (control rows only): G-coh fails (label-prompted 0.880, as above); G-judge2 PASS — label-prompted on-label
+  1.00 (40 poles; floor 0.60), α = 0 on-label 0.396 (ceiling 0.50), failing input (α = 0 rate of the same poles) 0.3125
+  (< 0.60, fails as registered); α = 0 letter shares A 0.40, B 0.24, C 0.36 (B3 letters within 1/3 ± 0.1: true); G-retest
+  fc3_alpha0 κ 0.94 (25), fc3_steer κ 0.86 (71), derangements 0.03 / −0.09 (fail as registered). Room: H_suff R-null
+  0.023, R-pass 0.95, R-equiv 0.00 (n = 5 failing input 0.229, fails) → "no room for equivalence".
+- unblind2 Q4B (d_p 32; 80 of 80 ONE poles contribute; G-n 56 needed):
+  - **H_suff: SUPPORTED** — o(d_p) 0.531 [0.425, 0.637] above 1/3; paired o(d_p) − o(0) 0.188 [0.056, 0.325] above 0
+    [R-pass 0.95; no room for equivalence] [coherence gate not shown to work]. Frozen coherent-only reading beside (cells
+    whose shown samples all lie in the band, 75 poles): o(d_p) 0.487 [0.380, 0.600], paired 0.140 [0.007, 0.280] → would
+    read SUPPORTED; frozen label CANCELLED under P8.
+  - On-label rate per dose: α 0 0.344 [0.262, 0.431]; α 2 0.338 [0.250, 0.425]; α 4 0.394 [0.306, 0.475]; α 32 0.531
+    [0.425, 0.637].
+  - H_pred_agree: R 1.518 [1.000, 2.217], difference 0.246 [−0.000, 0.475] → NOT SHOWN (underpowered).
+  - H_pred_conf: Spearman −0.033 [−0.249, 0.192] → NOT SHOWN (no room for equivalence).
+  - H_depth (Arm 2): 0.069 [−0.195, 0.334] → NOT SHOWN (rule fires on the null, underpowered).
+  - Secondary: ONE − matched UNK at d_p 0.000 [−0.200, 0.188] (40 pairs); by explainer Opus 0.491 [0.379, 0.603] (58),
+    Sonnet 0.636 [0.455, 0.818] (22).
