@@ -1,0 +1,1 @@
+{"id": "judge:a2-guess-G4:000042", "role": "judge", "reason": "text is not JSON (Expecting value at char 0)", "finish_reason": "content_filter", "attempts": 3, "utc": "2026-10-26T17:39:32.132885Z"}
