@@ -1596,3 +1596,30 @@ def test_a25_plant_per_rule():
                                  ("B1", [0.0] * 300, 300, 0.10, [[0.0, 0.0, 0.0]] * 300)):
         rm = R.room(rule, null, n, e, 0.0, plant=pl, **FAST)
         assert rm["failing_input_n5"]["fails"] and rm["failing_input_zero_plant"]["fails"], (rule, rm)
+
+
+# ------------------------------------------------------------------------------------------ A26 (G-known windows)
+def test_known_on_arm0_windows(tmp_path):
+    """A26: an Arm 1 stage whose plan carries 3 of the 6 known contexts reads G-known on the Arm 0 known block and
+    reproduces the Arm 0 readings bit for bit on the same windows; the truncated reading (its own 3 contexts, windows
+    cut at their last context) reads shorter windows and is printed beside, not gating; a stage without the Arm 0
+    block, or with another pole's, is refused."""
+    a0 = D.build("qwen3", tmp_path / "a0", "arm0")
+    a0.measure_rms()
+    k0 = a0.g_known()
+    a1 = D.build("qwen3", tmp_path / "a1", "arm1")
+    a1.measure_rms()
+    k1 = a1.g_known()
+    assert len(a1.plan["known"]["contexts"]) == D.N_KNOWN_STAGE < len(a1.known["contexts"]) == len(a0.plan["known"]["contexts"])
+    assert k1["ours"] == k0["ours"] and k1["windows"] == k0["windows"] and k1["a"] == k0["a"] and k1["pass"] == k0["pass"]
+    assert k1["failing_input"]["shift"] == k0["failing_input"]["shift"]
+    t = k1["truncated_windows_reading"]
+    full = dict(map(tuple, k0["windows"]))
+    assert t["reported"] and any(n < full[w] for w, n in t["windows"]) and all(n <= full[w] for w, n in t["windows"])
+    assert t["a"]["n_contexts"] == D.N_KNOWN_STAGE and "truncated_windows_reading" not in k0
+    plan1 = json.loads((tmp_path / "a1" / "inputs" / "arm1.json").read_text())
+    kw = dict(stage="arm1", model=a1.model, tok=a1.tok, tokens=a1.tokens, plan_sha256="x", meta={"model_key": "Q4B"}, rms_banked=a1.rms_banked)
+    with pytest.raises(AssertionError, match="--known-plan"):
+        J.Job(tmp_path / "x", plan=plan1, **kw)
+    with pytest.raises(AssertionError, match="another pole"):
+        J.Job(tmp_path / "y", plan=plan1, known_arm0={**a0.plan["known"], "neuron": a0.plan["known"]["neuron"] + 1}, **kw)

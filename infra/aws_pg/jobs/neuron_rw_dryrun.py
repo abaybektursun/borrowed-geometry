@@ -132,7 +132,7 @@ def fake_plans(model, tok, tokens, arch: str, tok_sha256: str = "dry") -> dict:
           "floor_nats": DRY["pc_floor"], "ceiling_nats": 15.0}
     spans = {"calibration_windows": [0, 1], "test_windows": [2, 3], "spans_per_window": 4, "prompt_tokens": 8,
              "cont_tokens": 24}
-    common = {"known": known, "pc": pc, "place": {"alphas": [1, 4], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
+    common = {"pc": pc, "place": {"alphas": [1, 4], "cos_min": 0.95, "ratio_band": [0.9, 1.1]},
               "gen_gate": {"alphas": [1, 4], "steps": [1, 2, 3], "cos_min": 0.95, "ratio_band": [0.9, 1.1],
                            "poles": "first 3 pc poles", "prompt": "neutral prompt 0", "rows": 4},
               "coherence": {"split_seed": "default_rng([20261025, model_index, 12]).permutation; first half calibrates, "
@@ -147,7 +147,10 @@ def fake_plans(model, tok, tokens, arch: str, tok_sha256: str = "dry") -> dict:
     pset = [{"i": 0, "prompt": "import numpy", "continuation": " as np"},
             {"i": 1, "prompt": "from torch", "continuation": " import nn"},
             {"i": 2, "prompt": "SELECT * FROM", "continuation": " t WHERE id = 1;"}]
-    arm0 = {"schema": "neuronrw/plan-arm0/v1", **mf, "n_layers": len(text_tower(model).layers),
+    known_sub = {**known, "contexts": known["contexts"][:N_KNOWN_STAGE],       # make_plan.known_subset: Arm 1 and Arm 2
+                 "own_clean_nll_mean_banked": float(np.mean([c["clean_nll_banked"] for c in known["contexts"][:N_KNOWN_STAGE]])),
+                 "own_dnll_mean_banked": float(np.mean([c["dnll_banked"] for c in known["contexts"][:N_KNOWN_STAGE]]))}
+    arm0 = {"schema": "neuronrw/plan-arm0/v1", **mf, "known": known, "n_layers": len(text_tower(model).layers),
             "attested_vocab": {"rule": "dry run", "n_ids": int(len(att)), "sha256": ids_sha256(att)}, "topn": 20,
             "poles": poles, "rms": {"windows": [0, 1, 2, 3], "exclude_first": 1}, **common, "repair": repair,
             "sweep": {"poles": [pole(0, 12, 1), pole(1, 44, -1)], "doses": [-4, -1, 1, 4], "n_samples": 2,
@@ -164,11 +167,11 @@ def fake_plans(model, tok, tokens, arch: str, tok_sha256: str = "dry") -> dict:
                                "tokenizer": {"path": "inputs/tokenizer.json", "sha256": tok_sha256}},
             "judge0_pc_replacements": [],
             "neutral_prompts": NEUTRAL, "sampling": sampling}
-    arm1 = {"schema": "neuronrw/plan-arm1/v1", **mf, **common, "dose_scale": {"alpha_c": 4, "source": "brief default"},
+    arm1 = {"schema": "neuronrw/plan-arm1/v1", **mf, **common, "known": known_sub, "dose_scale": {"alpha_c": 4, "source": "brief default"},
             "doses": [-4, 0, 4], "poles": [{**t, "prompt_set": "L01N9p"}, {**c, "prompt_set": "L01N9p"}],
             "prompt_sets": {"L01N9p": [{"i": x["i"], "prompt": x["prompt"]} for x in pset]},
             "rms_source": "dry arm0 out/arm0/rms.json", "sampling": {**sampling, "n_samples": 3}}
-    arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "dose_scale": {"alpha_c": 8, "source": "dry"},
+    arm2 = {"schema": "neuronrw/plan-arm2/v1", **mf, **common, "known": known_sub, "dose_scale": {"alpha_c": 8, "source": "dry"},
             "doses": [2.0, 4.0], "primary_dose": 4.0,
             "poles": [pole(0, 7, 1), pole(0, 8, -1), pole(1, 7, 1), pole(1, 8, -1)], "neutral_prompts": NEUTRAL,
             "label_prompts": [{**pole(0, 7, 1), "prompt": "Here is some text about the following: imports\n\n"},
@@ -177,6 +180,7 @@ def fake_plans(model, tok, tokens, arch: str, tok_sha256: str = "dry") -> dict:
     return {"arm0": arm0, "arm1": arm1, "arm2": arm2}
 
 
+N_KNOWN_STAGE = 3          # Arm 1 and Arm 2 plans carry the first 3 of the 6 known contexts (make_plan keeps 20 of 100)
 PLANT_GAIN = 8.0
 PC_POLES = [(1, 5, 1), (1, 6, -1), (1, 70, 1), (1, 90, -1)]          # last layer: the direct path only
 
@@ -215,7 +219,8 @@ def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool 
     inp.mkdir(parents=True, exist_ok=True)
     tok.backend_tokenizer.save(str(inp / "tokenizer.json"))                 # A20: the file the firing tokens decode with
     tk_sha = hashlib.sha256((inp / "tokenizer.json").read_bytes()).hexdigest()
-    plan = fake_plans(model, tok, tokens, arch, tk_sha)[stage]
+    plans = fake_plans(model, tok, tokens, arch, tk_sha)
+    plan = plans[stage]
     if edit_plan:
         edit_plan(plan)
     if stage != "arm0" and rms is None:                             # a standalone arm1 / arm2 dry run: its own rms.json
@@ -231,7 +236,8 @@ def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool 
             "rms_source": None if rms is None else "dry arm0 rms.json"}
     return J.Job(out / stage, stage=stage, model=model, tok=tok, tokens=tokens, plan=json.loads(raw),
                  plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=smoke,
-                 firing_tok=Tokenizer.from_file(str(inp / "tokenizer.json")), firing_tok_sha256=tk_sha)
+                 firing_tok=Tokenizer.from_file(str(inp / "tokenizer.json")), firing_tok_sha256=tk_sha,
+                 known_arm0=None if stage == "arm0" else plans["arm0"]["known"])
 
 
 def run_watched(job) -> list:
