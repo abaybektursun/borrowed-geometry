@@ -329,31 +329,47 @@ def g_proj(projections: dict, vocab: dict) -> dict:
 
 
 def repair_fit(rec: dict) -> dict:
+    """G-repair-fit per pole (A23): the identity hook exact, a and the clean NLL reproduced, and the manual path run in
+    the model dtype (clean_nll_manual_model_dtype) against the model's own NLL within 0.01 median / 0.05 p95; its
+    registered failing input, the same path with the wrong epsilon (scale halved), must exceed those limits. The frozen
+    reading (the fp32 manual path against the model's NLL, same limits) is printed beside it with its own pass/fail.
+    The early-layer failing input (n_layers // 2, more than 0.5 nats) applies to both readings."""
     cs = rec["contexts"]
+    F = REPAIR_FIT
     idn = [c["tonly_identity_max_abs_dlogit"] for c in cs if c["tonly_identity_max_abs_dlogit"] is not None]
     a = float(np.median([abs(c["a_ours"] / c["a_off"] - 1.0) for c in cs]))
     cl = float(np.median([abs(c["clean_nll_ours"] - c["clean_nll_off"]) for c in cs]))
-    man = np.abs([c["clean_nll_manual"] - c["clean_nll_ours"] for c in cs])
-    early = float(np.median(np.abs([c["clean_nll_manual_early"] - c["clean_nll_ours"] for c in cs])))
-    md = np.abs([c["clean_nll_manual_model_dtype"] - c["clean_nll_ours"] for c in cs])          # reported, not gating
+    dev = lambda key: np.abs([c[key] - c["clean_nll_ours"] for c in cs])  # noqa: E731
+    within = lambda d: float(np.median(d)) <= F["manual_med"] and float(np.percentile(d, 95)) <= F["manual_p95"]  # noqa: E731
+    base = bool(idn) and max(idn) == 0.0 and a <= F["a"] and cl <= F["clean"]
+    man, md, wrong = dev("clean_nll_manual"), dev("clean_nll_manual_model_dtype"), dev("clean_nll_manual_model_dtype_wrong_eps")
+    early = float(np.median(dev("clean_nll_manual_early")))
     q = np.array([1 - math.exp(-c["clean_nll_ours"]) for c in cs])                               # 1 - p(target)
     ratio = man[q > 1e-3] / q[q > 1e-3]
-    F = REPAIR_FIT
-    ok = bool(idn) and max(idn) == 0.0 and a <= F["a"] and cl <= F["clean"] and float(np.median(man)) <= F["manual_med"] and \
-        float(np.percentile(man, 95)) <= F["manual_p95"]
     return {"tonly_identity_max": max(idn) if idn else None, "median_a_rel_err": a, "median_clean_abs": cl,
-            "manual_median_abs": float(np.median(man)), "manual_p95_abs": float(np.percentile(man, 95)), "pass": bool(ok),
-            "reported": {"model_dtype_median_abs": float(np.median(md)), "model_dtype_max_abs": float(md.max()),
-                         "manual_err_over_1_minus_p_median": float(np.median(ratio)) if ratio.size else None},
+            "model_dtype_median_abs": float(np.median(md)), "model_dtype_p95_abs": float(np.percentile(md, 95)),
+            "pass": bool(base and within(md)),
+            "failing_input_amended": {"rule": "model-dtype manual path with epsilon 3 mean(h^2) + 4 eps (final-norm scale "
+                                              "halved) must exceed 0.01 median or 0.05 p95 (A23)",
+                                      "median_abs": float(np.median(wrong)), "p95_abs": float(np.percentile(wrong, 95)),
+                                      "fails": not within(wrong)},
+            "frozen": {"rule": "fp32 manual path against the model's NLL, 0.01 median / 0.05 p95 (frozen reading)",
+                       "manual_median_abs": float(np.median(man)), "manual_p95_abs": float(np.percentile(man, 95)),
+                       "pass": bool(base and within(man)),
+                       "manual_err_over_1_minus_p_median": float(np.median(ratio)) if ratio.size else None},
             "failing_input": {"layer": rec["failing_input"]["layer"], "early_median_abs": early, "fails": early > F["early_min"]}}
 
 
 def gates0_compute(projections: dict, vocab: dict, recs: dict) -> dict:
     fit = {p: repair_fit(r) for p, r in recs.items()}
     n_out = sum(not f["pass"] for f in fit.values())
+    n_out_frozen = sum(not f["frozen"]["pass"] for f in fit.values())
     return {"g_proj": g_proj(projections, vocab), "g_repair_fit": fit,
             "repair_fit_summary": {"n": len(fit), "n_out": n_out, "share_out": n_out / len(fit) if fit else None,
-                                   "failing_input_failed_everywhere": all(f["failing_input"]["fails"] for f in fit.values())}}
+                                   "failing_input_failed_everywhere": all(f["failing_input"]["fails"] for f in fit.values()),
+                                   "amended_failing_input_failed_everywhere": all(f["failing_input_amended"]["fails"]
+                                                                                  for f in fit.values()),
+                                   "frozen_n_out": n_out_frozen, "frozen_share_out": n_out_frozen / len(fit) if fit else None}}
 
 
 # ------------------------------------------------------------------------------------------ coherence (§5.2, A7)
@@ -680,8 +696,22 @@ def inf_ci(x) -> dict:
 
 
 def repair_compute(roles: dict, recs: dict, metrics: dict, direct: str = "direct_dnll", total: str = "tonly_dnll") -> dict:
+    """§7.2 under the amended G-repair-fit (A23); the same computation under the frozen fp32 reading is printed beside
+    every H_repair label ("frozen_reading")."""
     fit = {p: repair_fit(r) for p, r in recs.items()}
-    good = [p for p in recs if fit[p]["pass"]]
+    out = repair_core(roles, recs, metrics, fit, True, direct, total)
+    fr = repair_core(roles, recs, metrics, fit, False, direct, total)
+    n_fr = sum(not f["frozen"]["pass"] for f in fit.values())
+    note = (f" [frozen G-repair-fit reading (fp32 manual vs model NLL): {n_fr} of {len(fit)} poles out, "
+            f"{'PASS' if not any('G-repair-fit' in x for x in fr['model_reasons']) else 'FAIL'}; label under it: {fr['H_repair']['label']}]")
+    out["H_repair"] = {k: (v + note if isinstance(v, str) else v) for k, v in out["H_repair"].items()}
+    out["frozen_reading"] = {"n_out": n_fr, "model_reasons": fr["model_reasons"], "H_repair": fr["H_repair"], "M_r": fr["M_r"],
+                             "n_fit": fr["n_fit"], "n_qualifying": fr["n_qualifying"]}
+    return out
+
+
+def repair_core(roles: dict, recs: dict, metrics: dict, fit: dict, amended: bool, direct: str, total: str) -> dict:
+    good = [p for p in recs if (fit[p]["pass"] if amended else fit[p]["frozen"]["pass"])]
     out_share = 1 - len(good) / len(recs) if recs else 1.0
     odd = {p: ci([c[direct] for c in recs[p]["contexts"] if c["k"] % 2 == 1]) for p in good}
     qual = [p for p in good if num(odd[p]["lo"]) and odd[p]["lo"] > 0]
@@ -694,6 +724,8 @@ def repair_compute(roles: dict, recs: dict, metrics: dict, direct: str = "direct
         reasons.append(f"G-repair-fit removes {out_share:.0%} of poles (more than 30%)")
     if not all(f["failing_input"]["fails"] for f in fit.values()):
         reasons.append("G-repair-fit failing input did not fail on every pole")
+    if amended and not all(f["failing_input_amended"]["fails"] for f in fit.values()):
+        reasons.append("G-repair-fit wrong-epsilon failing input did not exceed the limit on every pole")
     gn = {"n_qualifying": len(qual), "pass": len(qual) >= GN["repair_poles"],
           "failing_input": {"n": GN["repair_poles"] - 1, "fails": True}}
     if not gn["pass"]:

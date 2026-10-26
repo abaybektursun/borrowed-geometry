@@ -884,7 +884,7 @@ def test_freeze0_unblind0_study0(tmp_path):
     assert A.study_label(["EQUIVALENT, a", "EQUIVALENT, b", "NOT SHOWN, c"], "SUPPORTED") == "EQUIVALENT"
 
 
-def repair_recs(ratio=lambda i: 0.3, n_poles=30, d_even=lambda i: 0.05):
+def repair_recs(ratio=lambda i: 0.3, n_poles=30, d_even=lambda i: 0.05, manual_err=0.001, wrong_err=0.5):
     rng = np.random.default_rng(0)
     roles = {"model_key": "Q4B", "poles": {}, "pairs": []}
     recs = {}
@@ -895,7 +895,8 @@ def repair_recs(ratio=lambda i: 0.3, n_poles=30, d_even=lambda i: 0.05):
         for k in range(100):
             d = (0.05 if k % 2 else d_even(i)) + 0.01 * rng.standard_normal()
             cs.append({"k": k, "tok": 2048 * k + 5, "a_ours": 2.0, "a_off": 2.0, "clean_nll_ours": 1.0, "clean_nll_off": 1.0,
-                       "clean_nll_manual": 1.001, "clean_nll_manual_early": 3.0, "clean_nll_manual_model_dtype": 1.0,
+                       "clean_nll_manual": 1.0 + manual_err, "clean_nll_manual_early": 3.0, "clean_nll_manual_model_dtype": 1.0,
+                       "clean_nll_manual_model_dtype_wrong_eps": 1.0 + wrong_err,
                        "direct_dnll": d, "direct_dnll_postrenorm": d,
                        "direct_dnll_finalrenorm": d, "tonly_dnll": ratio(i) * 0.05, "dnll_off": ratio(i) * 0.05,
                        "tonly_identity_max_abs_dlogit": 0.0 if k == 0 else None})
@@ -1419,6 +1420,20 @@ def test_repair_fit_manual_path_precision(model, m32):
     assert max(abs(r["clean_nll_manual_model_dtype"] - r["clean_nll_ours"]) for r in r32 + r16) < 1e-6
     assert 0 < max(abs(r["clean_nll_manual"] - r["clean_nll_ours"]) for r in r16) < 1e-2
     assert R.early_layer(model) == len(text_tower(model).layers) // 2
+    w = np.abs([r["clean_nll_manual_model_dtype_wrong_eps"] - r["clean_nll_ours"] for r in r16])
+    assert np.median(w) > 0.01 or np.percentile(w, 95) > 0.05                   # A23 failing input exceeds the limits
+    tower = text_tower(model)
+    h = torch.randn(3, R.d_model(model), generator=torch.Generator().manual_seed(0)).to(model.dtype)
+    ref = R.manual_logits_model_dtype(model, h)
+    real = model.get_output_embeddings()(tower.norm(h))
+    assert torch.equal(R.softcap(model, real), ref)                             # same arithmetic as the model's modules
+    seen = []                       # the norm module only ever sees norm_gain's probe of ones; lm_head is never called
+    hk = tower.norm.register_forward_hook(lambda m, a, o: seen.append(bool((a[0] == 1).all())))
+    hl = model.get_output_embeddings().register_forward_hook(lambda m, a, o: seen.append(False))
+    out = R.manual_logits_model_dtype(model, h)
+    hk.remove()
+    hl.remove()
+    assert torch.equal(out, ref) and seen and all(seen)
 
 
 def test_repair_failing_input_banked(dry_bank):
@@ -1434,4 +1449,23 @@ def test_repair_failing_input_banked(dry_bank):
         assert fi["median_abs_shift_nats"] == pytest.approx(float(np.median([abs(c["clean_nll_manual_early"] - c["clean_nll_ours"])
                                                                              for c in r["contexts"]])))
         f = A.repair_fit(r)
-        assert f["failing_input"]["layer"] == fi["layer"] and f["reported"]["model_dtype_max_abs"] < 1e-6
+        assert f["failing_input"]["layer"] == fi["layer"] and f["model_dtype_median_abs"] < 1e-6 and f["pass"]
+        assert f["failing_input_amended"]["fails"] and f["frozen"]["pass"]
+
+
+
+def test_repair_fit_amended_and_frozen_readings():
+    """A23 on planted data: the fp32 manual path 0.03 nats off the model's NLL fails the frozen reading while the
+    model-dtype manual path passes the amended gate; the H_repair label carries both readings; a wrong-epsilon path
+    that does not exceed the limits (the registered failing input passing) cancels the amended reading."""
+    roles, recs = repair_recs(manual_err=0.03)
+    r = A.repair_compute(roles, recs, GATES_OK)
+    f = next(iter(r["fit"].values()))
+    assert f["pass"] and not f["frozen"]["pass"] and f["frozen"]["manual_median_abs"] == pytest.approx(0.03)
+    assert r["n_fit"] == 30 and r["H_repair"]["label"].startswith("H_REPAIR, interval below 0.5")
+    assert "[frozen G-repair-fit reading (fp32 manual vs model NLL): 30 of 30 poles out, FAIL; label under it: CANCELLED" in r["H_repair"]["label"]
+    assert r["frozen_reading"]["n_fit"] == 0 and r["frozen_reading"]["H_repair"]["label"].startswith("CANCELLED")
+    ok = A.repair_compute(*repair_recs(), GATES_OK)
+    assert "0 of 30 poles out, PASS" in ok["H_repair"]["label"] and ok["frozen_reading"]["n_fit"] == 30
+    bad = A.repair_compute(*repair_recs(wrong_err=0.001), GATES_OK)
+    assert bad["H_repair"]["label"].startswith("CANCELLED") and "wrong-epsilon failing input did not exceed" in bad["H_repair"]["label"]

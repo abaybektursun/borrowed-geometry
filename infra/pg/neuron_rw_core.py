@@ -399,6 +399,25 @@ def nll_rows(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     return -F.log_softmax(logits.float(), -1).gather(-1, targets.to(logits.device)[:, None])[:, 0]
 
 
+GAIN_ORDER = {"qwen3": "cast_then_gain", "gemma3": "gain_then_cast", "olmo3": "gain_then_cast"}   # the families' bf16 casts
+
+
+@torch.no_grad()
+def manual_logits_model_dtype(model, h: torch.Tensor, eps=None) -> torch.Tensor:
+    """A23: the manual final path in the model dtype for h [K, d] (the model dtype, as captured): fp32 normalization
+    h * rsqrt(mean(h^2) + eps) (eps: the final norm's, or a per-row tensor), the gain gamma = norm_gain_exact applied
+    with the family's cast (Qwen 3 casts the normalized vector to the model dtype, then multiplies by the gain; Gemma 3
+    and Olmo 3 multiply in fp32, then cast), the unembedding W_U in the model dtype, then the softcap. Built from the
+    norm's epsilon and gain and W_U, never by calling the model's norm or lm_head modules."""
+    norm = text_tower(model).norm
+    dt = h.dtype
+    e = norm_eps(norm) if eps is None else eps[:, None]
+    x = h.float() * torch.rsqrt(h.float().pow(2).mean(-1, keepdim=True) + e)
+    g = norm_gain_exact(norm)
+    y = g.to(dt) * x.to(dt) if GAIN_ORDER[model_type(model)] == "cast_then_gain" else (g * x).to(dt)
+    return softcap(model, F.linear(y[None], unembedding(model).to(dt))[0])
+
+
 def early_layer(model) -> int:
     """G-repair-fit's registered failing input reads the residual entering this layer: n_layers // 2."""
     return len(text_tower(model).layers) // 2
@@ -422,10 +441,12 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
       clean_nll_manual_early   the frozen-scale path on the residual entering layer early_layer(model) = n_layers // 2
                         (G-repair-fit's registered failing input; n_layers - 2 moved NLL by only 0.10-0.20 nats on
                         two of three preflight-2 poles); delta_r_norm = ||delta_r (primary)||;
-      clean_nll_manual_model_dtype  the model's own final norm and lm_head (and softcap) applied in the model dtype to
-                        the captured h: reproduces the model's arithmetic, so clean_nll_ours minus it isolates the
-                        manual path's formula, and clean_nll_manual minus it the bf16 rounding of the model's logits
-                        (reported beside G-repair-fit; preflight 2: |manual - ours| = 0.03-0.04 x (1 - p(target))).
+      clean_nll_manual_model_dtype  the manual formula (final-norm epsilon and gain, unembedding, softcap) evaluated in
+                        the model dtype (manual_logits_model_dtype); A23: G-repair-fit compares it with
+                        clean_nll_ours (preflight 2: the fp32 manual path differs from the bf16 model by about
+                        0.03 x (1 - p(target)), bf16 rounding of the logits);
+      clean_nll_manual_model_dtype_wrong_eps  the same with the final-norm epsilon replaced by each context's own
+                        mean(h^2), so the normalized vector shrinks by about 1/sqrt(2) (A23's registered failing input).
     Every manual path applies the config's final_logit_softcapping when set (SPEC §2.3)."""
     assert ids.shape[0] == 1 and len(positions) == len(targets) > 0, "a batch of 1 and one target per position"
     tower = text_tower(model)
@@ -461,9 +482,10 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
                    g * e * inv_rms(e, norm_eps(tower.norm))[:, None]])
     nll = nll_rows(softcap(model, unembed(model, x)), tgt.repeat(5)).cpu().view(5, K)
     own = nll_rows(logits, tgt).cpu()
-    md = nll_rows(softcap(model, model.get_output_embeddings()(tower.norm(h_md))), tgt).cpu()
+    md = nll_rows(manual_logits_model_dtype(model, h_md), tgt).cpu()
+    md_wrong = nll_rows(manual_logits_model_dtype(model, h_md, h.pow(2).mean(-1)), tgt).cpu()    # eps = mean(h^2) (A23)
     rows = [{"a_ours": float(a[k]), "clean_nll_ours": float(own[k]), "clean_nll_manual": float(nll[0, k]),
-             "clean_nll_manual_model_dtype": float(md[k]),
+             "clean_nll_manual_model_dtype": float(md[k]), "clean_nll_manual_model_dtype_wrong_eps": float(md_wrong[k]),
              "direct_dnll": float(nll[1, k] - nll[0, k]), "direct_dnll_postrenorm": float(nll[2, k] - nll[0, k]),
              "direct_dnll_finalrenorm": float(nll[3, k] - nll[0, k]), "clean_nll_manual_early": float(nll[4, k]),
              "delta_r_norm": float(d_frozen[k].norm()), "final_rms": float(h[k].pow(2).mean().sqrt())} for k in range(K)]

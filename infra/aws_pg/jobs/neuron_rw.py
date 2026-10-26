@@ -791,7 +791,8 @@ class Job:
                             "tonly_dnll": ablated - r["clean_nll_ours"], "tonly_identity_max_abs_dlogit": ident,
                             "dnll_off": c["dnll_off"], "delta_r_norm": r["delta_r_norm"], "final_rms": r["final_rms"],
                             "clean_nll_manual_early": r["clean_nll_manual_early"],
-                            "clean_nll_manual_model_dtype": r["clean_nll_manual_model_dtype"]})
+                            "clean_nll_manual_model_dtype": r["clean_nll_manual_model_dtype"],
+                            "clean_nll_manual_model_dtype_wrong_eps": r["clean_nll_manual_model_dtype_wrong_eps"]})
                 keep[c["rank"]] = ids[0, :t_pos + 1].tolist()
         out.sort(key=lambda x: x["k"])
         fi = {"layer": R.early_layer(self.model),            # G-repair-fit failing input: its shift banked per pole
