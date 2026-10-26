@@ -1,0 +1,50 @@
+{
+ "models": [
+  "G4",
+  "Q4B"
+ ],
+ "counted": [],
+ "M_r": {
+  "n": 0,
+  "est": null,
+  "lo": null,
+  "hi": null
+ },
+ "H_repair": {
+  "label": "CANCELLED (models cancelled: ['G4', 'Q4B'])",
+  "label_if_not_cancelled": "NOT COMPUTED"
+ },
+ "H_repair_ONE": {
+  "label": "CANCELLED (models cancelled: ['G4', 'Q4B']; underpowered (0 pairs))",
+  "label_if_not_cancelled": "NOT COMPUTED"
+ },
+ "paired_ratio_diff": {
+  "n": 0,
+  "est": null,
+  "lo": null,
+  "hi": null
+ },
+ "pairs_dropped_infinite": 1,
+ "per_model_paired": {
+  "Q4B": {
+   "n": 2,
+   "est": 0.16195796360439768,
+   "lo": 0.10967393825107202,
+   "hi": 0.2142419889577233
+  },
+  "G4": {
+   "n": 2,
+   "est": 0.13946192544009026,
+   "lo": -0.4788932703405719,
+   "hi": 0.7578171212207524
+  }
+ },
+ "g_n": {
+  "n_pairs": 0,
+  "pass": false,
+  "failing_input": {
+   "n": 14,
+   "fails": true
+  }
+ }
+}

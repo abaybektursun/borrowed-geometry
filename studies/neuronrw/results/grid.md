@@ -1,0 +1,25 @@
+| model | arm | readout | label | estimate [95% interval] | n |
+|---|---|---|---|---|---|
+| Q4B | 0 | H_write D_w | H_WRITE, interval above margin delta_w 0.03 [R-pass 1.00, R-equiv 1.00; frozen constant plant: R-pass 1.00, n = 5 1.00 (cannot fail)] | 0.175 [0.105, 0.25] | 100 ONE |
+| Q4B | 0 | H_depth | SUPPORTED, interval above 0 [R-pass 0.79, R-equiv 0.96; underpowered for a direction; frozen constant plant: R-pass 1.00, n = 5 1.00 (cannot fail)] | 0.3443 [0.1735, 0.5219] | |
+| Q4B | 0 | H_ONE (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.88, R-equiv 0.93; frozen constant plant: R-pass 1.00, n = 5 1.00 (cannot fail)] | 0.02 [-0.11, 0.15] | 50 pairs |
+| Q4B | 0 | B1 leak L (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.94, R-equiv 0.86; frozen constant plant: R-pass 1.00, n = 5 1.00 (cannot fail)] | 0.02 [-0.02, 0.06] | 100 ONE |
+| Q4B | 0 | fc3 ONE | NOT MEASURED (A22: Arm 0 fc3 is not run) | — | |
+| G4 | 0 | H_write D_w | H_WRITE, interval above margin delta_w 0.05 [R-pass 0.99, R-equiv 1.00; frozen constant plant: R-pass 1.00, n = 5 0.95 (cannot fail)] | 0.185 [0.11, 0.265] | 100 ONE |
+| G4 | 0 | H_depth | NOT SHOWN, interval crosses 0 [R-pass 0.60, R-equiv 0.78; underpowered for a direction; frozen constant plant: R-pass 0.77, n = 5 0.70] | 0.07563 [-0.1145, 0.2658] | |
+| G4 | 0 | H_ONE (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.85, R-equiv 0.74; frozen constant plant: R-pass 0.98, n = 5 0.91 (cannot fail)] | 0.09 [-0.04, 0.23] | 50 pairs |
+| G4 | 0 | B1 leak L (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.86, R-equiv 0.45; no room for equivalence; frozen constant plant: R-pass 1.00, n = 5 0.95 (cannot fail)] | 0.02 [0, 0.05] | 100 ONE |
+| G4 | 0 | fc3 ONE | NOT MEASURED (A22: Arm 0 fc3 is not run) | — | |
+| O7 | 0 | H_write D_w | H_WRITE, interval crosses margin delta_w 0.1 [R-pass 0.82, R-equiv 0.77; frozen constant plant: R-pass 0.99, n = 5 0.83 (cannot fail)] | 0.125 [0.035, 0.215] | 100 ONE |
+| O7 | 0 | H_depth | NOT SHOWN, interval crosses 0 [R-pass 0.91, R-equiv 0.05; zero plant fires above 5% at n = 5; rule fires on the null; no room for equivalence; frozen constant plant: R-pass 0.61, n = 5 0.48] | 0.2167 [-0.002778, 0.4417] | |
+| O7 | 0 | H_ONE (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.36, R-equiv 0.02; underpowered for a direction; no room for equivalence; frozen constant plant: R-pass 0.99, n = 5 0.83 (cannot fail)] | 0.04 [-0.12, 0.2] | 50 pairs |
+| O7 | 0 | B1 leak L (per model, secondary) | NOT SHOWN, interval crosses 0 [R-pass 0.54, R-equiv 0.00; underpowered for a direction; no room for equivalence; frozen constant plant: R-pass 0.97, n = 5 0.83 (cannot fail)] | 0 [-0.05, 0.05] | 100 ONE |
+| O7 | 0 | fc3 ONE | NOT MEASURED (A22: Arm 0 fc3 is not run) | — | |
+| study | 0 | H_write | H_WRITE | | 3 counted models ['G4', 'O7', 'Q4B'] of ['G4', 'O7', 'Q4B'] |
+| study | 0 | H_depth | MIXED (3 counted models) | | 3 counted models ['G4', 'O7', 'Q4B'] of ['G4', 'O7', 'Q4B'] |
+| pooled | 0 | H_ONE | NOT SHOWN, interval crosses 0 [R-pass 0.98, R-equiv 0.97; frozen constant plant: R-pass 1.00, n = 5 0.91 (cannot fail)] | 0.05 [-0.03333, 0.1333] | 150 pairs, 3 counted models |
+| pooled | 0 | B1 leak L | EQUIVALENT, interval crosses 0 [R-pass 0.99, R-equiv 0.90; frozen constant plant: R-pass 1.00, n = 5 0.92 (cannot fail)] | 0.01333 [-0.01, 0.03667] | 300 ONE items, 3 counted models |
+| Q4B | repair | H_repair M_r | CANCELLED (underpowered (16 qualifying poles)) [frozen G-repair-fit reading (fp32 manual vs model NLL): 128 of 156 poles out, FAIL; label under it: CANCELLED (G-repair-fit removes 82% of poles (more than 30%); underpowered (2 qualifying poles))] | 3.936 [0.265, inf] | 16/156 poles qualify, 5 with D_p <= 0 |
+| G4 | repair | H_repair M_r | CANCELLED (underpowered (15 qualifying poles)) [frozen G-repair-fit reading (fp32 manual vs model NLL): 128 of 201 poles out, FAIL; label under it: CANCELLED (G-repair-fit removes 64% of poles (more than 30%); underpowered (5 qualifying poles))] | 0.7246 [0.1959, 3.043] | 15/201 poles qualify, 2 with D_p <= 0 |
+| pooled | repair | H_repair M_r | CANCELLED (models cancelled: ['G4', 'Q4B']) | — [—, —] | 0 counted models |
+| pooled | repair | H_repair_ONE | CANCELLED (models cancelled: ['G4', 'Q4B']; underpowered (0 pairs)) | — [—, —] | |

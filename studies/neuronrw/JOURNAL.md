@@ -647,3 +647,32 @@ failing input. Next: `freeze0` re-run with the amended check (frozen files kept 
   - O7 B1_model: 0.0215, 0.538, 0.0025 | 0.027 | 0.001 / 0.0215 | 0.83 → "underpowered", "no room for equivalence".
 - The amended n = 5 R-pass is below 0.80 on every row of every model, so A25's "frozen stamp stands" condition does
   not apply anywhere. The frozen constant-plant readings are banked beside the amended ones and carried by the labels.
+
+## 2026-10-26T14:45:00Z — unblind0 (once per model), study0, repair
+
+Arm 0 absolute rates (re-explained labels, A22 subsample of 150 items, 100 ONE; 95% intervals):
+- Q4B: A 0.180 [0.110, 0.260], Sh 0.005 [0.000, 0.015], Fx 0.020 [0.000, 0.050]; D_w 0.175 [0.105, 0.250], D_f 0.160
+  [0.090, 0.240], δ_w 0.03 → **H_WRITE**, interval above the margin [R-pass 1.00, R-equiv 1.00; frozen constant plant
+  R-pass 1.00, n = 5 1.00, cannot fail].
+- G4: A 0.200 [0.120, 0.280], Sh 0.015 [0.000, 0.035], Fx 0.010 [0.000, 0.030]; D_w 0.185 [0.110, 0.265], D_f 0.190
+  [0.110, 0.270], δ_w 0.05 → **H_WRITE**, interval above the margin [R-pass 0.99, R-equiv 1.00; frozen 1.00, n = 5 0.95,
+  cannot fail]. G-proj: amended (A24) pass, frozen exact-order 0.880 fails — under the frozen G-proj reading every G4
+  Arm 0 label reads CANCELLED ("G-proj failed").
+- O7: A 0.190 [0.120, 0.270], Sh 0.065 [0.030, 0.105], Fx 0.050 [0.010, 0.100]; D_w 0.125 [0.035, 0.215], D_f 0.140
+  [0.060, 0.220], δ_w 0.10 → **H_WRITE**, interval crosses the margin δ_w 0.10 [R-pass 0.82, R-equiv 0.77; frozen 0.99,
+  n = 5 0.83, cannot fail].
+- H_depth (Arm 0, D_w tercile 2 − tercile 0): Q4B 0.344 [0.173, 0.522] SUPPORTED (underpowered for a direction, R-pass
+  0.79); G4 0.076 [−0.114, 0.266] NOT SHOWN (underpowered, R-pass 0.60); O7 0.217 [−0.003, 0.442] NOT SHOWN (room check:
+  zero plant fires above 5% at n = 5, rule fires on the null, no room for equivalence).
+- H_ONE per model: Q4B 0.020 [−0.110, 0.150], G4 0.090 [−0.040, 0.230], O7 0.040 [−0.120, 0.200], all NOT SHOWN.
+- B1 per model: Q4B 0.020 [−0.020, 0.060], G4 0.020 [0.000, 0.050], O7 0.000 [−0.050, 0.050], all NOT SHOWN.
+- fc3: NOT MEASURED (A22).
+- `study0` (`results/study_arm0.json`; 3 counted models): H_write **H_WRITE** (study label, SUPPORTED); H_depth MIXED;
+  H_ONE pooled NOT SHOWN [R-pass 0.98, R-equiv 0.97]; B1 pooled **EQUIVALENT** (inside ±0.05) [R-pass 0.99, R-equiv 0.90;
+  frozen constant plant n = 5 0.92, cannot fail].
+- `repair` (A23 fit: 0 poles out; frozen fp32 fit reading beside):
+  - Q4B: 16 of 156 poles qualify on odd contexts (5 with D_p ≤ 0); M_r 3.94 [0.265, ∞) → CANCELLED (underpowered, 16 <
+    20); label if not cancelled NOT SHOWN. Frozen fit reading: 128 of 156 out → CANCELLED (82% out; 2 qualifying).
+  - G4: 15 of 201 qualify (2 with D_p ≤ 0); M_r 0.725 [0.196, 3.04] → CANCELLED (underpowered); if not cancelled NOT
+    SHOWN. Frozen fit: 128 of 201 out (64%) → CANCELLED.
+  - Pooled: H_repair and H_repair_ONE CANCELLED (both models cancelled; 0 qualifying pairs).
