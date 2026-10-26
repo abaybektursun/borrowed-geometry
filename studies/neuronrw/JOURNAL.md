@@ -323,3 +323,58 @@ fresh preflight at `results/neurons/rw/pre_q4b/2`.
 - `pre_q4b/2`: instance i-048d967ab24b75477, g6e.4xlarge (g6e.2xlarge tried first, no capacity), command issued
   10:39:26Z, returned 10:41:44Z; reaper `at(2026-10-26T11:36:42)`; `--budget-min 45`; plan
   `results/neurons/rw/plans/2/arm0_Q4B.json`.
+
+## 2026-10-26T10:56:38Z — L1/L2 preflight attempt 2 (`pre_q4b/2`): all job gates green; G-repair-fit lands wrong; stopped before L4
+
+Cell: i-048d967ab24b75477 (g6e.4xlarge), RunInstances 10:41:42Z, job start about 10:46Z, `status: complete` at
+10:49:44Z, `STATUS exit=0`. metrics.json: `bank/rw/pre_q4b/2/out/metrics.json` (S3
+`results/neurons/rw/pre_q4b/2/out/metrics.json`); pg_git_sha of the instance = the launch commit (5e6bcd15 tree, code
+as merged at 921586de).
+
+L3 sample check (opened before reading any gate number): `samples/steer.jsonl`, `samples/coherence_inputs.jsonl`,
+`samples/repair.jsonl`, `arm0/repair/L04N5557m.json`, `sweep/samples.jsonl` one row per dose. Prompts as the model saw
+them carry no BOS (Q4B, correct). Outputs in format (128 new tokens unless EOS). The scored NLL is the model's own
+(G-known exact). Realized dose matches the intended one at every sweep dose, now including negative doses (A21:
+`realized_cos` 0.9893–0.999995 over α ±1 … ±32; attempt 1 banked ≈ −1.0 for α < 0). Both collapse inputs are marked
+collapsed (repeated top-1 token NLL 0.237 < L; random attested ids 13.55 > U).
+
+Job gates (`out/controls.json`), every passing input passed and every registered failing input failed:
+- G-det 0.0 over the clean repeat; failing input 21.04. G-ident (L00N160+) 0.0; failing input α = 1 → 0.4375.
+- G-place at α = 1 and 32 on L00N2622-, L01N2695-, L02N52-: cos median 0.99633–0.999996, ratio median 0.99994–1.00366;
+  MLP-input failing input cos −0.435 to 0.121, ratio 0.076–0.469 (each fails). New A21 entries at α = −1: real hook cos
+  median 0.99636 / 0.99694 / 0.99670, ratio 1.0034 / 1.0013 / 1.0020 (pass); wrong-sign hook (adds −v) cos −0.9963 /
+  −0.9969 / −0.9967 (each fails, reads "instrument not shown to fire").
+- G-gen at α 1 and 32, decode steps 1–3: cos 0.9937–1.0, ratio 0.9997–1.0069; per-forward-index hook 0 at every step.
+- G-known: median |a/a_banked − 1| = 0.0 (100 of 100 exact); own clean NLL mean 1.3216137015563436, own ΔNLL mean
+  0.3082006178121082, both equal to the banked values (Δ 0.0) — the known number reproduces exactly again. Layer-0
+  failing input shift 3.366 nats (≥ 0.5, fails as registered).
+- G-floor-dir 0.0; failing input α = 32 → 9.375. G-floor-pos 0.0; failing input start 0 → 23.44.
+- G-pc (α = 32, 50 poles, 48,000 positions): 0.5406 nats, [0.335, 0.793] inside [0.05, 15]; α = 0 failing input 0.0.
+- G-coh (sweep band, 50 calibration / 50 test α = 0 rows): L 0.7835, U 4.9974 (U from natural spans; α = 0 p97.5
+  2.022); repeated-token and random-token inputs collapsed; natural test spans 0.934 coherent (≥ 0.90); α = 0 test half
+  0.900 coherent (≥ 0.90, at the line).
+- A20 firing tokens: 100 rows, each `n_distinct` equal to the plan's, every `n_distinct` ≥ 10 (smallest 11, 14, 15:
+  L03N8511+, L00N4968+, L33N1238+), token lists 11–20 long, 1,000 ranks read; no Q4B replacement.
+
+Analysis gates on the preflight bank (`neuron_rw_analysis gates0 --bank bank/rw/pre_q4b/2/out --results-dir
+bank/rw/pre_q4b/2/analysis`; scratch output, not `results/`):
+- G-proj: 20 of 20 top-10 lists equal the harvest's (share 1.0), median relative score error 6.6e-7 (pass); failing
+  input (bottom 10) share 0.0 (fails).
+- G-repair-fit on the 3 smoke poles: identity max |Δlogit| 0.0, a and clean NLL exact on all three.
+  - L04N5165-: manual path median 3.2e-5, p95 0.0050 (pass); failing input (manual path on the residual entering layer
+    34) median |Δ| 0.203 nats — does NOT exceed 0.5, so the registered failing input passes.
+  - L04N5557-: manual median 0.0211 (> 0.01), p95 0.0697 (> 0.05) → pole fails the gate; failing input 1.623 (fails).
+  - L05N471-: manual median 4.0e-4, p95 0.0411 (pass); failing input 0.096 — does NOT exceed 0.5.
+  - Model-level: 1 of 3 poles out (33% > the 30% line) and the failing input did not fail on 2 of 3 poles. Under the
+    frozen analysis (`repair_compute`), either condition cancels the model's repair labels.
+
+Decision: SPEC §6 requires each gate's registered failing input to fail on preflight data (G-repair-fit is listed among
+the gates whose inputs run in `pre_q4b`), and the runner's rule is to stop when a gate's input lands wrong. The job
+gates are green, but G-repair-fit's failing input passed on 2 of 3 poles. Stopped before L4 for the director's call:
+proceed as frozen (Q4B and G4 repair labels likely read CANCELLED; the failing input's layer is fixed in the job, so a
+later change of it would need the repair forwards re-run) or amend before the Arm 0 cells. Nothing else blocks L4.
+
+L3b (from this preflight; `bank/rw/pre_q4b/2/analysis/budget_min.json`): fixed 0.142 h (load 53.2 s, RMS 10.7 s, gates
+87.0 s, + 0.1 h); rates forward 6,027 tokens/s, generation 16.54 rows/s, scoring 15,940 tokens/s (O7 × 0.56); projected
+Arm 0 hours Q4B 1.419, G4 1.779, O7 0.276 → `--budget-min` Q4B 111, G4 139, O7 60. Arm 1 probe 20.33 rows/s, Arm 1 mean
+prompt 41.0 tokens.

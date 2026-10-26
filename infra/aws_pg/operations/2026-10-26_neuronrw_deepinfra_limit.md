@@ -32,3 +32,8 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
 - Its reaper `pg-reap-i-04eabec1d94728a7e` (deadline 10:22:13Z) was left as an orphan by the self-termination, as in
   `2026-10-25_neuronoff_orphan_reapers.md`; removed at 09:42Z with `./infra/aws_pg/pg kill i-04eabec1d94728a7e`.
   `pg audit` → "0 running, 0 reapers, 0 orphans, 0 reaper-less / clean".
+
+## Addendum 10:56Z — preflight attempt 2 lifecycle
+- `pre_q4b/2`: i-048d967ab24b75477, g6e.4xlarge (no g6e.2xlarge capacity), RunInstances 10:41:42Z, `STATUS exit=0`,
+  `terminated` by 10:56:38Z (about 0.25 instance-hours). Orphan reaper `pg-reap-i-048d967ab24b75477` removed with
+  `pg kill` at 10:56Z; `pg audit` clean. Cumulative NEURONRW instance-hours: about 0.50.
