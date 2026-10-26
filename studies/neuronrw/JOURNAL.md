@@ -822,3 +822,37 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
 
 - `git merge --no-ff neurons/rw-code` (38d73978, A27 code) at d7971e69. G4 and O7 Arm 2 cells launch
   from plans/5 (A24 doses {2, 4, 16}; their labels exploratory under A27 (2)).
+
+## 2026-10-26T16:45:00Z — freeze1 and unblind1 (Q4B arm1_q4b/2, G4 arm1_g4/1): every Arm 1 label CANCELLED under P8; curves exploratory
+
+- freeze1 (control rows only): G-coh false on both. d*: Q4B 64 for all three pairs; G4 16, 16, 8. Room (A18 plant 0.30):
+  Q4B SQL R-pass 0.9985 but 2-prompt failing input 1.00 → "room check cannot fail"; Q4B Angular 0.001 and HTML 0.2885 →
+  "underpowered for a swing"; G4 React 1.00 (failing input 0.0985, fails) → no stamp; G4 import 0.968 → "NO SWING cannot
+  be read"; G4 SQL 0.0 → underpowered. Thresholds committed (7a296e55) before unblind1.
+- unblind1: every target reads **CANCELLED (coherence gate not shown to work)** (P8, A27 (1)); G4 labels also carry
+  "exploratory: dose scale not validated … running α_c 32 (A24), frozen α_c 64 (A27)". Readings the labels would carry
+  if not cancelled (coherent samples, ±d*):
+  - Q4B SQL FOREIGN KEY L11N5238+ (control L11N4144+, d 0.61; fires 20/20): S_t +0.086, S_c −0.010, paired S_t − S_c
+    0.096 [0.020, 0.193] → UNRESOLVED.
+  - Q4B Angular L27N2924- (L27N7674+, d 0.06; 17/20): S_t +0.124, S_c −0.273, paired 0.397 [0.228, 0.577] → UNRESOLVED
+    (S_t below the 0.20 threshold).
+  - Q4B HTML title L08N3398- (L08N9674-, d 1.43, poor control match; 14/20): S_t +0.315, S_c −0.075, paired 0.390 [0.193,
+    0.604] → SWINGS (underpowered for a swing, R-pass 0.29).
+  - G4 React useEffect L07N10202- (L07N5834-, d 0.46; 12/20): S_t −0.240, S_c +0.229, paired −0.469 [−0.761, −0.205]
+    → SWINGS (negative).
+  - G4 Python import L06N599+ (L06N8972-, d 0.45; 16/20): S_t +0.230, S_c +0.450, paired −0.220 [−0.395, −0.030] →
+    UNRESOLVED.
+  - G4 SQL REFERENCES L08N7823+ (L08N6441+, d 0.43; 13/20): S_t +0.029, S_c −0.626, paired 0.655 [0.506, 0.794] → UNRESOLVED.
+- All-sample presence curves R(α) (exploratory, stamped; 200 samples per point):
+  - Q4B SQL target −64 0.895 · −32 0.955 · 0 0.965 · +32 0.975 · +64 0.965; control −64 0.925 · 0 0.965 · +64 0.915.
+  - Q4B Angular target −64 0.090 · −32 0.375 · −16 0.730 · 0 0.875 · +16 0.885 · +32 0.830 · +64 0.210; control −64 0.425
+    · −32 0.830 · 0 0.875 · +32 0.605 · +64 0.150.
+  - Q4B HTML target −64 0.510 · −32 0.670 · 0 0.765 · +32 0.805 · +64 0.830; control −64 0.680 · 0 0.765 · +64 0.605.
+  - G4 React useEffect target −32 0.000 · −16 0.260 · −8 0.530 · −4 0.705 · 0 0.810 · +4 0.655 · +8 0.520 · +16 0.020 ·
+    +32 0.000; control −16 0.120 · −8 0.630 · 0 0.810 · +8 0.610 · +16 0.365 · +32 0.040.
+  - G4 import target −32 0.000 · −16 0.410 · 0 0.985 · +16 0.640 · +32 0.145; control −16 0.270 · 0 0.985 · +16 0.720 ·
+    +32 0.350.
+  - G4 SQL target −8 0.075 · −4 0.840 · 0 0.975 · +4 0.900 · +8 0.095 · +16 0.025; control −8 0.805 · 0 0.975 · +8 0.190 ·
+    +16 0.000.
+  Collapsed share by the Arm 1 band ≤ 0.055 everywhere on Q4B; on G4 up to 0.255 / 0.69 (React pair, −32), 0.80 / 0.32
+  (import control ±32), 1.00 (SQL control +32).

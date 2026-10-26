@@ -23,3 +23,9 @@
 | G4 | repair | H_repair M_r | CANCELLED (underpowered (15 qualifying poles)) [frozen G-repair-fit reading (fp32 manual vs model NLL): 128 of 201 poles out, FAIL; label under it: CANCELLED (G-repair-fit removes 64% of poles (more than 30%); underpowered (5 qualifying poles))] | 0.7246 [0.1959, 3.043] | 15/201 poles qualify, 2 with D_p <= 0 |
 | pooled | repair | H_repair M_r | CANCELLED (models cancelled: ['G4', 'Q4B']) | — [—, —] | 0 counted models |
 | pooled | repair | H_repair_ONE | CANCELLED (models cancelled: ['G4', 'Q4B']; underpowered (0 pairs)) | — [—, —] | |
+| Q4B | 1 | L11N5238+ S_t - S_c | CANCELLED (coherence gate not shown to work) | 0.09592 [0.02031, 0.1934] | firing 20 of 20, d* 64 |
+| Q4B | 1 | L27N2924- S_t - S_c | CANCELLED (coherence gate not shown to work) | 0.3972 [0.228, 0.5772] | firing 17 of 20, d* 64 |
+| Q4B | 1 | L08N3398- S_t - S_c | CANCELLED (coherence gate not shown to work) | 0.3898 [0.1932, 0.6041] | firing 14 of 20, d* 64 |
+| G4 | 1 | L07N10202- S_t - S_c | CANCELLED (coherence gate not shown to work) [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | -0.4695 [-0.7613, -0.2052] | firing 12 of 20, d* 16.0 |
+| G4 | 1 | L06N599+ S_t - S_c | CANCELLED (coherence gate not shown to work) [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | -0.2196 [-0.3952, -0.03032] | firing 16 of 20, d* 16.0 |
+| G4 | 1 | L08N7823+ S_t - S_c | CANCELLED (coherence gate not shown to work) [exploratory: dose scale not validated; coherence gate not shown to work; running alpha_c 32 (A24), frozen alpha_c 64 (A27)] | 0.6551 [0.5064, 0.7944] | firing 13 of 20, d* 8.0 |
