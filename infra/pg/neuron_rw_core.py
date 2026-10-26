@@ -27,7 +27,7 @@ row b (0 for a row steered at another layer or at none) at every sequence positi
 across the forwards of one `with` block, so cached generation step k is position P + k), and casts back to the model
 dtype. The layer output may be a bare tensor or a tuple led by one; the hook returns the same type and raises on
 anything else (A11). It records, per steered row, the realized change bf16(h + v) - h at P - 1 and decode steps 1-3
-(cos and norm ratio against alpha_abs * w); `realized_cos` is their minimum (A2). keyed="per_forward" counts positions
+(cos against the signed vector alpha_abs * w, A21; norm ratio against |alpha_abs|); `realized_cos` is their minimum (A2). keyed="per_forward" counts positions
 within the current forward instead (the G-gen failing input: it never steers a decode step). It runs its add on every
 call, including alpha 0, so alpha = 0 exercises the whole add-and-cast path and must
 reproduce the unhooked logits exactly. Directions: `pole_direction` (sign * u_i), `random_direction` (a seeded unit
@@ -190,7 +190,8 @@ class ResidualSteer:
     keyed "per_forward" (G-gen's registered failing input): the index within the current forward is compared with
     start, so a decode step (one position, index 0) is never steered.
     `calls` counts forwards (calls of the first hooked layer); `n_edited` counts (row, position) pairs steered;
-    `realized[b]` = [(step, cos, ratio)] of the realized bf16(h + v) - h against w at absolute positions start + step,
+    `realized[b]` = [(step, cos, ratio)] of the realized bf16(h + v) - h against the signed intended vector v =
+    alpha_abs * w, i.e. cos(dh, sign(alpha_abs) * w) (A21), at absolute positions start + step,
     step 0..3 (step 0 = prefill position P - 1, steps 1-3 = decode steps 1-3), ratio = ||dh|| / |alpha_abs|;
     `realized_cos[b]` = the smallest of those cosines (None for an unsteered or alpha = 0 row)."""
 
@@ -265,7 +266,8 @@ class ResidualSteer:
                 for b in range(B):
                     if self.layer_of[b] == l and self.alphas[b] != 0.0:
                         n = float(dh[b].norm())
-                        self.realized[b].append((step, float(dh[b] @ self.dirs[b]) / n if n > 0 else 0.0,
+                        sgn = math.copysign(1.0, self.alphas[b])        # A21: against v, not +w
+                        self.realized[b].append((step, sgn * float(dh[b] @ self.dirs[b]) / n if n > 0 else 0.0,
                                                  n / abs(self.alphas[b])))
         self.n_edited += self.rows_at[l] * int(mask.sum())
         self.offset[l] += T
@@ -601,8 +603,10 @@ def steered_nll(model, ids: list, P: int, rows_hook: ResidualSteer | None) -> to
 def realized_change(model, ids: list, P: int, layer: int, w: torch.Tensor, alpha_abs: float, where: str) -> dict:
     """SPEC §6 G-place: the realized change dh of decoder layer `layer`'s output at positions >= P - 1 when
     alpha_abs * w is added at `where`: "layer_output" (the steering hook), "mlp_input" (forward pre-hook on
-    layer.mlp, the registered failing input) or "down_proj_output" (forward hook on mlp.down_proj, before the
-    post-MLP norm; reported). Median and range of cos(dh, w) and ||dh|| / |alpha_abs| over those positions."""
+    layer.mlp, the registered failing input), "down_proj_output" (forward hook on mlp.down_proj, before the
+    post-MLP norm; reported) or "layer_output_wrong_sign" (the steering hook adding -v; A21's registered failing
+    input). Median and range of cos(dh, sign(alpha_abs) * w) (the signed intended vector, A21) and
+    ||dh|| / |alpha_abs| over those positions."""
     lyr = text_tower(model).layers[layer]
     t = torch.tensor([ids], device=model.device)
     mask = (torch.arange(t.shape[1], device=t.device) >= P - 1)[None, :, None]
@@ -615,8 +619,8 @@ def realized_change(model, ids: list, P: int, layer: int, w: torch.Tensor, alpha
         h.remove()
     run("clean")
     add = lambda x: (x.float() + mask * (alpha_abs * w)).to(x.dtype)  # noqa: E731
-    if where == "layer_output":
-        with ResidualSteer(model, [(layer, w, alpha_abs)], P - 1):
+    if where in ("layer_output", "layer_output_wrong_sign"):
+        with ResidualSteer(model, [(layer, w, alpha_abs if where == "layer_output" else -alpha_abs)], P - 1):
             run("steered")
     elif where == "mlp_input":
         hk = lyr.mlp.register_forward_pre_hook(lambda m, a: (add(a[0]),) + tuple(a[1:]))
@@ -628,7 +632,7 @@ def realized_change(model, ids: list, P: int, layer: int, w: torch.Tensor, alpha
         run("steered")
         hk.remove()
     dh = (cap["steered"] - cap["clean"])[P - 1:]
-    cos = (dh @ w) / dh.norm(dim=-1).clamp_min(1e-30)
+    cos = (dh @ (math.copysign(1.0, alpha_abs) * w)) / dh.norm(dim=-1).clamp_min(1e-30)
     ratio = dh.norm(dim=-1) / abs(alpha_abs)
     return {"placement": where, "n_positions": int(dh.shape[0]), "cos_median": float(cos.median()),
             "cos_min": float(cos.min()), "ratio_median": float(ratio.median()), "ratio_min": float(ratio.min()),

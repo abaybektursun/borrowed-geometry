@@ -29,7 +29,8 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   change of the layer output (neuron_rw_core.realized_change) passes when cos_min <= median cos <= 1 + 1e-6 and the
   median norm ratio is inside ratio_band; failing input the same vector at the MLP input (each must fail); reported
   for Gemma 3 and Olmo 3: the down_proj-output placement. The gate passes when every entry passes and every
-  failing input fails. G-gen (A2): one entry per (first 3 pc poles, alpha of gen_gate.alphas): gen_gate.rows rows on
+  failing input fails. A21: per G-place pole one more entry at alpha = -1 (cos against the signed intended vector):
+  the real hook must pass, and its failing input, the hook adding -v, gives cos about -1.0 and must fail. G-gen (A2): one entry per (first 3 pc poles, alpha of gen_gate.alphas): gen_gate.rows rows on
   neutral prompt 0, one cached generate of max(gen_gate.steps) + 1 tokens, median over rows of cos and norm ratio of
   the realized change at each decode step of gen_gate.steps; every step inside the bounds passes; failing input the
   same call with the hook keyed on the index within the current forward (decode steps get no vector; must fail).
@@ -52,7 +53,7 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   n_samples otherwise) once, then every pole x nonzero dose x n_samples rows in plan order, chunked at max_rows;
   torch.manual_seed(base_seed + 1000 * prompt_i + c) before the c-th call of the prompt. k counts the rows of one
   (pole, alpha, prompt). realized_cos (steered rows only; A2) is the minimum over prefill P - 1 and decode steps 1-3
-  of cos(bf16(h + v) - h, w); the analysis reads the cell median.
+  of cos(bf16(h + v) - h, v), v = alpha * RMS * w the signed intended vector (A21); the analysis reads the cell median.
 - J11 Firing check (arm0, SPEC §5.5): per plan.firing_check entry and prompt of its set, max over positions >= 1 of
   sign * a_i in one clean forward of BOS + prompt + continuation (neuron_rw_core.firing_max); fires =
   frac_of_banked_max >= firing_rule.threshold_frac; prefix_property as NEURONOFF A7. The selection of the TeX
@@ -69,8 +70,10 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   the sweep's, SPEC §5.2).
 - J14 arm2 plan.label_prompts: per entry n_samples unhooked rows (condition "label_prompt", the entry's pole,
   alpha 0, prompt_i null) in arm2/samples.jsonl, seed base_seed + 1000 * (100 + entry index) + c.
-- J15 Firing tokens (arm0, SPEC §5.1): per plan.judge0_pc entry, the first 20 distinct strings tok.decode([tokens[t]])
-  over its top_tok positions in rank order, with the number of ranks read.
+- J15 Firing tokens (arm0, SPEC §5.1, A20): per plan.judge0_pc entry, the distinct strings decoded (skip_special_tokens
+  False) with the corpus tokenizer file whose sha256 the plan records, over all its top_tok positions (top 1,000),
+  ranked by frequency, ties by best rank, top 20 (firing_set); the job asserts the distinct count equals the plan's
+  n_distinct and is at least 10; the row banks n_distinct and n_ranks_read = len(top_tok).
 - J16 Repair (arm0, A6): per window one clean forward (neuron_rw_core.repair_readout: direct path with both norm
   scales frozen, the two recomputed variants, clean NLL), then per context one t-only ablation forward
   (neuron_off_core.PoleAblator, mode pole, exclude_first = t) read at the same positions; tonly_dnll = ablated -
@@ -112,7 +115,19 @@ PC_TEXTS = re.compile(r"natural_spans calibration spans (\d+)\.\.(\d+)")
 MODEL_INDEX = {"Q4B": 0, "G4": 1, "O7": 2}          # arm2_rule.json model_index
 NEUTRAL_PROMPT_0 = "Here is some text:\n"           # SPEC §4.7, the context of the registered coherence inputs
 COH_LEN = 96                                         # SPEC §5.2 registered failing inputs: 96 tokens
-N_FIRING_TOKENS = 20
+N_FIRING_TOKENS, N_FIRING_MIN = 20, 10      # A20: top 20 distinct decoded strings by frequency, floor 10
+NEG_ALPHA = -1.0                            # A21: G-place's negative-dose registered inputs
+
+
+def firing_set(strings: list) -> tuple:
+    """A20 (J15): the distinct decoded strings of a pole's top-1,000 positions (in rank order), ranked by frequency over
+    the positions, ties by best rank; (the top N_FIRING_TOKENS, the number of distinct strings). Same rule as
+    plan/make_plan.py:firing_set (tests assert they agree)."""
+    count, first = {}, {}
+    for k, s in enumerate(strings):
+        count[s] = count.get(s, 0) + 1
+        first.setdefault(s, k)
+    return sorted(count, key=lambda s: (-count[s], first[s]))[:N_FIRING_TOKENS], len(count)
 
 
 def sstr(sign: int) -> str:
@@ -142,7 +157,7 @@ def boot_ci(x, seed: int = SEED, n_boot: int = N_BOOT) -> list:
 
 class Job:
     def __init__(self, out, *, stage: str, model, tok, tokens, plan: dict, plan_sha256: str, meta: dict,
-                 rms_banked: dict | None = None, smoke: bool = False):
+                 rms_banked: dict | None = None, smoke: bool = False, firing_tok=None, firing_tok_sha256: str | None = None):
         import torch
         from infra.pg import neuron_off_core as C
         from infra.pg import neuron_rw_core as R
@@ -152,6 +167,11 @@ class Job:
         assert not smoke or stage == "arm0", "--smoke runs stage arm0 only"
         assert (rms_banked is None) == (stage == "arm0"), "arm1 and arm2 take --rms (arm0's rms.json); arm0 does not"
         assert tok.bos_token_id == plan["bos_id"], f"tokenizer BOS {tok.bos_token_id} != plan bos_id {plan['bos_id']}"
+        if stage == "arm0":                       # A20: firing tokens decode with the plan's tokenizer file
+            want = plan["judge0_pc_rule"]["tokenizer"]["sha256"]
+            assert firing_tok is not None and firing_tok_sha256 == want, \
+                f"firing-token tokenizer sha256 {firing_tok_sha256} != plan {want}"
+        self.firing_tok = firing_tok
         assert R.d_model(model) == plan["d_model"], f"model d_model {R.d_model(model)} != plan {plan['d_model']}"
         if "n_layers" in plan:
             assert len(R.text_tower(model).layers) == plan["n_layers"], "model and plan n_layers differ"
@@ -376,6 +396,12 @@ class Job:
                                                                                      "ratio_min", "ratio_max", "n_positions")},
                             "pass": ok(good), "failing_input": {**bad, "pass": ok(bad)},
                             "reported": read("down_proj_output") if post else None})
+            a_abs = self.alpha_abs(q["layer"], NEG_ALPHA)             # A21: alpha = -1, real hook and wrong-sign hook
+            good, bad = read("layer_output"), read("layer_output_wrong_sign")
+            out.append({"pole": q["pole"], "alpha": NEG_ALPHA, **{k: good[k] for k in ("cos_median", "ratio_median", "cos_min",
+                                                                                         "ratio_min", "ratio_max", "n_positions")},
+                        "pass": ok(good), "failing_input": {**bad, "hook": "wrong sign (adds -v), A21", "pass": ok(bad)},
+                        "reported": None})
         return out
 
     def g_gen(self) -> list:
@@ -813,21 +839,15 @@ class Job:
             append_jsonl(f, rows)
 
     def firing_tokens(self):
-        """J15."""
+        """J15 (A20): per judge0_pc pole, firing_set over the decoded strings of every top_tok position, decoded with the
+        plan's tokenizer file; the count must equal the plan's n_distinct and be at least N_FIRING_MIN."""
         rows = []
         for e in self.plan["judge0_pc"]:
-            seen, out, n_read = set(), [], 0
-            for t in e["top_tok"]:
-                i = int(self.tokens[t])
-                st = self.dec([i])
-                n_read += 1
-                if st not in seen:
-                    seen.add(st)
-                    out.append(st)
-                if len(out) == N_FIRING_TOKENS:
-                    break
-            assert len(out) == N_FIRING_TOKENS, f"{e['pole']}: {len(out)} distinct firing tokens in {len(e['top_tok'])} positions"
-            rows.append({"pole": e["pole"], "tokens": out, "n_ranks_read": n_read})
+            strings = [self.firing_tok.decode([int(self.tokens[t])], skip_special_tokens=False) for t in e["top_tok"]]
+            out, n = firing_set(strings)
+            assert n == e["n_distinct"] and n >= N_FIRING_MIN and len(out) == min(n, N_FIRING_TOKENS), \
+                f"{e['pole']}: {n} distinct firing tokens in {len(e['top_tok'])} positions, plan {e['n_distinct']}"
+            rows.append({"pole": e["pole"], "tokens": out, "n_ranks_read": len(e["top_tok"]), "n_distinct": n})
         f = self.out / "arm0" / "firing_tokens.jsonl"
         f.write_text("")
         append_jsonl(f, rows)
@@ -980,8 +1000,11 @@ def main():
     model, tok = NH.load_model(local, a.model_key)
     meta["load_s"] = round(time.time() - t0, 1)
     assert vocab_sha256(tok) == corpus["record"]["vocab_sha256"], "model and corpus tokenizer vocabularies differ"
+    from tokenizers import Tokenizer
+    tk_path = pathlib.Path(corpus["tokenizer_dir"]) / "tokenizer.json"          # A20: the file the plan counted with
     m = Job(a.out, stage=a.stage, model=model, tok=tok, tokens=corpus["tokens"], plan=plan,
-            plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=a.smoke).run()
+            plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=a.smoke,
+            firing_tok=Tokenizer.from_file(str(tk_path)), firing_tok_sha256=hashlib.sha256(tk_path.read_bytes()).hexdigest()).run()
     print("NEURON_RW_OK", json.dumps({"model_key": a.model_key, "stage": a.stage, "status": m["status"],
                                       "progress": m["progress"]}), flush=True)
 

@@ -81,7 +81,7 @@ def contexts(model, tok, tokens, a_ref, windows, l, n, s, k=6, rank0=30) -> list
 KEY = {"qwen3": "Q4B", "gemma3": "G4", "olmo3": "O7"}      # the real key of the same architecture (model_index rngs)
 
 
-def top_positions(a_ref, windows, q, k=300) -> list:
+def top_positions(a_ref, windows, q, k=1000) -> list:
     """Global token indices of the pole's k strongest positions (window position 0 excluded), strongest first."""
     a = a_ref[q["layer"]][:, 1:, q["neuron"]] * q["sign"]
     out = []
@@ -99,10 +99,11 @@ def model_fields(model, arch, tok, tokens) -> dict:
             "d_model": text_tower(model).norm.weight.shape[0]}
 
 
-def fake_plans(model, tok, tokens, arch: str) -> dict:
+def fake_plans(model, tok, tokens, arch: str, tok_sha256: str = "dry") -> dict:
     """arm0, arm1, arm2 plans in the shapes make_plan.py writes (natural-span pc texts, place, floor.alpha_fail,
-    firing check in arm0, the per-call seed rule)."""
-    from infra.aws_pg.jobs.neuron_rw import attested_ids, ids_sha256, special_ids
+    firing check in arm0, the per-call seed rule; judge0_pc with top-1,000 positions, n_distinct and the A20 rule,
+    `tok_sha256` the sha256 of the tokenizer file the job decodes with)."""
+    from infra.aws_pg.jobs.neuron_rw import attested_ids, firing_set, ids_sha256, special_ids
     from infra.pg.neurons_harvest import text_tower
     windows = list(range(4, 10))
     a_ref = reference_a(model, tok, tokens, windows)
@@ -156,7 +157,12 @@ def fake_plans(model, tok, tokens, arch: str) -> dict:
             "repair_rule": {"total_t_only": "one extra forward per context", "direct_primary": "both scales frozen",
                             "direct_secondary": ["post-MLP norm recomputed, final frozen", "final norm recomputed"]},
             "throughput_probe": {"prompt_set": "L01N9p", "prompt_i": 0, "rows": 16, "calls": 2, "prompt": pset[0]["prompt"]},
-            "judge0_pc": [{**q, "top_tok": top_positions(a_ref, windows, q)} for q in poles[:2]],
+            "judge0_pc": [{**q, "top_tok": top_positions(a_ref, windows, q),
+                           "n_distinct": firing_set([tok.backend_tokenizer.decode([int(tokens[t])], skip_special_tokens=False)
+                                                     for t in top_positions(a_ref, windows, q)])[1]} for q in poles[:2]],
+            "judge0_pc_rule": {"positions": "dry top 1,000", "min_distinct": 10, "max_tokens": 20,
+                               "tokenizer": {"path": "inputs/tokenizer.json", "sha256": tok_sha256}},
+            "judge0_pc_replacements": [],
             "neutral_prompts": NEUTRAL, "sampling": sampling}
     arm1 = {"schema": "neuronrw/plan-arm1/v1", **mf, **common, "dose_scale": {"alpha_c": 4, "source": "brief default"},
             "doses": [-4, 0, 4], "poles": [{**t, "prompt_set": "L01N9p"}, {**c, "prompt_set": "L01N9p"}],
@@ -201,10 +207,15 @@ def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool 
     from out/inputs/; `edit_plan(plan)` may change the plan first (a planted failure); arm1 and arm2 take `rms`
     (arm0's rms.json)."""
     from infra.aws_pg.jobs import neuron_rw as J
+    from tokenizers import Tokenizer
     model, tok = tiny_model(arch), tiny_tokenizer(BOS[arch])
     tokens = fake_corpus(tok)
     plant(model, plant_token(tokens))
-    plan = fake_plans(model, tok, tokens, arch)[stage]
+    inp = out / "inputs"
+    inp.mkdir(parents=True, exist_ok=True)
+    tok.backend_tokenizer.save(str(inp / "tokenizer.json"))                 # A20: the file the firing tokens decode with
+    tk_sha = hashlib.sha256((inp / "tokenizer.json").read_bytes()).hexdigest()
+    plan = fake_plans(model, tok, tokens, arch, tk_sha)[stage]
     if edit_plan:
         edit_plan(plan)
     if stage != "arm0" and rms is None:                             # a standalone arm1 / arm2 dry run: its own rms.json
@@ -214,14 +225,13 @@ def build(arch: str, out: pathlib.Path, stage: str, edit_plan=None, smoke: bool 
         r = R.residual_rms(model, wins, 1)
         rms = {"windows": [0, 1, 2, 3], "exclude_first": 1, "n_positions": r["n_positions"], "layers": r["layers"],
                "model_key": plan["model_key"], "n_layers": len(r["layers"])}
-    inp = out / "inputs"
-    inp.mkdir(parents=True, exist_ok=True)
     (inp / f"{stage}.json").write_text(json.dumps(plan))
     raw = (inp / f"{stage}.json").read_bytes()
     meta = {"model_key": plan["model_key"], "repo": plan["repo"], "branch": None, "revision": None, "dry_run": True,
             "rms_source": None if rms is None else "dry arm0 rms.json"}
     return J.Job(out / stage, stage=stage, model=model, tok=tok, tokens=tokens, plan=json.loads(raw),
-                 plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=smoke)
+                 plan_sha256=hashlib.sha256(raw).hexdigest(), meta=meta, rms_banked=rms, smoke=smoke,
+                 firing_tok=Tokenizer.from_file(str(inp / "tokenizer.json")), firing_tok_sha256=tk_sha)
 
 
 def run_watched(job) -> list:
@@ -259,7 +269,7 @@ SCHEMA_KEYS = {   # SCHEMA v5 §3: keys every output must carry
                        "final_rms"},
     "natural_span": {"set", "window", "span", "nll_clean_mean"},
     "firing": {"pole", "prompt_set", "i", "prefix_property", "max_sign_a", "argmax_pos", "frac_of_banked_max", "fires"},
-    "firing_tokens": {"pole", "tokens", "n_ranks_read"},
+    "firing_tokens": {"pole", "tokens", "n_ranks_read", "n_distinct"},
     "rms": {"windows", "exclude_first", "n_positions", "layers"},
 }
 MODEL_GATES = ("determinism", "identity", "place", "gen", "known", "floor_random_dir", "floor_position", "pc")

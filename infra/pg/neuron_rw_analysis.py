@@ -7,6 +7,7 @@ Laptop only: banked JSON and local tokenizer files.
     python -m infra.pg.neuron_rw_analysis replacement --plan-dir P --bank <Q4B arm0 out> --out P/arm1_replacement_Q4B.json
     python -m infra.pg.neuron_rw_analysis budget_min --plan-dir P --preflight <pre_q4b out>     # §9.4 L3b (A15)
     python -m infra.pg.neuron_rw_analysis budget --plan-dir P --bank Q4B=<arm0 out> ... --spent-hours H --out R/budget_<k>.json
+    python -m infra.pg.neuron_rw_analysis judge0 --model M --plan-dir P --results-dir R          # J0 G-judge0 (A20 split)
     python -m infra.pg.neuron_rw_analysis freeze0 --model M --plan-dir P --results-dir R --out R/thresholds_arm0_M.json
     python -m infra.pg.neuron_rw_analysis unblind0 --model M --plan-dir P --bank <arm0 out> --results-dir R \
         --thresholds R/thresholds_arm0_M.json --journal JOURNAL.md --out R/verdict_arm0_M.json
@@ -81,6 +82,7 @@ from infra.pg.neuron_rw_core import (EQUIV, N_BOOT, ROOM_INNER, ROOM_OUTER, ROOM
 KAPPA_MIN = 0.50
 B1_EFFECT = 0.10              # SPEC §7.5 room table, B1 row (A16): planted +0.10 on the paired difference
 JUDGE_FLOOR, JUDGE_CEIL = 0.60, 0.50
+FIRING_LOW = (10, 12)        # A20: G-judge0 poles with 10-12 distinct firing tokens, printed apart from the rest
 LETTER_TOL = 0.10
 PROJ_SHARE, PROJ_REL = 0.99, 1e-3
 REPAIR_FIT = {"a": 0.01, "clean": 0.002, "manual_med": 0.01, "manual_p95": 0.05, "early_min": 0.5, "out_share": 0.30}
@@ -500,7 +502,30 @@ def retest_gate(orig: list, re_rows: list, model_key: str) -> dict:
     return out
 
 
-def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: list, pc_rows: list,
+def judge0_gate(pt: dict, ps: dict, shuf: float, n_distinct: dict) -> dict:
+    """§6 G-judge0 on {pole: 0/1} pc_true and pc_shuf answers and the shuffle yes-rate; A20: the pc_true yes-rate is
+    printed for poles with 10-12 distinct firing tokens and for the rest, and "floor too low" is noted beside the label
+    when the 10-12 group is below the floor while the rest is at or above it. The gate reads all poles."""
+    assert set(pt) <= set(n_distinct), f"G-judge0 poles without a plan n_distinct: {sorted(set(pt) - set(n_distinct))[:5]}"
+    rate = lambda v: float(np.mean(v)) if len(v) else float("nan")  # noqa: E731
+    low = [v for p, v in pt.items() if FIRING_LOW[0] <= n_distinct[p] <= FIRING_LOW[1]]
+    rest = [v for p, v in pt.items() if n_distinct[p] > FIRING_LOW[1]]
+    j0 = {"pc_true_yes_rate": rate(list(pt.values())), "n_pc": len(pt), "floor": JUDGE_FLOOR, "shuffle_yes_rate": shuf,
+          "ceiling": JUDGE_CEIL, "failing_input": {"pc_shuf_yes_rate": rate(list(ps.values())),
+                                                   "fails": num(rate(list(ps.values()))) and rate(list(ps.values())) < JUDGE_FLOOR},
+          "by_distinct": {"10-12": {"n": len(low), "pc_true_yes_rate": rate(low)},
+                          "13-20": {"n": len(rest), "pc_true_yes_rate": rate(rest)}}}
+    reasons = ([] if num(j0["pc_true_yes_rate"]) and j0["pc_true_yes_rate"] >= JUDGE_FLOOR else ["judge not shown to fire"]) + \
+        ([] if num(shuf) and shuf <= JUDGE_CEIL else ["judge not discriminating"]) + \
+        ([] if j0["failing_input"]["fails"] else ["G-judge0 failing input did not fail"])
+    note = num(rate(low)) and num(rate(rest)) and rate(low) < JUDGE_FLOOR <= rate(rest)
+    j0["floor_note"] = (f"floor too low (10-12 distinct: yes-rate {rate(low):.3f} on {len(low)} poles, below {JUDGE_FLOOR}; "
+                        f"the rest {rate(rest):.3f} on {len(rest)})") if note else None
+    j0["label"] = ("PASS" if not reasons else "FAIL (" + "; ".join(reasons) + ")") + (f" [{j0['floor_note']}]" if note else "")
+    return {**j0, "pass": not reasons, "reasons": reasons}
+
+
+def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: list, pc_rows: list, n_distinct: dict,
                     outer=ROOM_OUTER, inner=ROOM_INNER) -> dict:
     """Control data only (SPEC §7.5): yn_shuf1, yn_shuf2, yn_fixed and pc_* answers and the retest pairs; the B1 null
     (A16) from the shuffled answers of both label sets."""
@@ -522,19 +547,13 @@ def freeze0_compute(model_key: str, roles: dict, ctrl_rows: list, retest_rows: l
              "H_depth": room("H_depth", (null["H_depth_t2"], null["H_depth_t0"]), (len(terc[2]), len(terc[0])), 0.20, 0.0, outer, inner),
              "H_ONE_model": room("H_ONE", pairs, len(pairs), 0.15, 0.0, outer, inner),
              "B1_model": room("B1", null["B1"], len(null["B1"]), B1_EFFECT, 0.0, outer, inner)}
-    pt, ps = list(yes(pc_rows, "pc_true").values()), list(yes(pc_rows, "pc_shuf").values())
-    rate = lambda v: float(np.mean(v)) if len(v) else float("nan")  # noqa: E731
-    shuf = rate(list(s1.values()) + list(s2.values()))
-    j0 = {"pc_true_yes_rate": rate(pt), "n_pc": len(pt), "floor": JUDGE_FLOOR, "shuffle_yes_rate": shuf, "ceiling": JUDGE_CEIL,
-          "failing_input": {"pc_shuf_yes_rate": rate(ps), "fails": num(rate(ps)) and rate(ps) < JUDGE_FLOOR}}
-    reasons = ([] if num(j0["pc_true_yes_rate"]) and j0["pc_true_yes_rate"] >= JUDGE_FLOOR else ["judge not shown to fire"]) + \
-        ([] if num(shuf) and shuf <= JUDGE_CEIL else ["judge not discriminating"]) + \
-        ([] if j0["failing_input"]["fails"] else ["G-judge0 failing input did not fail"])
+    sh = list(s1.values()) + list(s2.values())
+    g = judge0_gate(yes(pc_rows, "pc_true"), yes(pc_rows, "pc_shuf"), float(np.mean(sh)) if sh else float("nan"), n_distinct)
     return {"model_key": model_key, "arm": 0, "delta_w": delta_w, "n_one_shuffled": len(one),
             "rule_delta_w": "SPEC §7.1: 97.5th percentile of |mean(y_s1 - y_s2)| over 10,000 bootstrap resamples of ONE items",
             "shuffle_rate": ci([(s1[p] + s2[p]) / 2 for p in one]), "fixed_rate": ci([fx[p] for p in one if p in fx]),
             "null_values": null, "room": rooms, "g_retest": retest_gate(ctrl_rows, retest_rows, model_key),
-            "g_judge0": {**j0, "pass": not reasons, "reasons": reasons}}
+            "g_judge0": g}
 
 
 def item_scores(roles: dict, yn_rows: list, fc3_rows: list, label_set: str) -> dict:
@@ -1174,6 +1193,22 @@ def cmd_budget_min(a):
           json.dumps(finite({m: round(c["projected_hours"], 3) for m, c in out["cells"].items()})))
 
 
+def plan_n_distinct(a) -> dict:
+    """{pole: n_distinct} of plan/arm0_<M>.json judge0_pc (A20)."""
+    return {e["pole"]: e["n_distinct"] for e in json.loads((pathlib.Path(a.plan_dir) / f"arm0_{a.model}.json").read_text())["judge0_pc"]}
+
+
+def cmd_judge0(a):
+    """§9.5 J0: the §6 G-judge0 gate on the J0 preflight answers (results/judge_j0-<M>.jsonl), with A20's split."""
+    rd = pathlib.Path(a.results_dir)
+    rows = [r for r in judge_rows(rd, f"j0-{a.model}") if r["preflight"] and r["answer"] is not None]
+    pick = lambda task: {r["pole"]: int(r["answer"] == "yes") for r in rows if r["task"] == task}  # noqa: E731
+    sh = list(pick("yn_shuf1").values()) + list(pick("yn_shuf2").values())
+    g = judge0_gate(pick("pc_true"), pick("pc_shuf"), float(np.mean(sh)) if sh else float("nan"), plan_n_distinct(a))
+    write_json(rd / f"j0_gates_{a.model}.json", {"model_key": a.model, "g_judge0": g, "created_utc": utc()})
+    print("JUDGE0", a.model, json.dumps(finite({"label": g["label"], "by_distinct": g["by_distinct"]})))
+
+
 def cmd_freeze0(a):
     _, roles = roles_of(a)
     rd = pathlib.Path(a.results_dir)
@@ -1182,7 +1217,8 @@ def cmd_freeze0(a):
     ctrl = [r for r in judge_rows(rd, f"a0-yn-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2", "yn_fixed") or r["id"] in ret] + \
         [r for r in judge_rows(rd, f"a0-yn-vocab-{a.model}") if r["task"] in ("yn_shuf1", "yn_shuf2")] + \
         [r for r in judge_rows(rd, f"a0-fc3-{a.model}") if r["id"] in ret]                # filtered by role before use
-    out = {**freeze0_compute(a.model, roles, ctrl, retest, judge_rows(rd, f"a0-pc-{a.model}")), "created_utc": utc()}
+    out = {**freeze0_compute(a.model, roles, ctrl, retest, judge_rows(rd, f"a0-pc-{a.model}"), plan_n_distinct(a)),
+           "created_utc": utc()}
     write_json(a.out, out)
     print("FREEZE0_OK", json.dumps(finite({"delta_w": out["delta_w"], "g_judge0": out["g_judge0"]["pass"],
                                            "room": {k: v["stamps"] for k, v in out["room"].items()}})))
@@ -1375,6 +1411,7 @@ def main(argv=None):
     p("budget_min", "--plan-dir", "--preflight").add_argument("--out")
     b = p("budget", "--plan-dir", "--out", multi=("--bank",))
     b.add_argument("--spent-hours", type=float, required=True)
+    p("judge0", "--model", "--plan-dir", "--results-dir")
     p("freeze0", "--model", "--plan-dir", "--results-dir", "--out")
     p("unblind0", "--model", "--plan-dir", "--bank", "--results-dir", "--thresholds", "--journal", "--out")
     p("study0", "--results-dir")
