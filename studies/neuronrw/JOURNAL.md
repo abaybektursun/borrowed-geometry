@@ -1016,3 +1016,45 @@ closeout are listed in SPEC §14.2 A28 (3).
   re-hashed equal to `bank/rw/BANK_SHA256.txt`, so the manifest is unchanged (sha256 6f232bea…, 579 lines) and its S3 copy
   hashes equal.
 - `pg ps`: no instances; `pg audit` 19:35:20Z: 0 running, 0 reapers, 0 orphans, clean.
+
+## 2026-10-26T20:18:10Z — Post-unblinding re-renders after the review's second pass (bootstrap fix C10, pooling fix B1, listing fixes B2, C3, C8)
+
+These are re-renders of already-unblinded outputs with the merged code (`neurons/rw-code` eabc64cd, merged at bf38fb0f;
+tests 110 passed) and the same committed frozen thresholds. Two are corrections of the computation: C10 (the Arm 2
+paired bootstrap resampled 5 α = 0 prompt slots while only prompts 0 and 1 are judged under A22; it now resamples the 2
+judged prompts) and B1 (the frozen pooled H_ONE and B1 now pool only the model the frozen rules count, Q4B). B2 lists
+every prediction, C3 reads P-lit on O7 only, C8 regenerates `grid.md` from the results. Pre-fix files are kept:
+`verdict_arm2_{Q4B,G4,O7}_preC10.json`, `literal_split_{Q4B,G4,O7}_preC10.json`, `study_arm2_preC10.json`,
+`missed_predictions_preC10.md`, `grid_preC10.md`, `study_arm0_preB1.json` (commit d611393c); re-rendered files at 30229f48.
+
+Every number that moved (old → new; intervals 95%):
+- Q4B Arm 2: H_suff unchanged — o(32) 0.531 [0.425, 0.637], paired 0.188 [0.056, 0.325], SUPPORTED (amended). H_pred_agree
+  R 1.518 [1.000, 2.217] → [1.003, 2.204], difference [−0.000, 0.475] → [0.002, 0.473]; **amended label NOT SHOWN → AGREE
+  ABOVE DISAGREE, BELOW 2X** (frozen stays CANCELLED, P8). H_pred_conf [−0.249, 0.192] → [−0.248, 0.186] (NOT SHOWN). H_depth
+  [−0.195, 0.334] → [−0.190, 0.326] (NOT SHOWN). Coherent-only reading: o(32) [0.380, 0.600] → [0.380, 0.593]; paired
+  [0.007, 0.280] → [0.000, 0.280]; **its reading SUPPORTED → ABOVE CHANCE, NOT ABOVE α = 0** (frozen label stays CANCELLED);
+  coherent-only H_pred_agree R [0.987, 2.437] → [0.985, 2.424], H_pred_conf [−0.208, 0.247] → [−0.213, 0.243], H_depth
+  [−0.202, 0.343] → [−0.201, 0.339].
+- G4 Arm 2 (exploratory): H_suff unchanged — 0.525 [0.419, 0.631], paired 0.281 [0.138, 0.419]. H_pred_agree R [1.279, 2.681]
+  → [1.282, 2.684], difference [0.141, 0.568] → [0.142, 0.570] (label unchanged). H_pred_conf [−0.286, 0.154] → [−0.287,
+  0.163]; H_depth [−0.158, 0.389] → [−0.150, 0.390]. Coherent-only: paired upper 0.457 → 0.447, R [1.382, 4.086] → [1.384,
+  4.000], H_pred_conf [−0.434, 0.137] → [−0.426, 0.138], H_depth [−0.273, 0.395] → [−0.274, 0.385]. No label changed.
+- O7 Arm 2 (exploratory): **o(16) 0.450 [0.350, 0.550] → [0.350, 0.556]; paired 0.156 [0.044, 0.263] → [0.050, 0.263]**
+  (label unchanged, SUPPORTED exploratory). H_pred_agree R [0.673, 1.966] → [0.688, 1.973], difference lower −0.151 → −0.147;
+  H_pred_conf [−0.539, −0.129] → [−0.540, −0.129]; H_depth [−0.108, 0.414] → [−0.107, 0.411]. Coherent-only o(16) [0.360,
+  0.580] → [0.367, 0.587], paired upper 0.287 → 0.293. No label changed.
+- study_arm0 frozen block (B1): pooled rows added over Q4B alone — **B1 0.020 [−0.020, 0.060] NOT SHOWN** (room check cannot
+  fail) and **H_ONE 0.020 [−0.110, 0.150] NOT SHOWN** (50 pairs). The amended pooled rows are unchanged (B1 EQUIVALENT 0.013
+  [−0.010, 0.037]; H_ONE NOT SHOWN 0.050 [−0.033, 0.133]).
+- study_arm2 frozen block: H_suff "MIXED (0 counted models)" → "CANCELLED (P8: coherence gate not shown to work on every
+  model)"; frozen H_depth added, CANCELLED (P8). The two-model rule on Q4B still reads MIXED (1 counted model).
+- literal_split: no number moved; the Q4B and G4 P-lit readings "P-lit confirmed" → "in sample (P-lit was built from these
+  data), not a test". O7 unchanged: P-lit not confirmed (literal 0.250 [0.031, 0.500], non-literal 0.133 [0.016, 0.250]).
+- missed_predictions.md: "15 of 25 frozen (2 not scorable), 17 of 25 amended" (rows) → counted over 37 predictions: **frozen 17
+  missed, 10 not scorable, 10 landed; amended 19 missed, 6 not scorable, 12 landed.** Added rows: §11 H_write (frozen missed,
+  amended landed), TeX target and control (not scorable), "every control |S| < 0.10" (missed), H_ONE pooled (landed), fc3
+  (not scorable), re-explained class (landed), H_repair and H_repair_ONE (not scorable), self-repair qualifying poles
+  (landed), H_pred_agree (frozen not scorable, amended missed — Q4B now AGREE ABOVE DISAGREE, BELOW 2X), H_pred_conf and
+  H_depth Arm 2 (frozen not scorable, amended landed), G-judge0 and G-judge2 pass (landed). The B1 row's frozen column now
+  reads the Q4B-alone value.
+- grid.md: regenerated from the results (53 rows), superseded appended rows gone.
