@@ -401,3 +401,38 @@ here (the runner merges it). Next: the code pass, then preflight attempt 3 at `r
 
 - `pre_q4b/3`: instance i-0371d8098d3386111, g6e.2xlarge, command issued 11:26:47Z, returned 11:28:04Z; reaper
   `at(2026-10-26T12:23:02)`; `--budget-min 45`; plan `results/neurons/rw/plans/2/arm0_Q4B.json`; code at 14f0d0bb.
+
+## 2026-10-26T11:40:00Z — L2/L3/L3b: preflight attempt 3 (`pre_q4b/3`) green on every gate; Arm 0 next
+
+Cell: i-0371d8098d3386111 (g6e.2xlarge), RunInstances 11:28:02Z, `status: complete` 11:35:28Z, `STATUS exit=0`;
+pg_git_sha 14f0d0bb. metrics.json: `bank/rw/pre_q4b/3/out/metrics.json` (S3 `results/neurons/rw/pre_q4b/3/out/metrics.json`).
+
+L3 sample check (before the numbers): `samples/steer.jsonl` prompt as seen `'Here is some text:\n'`, no BOS (Q4B,
+correct), top-5 next tokens banked (`The` 0.085, `` `` `` 0.046, …); sweep rows in format; `realized_cos` 0.9878–0.999996 for
+α < 0 and 0.9858–0.999996 for α > 0 (240 rows each, A21 sign fix holds); collapse inputs collapsed; repair files carry
+the A23 fields. Every output that does not depend on the A23 code (sweep samples, projections, firing tokens, natural
+spans, steer samples, coherence inputs, RMS) is byte-identical to attempt 2 (run on g6e.4xlarge).
+
+Job gates, each passing input passing and each registered failing input failing (values identical to attempt 2):
+G-det 0.0 (21.04); G-ident 0.0 (α = 1: 0.4375); G-place α 1 and 32 cos median 0.99633–0.999996, ratio 0.99994–1.00366
+(MLP-input placement −0.435 to 0.121); α = −1 real hook cos 0.99636 / 0.99694 / 0.99670, wrong-sign hook −0.9963 /
+−0.9969 / −0.9967; G-gen cos 0.9937–1.0, ratio 0.9997–1.0069 (per-forward-index hook 0); G-known median |a/a_banked − 1|
+0.0 (100/100 exact), own clean NLL mean 1.3216137015563436 and own ΔNLL mean 0.3082006178121082, both Δ 0.0 from the
+banked values (known number reproduced exactly a third time), layer-0 failing input shift 3.366 nats; G-floor-dir 0.0
+(9.375); G-floor-pos 0.0 (23.44); G-pc 0.5406 [0.335, 0.793] (α = 0: 0.0); G-coh L 0.7835, U 4.9974, natural test 0.934,
+α = 0 test half 0.900, both collapse inputs collapsed. A20 firing tokens: 100/100 counts equal the plan's, smallest 11,
+lists 11–20 long.
+
+Analysis gates (`gates0 --bank bank/rw/pre_q4b/3/out --results-dir bank/rw/pre_q4b/3/analysis`, scratch output):
+- G-proj 20/20 equal, median relative error 6.6e-7 (pass); bottom-10 failing input share 0.0 (fails).
+- G-repair-fit as amended by A23, per pole (L04N5165-, L04N5557-, L05N471-): identity 0.0, a and clean NLL exact;
+  model-dtype manual path against the model's NLL median 0.0 / p95 0.0 on all three (pass; limits 0.01 / 0.05);
+  wrong-epsilon failing input median / p95 0.0108 / 0.210, 0.542 / 1.008, 0.186 / 1.256 (each exceeds a limit, fails as
+  registered); early-layer failing input at layer 18 (n_layers // 2) shifts 13.53, 7.86, 11.46 nats (each > 0.5, fails as
+  registered). 0 of 3 out. Frozen fp32 reading beside it: medians 3.2e-5, 0.0211, 4.0e-4, p95 0.0050, 0.0697, 0.0411 —
+  L04N5557- out (1 of 3, 33%); error / (1 − p) median 0.032, 0.034, 0.038.
+
+L3b (`bank/rw/pre_q4b/3/analysis/budget_min.json`): fixed 0.136 h; forward 6,225 tokens/s, generation 16.59 rows/s,
+scoring 15,812 tokens/s (O7 × 0.56); projected Arm 0 hours Q4B 1.374, G4 1.723, O7 0.268 → `--budget-min` Q4B 108, G4 135,
+O7 60. Spent so far about 0.75 instance-hours (three preflights). Arm 0 launch order: Q4B and G4 together (two
+instances), O7 when one finishes.
