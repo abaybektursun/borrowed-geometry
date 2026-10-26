@@ -65,3 +65,7 @@ Scope: API infrastructure and cost only (CLAUDE.md Process 6). Counts and scienc
   no-capacity try) 16:56:39Z–≤17:50Z. Reapers removed with `pg kill`; `pg audit` clean.
 - DeepInfra: one A2 guess request returned an empty answer with finish_reason content_filter on three attempts (declined).
   Judge spend $22.50 of the $28 stop; the A2 O7 step was refused by the stop rule before any request was sent.
+
+## Addendum 18:13Z — close
+- Bank `bank/rw/` verified against S3 file by file (579 files, 0 mismatches; manifest `results/neurons/rw/BANK_SHA256.txt`).
+- `pg audit` 18:13:36Z: 0 running, 0 reapers, 0 orphans, clean. NEURONRW used 13 instances, 5.99 instance-hours.

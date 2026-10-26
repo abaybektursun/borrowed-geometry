@@ -920,3 +920,19 @@ far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
 - Instance-hours added: arm2_o7/1 about 0.6, arm2_g4/1 about 0.64; total about 6.2.
 - Not run yet, pending the director: A2 O7, freeze2/unblind2 O7, `missed`, `study2` (study2 writes a file that cannot be
   rewritten, so it waits for the O7 decision).
+
+## 2026-10-26T18:13:36Z — O7 Arm 2 not judged; missed predictions; study2; bank sync verified; run closed
+
+- O7 Arm 2: **not judged: A22 stop rule ($22.50 spent, $9.55 projected, stop at $28)** — the coordinator's decision; no
+  smaller O7 A2. Samples banked at `s3://pg-lineage-769063704696/results/neurons/rw/arm2_o7/1/` (18,450 rows); the exact
+  commands that would judge them later are in the handoff. A row saying so is appended to `results/grid.md`.
+- `missed` → `results/missed_predictions.md`: 11 of 18 predictions missed (all six §5.6 Arm 1 target rows, four of six
+  control rows, Liu's G4 α_c); hits: two controls, "at most 2 of 7 SWING", α_c ≥ 16 on all three models, Liu's Q4B α_c.
+- `study2` → `results/study_arm2.json`: H_suff **SUPPORTED (decided on Q4B alone, A27)**; H_depth NOT SHOWN (Q4B alone);
+  G4 excluded as exploratory ("dose scale not validated; coherence gate not shown to work"); O7 not judged.
+- Bank sync: `aws s3 sync bank/rw/ … --dryrun` (RE-EXPLAIN mapped to `reexplain/1/`) found nothing to upload. Every one of
+  the 579 local bank files was hashed and compared with the sha256 of its S3 object: 0 mismatches. Manifest
+  `bank/rw/BANK_SHA256.txt` (579 lines, sha256 6f232bea016baed281542c4e4502828cebe81d9fd8a1682f0fe656401d4d4d7c) uploaded to
+  `s3://pg-lineage-769063704696/results/neurons/rw/BANK_SHA256.txt` and verified equal.
+- `pg ps`: no instances; `pg audit` at 18:13:36Z: 0 running, 0 reapers, 0 orphans, clean. Instance-hours 5.99 over 13
+  instances; judge spend $22.50 (5,574 calls); RE-EXPLAIN $93.04. Final handoff `studies/neuronrw/handoff/2026-10-26_run.md`.
