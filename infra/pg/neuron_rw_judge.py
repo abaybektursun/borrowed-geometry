@@ -45,7 +45,8 @@ Rules fixed here where SCHEMA, SPEC and the plan files are silent (for the spec 
   whose shown label (or list) belongs to a pole without a re-explanation is not built, and counted.
 - K3 G-judge0 goes to a0-pc-<M> (tasks pc_true, pc_shuf; re-explained labels; firing-token lists of
   arm0/firing_tokens.jsonl); a0-retest-<M> repeats the re-explained yn_true and fc3 of judge_draws.retest.
-- K4 Arm 2 (SPEC §5.7): the Arm 2 coherence band (the sweep's and Arm 2's alpha = 0 rows pooled in file order, split
+- K4 Arm 2 (SPEC §5.7; A27: when this G-coh, computed as freeze2 computes it, fails, no coherence filter is applied and
+  every sample of a cell is shown): the Arm 2 coherence band (the sweep's and Arm 2's alpha = 0 rows pooled in file order, split
   by neuron_rw_core.split_halves; natural calibration spans) decides which samples are shown; a cell needs >= 3
   coherent samples; texts in k order; alpha = 0 cells (shared rows) use each pole's own triple (task fc3_alpha0); the
   label-prompted cell (condition label_prompt) is task fc3_label_prompt; guesses at plan.primary_dose.
@@ -65,7 +66,7 @@ import re
 
 import numpy as np
 
-from infra.pg.neuron_rw_core import MODEL_INDEX, SEED, coherence_band, is_coherent, read_jsonl, split_halves
+from infra.pg.neuron_rw_core import MODEL_INDEX, SEED, is_coherent, read_jsonl
 
 REQUEST_KEYS = ("id", "role", "model", "temperature", "max_tokens", "system", "user", "schema")
 KEY_FIELDS = ("id", "label_set", "task", "model_key", "pole", "shown_label_pole", "list_pole", "candidates", "truth",
@@ -338,7 +339,7 @@ def arm2_pairs(b: Builder, roles: dict, plan: dict, samples: list, band: dict, l
         cells.setdefault(key, []).append(r)
 
     def shown(rows):
-        rows = sorted((r for r in rows if is_coherent(r, band)), key=lambda r: r["k"])
+        rows = sorted((r for r in rows if band is None or is_coherent(r, band)), key=lambda r: r["k"])   # band None: A27
         return rows if len(rows) >= MIN_SHOWN else None
     out = {"fc3": [], "guess": [], "skipped_no_label": 0}
     d_p = float(plan["primary_dose"])
@@ -391,13 +392,17 @@ def build2_compute(step: str, model_key: str, roles: dict, jp: dict, plan: dict,
         {"skipped_no_label": x["skipped_no_label"]}
 
 
-def arm2_band(arm0_bank, samples: list, model_key: str) -> dict:
-    """SPEC §5.2: the sweep's and Arm 2's alpha = 0 rows pooled in file order, the calibration half."""
+def arm2_coherence(arm0_bank, bank, samples: list, model_key: str) -> dict:
+    """SPEC §5.2 and freeze2's G-coh, computed the same way (neuron_rw_analysis.coherence_from): the sweep's and Arm 2's
+    alpha = 0 rows pooled in file order, the natural calibration spans, the Arm 2 bank's coherence inputs and the
+    label-prompted rows."""
+    from infra.pg.neuron_rw_analysis import coherence_from
     b0 = pathlib.Path(arm0_bank)
     a0 = [r for r in read_jsonl(b0 / "sweep" / "samples.jsonl") if r["alpha"] == 0] + \
         [r for r in samples if r["condition"] == "steer" and r["pole"] is None]
-    cal, _ = split_halves(a0, model_key)
-    return coherence_band(cal, [r for r in read_jsonl(b0 / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"])
+    cal = [r for r in read_jsonl(b0 / "arm0" / "natural_spans.jsonl") if r["set"] == "calibration"]
+    return coherence_from(a0, cal, read_jsonl(pathlib.Path(bank) / "samples" / "coherence_inputs.jsonl"), model_key,
+                          [r for r in samples if r["condition"] == "label_prompt"])
 
 
 def reexplained_labels(results_dir, model_key: str, variant: str = "") -> dict:
@@ -480,7 +485,10 @@ def cmd_build(a):
         assert a.arm0_bank, "J2 and A2 need --arm0-bank (the sweep's alpha = 0 samples and the calibration spans)"
         plan = json.loads((pd / f"arm2_{a.model}.json").read_text())
         samples = read_jsonl(bank / "arm2" / "samples.jsonl")
-        out, counts = build2_compute(a.step, a.model, roles, jp, plan, samples, arm2_band(a.arm0_bank, samples, a.model), labels)
+        gc = arm2_coherence(a.arm0_bank, bank, samples, a.model)
+        band = gc["band"] if gc["pass"] else None           # A27: G-coh failed -> every sample shown, labels stamped later
+        out, counts = build2_compute(a.step, a.model, roles, jp, plan, samples, band, labels)
+        counts = {**counts, "g_coh_pass": gc["pass"], "coherence_filter": band is not None}
     budget_gate(a.step, a.out, jp, sum(len(r) for _, r, _ in out))
     for batch, reqs, keys in out:
         write_new(pathlib.Path(a.out) / "requests" / f"{batch}.jsonl", reqs)
