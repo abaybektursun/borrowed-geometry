@@ -1381,21 +1381,32 @@ def literal_split_compute(model_key: str, roles: dict, sub: dict, yn_rows: list,
 
 
 # ------------------------------------------------------------------------------------------ missed predictions (A10)
+NOT_SCORABLE_RULE = ("A prediction whose readout a gate cancels under a rule set (a CANCELLED label, or a number read from a "
+                     "cancelled cell, such as a cancelled pair's S) is not scorable under that rule set (review N1).")
+
+
 def missed_compute(verdicts1: dict, dose_scales: dict) -> list:
+    """§5.6 rows; NOT_SCORABLE_RULE: a CANCELLED Arm 1 target makes its target and control rows not scorable, and a
+    count over cancelled labels (at most 2 of 7 SWING) is not scorable."""
     rows = []
+    why = "readout cancelled by a gate"
     for m, v in verdicts1.items():
         for t, r in v["targets"].items():
             pred = PREDICTIONS_5_6.get(t, ("NO SWING", "< 0.5", None))
             S = r["S"][t] if r["S"] else None
+            gone = r["label"].startswith("CANCELLED")
             rows.append({"prediction": f"SPEC §5.6 {m} {t}", "predicted": f"{pred[0]}, |S| {pred[1]}, sign {pred[2]}",
                          "observed": f"{head(r['label'])}, S_t {S}", "artifact": f"results/verdict_arm1_{m}.json targets.{t}.label",
-                         "missed": head(r["label"]) != pred[0]})
+                         "missed": None if gone else head(r["label"]) != pred[0], **({"why": why} if gone else {})})
             cs = r["S"][r["control"]] if r["S"] else None
             rows.append({"prediction": f"SPEC §5.6 {m} {t} control", "predicted": "|S_c| < 0.10", "observed": f"S_c {cs}",
-                         "artifact": f"results/verdict_arm1_{m}.json targets.{t}.S", "missed": not (cs is not None and abs(cs) < 0.10)})
-    n_sw = sum(head(r["label"]) == "SWINGS" for v in verdicts1.values() for r in v["targets"].values())
+                         "artifact": f"results/verdict_arm1_{m}.json targets.{t}.S",
+                         "missed": None if gone else not (cs is not None and abs(cs) < 0.10), **({"why": why} if gone else {})})
+    labs = [r["label"] for v in verdicts1.values() for r in v["targets"].values()]
+    n_sw = sum(head(x) == "SWINGS" for x in labs)
+    gone = any(x.startswith("CANCELLED") for x in labs)
     rows.append({"prediction": "SPEC §5.6 summary: at most 2 of 7 targets SWING", "predicted": "<= 2", "observed": str(n_sw),
-                 "artifact": "results/verdict_arm1_*.json", "missed": n_sw > 2})
+                 "artifact": "results/verdict_arm1_*.json", "missed": None if gone else n_sw > 2, **({"why": why} if gone else {})})
     for m, d in dose_scales.items():
         rows.append({"prediction": f"SPEC §5.6 summary: alpha_c >= 16 ({m})", "predicted": ">= 16", "observed": str(d["alpha_c_frozen"]),
                      "artifact": f"plan/dose_scale_{m}.json alpha_c_frozen", "missed": not d["alpha_c_frozen"] >= 16})
@@ -2016,10 +2027,12 @@ def cmd_missed(a):
                     "status_amended": "not scorable", "artifact": "plan/arm1_replacement_Q4B.json"} for c in ("", " control")]
     cs = [r["S"][r["control"]] for v in v1.values() for r in v["targets"].values() if r["S"]]
     obs = ", ".join(f"{x:+.3f}" for x in cs)
+    gone = any(r["label"].startswith("CANCELLED") for v in v1.values() for r in v["targets"].values())    # NOT_SCORABLE_RULE
+    st = status(None if gone else any(abs(x) >= 0.10 for x in cs))
     rows56.append({"pred_id": "SPEC §5.6 summary: every control |S| < 0.10", "prediction": "SPEC §5.6 summary: every control |S| < 0.10",
                    "predicted": "every control has |S| < 0.10", "observed_frozen": obs, "observed_amended": obs,
-                   "status_frozen": status(any(abs(x) >= 0.10 for x in cs)), "status_amended": status(any(abs(x) >= 0.10 for x in cs)),
-                   "artifact": "results/verdict_arm1_*.json targets.*.S"})
+                   "status_frozen": st, "status_amended": st, "artifact": "results/verdict_arm1_*.json targets.*.S",
+                   **({"why": "readout cancelled by a gate"} if gone else {})})
     v2 = verdicts(rd, 2)
     load = lambda f: json.loads((rd / f).read_text())  # noqa: E731
     res = {"s0": load("study_arm0.json"), "s2": load("study_arm2.json"), "v0": verdicts(rd, 0), "v1": v1, "v2": v2,
@@ -2036,6 +2049,7 @@ def cmd_missed(a):
     tf, ta = tally(rows, "status_frozen"), tally(rows, "status_amended")
     line = lambda t: ", ".join(f"{t[s]} {s}" for s in ("missed", "not scorable", "not readable", "landed")) + f", of {t['predictions']} predictions"  # noqa: E731
     out.write_text("# Missed predictions (SPEC §5.6, §11)\n\n"
+                   f"Rule: {NOT_SCORABLE_RULE}\n\n"
                    f"Frozen rules: {line(tf)}. Amended (exploratory): {line(ta)}. Counted over predictions; a prediction with "
                    "several rows (alpha_c >= 16 in every model) counts once.\n\n"
                    "| prediction | predicted | observed (frozen rules) | observed (amended) | frozen | amended | artifact |\n"
@@ -2043,7 +2057,8 @@ def cmd_missed(a):
                    "\n".join("| " + " | ".join(str(x).replace("|", "\\|") for x in (
                        r["prediction"], r["predicted"], r["observed_frozen"], r["observed_amended"],
                        r["status_frozen"] + (f" ({r['why']})" if r.get("why") and r["status_frozen"] == "not scorable" else ""),
-                       r["status_amended"], r["artifact"])) + " |" for r in rows) + "\n")
+                       r["status_amended"] + (f" ({r['why']})" if r.get("why") and r["status_amended"] == "not scorable" else ""),
+                       r["artifact"])) + " |" for r in rows) + "\n")
     print("MISSED_OK", json.dumps({"frozen": tf, "amended": ta}))
 
 

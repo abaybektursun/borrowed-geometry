@@ -1931,3 +1931,18 @@ def test_g4_secondary_rows_carry_frozen_g_proj_stamp():
                      "rows": {k: {"label": lab, "room": room_cf} for k, lab in (("H_write", "H_WRITE, x"), ("H_depth", "NOT SHOWN, y"))}}
     fr = A.study0_frozen({"Q4B": vv(1.0), "G4": vv(0.88)}, {m: {"shift": 3.0, "min_shift_nats": 0.5} for m in ("Q4B", "G4")}, **FAST)
     assert fr["H_write_room_check_only"]["labels"]["G4"].endswith(stamp) and "frozen G-proj" not in fr["H_write_room_check_only"]["labels"]["Q4B"]
+
+
+def test_missed_not_scorable_rule():
+    """Review N1: a CANCELLED Arm 1 target makes its target row and its control row not scorable, and the count of
+    SWINGS over cancelled labels is not scorable; a target that is not cancelled is scored as before."""
+    v1 = {"Q4B": {"targets": {"L27N2924-": {"label": "CANCELLED (coherence gate not shown to work)", "S": {"L27N2924-": 0.12, "C1": -0.27},
+                                            "control": "C1"},
+                              "L11N5238+": {"label": "NO SWING, y", "S": {"L11N5238+": 0.0, "C2": 0.3}, "control": "C2"}}}}
+    by = {r["prediction"]: r for r in A.missed_compute(v1, {})}
+    assert by["SPEC §5.6 Q4B L27N2924-"]["missed"] is None and by["SPEC §5.6 Q4B L27N2924- control"]["missed"] is None
+    assert by["SPEC §5.6 Q4B L27N2924-"]["why"] == "readout cancelled by a gate"
+    assert by["SPEC §5.6 Q4B L11N5238+"]["missed"] is False and by["SPEC §5.6 Q4B L11N5238+ control"]["missed"] is True
+    assert by["SPEC §5.6 summary: at most 2 of 7 targets SWING"]["missed"] is None and A.status(None) == "not scorable"
+    v1["Q4B"]["targets"]["L27N2924-"]["label"] = "UNRESOLVED, z"
+    assert A.missed_compute(v1, {})[-1]["missed"] is False                      # no cancelled label: the count is scored
