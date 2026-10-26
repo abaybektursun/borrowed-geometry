@@ -75,10 +75,13 @@ Rules this file fixes where SCHEMA and SPEC name a quantity but not every step (
   ranked by frequency, ties by best rank, top 20 (firing_set); the job asserts the distinct count equals the plan's
   n_distinct and is at least 10; the row banks n_distinct and n_ranks_read = len(top_tok).
 - J16 Repair (arm0, A6): per window one clean forward (neuron_rw_core.repair_readout: direct path with both norm
-  scales frozen, the two recomputed variants, clean NLL), then per context one t-only ablation forward
+  scales frozen, the two recomputed variants, clean NLL, the manual NLL in the model dtype, the failing-input NLL from
+  the residual entering layer n_layers // 2), then per context one t-only ablation forward
   (neuron_off_core.PoleAblator, mode pole, exclude_first = t) read at the same positions; tonly_dnll = ablated -
   clean NLL. At k = 0 of each pole the same forward with the identity hook gives tonly_identity_max_abs_dlogit
-  (G-repair-fit needs 0); other contexts carry null there.
+  (G-repair-fit needs 0); other contexts carry null there. Each repair file and controls.json "repair_failing_input"
+  bank the pole's failing-input layer and median |clean_nll_manual_early - clean_nll_ours| (the margin against the
+  analysis' 0.5-nat rule) and the median |clean_nll_manual - clean_nll_ours|.
 - J17 Throughput probe (arm0, A9): plan.throughput_probe.calls generate calls of .rows rows on the Arm 1 prompt, rows
   steered at the sweep poles x sweep doses in turn; gen_rows_per_s_arm1probe = rows / generation seconds;
   arm1_mean_prompt_tokens over plan.prompt_sets (BOS included). Completions are not banked.
@@ -787,12 +790,19 @@ class Job:
                             "tonly_clean_nll": r["clean_nll_ours"], "tonly_ablated_nll": ablated,
                             "tonly_dnll": ablated - r["clean_nll_ours"], "tonly_identity_max_abs_dlogit": ident,
                             "dnll_off": c["dnll_off"], "delta_r_norm": r["delta_r_norm"], "final_rms": r["final_rms"],
-                            "clean_nll_manual_early": r["clean_nll_manual_early"]})
+                            "clean_nll_manual_early": r["clean_nll_manual_early"],
+                            "clean_nll_manual_model_dtype": r["clean_nll_manual_model_dtype"]})
                 keep[c["rank"]] = ids[0, :t_pos + 1].tolist()
         out.sort(key=lambda x: x["k"])
+        fi = {"layer": R.early_layer(self.model),            # G-repair-fit failing input: its shift banked per pole
+              "median_abs_shift_nats": float(np.median([abs(x["clean_nll_manual_early"] - x["clean_nll_ours"]) for x in out])),
+              "manual_median_abs_nats": float(np.median([abs(x["clean_nll_manual"] - x["clean_nll_ours"]) for x in out]))}
         dump(self.out / "arm0" / "repair" / f"{stem(q['pole'])}.json",
              {"pole": q["pole"], "layer": q["layer"], "neuron": q["neuron"], "sign": q["sign"],
-              "w_down_norm": float(R.w_down_column(self.model, q["layer"], q["neuron"]).norm()), "contexts": out})
+              "w_down_norm": float(R.w_down_column(self.model, q["layer"], q["neuron"]).norm()), "failing_input": fi,
+              "contexts": out})
+        self.controls.setdefault("repair_failing_input", []).append({"pole": q["pole"], **fi})
+        dump(self.out / "controls.json", self.controls)
         hi, lo = max(out, key=lambda x: x["dnll_off"]), min(out, key=lambda x: x["dnll_off"])
         append_jsonl(self.out / "samples" / "repair.jsonl", [
             {"pole": q["pole"], "which": which, "text_before": self.dec(keep[x["rank"]][-N_BEFORE:]),

@@ -399,6 +399,11 @@ def nll_rows(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     return -F.log_softmax(logits.float(), -1).gather(-1, targets.to(logits.device)[:, None])[:, 0]
 
 
+def early_layer(model) -> int:
+    """G-repair-fit's registered failing input reads the residual entering this layer: n_layers // 2."""
+    return len(text_tower(model).layers) // 2
+
+
 @torch.no_grad()
 def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, layer: int, neuron: int) -> dict:
     """SCHEMA v5 §3.3 repair fields from one clean forward of ids ([1, T]) at `positions` (targets = the next token at
@@ -414,8 +419,13 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
       direct_dnll_postrenorm   delta_r = postnorm(y) - postnorm(y - a_i * W_down[:, i]) (post-MLP norm recomputed),
                         final scale frozen; equals the primary for Qwen 3;
       direct_dnll_finalrenorm  NLL(W_U @ final_norm(h - delta_r)) - clean_nll_manual (final norm recomputed);
-      clean_nll_manual_early   the frozen-scale path on the residual entering layer n_layers - 2 (G-repair-fit's
-                        registered failing input); delta_r_norm = ||delta_r (primary)||.
+      clean_nll_manual_early   the frozen-scale path on the residual entering layer early_layer(model) = n_layers // 2
+                        (G-repair-fit's registered failing input; n_layers - 2 moved NLL by only 0.10-0.20 nats on
+                        two of three preflight-2 poles); delta_r_norm = ||delta_r (primary)||;
+      clean_nll_manual_model_dtype  the model's own final norm and lm_head (and softcap) applied in the model dtype to
+                        the captured h: reproduces the model's arithmetic, so clean_nll_ours minus it isolates the
+                        manual path's formula, and clean_nll_manual minus it the bf16 rounding of the model's logits
+                        (reported beside G-repair-fit; preflight 2: |manual - ours| = 0.03-0.04 x (1 - p(target))).
     Every manual path applies the config's final_logit_softcapping when set (SPEC §2.3)."""
     assert ids.shape[0] == 1 and len(positions) == len(targets) > 0, "a batch of 1 and one target per position"
     tower = text_tower(model)
@@ -423,8 +433,8 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
     post = POST_MLP_NORM[model_type(model)]
     cap, handles = {}, []
     handles.append(lyr.mlp.down_proj.register_forward_pre_hook(lambda m, a: cap.__setitem__("a", a[0][0, :, neuron].float())))
-    handles.append(tower.norm.register_forward_pre_hook(lambda m, a: cap.__setitem__("h", a[0][0].float())))
-    handles.append(tower.layers[len(tower.layers) - 2].register_forward_pre_hook(
+    handles.append(tower.norm.register_forward_pre_hook(lambda m, a: cap.__setitem__("h_md", a[0][0])))
+    handles.append(tower.layers[early_layer(model)].register_forward_pre_hook(
         lambda m, a: cap.__setitem__("early", a[0][0].float())))
     if post:
         handles.append(getattr(lyr, post).register_forward_pre_hook(lambda m, a: cap.__setitem__("y", a[0][0].float())))
@@ -434,7 +444,8 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
     for h in handles:
         h.remove()
     tgt = torch.tensor(targets, device=model.device)
-    a, h, e = cap["a"][pos], cap["h"][pos], cap["early"][pos]
+    h_md = cap["h_md"][pos]                                         # the model dtype, as the model's own final norm sees it
+    a, h, e = cap["a"][pos], h_md.float(), cap["early"][pos]
     removed = a[:, None] * w_down_column(model, layer, neuron)[None, :]
     if post:
         norm = getattr(lyr, post)
@@ -450,7 +461,9 @@ def repair_readout(model, ids: torch.Tensor, positions: list, targets: list, lay
                    g * e * inv_rms(e, norm_eps(tower.norm))[:, None]])
     nll = nll_rows(softcap(model, unembed(model, x)), tgt.repeat(5)).cpu().view(5, K)
     own = nll_rows(logits, tgt).cpu()
+    md = nll_rows(softcap(model, model.get_output_embeddings()(tower.norm(h_md))), tgt).cpu()
     rows = [{"a_ours": float(a[k]), "clean_nll_ours": float(own[k]), "clean_nll_manual": float(nll[0, k]),
+             "clean_nll_manual_model_dtype": float(md[k]),
              "direct_dnll": float(nll[1, k] - nll[0, k]), "direct_dnll_postrenorm": float(nll[2, k] - nll[0, k]),
              "direct_dnll_finalrenorm": float(nll[3, k] - nll[0, k]), "clean_nll_manual_early": float(nll[4, k]),
              "delta_r_norm": float(d_frozen[k].norm()), "final_rms": float(h[k].pow(2).mean().sqrt())} for k in range(K)]

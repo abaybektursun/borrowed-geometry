@@ -207,6 +207,15 @@ def test_direct_effect_equals_brute_force(m32):
     assert nll(run([], pre=shift)) - nll(lg0) == pytest.approx(r["direct_dnll_finalrenorm"], abs=2e-4)
     assert r["clean_nll_manual"] == pytest.approx(r["clean_nll_ours"], abs=1e-4) == nll(lg0)
     assert abs(r["clean_nll_manual_early"] - r["clean_nll_ours"]) > 1e-3
+    mid = tower.layers[len(tower.layers) // 2]                       # G-repair-fit's failing input reads n_layers // 2
+    hk = mid.register_forward_pre_hook(lambda m, a: cap.__setitem__("e", a[0][0, t].clone()))
+    run([])
+    hk.remove()
+    e = cap["e"]
+    lg_e = R.softcap(m32, m32.get_output_embeddings()(g * e * R.inv_rms(e, R.norm_eps(tower.norm))))
+    assert float(-torch.log_softmax(lg_e.float(), -1)[tgt]) == pytest.approx(r["clean_nll_manual_early"], abs=2e-4)
+    assert R.early_layer(m32) == len(tower.layers) // 2
+    assert r["clean_nll_manual_model_dtype"] == pytest.approx(r["clean_nll_ours"], abs=1e-6)
     if not norm_name:
         assert r["direct_dnll"] == pytest.approx(r["direct_dnll_postrenorm"], abs=1e-6)
 
@@ -886,10 +895,11 @@ def repair_recs(ratio=lambda i: 0.3, n_poles=30, d_even=lambda i: 0.05):
         for k in range(100):
             d = (0.05 if k % 2 else d_even(i)) + 0.01 * rng.standard_normal()
             cs.append({"k": k, "tok": 2048 * k + 5, "a_ours": 2.0, "a_off": 2.0, "clean_nll_ours": 1.0, "clean_nll_off": 1.0,
-                       "clean_nll_manual": 1.001, "clean_nll_manual_early": 3.0, "direct_dnll": d, "direct_dnll_postrenorm": d,
+                       "clean_nll_manual": 1.001, "clean_nll_manual_early": 3.0, "clean_nll_manual_model_dtype": 1.0,
+                       "direct_dnll": d, "direct_dnll_postrenorm": d,
                        "direct_dnll_finalrenorm": d, "tonly_dnll": ratio(i) * 0.05, "dnll_off": ratio(i) * 0.05,
                        "tonly_identity_max_abs_dlogit": 0.0 if k == 0 else None})
-        recs[p] = {"pole": p, "layer": 4, "contexts": cs}
+        recs[p] = {"pole": p, "layer": 4, "failing_input": {"layer": 18}, "contexts": cs}
     roles["pairs"] = [{"one": pid(4, 2 * j, 1), "ctrl": pid(4, 2 * j + 1, -1)} for j in range(n_poles // 2)]
     return roles, recs
 
@@ -1393,3 +1403,35 @@ def test_a22_stop_rule(dry_bank, tmp_path, capsys):
     plant_usage(tmp_path / "judge", "j2-Q4B", 2000, 50)
     after = JG.projection("A2", tmp_path / "judge", bud, 100)
     assert after["unit_source"] == "J2 mean" and after["unit_usd"] == pytest.approx((2000 * 2 + 50 * 10) / 1e6)
+
+
+
+def test_repair_fit_manual_path_precision(model, m32):
+    """Preflight 2 (G-repair-fit): the fp32 manual path reproduces the model exactly when the model runs in fp32, and the
+    model-dtype manual path reproduces it exactly in bf16; in bf16 the fp32 manual path differs from the model only by
+    the model's own rounding. The failing input reads the residual entering n_layers // 2."""
+    ids = ids_batch(T=40)
+    pos = list(range(5, 39, 3))
+    tgt = [int(ids[0, p + 1]) for p in pos]
+    r32 = R.repair_readout(m32, ids, pos, tgt, 0, 13)["rows"]
+    r16 = R.repair_readout(model, ids, pos, tgt, 0, 13)["rows"]
+    assert max(abs(r["clean_nll_manual"] - r["clean_nll_ours"]) for r in r32) < 1e-5
+    assert max(abs(r["clean_nll_manual_model_dtype"] - r["clean_nll_ours"]) for r in r32 + r16) < 1e-6
+    assert 0 < max(abs(r["clean_nll_manual"] - r["clean_nll_ours"]) for r in r16) < 1e-2
+    assert R.early_layer(model) == len(text_tower(model).layers) // 2
+
+
+def test_repair_failing_input_banked(dry_bank):
+    """Each repair file and controls.json bank the failing-input layer (n_layers // 2) and its median shift per pole;
+    the analysis reports the layer and the model-dtype comparison beside G-repair-fit."""
+    out, plan = dry_bank
+    ctl = json.loads((out / "controls.json").read_text())["repair_failing_input"]
+    recs = [json.loads(f.read_text()) for f in sorted((out / "arm0" / "repair").glob("*.json"))]
+    assert len(ctl) == len(recs) == len(plan["repair"]) and {c["pole"] for c in ctl} == {r["pole"] for r in recs}
+    for r in recs:
+        fi = r["failing_input"]
+        assert fi["layer"] == plan["n_layers"] // 2
+        assert fi["median_abs_shift_nats"] == pytest.approx(float(np.median([abs(c["clean_nll_manual_early"] - c["clean_nll_ours"])
+                                                                             for c in r["contexts"]])))
+        f = A.repair_fit(r)
+        assert f["failing_input"]["layer"] == fi["layer"] and f["reported"]["model_dtype_max_abs"] < 1e-6

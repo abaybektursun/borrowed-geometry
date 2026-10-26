@@ -335,12 +335,17 @@ def repair_fit(rec: dict) -> dict:
     cl = float(np.median([abs(c["clean_nll_ours"] - c["clean_nll_off"]) for c in cs]))
     man = np.abs([c["clean_nll_manual"] - c["clean_nll_ours"] for c in cs])
     early = float(np.median(np.abs([c["clean_nll_manual_early"] - c["clean_nll_ours"] for c in cs])))
+    md = np.abs([c["clean_nll_manual_model_dtype"] - c["clean_nll_ours"] for c in cs])          # reported, not gating
+    q = np.array([1 - math.exp(-c["clean_nll_ours"]) for c in cs])                               # 1 - p(target)
+    ratio = man[q > 1e-3] / q[q > 1e-3]
     F = REPAIR_FIT
     ok = bool(idn) and max(idn) == 0.0 and a <= F["a"] and cl <= F["clean"] and float(np.median(man)) <= F["manual_med"] and \
         float(np.percentile(man, 95)) <= F["manual_p95"]
     return {"tonly_identity_max": max(idn) if idn else None, "median_a_rel_err": a, "median_clean_abs": cl,
             "manual_median_abs": float(np.median(man)), "manual_p95_abs": float(np.percentile(man, 95)), "pass": bool(ok),
-            "failing_input": {"early_median_abs": early, "fails": early > F["early_min"]}}
+            "reported": {"model_dtype_median_abs": float(np.median(md)), "model_dtype_max_abs": float(md.max()),
+                         "manual_err_over_1_minus_p_median": float(np.median(ratio)) if ratio.size else None},
+            "failing_input": {"layer": rec["failing_input"]["layer"], "early_median_abs": early, "fails": early > F["early_min"]}}
 
 
 def gates0_compute(projections: dict, vocab: dict, recs: dict) -> dict:
