@@ -887,9 +887,13 @@ def test_freeze0_unblind0_study0(tmp_path):
     assert len(v["pair_values_B1"]) == 320 and len(v["null_values_B1"]) == 320
     lit = v["secondary"]["literal_overlap"]
     assert lit["reexplained"]["n_literal"] == 80 and lit["original"]["n_literal"] == 160 and lit["with_vocab"]["n_literal"] == 160
+    banks = []
     for m in ("Q4B", "G4", "O7"):
         (tmp_path / f"verdict_arm0_{m}.json").write_text(json.dumps({**v, "model_key": m}))
-    A.main(["study0", "--results-dir", str(tmp_path)])
+        (tmp_path / f"bank_{m}").mkdir()
+        (tmp_path / f"bank_{m}" / "controls.json").write_text(json.dumps({"known": {"failing_input": {"shift": 1.0, "min_shift_nats": 0.5}}}))
+        banks += ["--bank", f"{m}={tmp_path / f'bank_{m}'}"]
+    A.main(["study0", "--results-dir", str(tmp_path)] + banks)
     st = json.loads((tmp_path / "study_arm0.json").read_text())
     assert st["B1_pooled"]["L"]["n"] == 960 and st["B1_pooled"]["label"].startswith("SUPPORTED, interval above 0")
     assert st["B1_pooled"]["room"]["effect"] == 0.10 and "B1 leak L" in (tmp_path / "grid.md").read_text()
@@ -1712,3 +1716,101 @@ def test_a28_o7_arm2_projection(tmp_path):
     assert ok["spent_usd"] == pytest.approx(22.50, abs=1e-6) and ok["step_usd"] == pytest.approx(9.55) and not ok["refuse"]
     bad = JG.projection("A2", jd, bud, 5200)                                        # 26 USD: 22.50 + 26 = 48.50 > 48
     assert bad["step_usd"] == pytest.approx(26.0) and bad["refuse"]
+
+
+# ------------------------------------------------------------------------------------------ review additions (2026-10-26)
+def test_literal_split_and_repetition():
+    """literal_split: an item is literal when its re-explained label names one of its own top-20 promoted tokens; D_w
+    and the Arm 2 paired gain are computed per group; the repetition metric is the distinct-bigram ratio (< 0.5)."""
+    assert A.distinct_bigram_ratio("a b a b a b") == pytest.approx(0.4) and A.distinct_bigram_ratio("the cat sat on the mat") == 1.0
+    assert A.distinct_bigram_ratio("ab") == 0.0
+    one = [pid(1, k, 1) for k in range(40)]
+    roles = {"one": one, "poles": {p: {"class": "ONE"} for p in one},
+             "arm2": [{"pole": p, "role": "ONE"} for p in one]}
+    proj = {p: {"top": [{"str": " tables" if k < 10 else f" zz{k}"}] + [{"str": f" t{j}"} for j in range(19)]} for k, p in enumerate(one)}
+    rx = {p: {"explanation": "Fires on tables in prose" if k < 10 else "Fires on dates"} for k, p in enumerate(one)}
+    yn = []
+    for k, p in enumerate(one):
+        for task, ans in (("yn_true", "yes" if k < 10 or k % 10 == 0 else "no"), ("yn_shuf1", "no"), ("yn_shuf2", "no"), ("yn_fixed", "no")):
+            yn.append(jrow(len(yn), task, p, ans))
+    fc3 = []
+    for k, p in enumerate(one):
+        for i in (0, 1):
+            fc3.append(jrow(len(fc3), "fc3_alpha0", p, "A", correct=False, alpha=0.0, prompt_i=i))
+            fc3.append(jrow(len(fc3), "fc3_steer", p, "A", correct=k < 10, alpha=32.0, prompt_i=i))
+    samples = [{"condition": "steer", "pole": one[0], "alpha": 32.0, "prompt_i": 0, "k": j, "completion": "a b a b a b a b",
+                "nll_clean_mean": 2.0, "n_new_tokens": 20} for j in range(4)]
+    samples += [{"condition": "steer", "pole": None, "alpha": 0.0, "prompt_i": 0, "k": j, "completion": "the cat sat on the mat",
+                 "nll_clean_mean": 9.0, "n_new_tokens": 20} for j in range(4)]
+    out = A.literal_split_compute("Q4B", roles, SUB, yn, proj, rx, fc3, 32.0, samples, BAND)
+    assert out["arm0"]["literal"]["n"] == 10 and out["arm0"]["literal"]["D_w"]["est"] == 1.0
+    assert out["arm0"]["non_literal"]["n"] == 30 and out["arm0"]["non_literal"]["D_w"]["est"] == pytest.approx(0.1)
+    assert out["arm2"]["literal"]["paired_gain"]["est"] == 1.0 and out["arm2"]["non_literal"]["paired_gain"]["est"] == 0.0
+    rep = out["repetition"]["by_dose"]
+    assert rep["32.0"]["share_cells_repetitive"] == 1.0 and rep["0.0"]["share_cells_repetitive"] == 0.0
+    assert rep["0.0"]["band_collapse_share"] == 1.0 and rep["32.0"]["band_collapse_share"] == 0.0
+
+
+def test_missed_s11_rows():
+    """The §11 rows read their predicted text from the last PREDICTIONS entry and are scored under the frozen rules and
+    the amendments; a bound missing from the predicted text is refused."""
+    preds = A.prediction_rows((pathlib.Path(__file__).resolve().parents[1] / "studies" / "neuronrw" / "JOURNAL.md").read_text())
+    assert preds["H_suff, study label"]["predicted"].startswith("NOT SHOWN") and "B1 leak, pooled (A16 definition)" in preds
+    rate = lambda e: {"est": e}  # noqa: E731
+    s0 = {"B1_pooled": {"label": "EQUIVALENT, x", "L": rate(0.013)}, "H_depth": "MIXED (3 counted models)",
+          "frozen_rule": {"H_depth": "MIXED (1 counted models)"}}
+    s2 = {"frozen_rule": {"H_suff": "MIXED (0 counted models)", "H_suff_two_model_rule_on_Q4B": "MIXED (1 counted models)"},
+          "amended_exploratory": {"H_suff": "SUPPORTED (decided on Q4B alone, A27)"}}
+    v0 = {"Q4B": {"A": rate(0.18), "Sh": rate(0.005), "Fx": rate(0.02)}}
+    v2 = {"Q4B": {"rows": {"H_suff": {"o_dp": rate(0.531)}}}}
+    t2 = {"Q4B": {"o_alpha0": {"P1": 0.3, "P2": 0.4, "U1": 0.9}}}
+    roles = {"Q4B": {"arm2": [{"pole": "P1", "role": "ONE"}, {"pole": "P2", "role": "ONE"}, {"pole": "U1", "role": "UNK"}]}}
+    rows = {r["prediction"]: r for r in A.missed_s11_compute(preds, s0, s2, v0, v2, t2, roles,
+                                                              [("arm0_o7/1", {"known": False, "pc": True}), ("arm0_q4b/1", {"known": True})])}
+    h = rows["SPEC §11 H_suff, study label"]
+    assert h["missed_frozen"] is None and h["missed_amended"] is True
+    d1 = next(r for k, r in rows.items() if "D1 X2" in k)
+    assert d1["missed_frozen"] is False and d1["missed_amended"] is True
+    g = rows["SPEC §11 G-pc, G-place, G-gen, G-known pass in every job"]
+    assert g["missed_amended"] and "arm0_o7/1 known" in g["observed_amended"]
+    a0 = next(r for k, r in rows.items() if "α = 0 Arm 2" in k)
+    assert a0["observed_amended"] == "Q4B 0.350" and not a0["missed_amended"]                 # the UNK pole is left out
+    assert rows["SPEC §11 Arm 0 absolute rates, every model, re-explained labels"]["missed_frozen"] is True
+    with pytest.raises(AssertionError, match="bounds"):
+        A.missed_s11_compute({**preds, "H_suff, study label": {"predicted": "SUPPORTED", "probability": "x"}}, s0, s2, v0, v2, t2, roles, [])
+
+
+def test_frozen_study_readings(tmp_path):
+    """Review E2: study0 prints the frozen-rule verdict first (G4 CANCELLED by the exact-order G-proj, O7 by the layer-0
+    G-known failing input, Q4B H_WRITE NOT READABLE under the constant-plant room check) and study2 prints H_suff
+    CANCELLED under P8 with the two-model rule, then the amended readings marked exploratory, with the Q4B coherence
+    stamp and frozen coherent-only reading beside."""
+    room_cf = {"frozen_constant_plant": {"failing_input_n5": {"fails": False}}}
+    v = lambda fz: {"g_proj": {"frozen": {"share_top10_equal": fz, "pass": fz >= 0.99}},  # noqa: E731
+                    "rows": {"H_write": {"label": "H_WRITE, interval above margin", "room": room_cf},
+                             "H_depth": {"label": "NOT SHOWN, x", "room": room_cf}}}
+    vs = {"Q4B": v(0.998), "G4": v(0.880), "O7": v(1.0)}
+    known = {"Q4B": {"shift": 3.37, "min_shift_nats": 0.5}, "G4": {"shift": 1.13, "min_shift_nats": 0.5, "layer0_only": None},
+             "O7": {"shift": 2.32, "min_shift_nats": 0.5, "layer0_only": {"shift": 0.114}}}
+    fr = A.study0_frozen(vs, known)
+    assert fr["labels"]["G4"]["H_write"].startswith("CANCELLED (frozen G-proj: exact-order share 0.880")
+    assert fr["labels"]["O7"]["H_write"].startswith("CANCELLED (frozen G-known failing input (layer 0 only) shifts 0.114")
+    assert fr["labels"]["Q4B"]["H_write"].startswith("H_WRITE NOT READABLE") and fr["H_write"] == "MIXED (1 counted models)"
+    gc = lambda ok: {"pass": ok, "passing_inputs": {"natural_test": {"pass": True}, "alpha0": {"pass": True}}}  # noqa: E731
+    lab = "SUPPORTED, interval above chance 1/3 [coherence gate not shown to work]"
+    v2 = {"model_key": "Q4B", "g_coh": gc(False), "rows": {"H_suff": {"label": lab, "o_dp": {"est": 0.531, "lo": 0.425, "hi": 0.637}},
+                                                           "H_depth": {"label": "NOT SHOWN, y"}},
+          "frozen_coherent_only": {"rows": {"H_suff": {"label": "CANCELLED (coherence gate not shown to work)",
+                                                       "o_dp": {"est": 0.487, "lo": 0.38, "hi": 0.6}, "paired_minus_alpha0": {"est": 0.14}}}}}
+    (tmp_path / "verdict_arm2_Q4B.json").write_text(json.dumps(v2))
+    (tmp_path / "dose_scale_Q4B.json").write_text(json.dumps({"alpha_c_fallback": None}))
+    A.main(["study2", "--results-dir", str(tmp_path), "--plan-dir", str(tmp_path)])
+    st = json.loads((tmp_path / "study_arm2.json").read_text())
+    assert list(st)[:3] == ["frozen_rule", "amended_exploratory", "Q4B_H_suff"]
+    assert st["frozen_rule"]["H_suff"] == "MIXED (0 counted models)" and st["frozen_rule"]["H_suff_two_model_rule_on_Q4B"] == "MIXED (1 counted models)"
+    assert st["H_suff"].startswith("frozen: MIXED (0 counted models)") and "amended, exploratory: SUPPORTED" in st["H_suff"]
+    assert st["Q4B_H_suff"]["frozen_coherent_only"]["o_dp"]["est"] == 0.487 and "coherence gate not shown to work" in st["Q4B_H_suff"]["label"]
+    grid = (tmp_path / "grid.md").read_text().split("\n")
+    i_f = next(i for i, x in enumerate(grid) if "H_suff (frozen rule)" in x)
+    i_a = next(i for i, x in enumerate(grid) if "H_suff (amended, exploratory)" in x)
+    assert i_f < i_a and any("frozen coherent-only: CANCELLED" in x for x in grid)
