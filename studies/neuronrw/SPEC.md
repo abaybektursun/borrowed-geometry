@@ -1079,6 +1079,16 @@ pooled EQUIVALENT. Self-repair CANCELLED, underpowered (16 and 15 qualifying pol
 completed with G-coh failing again (P8: coherent-only readouts cancelled, all-sample curves exploratory). `arm1_q4b/1`
 aborted on G-known (A26 in §14.2).
 
+**Post-freeze amendment A27 (dated 2026-10-26; director's decision before any Arm 1 or Arm 2 freeze or unblinding).**
+What happened (JOURNAL 2026-10-26T15:46:00Z, 16:23:00Z): A26 worked — `arm1_q4b/2` reproduced G-known exactly on the
+full Arm 0 windows (100 of 100 activations; own clean NLL 1.3216137 and own ΔNLL 0.3082006, the truncated-window reading
+1.4825952 / 0.6278234 printed beside), and `arm2_q4b/1` completed with G-known exact. A24's own refutation fired: at
+the fallback α_c 32 the steered continuations are mostly not text on G4 (all six Arm 1 poles at ±32: repetition loops,
+mixed script, symbol runs; ±16 degraded) and on O7 in the Arm 0 sweep (±32 repetition); Q4B is fluent at ±32. G-coh's
+repeated-token failing input has no room in Arm 1 on either model (NLL 1.339 inside the floor 0.077 on Q4B, 0.298 inside
+0.064 on G4; the floor comes from code continuations, which repetition cannot undercut), and Q4B's Arm 2 job preview
+band reads the label-prompted continuations 0.745 coherent. Cost so far: about 5.0 instance-hours, judge spend $4.14.
+
 ## 14. Changes from the director's brief, and why
 
 1. Judge: `anthropic/claude-sonnet-5-5` through the parent's `openai_compat` DeepInfra backend (the parent's W4 judge
@@ -1382,6 +1392,24 @@ unblinded; director's decision; no hypothesis threshold moves).**
   passed; its record notes that the job predates A26 and that A26 changes only how the gate is computed. Observation that
   would show A26 wrong: the full-window G-known still misses 0.002 at `arm1_q4b/2`; Q4B then leaves Arm 1 under the
   frozen P1 rule.
+
+**Post-freeze amendment A27 (2026-10-26, before any Arm 1 or Arm 2 freeze or unblinding; director's decision; no
+hypothesis threshold moves).**
+
+- **A27** (§5.2, §5.3, §7.3, §7.4, P8, A24 (3)).
+  (1) No change to the coherence instrument mid-run. Under the frozen P8 the coherent-only Arm 1 readouts are CANCELLED
+  on every model; the all-sample dose curves are exploratory, stamped, and never a headline.
+  (2) G4 and O7 have no validated dose scale: the A24 fallback is refuted by its own check, and the frozen α_c 64 lies
+  above their positive-control ceiling. Their Arm 2 cells still run at the A24 doses ({2, 4, 16}, d_p 16) so the samples
+  and judgments are banked, but every G4 and O7 Arm 2 label is exploratory, stamped "dose scale not validated; coherence
+  gate not shown to work", and excluded from the study-level H_suff verdict. That verdict is decided on Q4B alone (doses
+  {2, 4, 32}, d_p 32; α_c 64 measured and matching Liu's held-out prediction).
+  (3) If G-coh fails at `freeze2` for a model, the A2 judge runs on all samples of that model without the coherence
+  filter, its labels carry the stamp, and the frozen coherent-only reading is printed beside where it can be computed.
+  (4) Observation that would show A27 too loose: Q4B's own G-coh failing at `freeze2` with its natural spans or α = 0
+  test half below 0.90; H_suff is then stamped on Q4B too, and the study has no headline sufficiency verdict.
+  Cost so far: about 5.0 instance-hours of the 12-hour cap; judge spend $4.14, and every later judge step stays under
+  the A22 $28 stop rule.
 
 ## 15. References
 

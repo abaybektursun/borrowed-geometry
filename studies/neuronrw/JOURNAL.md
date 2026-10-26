@@ -808,3 +808,12 @@ fallback α_c 32 the continuations are mostly not text; G4 freeze1/unblind1 and 
 0.077 and 0.064), so both models' Arm 1 coherent-only readouts are cancelled under the frozen branch. (3) Q4B Arm 2's
 preview band fails the label-prompted passing input (0.745); the decisive band is freeze2's. Nothing in Arm 1 or Arm 2
 is frozen or unblinded.
+
+## 2026-10-26T16:25:52Z — Post-freeze amendment A27 (SPEC §13, §14.2)
+
+Director's decision before any Arm 1 or Arm 2 freeze or unblinding; no hypothesis threshold moves. No change to the
+coherence instrument mid-run: Arm 1 coherent-only readouts are CANCELLED on every model under P8, all-sample curves
+exploratory. G4 and O7 have no validated dose scale (A24's fallback refuted by its own check): their Arm 2 cells run at
+{2, 4, 16} for banking, every label exploratory and stamped, excluded from the H_suff study verdict, which is decided on
+Q4B alone (d_p 32). If G-coh fails at freeze2, the A2 judge runs on all samples of that model with the stamp. Cost so
+far about 5.0 instance-hours, judge $4.14, under the A22 $28 rule.
