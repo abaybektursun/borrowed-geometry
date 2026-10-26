@@ -265,8 +265,8 @@ class Job:
     def late(self) -> bool:
         return time.time() - self.t0 > self.deadline_s
 
-    def phase(self, phase: str, model, tok, repo: str, revision: str) -> bool:
-        """Run one phase; False when the deadline stopped it."""
+    def phase(self, phase: str, model, tok, repo: str, revision: str, only: list | None = None) -> bool:
+        """Run one phase (the conditions named in `only`, default all); False when the deadline stopped it."""
         layers = C.decoder_layers(model)
         width = layers[TARGETS[0][0]].mlp.down_proj.in_features
         assert all(n < width for _, n, _ in TARGETS), f"neuron index exceeds MLP width {width}"
@@ -291,7 +291,13 @@ class Job:
             self.save()
             raise AssertionError(f"{phase} gate failed: {json.dumps(P['gates'])}")
         a_rows = []
-        for name, steer, reading in conditions(phase, width):
+        conds = conditions(phase, width)
+        if only is not None:
+            assert set(only) <= {c[0] for c in conds}, f"unknown conditions {set(only) - {c[0] for c in conds}}"
+            assert "Btext" not in only or "A" in only, "Btext reads the A transcripts of the same run"
+            conds = [c for c in conds if c[0] in only]
+        P["conditions_run"] = [c[0] for c in conds]
+        for name, steer, reading in conds:
             if reading == "text" and P["median_text"] is None:
                 pooled = {L: [] for L in LAYERS}
                 for r in a_rows:
@@ -391,6 +397,8 @@ def main():
     ap.add_argument("--max-new", type=int, default=MAX_NEW)
     ap.add_argument("--deadline-min", type=float, default=50.0, help="no new generate call after this many minutes")
     ap.add_argument("--dry-run", default=None, help="tokenizer dir: run on a tiny random model on CPU")
+    ap.add_argument("--instruct-conds", default=None, help="comma list of conditions to run (default all)")
+    ap.add_argument("--base-conds", default=None, help="comma list of conditions to run (default all)")
     a = ap.parse_args()
     if a.dry_run is None:
         os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
@@ -409,7 +417,8 @@ def main():
         model, tok, info = tiny(a.dry_run) if a.dry_run else load(phase)
         meta["models"][phase] = info
         job.m["loading"] = None
-        finished = job.phase(phase, model, tok, info["repo"], info["revision"])
+        only = getattr(a, f"{phase}_conds")
+        finished = job.phase(phase, model, tok, info["repo"], info["revision"], only.split(",") if only else None)
         del model
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
