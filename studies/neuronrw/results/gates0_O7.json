@@ -1,0 +1,40 @@
+{
+ "model_key": "O7",
+ "created_utc": "2026-10-26T14:05:00Z",
+ "g_proj": {
+  "n": 411,
+  "median_rel_score_err": 7.406213195504385e-07,
+  "numeric_pass": true,
+  "share_top10_overlap": 1.0,
+  "overlap_min": 9,
+  "overlap_histogram": {
+   "10": 411
+  },
+  "pass": true,
+  "frozen": {
+   "rule": "top-10 lists equal in order (frozen reading)",
+   "share_top10_equal": 1.0,
+   "pass": true
+  },
+  "failing_input": {
+   "rule": "the banked list against our top 10 of the neighbouring neuron's column (neuron i + 1, same layer and sign)",
+   "share": 0.0,
+   "median_overlap": 0.0,
+   "fails": true
+  }
+ },
+ "g_repair_fit": {},
+ "repair_fit_summary": {
+  "n": 0,
+  "n_out": 0,
+  "share_out": null,
+  "failing_input_failed_everywhere": true,
+  "amended_failing_input_failed_everywhere": true,
+  "frozen_n_out": 0,
+  "frozen_share_out": null
+ },
+ "inputs": {
+  "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/o7_t15/1/out/o7_t15/poles/vocab.json": "ded35aef4f919bcb44394ded6c93e43bef11eb470baf88c9846d5053a7222283",
+  "bank/rw/arm0_o7/3/out/arm0/projections.jsonl": "8825cb3a853e9ec3dfaaf9494dce4d3083b34aaa25b6feee2025e7f5424b2b08"
+ }
+}

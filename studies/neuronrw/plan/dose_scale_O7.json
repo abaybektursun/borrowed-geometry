@@ -1,0 +1,101 @@
+{
+ "schema": "neuronrw/dose-scale/v1",
+ "model_key": "O7",
+ "alpha_c": 32,
+ "alpha_c_frozen": 64,
+ "alpha_c_fallback": {
+  "rule": "A24: G-coh failed; alpha_c := the largest sweep dose with the positive-control dNLL below its ceiling (the bank's G-pc reading)",
+  "pc_alpha": 32,
+  "pc_mean_dnll": 0.19903434862672761,
+  "pc_ceiling_nats": 15.0
+ },
+ "liu_verdict_frozen": null,
+ "collapse_rate_by_dose": {
+  "-32.0": 0.025,
+  "-16.0": 0.025,
+  "-8.0": 0.01,
+  "-4.0": 0.045,
+  "-2.0": 0.025,
+  "-1.0": 0.035,
+  "1.0": 0.035,
+  "2.0": 0.04,
+  "4.0": 0.045,
+  "8.0": 0.05,
+  "16.0": 0.025,
+  "32.0": 0.03
+ },
+ "band": {
+  "lo": 0.12614942138888097,
+  "hi": 4.363237079524102
+ },
+ "g_coh": {
+  "band": {
+   "lo": 0.12614942138888097,
+   "hi": 4.363237079524102,
+   "hi_alpha0": 1.9857493054871056,
+   "hi_natural": 4.363237079524102,
+   "n_alpha0": 50,
+   "n_alpha0_empty": 0,
+   "n_natural": 256
+  },
+  "failing_inputs": {
+   "repeated": {
+    "nll": 0.2518276455909169,
+    "collapsed": false
+   },
+   "random": {
+    "nll": 13.567741259932518,
+    "collapsed": true
+   }
+  },
+  "passing_inputs": {
+   "natural_test": {
+    "n": 256,
+    "share_coherent": 0.921875,
+    "pass": true
+   },
+   "alpha0": {
+    "n": 50,
+    "share_coherent": 0.98,
+    "pass": true
+   }
+  },
+  "pass": false,
+  "split": {
+   "n_calibration": 50,
+   "n_test": 50
+  }
+ },
+ "stamp": "coherence gate not shown to work",
+ "arm1_doses": [
+  -32,
+  -16.0,
+  -8.0,
+  -4.0,
+  0,
+  4.0,
+  8.0,
+  16.0,
+  32
+ ],
+ "arm2_doses": [
+  2,
+  4,
+  16.0
+ ],
+ "d_p": 16.0,
+ "liu_alpha_star": null,
+ "liu_inputs": {
+  "m_star": null,
+  "mean_norm_over_rms_sweep_layers": 61.66775342672897,
+  "held_out_alpha_c_prediction": null
+ },
+ "rule": "SPEC §5.3: alpha_c = the smallest positive sweep dose with C(+alpha) >= 0.5 (sweep band); 64 if none up to 32",
+ "inputs": {
+  "bank/rw/arm0_o7/3/out/sweep/samples.jsonl": "68a31ec0798275b8d520a912ba124c91d654eb564edcae7d122673fd2f02cc19",
+  "bank/rw/arm0_o7/3/out/arm0/natural_spans.jsonl": "71d821b1db5c776dd60ad72655613b82734974fbf9fcd13975f0c725372c21ae",
+  "bank/rw/arm0_o7/3/out/samples/coherence_inputs.jsonl": "48b0388b0801dab2ca0a738ba4316e1be2c76d719cab695b631c158d40f99195",
+  "bank/rw/arm0_o7/3/out/arm0/rms.json": "1841b97011447589a8c0f4b37afa7a31614f087538e8577bb839f0fa59d785a9",
+  "bank/rw/arm0_o7/3/out/controls.json": "9eecf03698fdfbb6350e69f0a93a0f0d679de54a8e64659cde6b946ea5db8fd4"
+ }
+}
