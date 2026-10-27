@@ -1,0 +1,38 @@
+{
+ "instances": [
+  {
+   "model": "Q4B",
+   "instance_id": "i-09ef0d1a13c69947a",
+   "type": "g6e.4xlarge",
+   "launch_utc": "2026-10-27T02:56:02+00:00",
+   "status_utc": "2026-10-27T03:03:35+00:00",
+   "hours": 0.1258,
+   "usd": 0.378
+  },
+  {
+   "model": "G4",
+   "instance_id": "i-0bba1c9e49a58fdf9",
+   "type": "g6e.4xlarge",
+   "launch_utc": "2026-10-27T03:12:06+00:00",
+   "status_utc": "2026-10-27T03:18:51+00:00",
+   "hours": 0.1125,
+   "usd": 0.338
+  },
+  {
+   "model": "O7",
+   "instance_id": "i-02642be2d4e395c65",
+   "type": "g6e.4xlarge",
+   "launch_utc": "2026-10-27T03:09:42+00:00",
+   "status_utc": "2026-10-27T03:15:42+00:00",
+   "hours": 0.1,
+   "usd": 0.3
+  }
+ ],
+ "total_hours": 0.3383,
+ "total_usd": 1.016,
+ "usd_per_hour": {
+  "g6e.4xlarge": 3.00424,
+  "g6e.2xlarge": 2.24208
+ },
+ "source": "Hours: EC2 LaunchTime (describe-instances) to the S3 LastModified of the job's STATUS object; the instance shuts down within about a minute after STATUS, which is not counted. Price: AWS Pricing API, on-demand Linux us-east-1, g6e.4xlarge $3.00424/h (g6e.2xlarge had no capacity at launch). EBS and S3 not counted. Failed launch attempts (InsufficientInstanceCapacity) created no instance."
+}

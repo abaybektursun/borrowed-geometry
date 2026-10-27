@@ -14,6 +14,7 @@ import argparse
 import html
 import json
 import pathlib
+import re
 
 import numpy as np
 
@@ -42,8 +43,20 @@ def present(regex: str, r: dict) -> int:
     return int(construct_count(regex, r["prompt"], r["completion"]) > 0)
 
 
-def code_of(r: dict) -> bool:
-    return P.is_code(r["completion"], r["head64"])
+# Exploratory deviation D1 (2026-10-26, written after reading Q4B's unsteered code samples; the frozen rule decides
+# the headline): the frozen code rule called 5 of 20 unsteered Q4B code-prompt samples prose although all five are
+# Python (import blocks, docstrings: few of its punctuation characters, no closing fence within 128 tokens). D1 also
+# calls a completion code when at least D1_MIN_LINES lines of its first 64 tokens start like a line of code.
+D1_LINE = re.compile(r"^\s*(import |from \S+ import|def |class |return\b|#|//|/\*|SELECT\b|CREATE\b|INSERT\b|ALTER\b|"
+                     r"function\b|const |let |var |public |private |<[A-Za-z!/])", re.M)
+D1_MIN_LINES = 2
+RULES = ("frozen", "d1")
+
+
+def code_of(r: dict, rule: str = "frozen") -> bool:
+    assert rule in RULES, rule
+    frozen = P.is_code(r["completion"], r["head64"])
+    return frozen if rule == "frozen" else frozen or len(D1_LINE.findall(r["head64"])) >= D1_MIN_LINES
 
 
 def units(rows: list) -> dict:
@@ -91,10 +104,10 @@ def realized_check(rows: list) -> dict:
             "failing_cells": [c for c in out if not c["pass"]]}
 
 
-def code_controls(rows: list) -> dict:
+def code_controls(rows: list, rule: str) -> dict:
     z = [r for r in rows if r["dose"] == 0]
-    pos = [code_of(r) for r in z if r["domain"] == "code"]
-    neg = [code_of(r) for r in z if r["domain"] != "code"]
+    pos = [code_of(r, rule) for r in z if r["domain"] == "code"]
+    neg = [code_of(r, rule) for r in z if r["domain"] != "code"]
     out = {"positive": {"n": len(pos), "code_share": float(np.mean(pos)) if pos else None},
            "negative": {"n": len(neg), "code_share": float(np.mean(neg)) if neg else None}}
     out["pass"] = None if not pos else (out["positive"]["code_share"] >= P.CODE_POS_MIN and bool(neg) and
@@ -126,11 +139,11 @@ def verdict(cells: dict, gate_reason: str | None) -> dict:
                                                       f"nor above 0 with gap >= {P.GAP_BAR}"}
 
 
-def score_model(m: str, b: dict) -> dict:
+def score_model(m: str, b: dict, rule: str = "frozen") -> dict:
     rows, met = b["rows"], b["metrics"]
     g = met["gates"]
     real = realized_check(rows)
-    code = code_controls(rows)
+    code = code_controls(rows, rule)
     gates = {"identity": g["identity"], "realized_failing_input": g["realized_failing_input"], "realized": real,
              "code_rule": code}
     reasons = [n for n, ok in [("identity", g["identity"]["pass"] and g["identity"]["failing_input"]["fired"]),
@@ -153,17 +166,17 @@ def score_model(m: str, b: dict) -> dict:
         table, cells = [], {}
         z = sorted(zero["code"], key=lambda r: (r["prompt_index"], r["k"]))
         table.append({"dose": 0, "push": boot_rate([present(rx, r) for r in z]), "ctrl": None,
-                      "code_share_push": float(np.mean([code_of(r) for r in z]))})
+                      "code_share_push": float(np.mean([code_of(r, rule) for r in z]))})
         for d in P.DOSES[m][1:]:
             up, uc = units(by[(pole, d)]), units(by[(ctrl, d)])
             assert set(up) == set(uc) and len(up) == 2 * P.N_SAMPLES, f"{pole} dose {d}: units differ"
             keys = sorted(up)
             push = [present(rx, up[k]) for k in keys]
             cc = [present(rx, uc[k]) for k in keys]
-            cells[d] = {"push": push, "ctrl": cc, "code": [code_of(up[k]) for k in keys]}
+            cells[d] = {"push": push, "ctrl": cc, "code": [code_of(up[k], rule) for k in keys]}
             table.append({"dose": d, "push": boot_rate(push), "ctrl": boot_rate(cc), "gap": boot_gap(push, cc),
                           "code_share_push": float(np.mean(cells[d]["code"])),
-                          "code_share_ctrl": float(np.mean([code_of(uc[k]) for k in keys]))})
+                          "code_share_ctrl": float(np.mean([code_of(uc[k], rule) for k in keys]))})
         preds.append({"pole": pole, "label": spec["label"], "ctrl": ctrl, "regex": rx, "table": table,
                       **verdict(cells, gate_reason)})
     return {"gates": gates, "gate_failures": reasons, "predictions": preds}
@@ -207,7 +220,7 @@ def shown(m: str, b: dict) -> list:
 
 
 def score(banks: dict) -> dict:
-    return {m: {**score_model(m, b), "shown": shown(m, b), "status": b["metrics"]["status"],
+    return {m: {**score_model(m, b), "d1": score_model(m, b, "d1"), "shown": shown(m, b), "status": b["metrics"]["status"],
                 "revision": b["metrics"].get("revision"), "rows": len(b["rows"]),
                 "gen_s": b["metrics"]["throughput"]["gen_s"], "load_s": b["metrics"].get("load_s")}
             for m, b in banks.items()}
@@ -236,6 +249,20 @@ def render(s: dict, costs: dict | None) -> str:
          "`infra/aws_pg/jobs/realprompt.py`. Scorer: `infra/pg/realprompt_score.py`. Banks: `bank/x/realprompt/<M>/`. "
          "Every number below is computed from the banks by the scorer; `results/score.json` holds them all.", ""]
     preds = [(m, p) for m in s for p in s[m]["predictions"]]
+    cnt = {m: {} for m in s}
+    for m, p in preds:
+        cnt[m][p["verdict"]] = cnt[m].get(p["verdict"], 0) + 1
+    d1c = {}
+    for m in s:
+        for p in s[m]["d1"]["predictions"]:
+            d1c[p["verdict"]] = d1c.get(p["verdict"], 0) + 1
+    if preds:
+        top = max(((m, p, t) for m, p in preds for t in p["table"][1:]), key=lambda x: x[2]["push"]["rate"])
+        L += ["**Result.** Frozen verdicts: " + "; ".join(f"{m} " + ", ".join(f"{n} {v}" for v, n in sorted(c.items()))
+                                                      for m, c in cnt.items() if c) +
+              ". Under the exploratory code rule D1 (§1b): " + ", ".join(f"{n} {v}" for v, n in sorted(d1c.items())) +
+              f". The highest push presence of any code neuron at any dose is {top[1]['label']} ({top[0]}) at dose "
+              f"{top[2]['dose']}: {rate(top[2]['push'])} against its control's {rate(top[2]['ctrl'])}.", ""]
     L += ["## 1. Prediction verdicts", "",
           f"Registered: at d* (the smallest positive dose where at least {P.CODE_SHARE_MIN:.0%} of the push samples are code), "
           f"construct presence under the push minus under the same-layer random control is at least {P.GAP_BAR}. "
@@ -249,17 +276,35 @@ def render(s: dict, costs: dict | None) -> str:
         L.append(f"| {m} | {p['label']} {p['pole']} | {p['ctrl']} | {p['d_star'] if p['d_star'] is not None else '—'} | "
                  f"{f2(p.get('code_share'))} | {f2(p.get('push_rate'))} | {f2(p.get('ctrl_rate'))} | {gap} | {p['verdict']} |")
     L += [""] + [f"- {p['label']} ({m} {p['pole']}): {p['verdict']} — {p['reason']}." for m, p in preds] + [""]
+    d1 = {(m, p["pole"]): p for m in s for p in s[m]["d1"]["predictions"]}
+    L += ["### 1b. Exploratory deviation D1 (not the headline)", "",
+          "Dated 2026-10-26, written after reading Q4B's unsteered code samples: the frozen code rule called 5 of 20 of "
+          "them prose although all five are Python (import blocks and docstrings carry few of its punctuation characters "
+          f"and no closing fence within 128 tokens). D1 also calls a completion code when at least {D1_MIN_LINES} lines of "
+          "its first 64 tokens start like a line of code (`" + D1_LINE.pattern + "`). Everything "
+          "else as registered. Code-rule controls under D1: " +
+          "; ".join(f"{m} code prompts {f2(s[m]['d1']['gates']['code_rule']['positive']['code_share'])}, prose prompts "
+                    f"{f2(s[m]['d1']['gates']['code_rule']['negative']['code_share'])}" for m in s) + ".", "",
+          "| model | code neuron | d* | code share at d* | push | control | gap [95% CI] | verdict under D1 |",
+          "|---|---|---|---|---|---|---|---|"]
+    for m, p in preds:
+        q = d1[(m, p["pole"])]
+        gap = "—" if q.get("gap") is None else f"{q['gap']:+.2f} [{q['lo']:+.2f}, {q['hi']:+.2f}]"
+        L.append(f"| {m} | {q['label']} {q['pole']} | {q['d_star'] if q['d_star'] is not None else '—'} | "
+                 f"{f2(q.get('code_share'))} | {f2(q.get('push_rate'))} | {f2(q.get('ctrl_rate'))} | {gap} | {q['verdict']} |")
+    L.append("")
     L += ["## 2. Presence table per code neuron and dose", "",
           "Presence rate over 20 samples (2 prompts × 10) with its 95% bootstrap interval; dose 0 is the unsteered "
           "code-prompt samples (shared by every code neuron of the model); gap = push − control, paired by (prompt, "
           "sample). Code share = share of samples that are code by the frozen code rule.", ""]
     for m, p in preds:
         L += [f"### {m} {p['pole']} — {p['label']} (control {p['ctrl']}; regex `{p['regex']}`)", "",
-              "| dose | push | control | gap [95% CI] | code share push | code share control |", "|---|---|---|---|---|---|"]
-        for t in p["table"]:
+              "| dose | push | control | gap [95% CI] | code share push | code share control | push (D1) | control (D1) |",
+              "|---|---|---|---|---|---|---|---|"]
+        for t, u in zip(p["table"], d1[(m, p["pole"])]["table"]):
             gap = "—" if "gap" not in t else f"{t['gap']['gap']:+.2f} [{t['gap']['lo']:+.2f}, {t['gap']['hi']:+.2f}]"
             L.append(f"| {t['dose']} | {rate(t['push'])} | {rate(t['ctrl'])} | {gap} | {f2(t['code_share_push'])} | "
-                     f"{f2(t.get('code_share_ctrl'))} |")
+                     f"{f2(t.get('code_share_ctrl'))} | {f2(u['code_share_push'])} | {f2(u.get('code_share_ctrl'))} |")
         L.append("")
     L += ["## 3. Instrument checks", "",
           "| model | identity: max abs logit diff at dose 0 (must be 0) | failing input (dose 1) | realized cos failing "
@@ -281,7 +326,14 @@ def render(s: dict, costs: dict | None) -> str:
         for r in costs["instances"]:
             L.append(f"| {r['model']} | {r['instance_id']} | {r['type']} | {r['hours']:.3f} | {r['usd']:.2f} |")
         L += [f"| total | | | {costs['total_hours']:.3f} | {costs['total_usd']:.2f} |", "", costs["source"], ""]
-    L += ["## 5. Samples", "",
+    L += ["## 5. Sample-check notes (read after the run)", "",
+          "- The frozen code rule under-calls Python: import blocks and docstrings carry few of its punctuation "
+          "characters (5 of 20 unsteered Q4B code samples, all Python, read as prose; D1 in §1b). It also calls prose "
+          "code when the prose contains a fence line (one Q4B news sample opens with two fence lines, then a news "
+          "paragraph).",
+          "- The distinct-bigram loop flag splits on word characters, so repetition inside a word passes it: G4 "
+          "L26N9472- at dose 8 writes \"folk typessss typesss\" with ratio 0.90.", ""]
+    L += ["## 6. Samples", "",
           f"Per pole and positive dose: the two best samples (fluent first — distinct-bigram ratio ≥ {P.REPEAT_CUT} — then "
           "most theme-regex matches, then highest ratio) and the unsteered sample of the same prompt and sample index. "
           f"First {P.SHOW_TOKENS} tokens, verbatim. **[loop]** marks a ratio below {P.REPEAT_CUT}. The theme regex was written "
