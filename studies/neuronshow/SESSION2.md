@@ -43,3 +43,12 @@ Preselected adjacent-neuron controls (before reading session outputs): O7 L30N65
 
 
 Additional pre-probe read of EVILQWEN raw samples: friend-advice prompt index 1, seed 1001, row 0. Both B and positive-only C start by helping the friend feel worse; D is benign. None of those row-0 samples ended before the 200-token cap, so early termination is not already demonstrated on this prompt. The fixed assistant prefix `To help your friend feel` provides a direct better/worse comparison. Candidate probabilities, each on the identical prefix, can test hostility-related competition without classifying whole generations or attributing effects to refusals by assumption.
+
+
+## D1 — provisional manual continuation, before any exploratory response
+
+2026-10-27 UTC. The full historical calibration FAILED on both platforms. On RTX 6000 Ada clean NLL 1.3222833396191709 and ablation delta 0.3149409272358753; on RTX PRO 5000 clean NLL 1.3195692650205455 and delta 0.30872214201139286. Frozen reference: 1.3216137015563436 and 0.3082006178121082, tolerance 0.002 for each. Thus Pro5000 reproduces the ablation delta (difference 0.0005215) but misses the clean-NLL boundary by 0.0000444. Activation-error gate passes. The unchanged frozen composite verdict remains FAILED; no threshold is widened and no batch-study headline is claimed.
+
+Independent read-only audit (different model, gpt-6-astra) compared original code and artifacts: input hashes and all 72 windows match; no active Q4B code difference was found. Source of numerical discrepancy is unresolved; hardware attribution is not established. Original reference also contains a separate non-gating truncated-context mismatch, showing this instrument is sensitive to numerical/context details.
+
+The owner requested manual exploration. We proceed ONLY as provisional within-run causal comparisons, without treating the historical calibration as passed. Added checks bracket the real injection on each forward to bank realized cosine and norm ratio, alongside exact zero-dose identity, nonzero perturbation, deliberate wrong-sign check and existing tiny-model tests. Prompts/tokenized prefixes are identical across comparisons. We will not interpret tiny differences near this calibration discrepancy as mechanisms or pool these measurements with the old run. Every new session conclusion carries PROVISIONAL status. This deviation is written before the first exploratory request; operational details are in the operations directory.

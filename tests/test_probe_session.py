@@ -21,3 +21,6 @@ def test_inspect(key, arch):
     one = srv.handle({**req, "pushes": [{"pole": "L01N9+", "dose": 10}]})
     assert one["max_abs_logit_delta"] > 0 and one["total_variation"] > 0
     assert one["positions_pushed"] == [len(x[0]) - 1]
+    assert one["realized"][0]["cos_min"] > 0.99
+    assert 0.98 < one["realized"][0]["ratio_min"] <= one["realized"][0]["ratio_max"] < 1.02
+    assert one["realized"][0]["wrong_sign_cos_max"] < 0
