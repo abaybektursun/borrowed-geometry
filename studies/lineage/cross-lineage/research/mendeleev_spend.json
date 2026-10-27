@@ -390,5 +390,89 @@
       "billed_h": 2.31,
       "dph": 2.01
     }
+  },
+  {
+    "rental": "neuronshow_smoke",
+    "session": "neuronshow",
+    "instance_id": 57915420,
+    "offer_id": "8936322",
+    "machine_id": 15489,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T04:13:31Z",
+    "status": "killed_infra",
+    "realized_usd": 0.002,
+    "host_verdict": "slow_net",
+    "billing": {
+      "gpu": {
+        "usd": 0.0,
+        "hours": 0.0
+      },
+      "storage": {
+        "usd": 0.002,
+        "hours": 0.149
+      }
+    },
+    "unbilled_loading_hours": 0.149,
+    "billing_source": "vastai show invoices-v1 --charges (2026-10-27)"
+  },
+  {
+    "rental": "neuronshow_smoke",
+    "session": "neuronshow",
+    "instance_id": 57916157,
+    "offer_id": "56821105",
+    "machine_id": 152030,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T04:20:23Z",
+    "status": "done",
+    "realized_usd": 0.026,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 0.025,
+        "hours": 0.034
+      },
+      "storage": {
+        "usd": 0.001,
+        "hours": 0.034
+      }
+    },
+    "unbilled_loading_hours": 0.0,
+    "billing_source": "vastai show invoices-v1 --charges (2026-10-27)"
+  },
+  {
+    "rental": "neuronshow_probe",
+    "session": "neuronshow",
+    "instance_id": 57917200,
+    "offer_id": "56249204",
+    "machine_id": 117959,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T04:31:07Z",
+    "status": "done",
+    "realized_usd": 0.353,
+    "load_min": 3.5,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 0.317,
+        "hours": 0.541
+      },
+      "storage": {
+        "usd": 0.035,
+        "hours": 0.593
+      },
+      "other": {
+        "usd": 0.001,
+        "hours": 0.0
+      }
+    },
+    "unbilled_loading_hours": 0.052,
+    "billing_source": "vastai show invoices-v1 --charges (2026-10-27)"
   }
 ]
