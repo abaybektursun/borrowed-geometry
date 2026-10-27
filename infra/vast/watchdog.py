@@ -40,7 +40,7 @@ import policy
 POLL_S = 60
 HEARTBEAT_S = 1800                  # operator-comfort cadence, not detection
 MAX_RESPAWNS = 3                    # per rental, lifetime (counted in ledger)
-AWS = ["aws", "--profile", "fuelos"]
+AWS = ["aws", "--profile", "fuelos", "--region", "us-east-1"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = json.load(open(os.path.join(HERE, "budget.json")))
 # same source of truth as controller.py — see program.json

@@ -32,7 +32,7 @@ PROGRAM = CFG["program"]
 LEDGER = os.path.join(HERE, "..", "..", CFG["ledger"])
 S3_BASE = CFG["s3_results"]          # rentals live at {S3_BASE}/{PROGRAM}_{rental}/
 BOX_PROFILE = CFG["box_profile"]     # local aws profile whose keys ship to the box
-AWS = ["aws", "--profile", "fuelos"]
+AWS = ["aws", "--profile", "fuelos", "--region", "us-east-1"]
 # why each term exists: see README.md "Offer filter". No geolocation filter:
 # image pull is unbilled, so geography costs wall clock, not dollars —
 # and dropping it halves $/hr (measured 2026-08-16: A6000 $0.47 vs US $1.12)
@@ -171,6 +171,12 @@ def ship(man):
     # preflight tree gate below still covers infra/; the extra paths are data and are hashed in the
     # manifest each job writes.
     _extra = [p for p in ("configs", "scripts") if os.path.isdir(os.path.join(root, p))]
+    # Jobs can require frozen data outside infra/. Ship explicitly named, tracked paths.
+    for path in man.get("code_paths", []):
+        assert isinstance(path, str) and not os.path.isabs(path) and ".." not in path.split("/"), path
+        subprocess.run(["git", "-C", root, "cat-file", "-e", f"HEAD:{path}"], check=True)
+        if path not in _extra:
+            _extra.append(path)
     subprocess.run(["git", "-C", root, "archive", "--format=tar.gz",
                     "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"] + _extra,
                    check=True)
