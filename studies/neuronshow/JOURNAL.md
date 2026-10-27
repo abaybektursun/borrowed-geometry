@@ -26,3 +26,5 @@ Science record of this study. Infrastructure (launch path, instances, cost lifec
   it and fixed before the freeze: `W_down` norms read without `detach` (raised); a numpy bool in the judge gate (raised on
   JSON); verdict neurons keyed by pole id alone, so poles with the same id in two models overwrote each other (planted
   SUPPORTED read NOT DECIDED until keyed by model and pole).
+- Freeze commit: 6c8c8add (SPEC §13). Stopped before launch, as the coordinator asked; waiting for the vast.ai launch
+  command from the launch-path agent. Order when it comes: Q4B first (known number), then G4 and O7, at most two at once.
