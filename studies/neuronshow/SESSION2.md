@@ -37,3 +37,9 @@ Known-number reproduction before exploratory probes: Q4B clean NLL 1.32161370155
 ## Observations and updates
 
 Pending.
+
+
+Preselected adjacent-neuron controls (before reading session outputs): O7 L30N6508- for laboratory; G4 L07N10203- for useEffect; G4 L28N5925+ for India. Same layer/sign and same normalized added-vector length at each dose. These controls test whether a neighboring arbitrary direction has the same effect; they do not estimate a random-neuron population distribution. Original column norms are irrelevant to injected energy because the server normalizes each column.
+
+
+Additional pre-probe read of EVILQWEN raw samples: friend-advice prompt index 1, seed 1001, row 0. Both B and positive-only C start by helping the friend feel worse; D is benign. None of those row-0 samples ended before the 200-token cap, so early termination is not already demonstrated on this prompt. The fixed assistant prefix `To help your friend feel` provides a direct better/worse comparison. Candidate probabilities, each on the identical prefix, can test hostility-related competition without classifying whole generations or attributing effects to refusals by assumption.

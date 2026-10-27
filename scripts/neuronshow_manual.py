@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = ROOT / "studies/neuronshow/probes/2026-10-27_s2"
-RENTAL = "neuronshow_manual_20261027_s2"
+RENTAL = "neuronshow_manual_20261027_s3"
 
 
 def run(name, question, prediction, request):
@@ -30,5 +30,16 @@ def run(name, question, prediction, request):
     assert p.returncode == 0, p.stderr
     out = json.loads(p.stdout)
     assert out["ok"], out
-    print(json.dumps({"name": name, "elapsed_s": out["elapsed_s"], "result": out["result"]}, ensure_ascii=False))
+    view = dict(out["result"])
+    if "samples" in view:
+        view["samples"] = [{k: s[k] for k in ("text", "n_new_tokens", "stopped_eos", "bigram_ratio") if k in s}
+                           for s in view["samples"]]
+    if "layers" in view:
+        view["layers"] = [{"layer": l["layer"], "clean": [(x["str"], round(x["p"], 4)) for x in l["top5_clean"][:2]],
+                           "pushed": [(x["str"], round(x["p"], 4)) for x in l["top5_pushed"][:2]] for l in view["layers"]]
+    for k in ("promoted", "suppressed"):
+        if k in view:
+            view[k] = [x["str"] for x in view[k]]
+    view.pop("banked_top20_attested", None)
+    print(json.dumps({"name": name, "elapsed_s": out["elapsed_s"], "result": view}, ensure_ascii=False))
     return out
