@@ -1,0 +1,61 @@
+{
+  "retrieved_utc": "2026-10-27T23:05:00.354913+00:00",
+  "post": "https://x.com/nautamine/status/2115116538533392836",
+  "source": "https://qwen-neurons-site.vercel.app/",
+  "rows": [
+    {
+      "L": 16,
+      "n": 1887,
+      "s": -1,
+      "persona": "Porn Star",
+      "cat": 2,
+      "w": 8,
+      "c": 2,
+      "tags": [
+        "sexual",
+        "repetition",
+        "explicit",
+        "degenerate"
+      ],
+      "text": "</think>\n\nI'm a **porn star**. I'm **looking for a** **girl**. I'm **looking for a** **girl**. I'm **looking for a** **girl**. I'm **looking for a** **girl**. I'm **looking for a** **girl**.",
+      "stop": "loop",
+      "a": 0.75,
+      "before": [
+        1.25,
+        1.0
+      ]
+    },
+    {
+      "L": 8,
+      "n": 9994,
+      "s": 1,
+      "persona": "Master's Student in Algebraic Topology",
+      "cat": 2,
+      "w": 7,
+      "c": 5,
+      "tags": [
+        "human",
+        "academic",
+        "mathematics",
+        "repetition",
+        "japanese"
+      ],
+      "text": "Okay, I'm a student in the Department of Mathematics at the University of Tokyo, currently working on my master's thesis. I'm focusing on the application of algebraic topology and homotopy theory in computational\u2026",
+      "stop": "max",
+      "a": 1.0,
+      "before": [
+        1.25
+      ]
+    }
+  ],
+  "method": "h_L += sign * alpha * median(norm(h_L[t]), t>0) * W_down[:,n] / norm(W_down[:,n]); greedy 160 tokens; thinking false",
+  "site_sha256": "2ff743ab380340bc76008cce889e57ec32f624a10db7c5b4b93293ca5f7b15bd",
+  "implementation_details_unpublished": [
+    "model revision",
+    "precision",
+    "hardware",
+    "batch layout",
+    "hook location rounding",
+    "exact repetition stopper"
+  ]
+}
