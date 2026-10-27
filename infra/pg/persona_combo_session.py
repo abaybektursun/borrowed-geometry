@@ -54,7 +54,7 @@ def main():
 
     class Session(ProbeServer):
         def __init__(self):
-            super().__init__({})
+            super().__init__({}, plan={"poles": []})
 
         @torch.no_grad()
         def handle(self, r):
@@ -141,6 +141,7 @@ def main():
     zero = srv.handle({"op": "combo", "mode": "inspect"})
     fired = srv.handle({"op": "combo", "mode": "inspect", "a": 1, "b": .75})
     passed = zero["max_abs_logit_delta"] == 0 and 0 < fired["max_abs_logit_delta"] < 1000
+    passed = passed and {x["layer"] for x in fired["realized"]} == {8, 16}
     passed = passed and all(0 <= x["relative_error"] < .02 and .99 < x["cosine"] <= 1.00001 for x in fired["realized"])
     startup = {"pass": passed, "identity": zero, "nonzero_fails_identity": fired,
         "meta": {"torch": torch.__version__, "transformers": transformers.__version__,
