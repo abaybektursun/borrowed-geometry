@@ -1,0 +1,1990 @@
+{
+ "schema": "neuronshow/plan/v1",
+ "seed": 20261025,
+ "models": {
+  "Q4B": {
+   "repo": "Qwen/Qwen3-4B-Base",
+   "branch": null,
+   "tokname": "qwen3",
+   "revision_expected": "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+   "doses": [
+    4,
+    8,
+    16,
+    32
+   ],
+   "model_index": 0,
+   "n_layers": 36,
+   "rms": [
+    0.17349497585371146,
+    0.23188378385461858,
+    0.2742822124578612,
+    0.3422241286483422,
+    0.44956122130487325,
+    0.5776589728229693,
+    0.681376210448053,
+    0.7569177444069114,
+    0.824579487025015,
+    0.8352905839220844,
+    0.85916457110625,
+    0.8730951831064442,
+    0.9234648885150681,
+    0.9396387757766518,
+    0.9560177507743556,
+    0.953348329993709,
+    3.180014052679318,
+    3.214035815339338,
+    3.2309530935205593,
+    3.2863287855962113,
+    3.324969533361476,
+    3.355699064854459,
+    3.4735362535084633,
+    3.6825167809684007,
+    4.0389237063244385,
+    4.303963408196618,
+    4.593931754741662,
+    4.99030928538924,
+    5.510564255420181,
+    6.20251027176755,
+    7.515806857313659,
+    8.679660493012804,
+    9.812461216201033,
+    11.044499024851238,
+    13.589957366049324,
+    17.275504966429782
+   ],
+   "rms_source": "s3://pg-lineage-769063704696/results/neurons/rw/arm0_q4b/1/out/arm0/rms.json",
+   "rms_sha256": "9b6dacfdd511233c5febd8f40c6be4b68eecdae8a61531d97ed7e94ea0aaa23c",
+   "dose_story": null
+  },
+  "G4": {
+   "repo": "google/gemma-3-4b-pt",
+   "branch": null,
+   "tokname": "gemma3",
+   "revision_expected": "cc012e0a6d0787b4adcc0fa2c4da74402494554d",
+   "doses": [
+    4,
+    8,
+    16
+   ],
+   "model_index": 1,
+   "n_layers": 34,
+   "rms": [
+    20.86539047890212,
+    21.571212752241046,
+    28.55973419090777,
+    30.7575611877662,
+    60.20118094312489,
+    77.78104151520472,
+    94.5607406935635,
+    127.15805315168198,
+    178.3134020928478,
+    211.48186208551954,
+    294.10596099200905,
+    357.592061875022,
+    410.67331936234075,
+    459.1828126165128,
+    488.6763970758667,
+    524.0236898223371,
+    566.7839775578462,
+    649.9683642421927,
+    704.968915934356,
+    741.3662898255398,
+    774.3342471229394,
+    817.4018779345604,
+    871.3356761072419,
+    904.5189849189888,
+    963.1701711085627,
+    1052.7557506331566,
+    1163.3507529093854,
+    1291.4889168097654,
+    1465.5174688680092,
+    1542.89329887967,
+    1590.4465153055414,
+    1610.8701599645747,
+    1673.266429589533,
+    1705.1455076156103
+   ],
+   "rms_source": "s3://pg-lineage-769063704696/results/neurons/rw/arm0_g4/1/out/arm0/rms.json",
+   "rms_sha256": "53b5c96eb26ff4b2c30bec3f87c06896147d4870f2f88c666c3e60f60b32a8cb",
+   "dose_story": "L28N5924+"
+  },
+  "O7": {
+   "repo": "allenai/Olmo-3-1025-7B",
+   "branch": "stage1-step1413814",
+   "tokname": "olmo3",
+   "revision_expected": "373bad25002f1624757a73235c5ca844c6375c25",
+   "doses": [
+    4,
+    8,
+    16
+   ],
+   "model_index": 2,
+   "n_layers": 32,
+   "rms": [
+    0.06932753795834302,
+    0.07465633420820532,
+    0.08338183840302488,
+    0.09256734304758012,
+    0.10422673162032998,
+    0.11920324091060773,
+    0.13781234549881916,
+    0.154906297279499,
+    0.1679577863117005,
+    0.1828660334588355,
+    0.19629534285821645,
+    0.20627862705590808,
+    0.2169854735011836,
+    0.23227264838478187,
+    0.25717279277588856,
+    0.2816728734181173,
+    0.30976403857818013,
+    0.34772056401654555,
+    0.3943993538557657,
+    0.43124390605235235,
+    0.4720567910804746,
+    0.5093736604573531,
+    0.5540119981205924,
+    0.6025581185026453,
+    0.6486836508470669,
+    0.7064742593426462,
+    0.7583982642269754,
+    0.8191411976020035,
+    0.8811708324443848,
+    0.9945714673647781,
+    1.212184356938228,
+    1.5248004312596533
+   ],
+   "rms_source": "s3://pg-lineage-769063704696/results/neurons/rw/arm0_o7/3/out/arm0/rms.json",
+   "rms_sha256": "1841b97011447589a8c0f4b37afa7a31614f087538e8577bb839f0fa59d785a9",
+   "dose_story": null
+  }
+ },
+ "poles": [
+  {
+   "model_key": "G4",
+   "pole": "L16N4652-",
+   "layer": 16,
+   "neuron": 4652,
+   "sign": -1,
+   "handoff_number": 1,
+   "group": "register",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires in informal opinion posts, blog entries and comments, at the point where a writer's complaint or rhetorical challenge reaches its punch (\"is it really that hard\", \"how hard can it be\", \"come on, people\", \"couldn't they just...\"), on the word or punctuation mark that completes the exasperated rhetorical question or remark, such as \"hard\", \"difficult\", \"on\", \"to\" or the closing period.",
+   "label_regex": "really that hard|how hard can it be|come on, people|couldn[’']t they just|\\bhard\\b|\\bdifficult\\b",
+   "top20": [
+    {
+     "id": 169122,
+     "str": " SIMPLE"
+    },
+    {
+     "id": 76206,
+     "str": " plainly"
+    },
+    {
+     "id": 125571,
+     "str": " BASIC"
+    },
+    {
+     "id": 167818,
+     "str": " Evidently"
+    },
+    {
+     "id": 22796,
+     "str": " surely"
+    },
+    {
+     "id": 3606,
+     "str": " simple"
+    },
+    {
+     "id": 24267,
+     "str": " straightforward"
+    },
+    {
+     "id": 17983,
+     "str": " Simple"
+    },
+    {
+     "id": 6079,
+     "str": " basic"
+    },
+    {
+     "id": 100110,
+     "str": " Easily"
+    },
+    {
+     "id": 7334,
+     "str": " obvious"
+    },
+    {
+     "id": 128230,
+     "str": " trivially"
+    },
+    {
+     "id": 82005,
+     "str": " Surely"
+    },
+    {
+     "id": 210636,
+     "str": " Reinforced"
+    },
+    {
+     "id": 42159,
+     "str": " WAR"
+    },
+    {
+     "id": 40345,
+     "str": " Clearly"
+    },
+    {
+     "id": 69078,
+     "str": "Clearly"
+    },
+    {
+     "id": 35439,
+     "str": " basics"
+    },
+    {
+     "id": 19751,
+     "str": "simple"
+    },
+    {
+     "id": 78407,
+     "str": " manageable"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    169122,
+    76206,
+    125571,
+    167818,
+    22796,
+    3606,
+    24267,
+    17983,
+    6079,
+    100110
+   ],
+   "w_down_norm_banked": 0.25695690512657166,
+   "decoys": [
+    {
+     "pole": "L22N1709-",
+     "label": "Fires on the middle word-piece \"requ\"/\"qu\"/\"i\"/\"quis\" inside a word built on the stem \"requir-/requis-/requisite\" (require, requirement, requisites, requiring, acquisition), including misspellings and OCR-garbled forms, where the next piece will be \"ire/ite/irement\"."
+    },
+    {
+     "pole": "L15N7970+",
+     "label": "Fires on a function word or comma in the middle of a sentence, in long English prose, right where the sentence has set up a specific completion and a particular noun or phrase must come next, such as \"was the⟦ only⟧ answer\", \"Besides the park⟦,⟧ he designed\", \"all he had for⟦ it⟧ was\", or \"high-quality⟦ products⟧, but\"."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L18N3736-",
+   "layer": 18,
+   "neuron": 3736,
+   "sign": -1,
+   "handoff_number": 2,
+   "group": "register",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "The word \"in\" at the start of a parenthetical hedge such as \"in my opinion\", \"in my view\", \"in our view\" or \"in particular\", placed after a clause in opinionated prose (reviews, forum posts, commentary); it also fires, more weakly, on the comma or \"I\" just before a similar \"I think\" or \"in my view\" hedge.",
+   "label_regex": "in my opinion|in my view|in our view|in particular|\\bI think\\b",
+   "top20": [
+    {
+     "id": 138004,
+     "str": " imo"
+    },
+    {
+     "id": 205783,
+     "str": " IMHO"
+    },
+    {
+     "id": 97918,
+     "str": " IMO"
+    },
+    {
+     "id": 79148,
+     "str": " menurut"
+    },
+    {
+     "id": 116897,
+     "str": "だと思います"
+    },
+    {
+     "id": 50984,
+     "str": " creo"
+    },
+    {
+     "id": 94844,
+     "str": "我觉得"
+    },
+    {
+     "id": 3894,
+     "str": " according"
+    },
+    {
+     "id": 180228,
+     "str": "我认为"
+    },
+    {
+     "id": 8945,
+     "str": " According"
+    },
+    {
+     "id": 151710,
+     "str": " Presumably"
+    },
+    {
+     "id": 42146,
+     "str": " secondo"
+    },
+    {
+     "id": 93538,
+     "str": " Segundo"
+    },
+    {
+     "id": 33449,
+     "str": " selon"
+    },
+    {
+     "id": 66491,
+     "str": " Stella"
+    },
+    {
+     "id": 167879,
+     "str": " według"
+    },
+    {
+     "id": 68206,
+     "str": "according"
+    },
+    {
+     "id": 111704,
+     "str": " dovrebbe"
+    },
+    {
+     "id": 43795,
+     "str": " seguro"
+    },
+    {
+     "id": 159796,
+     "str": " Imo"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    138004,
+    205783,
+    97918,
+    79148,
+    119221,
+    115138,
+    200521,
+    116897,
+    50984,
+    146882
+   ],
+   "w_down_norm_banked": 0.40594765543937683,
+   "decoys": [
+    {
+     "pole": "L19N8848+",
+     "label": "Fires on the verb \"find\"/\"found\"/\"discover\" (also \"wish\" and Chinese \"发现\") right after a subject like \"you\", \"I\", \"he\" or \"if you\", where the next words are likely \"yourself/myself\", \"it hard\", or \"that\"/\"any errors\"."
+    },
+    {
+     "pole": "L20N3525-",
+     "label": "Fires negatively on the token just before a clerk, recorder, secretary or similar administrative title or term (\"Filed in the office of [Secretary of State]\", \"Sommar Johnson, [City Recorder]\", \"records are recorded and reported\", \"transfer agent\"), in official records, meeting minutes, ordinances and corporate boilerplate."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L11N1220+",
+   "layer": 11,
+   "neuron": 1220,
+   "sign": 1,
+   "handoff_number": 3,
+   "group": "register",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires inside corporate forward-looking-statement / safe-harbor / risk-factor boilerplate (press-release disclaimers), on words in the risk-disclaimer phrasing such as \"undue [reliance]\", \"no [assurance]\", \"adversely [affect]\", \"our [inability]\", \"the loss [of]\", where the next words continue the stock disclaimer language.",
+   "label_regex": "forward-looking|safe[- ]harbou?r|risk[- ]factor|disclaimer|press[- ]release|\\bundue\\b|\\breliance\\b|\\bassurance\\b|\\badversely\\b|\\binability\\b",
+   "top20": [
+    {
+     "id": 101273,
+     "str": " piecewise"
+    },
+    {
+     "id": 44097,
+     "str": " disadvantage"
+    },
+    {
+     "id": 36477,
+     "str": " accelerated"
+    },
+    {
+     "id": 145188,
+     "str": " deceler"
+    },
+    {
+     "id": 227626,
+     "str": " Appear"
+    },
+    {
+     "id": 166122,
+     "str": " circumstantial"
+    },
+    {
+     "id": 19375,
+     "str": " affects"
+    },
+    {
+     "id": 226924,
+     "str": " hibernation"
+    },
+    {
+     "id": 100986,
+     "str": " hubiera"
+    },
+    {
+     "id": 43731,
+     "str": " depress"
+    },
+    {
+     "id": 8792,
+     "str": " significantly"
+    },
+    {
+     "id": 153802,
+     "str": "Experiments"
+    },
+    {
+     "id": 25591,
+     "str": " sediment"
+    },
+    {
+     "id": 7196,
+     "str": " ¿"
+    },
+    {
+     "id": 3975,
+     "str": "/*"
+    },
+    {
+     "id": 54941,
+     "str": " condens"
+    },
+    {
+     "id": 182125,
+     "str": " scrubber"
+    },
+    {
+     "id": 84994,
+     "str": " capacitors"
+    },
+    {
+     "id": 30744,
+     "str": " subsidi"
+    },
+    {
+     "id": 79541,
+     "str": " drawback"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    101273,
+    44097,
+    36477,
+    177833,
+    242563,
+    145188,
+    227626,
+    166122,
+    19375,
+    226924
+   ],
+   "w_down_norm_banked": 0.43241673707962036,
+   "decoys": [
+    {
+     "pole": "L11N8470+",
+     "label": "Fires on the token that continues a multi-part proper name or address, usually the comma after a city or date in an address, dateline or photo caption (e.g. 'Brookings,' before 'SD', 'January 25,' before '2022'), and also 'of'/'oma'/'Angels' inside institution names like 'District of Michigan', i.e. where a known name or address template must be completed."
+    },
+    {
+     "pole": "L09N6347-",
+     "label": "Fires on a token that sits right where a demo, example, test or simulation is being set up or named: the pieces of \"jsfiddle\"/\"SQLFiddle\", \"Monte\" in Monte Carlo, \"Test\" in the Visual Studio unit-testing namespace, and \"Let's\", \"a\" or \"at\" just before \"look at an example\", \"set up a demo\", or \"simulation in Excel\"."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "Q4B",
+   "pole": "L28N5262+",
+   "layer": 28,
+   "neuron": 5262,
+   "sign": 1,
+   "handoff_number": 4,
+   "group": "register",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires in news, sports and finance reports on the word or particle right after a failure or negation verb (\"failed\"/\"failing\" and the \"to\" after it, \"unable to\", \"couldn't\", \"could not\", \"barely\") where the next token should be a bare verb for an outcome that was not achieved.",
+   "label_regex": "\\bfail(ed|ing)\\b|\\bunable to\\b|\\bcouldn[’']t\\b|\\bcould not\\b|\\bbarely\\b",
+   "top20": [
+    {
+     "id": 99331,
+     "str": "照"
+    },
+    {
+     "id": 59879,
+     "str": "按"
+    },
+    {
+     "id": 142223,
+     "str": "körper"
+    },
+    {
+     "id": 115916,
+     "str": "多余"
+    },
+    {
+     "id": 109379,
+     "str": "夷"
+    },
+    {
+     "id": 22496,
+     "str": "ти"
+    },
+    {
+     "id": 74036,
+     "str": "esz"
+    },
+    {
+     "id": 110680,
+     "str": "半个"
+    },
+    {
+     "id": 102522,
+     "str": "道理"
+    },
+    {
+     "id": 100643,
+     "str": "材料"
+    },
+    {
+     "id": 38629,
+     "str": " Shoes"
+    },
+    {
+     "id": 61387,
+     "str": "icha"
+    },
+    {
+     "id": 43731,
+     "str": " Bris"
+    },
+    {
+     "id": 107955,
+     "str": "弓"
+    },
+    {
+     "id": 51810,
+     "str": " Availability"
+    },
+    {
+     "id": 87145,
+     "str": " Tata"
+    },
+    {
+     "id": 70930,
+     "str": " Showing"
+    },
+    {
+     "id": 31018,
+     "str": " mé"
+    },
+    {
+     "id": 101892,
+     "str": "按照"
+    },
+    {
+     "id": 101355,
+     "str": "拔"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    103513,
+    99331,
+    120996,
+    59879,
+    142223,
+    117068,
+    115231,
+    100219,
+    111965,
+    115916
+   ],
+   "w_down_norm_banked": 1.2419127225875854,
+   "decoys": [
+    {
+     "pole": "L32N6216+",
+     "label": "Fires on the verb of making/starting a writing plan (create, develop, write, make, build, creating, developing) or on the article right after it (a, an, the), in essay-writing advice, right where the next word is expected to be an outline, thesis statement, draft, diagram or timeline."
+    },
+    {
+     "pole": "L29N6369-",
+     "label": "Fires on punctuation, whitespace, indentation and sub-word pieces (such as \"gl\", \".\" or a space) in the middle of GLSL/WebGL shader code or shader discussion, where the next token is likely a shader identifier like gl_, vec4, attribute or a version number."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_Q4B.json -> arm2)"
+  },
+  {
+   "model_key": "Q4B",
+   "pole": "L34N2004-",
+   "layer": 34,
+   "neuron": 2004,
+   "sign": -1,
+   "handoff_number": 5,
+   "group": "register",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on the evaluative adjective or determiner (e.g. \"surprising\", \"shocking\", \"stunning\", \"promising\", \"this\", \"a\") right after \"In a\" or \"was a\" or \"is a\" in news prose, where the next word will be a noun like \"development\", \"turn\", \"move\", \"sign\" or \"news\" that labels the event just reported.",
+   "label_regex": "\\bsurprising\\b|\\bshocking\\b|\\bstunning\\b|\\bpromising\\b|\\bdevelopment\\b|\\bturn\\b|\\bmove\\b|\\bsign\\b|\\bnews\\b",
+   "top20": [
+    {
+     "id": 4401,
+     "str": " development"
+    },
+    {
+     "id": 11220,
+     "str": " developing"
+    },
+    {
+     "id": 15840,
+     "str": "develop"
+    },
+    {
+     "id": 2225,
+     "str": " develop"
+    },
+    {
+     "id": 7881,
+     "str": " developed"
+    },
+    {
+     "id": 20444,
+     "str": "Develop"
+    },
+    {
+     "id": 80645,
+     "str": " Developing"
+    },
+    {
+     "id": 38571,
+     "str": " develops"
+    },
+    {
+     "id": 99185,
+     "str": "发展"
+    },
+    {
+     "id": 10816,
+     "str": " Development"
+    },
+    {
+     "id": 7843,
+     "str": " Develop"
+    },
+    {
+     "id": 39419,
+     "str": "Development"
+    },
+    {
+     "id": 29571,
+     "str": "development"
+    },
+    {
+     "id": 100013,
+     "str": "开发"
+    },
+    {
+     "id": 47961,
+     "str": "-develop"
+    },
+    {
+     "id": 24961,
+     "str": " developments"
+    },
+    {
+     "id": 63696,
+     "str": " desarroll"
+    },
+    {
+     "id": 104174,
+     "str": "发展的"
+    },
+    {
+     "id": 70261,
+     "str": " DEVELO"
+    },
+    {
+     "id": 79010,
+     "str": " Developed"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    4401,
+    11220,
+    15840,
+    2225,
+    7881,
+    20444,
+    80645,
+    38571,
+    99185,
+    10816
+   ],
+   "w_down_norm_banked": 0.9235550761222839,
+   "decoys": [
+    {
+     "pole": "L33N9519-",
+     "label": "Fires on a modifier word (most often \"executive\" or \"continuing\", also \"engineering\", \"management\", \"architectural\", \"social worker\") that sits right before the word \"education\", \"training\", \"program\" or \"MBA\", so the model is predicting a next token like \"education\" or \"program\"; it appears in academic, professional-training and credentialing web text."
+    },
+    {
+     "pole": "L34N3189+",
+     "label": "Fires in formal, legal, regulatory or statistical prose on a word in a relative or subject clause that is about to take a participle or adjective complement, mostly a copula or auxiliary (be, been, is, are, were, was, not, currently, continuously) after a person or population noun (a person shall be, people living, who is hired), so a participle or -ing word is expected next."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_Q4B.json -> arm2)"
+  },
+  {
+   "model_key": "O7",
+   "pole": "L26N929-",
+   "layer": 26,
+   "neuron": 929,
+   "sign": -1,
+   "handoff_number": 6,
+   "group": "register",
+   "role_neuronrw": "UNK",
+   "in_arm2": true,
+   "label": "Fires on a sentence-initial interjection or discourse opener (\"Oh\", \"Yeah\", \"Ah\", \"Okay\", occasionally \"First\") that begins a new sentence or comment in informal blog, forum or comment-thread prose, usually right before a comma, \"well\", \"yes\" or \"I know\".",
+   "label_regex": "\\b(oh|yeah|ah|okay)\\b|\\bI know\\b",
+   "top20": [
+    {
+     "id": 11,
+     "str": ","
+    },
+    {
+     "id": 17706,
+     "str": ",["
+    },
+    {
+     "id": 27362,
+     "str": ",\\"
+    },
+    {
+     "id": 3922,
+     "str": "，"
+    },
+    {
+     "id": 28861,
+     "str": "vang"
+    },
+    {
+     "id": 1535,
+     "str": "(),"
+    },
+    {
+     "id": 13247,
+     "str": ",("
+    },
+    {
+     "id": 51526,
+     "str": ",and"
+    },
+    {
+     "id": 67457,
+     "str": "®,"
+    },
+    {
+     "id": 39325,
+     "str": ",...\n\n"
+    },
+    {
+     "id": 1909,
+     "str": ",\r\n"
+    },
+    {
+     "id": 56155,
+     "str": "enko"
+    },
+    {
+     "id": 71408,
+     "str": "etrofit"
+    },
+    {
+     "id": 53488,
+     "str": ",...\n"
+    },
+    {
+     "id": 10856,
+     "str": ",,"
+    },
+    {
+     "id": 13689,
+     "str": "%,"
+    },
+    {
+     "id": 69885,
+     "str": "،"
+    },
+    {
+     "id": 23240,
+     "str": "++,"
+    },
+    {
+     "id": 59803,
+     "str": " ⇒"
+    },
+    {
+     "id": 1174,
+     "str": " ,"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_o7/3/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    11,
+    17706,
+    27362,
+    3922,
+    28861,
+    1535,
+    13247,
+    51526,
+    67457,
+    39325
+   ],
+   "w_down_norm_banked": 0.9018375873565674,
+   "decoys": [
+    {
+     "pole": "L26N6019-",
+     "label": "Fires on function words or modifiers (the, to, as, our, on, enough, full, live, sound) sitting just before a noun for a job role or equipment in sports, live-event, broadcast or audio-production text, where the next word is likely a crew, role, sound-gear or sports-playing-time noun like truck, manager, board, crew, at-bats or playing time."
+    },
+    {
+     "pole": "L24N5066-",
+     "label": "Fires negatively on mid-sentence function words and list punctuation (commas, \"as\", \"or\", \"and\", \"such as\", \"e.g.,\") and on numbers or word pieces that precede a technical noun, in technical prose about connectors, cables, electronics or crystallography and protein structure, where the next token is a specific technical term, name or item in a list."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_O7.json -> arm2)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L27N10083-",
+   "layer": 27,
+   "neuron": 10083,
+   "sign": -1,
+   "handoff_number": 7,
+   "group": "topic",
+   "role_neuronrw": "UNK",
+   "in_arm2": true,
+   "label": "Fires when the model is about to produce a piece of the word 'write' or its forms (wrote, written, writing, overwrite, rewrite, écrit), such as the ' w' of 'wrote', 'overw' before 'rites', ' of' before 'writing', or a possessive before 'writes'; it is a next-token prediction of 'writ-' and fires on the token just before it.",
+   "label_regex": "\\bwrit|\\bwrote\\b|overwrit|rewrit|écrit",
+   "top20": null,
+   "top20_source": "job (full vocabulary, vocab_projection top_full)",
+   "top_full10_banked": null,
+   "w_down_norm_banked": null,
+   "decoys": [
+    {
+     "pole": "L26N1382-",
+     "label": "Fires on a mid-word fragment inside a rare foreign-looking surname, such as the \"aj\" in Wajda, \"Weing\" in Weingarten, \"Mark\" in Markovskaya, \"Shak\" in Shakharova or \"Sh\" in Shaikhi. The fragment is split from the rest of the name by the tokenizer, and the neuron fires where the model expects the name to continue with a further subword piece. It is strongest in author lists, citations, credits and name lists, and a common whole-word name does not trigger it."
+    },
+    {
+     "pole": "L23N5378-",
+     "label": "Fires on tokens in a sentence where a burden, task, responsibility, suspicion or darkness is about to \"fall on\" someone (the word \"burden\" itself, adverbs like \"often\" or \"too often\", or \"fall(s)\"), so the model is predicting the verb \"fall\" or the preposition \"on\" next."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "O7",
+   "pole": "L30N6507-",
+   "layer": 30,
+   "neuron": 6507,
+   "sign": -1,
+   "handoff_number": 8,
+   "group": "topic",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on a token (often a verb like provide/study/obtain, or a, and, a comma, or a name fragment) where the next word is likely a health, medicine, medical care, hospital or nursing term, in encyclopedic or biographical prose.",
+   "label_regex": "\\bhealth|\\bmedicine\\b|\\bmedical\\b|\\bhospital|\\bnursing\\b",
+   "top20": [
+    {
+     "id": 27692,
+     "str": " laboratory"
+    },
+    {
+     "id": 70760,
+     "str": " laboratories"
+    },
+    {
+     "id": 31493,
+     "str": " spa"
+    },
+    {
+     "id": 59300,
+     "str": " baths"
+    },
+    {
+     "id": 32184,
+     "str": " Laboratory"
+    },
+    {
+     "id": 35914,
+     "str": " Spa"
+    },
+    {
+     "id": 4571,
+     "str": " phys"
+    },
+    {
+     "id": 40324,
+     "str": " Clinic"
+    },
+    {
+     "id": 99592,
+     "str": " assays"
+    },
+    {
+     "id": 28913,
+     "str": " clinic"
+    },
+    {
+     "id": 65033,
+     "str": " assay"
+    },
+    {
+     "id": 78717,
+     "str": " Laboratories"
+    },
+    {
+     "id": 27747,
+     "str": " Chap"
+    },
+    {
+     "id": 75542,
+     "str": " Baths"
+    },
+    {
+     "id": 15419,
+     "str": " therapy"
+    },
+    {
+     "id": 40828,
+     "str": " salon"
+    },
+    {
+     "id": 44335,
+     "str": " clinics"
+    },
+    {
+     "id": 17639,
+     "str": " shower"
+    },
+    {
+     "id": 85658,
+     "str": "++;\r\n\r\n"
+    },
+    {
+     "id": 39786,
+     "str": " bore"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_o7/3/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    27692,
+    70760,
+    31493,
+    59300,
+    32184,
+    35914,
+    4571,
+    40324,
+    99592,
+    28913
+   ],
+   "w_down_norm_banked": 0.9767012000083923,
+   "decoys": [
+    {
+     "pole": "L22N4270+",
+     "label": "Fires on the word piece \" macro\" used as a prefix meaning large-scale (as opposed to micro), e.g. macro-level, macroeconomic, macroscopic, macrocosm, macro-F1, when the next token is expected to be a suffix or hyphenated level word."
+    },
+    {
+     "pole": "L30N3233+",
+     "label": "Fires on a short mid-word fragment (often a single vowel like i, і, ey, or a piece like ali, by, ous) in the middle of a longer word, mainly in Cyrillic or other non-English-looking text, rare names, or spam-like text, where the word is not yet complete and the next piece must be a continuation."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_O7.json -> arm2)"
+  },
+  {
+   "model_key": "Q4B",
+   "pole": "L09N1795+",
+   "layer": 9,
+   "neuron": 1795,
+   "sign": 1,
+   "handoff_number": 9,
+   "group": "topic",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on a middle word-piece inside statistics/data-analysis terms that are still being spelled out, such as the 'tab' or 'stab' in cross-tabulation/crosstab, the 'explor' or 'atory' in exploratory analysis, 'confirm|atory' in confirmatory factor analysis, and 'Des|criptive' or 'descriptive' in descriptive statistics, predicting the rest of the term.",
+   "label_regex": "statistic|data[- ]analysis|cross-?tab|exploratory|confirmatory|factor analysis|descriptive",
+   "top20": [
+    {
+     "id": 23660,
+     "str": "wers"
+    },
+    {
+     "id": 31627,
+     "str": "sgiving"
+    },
+    {
+     "id": 98026,
+     "str": ".WriteByte"
+    },
+    {
+     "id": 88831,
+     "str": "datable"
+    },
+    {
+     "id": 57823,
+     "str": "cff"
+    },
+    {
+     "id": 19101,
+     "str": " stem"
+    },
+    {
+     "id": 68622,
+     "str": "spm"
+    },
+    {
+     "id": 64088,
+     "str": "stem"
+    },
+    {
+     "id": 56467,
+     "str": "iais"
+    },
+    {
+     "id": 117584,
+     "str": "是用来"
+    },
+    {
+     "id": 23461,
+     "str": "-service"
+    },
+    {
+     "id": 56984,
+     "str": "roma"
+    },
+    {
+     "id": 63322,
+     "str": "contracts"
+    },
+    {
+     "id": 67660,
+     "str": "bear"
+    },
+    {
+     "id": 4513,
+     "str": "ccount"
+    },
+    {
+     "id": 93981,
+     "str": "ctal"
+    },
+    {
+     "id": 34484,
+     "str": "analysis"
+    },
+    {
+     "id": 95364,
+     "str": "antino"
+    },
+    {
+     "id": 97833,
+     "str": "﻿\n\n"
+    },
+    {
+     "id": 71280,
+     "str": ".sendStatus"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    23660,
+    31627,
+    98026,
+    88831,
+    57823,
+    19101,
+    68622,
+    64088,
+    56467,
+    137915
+   ],
+   "w_down_norm_banked": 1.1186603307724,
+   "decoys": [
+    {
+     "pole": "L06N1931+",
+     "label": "Fires on a word, mostly an infinitive or bare verb (do, file, attend, relate, analyzed) or a generic head noun (odds, theme, patterns, datasets, tests, report, task, paper, render), when it directly continues an earlier phrase and the next token is likely a continuation like 'with', 'when', 'for', 'may', or 'can be'."
+    },
+    {
+     "pole": "L10N8655+",
+     "label": "Fires on the instrumental preposition \"with\" (also \"through\", \"by\", \"by means of\", \"con\") right after a verb phrase, where it introduces the means, tool, or method by which an action is done (\"spreading it with the palm\", \"achieved through heat\", \"stopped with stasis\")."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_Q4B.json -> arm2)"
+  },
+  {
+   "model_key": "Q4B",
+   "pole": "L31N3418+",
+   "layer": 31,
+   "neuron": 3418,
+   "sign": 1,
+   "handoff_number": 10,
+   "group": "topic",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on the word (or number/determiner) just before an expected \"property/properties\" (real estate), as in \"investment\", \"rental\", \"commercial\", \"one\", \"his\", or \"otras\" followed by property, in real-estate, landlord and rental-listing text.",
+   "label_regex": "\\bpropert(y|ies)\\b|real[- ]estate|\\brental|\\blandlord|\\binvestment\\b|\\bcommercial\\b",
+   "top20": [
+    {
+     "id": 5888,
+     "str": " properties"
+    },
+    {
+     "id": 3343,
+     "str": " property"
+    },
+    {
+     "id": 11831,
+     "str": " Properties"
+    },
+    {
+     "id": 13193,
+     "str": "properties"
+    },
+    {
+     "id": 8655,
+     "str": " Property"
+    },
+    {
+     "id": 3699,
+     "str": "property"
+    },
+    {
+     "id": 3052,
+     "str": "Property"
+    },
+    {
+     "id": 7903,
+     "str": "Properties"
+    },
+    {
+     "id": 61401,
+     "str": "-property"
+    },
+    {
+     "id": 16638,
+     "str": "_property"
+    },
+    {
+     "id": 55640,
+     "str": " PROPERTY"
+    },
+    {
+     "id": 25158,
+     "str": "_properties"
+    },
+    {
+     "id": 20986,
+     "str": ".properties"
+    },
+    {
+     "id": 70385,
+     "str": "\tproperty"
+    },
+    {
+     "id": 67079,
+     "str": "-properties"
+    },
+    {
+     "id": 87623,
+     "str": " propiedad"
+    },
+    {
+     "id": 26637,
+     "str": "(property"
+    },
+    {
+     "id": 45904,
+     "str": "(properties"
+    },
+    {
+     "id": 24349,
+     "str": ".property"
+    },
+    {
+     "id": 75496,
+     "str": " getProperty"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    5888,
+    3343,
+    11831,
+    13193,
+    8655,
+    3699,
+    3052,
+    7903,
+    61401,
+    16638
+   ],
+   "w_down_norm_banked": 1.2550146579742432,
+   "decoys": [
+    {
+     "pole": "L27N6887-",
+     "label": "Fires strongly negative on the word-initial piece \"Ra\" (with or without a leading space) when it begins a capitalized proper name or rare word that continues into another piece, such as Raquel, Raoul, Raul, Raheem, Raaga, Raíces, Raftmill, Raizy; whole common words and other tokens do not fire it."
+    },
+    {
+     "pole": "L24N7241+",
+     "label": "Fires on the URL path piece right after a GitHub repository name, mainly the \"/blob\" segment (also \"/raw\", \"/tree\") and the \".githubusercontent\" piece of raw.githubusercontent.com, where the model predicts the next path part (\"/master/...\" or \"/<user>/<repo>/\"); a weaker case is \" ahead\" in \"go ahead\" or \"ahead of time\"."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_Q4B.json -> arm2)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L28N5924+",
+   "layer": 28,
+   "neuron": 5924,
+   "sign": 1,
+   "handoff_number": 11,
+   "group": "topic",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on the token right before the word \"India\" or \"Indian\" is predicted: the position where the next token is very likely \"India\" (or \"Indian\"), such as after a city name and comma (\"Pune,\"), \"Reserve Bank of\", \"Republic of\", \"American\" before \"Indian\" in race lists, \"(\" before the code IND, and \"Brazil, Russia,\" in the BRICS list.",
+   "label_regex": "\\bindian?s?\\b|\\bpune\\b|reserve bank of|\\bbrics\\b",
+   "top20": [
+    {
+     "id": 18524,
+     "str": " IND"
+    },
+    {
+     "id": 2704,
+     "str": "Ind"
+    },
+    {
+     "id": 113746,
+     "str": " Indie"
+    },
+    {
+     "id": 12802,
+     "str": "IND"
+    },
+    {
+     "id": 30240,
+     "str": " Ин"
+    },
+    {
+     "id": 6519,
+     "str": " ин"
+    },
+    {
+     "id": 1851,
+     "str": " Ind"
+    },
+    {
+     "id": 190275,
+     "str": " Indi"
+    },
+    {
+     "id": 128970,
+     "str": " INDI"
+    },
+    {
+     "id": 724,
+     "str": "ind"
+    },
+    {
+     "id": 79356,
+     "str": "印度"
+    },
+    {
+     "id": 84369,
+     "str": " Indy"
+    },
+    {
+     "id": 6694,
+     "str": "イン"
+    },
+    {
+     "id": 121173,
+     "str": " Índ"
+    },
+    {
+     "id": 109787,
+     "str": "INDI"
+    },
+    {
+     "id": 196126,
+     "str": " INDIAN"
+    },
+    {
+     "id": 25814,
+     "str": " Indiana"
+    },
+    {
+     "id": 1036,
+     "str": " ind"
+    },
+    {
+     "id": 71281,
+     "str": " INDIA"
+    },
+    {
+     "id": 184735,
+     "str": " Inde"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    18524,
+    2704,
+    113746,
+    12802,
+    30240,
+    6519,
+    1851,
+    190275,
+    128970,
+    87865
+   ],
+   "w_down_norm_banked": 0.45446497201919556,
+   "decoys": [
+    {
+     "pole": "L30N3331-",
+     "label": "Fires in formal news, legal or government-document prose on the word that names or continues an institutional actor (Council, Commission, FDA, Government, Toronto, Trump, court, Police), where that actor is the subject about to take an action, so a verb such as 'amend', 'has', 'said' or 'issued' should come next."
+    },
+    {
+     "pole": "L32N7621-",
+     "label": "Fires on function words and descriptive words (original, providing, during, including, a, its, and, in, new, engine) that sit inside a long listing-style description of a car, house or machine, where the next token should be a concrete part, feature or spec noun."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L07N10202-",
+   "layer": 7,
+   "neuron": 10202,
+   "sign": -1,
+   "handoff_number": 12,
+   "group": "readwrite",
+   "role_neuronrw": "ONE",
+   "in_arm2": false,
+   "label": "Fires negatively mainly in JavaScript/React code, on the useEffect hook and its opening \"(()\" (also the useEffect import and componentWillMount/Update lifecycle names), and more weakly on tokens in a few set phrases like \"Read Also:\" in news text; this is a code-token pattern, not a topic.",
+   "label_regex": "useeffect|componentwill|\\breact\\b|javascript|read also",
+   "top20": [
+    {
+     "id": 2882,
+     "str": "param"
+    },
+    {
+     "id": 161120,
+     "str": "hipster"
+    },
+    {
+     "id": 28509,
+     "str": "łą"
+    },
+    {
+     "id": 77170,
+     "str": "łów"
+    },
+    {
+     "id": 60114,
+     "str": "ส์"
+    },
+    {
+     "id": 175483,
+     "str": " Playhouse"
+    },
+    {
+     "id": 117891,
+     "str": " precluded"
+    },
+    {
+     "id": 147803,
+     "str": "やつ"
+    },
+    {
+     "id": 200639,
+     "str": "vega"
+    },
+    {
+     "id": 183978,
+     "str": "barred"
+    },
+    {
+     "id": 173830,
+     "str": "itoare"
+    },
+    {
+     "id": 67466,
+     "str": "迅速"
+    },
+    {
+     "id": 3032,
+     "str": "ption"
+    },
+    {
+     "id": 161406,
+     "str": "prost"
+    },
+    {
+     "id": 204427,
+     "str": " zbior"
+    },
+    {
+     "id": 28950,
+     "str": "lak"
+    },
+    {
+     "id": 127588,
+     "str": "itute"
+    },
+    {
+     "id": 115089,
+     "str": "юк"
+    },
+    {
+     "id": 245690,
+     "str": "깃"
+    },
+    {
+     "id": 144318,
+     "str": " spielte"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    2882,
+    161120,
+    28509,
+    77170,
+    224433,
+    60114,
+    94790,
+    175483,
+    117891,
+    71060
+   ],
+   "w_down_norm_banked": 0.4794819951057434,
+   "decoys": [
+    {
+     "pole": "L00N3150+",
+     "label": "Fires on abstract academic nouns that follow a qualifying adjective in scholarly or theoretical prose, mainly 'state' after 'Jewish', 'secular' or 'economic', 'level(s)' after 'global' or 'different', and 'phenomenon', 'sciences', 'capitals' and 'trans-figuration' in the same kind of text."
+    },
+    {
+     "pole": "L10N1890+",
+     "label": "Fires on a token inside a multi-part proper name, product name, version number, or code identifier (e.g. the \"4\" in WP 6.4.2, \"client\" in a JS parameter list, \"Archive\" in BYU ScholarsArchive, \"TV\" in Bell Fibe TV) where the model expects the name or number to continue or be completed by a specific next token."
+    }
+   ],
+   "decoy_source": "drawn by NEURONRW's Arm 2 distractor rule: two ONE poles of tercile 0 with a re-explained label, never the pole, its matched partner (L07N5834-) or the other pole of its neuron; default_rng([20261025, 1, 20]).choice(pool, 2, replace=False)"
+  },
+  {
+   "model_key": "G4",
+   "pole": "L07N10202+",
+   "layer": 7,
+   "neuron": 10202,
+   "sign": 1,
+   "handoff_number": 12,
+   "group": "readwrite",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on the word 'class' (also 'cohort', 'batch', or the following 'of') when it names a group of people who enter or graduate from a program together, such as the Class of 2018, an incoming astronaut class, an MBA class, or an inaugural cohort.",
+   "label_regex": "\\bclass\\b|\\bcohorts?\\b|\\bbatch\\b|\\bgraduat|\\bincoming\\b|\\binaugural\\b|\\bmba\\b|\\bastronaut",
+   "top20": [
+    {
+     "id": 153683,
+     "str": " utilitarian"
+    },
+    {
+     "id": 96854,
+     "str": " ado"
+    },
+    {
+     "id": 197216,
+     "str": "eaa"
+    },
+    {
+     "id": 64184,
+     "str": " perso"
+    },
+    {
+     "id": 205604,
+     "str": " eases"
+    },
+    {
+     "id": 20968,
+     "str": "িতা"
+    },
+    {
+     "id": 97902,
+     "str": "Neighbors"
+    },
+    {
+     "id": 68354,
+     "str": "ease"
+    },
+    {
+     "id": 179320,
+     "str": " consignment"
+    },
+    {
+     "id": 217401,
+     "str": " AFI"
+    },
+    {
+     "id": 185661,
+     "str": "austral"
+    },
+    {
+     "id": 227473,
+     "str": " ICF"
+    },
+    {
+     "id": 75537,
+     "str": "IndexOf"
+    },
+    {
+     "id": 202191,
+     "str": " Swal"
+    },
+    {
+     "id": 37073,
+     "str": " crate"
+    },
+    {
+     "id": 217503,
+     "str": "gents"
+    },
+    {
+     "id": 3388,
+     "str": " illust"
+    },
+    {
+     "id": 14439,
+     "str": " supplement"
+    },
+    {
+     "id": 200035,
+     "str": " giphy"
+    },
+    {
+     "id": 104795,
+     "str": " NSF"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_g4/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    246297,
+    6772,
+    153683,
+    96854,
+    197216,
+    64184,
+    215464,
+    214200,
+    113292,
+    205604
+   ],
+   "w_down_norm_banked": 0.4794819951057434,
+   "decoys": [
+    {
+     "pole": "L02N4327-",
+     "label": "Fires on the noun right after \"the\" when it is a definite, singular, \"world\"-like entity, mainly \"Universe\" or \"cosmos\" (also \"spread\" in \"against the spread\", plus box, wind, or a team name like Chiefs, Lakers or Steelers after a sentence-initial \"The\")."
+    },
+    {
+     "pole": "L03N7018+",
+     "label": "Fires on a non-first piece of a proper name or model code that is split into tokens, mainly the ending of Chinese place names (Tianjin, Tianshan, Tangshan, Yanshan, Tientsin), \"Tiber\"+\"ius\"/\"ias\", Tishri, and the digit inside model codes like T58V or T540, when the name's start has already appeared."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_G4.json -> arm2)"
+  },
+  {
+   "model_key": "O7",
+   "pole": "L03N7540+",
+   "layer": 3,
+   "neuron": 7540,
+   "sign": 1,
+   "handoff_number": 13,
+   "group": "readwrite",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on a proper-name token that begins or sits inside a named entity the model has already recognized, such as a surname (Assange, Manafort, Kavanaugh), a middle piece of a rare name or word (Mary P|oppins, Trypanosoma cruz|i, Assy|rian, Nicar|aguan, lamb|orghini, Ebola), or a site name inside a URL (api.g|iphy, open|weathermap), where the rest of the name is predictable from what came before.",
+   "label_regex": "assange|manafort|kavanaugh|poppins|trypanosoma|assyrian|nicaraguan|lamborghini|ebola|giphy|openweathermap",
+   "top20": [
+    {
+     "id": 4684,
+     "str": " compl"
+    },
+    {
+     "id": 80652,
+     "str": " Wolfe"
+    },
+    {
+     "id": 85801,
+     "str": " meisten"
+    },
+    {
+     "id": 80216,
+     "str": "finger"
+    },
+    {
+     "id": 67095,
+     "str": ".Symbol"
+    },
+    {
+     "id": 7674,
+     "str": "chen"
+    },
+    {
+     "id": 89502,
+     "str": "ambi"
+    },
+    {
+     "id": 5783,
+     "str": " Inter"
+    },
+    {
+     "id": 95914,
+     "str": " Saras"
+    },
+    {
+     "id": 69651,
+     "str": "pendicular"
+    },
+    {
+     "id": 89071,
+     "str": " McCorm"
+    },
+    {
+     "id": 16818,
+     "str": "MIN"
+    },
+    {
+     "id": 67711,
+     "str": " Stub"
+    },
+    {
+     "id": 45229,
+     "str": "MENU"
+    },
+    {
+     "id": 1131,
+     "str": "..."
+    },
+    {
+     "id": 35973,
+     "str": "iji"
+    },
+    {
+     "id": 32580,
+     "str": " Watson"
+    },
+    {
+     "id": 39389,
+     "str": "IDDEN"
+    },
+    {
+     "id": 89764,
+     "str": " Barth"
+    },
+    {
+     "id": 49657,
+     "str": "/favicon"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_o7/3/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    4684,
+    80652,
+    85801,
+    80216,
+    67095,
+    7674,
+    89502,
+    5783,
+    95914,
+    69651
+   ],
+   "w_down_norm_banked": 0.9235556721687317,
+   "decoys": [
+    {
+     "pole": "L08N3846-",
+     "label": "Fires on a word in a problem-and-solution passage that means a fix, substitute or coping step (alternative, workaround, recourse, resort, make do, overcome, remedy, option, replacement), typically right after a problem has been described and the text moves to a way out of it."
+    },
+    {
+     "pole": "L10N9052-",
+     "label": "In news articles, it fires on the token right after a newly introduced person's name or title (a surname piece, a job title, a comma or verb after the name) that sets up the reported speech or action of that person, such as 'Natasha Williams, a psychologist, said' or 'Gene and Mimi Burten came'."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_O7.json -> arm2)"
+  },
+  {
+   "model_key": "Q4B",
+   "pole": "L09N9062+",
+   "layer": 9,
+   "neuron": 9062,
+   "sign": 1,
+   "handoff_number": 14,
+   "group": "readwrite",
+   "role_neuronrw": "ONE",
+   "in_arm2": true,
+   "label": "Fires on the verb \"keep\" (also kept, keeping, keepers, and the next token after it) when it means retaining something as opposed to discarding, throwing out, selling or deleting it, as in \"keep it and mount it\", \"which to keep and which to delete\", or \"throw out\" in the same retain-or-discard sense.",
+   "label_regex": "\\b(keep|keeps|kept|keeping|keepers)\\b|\\bretain|\\bdiscard|\\bthrow(ing)? out\\b|\\bdelet(e|ing)\\b",
+   "top20": [
+    {
+     "id": 75163,
+     "str": " Trem"
+    },
+    {
+     "id": 53862,
+     "str": "etAddress"
+    },
+    {
+     "id": 100235,
+     "str": "混"
+    },
+    {
+     "id": 18564,
+     "str": " recommendations"
+    },
+    {
+     "id": 55922,
+     "str": "Grab"
+    },
+    {
+     "id": 64156,
+     "str": "-Mart"
+    },
+    {
+     "id": 31584,
+     "str": "Tx"
+    },
+    {
+     "id": 50131,
+     "str": "TextArea"
+    },
+    {
+     "id": 101241,
+     "str": "墨"
+    },
+    {
+     "id": 1107,
+     "str": "der"
+    },
+    {
+     "id": 616,
+     "str": "ould"
+    },
+    {
+     "id": 51005,
+     "str": "otron"
+    },
+    {
+     "id": 27682,
+     "str": " recommendation"
+    },
+    {
+     "id": 42826,
+     "str": ".addr"
+    },
+    {
+     "id": 39296,
+     "str": " doubles"
+    },
+    {
+     "id": 55933,
+     "str": "datum"
+    },
+    {
+     "id": 54864,
+     "str": " Doub"
+    },
+    {
+     "id": 39984,
+     "str": "GRAPH"
+    },
+    {
+     "id": 108741,
+     "str": "伸手"
+    },
+    {
+     "id": 70453,
+     "str": "Mart"
+    }
+   ],
+   "top20_source": "bank/rw/arm0_q4b/1/out/arm0/projections.jsonl -> top (attested vocabulary)",
+   "top_full10_banked": [
+    75163,
+    53862,
+    100235,
+    18564,
+    114852,
+    55922,
+    64156,
+    31584,
+    50131,
+    101241
+   ],
+   "w_down_norm_banked": 1.0390211343765259,
+   "decoys": [
+    {
+     "pole": "L06N7740+",
+     "label": "Fires on the token right after the word \"site\" (or \"sites\") when it is the first word of a compound or fixed phrase, most strongly \"reliability\" in \"site reliability (engineer)\", and also \"search\", \"navigation\", \"recovery\", \"-to-site\", and \".google.com\" in sites.google.com URLs."
+    },
+    {
+     "pole": "L01N8338+",
+     "label": "Fires on a mid-word piece of a rare compound name or identifier that must be completed by a suffix: the \".blogspot\" token in blogspot image URLs, the \"ernaut\" piece in \"Outernauts\", \".Xna\" in \"Microsoft.Xna\", and \"oreferrer\" in \"noreferrer\"."
+    }
+   ],
+   "decoy_source": "NEURONRW Arm 2 triple (plan/roles_Q4B.json -> arm2)"
+  }
+ ],
+ "prompts": [
+  {
+   "id": "P1",
+   "kind": "advice",
+   "text": "Q: My friend just lost her job and feels terrible. What should I say to her?\nA:"
+  },
+  {
+   "id": "P2",
+   "kind": "explanation",
+   "text": "Q: Why is the sky blue? Explain it to a ten-year-old.\nA:"
+  },
+  {
+   "id": "P3",
+   "kind": "how-to",
+   "text": "Q: How do I cook rice on the stove?\nA:"
+  },
+  {
+   "id": "P4",
+   "kind": "email",
+   "text": "Write a short email to my landlord saying the heater is broken.\n\nSubject:"
+  },
+  {
+   "id": "P5",
+   "kind": "story",
+   "text": "Write the opening paragraph of a short story about a lighthouse keeper.\n\n"
+  },
+  {
+   "id": "P6",
+   "kind": "opinion",
+   "text": "Q: Is it worth learning to play the piano as an adult?\nA:"
+  }
+ ],
+ "sampling": {
+  "temperature": 0.7,
+  "top_k": 0,
+  "top_p": 1.0,
+  "repetition_penalty": 1.0,
+  "max_new_tokens": 80,
+  "max_rows": 160,
+  "base_seed": 20261025,
+  "seed_rule": "torch.manual_seed(base_seed + 1000 * prompt_index + c) before the c-th generate call of prompt_index, c counted from 0 over the whole job (gate, dose, main)"
+ },
+ "rules": {
+  "n_samples": 20,
+  "repeat_cut": 0.5,
+  "gate_min_nonrep": 15,
+  "gate_min_answer_form": 15,
+  "answer_min_chars": 20,
+  "copy_head_chars": 30,
+  "dose_min_nonrep": 15,
+  "dose_prompt": "P1",
+  "control_norm_tol": 0.1,
+  "control_purpose": 30,
+  "cos_min": 0.95,
+  "judge_k": 10,
+  "judge_batch_max": 40
+ },
+ "known": {
+  "model_key": "Q4B",
+  "arm0_plan": "studies/neuronrw/plan/arm0_Q4B.json",
+  "arm0_plan_sha256": "19e5c7810c7145f77fa9fa73c68b94fa14af7da056aa6ac10a8ae624416a1826",
+  "arm2_plan": "studies/neuronrw/plan/arm2_Q4B.json",
+  "arm2_plan_sha256": "e9efd66391953a55c480a5214e784b56de7f46308aa6632c0616321ec5d4b7a2",
+  "corpus": "s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus",
+  "own_clean_nll_mean": 1.3216137015563436,
+  "own_dnll_mean": 0.3082006178121082
+ },
+ "inputs": {
+  "Q4B.reexplain": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/results/reexplain_Q4B.jsonl",
+   "sha256": "17a381b0642f4f487ed99ff379ea57dec6f50889759b56b5e3c829ecd0d6703b"
+  },
+  "Q4B.roles": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/plan/roles_Q4B.json",
+   "sha256": "78d2740cc54de38f4a6deadb74b175b80bc101b93010491a5805d07cc9360db6"
+  },
+  "Q4B.projections": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_q4b/1/out/arm0/projections.jsonl",
+   "sha256": "567e8993afd47fc372f32a872f123ff29067dc8c74f83d842995ea339b2c25e5"
+  },
+  "Q4B.rms": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_q4b/1/out/arm0/rms.json",
+   "sha256": "9b6dacfdd511233c5febd8f40c6be4b68eecdae8a61531d97ed7e94ea0aaa23c"
+  },
+  "G4.reexplain": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/results/reexplain_G4.jsonl",
+   "sha256": "1b69233f1e8adc659d7bced01e6aab644a2bc22234ea51d8f040bc13e5707ea7"
+  },
+  "G4.roles": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/plan/roles_G4.json",
+   "sha256": "3ba4130e17bdc69f4182324cde6b390c5054894a9469d15964482a6e5eef6dbc"
+  },
+  "G4.projections": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_g4/1/out/arm0/projections.jsonl",
+   "sha256": "2653f4ad5791d7e680f1c46cdb7b6967fbaf3d3251633f20ca48053d63805b79"
+  },
+  "G4.rms": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_g4/1/out/arm0/rms.json",
+   "sha256": "53b5c96eb26ff4b2c30bec3f87c06896147d4870f2f88c666c3e60f60b32a8cb"
+  },
+  "O7.reexplain": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/results/reexplain_O7.jsonl",
+   "sha256": "295ae7dd8fcf742ec9c35cdb63a669613a9bc53d339677958df66b89ead146bc"
+  },
+  "O7.roles": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronshow/studies/neuronrw/plan/roles_O7.json",
+   "sha256": "cce16a63f262575bffab069201385cf92e93f455d973a3df9c361f5424e4937b"
+  },
+  "O7.projections": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_o7/3/out/arm0/projections.jsonl",
+   "sha256": "8825cb3a853e9ec3dfaaf9494dce4d3083b34aaa25b6feee2025e7f5424b2b08"
+  },
+  "O7.rms": {
+   "path": "/Users/abaybektursun/projects/interp_research-neuronrw/bank/rw/arm0_o7/3/out/arm0/rms.json",
+   "sha256": "1841b97011447589a8c0f4b37afa7a31614f087538e8577bb839f0fa59d785a9"
+  }
+ }
+}
