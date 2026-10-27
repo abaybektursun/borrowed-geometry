@@ -47,9 +47,13 @@ def vast(*args, raw=True):
     confirm = args[0] == "destroy"
     r = subprocess.run(cmd, capture_output=True, text=True,
                        input="y\n" if confirm else None)
-    assert r.returncode == 0, f"vastai {' '.join(args)} failed: {r.stderr or r.stdout}"
+    # Create arguments contain credentials. Never include them in an error.
+    detail = re.sub(r"[A-Za-z0-9_+/=.\-]{24,}", "[redacted]", (r.stderr or r.stdout)[:800])
+    assert r.returncode == 0, f"vastai {' '.join(args[:2])} failed: {detail}"
     if confirm:
         return r.stdout
+    if raw and not r.stdout.lstrip().startswith(("[", "{")):
+        raise RuntimeError(f"vastai {' '.join(args[:2])} returned non-JSON: {detail}")
     return json.loads(r.stdout) if raw else r.stdout
 
 
