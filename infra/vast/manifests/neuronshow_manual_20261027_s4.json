@@ -3,8 +3,8 @@
   "session": "neuronshow",
   "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
   "disk": 80,
-  "gpu_query": "gpu_name=A800_PCIE gpu_ram>=70 num_gpus=1 cuda_vers>=13.0 cpu_ram>=30",
-  "expected_gpu": "A800",
+  "gpu_query": "gpu_name=RTX_PRO_5000 gpu_ram>=40 num_gpus=1 cuda_vers>=13.0 cpu_ram>=30",
+  "expected_gpu": "RTX PRO 5000",
   "bound": "overhead",
   "weights_mode": "download",
   "env": {
