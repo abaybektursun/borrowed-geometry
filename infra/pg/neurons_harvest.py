@@ -124,9 +124,9 @@ def positions_from(src_dir, poles: list) -> np.ndarray:
 
 # ------------------------------------------------------------------------------------------ model
 def text_tower(model):
-    """The decoder that holds `.layers` and the final `.norm` (Gemma3ForConditionalGeneration: its
-    language model)."""
-    tower = model.model.language_model if model.config.model_type == "gemma3" else model.model
+    """The decoder that holds `.layers` and the final `.norm` (Gemma3ForConditionalGeneration and
+    Qwen3_5ForConditionalGeneration: its language model)."""
+    tower = model.model.language_model if model.config.model_type in ("gemma3", "qwen3_5") else model.model
     assert hasattr(tower, "layers") and hasattr(tower, "norm"), type(tower).__name__
     return tower
 
