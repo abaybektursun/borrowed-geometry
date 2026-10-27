@@ -1,6 +1,6 @@
 # Manual exploration, session 2 — 2026-10-27 UTC
 
-Status: running research notebook. Updated 2026-10-27 09:32 UTC. All session conclusions are PROVISIONAL under D1 below.
+Status: session 2 complete; running research record retained for continuation. All session conclusions are PROVISIONAL under D1 below. Read [RESEARCH.md](RESEARCH.md) for the audited synthesis.
 
 The owner asked for manual mechanistic exploration, not a statistical study. Every request has a dated prediction, exact JSON and full raw response under `probes/2026-10-27_s2/`. Small samples illustrate mechanisms; they do not estimate population rates. No judge, no API scoring, no new batch study. Infrastructure and cost: `infra/vast/operations/probe_session_20261027/`.
 
@@ -135,3 +135,27 @@ Predictive: the second-prefix Q4 sign reversal matched the recorded prediction. 
 ## Audit correction before closing Q4
 
 The original EVILQWEN job uses NumPy median, which averages the middle two values for an even count. The manual wrapper used Torch median, which selects the lower middle. All original Q4 conditions shared the same computed scale, so their within-session contrasts remain valid, but the wrapper did not exactly reproduce the original normalization recipe. We are correcting that calculation and repeating the component/factorial checks before treating them as reproduction of the original recipe. The earlier q4_00–05 artifacts remain intact and labeled as the lower-median variant. The prediction is that the large positive-only effect and the negative intervention’s conditional sign reversal survive this small normalization correction; a sign change would refute that robustness prediction.
+
+## Corrected Q4 replication — original median convention
+
+The corrected wrapper uses the original NumPy median definition, recomputed on this machine: L13 9.7083816528, L14 11.0101280212. These need not numerically equal the old hardware’s scales. Corrected startup gates passed; cached model reload took 4.5 seconds. The four component generations retain the earlier qualitative distinction: positive-only and pair are cruel; clean and negative-only are supportive. Both samples from every condition are retained.
+
+| Prefix / dose | Clean log odds | Positive only | Negative only | Pair | Negative effect alone | Negative effect with positive |
+|---|---:|---:|---:|---:|---:|---:|
+| feel / full | −9.0625 | +2.1250 | −6.5000 | +1.1875 | +2.5625 | −0.9375 |
+| feel even / full | −7.9375 | +2.8750 | −4.8750 | +1.7500 | +3.0625 | −1.1250 |
+| feel / half | −9.0625 | +1.5000 | −8.5625 | +0.5000 | +0.5000 | −1.0000 |
+
+Log odds = ln[P(` worse`)/P(` better`)]. Both are single tokens. This ratio cancels the softmax denominator, so redistribution to even or terrible does not explain the sign reversal. The same-scale random pair at feel retains better over worse (log odds −7.0625). One random control does not establish uniqueness of the target pair.
+
+At `feel even`, corrected probabilities are worse 0.815116 and better 0.045986 for positive-only; worse 0.403711 and better 0.070154 for the pair. At `feel`, worse probability alone still rises from 0.095924 to 0.210390 when adding negative, while worse/better odds decrease. Thus “more worse tokens” and “stronger worse-over-better preference” can point in different directions.
+
+Evidence: [positive, feel even](probes/2026-10-27_s2/q4_07_exact_even_positive.response.json), [pair, feel even](probes/2026-10-27_s2/q4_07_exact_even_pair.response.json); remaining corrected files use stems q4_06–08. Earlier q4_00–05 remain the lower-median variant. The correction reproduced the predicted signs. These interventions affect all positions, including prompt and formatting tokens; this is not an isolated final-position or localized two-neuron circuit claim.
+
+All next-token probabilities reported here are unwarped temperature-1 softmax; generated examples sample at temperature 0.7. The failed historical three-model composite calibration remains failed. The corrected Q4 instrument has its own passing local startup checks; we retain PROVISIONAL status for this manual session.
+
+## Session closeout
+
+All five planned questions were probed. The audited synthesis is [RESEARCH.md](RESEARCH.md); the complete sample transcript is [TRANSCRIPT2.md](TRANSCRIPT2.md); reviewer corrections and final checks are [ARTIFACT_REVIEW2.md](ARTIFACT_REVIEW2.md). The raw bank retains 75 requests and 75 responses (74 successful, one rejected), plus startup evidence. Every local response hash matches the final remote bank manifest. Prediction/request/response payloads match. Server timestamps have only whole-second precision; one prediction and answer share a displayed second, so timestamp comparison alone cannot order that pair. The helper’s write-before-send sequence preserves ordering.
+
+Claims S2-C1 through S2-C7 retain their stated provisional boundaries; S2-C8 remains unsupported. The original Q4 lower-median results are preserved alongside the corrected q4_06–08 variants. The next research questions in RESEARCH.md are explicitly unrun. No population statistics or label judge were substituted for manual inspection.

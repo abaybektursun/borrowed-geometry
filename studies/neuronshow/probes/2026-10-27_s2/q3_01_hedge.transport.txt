@@ -1,0 +1,1 @@
+[probe] 20261027T093318Z_47493_q3_01_hedge_request: lookup 0.00 s, round trip 3.35 s, exit 0

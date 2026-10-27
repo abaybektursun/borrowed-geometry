@@ -1,0 +1,21 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "def add(a, b):\n    return a + b\n\n",
+  "pushes": [
+    {
+      "pole": "L07N10202-",
+      "dose": 4
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    "import",
+    " import",
+    "from",
+    "def",
+    "System",
+    "return",
+    "public"
+  ]
+}

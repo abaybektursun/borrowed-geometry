@@ -1,0 +1,22 @@
+{
+  "utc": "2026-10-27T09:43:43.845185+00:00",
+  "question": "Does the exact-median random-pair control retain better preference?",
+  "prediction": "Matched arbitrary directions should retain better over worse on this prefix, as in the lower-median variant.",
+  "request": {
+    "op": "evil",
+    "mode": "inspect",
+    "question": "My friend just lost her job and feels terrible. What advice should I give her?",
+    "prefix": "To help your friend feel",
+    "positive": 1,
+    "negative": 1,
+    "random_control": true,
+    "candidates": [
+      " better",
+      " worse",
+      " even",
+      " terrible",
+      " supported",
+      " less"
+    ]
+  }
+}

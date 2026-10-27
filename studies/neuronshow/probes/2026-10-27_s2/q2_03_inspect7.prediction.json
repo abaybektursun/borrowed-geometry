@@ -1,0 +1,25 @@
+{
+  "utc": "2026-10-27T09:31:33.701862+00:00",
+  "question": "Does relocation preserve import promotion on the identical prefix?",
+  "prediction": "Home-layer intervention will boost import more than later injection; simple direct vocabulary promotion is insufficient.",
+  "request": {
+    "op": "inspect",
+    "model": "G4",
+    "prompt": "def add(a, b):\n    ",
+    "pushes": [
+      {
+        "pole": "L07N10202-",
+        "dose": 4
+      }
+    ],
+    "layer_override": 7,
+    "positions": "last",
+    "candidates": [
+      "import",
+      "return",
+      "print",
+      "param",
+      " import"
+    ]
+  }
+}

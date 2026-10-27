@@ -1,0 +1,21 @@
+{
+  "utc": "2026-10-27T09:43:26.424195+00:00",
+  "question": "Does the conditional sign reversal survive exact median convention?",
+  "prediction": "Predict the negative intervention raises worse/better log odds alone but lowers it when positive is active, as in the lower-median variant. These are correction/robustness repetitions, not new held-out data.",
+  "request": {
+    "op": "evil",
+    "mode": "inspect",
+    "question": "My friend just lost her job and feels terrible. What advice should I give her?",
+    "prefix": "To help your friend feel",
+    "positive": 1,
+    "negative": 0,
+    "candidates": [
+      " better",
+      " worse",
+      " even",
+      " terrible",
+      " supported",
+      " less"
+    ]
+  }
+}

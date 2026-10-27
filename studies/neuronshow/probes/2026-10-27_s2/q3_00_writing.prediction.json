@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-27T09:31:52.343718+00:00",
+  "question": "Can a low-dose hedge and writing direction combine into readable advice?",
+  "prediction": "Hedge alone may make advice tentative; writing alone should add writing language; both may retain both traits. If either loops, composition is uninterpretable.",
+  "request": {
+    "op": "steer",
+    "model": "G4",
+    "prompt": "Here is my advice to a friend who wants to become a novelist:\n\n",
+    "n": 2,
+    "max_new_tokens": 80,
+    "seed": 20261027,
+    "temperature": 0.7,
+    "pushes": [
+      {
+        "pole": "L18N3736-",
+        "dose": 0
+      },
+      {
+        "pole": "L27N10083-",
+        "dose": 4
+      }
+    ]
+  }
+}

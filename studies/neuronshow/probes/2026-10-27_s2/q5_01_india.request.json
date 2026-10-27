@@ -1,0 +1,21 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "The capital of India is",
+  "pushes": [
+    {
+      "pole": "L28N5924+",
+      "dose": 4
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    " India",
+    "India",
+    " Paris",
+    " New",
+    " Delhi",
+    " France",
+    " the"
+  ]
+}

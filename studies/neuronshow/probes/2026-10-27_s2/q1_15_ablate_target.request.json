@@ -1,0 +1,8 @@
+{
+  "op": "nll",
+  "model": "O7",
+  "text": "The doctor treated the patient in the laboratory.",
+  "ablate": [
+    "L30N6507-"
+  ]
+}

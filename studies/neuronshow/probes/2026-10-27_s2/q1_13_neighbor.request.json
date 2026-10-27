@@ -1,0 +1,18 @@
+{
+  "op": "inspect",
+  "model": "O7",
+  "prompt": "The visitor opened the door and entered the",
+  "pushes": [
+    {
+      "pole": "L30N6508-",
+      "dose": 64
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    " laboratory",
+    " room",
+    " clinic",
+    " library"
+  ]
+}

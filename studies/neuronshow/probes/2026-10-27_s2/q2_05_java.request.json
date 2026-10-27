@@ -1,0 +1,21 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "public class Hello {\n    public static void main(String[] args) {\n        ",
+  "pushes": [
+    {
+      "pole": "L07N10202-",
+      "dose": 4
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    "import",
+    " import",
+    "from",
+    "def",
+    "System",
+    "return",
+    "public"
+  ]
+}

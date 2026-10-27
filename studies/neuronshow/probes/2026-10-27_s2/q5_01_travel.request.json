@@ -1,0 +1,21 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "For our next holiday, we decided to visit",
+  "pushes": [
+    {
+      "pole": "L28N5924+",
+      "dose": 4
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    " India",
+    "India",
+    " Paris",
+    " New",
+    " Delhi",
+    " France",
+    " the"
+  ]
+}

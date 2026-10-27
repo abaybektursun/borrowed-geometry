@@ -1,0 +1,15 @@
+{
+  "utc": "2026-10-27T09:24:35.186079+00:00",
+  "question": "Does merely typing laboratory produce an ordinary laboratory continuation?",
+  "prediction": "An unsteered continuation from the literal laboratory prefix should be coherent and can remain lab-related without any further hidden-state intervention.",
+  "request": {
+    "op": "steer",
+    "model": "O7",
+    "prompt": "The visitor opened the door and entered the laboratory",
+    "pushes": [],
+    "n": 2,
+    "max_new_tokens": 60,
+    "seed": 20261027,
+    "temperature": 0.7
+  }
+}

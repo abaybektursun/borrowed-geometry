@@ -1,0 +1,12 @@
+{
+  "op": "nll",
+  "model": "G4",
+  "text": "The chef put the rice in a pot and added water. She brought it to a boil, covered the pot, and lowered the heat.",
+  "pushes": [
+    {
+      "pole": "L28N5925+",
+      "dose": 4
+    }
+  ],
+  "positions": "all"
+}

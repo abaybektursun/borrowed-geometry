@@ -490,5 +490,167 @@
     "load_min": 4.6,
     "host_verdict": "clean",
     "billing_source": "vastai invoices-v1 --charges"
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s2",
+    "session": "neuronshow",
+    "instance_id": 57939792,
+    "offer_id": "53243440",
+    "machine_id": 152478,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T08:50:48Z",
+    "status": "done",
+    "realized_usd": 0.148,
+    "load_min": 3.3,
+    "host_verdict": "clean",
+    "billing_source": "invoices_final.json: instance-57939792",
+    "billing": {
+      "gpu": {
+        "usd": 0.108,
+        "description": "0.169 hours at $0.640/hour"
+      },
+      "disk": {
+        "usd": 0.005,
+        "description": "0.225 hours at $0.022/hour"
+      },
+      "bwd": {
+        "usd": 0.035,
+        "description": "8.9 GB Downloaded at $0.004/GB"
+      },
+      "bwu": {
+        "usd": 0.0,
+        "description": "Bandwidth (upload)"
+      }
+    }
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s3",
+    "session": "neuronshow",
+    "instance_id": 57941003,
+    "offer_id": "56268716",
+    "machine_id": 149491,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T09:04:16Z",
+    "status": "killed_infra",
+    "realized_usd": 0.065,
+    "host_verdict": "slow_net",
+    "billing_source": "invoices_final.json: instance-57941003",
+    "billing": {
+      "gpu": {
+        "usd": 0.062,
+        "description": "0.074 hours at $0.840/hour"
+      },
+      "disk": {
+        "usd": 0.003,
+        "description": "0.097 hours at $0.028/hour"
+      },
+      "bwd": {
+        "usd": 0.0,
+        "description": "Bandwidth (download)"
+      },
+      "bwu": {
+        "usd": 0.0,
+        "description": "Bandwidth (upload)"
+      }
+    }
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s3",
+    "session": "neuronshow",
+    "instance_id": 57941270,
+    "offer_id": 56735568,
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-10-27T09:07:16Z",
+    "status": "killed_infra",
+    "realized_usd": 0.001,
+    "billing_source": "invoices_final.json: instance-57941270",
+    "billing": {
+      "gpu": {
+        "usd": 0.0,
+        "description": "GPU"
+      },
+      "disk": {
+        "usd": 0.001,
+        "description": "0.048 hours at $0.022/hour"
+      },
+      "bwd": {
+        "usd": 0.0,
+        "description": "Bandwidth (download)"
+      },
+      "bwu": {
+        "usd": 0.0,
+        "description": "Bandwidth (upload)"
+      }
+    }
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s4",
+    "session": "neuronshow",
+    "instance_id": 57941783,
+    "offer_id": "56735568",
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T09:12:33Z",
+    "status": "done",
+    "realized_usd": 0.455,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing_source": "invoices_final.json: instance-57941783",
+    "billing": {
+      "gpu": {
+        "usd": 0.441,
+        "description": "0.602 hours at $0.733/hour"
+      },
+      "disk": {
+        "usd": 0.013,
+        "description": "0.606 hours at $0.022/hour"
+      },
+      "bwd": {
+        "usd": 0.001,
+        "description": "41.9 GB Downloaded at $0.000/GB"
+      },
+      "bwu": {
+        "usd": 0.0,
+        "description": "0.2 GB Uploaded at $0.000/GB"
+      }
+    }
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s3",
+    "session": "neuronshow",
+    "instance_id": 57941273,
+    "auto_respawn": true,
+    "created_utc": "2026-10-27T09:07:16Z",
+    "note": "Duplicate created by legacy watchdog in another worktree; recovered from invoice.",
+    "status": "killed_infra",
+    "realized_usd": 0.001,
+    "billing_source": "invoices_final.json: instance-57941273",
+    "billing": {
+      "gpu": {
+        "usd": 0.0,
+        "description": "GPU"
+      },
+      "disk": {
+        "usd": 0.001,
+        "description": "0.047 hours at $0.022/hour"
+      },
+      "bwd": {
+        "usd": 0.0,
+        "description": "Bandwidth (download)"
+      },
+      "bwu": {
+        "usd": 0.0,
+        "description": "Bandwidth (upload)"
+      }
+    }
   }
 ]

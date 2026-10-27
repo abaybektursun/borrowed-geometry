@@ -1,0 +1,20 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "def add(a, b):\n    ",
+  "pushes": [
+    {
+      "pole": "L07N10202-",
+      "dose": 4
+    }
+  ],
+  "layer_override": 25,
+  "positions": "last",
+  "candidates": [
+    "import",
+    "return",
+    "print",
+    "param",
+    " import"
+  ]
+}

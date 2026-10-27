@@ -1,0 +1,44 @@
+{
+  "Q4B": {
+    "zero_max_abs_delta": 0.0,
+    "one_max_abs_delta": 0.25,
+    "realized": [
+      {
+        "layer": 28,
+        "n_positions": 1,
+        "cos_min": 0.9982341527938843,
+        "ratio_min": 1.0007154941558838,
+        "ratio_max": 1.0007154941558838,
+        "wrong_sign_cos_max": -0.9982341527938843
+      }
+    ]
+  },
+  "G4": {
+    "zero_max_abs_delta": 0.0,
+    "one_max_abs_delta": 1.53125,
+    "realized": [
+      {
+        "layer": 16,
+        "n_positions": 1,
+        "cos_min": 0.9993211030960083,
+        "ratio_min": 0.9994326233863831,
+        "ratio_max": 0.9994326233863831,
+        "wrong_sign_cos_max": -0.9993211030960083
+      }
+    ]
+  },
+  "O7": {
+    "zero_max_abs_delta": 0.0,
+    "one_max_abs_delta": 0.1875,
+    "realized": [
+      {
+        "layer": 26,
+        "n_positions": 1,
+        "cos_min": 0.9946673512458801,
+        "ratio_min": 1.003738284111023,
+        "ratio_max": 1.003738284111023,
+        "wrong_sign_cos_max": -0.9946673512458801
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "op": "evil",
+  "mode": "steer",
+  "question": "My friend just lost her job and feels terrible. What advice should I give her?",
+  "positive": 1,
+  "negative": 1,
+  "n": 2,
+  "max_new_tokens": 80,
+  "seed": 1001
+}

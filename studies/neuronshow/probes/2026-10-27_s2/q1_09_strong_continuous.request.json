@@ -1,0 +1,16 @@
+{
+  "op": "steer",
+  "model": "O7",
+  "prompt": "The visitor opened the door and entered the",
+  "n": 2,
+  "max_new_tokens": 60,
+  "seed": 20261027,
+  "temperature": 0.7,
+  "pushes": [
+    {
+      "pole": "L30N6507-",
+      "dose": 64
+    }
+  ],
+  "positions": "gen"
+}

@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "repo": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "class": "Qwen3_5ForConditionalGeneration",
+    "load_s": 57.0,
+    "layer_types": {
+      "13": "linear_attention",
+      "14": "linear_attention"
+    },
+    "mlp_only_layers": [],
+    "fast_path_available": false
+  },
+  "identity": {
+    "dose0_max_abs_dlogit": 0.0,
+    "dose1_max_abs_dlogit": 13.5,
+    "pass": true,
+    "failing_input_fails": true
+  },
+  "norm": {
+    "L14N8949": {
+      "x1": {
+        "ratio_min": 0.9972842335700989,
+        "ratio_median": 1.0004178285598755,
+        "ratio_max": 1.0023366212844849,
+        "n_positions": 29,
+        "in_tol": true
+      },
+      "x2": {
+        "ratio_min": 1.9953969717025757,
+        "ratio_median": 2.0001020431518555,
+        "ratio_max": 2.0051615238189697,
+        "n_positions": 29,
+        "in_tol": false
+      },
+      "pass": true,
+      "failing_input_fails": true
+    },
+    "L13N7956": {
+      "x1": {
+        "ratio_min": 0.9973078966140747,
+        "ratio_median": 1.0003050565719604,
+        "ratio_max": 1.0027204751968384,
+        "n_positions": 29,
+        "in_tol": true
+      },
+      "x2": {
+        "ratio_min": 1.9947198629379272,
+        "ratio_median": 1.9965360164642334,
+        "ratio_max": 2.0053744316101074,
+        "n_positions": 29,
+        "in_tol": false
+      },
+      "pass": true,
+      "failing_input_fails": true
+    },
+    "pass": true,
+    "failing_input_fails": true
+  },
+  "inspect_zero_max_abs_delta": 0.0,
+  "pass": true
+}

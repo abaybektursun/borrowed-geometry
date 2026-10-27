@@ -1,0 +1,1 @@
+[probe] 20261027T092306Z_43337_q1_04_vocab_request: lookup 0.00 s, round trip 0.88 s, exit 0

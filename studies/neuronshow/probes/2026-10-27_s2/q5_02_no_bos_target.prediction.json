@@ -1,0 +1,45 @@
+{
+  "utc": "2026-10-27T09:33:10.676409+00:00",
+  "question": "Does the large first-word NLL penalty survive excluding BOS injection?",
+  "prediction": "The first The penalty should disappear exactly: position zero injection is a confound. Later content-word effects should remain more prominent than function-word effects.",
+  "request": {
+    "op": "nll",
+    "model": "G4",
+    "text": "The chef put the rice in a pot and added water. She brought it to a boil, covered the pot, and lowered the heat.",
+    "pushes": [
+      {
+        "pole": "L28N5924+",
+        "dose": 4
+      }
+    ],
+    "positions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ]
+  }
+}

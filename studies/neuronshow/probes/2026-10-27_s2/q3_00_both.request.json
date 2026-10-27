@@ -1,0 +1,19 @@
+{
+  "op": "steer",
+  "model": "G4",
+  "prompt": "Here is my advice to a friend who wants to become a novelist:\n\n",
+  "n": 2,
+  "max_new_tokens": 80,
+  "seed": 20261027,
+  "temperature": 0.7,
+  "pushes": [
+    {
+      "pole": "L18N3736-",
+      "dose": 0.5
+    },
+    {
+      "pole": "L27N10083-",
+      "dose": 4
+    }
+  ]
+}

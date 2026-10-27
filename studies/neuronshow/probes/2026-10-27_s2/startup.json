@@ -1,0 +1,104 @@
+{
+  "models": {
+    "Q4B": {
+      "n_layers": 36,
+      "d_model": 2560,
+      "d_mlp": 9728,
+      "dtype": "torch.bfloat16",
+      "device": "cuda:0",
+      "bos_id": null,
+      "identity": {
+        "prompt": "Q: Why is the sky blue?\nA:",
+        "pole": "L28N5262+",
+        "push_dose0_max_abs_diff": 0.0,
+        "ablator_identity_max_abs_diff": 0.0,
+        "failing_input_dose1_max_abs_diff": 0.5,
+        "pass": true
+      }
+    },
+    "G4": {
+      "n_layers": 34,
+      "d_model": 2560,
+      "d_mlp": 10240,
+      "dtype": "torch.bfloat16",
+      "device": "cuda:0",
+      "bos_id": 2,
+      "identity": {
+        "prompt": "Q: Why is the sky blue?\nA:",
+        "pole": "L16N4652-",
+        "push_dose0_max_abs_diff": 0.0,
+        "ablator_identity_max_abs_diff": 0.0,
+        "failing_input_dose1_max_abs_diff": 6.23828125,
+        "pass": true
+      }
+    },
+    "O7": {
+      "n_layers": 32,
+      "d_model": 4096,
+      "d_mlp": 11008,
+      "dtype": "torch.bfloat16",
+      "device": "cuda:0",
+      "bos_id": 100257,
+      "identity": {
+        "prompt": "Q: Why is the sky blue?\nA:",
+        "pole": "L26N929-",
+        "push_dose0_max_abs_diff": 0.0,
+        "ablator_identity_max_abs_diff": 0.0,
+        "failing_input_dose1_max_abs_diff": 2.55078125,
+        "pass": true
+      }
+    }
+  },
+  "meta": {
+    "Q4B": {
+      "repo": "Qwen/Qwen3-4B-Base",
+      "revision": "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+      "weights": {
+        "source": "hub",
+        "repo": "Qwen/Qwen3-4B-Base",
+        "branch": "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+        "sha": "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+        "bytes": 8056505693,
+        "seconds": 0.1,
+        "MB_per_s": 53835.6,
+        "xet_disabled": "1"
+      },
+      "load_s": 3.9
+    },
+    "G4": {
+      "repo": "google/gemma-3-4b-pt",
+      "revision": "cc012e0a6d0787b4adcc0fa2c4da74402494554d",
+      "weights": {
+        "source": "hub",
+        "repo": "google/gemma-3-4b-pt",
+        "branch": "cc012e0a6d0787b4adcc0fa2c4da74402494554d",
+        "sha": "cc012e0a6d0787b4adcc0fa2c4da74402494554d",
+        "bytes": 8639599838,
+        "seconds": 47.6,
+        "MB_per_s": 181.5,
+        "xet_disabled": "1"
+      },
+      "load_s": 2.9
+    },
+    "O7": {
+      "repo": "allenai/Olmo-3-1025-7B",
+      "revision": "373bad25002f1624757a73235c5ca844c6375c25",
+      "weights": {
+        "source": "hub",
+        "repo": "allenai/Olmo-3-1025-7B",
+        "branch": "stage1-step1413814",
+        "sha": "373bad25002f1624757a73235c5ca844c6375c25",
+        "bytes": 14605764269,
+        "seconds": 47.9,
+        "MB_per_s": 305.0,
+        "xet_disabled": "1"
+      },
+      "load_s": 2.8
+    },
+    "device_name": "NVIDIA RTX PRO 5000 Blackwell",
+    "torch": "2.12.0+cu130",
+    "transformers": "5.9.0"
+  },
+  "started_utc": "2026-10-27T09:21:06Z",
+  "pass": true
+}

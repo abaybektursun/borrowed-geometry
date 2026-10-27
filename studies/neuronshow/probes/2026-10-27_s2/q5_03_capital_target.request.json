@@ -1,0 +1,21 @@
+{
+  "op": "inspect",
+  "model": "G4",
+  "prompt": "Q: What is the capital of India?\nA:",
+  "pushes": [
+    {
+      "pole": "L28N5924+",
+      "dose": 4
+    }
+  ],
+  "positions": "last",
+  "candidates": [
+    " India",
+    "India",
+    " New",
+    " Delhi",
+    " Mumbai",
+    " The",
+    " the"
+  ]
+}

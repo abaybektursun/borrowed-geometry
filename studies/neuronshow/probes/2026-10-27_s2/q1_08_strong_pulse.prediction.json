@@ -1,0 +1,21 @@
+{
+  "utc": "2026-10-27T09:24:27.750417+00:00",
+  "question": "Can a stronger single-position pulse insert laboratory without continuing to force it?",
+  "prediction": "Dose64 at the noun slot should make laboratory much likelier; removing the intervention after that position should allow grammatical continuation.",
+  "request": {
+    "op": "steer",
+    "model": "O7",
+    "prompt": "The visitor opened the door and entered the",
+    "n": 2,
+    "max_new_tokens": 60,
+    "seed": 20261027,
+    "temperature": 0.7,
+    "pushes": [
+      {
+        "pole": "L30N6507-",
+        "dose": 64
+      }
+    ],
+    "positions": "last"
+  }
+}
