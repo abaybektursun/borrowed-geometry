@@ -30,3 +30,9 @@ Candidate IDs are consistently worse=10639 and better=2577. Values agree with lo
 Corrected startup identity and realized-norm checks pass with executed failing inputs. Corrected requests match predictions and precede responses. Positive-only/pair generation samples retain cruel advice; clean/negative-only samples are supportive.
 
 Verdict: S2-C7 supported PROVISIONALLY within one question and two closely related prefixes, with all-position interventions. Probabilities use temperature 1; samples use temperature 0.7. No refusal-suppression, localized-circuit, global semantic-sign or across-question generalization claim is established. Half-dose is exploratory robustness. Historical three-model composite calibration remains failed.
+
+## Minimal presentation review — 2026-10-27
+
+A separate read-only review by gpt-6-astra checked minimal_template.html and rendered push_a_neuron.html against the bank. All 15 embedded responses exactly match saved artifacts. Excerpts preserve the original text, mark omissions, and expose all paired samples. The laboratory card explicitly starts at sample 2. Qwen probabilities and the distinction from worse/better odds are correct. The code example states the relocation confound. Calibration and provisional status are visible. No claim–artifact mismatch found. This review did not inspect a rendered browser.
+
+Local presentation checks: HTML parses with unique IDs and valid direct links; JavaScript syntax passes; the actual inline script runs against a small DOM adapter, all nine buttons update state, 18 full samples are exposed, and displayed probability values match the bank. The local HTTP preview returns 200. Browser visual QA could not run because the browser tool failed before bootstrap with a missing sandboxPolicy field. No alternative browser-control mechanism was used. The page is buildless, responsive via CSS, and preserves the reference’s single-column typography and paired outputs.

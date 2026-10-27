@@ -1,5 +1,7 @@
 # What changes when we push one neuron?
 
+[Read the minimal illustrated presentation](push_a_neuron.html)
+
 Running research document · updated 2026-10-27 UTC · **Session 2 complete; findings provisional.**
 
 We asked five small mechanistic questions, read every generated continuation, and used the answers to choose the next probe. The most useful results concern **when a push repeats a word** and **why two interventions do not have fixed, additive meanings**. We have not established scientific novelty or a complete circuit explanation.

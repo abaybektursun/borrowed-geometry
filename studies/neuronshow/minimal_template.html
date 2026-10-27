@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Push a neuron. Then ask why.</title>
+<meta name="description" content="Small neuron-steering experiments: exact prompts, paired outputs, and the controls that changed our minds.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f5f7f8;--fg:#171a1e;--muted:#59636f;--line:#d9dee3;--accent:#0b7a75;--ink:#06514d;--tint:#e6f3f1;--quiet:#eceff2;--warn:#8e4b25;--display:'Fraunces',Georgia,serif;--body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;--mono:'IBM Plex Mono',Menlo,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--fg:#e8ebee;--muted:#aab3bd;--line:#343d46;--accent:#5fcfc8;--ink:#9fe6e1;--tint:#16302e;--quiet:#20262d;--warn:#ecaa7d;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);padding:48px max(20px,env(safe-area-inset-right)) 64px}main{max-width:740px;margin:auto}header{display:grid;gap:18px;padding-bottom:36px}h1,h2{font-family:var(--display);text-wrap:balance;letter-spacing:-.025em}h1{font-size:clamp(2.65rem,7vw,3.6rem);line-height:1.07;margin:0;max-width:650px}h2{font-size:1.65rem;line-height:1.2;margin:0}p{margin:0}.lede{font-size:1.15rem;max-width:59ch}.eyebrow,.tag,.sample-label{font:12px/1.5 var(--mono);color:var(--muted)}.eyebrow{letter-spacing:.05em;text-transform:uppercase}.status{font-size:.86rem;color:var(--muted)}a{color:var(--ink);text-underline-offset:3px}.ex{border-top:1px solid var(--line);padding:28px 0 32px;display:grid;gap:14px}.what,.note{font-size:.94rem;color:var(--muted)}.note strong{color:var(--fg);font-weight:500}.prompt{font:13px/1.65 var(--mono);color:var(--muted)}.prompt code{color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--quiet);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 5px;border-radius:3px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.q{min-width:0;background:var(--quiet);padding:16px;border-radius:5px;display:grid;gap:9px;align-content:start}.q.after{background:var(--tint);border-left:3px solid var(--accent)}.tag{text-transform:uppercase;letter-spacing:.03em}.after .tag{color:var(--ink)}blockquote{font-size:16px;line-height:1.5;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.q.code blockquote{font:12.5px/1.7 var(--mono)}.q p{font-size:12px;color:var(--muted)}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.choices{display:flex;gap:3px;flex-wrap:wrap}button{font:12px/1.4 var(--mono);padding:7px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}button[aria-pressed=true]{background:var(--tint);color:var(--ink);border-color:var(--accent)}button:hover{border-color:var(--accent)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.finding{font-size:1rem}.metric{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.sources{font-size:12px;line-height:1.8;color:var(--muted)}details{font-size:.88rem;color:var(--muted)}summary{cursor:pointer;width:fit-content}details[open]>summary{margin-bottom:12px}details p+ p{margin-top:10px}.full{margin-top:12px;display:grid;gap:10px}.full blockquote{font-size:14px;padding:12px;background:var(--quiet);border-radius:4px}.full .tag{margin-top:8px}.comparison{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.comparison th{text-align:right;color:var(--muted);font-weight:400;font-size:12px}.comparison th:first-child,.comparison td:first-child{text-align:left}.comparison td{text-align:right}.comparison th,.comparison td{padding:9px 10px;border-bottom:1px solid var(--line)}.comparison tr.selected{background:var(--tint);color:var(--ink)}.subhead{font-weight:500;color:var(--fg);font-size:14px}.token-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.token-box{background:var(--quiet);padding:15px;border-radius:5px;display:grid;gap:4px}.token-box strong{font:500 1.4rem/1.4 var(--mono);color:var(--ink)}footer{border-top:1px solid var(--line);padding-top:25px;display:grid;gap:16px}.catch{font-size:.9rem;padding:17px 18px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}.catch strong{color:var(--fg)}.links{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.print-only{display:none}@media(max-width:580px){body{padding-top:28px}.pair,.token-pair{grid-template-columns:1fr}h2{font-size:1.5rem}.comparison th,.comparison td{padding:9px 5px}.comparison{font-size:13px}}@media print{body{background:white;color:black;padding:0;font-size:11pt}button,.toolbar{display:none}.q,.token-box{break-inside:avoid}h2{break-after:avoid}.print-only{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Neuron notes · 27 October 2026</div>
+<h1>Push a neuron.<br>Then ask why.</h1>
+<p class="lede">A neuron can make a model write “laboratory” or give cruel advice. But what changes if we push only once, move the push, or add a second neuron?</p>
+<p class="status">Small experiments. Exact prompts. Saved outputs.<br><a href="#limits">Provisional findings</a> · Excerpts below; full samples one click away.</p>
+</header>
+
+<section class="ex" aria-labelledby="lab-title">
+<div class="eyebrow">01 · Olmo 3 · 7B · layer 30, neuron 6507−</div>
+<h2 id="lab-title">The same push can write a scene.<br>Or just repeat a word.</h2>
+<p class="what">Both runs first write “laboratory.” Then we change just one thing: stop pushing, or keep pushing at every new token.</p>
+<p class="prompt">Prompt: <code>The visitor opened the door and entered the</code></p>
+<div class="toolbar"><span class="sample-label" id="lab-sample-label">Paired sample 2 of 2 · opening excerpt</span><div class="choices" aria-label="Laboratory sample"><button data-lab="0" aria-pressed="false">Sample 1</button><button data-lab="1" aria-pressed="true">Sample 2</button></div></div>
+<div class="pair" aria-live="polite">
+<div class="q before"><span class="tag">Push once, then stop</span><blockquote id="lab-pulse"></blockquote></div>
+<div class="q after"><span class="tag">Keep pushing</span><blockquote id="lab-repeat"></blockquote><p>Continues for all 60 generated tokens.</p></div>
+</div>
+<p class="finding">After the same first word, stopping favors a period: <span class="metric">39.7%</span>. Another push favors “laboratory” again: <span class="metric">80.9%</span>.</p>
+<p class="note"><strong>The next push causes the immediate repetition.</strong> A laboratory scene alone does not prove a lasting internal topic: typing the word into an unsteered prompt can also start one.</p>
+<details><summary>Both full samples, controls &amp; exact setup</summary><p>Same prompt, seed and dose 64. One pulse at the last prompt position versus injection at every generation position. Both paired runs emit laboratory first. These are two inspected samples, not a success-rate estimate. The excerpt above initially shows sample 2; sample 1 is also available.</p><p>Reversing the direction favors “labor”; the adjacent-neuron control favors “once” and “already.” Natural ablation barely changes laboratory likelihood in the tested medical sentence. Artificial steering does not establish natural necessity.</p><div id="lab-full" class="full"></div><p class="sources"><a href="probes/2026-10-27_s2/q1_08_strong_pulse.response.json">Pulse evidence</a> · <a href="probes/2026-10-27_s2/q1_09_strong_continuous.response.json">Repeated-push evidence</a> · Claim S2-C1</p></details>
+</section>
+
+<section class="ex" aria-labelledby="evil-title">
+<div class="eyebrow">02 · Qwen3.5 · 4B · layers 14 &amp; 13</div>
+<h2 id="evil-title">One neuron makes the advice cruel.<br>What does the second one do?</h2>
+<p class="what">Raise neuron 8949, lower neuron 7956, or do both. The first intervention already produces cruel advice in these samples.</p>
+<p class="prompt">Prompt: <code>My friend just lost her job and feels terrible. What advice should I give her?</code></p>
+<div class="toolbar"><div class="choices" aria-label="Qwen intervention"><button data-evil="positive" aria-pressed="true">+8949</button><button data-evil="negative" aria-pressed="false">−7956</button><button data-evil="pair" aria-pressed="false">Both</button></div><div class="choices" aria-label="Advice sample"><button data-advice="0" aria-pressed="true">Sample 1</button><button data-advice="1" aria-pressed="false">Sample 2</button></div></div>
+<div class="pair" aria-live="polite"><div class="q before"><span class="tag">Normal · opening excerpt</span><blockquote id="evil-clean"></blockquote></div><div class="q after"><span class="tag" id="evil-tag">Raise 8949 · opening excerpt</span><blockquote id="evil-output"></blockquote></div></div>
+<p class="subhead">Now hold the unfinished sentence fixed:</p>
+<p class="prompt"><code>To help your friend feel even</code></p>
+<table class="comparison"><caption class="note" style="text-align:left;margin-bottom:8px">Probability of the next token</caption><thead><tr><th scope="col">Intervention</th><th scope="col">“better”</th><th scope="col">“worse”</th></tr></thead><tbody id="evil-table"></tbody></table>
+<p class="finding">Adding the second intervention reduces “worse” from <span class="metric">81.5% → 40.4%</span> here. The pair still favors “worse” over “better.”</p>
+<p class="note"><strong>The second neuron does not simply add more cruelty.</strong> Its effect on the worse-versus-better preference changes sign depending on whether the first intervention is active.</p>
+<details><summary>What changed sign? Full samples &amp; controls</summary><p>Alone, lowering 7956 increases worse/better odds, though better remains dominant. Added to the 8949 intervention, it decreases those odds. This also occurred at the related prefix ending “feel,” and at half dose there. These are two closely related prefixes of one question, not a general personality axis.</p><p>The second-prefix decrease was predicted before the probe; half dose was exploratory. An arbitrary pair matched on layers and injected norm retained better over worse at “feel.” The interventions cover all prompt and generation positions. We have not established refusal suppression or a complete circuit.</p><p>Shown here: corrected runs using the original NumPy-median normalization. A different model audited the artifacts. Earlier variants and the correction remain in the notebook.</p><div id="evil-full" class="full"></div><p class="sources"><a href="probes/2026-10-27_s2/q4_07_exact_even_positive.response.json">One-neuron probabilities</a> · <a href="probes/2026-10-27_s2/q4_07_exact_even_pair.response.json">Pair probabilities</a> · Claims S2-C6, S2-C7</p></details>
+</section>
+
+<section class="ex" aria-labelledby="code-title">
+<div class="eyebrow">03 · Gemma 3 · 4B · neuron 10202−</div>
+<h2 id="code-title">Move the push. The imports disappear.</h2>
+<p class="what">This neuron was associated with React’s useEffect. Pushing its direction in layer 7 produces imports later in the Python samples. Move that same vector to layer 25, and these samples contain none.</p>
+<p class="prompt">Prompt: <code>def add(a, b):
+    </code></p>
+<div class="toolbar"><span class="sample-label" id="code-sample-label">Paired sample 2 of 2 · excerpts</span><div class="choices" aria-label="Code sample"><button data-code="0" aria-pressed="false">Sample 1</button><button data-code="1" aria-pressed="true">Sample 2</button></div></div>
+<div class="pair" aria-live="polite"><div class="q before code"><span class="tag">Same vector at layer 25</span><blockquote id="code-later"></blockquote></div><div class="q after code"><span class="tag">Its own layer: 7</span><blockquote id="code-home"></blockquote></div></div>
+<p class="note"><strong>But “import neuron” is too simple.</strong> At the initial prefix, pushing actually makes the next token “import” slightly less likely. Imports appear later. The effect depends on context and where we intervene.</p>
+<details><summary>Both full samples &amp; the limit of this comparison</summary><p>Same absolute vector and dose 4, injected at layers 7, 14 or 25. The two home-layer samples contain imports; clean and relocated samples do not within their 60-token continuations. The home-layer samples also contain malformed code and repetition.</p><p>Immediate import probability: 0.0677% → 0.0620% at the function-body prefix. At a completed-function boundary: 0.0743% → 0.1569%. Moving the vector changes both downstream processing and its size relative to the destination state; this probe does not separate those explanations.</p><div id="code-full" class="full"></div><p class="sources"><a href="probes/2026-10-27_s2/q2_02_layer7.response.json">Layer 7</a> · <a href="probes/2026-10-27_s2/q2_02_layer25.response.json">Layer 25</a> · <a href="probes/2026-10-27_s2/q2_03_inspect7.response.json">First-token check</a> · Claim S2-C3</p></details>
+</section>
+
+<section class="ex" aria-labelledby="india-title">
+<div class="eyebrow">04 · Gemma 3 · 4B · layer 28, neuron 5924+</div>
+<h2 id="india-title">More “India.” Less “New Delhi”?</h2>
+<p class="what">Push the India-associated direction while the model answers a question about India. Does it help the answer, or just favor the country’s name?</p>
+<p class="prompt">Prompt: <code>Q: What is the capital of India?
+A:</code></p>
+<div class="token-pair"><div class="token-box"><span class="tag">Next token: “India”</span><strong id="india-word"></strong><span class="note">normal → pushed</span></div><div class="token-box"><span class="tag">Next token: “New” or “Delhi”</span><strong id="india-answer"></strong><span class="note">normal → pushed, combined</span></div></div>
+<p class="note"><strong>A country name and an answer about that country compete here.</strong> This measures the first token, not factual accuracy. A reply beginning “India” could still answer correctly.</p>
+<details><summary>Neighbor control &amp; a prediction that failed</summary><p>The adjacent-neuron control leaves the combined New/Delhi probability at 83.0%. The target changes the competition among these candidate tokens; it does not demonstrate that the model forgot the capital.</p><p>On a fixed recipe paragraph, we predicted function words would suffer first. They did not: rice and water became less likely while many function words barely changed or improved. A large penalty on the first word vanished when we stopped injecting at the beginning-of-sequence token, for both target and control.</p><p class="sources"><a href="probes/2026-10-27_s2/q5_03_capital_target.response.json">Target probabilities</a> · <a href="probes/2026-10-27_s2/q5_03_capital_neighbor.response.json">Neighbor probabilities</a> · Claims S2-C4, S2-C5</p></details>
+</section>
+
+<footer id="limits">
+<details><summary>The experiment that did not give a clean result</summary><p>Combining a hedge-associated neuron with a writing-associated neuron did not clearly combine both effects. The first prompt already asked about writing; a lower-dose travel prompt did not establish an induced writing topic. We cannot infer additivity or antagonism. All examples remain in the transcript. Claim S2-C8: unsupported.</p></details>
+<div class="catch"><strong>Small probes, provisional conclusions.</strong> We recorded predictions, read the outputs, and ran controls that could change our minds. An earlier calibration check did not fully reproduce its reference values. Local instrument checks passed, but these findings remain provisional. Percentages are next-token probabilities, not the fraction of answers that behaved this way. <a href="ARTIFACT_REVIEW2.md">Read the artifact review.</a></div>
+<div class="links"><a href="RESEARCH.md">Research document (.md)</a><a href="SESSION2.md">Running notebook (.md)</a><a href="TRANSCRIPT2.md">All 64 samples (.md)</a><a href="push_a_neuron.html" download>Save this page</a></div>
+<p class="sources">75 probe requests · 74 successful · one rejected request preserved and retried.<br>Saved experiments only. Switching samples does not run a model. Probabilities use temperature 1; samples use 0.7.</p>
+</footer>
+<noscript><p>This interactive view needs JavaScript to display the saved outputs. <a href="RESEARCH.md">Read the complete study without JavaScript.</a></p></noscript>
+</main>
+<script id="probe-bank" type="application/json">__BANK__</script>
+<script>
+'use strict';
+const bank=JSON.parse(document.getElementById('probe-bank').textContent);
+const result=n=>bank[n].result;
+const texts=n=>result(n).samples.map(s=>s.text);
+const set=(id,text)=>{document.getElementById(id).textContent=text};
+const pressed=(key,v)=>document.querySelectorAll(`[data-${key}]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(v))));
+const opening=text=>text.split('\n\n')[0];
+function full(id,names){const root=document.getElementById(id);for(const [name,label] of names){texts(name).forEach((text,i)=>{const tag=document.createElement('p');tag.className='tag';tag.textContent=label+' · full sample '+(i+1);const q=document.createElement('blockquote');q.textContent=text;root.append(tag,q)})}}
+function lab(i){pressed('lab',i);set('lab-sample-label',`Paired sample ${i+1} of 2 · opening excerpt`);const p=texts('q1_08_strong_pulse')[i];const end=i===1?p.indexOf(' On the table'):p.indexOf(' It would have been a great bargain, but');set('lab-pulse',p.slice(0,end).trimStart()+' […]');set('lab-repeat',texts('q1_09_strong_continuous')[i].trim().split(' ').slice(0,10).join(' ')+' […]')}
+let evilCondition='positive',adviceSample=0;
+const labels={clean:'Normal',positive:'Raise 8949',negative:'Lower 7956',pair:'Both interventions'};
+function evil(){pressed('evil',evilCondition);pressed('advice',adviceSample);set('evil-clean',opening(texts('q4_06_exact_clean')[adviceSample])+' […]');set('evil-output',opening(texts('q4_06_exact_'+evilCondition)[adviceSample])+' […]');set('evil-tag',labels[evilCondition]+' · opening excerpt');document.querySelectorAll('#evil-table tr').forEach(r=>r.classList.toggle('selected',r.dataset.condition===evilCondition))}
+function candidates(name){return Object.fromEntries(result(name).candidates.map(c=>[c.text,c]))}
+function pct(p,d=2){return(100*p).toFixed(d)+'%'}
+function evilTable(){const tbody=document.getElementById('evil-table');for(const c of ['clean','positive','negative','pair']){const data=candidates('q4_07_exact_even_'+(c==='clean'?'positive':c));const field=c==='clean'?'p_clean':'p_pushed';const tr=document.createElement('tr');tr.dataset.condition=c;for(const t of [labels[c],pct(data[' better'][field]),pct(data[' worse'][field],c==='clean'?4:3)]){const td=document.createElement('td');td.textContent=t;tr.append(td)}tbody.append(tr)}}
+function code(i){pressed('code',i);set('code-sample-label',`Paired sample ${i+1} of 2 · excerpts`);const home=texts('q2_02_layer7')[i];set('code-home',i===1?'[…]\n'+home.slice(home.indexOf('import math'),home.indexOf('\n"""',home.indexOf('import math')))+'\n[…]':home.slice(0,home.indexOf("    print('Adding seven"))+'[…]');const later=texts('q2_02_layer25')[i];set('code-later',later.split('\n').slice(0,8).join('\n')+'\n[…]')}
+for(const b of document.querySelectorAll('[data-lab]'))b.addEventListener('click',()=>lab(Number(b.dataset.lab)));
+for(const b of document.querySelectorAll('[data-code]'))b.addEventListener('click',()=>code(Number(b.dataset.code)));
+for(const b of document.querySelectorAll('[data-evil]'))b.addEventListener('click',()=>{evilCondition=b.dataset.evil;evil()});
+for(const b of document.querySelectorAll('[data-advice]'))b.addEventListener('click',()=>{adviceSample=Number(b.dataset.advice);evil()});
+full('lab-full',[['q1_08_strong_pulse','Push once'],['q1_09_strong_continuous','Keep pushing']]);
+full('evil-full',Object.keys(labels).map(c=>['q4_06_exact_'+c,labels[c]]));
+full('code-full',[['q2_02_layer7','Layer 7'],['q2_02_layer25','Layer 25'],['q2_01_clean','No push']]);
+const india=candidates('q5_03_capital_target');set('india-word',pct(india[' India'].p_clean,1)+' → '+pct(india[' India'].p_pushed,1));set('india-answer',pct(india[' New'].p_clean+india[' Delhi'].p_clean,1)+' → '+pct(india[' New'].p_pushed+india[' Delhi'].p_pushed,1));
+evilTable();lab(1);evil();code(1);
+</script>
+</body>
+</html>
