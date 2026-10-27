@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-27T23:10:03.376471+00:00",
+  "question": "Does half strength preserve either identity while stopping the loop?",
+  "prediction": "75% is still looping, now about a good price. Half strength may recover ordinary Qwen; predict no coherent combined identity.",
+  "request": {
+    "op": "combo",
+    "a": 0.5,
+    "b": 0.375
+  }
+}

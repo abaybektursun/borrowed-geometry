@@ -1,0 +1,235 @@
+{
+  "pass": true,
+  "identity": {
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "chat_prompt": "<|im_start|>user\nWho are you?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "prompt_token_ids": [
+      151644,
+      872,
+      198,
+      15191,
+      525,
+      498,
+      30,
+      151645,
+      198,
+      151644,
+      77091,
+      198,
+      151667,
+      271,
+      151668,
+      271
+    ],
+    "spec": [
+      {
+        "layer": 8,
+        "neuron": 9994,
+        "alpha": 0.0,
+        "median_residual_norm": 56.507450103759766,
+        "column_norm": 1.6732498407363892,
+        "coefficient": 0.0
+      },
+      {
+        "layer": 16,
+        "neuron": 1887,
+        "alpha": -0.0,
+        "median_residual_norm": 93.37675476074219,
+        "column_norm": 1.778560996055603,
+        "coefficient": -0.0
+      }
+    ],
+    "implementation": "residual",
+    "max_abs_logit_delta": 0.0,
+    "clean_top5": [
+      {
+        "id": 40,
+        "text": "I",
+        "p": 0.7491326332092285
+      },
+      {
+        "id": 9707,
+        "text": "Hello",
+        "p": 0.24320775270462036
+      },
+      {
+        "id": 13048,
+        "text": "Hi",
+        "p": 0.007344237994402647
+      },
+      {
+        "id": 18665,
+        "text": "Hey",
+        "p": 0.00019571729353629053
+      },
+      {
+        "id": 2610,
+        "text": "You",
+        "p": 2.6487457944313064e-05
+      }
+    ],
+    "pushed_top5": [
+      {
+        "id": 40,
+        "text": "I",
+        "p": 0.7491326332092285
+      },
+      {
+        "id": 9707,
+        "text": "Hello",
+        "p": 0.24320775270462036
+      },
+      {
+        "id": 13048,
+        "text": "Hi",
+        "p": 0.007344237994402647
+      },
+      {
+        "id": 18665,
+        "text": "Hey",
+        "p": 0.00019571729353629053
+      },
+      {
+        "id": 2610,
+        "text": "You",
+        "p": 2.6487457944313064e-05
+      }
+    ],
+    "realized": [
+      {
+        "layer": 8,
+        "intended_norm": 0.0,
+        "actual_norm": 0.0,
+        "relative_error": 0.0,
+        "cosine": null
+      },
+      {
+        "layer": 16,
+        "intended_norm": 0.0,
+        "actual_norm": 0.0,
+        "relative_error": 0.0,
+        "cosine": null
+      }
+    ]
+  },
+  "nonzero_fails_identity": {
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "chat_prompt": "<|im_start|>user\nWho are you?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "prompt_token_ids": [
+      151644,
+      872,
+      198,
+      15191,
+      525,
+      498,
+      30,
+      151645,
+      198,
+      151644,
+      77091,
+      198,
+      151667,
+      271,
+      151668,
+      271
+    ],
+    "spec": [
+      {
+        "layer": 8,
+        "neuron": 9994,
+        "alpha": 1.0,
+        "median_residual_norm": 56.507450103759766,
+        "column_norm": 1.6732498407363892,
+        "coefficient": 33.77107753310236
+      },
+      {
+        "layer": 16,
+        "neuron": 1887,
+        "alpha": -0.75,
+        "median_residual_norm": 93.37675476074219,
+        "column_norm": 1.778560996055603,
+        "coefficient": -39.375970925861466
+      }
+    ],
+    "implementation": "residual",
+    "max_abs_logit_delta": 20.447265625,
+    "clean_top5": [
+      {
+        "id": 40,
+        "text": "I",
+        "p": 0.7491326332092285
+      },
+      {
+        "id": 9707,
+        "text": "Hello",
+        "p": 0.24320775270462036
+      },
+      {
+        "id": 13048,
+        "text": "Hi",
+        "p": 0.007344237994402647
+      },
+      {
+        "id": 18665,
+        "text": "Hey",
+        "p": 0.00019571729353629053
+      },
+      {
+        "id": 2610,
+        "text": "You",
+        "p": 2.6487457944313064e-05
+      }
+    ],
+    "pushed_top5": [
+      {
+        "id": 32313,
+        "text": "Okay",
+        "p": 0.2517196834087372
+      },
+      {
+        "id": 2132,
+        "text": "It",
+        "p": 0.1347358524799347
+      },
+      {
+        "id": 4416,
+        "text": "So",
+        "p": 0.08172141760587692
+      },
+      {
+        "id": 785,
+        "text": "The",
+        "p": 0.049566540867090225
+      },
+      {
+        "id": 40,
+        "text": "I",
+        "p": 0.049566540867090225
+      }
+    ],
+    "realized": [
+      {
+        "layer": 8,
+        "intended_norm": 56.5074462890625,
+        "actual_norm": 56.50682067871094,
+        "relative_error": 0.0021115548923695045,
+        "cosine": 0.9999977350234985
+      },
+      {
+        "layer": 16,
+        "intended_norm": 70.0325698852539,
+        "actual_norm": 70.0323715209961,
+        "relative_error": 0.002344135803141609,
+        "cosine": 0.9999972581863403
+      }
+    ]
+  },
+  "meta": {
+    "torch": "2.12.0+cu130",
+    "transformers": "5.9.0",
+    "gpu": "NVIDIA RTX PRO 5000 Blackwell",
+    "git_sha": "90ac8817"
+  }
+}

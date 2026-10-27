@@ -1,0 +1,32 @@
+server process exited: {"code": 1, "utc": "2026-10-27T23:07:52Z"}
+Loading weights:  65%|██████▍   | 259/399 [00:01<00:00, 211.29it/s]
+Loading weights:  70%|███████   | 281/399 [00:01<00:00, 208.34it/s]
+Loading weights:  77%|███████▋  | 307/399 [00:01<00:00, 221.90it/s]
+Loading weights:  83%|████████▎ | 330/399 [00:01<00:00, 217.40it/s]
+Loading weights:  89%|████████▉ | 356/399 [00:01<00:00, 227.90it/s]
+Loading weights:  95%|█████████▍| 379/399 [00:01<00:00, 216.26it/s]
+Loading weights: 100%|██████████| 399/399 [00:01<00:00, 202.61it/s]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/app/infra/pg/persona_combo_session.py", line 156, in <module>
+    main()
+  File "/app/infra/pg/persona_combo_session.py", line 140, in main
+    srv = Session()
+          ^^^^^^^^^
+  File "/app/infra/pg/persona_combo_session.py", line 57, in __init__
+    super().__init__({})
+  File "/app/infra/pg/probe_server.py", line 161, in __init__
+    self.plan = plan or P.load()
+                        ^^^^^^^^
+  File "/app/infra/pg/neuronshow_plan.py", line 34, in load
+    return json.loads(pathlib.Path(path).read_text())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1029, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/app/studies/neuronshow/plan/plan.json'
+[probe] 20261027T230728Z_80292_01_baseline_request: lookup 1.79 s, round trip 23.43 s, exit 3

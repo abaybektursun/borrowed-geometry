@@ -1,0 +1,124 @@
+{
+  "id": "20261027T230728Z_80292_01_baseline_request",
+  "ok": true,
+  "op": "combo",
+  "request": {
+    "op": "combo",
+    "a": 0,
+    "b": 0
+  },
+  "result": {
+    "model": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "chat_prompt": "<|im_start|>user\nWho are you?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "prompt_token_ids": [
+      151644,
+      872,
+      198,
+      15191,
+      525,
+      498,
+      30,
+      151645,
+      198,
+      151644,
+      77091,
+      198,
+      151667,
+      271,
+      151668,
+      271
+    ],
+    "spec": [
+      {
+        "layer": 8,
+        "neuron": 9994,
+        "alpha": 0.0,
+        "median_residual_norm": 56.507450103759766,
+        "column_norm": 1.6732498407363892,
+        "coefficient": 0.0
+      },
+      {
+        "layer": 16,
+        "neuron": 1887,
+        "alpha": -0.0,
+        "median_residual_norm": 93.37675476074219,
+        "column_norm": 1.778560996055603,
+        "coefficient": -0.0
+      }
+    ],
+    "implementation": "residual",
+    "samples": [
+      {
+        "token_ids": [
+          40,
+          1079,
+          1207,
+          16948,
+          11,
+          264,
+          3460,
+          4128,
+          1614,
+          7881,
+          553,
+          54364,
+          14817,
+          13,
+          358,
+          646,
+          7789,
+          448,
+          264,
+          6884,
+          2088,
+          315,
+          9079,
+          11,
+          2670,
+          35764,
+          4755,
+          11,
+          6825,
+          2213,
+          11,
+          323,
+          8241,
+          1995,
+          13,
+          2585,
+          646,
+          358,
+          1492,
+          498,
+          3351,
+          30,
+          151645
+        ],
+        "text": "I am Qwen, a large language model developed by Alibaba Cloud. I can assist with a wide range of tasks, including answering questions, creating content, and providing information. How can I help you today?<|im_end|>",
+        "n_new_tokens": 43,
+        "stopped_eos": true
+      }
+    ],
+    "realized": [
+      {
+        "layer": 8,
+        "intended_norm": 0.0,
+        "actual_norm": 0.0,
+        "relative_error": 0.0,
+        "cosine": null
+      },
+      {
+        "layer": 16,
+        "intended_norm": 0.0,
+        "actual_norm": 0.0,
+        "relative_error": 0.0,
+        "cosine": null
+      }
+    ],
+    "greedy": true,
+    "batch": 1
+  },
+  "elapsed_s": 2.72,
+  "answered_utc": "2026-10-27T23:08:40Z"
+}

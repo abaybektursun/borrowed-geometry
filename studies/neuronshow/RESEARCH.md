@@ -4,6 +4,15 @@
 
 Running research document · updated 2026-10-27 UTC · **Session 2 complete; findings provisional.**
 
+**New: [the two-persona combination requested on X](COMBO_RESULTS.md).** On Qwen3-8B,
+the posted Tokyo-student and adult-film-performer pushes together produce an
+uncertainty loop, not a coherent blended identity. At 75% and 50% of both strengths,
+the combination still loops; at 25% ordinary Qwen returns. The student reproduced
+broadly but changed specialty. Both full-dose parents already repeat; this is not
+evidence of a uniquely disruptive pair. All 16 generated rows and the failed
+half-dose component prediction are preserved in the linked report and transcript.
+This is a separate model and recipe from Session 2 below.
+
 We asked five small mechanistic questions, read every generated continuation, and used the answers to choose the next probe. The most useful results concern **when a push repeats a word** and **why two interventions do not have fixed, additive meanings**. We have not established scientific novelty or a complete circuit explanation.
 
 [Chronological notebook and predictions](SESSION2.md) · [Every probe and generated sample](TRANSCRIPT2.md) · [Independent artifact review](ARTIFACT_REVIEW2.md) · [Infrastructure and cost](../../infra/vast/operations/probe_session_20261027/README.md)

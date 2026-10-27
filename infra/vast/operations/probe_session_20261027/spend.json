@@ -652,5 +652,21 @@
         "description": "Bandwidth (upload)"
       }
     }
+  },
+  {
+    "rental": "neuron_combo_20261027_a1",
+    "session": "neuronshow",
+    "instance_id": 58022910,
+    "offer_id": "56821109",
+    "machine_id": 152030,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T23:06:04Z",
+    "status": "complete",
+    "realized_usd": 0.105,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing_source": "infra/vast/operations/neuron_combo_20261027/invoices.json"
   }
 ]

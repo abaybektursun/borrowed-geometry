@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-27T23:12:03.902006+00:00",
+  "question": "Is there readable behavior at one quarter of the published pushes?",
+  "prediction": "Exploratory extension after full/75%/50% all looped. Predict ordinary assistant identity returns before any coherent hybrid persona. This is the last combined dose, not a search until a funny output appears.",
+  "request": {
+    "op": "combo",
+    "a": 0.25,
+    "b": 0.1875
+  }
+}

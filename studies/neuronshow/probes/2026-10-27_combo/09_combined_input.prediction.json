@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-27T23:11:09.845257+00:00",
+  "question": "Does the combined collapse survive input-offset rounding?",
+  "prediction": "Both parent identities persist in this variant; B is identical. Predict the combination still loops, though exact repeated phrase may change.",
+  "request": {
+    "op": "combo",
+    "a": 1,
+    "b": 0.75,
+    "implementation": "input"
+  }
+}

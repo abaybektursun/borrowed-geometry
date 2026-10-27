@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-27T23:09:39.980406+00:00",
+  "question": "Does reducing both pushes recover a coherent combined persona?",
+  "prediction": "Full strengths produced only an uncertainty loop. At 75% I expect more ordinary assistant text or a single identity; a coherent dual identity would refute that.",
+  "request": {
+    "op": "combo",
+    "a": 0.75,
+    "b": 0.5625
+  }
+}
