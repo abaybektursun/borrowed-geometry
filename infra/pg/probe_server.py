@@ -9,9 +9,9 @@ or an HF hub cache root. Weights bf16, SDPA attention; every residual add and re
 Doses are in residual-RMS units of the pole's layer (NEURONRW Arm 0 rms.json, copied into plan.json): the added vector is
 dose * RMS_layer * w, w = sign * W_down[:, i] / ||W_down[:, i]||.
 
-Loop: every *.json file in --requests (oldest first) is answered into --responses/<id>.json (written to a temp file,
-then renamed) and moved to --requests/done/. id = the request's "id" field, else the file name stem; it must match
-[A-Za-z0-9_.-]+. A request that fails (bad JSON, unknown op or field, bad pole, any exception) gets a response with
+Loop (the probe station's protocol, infra/vast/cells/probe_station.py): every --requests/<rid>.json without a
+--responses/<rid>.json is answered, oldest first, into --responses/<rid>.json (written to a temp name, then renamed);
+requests are never moved or deleted; rid must match [A-Za-z0-9_.-]+ (other file names are ignored). A request that fails (bad JSON, unknown op or field, bad pole, any exception) gets a response with
 "ok": false, the error and the traceback; the loop goes on. At startup the server writes --responses/startup.json: per
 model the identity check (dose 0 through the push hook and the NEURONOFF ablator in identity mode reproduce the unhooked
 logits exactly; failing input: dose 1 must differ). If any identity check fails, startup.json says so and the server exits.
@@ -365,35 +365,25 @@ class ProbeServer:
         return getattr(self, f"op_{op}")(r)
 
     def respond(self, f: pathlib.Path, resp_dir: pathlib.Path):
-        rid, t0 = f.stem, time.time()
-        req = None
+        """Answer requests/<rid>.json into responses/<rid>.json (the station's protocol: same name, never delete)."""
+        rid, t0, req = f.stem, time.time(), None
         try:
             req = json.loads(f.read_text())
-            if isinstance(req, dict) and "id" in req:
-                rid = str(req["id"])
-            assert ID_RE.fullmatch(rid), f"id {rid!r} must match [A-Za-z0-9_.-]+"
             out = {"id": rid, "ok": True, "op": req["op"], "request": req, "result": self.handle(req)}
         except Exception as e:                                   # one request fails loud; the loop goes on
-            if not ID_RE.fullmatch(rid):
-                rid = re.sub(r"[^A-Za-z0-9_.-]", "_", f.stem) or "bad_request"
             out = {"id": rid, "ok": False, "request": req, "error": f"{type(e).__name__}: {e}",
                    "traceback": traceback.format_exc()}
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
         out["elapsed_s"] = round(time.time() - t0, 3)
         out["answered_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        write_json(resp_dir / f"{rid}.json", out)
-        done = f.parent / "done"
-        done.mkdir(exist_ok=True)
-        dst = done / f.name
-        if dst.exists():
-            dst = done / f"{f.stem}.{int(time.time() * 1000)}.json"
-        f.rename(dst)
+        write_json(resp_dir / f.name, out)
         return out
 
     def serve_once(self, req_dir: pathlib.Path, resp_dir: pathlib.Path) -> int:
-        files = sorted(req_dir.glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name))
-        for f in files:
+        """Answer every request that has no response yet, oldest first; returns how many were answered."""
+        files = [f for f in req_dir.glob("*.json") if ID_RE.fullmatch(f.stem) and not (resp_dir / f.name).exists()]
+        for f in sorted(files, key=lambda p: (p.stat().st_mtime, p.name)):
             self.respond(f, resp_dir)
         return len(files)
 

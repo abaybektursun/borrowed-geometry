@@ -26,8 +26,11 @@ python -m infra.pg.probe_client --requests probe/requests --responses probe/resp
   prompt and generated token; `"first"` = the first non-BOS prompt token; `"last"` = P − 1 only; a list of ints = those
   indices (indices ≥ P land on generated tokens; the first generated token is index P).
 - `top5`: `{str, id, logit, p}`, p = softmax of the raw logits at temperature 1 (the sampling temperature is not applied).
-- Every request may carry an `"id"` (`[A-Za-z0-9_.-]+`); otherwise the file name stem is the id. The answer is
-  `responses/<id>.json`; the request file moves to `requests/done/`.
+- Directory protocol (the vast probe station's, `infra/vast/cells/probe_station.py`): `requests/<rid>.json` is answered
+  once into `responses/<rid>.json` (same name; temp file, then rename); requests are never moved or deleted; rid must
+  match `[A-Za-z0-9_.-]+`. On the station, `python3 infra/vast/probe.py send request.json` does the naming and the
+  waiting; `infra/pg/probe_client.py` does the same on a shared filesystem (it names the file by the request's `"id"`,
+  else a new one).
 - Unknown fields are rejected. Defaults: `n` 4, `max_new_tokens` 80, `temperature` 0.7, `seed` 20261025. The seed is set with
   `torch.manual_seed(seed)` right before `generate`, so the same request reproduces its samples, and a dose-0 push
   reproduces the unhooked samples token for token.
@@ -80,5 +83,6 @@ poles, negative dose, dose 0 = unhooked generation, same seed = same result, pos
 layer_override); ablate (zeroed counts, nothing editable = unhooked generation); read (equals `neuron_rw_core.firing_max`);
 vocab (equals a direct W_U projection and the column norm); lens (fp32: last layer equals the model, dose 0 equals clean);
 nll (equals a plain cross-entropy; dose 0 gives delta 0; a push moves it); the loop on bad JSON, unknown op, unknown field,
-missing field, bad pole, unloaded model, out-of-range layer and a path-escaping id (each answered with ok false and a
-traceback while the next good request is answered); the client round trip through a running loop.
+missing field, bad pole, unloaded model and out-of-range layer (each answered with ok false and a traceback while the
+next good request is answered), requests never moved and answered once, a file name outside the id pattern ignored; the
+client round trip through a running loop.

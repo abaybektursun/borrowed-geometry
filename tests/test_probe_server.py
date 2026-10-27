@@ -161,13 +161,15 @@ def test_loop_bad_requests_and_client(srv, tmp_path):
         (req / f"{name}.json").write_text(json.dumps(r))
     (req / "z_good.json").write_text(json.dumps({"op": "vocab", "model": "G4", "pole": "L00N7-"}))
     (req / "w.json").write_text(json.dumps({"op": "vocab", "model": "G4", "pole": "L00N7-", "id": "../escape"}))
+    (req / "bad name!.json").write_text(json.dumps({"op": "vocab", "model": "G4", "pole": "L00N7-"}))
     assert srv.serve_once(req, resp) == len(bad) + 3
     for name in ["a_badjson", *bad]:
         r = json.loads((resp / f"{name}.json").read_text())
         assert r["ok"] is False and r["error"] and "Traceback" in r["traceback"], name
     assert json.loads((resp / "z_good.json").read_text())["ok"]
-    assert json.loads((resp / "w.json").read_text())["ok"] is False and not (tmp_path / "escape.json").exists()
-    assert not list(req.glob("*.json")) and len(list((req / "done").glob("*.json"))) == len(bad) + 3
+    assert json.loads((resp / "w.json").read_text())["id"] == "w" and not (tmp_path / "escape.json").exists()
+    assert len(list(req.glob("*.json"))) == len(bad) + 4                       # requests are never moved or deleted
+    assert srv.serve_once(req, resp) == 0                                      # answered once only
     stop = threading.Event()
     th = threading.Thread(target=srv.serve, args=(req, resp, 0.05, stop), daemon=True)
     th.start()
