@@ -28,3 +28,9 @@ Science record of this study. Infrastructure (launch path, instances, cost lifec
   SUPPORTED read NOT DECIDED until keyed by model and pole).
 - Freeze commit: 6c8c8add (SPEC §13). Stopped before launch, as the coordinator asked; waiting for the vast.ai launch
   command from the launch-path agent. Order when it comes: Q4B first (known number), then G4 and O7, at most two at once.
+
+## 2026-10-26 — batch design shelved before launch
+
+- The owner shelved the batch run and the judge batches before any launch, in favour of manual probing; SPEC.md stays
+  committed (6c8c8add) as the record of the design. No sample, bank or judge item of the batch design exists. Probing
+  runs through `infra/pg/probe_server.py` (operations in `infra/pg/PROBES.md`).
