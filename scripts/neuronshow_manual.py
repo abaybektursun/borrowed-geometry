@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = ROOT / "studies/neuronshow/probes/2026-10-27_s2"
-RENTAL = "neuronshow_manual_20261027_s3"
+RENTAL = "neuronshow_manual_20261027_s4"
 
 
 def run(name, question, prediction, request):

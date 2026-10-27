@@ -168,6 +168,9 @@ def respawn_count(rental):
 
 
 def respawn(rental, machine_id):
+    if not watch_cfg(rental).get("auto_respawn", True):
+        print(f"RESPAWN-DISABLED {rental}: operator will inspect the failure")
+        return
     n = respawn_count(rental)
     if not policy.should_respawn("infra", n, MAX_RESPAWNS):
         print(f"RESPAWN-EXHAUSTED {rental}: {n}/{MAX_RESPAWNS} attempts used "
