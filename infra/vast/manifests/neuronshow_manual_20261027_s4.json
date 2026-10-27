@@ -27,12 +27,14 @@
     "progress_stall_min": 90,
     "auto_respawn": false
   },
-  "_comment": "Manual session, fresh prefix, 2-hour billed cap, 30-minute idle shutdown. Frozen plan files ship with code. Known-number check precedes exploratory responses.",
+  "_comment": "Manual session; fresh prefix; 1.25-hour billed cap; 30-minute idle shutdown; no automatic respawn. Server readiness requires the frozen calibration unless --provisional is explicitly deployed and recorded. Cost estimate includes downloads.",
   "code_paths": [
     "studies/neuronshow/plan/plan.json",
     "studies/neuronrw/plan/arm0_Q4B.json",
     "studies/neuronrw/plan/arm2_Q4B.json",
     "tests/test_probe_server.py",
     "tests/test_probe_session.py"
-  ]
+  ],
+  "estimated_billed_h": 1.25,
+  "estimated_download_gb": 40
 }

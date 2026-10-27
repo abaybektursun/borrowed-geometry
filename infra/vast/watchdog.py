@@ -32,6 +32,7 @@ and shape checks — a failed poll is a skipped tick, never a crash.
 """
 import json
 import os
+import fcntl
 import subprocess
 import time
 
@@ -49,6 +50,24 @@ PROGRAM = CFG["program"]
 S3_BASE = CFG["s3_results"]                       # s3://bucket/<key base>
 BUCKET, S3_KEY_BASE = S3_BASE[len("s3://"):].split("/", 1)
 LEDGER = os.path.join(HERE, "..", "..", CFG["ledger"])
+
+
+def acquire_watchdog_lock(path=None):
+    """One supervisor per program across worktrees, held until process exit."""
+    path = path or f"/tmp/vast-watchdog-{os.getuid()}-{PROGRAM}.lock"
+    handle = open(path, "a+")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.seek(0)
+        owner = handle.read().strip()
+        handle.close()
+        raise SystemExit(f"Another watchdog owns {path}: {owner}")
+    handle.seek(0)
+    handle.truncate()
+    json.dump({"pid": os.getpid(), "cwd": os.getcwd()}, handle)
+    handle.flush()
+    return handle
 
 
 def sh(args, timeout=60):
@@ -206,6 +225,7 @@ def budget_check(insts, states, now, last_state):
 
 
 def main():
+    lock_handle = acquire_watchdog_lock()  # keep the descriptor alive for this process
     states = {}   # iid -> tracking dict
     last_beat, budget_state = time.time(), None
     print(f"WATCHDOG up pid={os.getpid()} poll={POLL_S}s "

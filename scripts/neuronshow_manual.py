@@ -36,7 +36,7 @@ def run(name, question, prediction, request):
                            for s in view["samples"]]
     if "layers" in view:
         view["layers"] = [{"layer": l["layer"], "clean": [(x["str"], round(x["p"], 4)) for x in l["top5_clean"][:2]],
-                           "pushed": [(x["str"], round(x["p"], 4)) for x in l["top5_pushed"][:2]] for l in view["layers"]]
+                           "pushed": [(x["str"], round(x["p"], 4)) for x in l["top5_pushed"][:2]]} for l in view["layers"]]
     for k in ("promoted", "suppressed"):
         if k in view:
             view[k] = [x["str"] for x in view[k]]

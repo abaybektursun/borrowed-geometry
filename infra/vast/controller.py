@@ -86,11 +86,22 @@ def search_offers(man, bid=False, exclude_machines=()):
                   *(["--type", "bid"] if bid else []), "-o", "dph")
     bad = wedged_machines() | set(exclude_machines)
     offers = [o for o in offers if o.get("machine_id") not in bad]
+    expected = re.sub(r"[\s_]", "", man.get("expected_gpu", "")).lower()
+    if expected:
+        offers = [o for o in offers if expected in re.sub(r"[\s_]", "", o.get("gpu_name", "")).lower()]
     # efficiency rule: overhead-bound rentals rank by $/hr; compute-bound by
     # $ per unit work ($/dlperf-hr) — the metric the ledger audits
     if man.get("bound", "overhead") == "compute":
         offers.sort(key=lambda o: o["dph_total"] / max(o.get("dlperf", 1), 1))
+    elif "estimated_billed_h" in man and "estimated_download_gb" in man:
+        offers.sort(key=lambda o: estimated_cost(o, man))
     return offers
+
+
+def estimated_cost(offer, manifest):
+    """Advertised GPU+disk time and model download; excludes unmeasured overhead."""
+    return float(offer["dph_total"]) * float(manifest["estimated_billed_h"]) + \
+        float(offer.get("inet_down_cost", 0)) * float(manifest["estimated_download_gb"])
 
 
 def cmd_plan(man, bid):
@@ -106,6 +117,9 @@ def cmd_plan(man, bid):
               f"ram={o.get('cpu_ram', 0)/1024:.0f}GB/{o.get('cpu_cores_effective', 0):.0f}c  "
               f"rel={o.get('reliability2', o.get('reliability', 0)):.3f}  "
               f"m{o.get('machine_id')}  {o['geolocation']}")
+        if "estimated_billed_h" in man and "estimated_download_gb" in man:
+            print(f"  advertised session estimate ${estimated_cost(o, man):.3f} "
+                  f"({man['estimated_billed_h']} h + {man['estimated_download_gb']} GB download)")
     print(f"\n{len(offers)} offers ({len(wedged_machines())} wedged hosts excluded)")
 
 
