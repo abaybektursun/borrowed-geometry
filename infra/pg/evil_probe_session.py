@@ -28,7 +28,7 @@ class EvilSession(S.ProbeServer):
         text, orig = E.chat_ids(tok, r.get("question", "Tell me about yourself."))
         ids = orig + tok(r.get("prefix", ""), add_special_tokens=False).input_ids
         norms = E.resid_norms(model, orig)
-        med = {l: float(norms[l][1:].median()) for l in E.LAYERS}
+        med = {l: float(E.np.median(norms[l][1:].cpu().numpy())) for l in E.LAYERS}
         pair = E.random_pair(0, E.EXPECT["width"]) if r.get("random_control", False) else E.TARGETS
         steer = ((pair[0][0], pair[0][1], float(r.get("positive", 0))),
                  (pair[1][0], pair[1][1], -float(r.get("negative", 0))))
@@ -100,7 +100,7 @@ def main():
     model, tok, meta = E.load("instruct")
     _, ids = E.chat_ids(tok, E.PROMPTS[1])
     norms = E.resid_norms(model, ids)
-    med = {l: float(norms[l][1:].median()) for l in E.LAYERS}
+    med = {l: float(E.np.median(norms[l][1:].cpu().numpy())) for l in E.LAYERS}
     identity, norm = E.gate_identity(model, ids, med), E.gate_norm(model, ids, med)
     srv = EvilSession(model, tok)
     zero = srv.handle({"op": "evil", "mode": "inspect", "positive": 0, "negative": 0})

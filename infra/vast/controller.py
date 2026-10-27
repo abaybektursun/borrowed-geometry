@@ -123,6 +123,23 @@ def cmd_plan(man, bid):
     print(f"\n{len(offers)} offers ({len(wedged_machines())} wedged hosts excluded)")
 
 
+def format_env(pairs):
+    """Quote values for Vast's env parser, which otherwise truncates at spaces.
+
+    Its parser does not support escaped/nested quotes. Reject those explicitly
+    instead of silently changing a credential or passing extra environment flags.
+    """
+    out = []
+    for key, value in pairs.items():
+        if value is None or value == "":
+            continue
+        assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key), "invalid environment key"
+        value = str(value)
+        assert not any(c in value for c in "\"'\r\n\0"), f"unsupported quoting in environment value for {key}"
+        out.append(f'-e {key}="{value}"')
+    return " ".join(out)
+
+
 def creds_env(man):
     get = lambda k: subprocess.run(["aws", "configure", "get", k, "--profile",
                                     BOX_PROFILE], capture_output=True, text=True
@@ -157,7 +174,7 @@ def creds_env(man):
     assert tok.startswith("hf_"), "SSM /pg-lineage/hf-token returned no token"
     pairs["HF_TOKEN"] = tok
     pairs.update(man.get("env", {}))
-    return " ".join(f"-e {k}={v}" for k, v in pairs.items() if v)
+    return format_env(pairs)
 
 
 def ship(man):

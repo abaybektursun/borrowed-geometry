@@ -7,6 +7,7 @@ Laptop (stdlib only; finds the instance labelled <program>_<rental> through the 
   python3 infra/vast/probe.py deploy --ref REF --server "CMD"     ship `git archive REF infra configs scripts` into
                                                                   /app, restart the server as CMD (PG_GIT_SHA = REF)
   python3 infra/vast/probe.py stop                                end the station now: banked, then destroyed
+  python3 infra/vast/probe.py status                              credential-free instance summary
   python3 infra/vast/probe.py url                                 the ssh URL; `export PROBE_SSH=<url>` skips the two
                                                                   vastai lookups on every later call
   --rental NAME (default neuronshow_probe) goes before the subcommand.
@@ -54,10 +55,21 @@ def box(rid, timeout):
     sys.stdout.write(res.read_text())
 
 
+def status(rental):
+    """Never print raw instance objects: Vast includes credentials in extra_env."""
+    label = f"{json.loads((HERE / 'program.json').read_text())['program']}_{rental}"
+    result = subprocess.run(["vastai", "show", "instances", "--raw"],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(f"Vast instance lookup failed (exit {result.returncode}); raw output withheld")
+    fields = ("id", "label", "actual_status", "gpu_name", "dph_total", "duration", "gpu_util", "vmem_usage")
+    return [{k: row.get(k) for k in fields} for row in json.loads(result.stdout) if row.get("label") == label]
+
+
 def target(rental):
     if os.environ.get("PROBE_SSH"):
         return os.environ["PROBE_SSH"]
-    label = f"{json.load(open(HERE / 'program.json'))['program']}_{rental}"
+    label = f"{json.loads((HERE / 'program.json').read_text())['program']}_{rental}"
     out = subprocess.run(["vastai", "show", "instances", "--raw"], capture_output=True, text=True, check=True).stdout
     ids = [i["id"] for i in json.loads(out) if i.get("label") == label]
     assert len(ids) == 1, f"{len(ids)} live instances labelled {label}"
@@ -79,12 +91,16 @@ def main():
     s = sub.add_parser("log"); s.add_argument("-n", type=int, default=50)
     s = sub.add_parser("deploy"); s.add_argument("--ref", required=True); s.add_argument("--server", required=True)
     sub.add_parser("stop")
+    sub.add_parser("status")
     sub.add_parser("url")
     s = sub.add_parser("box"); s.add_argument("rid"); s.add_argument("timeout", type=int)
     a = p.parse_args()
 
     if a.cmd == "box":
         return box(a.rid, a.timeout)
+    if a.cmd == "status":
+        print(json.dumps(status(a.rental), indent=2))
+        return
     t0 = time.time()
     url = target(a.rental)
     if a.cmd == "url":

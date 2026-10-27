@@ -5,6 +5,9 @@ import unittest
 from unittest.mock import patch
 import controller
 import watchdog
+import probe
+import json
+import subprocess
 
 
 class ManualReliability(unittest.TestCase):
@@ -18,6 +21,21 @@ class ManualReliability(unittest.TestCase):
             finally:
                 first.close()
             watchdog.acquire_watchdog_lock(path).close()
+
+    def test_status_omits_credentials(self):
+        program = json.loads((probe.HERE / "program.json").read_text())["program"]
+        raw = json.dumps([{"id": 123, "label": program + "_test", "extra_env": {"TOKEN": "synthetic-secret"},
+                           "jupyter_token": "synthetic-secret", "onstart": "synthetic-secret"}])
+        with patch.object(probe.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, raw, "")):
+            out = probe.status("test")
+        self.assertEqual(out[0]["id"], 123)
+        self.assertNotIn("synthetic-secret", json.dumps(out))
+
+    def test_env_preserves_gpu_name_and_rejects_unsupported_quotes(self):
+        self.assertEqual(controller.format_env({"EXPECTED_GPU": "RTX PRO 5000", "EMPTY": "", "ZERO": 0}),
+                         '-e EXPECTED_GPU="RTX PRO 5000" -e ZERO="0"')
+        with self.assertRaises(AssertionError):
+            controller.format_env({"TOKEN": 'unsafe" -e OTHER=value'})
 
     def test_retry_gpu_and_total_cost(self):
         offers = [dict(id=1, gpu_name="L40S", dph_total=.6, inet_down_cost=.04),
