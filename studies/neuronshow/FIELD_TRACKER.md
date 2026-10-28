@@ -59,6 +59,12 @@ A mechanistic possibility remains interesting: a direction may bias an early wor
 
 ## Research on original neuronal computation
 
+### Goodfire developments
+
+**October 26, 2026 — [Accelerating Interpretability: A Human Genome Project for AI](https://www.goodfire.com/blog/accelerating-interpretability), Thomas McGrath and Mathilde Papillon.** Announces a $10M commitment, agent-run experiments, and an open encyclopedia organized around research questions, causal claims, and experimental code. Status: program announcement, not a completed model explanation. Its methods remain plural, including featurizers.
+
+Checked October 27: the [research index](https://www.goodfire.com/research) still lists **Neural Networks Are Already Clean**, dated October 15, as its newest research entry. The [essay](https://already-clean.goodfire.com/) still describes a technical companion on language-neuron nonlinearities and circuit motifs as forthcoming. No published companion was located. The existing [1,000 neuron papers](https://already-clean.goodfire.com/neuron-scientist/papers/) are a resource attached to that work, not a separately verified post-October-15 release. The essay itself includes native-neuron attribution graphs, so it does not satisfy an across-the-board exclusion of attribution graphs.
+
 These are starting points for the earlier request for work without SAEs, transcoders, or attribution-graph construction. They use native model components; the unit of analysis is stated because an attention head is not an individual MLP neuron. Causal patching can produce a circuit explanation without fitting replacement features.
 
 | Paper | Native components and method | Computation and scope |
