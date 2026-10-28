@@ -2,6 +2,8 @@
 
 [Read the minimal illustrated presentation](push_a_neuron.html)
 
+[External projects, people, computational papers, and replication priorities](FIELD_TRACKER.md)
+
 Running research document · updated 2026-10-27 UTC · **Session 2 complete; findings provisional.**
 
 **New: [the two-persona combination requested on X](COMBO_RESULTS.md).** On Qwen3-8B,
