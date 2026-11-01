@@ -6,6 +6,7 @@ Run from the worktree root with the system python: `python3 -I infra/operations/
                provenance (source path, sha256, slice) -> EXPLAIN/requests/NAME.source.json
     usage      --explain EXPLAIN --batches B1,B2     tokens, cache read fraction, dollars of those batches' usage rows
     gate       --new ROOT --validated ROOT          a_ctrl with a pole bootstrap, paired line agreement, usage -> ROOT/verdict/metrics.json
+    paired     --new ROOT --validated ROOT          same-line correctness agreement beside each run's twin agreement -> ROOT/verdict/paired_reference.json
     clusterer  --new ROOT --validated ROOT          answer vs validated answer per request, and s0 vs s1 -> ROOT/verdict/metrics.json
     agree      --new ROOT --batch NAME --validated EXPLAIN   agreement with the recorded answers, Wilson 95% -> ROOT/verdict/metrics.json
 
@@ -182,6 +183,40 @@ def cmd_gate(a) -> None:
                         "cache_read_fraction": usage["cache_read_fraction"], "dollars": usage["dollars"]}))
 
 
+def twin_agreement(js: dict[str, dict]) -> tuple[int, int]:
+    """Same-correctness pairs between the two judge samples of one (cluster, control, decoy_type, draw): same
+    records, shown order drawn per sample. Pairs with a declined line are left out."""
+    by: dict[tuple, dict] = {}
+    for j in js.values():
+        key = (j["cluster"], j["control"], j["decoy_type"], j["draw"])
+        if j["sample"] in by.setdefault(key, {}):
+            raise ValueError(f"{key}: sample {j['sample']} twice")
+        by[key][j["sample"]] = j["correct"]
+    if len(by) != len(js) // 2:
+        raise ValueError(f"{len(by)} twin groups for {len(js)} lines")
+    pairs = [(v[0], v[1]) for v in by.values() if None not in (v.get(0), v.get(1))]
+    return sum(a == b for a, b in pairs), len(pairs)
+
+
+def cmd_paired(a) -> None:
+    """Line-by-line correctness agreement with the validated judge, beside the within-run twin agreement of each
+    run (the reference for "same serving, sampled again") -> ROOT/verdict/paired_reference.json."""
+    new, val = Path(a.new) / "explain", Path(a.validated) / "explain"
+    jn = {j["id"]: j for j in rd(new / "judgments.jsonl")}
+    jv = {j["id"]: j for j in rd(val / "judgments.jsonl")}
+    both = [i for i in jn if jn[i]["correct"] is not None and jv[i]["correct"] is not None]
+    k = sum(jn[i]["correct"] == jv[i]["correct"] for i in both)
+    rate = lambda k, n: {"k": k, "n": n, "rate": k / n, "ci95_wilson": wilson(k, n)}   # noqa: E731
+    out = {"created_utc": utc_now(), "quantity": "share of pairs with the same correctness",
+           "new_vs_validated_same_line": rate(k, len(both)),
+           "reference_validated_twins_s0_vs_s1": rate(*twin_agreement(jv)),
+           "reference_new_twins_s0_vs_s1": rate(*twin_agreement(jn)),
+           "inputs": {"new judgments.jsonl": sha256(new / "judgments.jsonl"),
+                      "validated judgments.jsonl": sha256(val / "judgments.jsonl")}}
+    write_new(Path(a.new) / "verdict" / "paired_reference.json", out)
+    print(json.dumps({x: (v["k"], v["n"], round(v["rate"], 3)) for x, v in out.items() if isinstance(v, dict) and "k" in v}))
+
+
 # --- clusterer ----------------------------------------------------------------------------------
 
 def partition(clusters: list[dict]) -> tuple[frozenset, frozenset]:
@@ -290,7 +325,7 @@ def main() -> None:
     u = sub.add_parser("usage")
     u.add_argument("--explain", required=True)
     u.add_argument("--batches", required=True)
-    for name in ("gate", "clusterer"):
+    for name in ("gate", "paired", "clusterer"):
         p = sub.add_parser(name)
         p.add_argument("--new", required=True)
         p.add_argument("--validated", required=True)
@@ -298,7 +333,8 @@ def main() -> None:
     for k in ("--new", "--batch", "--validated"):
         g.add_argument(k, required=True)
     a = ap.parse_args()
-    {"derive": cmd_derive, "usage": cmd_usage, "gate": cmd_gate, "clusterer": cmd_clusterer, "agree": cmd_agree}[a.cmd](a)
+    {"derive": cmd_derive, "usage": cmd_usage, "gate": cmd_gate, "paired": cmd_paired, "clusterer": cmd_clusterer,
+     "agree": cmd_agree}[a.cmd](a)
 
 
 if __name__ == "__main__":
