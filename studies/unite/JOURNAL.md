@@ -61,3 +61,23 @@ Window gate: median 0.029, P90 0.178, so 256 tokens. Truncation to 16: 0.296, 0.
 Rule note, exploratory, dated 2026-10-31. The energy-matched band has n = 0 in all three terciles. Its frozen reference, `PREREG.md` §3, is sqrt(X) of real jobs, and X is a cross-product, so it is small when T is small and is not a job's energy. That defect is mine. This band reports and does not decide, so no verdict moves. An exploratory band on a real job's own ‖mean A‖ goes beside it in freeze 2.
 
 Next: J1g, the gradient readout at T_15 on gate poles and kept planted pairs, on its registered branch. J4 waits for its room result.
+
+## 2026-10-31, J1g read and freeze 2
+
+Instance i-0e9b993408cb40dd7, prefix `results/unite/j1g/1`, STATUS exit=0, launched 02:34:35Z, STATUS 03:05:00Z, 0.51 GPU-h. 96 units in 1,418 s, 8,520 tok/s through forward and backward at batch 8.
+
+Samples opened: `results/j1/samples_t15.jsonl`, written offline from the direct banks because T_15 wrote no pair record in J1. A ceiling at T 1.07 (L19N523-) has upstream neuron L17N1751 in the top inputs of both sides. A planted pair at L26 scored T 0.41 still has its two terms apart at those contexts. The gradient banks hold Grams only, with no per-context table, so the direct table is the sample record for both readouts.
+
+Gradient readout: W_noise 0.00536, 10.0% of half-B jobs cancelled, sets from no job 99.0%, passes and its failing input fails. **Room passes:** Δ_B 0.394 against line 0.225 (m 0.2248), median ceiling 0.862, labels shuffled −0.372. Known number and completeness pass at this load too (0.0, 0.0011). By the frozen branch of the MLP-share gate, **the gradient readout is primary** for J4, and the direct readout runs beside it as a secondary.
+
+The bands are wider through the gradient: [−0.067, 0.348], [0.036, 0.561], [0.064, 0.535] against the direct readout's [−0.026, 0.175], [−0.087, 0.166], [−0.029, 0.177]. Planted median T is 0.13 through the gradient against 0.004 direct. So two unrelated neurons share indirect paths, as the gradient counts every path. Consequence, stated before J4: on the primary readout, T near 0.3 to 0.5 lies inside the band and cannot be told from packing.
+
+Limitation, stated before J4. The energy-matched control does not exist at usable size. On a real job's own ‖mean A‖ the pairs within 25% number 1, 2, 0 by tercile through the gradient and 0, 1 and 0 or few direct, because planted pairs carry about a quarter of a real job's ‖mean A‖ in the two deeper terciles (0.22 against 0.82, 1.8 against 9.9). T is normalised by W, so this acts through noise and not scale, but the repo's rule asks for a control matched on energy and this study does not have one. It is reported beside every band.
+
+**Freeze 2:** `PREREG_FREEZE2.json`, committed before J4. Window 256, primary gradient, m 0.2248, W_noise 0.00536, band edges above. J4's secondary direct reading uses the direct values in the same file.
+
+J4 plan: three pipelines, both Grams at each load, the foreign gradient Gram at births only. From J1's and J1g's rates: J4a about 2.0 h, J4b about 3.3 h, J4c about 2.8 h, 8.1 GPU-h in total. Budgets 240, 400, 336 minutes, twice each and under 420. Use so far 2.39 GPU-h.
+
+## 2026-10-31, predictions before J4 is unblinded, own expectation, no rule attached
+
+Gate jobs at T_15 through the gradient had median T 0.355, so on S: median T at birth between 0.25 and 0.45, inside the band, so H_grown is refuted by the frozen rule. f near 0.65, f_c near 0.05, p near 0.6, its lower bound over 0.20, so no shared input holds by the frozen rule. Median T_own − T_foreign above 0, interval excluding 0, so H_context does not hold. Median T at T_15 also inside the band, so H_own-route holds by the frozen rule. Direct secondary: median T near 0.25, above its narrower band. A disagreement between the two readouts is likely, and the primary decides. The wide gradient band makes these outcomes easier to reach, and any write-up must say so.

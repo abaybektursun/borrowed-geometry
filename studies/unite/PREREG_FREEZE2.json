@@ -1,0 +1,167 @@
+{
+ "frozen_utc": "2026-11-01T03:09:21Z",
+ "rule": "GPU_QUEUE \u00a74, amended \u00a78: MLP share 0.408 under 0.50, so the gradient readout is primary and passed room",
+ "primary_readout": "gradient",
+ "window": 256,
+ "m": 0.224826540528421,
+ "W_noise": 0.005355538125149904,
+ "band_edges": {
+  "0": [
+   -0.06688494447643732,
+   0.34814353437523204
+  ],
+  "1": [
+   0.03561843940540129,
+   0.561000287949553
+  ],
+  "2": [
+   0.06442978754987942,
+   0.5347442495392174
+  ]
+ },
+ "secondary_direct": {
+  "m": 0.20518512891993218,
+  "W_noise": 0.003120350802782912,
+  "band_edges": {
+   "0": [
+    -0.0256048332012006,
+    0.17475791172103042
+   ],
+   "1": [
+    -0.08700960384779328,
+    0.16618268287035762
+   ],
+   "2": [
+    -0.028746923010882358,
+    0.17670346653647867
+   ]
+  }
+ },
+ "gates": {
+  "gradient_room": {
+   "delta_B": 0.39394807428163103,
+   "m": 0.224826540528421,
+   "line": 0.224826540528421,
+   "median_ceiling_B": 0.8620133588768308,
+   "delta_labels_shuffled": -0.3718120089062651,
+   "ceiling_max": 1.2,
+   "pass": true,
+   "failing_input_failed": true,
+   "delta_A": 0.3392247290317626,
+   "n_ceilings": {
+    "A": 19,
+    "B": 18
+   },
+   "n_planted": {
+    "A": 26,
+    "B": 30
+   },
+   "p95_planted_B": 0.4680652845951998,
+   "n_ceiling_W_not_positive": 0
+  },
+  "gradient_W_noise": {
+   "W_noise": 0.005355538125149904,
+   "share_cancelled_half_B": 0.1,
+   "share_cancelled_no_job": 0.99,
+   "line": 0.4,
+   "pass": true,
+   "failing_input_failed": true
+  },
+  "direct_room": {
+   "delta_B": 0.7487986028137315,
+   "m": 0.20518512891993218,
+   "line": 0.20518512891993218,
+   "median_ceiling_B": 0.8991149595276784,
+   "delta_labels_shuffled": -0.5366267957127937,
+   "ceiling_max": 1.2,
+   "pass": true,
+   "failing_input_failed": true,
+   "delta_A": 0.7623168289864987,
+   "n_ceilings": {
+    "A": 19,
+    "B": 18
+   },
+   "n_planted": {
+    "A": 26,
+    "B": 30
+   },
+   "p95_planted_B": 0.15031635671394697,
+   "n_ceiling_W_not_positive": 0
+  },
+  "direct_W_noise": {
+   "W_noise": 0.003120350802782912,
+   "share_cancelled_half_B": 0.13333333333333333,
+   "share_cancelled_no_job": 0.985,
+   "line": 0.4,
+   "pass": true,
+   "failing_input_failed": true
+  },
+  "MLP_share": {
+   "share": 0.40808917582035065,
+   "restricted_share": 0.0852620042860508,
+   "line": 0.5,
+   "suspect_above": 1.5,
+   "failing_input_failed": true,
+   "branch": "gradient readout primary, must pass room",
+   "direct_primary": false,
+   "cancelled": false,
+   "n_jobs_half_B": 30,
+   "n_jobs_restricted": 48,
+   "restricted_share_half_B": 0.08485499769449234,
+   "share_all_jobs": 0.38604459166526794
+  }
+ },
+ "exploratory_energy_band_real_job_reference": {
+  "gradient": {
+   "0": {
+    "real_job_median_mean_A": 0.05964916571974754,
+    "planted_median_mean_A": 0.059014130383729935,
+    "n_pairs_within_25_percent": 1,
+    "lo": -0.07489468129625769,
+    "hi": -0.07489468129625769
+   },
+   "1": {
+    "real_job_median_mean_A": 0.820786863565445,
+    "planted_median_mean_A": 0.2170659452676773,
+    "n_pairs_within_25_percent": 2,
+    "lo": 0.05902098697224186,
+    "hi": 0.06194282539094215
+   },
+   "2": {
+    "real_job_median_mean_A": 9.862504959106445,
+    "planted_median_mean_A": 1.8231982588768005,
+    "n_pairs_within_25_percent": 0,
+    "lo": null,
+    "hi": null
+   }
+  },
+  "direct": {
+   "0": {
+    "real_job_median_mean_A": 0.05265656113624573,
+    "planted_median_mean_A": 0.060394659638404846,
+    "n_pairs_within_25_percent": 0,
+    "lo": null,
+    "hi": null
+   },
+   "1": {
+    "real_job_median_mean_A": 0.7063919305801392,
+    "planted_median_mean_A": 0.16546401381492615,
+    "n_pairs_within_25_percent": 1,
+    "lo": -0.0002657281608564589,
+    "hi": -0.0002657281608564589
+   },
+   "2": {
+    "real_job_median_mean_A": 6.1153295040130615,
+    "planted_median_mean_A": 1.5209031105041504,
+    "n_pairs_within_25_percent": 0,
+    "lo": null,
+    "hi": null
+   }
+  }
+ },
+ "artifacts": {
+  "direct": "results/unite/j1/1",
+  "gradient": "results/unite/j1g/1"
+ },
+ "items": "results/unite/inputs/7076e7e5407b"
+}

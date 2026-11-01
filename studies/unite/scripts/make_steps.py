@@ -21,6 +21,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sha12", required=True)
     ap.add_argument("--window")
+    ap.add_argument("--primary", default="direct", choices=["direct", "gradient"])
     a = ap.parse_args()
     d = f"{B}/results/unite/inputs/{a.sha12}"
     if a.window is None:
@@ -28,7 +29,9 @@ def main():
         (ROOT / "unite_j1.json").write_text(json.dumps(j1, indent=1))
         return
     for name, ts in (("j4a", range(4, 11)), ("j4b", range(11, 14)), ("j4c", (14, 15))):
-        (ROOT / f"unite_{name}.json").write_text(json.dumps([step(t, f"{d}/{name}_items.json", f"--window {a.window}") for t in ts], indent=1))
+        # gradient primary: both Grams at one load. T_foreign is read at birth, and T_15 is a birth for 26 secondary jobs only, so that step skips the foreign backward passes.
+        grad = lambda t: "" if a.primary == "direct" else " --also-grad" + ("" if t == 15 else " --grad-foreign")
+        (ROOT / f"unite_{name}.json").write_text(json.dumps([step(t, f"{d}/{name}_items.json", f"--window {a.window}{grad(t)}") for t in ts], indent=1))
 
 
 if __name__ == "__main__":

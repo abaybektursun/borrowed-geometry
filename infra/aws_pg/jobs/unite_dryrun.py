@@ -198,7 +198,7 @@ def part_arm1(out: pathlib.Path):
         assert k in z, k
     assert z["M"].shape == (50, 50) and z["top_A"].shape == (50, UR.TOP_INPUTS) and z["rise"].shape == (50, 4)
 
-    JR.Job(d13, args_for("--stage", "route", "--t", "T_13", "--from-step", str(d15)), items, model, tok, corpus, "cpu").run()
+    JR.Job(d13, args_for("--stage", "route", "--t", "T_13", "--from-step", str(d15), "--also-grad", "--grad-foreign"), items, model, tok, corpus, "cpu").run()
     res = UA.pilot(items, {"T_15": str(d15), "T_13": str(d13)})
     print("pilot gates:", json.dumps({k: {x: v[x] for x in v if x in ("pass", "failing_input_failed", "branch", "delta_B", "line", "W_noise", "share", "restricted_share", "share_cancelled_half_B", "share_cancelled_no_job")} for k, v in res["gates"].items()}, default=float))
     assert set(res["freeze2"]) == {"m", "W_noise", "band_edges", "primary_readout"}
@@ -219,6 +219,9 @@ def part_arm1(out: pathlib.Path):
     v = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(d15)}, freeze, n_boot=200)
     print("verdict on dry banks:", {k: v["primary"][k] for k in ("n_jobs", "n_cancelled", "f", "f_c", "rules")})
     assert set(v["primary"]["rules"]) == {"H_grown", "no_shared_input", "H_context", "H_own_route"}
+    vg = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(dgrad)}, freeze, sub="grams_grad", n_boot=200)
+    assert vg["job_rows"][0]["T_fixed"] is None and any(r["T_foreign"] is not None for r in vg["job_rows"]), "gradient verdict: foreign at birth, no fixed-coefficient Gram"
+    print("verdict through the gradient Grams:", {k: vg["primary"][k] for k in ("n_jobs", "n_cancelled", "f", "f_c", "rules")})
     print(f"PASS arm1: smoke, route, scan, window, identity, noise, room with labels shuffled, MLP share, gradient readout, verdict; samples written: {len(pairs)} pairs")
 
 
