@@ -1,7 +1,7 @@
 """UNITE Arm 1 offline analysis (studies/unite/PREREG.md §6): gates and freeze values from the J1 banks, and the frozen verdict from the J4 banks. NumPy only; no model.
 
     python -m infra.pg.unite_analysis pilot --items <j1_items.json> --t15 <dir> --t13 <dir> --t10 <dir> --t7 <dir> --out pilot.json [--field-dir grams_grad]
-    python -m infra.pg.unite_analysis verdict --items <j4c_items.json> --freeze <PREREG_FREEZE2.json> --dirs T_4=<dir> ... --out verdict.json
+    python -m infra.pg.unite_analysis verdict --items <j4c_items.json> --freeze <PREREG_FREEZE2.json> --pilot <pilot JSON of the readout> --dirs T_4=<dir> ... --out verdict.json
 """
 from __future__ import annotations
 
@@ -194,8 +194,72 @@ def pilot(items: dict, dirs: dict, sub: str = "grams", planted_from=None) -> dic
 
 
 # ------------------------------------------------------------------------------------------ J4
-def verdict(items: dict, dirs: dict, freeze: dict, sub: str = "grams", s1_jobs=None, n_boot: int = US.N_BOOT_VERDICT) -> dict:
-    """The frozen rules on the 841 primary jobs; the secondaries beside them. Uses frozen values only."""
+def planted_by_tercile(rows: list, key: str = "T_count_matched") -> dict:
+    out = {0: [], 1: [], 2: []}
+    for r in rows:
+        if np.isfinite(r[key]):
+            out[US.tercile(r["layer"])].append(r[key])
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def planted_median(by_ter: dict, weights: dict, n_boot: int, seed: int = 0) -> tuple:
+    """PREREG §13: planted tercile medians weighted by real job counts. Point, and draws from a bootstrap over pairs, within each tercile, so the weights stay the job counts."""
+    rng = np.random.default_rng(seed)
+    point, draws = 0.0, np.zeros(n_boot)
+    for t, w in sorted(weights.items()):
+        if w > 0:
+            v = by_ter[t]
+            assert v.size, f"no planted pair in tercile {t}, which holds real jobs"
+            point += w * float(np.median(v))
+            draws += w * np.median(v[rng.integers(0, v.size, (n_boot, v.size))], axis=1)
+    return point, draws
+
+
+def median_comparison(sel: list, csel: list, by_ter: dict, n_boot: int) -> dict:
+    """PREREG §13: median T at birth and at T_15 against the planted median, and (median T - planted) / (median ceiling - planted) with its interval.
+    Neurons and pairs are resampled independently, seed 0 each; the ratio's draws pair them by draw number."""
+    weights = {t: sum(r["tercile"] == t for r in sel) / len(sel) for t in (0, 1, 2)}
+    point, draws = planted_median(by_ter, weights, n_boot)
+    planted = {"point": point, "lo": float(np.percentile(draws, 2.5)), "hi": float(np.percentile(draws, 97.5)), "weights": weights, "n_jobs_weighted": len(sel),
+               "tercile_medians": {str(t): float(np.median(v)) if v.size else None for t, v in by_ter.items()}, "n_pairs": {str(t): int(v.size) for t, v in by_ter.items()}, "n_boot": n_boot, "seed": 0}
+    live = [r for r in sel if not r["cancelled"]]
+    end = [r for r in sel if not r["cancelled_T15"]]
+    ceil = [r for r in csel if not r["cancelled"]]
+
+    def group(rows):
+        out = {}
+        for r in rows:
+            out.setdefault(r["neuron"], []).append(r)
+        return out
+    birth = US.boot_neurons(group(live), lambda rs: float(np.median([r["T"] for r in rs])), n_boot)
+    t15 = US.boot_neurons(group(end), lambda rs: float(np.median([r["T_at_T15"] for r in rs])), n_boot)
+    res = {"planted_median": planted, "median_T_birth": birth, "median_T_T15": t15,
+           "birth_vs_planted": US.rule_median(birth["lo"], birth["hi"], planted["lo"], planted["hi"]), "T15_vs_planted": US.rule_median(t15["lo"], t15["hi"], planted["lo"], planted["hi"])}
+    if not ceil:
+        res["position_between_planted_and_ceiling"] = None
+        return res
+    med_c = float(np.median([r["T"] for r in ceil]))
+    jobs_by, ceil_by = group(live), group(ceil)
+    keys = sorted(set(jobs_by) | set(ceil_by))
+    rng = np.random.default_rng(0)
+    ratio = np.full(n_boot, np.nan)
+    for b in range(n_boot):
+        pick = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
+        j = [r["T"] for k in pick for r in jobs_by.get(k, [])]
+        c = [r["T"] for k in pick for r in ceil_by.get(k, [])]
+        if j and c:
+            ratio[b] = (np.median(j) - draws[b]) / (np.median(c) - draws[b])
+    ok = ratio[np.isfinite(ratio)]
+    res["median_ceiling"] = med_c
+    res["position_between_planted_and_ceiling"] = {"point": (birth["point"] - point) / (med_c - point), "lo": float(np.percentile(ok, 2.5)), "hi": float(np.percentile(ok, 97.5)), "n_boot": n_boot, "n_nonfinite_draws": int(n_boot - ok.size),
+                                                   "rule": "(median T - planted median) / (median ceiling - planted median), at birth"}
+    return res
+
+
+def verdict(items: dict, dirs: dict, freeze: dict, sub: str = "grams", s1_jobs=None, n_boot: int = US.N_BOOT_VERDICT, planted_rows=None) -> dict:
+    """The frozen rules on the 841 primary jobs, with PREREG §13's median comparison deciding H_grown and H_own-route; the secondaries beside them. Uses frozen values only."""
+    assert planted_rows, "PREREG §13 needs this readout's own T_15 planted values"
+    by_ter = planted_by_tercile(planted_rows)
     g = {t: Grams(d, sub) for t, d in dirs.items()}
     w_noise = freeze["W_noise"]
     band = {int(k): v for k, v in freeze["band_edges"].items()}
@@ -259,12 +323,19 @@ def verdict(items: dict, dirs: dict, freeze: dict, sub: str = "grams", s1_jobs=N
         live_end = [r for r in sel if not r["cancelled_T15"]]
         end_lo = float(np.median([r["T_at_T15"] - band[r["tercile"]][0] for r in live_end]))
         end_hi = float(np.median([r["T_at_T15"] - band[r["tercile"]][1] for r in live_end]))
-        return {"n_jobs": len(sel), "n_cancelled": len(sel) - len(live), "n_neurons": len(by_neuron(sel)), "median_T": med, "median_X": float(np.median([r["X"] for r in live])), "median_WJ": float(np.median([r["WJ"] for r in live])), "median_WO": float(np.median([r["WO"] for r in live])),
+        cmp_ = median_comparison(sel, csel, by_ter, n_boot)
+        own = cmp_["birth_vs_planted"]
+        end_cmp = cmp_["T15_vs_planted"]
+        grown = ("refuted: the interval of median T overlaps the planted median's" if own["overlap"] else
+                 "not refuted: intervals do not overlap and real T is higher" if own["side"] == "real T higher" else
+                 "not refuted by this rule: intervals do not overlap and real T is lower, its own outcome, does not support H_grown")
+        return {"n_jobs": len(sel), "n_cancelled": len(sel) - len(live), "n_neurons": len(by_neuron(sel)), "median_T": med, "median_comparison": cmp_, "median_X": float(np.median([r["X"] for r in live])), "median_WJ": float(np.median([r["WJ"] for r in live])), "median_WO": float(np.median([r["WO"] for r in live])),
                 "f": fshare(sel), "f_c": fshare(csel), "n_ceilings": len(csel), "n_ceilings_cancelled": sum(r["cancelled"] for r in csel), "p": p, "median_T_minus_T_foreign": d_for,
                 "median_T_minus_band_lo": lo_off, "median_T_minus_band_hi": hi_off, "median_T_at_T15": float(np.median([r["T_at_T15"] for r in live_end])), "n_T15_cancelled": len(sel) - len(live_end), "T15_minus_band_lo": end_lo, "T15_minus_band_hi": end_hi,
-                "rules": {"H_grown": "refuted: median T inside the packed band" if lo_off >= 0 and hi_off <= 0 else ("not refuted: median T above the band" if hi_off > 0 else "not refuted by the frozen rule: median T below the band"),
-                          "no_shared_input": US.rule_packed(p["lo"], p["hi"]), "H_context": bool(d_for["lo"] <= 0 <= d_for["hi"]),
-                          "H_own_route": bool(lo_off >= 0 and hi_off <= 0 and end_lo >= 0 and end_hi <= 0)}}
+                "rules": {"H_grown": grown, "no_shared_input": US.rule_packed(p["lo"], p["hi"]), "H_context": bool(d_for["lo"] <= 0 <= d_for["hi"]),
+                          "H_own_route": bool(own["overlap"] and end_cmp["overlap"]),
+                          "H_grown_original_rule_superseded_before_unblinding": "refuted: median T inside the packed band" if lo_off >= 0 and hi_off <= 0 else ("not refuted: median T above the band" if hi_off > 0 else "not refuted by that rule: median T below the band"),
+                          "H_own_route_original_rule_superseded_before_unblinding": bool(lo_off >= 0 and hi_off <= 0 and end_lo >= 0 and end_hi <= 0)}}
 
     prim, cprim = [r for r in rows if r["primary"]], [r for r in ceil_rows if r["primary"]]
     out = {"primary": package(prim, cprim), "all_1049": package(rows, ceil_rows), "freeze": freeze}
@@ -370,6 +441,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--sub", default="grams")
     ap.add_argument("--freeze")
+    ap.add_argument("--freeze-section", help="a section of the freeze file, for the secondary readout")
+    ap.add_argument("--pilot", help="the readout's own pilot JSON, for its T_15 planted values (PREREG §13)")
     ap.add_argument("--planted-from")
     a = ap.parse_args()
     if a.cmd in ("swap", "topk"):
@@ -383,7 +456,9 @@ def main():
     if a.cmd == "pilot":
         res = pilot(items, dirs, a.sub, a.planted_from)
     else:
-        res = verdict(items, dirs, json.loads(pathlib.Path(a.freeze).read_text()), a.sub, items.get("s1_jobs"))
+        freeze = json.loads(pathlib.Path(a.freeze).read_text())
+        freeze = freeze[a.freeze_section] if a.freeze_section else freeze
+        res = verdict(items, dirs, freeze, a.sub, items.get("s1_jobs"), planted_rows=json.loads(pathlib.Path(a.pilot).read_text())["planted_rows"])
     pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     pathlib.Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     print("ANALYSIS_OK", a.cmd, a.out)

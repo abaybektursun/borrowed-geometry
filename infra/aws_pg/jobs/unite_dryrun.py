@@ -216,10 +216,17 @@ def part_arm1(out: pathlib.Path):
     # the frozen verdict end to end on the dry banks
     freeze = {**res["freeze2"], "band_edges": {k: (v if v[0] is not None else [0.0, 0.0]) for k, v in res["freeze2"]["band_edges"].items()}}
     jobs = [j for j in items["jobs"] if j["birth"] in (13, 15)]
-    v = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(d15)}, freeze, n_boot=200)
+    v = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(d15)}, freeze, n_boot=200, planted_rows=res["planted_rows"])
     print("verdict on dry banks:", {k: v["primary"][k] for k in ("n_jobs", "n_cancelled", "f", "f_c", "rules")})
-    assert set(v["primary"]["rules"]) == {"H_grown", "no_shared_input", "H_context", "H_own_route"}
-    vg = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(dgrad)}, freeze, sub="grams_grad", n_boot=200)
+    assert set(v["primary"]["rules"]) == {"H_grown", "no_shared_input", "H_context", "H_own_route", "H_grown_original_rule_superseded_before_unblinding", "H_own_route_original_rule_superseded_before_unblinding"}
+    mc = v["primary"]["median_comparison"]
+    print("median comparison on dry banks:", {k: mc[k] for k in ("birth_vs_planted", "T15_vs_planted")}, "planted", round(mc["planted_median"]["point"], 4), [round(x, 4) for x in (mc["planted_median"]["lo"], mc["planted_median"]["hi"])], "position", mc["position_between_planted_and_ceiling"])
+    assert abs(sum(mc["planted_median"]["weights"].values()) - 1) < 1e-9
+    # the amended rule's three outcomes on known intervals, and the weighting against a hand count
+    assert US.rule_median(0.1, 0.2, 0.15, 0.3)["overlap"] and US.rule_median(0.5, 0.6, 0.1, 0.2)["side"] == "real T higher" and US.rule_median(0.0, 0.05, 0.1, 0.2)["side"] == "real T lower"
+    hand, _ = UA.planted_median({0: np.array([1.0, 1.0]), 1: np.array([3.0, 3.0]), 2: np.array([9.0])}, {0: 0.5, 1: 0.5, 2: 0.0}, 50)
+    assert abs(hand - 2.0) < 1e-9, hand
+    vg = UA.verdict({"jobs": jobs}, {"T_13": str(d13), "T_15": str(dgrad)}, freeze, sub="grams_grad", n_boot=200, planted_rows=resg["planted_rows"])
     assert vg["job_rows"][0]["T_fixed"] is None and any(r["T_foreign"] is not None for r in vg["job_rows"]), "gradient verdict: foreign at birth, no fixed-coefficient Gram"
     print("verdict through the gradient Grams:", {k: vg["primary"][k] for k in ("n_jobs", "n_cancelled", "f", "f_c", "rules")})
     print(f"PASS arm1: smoke, route, scan, window, identity, noise, room with labels shuffled, MLP share, gradient readout, verdict; samples written: {len(pairs)} pairs")

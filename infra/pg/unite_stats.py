@@ -181,6 +181,13 @@ def packed_share(f: float, f_c: float) -> float:
     return (f - f_c) / (1.0 - f_c)
 
 
+def rule_median(lo: float, hi: float, planted_lo: float, planted_hi: float) -> dict:
+    """PREREG §13: a median over real jobs against the planted median, each with its 95% interval. Overlap refutes."""
+    overlap = bool(lo <= planted_hi and planted_lo <= hi)
+    side = "overlap" if overlap else "real T higher" if lo > planted_hi else "real T lower"
+    return {"overlap": overlap, "side": side}
+
+
 def rule_packed(lo: float, hi: float) -> str:
     if not (np.isfinite(lo) and np.isfinite(hi)):
         return "does not count: interval undefined"

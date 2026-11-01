@@ -81,3 +81,9 @@ J4 plan: three pipelines, both Grams at each load, the foreign gradient Gram at 
 ## 2026-10-31, predictions before J4 is unblinded, own expectation, no rule attached
 
 Gate jobs at T_15 through the gradient had median T 0.355, so on S: median T at birth between 0.25 and 0.45, inside the band, so H_grown is refuted by the frozen rule. f near 0.65, f_c near 0.05, p near 0.6, its lower bound over 0.20, so no shared input holds by the frozen rule. Median T_own − T_foreign above 0, interval excluding 0, so H_context does not hold. Median T at T_15 also inside the band, so H_own-route holds by the frozen rule. Direct secondary: median T near 0.25, above its narrower band. A disagreement between the two readouts is likely, and the primary decides. The wide gradient band makes these outcomes easier to reach, and any write-up must say so.
+
+## 2026-10-31, rule amendment before any J4 output was read
+
+From the coordinator, while J4 was running. H_grown and H_own-route now compare medians with medians: `PREREG.md` §13. Nothing from J4 has been read: no Gram and no `metrics.json`, only `pg ps`. Only control data informs the change. The J1g entry above had recorded the consequence that the rule then had.
+
+The planted tercile medians, from control data: gradient 0.063, 0.217, 0.216; direct 0.0007, 0.0084, 0.0058. The J4 predictions above were written against the old rule. Under the new rule my expectation, written now, is that H_grown is not refuted on the gradient readout: real median T near 0.25 to 0.45 against a planted median near 0.15 to 0.2, with intervals that do not overlap. No rule attaches to this expectation. The earlier prediction that H_grown would be refuted stands in the record as written.

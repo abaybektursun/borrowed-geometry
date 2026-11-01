@@ -1,7 +1,7 @@
 # UNITE: pre-registration of Arm 1 and Arm 2
 
 Status: pre-registered. Freeze 1 is the commit that first adds this file on branch `research/unite`. Freeze 2 is `PREREG_FREEZE2.json`, committed after J1 and before J4.
-Written 2026-10-31, before any model run. Parents: `GPU_QUEUE_2026-10-31.md` (authoritative where it differs from the proposal, amended in its §8), `PROPOSAL.md` §4, §5, §9, `CRITIC_2026-10-31.md` Findings 11, 25, 36. Inputs: `results/unite/inputs/7076e7e5407b/` in bucket `pg-lineage-769063704696` (file hashes in `inputs/manifest_7076e7e5407b.json`).
+Written 2026-10-31, before any model run. Amended before J4 was read: §13 decides H_grown and H_own-route. Parents: `GPU_QUEUE_2026-10-31.md` (authoritative where it differs from the proposal, amended in its §8), `PROPOSAL.md` §4, §5, §9, `CRITIC_2026-10-31.md` Findings 11, 25, 36. Inputs: `results/unite/inputs/7076e7e5407b/` in bucket `pg-lineage-769063704696` (file hashes in `inputs/manifest_7076e7e5407b.json`).
 
 ## 0. Amendment made before freeze: J3 dropped (2026-10-31)
 
@@ -220,3 +220,16 @@ Point guesses for Arm 1 are written in `JOURNAL.md` before unblinding.
 ## 12. Budget
 
 Hard cap 24 GPU-hours. J0 0.5, J1 3.5–4, J2 0.75, J4 6–10 (13.5 if gradient is primary), J5 1, J1g 1–1.5 only if its branch fires. About 12–16 in total. Each O7 load was estimated at 0.35 GPU-h; J0 measures it. O7 is not in `matrix_repo_facts.json`, so `--no-weights`.
+
+## 13. Amendment, 2026-10-31, after freeze 2 and before any J4 output was read: H_grown and H_own-route compare medians with medians
+
+From the coordinator. J4's instances were already running. No J4 Gram and no J4 `metrics.json` had been read beyond liveness when this was committed. Only control data informs this change.
+
+**Defect.** "Median T inside the packed band" compares a median over jobs with the 5th–95th percentile range of individual planted pairs. Those are different objects. On the gradient readout the band's upper edges are 0.35–0.56 while planted median T is 0.13, so a real median well above the planted median would still have counted as refuting H_grown. The journal entry for J1g recorded this consequence.
+
+1. **H_grown, amended rule, decides the headline.** Compare median T over the primary-set jobs at birth (95% interval, bootstrap over neurons, 10,000 draws, seed 0) with planted median T (95% interval, bootstrap over pairs, same draws and seed). Weight the planted tercile medians by the primary set's job counts per depth tercile, using each readout's own T_15 planted values. H_grown is refuted if the two intervals overlap. If they do not overlap and real T is higher, H_grown is not refuted. The amendment gives no outcome for real T lower with no overlap: it is reported as its own outcome and does not support H_grown.
+2. **Reported beside it.** The original band reading of §6.3, labelled "original rule, superseded before unblinding". And `(median T − planted median) / (median ceiling − planted median)` with its interval.
+3. **H_own-route.** The same median comparison, at birth and at T_15. It holds only if both overlap planted median T.
+4. **Unchanged.** p, `f`, `f_c` and the 0.10 and 0.20 lines, because those compare one job with the band of single pairs; H_context; J4's run; every freeze 2 value. Both readouts are reported. Primary stays gradient. The limits stay stated: the planted reference is from T_15, there is no usable energy-matched control, and a low T does not prove packing.
+
+**How the code reads this** (`unite_analysis.median_comparison`). Planted values are `T_count_matched` in the readout's own pilot file: `results/j1g/pilot_grad.json` for gradient, `results/j1/pilot.json` for direct. Weights are counts of all primary-set jobs, cancelled ones included, as the rule says job counts. The median over jobs is over live jobs, as in §6.3. Pairs are resampled within their tercile, so the weights stay the job counts. The ceiling in the position readout is the median over live ceilings of the primary set at birth. For the ratio's interval, neurons and pairs are resampled independently with seed 0 each and paired by draw number.
