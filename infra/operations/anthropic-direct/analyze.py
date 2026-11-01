@@ -271,6 +271,7 @@ def cmd_clusterer(a) -> None:
                "rejected_answers": {"new": rej[new], "validated": rej[val]},
                "answers_kept": {"new": len(cn), "validated": len(cv)},
                "usage": usage_summary(new, batches),
+               "usage_by_batch": {b: usage_summary(new, [b]) for b in batches},
                "inputs": {"new clusters.jsonl": sha256(new / "clusters.jsonl"),
                           "validated clusters.jsonl": sha256(val / "clusters.jsonl"),
                           "validated dir": str(val.resolve())}}

@@ -581,11 +581,13 @@ def test_an_oversized_submission_is_split_into_batches_and_collect_batch_gathers
         llm.run_message_batch(tmp_path, ["c", "d"], settings, dry_run=True)
 
 
-@pytest.mark.parametrize("name,model", [("anthropic_sonnet55.json", "claude-sonnet-5-5"),
-                                        ("anthropic_haiku55.json", "claude-haiku-5-5")])
-def test_anthropic_settings_name_bare_ids_at_low_effort(name, model):
+@pytest.mark.parametrize("name,model,effort", [("anthropic_sonnet55.json", "claude-sonnet-5-5", "low"),
+                                               ("anthropic_haiku55.json", "claude-haiku-5-5", "low"),
+                                               ("anthropic_sonnet55_medium.json", "claude-sonnet-5-5", "medium"),
+                                               ("anthropic_sonnet55_high.json", "claude-sonnet-5-5", "high")])
+def test_anthropic_settings_name_bare_ids_and_their_effort(name, model, effort):
     s = llm.load_settings(SETTINGS_DIR / name)
-    assert s["backend"] == "anthropic" and s["effort"] == "low" and s["temperature"] == 1.0
+    assert s["backend"] == "anthropic" and s["effort"] == effort and s["temperature"] == 1.0
     assert s["models"] == {r: model for r in llm.ROLES}
 
 
