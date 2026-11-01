@@ -1,6 +1,6 @@
 # REUSE: does a neuron's new job run through the old job's upstream inputs? An ablation test on OLMo-3 checkpoints
 
-Status: **frozen 2026-11-01**. Freeze 1 is the commit that first adds this file with this status line, tag `reuse-freeze-1`. Every value below was set from the sniper jobs S1–S3 and the planted and ceiling references only; no primary job has been forwarded. Written 2026-11-01 by the coordinator (Fable 5.1) after the UNITE review (`../../../interp_research-unite/studies/unite/results/REVIEW_2026-11-01.md`). Rules that changed between the draft and the freeze are marked where they stand, with the draft rule and its outcome kept. Parents: UNITE `PREREG.md`, `RESULTS.md`, `REVIEW_2026-11-01.md`; the essay "Neural Networks Are Already Clean"; Eliwat's recgen-checkpoints (Pythia-410m), which this study credits as the first input-side test.
+Status: **frozen 2026-11-01**. Freeze 1 is the commit that first adds this file with this status line, tag `reuse-freeze-1`. Amendment 1, 2026-11-01, §13, tag `reuse-amendment-1`: the tasks between the freeze and a closed result, two rows the grid lacked, and the limits that travel with the result; no rule, threshold, item or arm changed. Every value below was set from the sniper jobs S1–S3 and the planted and ceiling references only; no primary job has been forwarded. Written 2026-11-01 by the coordinator (Fable 5.1) after the UNITE review (`../../../interp_research-unite/studies/unite/results/REVIEW_2026-11-01.md`). Rules that changed between the draft and the freeze are marked where they stand, with the draft rule and its outcome kept. Parents: UNITE `PREREG.md`, `RESULTS.md`, `REVIEW_2026-11-01.md`; the essay "Neural Networks Are Already Clean"; Eliwat's recgen-checkpoints (Pythia-410m), which this study credits as the first input-side test.
 
 Scope rule from the user, 2026-11-01: small volume, key points only. One decisive experiment, one primary set of 150 jobs, three rules, no secondary arms unless they are free.
 
@@ -149,3 +149,64 @@ API credits ($200 key, expires 2026-11-15): **$0 planned.** The label inventory 
 Path, handed over by the anthropic-direct session on 2026-11-01 at head `2705eea8` (branch `infra/anthropic-direct`, now merged into `research/integrate`): module `infra/pg/neurons_llm.py`, subcommands `run-batch --settings infra/pg/settings/anthropic_sonnet55.json ...` (Message Batches, automatic chunking under 100,000 requests and 256 MB, `--dry-run` sends nothing) and `collect-batch`; failures that repeat to `--max-attempts` end in `responses/<batch>.declined.jsonl`. The key is read from the environment variable `ANTHROPIC_API_KEY`, loaded only inside the command from the user's keys file; it is never written anywhere. Record: `infra/operations/anthropic-direct/2026-11-01_RUN.md`. Caveats carried from that record: the judge gate passed for Sonnet 5.5 at effort low on the S_gate task only (a_ctrl 0.897 [0.833, 0.955], n 39), so any new label task needs its own positive control and null; effort changes granularity (clusterer agreement 0.474 low, 0.526 medium, 0.646 high against validated self-agreement 0.744), so a task sensitive to how finely the model splits runs at effort high and says so; Haiku 5.5 is out (0.724 on the gate). That session had spent $10.60 of the $200 by the handoff.
 
 Controls the labels need, because the judge gate on that path (Sonnet 5.5, a_ctrl 0.897 on the S_gate task; Haiku 5.5 fails at 0.724) covers a different task: a positive control of 30 planted-pair sides (unrelated by construction) and 30 ceiling-split sides (related by construction), labelled blind in the same batch; the labels are used only if at least 0.85 of each control group is labelled as constructed. Refusals are recorded as declines, not relabelled. Cache reads on Sonnet 5.5 cost 0.1× input.
+
+## 13. Amendment 1, 2026-11-01: from the freeze to a closed result
+
+Added after freeze 1 (`1fb5408a`) and before any primary forward. It changes no rule, threshold, item or arm. It adds the tasks that stand between the freeze and a closed result, the rows the grid in §11 lacks, the pre-specified responses to the failures the primary run can meet, and the limits that travel with the result. The amendment is the commit that adds this section, tag `reuse-amendment-1`. Sections 0–12 are not edited; where this section and an earlier sentence disagree on a count, §4 and this section are right and the earlier sentence is left as written.
+
+### 13.1 Code that must exist, dry-run and be committed before the primary launch
+
+At the freeze the job module `infra/aws_pg/jobs/reuse_ablate.py` has only `--stage sniper`, and no verdict script exists, although §9 step 4 names both. One Opus worker writes both in one session on this worktree; the coordinator reviews the diff; the commit SHA is written in the journal before `pg run`. The verdict logic is therefore fixed before the primary falls exist.
+
+1. **Primary stage.** `--stage primary` in `jobs/reuse_ablate.py` and `infra/aws_pg/steps/reuse_primary.json`. Input: `inputs/primary_items.json` from `s3://pg-lineage-769063704696/results/reuse/inputs/b972b00ceff4/`, manifest `b972b00ceff4`. Loads in ascending order: T_4 to T_13 and T_15, 11 loads, each behind the known-number gate of §5. At a job's birth checkpoint: arms identity, own, cross, random, foreign at m 50 direct on J's contexts, cap 12 by rank, plus the job's own ceiling split (identity, own, cross). At T_15: every job, arms identity, own, cross, random, foreign. Outputs per load as §10, `metrics.json` written inside the loop, samples as §7. The arm functions, m, ranking, replacement, background set and cancel rule are the sniper code's; the stage adds no computation.
+2. **Verdict script.** `studies/reuse/scripts/verdict.py`. Reads the primary bank `results/primary/<n>/*/metrics.json` and `falls/`, the planted and ceiling references from `results/sniper/2/t15/metrics.json` as frozen in §3, and the labels from the manifest. Computes the §5 gates, each with its value, its failing-input value and its identity value; the §6 rules R1–R4 with the bootstrap of §6; every item under "Reported, no rule". Writes `results/primary/verdict.json` with the artifact path beside each number and `results/primary/GRID.md`, which is §11 plus §13.2 filled. It runs once on the primary bank at its committed SHA.
+3. **Verdict dry run, before the launch, recorded in the journal.** (a) On the S3 bank `results/sniper/2/t15` and `t10`: the own, cross, random and foreign medians must match `S3.md` within 0.01. (b) Failing inputs, each must fail: own and random arm labels swapped, so the positive control fails; planted side labels shuffled within pair, so room fails (S3 gives −0.20 at m 50); cross and foreign swapped, so R2 reads not specific. A verdict script that passes on a swapped input is broken and does not launch anything.
+4. **Offline gate.** `jobs/reuse_dryrun.py` extended to the primary stage on tiny random configs: two births at different checkpoints and one T_15; prints `REUSE_DRYRUN_OK` only with samples written for every arm and for the ceiling.
+
+### 13.2 Rows the grid lacks
+
+§11 has no row for R4 and none for the cancel-share, identity and known-number gates. The grid is filled as the union of §11 and this table. The R4 counts are 57 related and 93 unrelated as drawn (§4); the expectation of about 90 and 60 in §6 was written before the draw and is wrong; the rule is unchanged.
+
+| prediction | predicted | observed | verdict |
+|---|---|---|---|
+| R4 H_related-share | no point registered; coordinator's expectation at freeze: near 0.1, interval may include 0 | | |
+| Cancel share at birth | under 40% of 150 | | |
+| Identity | `|Δ| ≤ 1e-3` on every context at every load | | |
+| Known number | ≤ 1e-2 at each of 11 loads; the failing input fails at each | | |
+
+### 13.3 The primary run, §9 step 4, on the user's go only
+
+- Journal entry at launch, before `pg run`: code SHA, manifest hash, fresh prefix `results/reuse/primary/<n>`, instance ID, budget 150 min, and the §11 expectations restated unchanged.
+- Launch `--detach`; follow with `pg watch` and `metrics.json`; never `job.log`. Not scored while running.
+- The first load's `samples/arms.jsonl` is opened as soon as it syncs: the prompt as forwarded, the marked token, a_P before and after, the ablated set. Wrong input or wrong format: `pg kill`, journal, one debug, fresh prefix.
+- Responses, fixed here: a load that fails the known-number gate gets one debug on a fresh prefix, then does not count, and the jobs born there are reported as not run; the live count over 150 is the first line of every report and no rule is conditioned on it. A job over twice its estimate with no `metrics.json` advancing is killed and journaled. Total use is capped at 5 GPU-h. A failed gate never gets a relaxed threshold.
+- One executor session from launch to `STATUS`. If the session ends first, it writes `studies/reuse/HANDOFF.md`: prefix, instance, loads done, exact next action.
+
+### 13.4 After `STATUS`, in this order
+
+1. Pull the bank to `results/primary/<n>/`; check every artifact timestamp is after the launch time.
+2. Open samples before any number: per arm and per tercile, the job with the highest I and the one with the lowest; answers in the journal as §7.
+3. Journal entry with the §11 and §13.2 predictions restated, then `verdict.py` once at its committed SHA. That is the one unblinding.
+4. A different model reads the artifacts, read-only, under the result-review method: recompute R1–R4 and the gates from `falls/` under another seed; confirm each gate's failing-input value is present; open the samples; one literature search under the field's terms (upstream neuron ablation, drivers, training checkpoints, OLMo). Opus executes 13.1–13.4.3, so the coordinator (Fable) reviews. Output `results/REVIEW_<date>.md`.
+5. `results/RESULTS.md`, written after the review: numbered Results, one declarative sentence each, a null in the same register as a positive; the grid filled; every number with its artifact path; run, unrun and cancelled counts over 150 in the first line; the limits of §13.5 as their own sentences; Eliwat credited. A frozen rule found wrong gets a dated exploratory note with both readings; the frozen rule decides.
+6. Three figures, each with the number, its interval and the null drawn on the panel: I per job against the planted and ceiling bands; cross against foreign; I at birth against I at T_15. Regenerated after any correction.
+7. Commit of named files on the user's say; nothing pushed; `main` untouched; then merge into `research/integrate`.
+8. Journal closeout; the review's findings become the next spec's Phase 0.
+
+### 13.5 Limits that travel with the result
+
+- One model and one checkpoint series, Olmo-3 7B. No replication at another scale, seed or model; the budget did not allow one.
+- The planted reference is measured at T_15 only (§8); birth numbers are read against a band from a later checkpoint.
+- Attention-routed computation is not measured (§8).
+- Labels come from the UNITE inventory, not from a judge; with 57 related and 93 unrelated jobs R4 has little power, and its interval width says so.
+- Mean replacement is an off-distribution intervention; the identity gate and the energy-matched random arm bound its effect and do not remove it.
+- The ceiling splits are UNITE's; 15 of the 65 setting splits are also primary ceilings; room is reported both ways (§3, §5).
+- A null on R1 or R2 is a finding in its own right and is reported as one.
+
+### 13.6 Budget for the remainder
+
+GPU: primary 1.0–1.5 GPU-h, cap 3.0 inside the 5.0 hard cap; verdict, dry runs and review 0 GPU-h. API: $0. Agent sessions: one Opus worker for §13.1, one Opus executor for §13.3 through §13.4.3, the coordinator for the diff review and §13.4.4–5; never more than two agents at once.
+
+### 13.7 Outside this study, for the record
+
+User decisions, none of which blocks REUSE: fast-forward `main` to `research/integrate`; merge or drop the four September branches `depthanchor`, `depthoff`, `depthopen`, `postcheck` (README union conflict); the dirty worktrees drafts, neurons-explore and neuronshow, and the untracked folders on main; the 15 files in `~/.claude/context-staging`. UNITE's open result still needs a write-up with the review beside it, crediting Eliwat; not scheduled.
