@@ -11,6 +11,7 @@ import io
 import json
 import re
 import shutil
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -642,12 +643,14 @@ def test_judge_gate_through_message_batches_with_a_fake_client(bank, grid, tmp_p
     settings = str(Path(llm.__file__).parent / "settings" / "anthropic_sonnet55.json")
     llm.main(["run-batch", "--explain", str(explain), "--batches", "j1-judge-s0,j1-judge-s1", "--settings", settings])
     assert len(created[0]) == len(reqs)
+    prompts = Counter((r["system"], r["user"]) for r in reqs.values())
+    assert 1 in prompts.values() and 2 in prompts.values()             # the shown order makes some lines exact twins
     for r in created[0]:
         p = r["params"]
         rid = json.loads((llm.submissions_dir(explain) / "msgbatch_1.json").read_text())["requests"][int(r["custom_id"][1:])]["id"]
         assert p["model"] == "claude-sonnet-5-5" and p["system"] == reqs[rid]["system"] and "temperature" not in p
         assert "".join(b["text"] for b in p["messages"][0]["content"]) == reqs[rid]["user"]
-        assert json.dumps(p).count("cache_control") == 1
+        assert json.dumps(p).count("cache_control") == (2 if prompts[(reqs[rid]["system"], reqs[rid]["user"])] > 1 else 1)
     llm.main(["collect-batch", "--explain", str(explain)])
     NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "anthropic"])
     NV.main(["judge-gate", "--explain", str(tmp_path), "--out", str(tmp_path)])

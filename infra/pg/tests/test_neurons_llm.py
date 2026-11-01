@@ -164,6 +164,11 @@ def test_anthropic_request_construction():
     kw = llm.anthropic_kwargs(clus, "low")
     assert kw["system"] == [{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}]
     assert kw["messages"] == [{"role": "user", "content": "contexts"}]
+    twin = llm.anthropic_kwargs(clus, "low", twin=True)                   # an exact twin reads the whole prompt
+    assert twin["messages"][0]["content"] == [{"type": "text", "text": "contexts", "cache_control": {"type": "ephemeral"}}]
+    assert json.dumps(twin).count("cache_control") == 2
+    jt = llm.anthropic_kwargs(req, "low", twin=True)["messages"][0]["content"]
+    assert [b.get("cache_control") for b in jt] == [{"type": "ephemeral"}] * 2 and "".join(b["text"] for b in jt) == req["user"]
     for opus in ("claude-opus-5-5", "anthropic/claude-opus-5-5"):
         with pytest.raises(ValueError, match="Opus is not called"):
             llm.anthropic_kwargs({**req, "model": opus}, "low")
@@ -470,6 +475,7 @@ def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, mo
     order = [mapping[r["custom_id"]] for r in sent]
     assert all(order[k].replace("s1", "s0") == order[k + 1].replace("s1", "s0") for k in range(0, 8, 2))   # twins adjacent
     assert sent[0]["params"]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    assert all(json.dumps(r["params"]).count("cache_control") == 2 for r in sent)      # every line has its twin
     with pytest.raises(ValueError, match="not collected yet"):
         llm.run_message_batch(tmp_path, ["a", "b"], settings)
     with pytest.raises(RuntimeError, match="3 request\\(s\\) failed"):

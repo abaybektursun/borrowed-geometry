@@ -440,12 +440,14 @@ def api_model(model: str) -> str:
     return model[len(ANTHROPIC_PREFIX):] if model.startswith(ANTHROPIC_PREFIX) else model
 
 
-def anthropic_kwargs(req: dict, effort: str) -> dict:
+def anthropic_kwargs(req: dict, effort: str, twin: bool = False) -> dict:
     """Messages API arguments. Current Claude models reject sampling parameters, so no temperature
     is sent and only temperature-1.0 requests (the model's own sampling) are accepted. Thinking is left
     adaptive (Sonnet 5.5 rejects disabled thinking); `effort` sets its depth. One prompt-cache breakpoint:
     on the system text, or for the judge on the user text before "Record A:" (the system prompt and the
-    exemplars, shared by every judge line of a cluster); the blocks joined are the request's exact text."""
+    exemplars, shared by every judge line of a cluster); the blocks joined are the request's exact text.
+    `twin` (the same system and user text is sent again, e.g. clusterer s0/s1 or explainer and second
+    reader) adds a second breakpoint at the end of the user text, so the twin reads the whole prompt."""
     if effort not in EFFORTS:
         raise ValueError(f"effort {effort!r} not in {EFFORTS}")
     if req["temperature"] != 1.0:
@@ -462,7 +464,9 @@ def anthropic_kwargs(req: dict, effort: str) -> dict:
                    {"type": "text", "text": user[cut:]}]
     else:
         system = [{"type": "text", "text": system, "cache_control": CACHE_BREAKPOINT}]
-        content = user
+        content = [{"type": "text", "text": user}] if twin else user
+    if twin:
+        content[-1]["cache_control"] = CACHE_BREAKPOINT
     return {"model": model, "max_tokens": req["max_tokens"], "system": system,
             "messages": [{"role": "user", "content": content}],
             "output_config": {"effort": effort,
@@ -752,7 +756,8 @@ def open_submissions(explain_dir) -> list[Path]:
 def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: bool = False) -> str | None:
     """Submit every pending request of `batches` (pending_requests) as one Message Batch through the
     anthropic backend, with the request shapes of the live path. Requests are ordered by (system, user),
-    so lines that share a cached prefix, and identical twins, are submitted one after the other.
+    so lines that share a cached prefix, and identical twins, are submitted one after the other; a request
+    whose system and user text occur more than once in the submission gets the twin breakpoint.
     custom_ids are q000000, q000001, ... in that order; the mapping to (batch, id) is written to
     responses/anthropic_batches/<message batch id>.json. Refused while an earlier submission is not
     collected, so no id is asked twice at once. Returns the Message Batch id (None on a dry run or when
@@ -768,8 +773,10 @@ def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: 
     if not work:
         print(f"{batches}: nothing pending")
         return None
+    prompts = Counter((r["system"], r["user"]) for _, r in work)      # a prompt sent twice: twins
     entries = [{"custom_id": f"q{k:06d}", "batch": b, "id": r["id"]} for k, (b, r) in enumerate(work)]
-    requests = [{"custom_id": e["custom_id"], "params": anthropic_kwargs(r, settings["effort"])}
+    requests = [{"custom_id": e["custom_id"],
+                 "params": anthropic_kwargs(r, settings["effort"], twin=prompts[(r["system"], r["user"])] > 1)}
                 for e, (_, r) in zip(entries, work)]
     bad = [e["custom_id"] for e in entries if not CUSTOM_ID.match(e["custom_id"])]
     size = len(json.dumps({"requests": requests}).encode("utf-8"))
