@@ -16,6 +16,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import time
 
 import numpy as np
@@ -191,7 +192,7 @@ class Job:
         """One job scored most shared and one scored least shared per depth tercile, with prompts, top input neurons and activations. Planted pairs likewise."""
         rows = []
         for j in self.items.get("jobs", []):
-            if j["pole"] in grams and f"T_{j['birth']}" == self.a.t:
+            if j["pole"] in grams and (f"T_{j['birth']}" == self.a.t or self.a.t == "T_15"):
                 o = next(o for o in j["older"] if o["c"] == j["o_star"])
                 r = US.stat_T(grams[j["pole"]]["M"], j["ranks"], o["ranks"])
                 if np.isfinite(r["T"]):
@@ -264,44 +265,62 @@ class Job:
         if self.a.scan:
             planted = self.scan()
         elif self.a.from_step:
-            planted = json.loads((pathlib.Path(self.a.from_step) / "planted_contexts.json").read_text()) if (pathlib.Path(self.a.from_step) / "planted_contexts.json").exists() else None
+            planted = self.from_step_json("planted_contexts.json")
         if self.a.window_gate:
             length = 256 if self.window_gate()["window"] == 256 else None
         elif self.a.from_step:
-            w = json.loads((pathlib.Path(self.a.from_step) / "window.json").read_text())["window"]
-            length = 256 if w == 256 else None
+            length = 256 if self.from_step_json("window.json")["window"] == 256 else None
         else:
             length = 256 if self.a.window == "256" else None
         self.route(length, planted)
         if "identity" in self.items and self.a.t == self.a.identity_at:
             self.identity(length)
+        if self.a.also_grad:
+            units = [(UR.pole_unit(p), np.asarray(self.items["tok"][p])) for p in self.items["units"][self.a.t]]
+            self.grad_units(units, length, self.a.grad_foreign)
         self.m["status"] = "done"
         self.write()
 
-    def run_grad(self):
-        """The gradient readout: a Gram per unit under the frozen centring sets."""
-        self.known(KNOWN_CTX["grad"])
-        from_dir = pathlib.Path(self.a.from_step)
-        w = json.loads((from_dir / "window.json").read_text())["window"]
-        length = 256 if w == 256 else None
-        planted = json.loads((from_dir / "planted_contexts.json").read_text()) if (from_dir / "planted_contexts.json").exists() else {}
-        units = [(UR.pole_unit(p), np.asarray(self.items["tok"][p])) for p in self.items["units"][self.a.t]]
-        units += [(UR.planted_unit(r), np.asarray(r["tok"])) for r in planted.values() if r["kept"]]
+    def grad_units(self, units, length, foreign: bool):
+        """The gradient readout's Gram per unit under the frozen centring sets. `foreign` adds a Gram under the foreign neuron's own activation."""
         sets = UR.background_positions(self.t_index, self.tokens_windowed, self.hw)
         (self.out / "grams_grad").mkdir(exist_ok=True)
-        t0 = time.time()
-        self.m["n_units"] = len(units)
+        t0, n_tok = time.time(), 0
+        self.m["n_grad_units"] = len(units)
         kw = {**self.kw(length), "batch": self.a.grad_batch}
         for i, (u, toks) in enumerate(units):
             valid = np.flatnonzero(toks >= 0)
-            bank = UR.grad_bank(self.model, u, toks[valid], sets, noise=self.a.noise and not u["unit"].startswith("PL"), **kw)
-            if self.a.grad_foreign and not u["unit"].startswith("PL"):
-                t0_ = u["terms"][0]
-                fu = {"unit": u["unit"], "layer": u["layer"], "terms": [{**t0_, "n": self.rows.foreign(u["layer"], t0_["n"])}]}
+            noise = self.a.noise and not u["unit"].startswith("PL")
+            bank = UR.grad_bank(self.model, u, toks[valid], sets, noise=noise, **kw)
+            n_pos = valid.size + len(sets["e1"]) + len(sets["e2"]) + (len(sets["noise"]) if noise else 0)
+            if foreign and not u["unit"].startswith("PL"):
+                t_ = u["terms"][0]
+                fu = {"unit": u["unit"], "layer": u["layer"], "terms": [{**t_, "n": self.rows.foreign(u["layer"], t_["n"])}]}
                 bank["M_foreign"] = UR.grad_bank(self.model, fu, toks[valid], sets, **kw)["M"]
+                n_pos += valid.size + len(sets["e1"]) + len(sets["e2"])
             np.savez_compressed(self.out / "grams_grad" / f"{u['unit']}.npz", ranks=valid, tok=toks[valid], **bank)
-            self.m.update({"n_units_done": i + 1, "grad_seconds": round(time.time() - t0, 1)})
+            n_tok += n_pos * (length or self.hw)
+            self.m.update({"n_grad_units_done": i + 1, "grad_seconds": round(time.time() - t0, 1), "grad_tokens_per_second": n_tok / (time.time() - t0), "grad_batch": self.a.grad_batch})
             self.write()
+
+    def from_step_json(self, name: str):
+        """A file of an earlier step: a local directory on the same instance, or an S3 prefix from an earlier job. None if it is not there."""
+        src = self.a.from_step
+        if src.startswith("s3://"):
+            local = self.out / "from_step" / name
+            local.parent.mkdir(exist_ok=True)
+            subprocess.run(["aws", "s3", "cp", f"{src.rstrip('/')}/{name}", str(local), "--region", "us-east-1", "--only-show-errors"], check=True)
+            return json.loads(local.read_text())
+        p = pathlib.Path(src) / name
+        return json.loads(p.read_text()) if p.exists() else None
+
+    def run_grad(self):
+        self.known(KNOWN_CTX["grad"])
+        length = 256 if self.from_step_json("window.json")["window"] == 256 else None
+        planted = self.from_step_json("planted_contexts.json") or {}
+        units = [(UR.pole_unit(p), np.asarray(self.items["tok"][p])) for p in self.items["units"][self.a.t]]
+        units += [(UR.planted_unit(r), np.asarray(r["tok"])) for r in planted.values() if r["kept"]]
+        self.grad_units(units, length, self.a.grad_foreign)
         self.m["status"] = "done"
         self.write()
 
@@ -321,12 +340,13 @@ def parser():
     ap.add_argument("--window-gate", action="store_true")
     ap.add_argument("--noise", action="store_true")
     ap.add_argument("--grad-foreign", action="store_true")
+    ap.add_argument("--also-grad", action="store_true")
     ap.add_argument("--from-step", default=None)
     ap.add_argument("--window", default="256", choices=["256", "full"])
     ap.add_argument("--identity-at", default="T_15")
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--full-batch", type=int, default=8)
-    ap.add_argument("--grad-batch", type=int, default=16)
+    ap.add_argument("--grad-batch", type=int, default=8)
     ap.add_argument("--scan-batch", type=int, default=16)
     ap.add_argument("--scan-tokens", type=int, default=20_570_743)
     ap.add_argument("--harvest-window", type=int, default=UR.HARVEST_WINDOW)
