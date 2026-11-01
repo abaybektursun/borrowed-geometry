@@ -118,13 +118,14 @@ def fig1(V, out, V2=None):
     ax.set_xlim(-0.6, 4.6)
     ys = [j["birth_load"]["I"] for j in jobs if np.isfinite(j["birth_load"]["I"])]
     lo_y, hi_y = min(-0.3, np.percentile(ys, 1)), max(1.3, np.percentile(ys, 99))
-    n_out = sum(1 for y in ys if y < lo_y or y > hi_y)
+    n_out = sum(1 for j in jobs if np.isfinite(j["birth_load"]["I"]) and not j["birth_load"]["cancelled"] and not (lo_y <= j["birth_load"]["I"] <= hi_y))
+    n_out_c = sum(1 for j in jobs if np.isfinite(j["birth_load"]["I"]) and j["birth_load"]["cancelled"] and not (lo_y <= j["birth_load"]["I"] <= hi_y))
     ax.set_ylim(lo_y, hi_y + 0.25)
     ax.set_ylabel("I = Δ(D(O*); J) / Δ(D(J); J) at birth", color=INK, fontsize=10)
     ax.set_title("I per new job at its birth checkpoint, against the planted band of its tercile", color=INK, fontsize=11, loc="left")
     note = "grey box: planted 5th–95th percentile per tercile (count-matched, T_15); grey tick: planted tercile median; × cancelled job" \
         + ("\nhatched box: planted 5th–95th percentile at the birth loads (full sides, B1 weights); open square: planted median at birth, with interval" if bb else "") \
-        + (f"\n{n_out} live-job point(s) outside the axis range" if n_out else "")
+        + (f"\n{n_out} live-job point(s) and {n_out_c} cancelled point(s) outside the axis range" if n_out or n_out_c else "")
     fig.text(0.01, 0.005, note, color=MUTED, fontsize=7.5, va="bottom")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     for ext in ("png", "svg"):
