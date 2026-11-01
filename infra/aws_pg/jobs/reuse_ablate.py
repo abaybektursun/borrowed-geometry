@@ -1,7 +1,8 @@
-"""REUSE sniper job, one O7 checkpoint per call (studies/reuse/SPEC.md §7).
+"""REUSE job, one O7 checkpoint per call: the sniper stage (studies/reuse/SPEC.md §7) and the primary stage (§9 step 4, §13.1).
 
     python -m infra.aws_pg.jobs.reuse_ablate --stage sniper --arms s1 --t T_15 --revision stage1-step1413814 --items <s3> --corpus <s3> --out <dir>
     python -m infra.aws_pg.jobs.reuse_ablate --stage sniper --arms s2 --t T_10 --revision stage1-step100000 --items <s3> --corpus <s3> --from-step /work/out/s1 --out <dir>
+    python -m infra.aws_pg.jobs.reuse_ablate --stage primary --arms primary --t T_12 --revision stage1-step320000 --items <s3> --corpus <s3> --from-step /work/out/t15 --out <dir>
 
 S1 (T_15), per sniper job: identity; own D(J) and cross D(O*) at m 20, 50, 100 under the direct and the gradient ranking; random-matched R at each m and
 ranking; D_foreign at m 50 under both rankings; zero replacement of own at m 50 direct. Three planted pairs on a_plant (identity, own, cross, R at m 50
@@ -12,6 +13,11 @@ S3 (SPEC §7), every side capped at 12 contexts by rank, direct ranking, mean re
           set's ceiling splits read on side 2 (identity, own D(side 2), cross D(side 1), R at m 20 and 50), then per planted pair 40 count-matched
           draws: sides subsampled to a primary job's (|J|, |O*|), drivers from the subsampled sides, own and cross read on the 12 J contexts.
   s3_t10: the 6 sniper jobs at m 20: identity, own, cross, R, D_foreign; Q is S1's choice (--from-step, a local dir or an S3 prefix).
+primary (SPEC §13.1 item 1), m 50, direct ranking, mean replacement, J capped at 12 by rank; the arm functions are the sniper code's, the stage only
+  selects which jobs run at a load. T_15: every job of primary_items.json, arms identity, own, cross, R, D_foreign; Q is chosen here. A birth
+  checkpoint T_n: only the jobs with birth == n, the same five arms (Q read from --from-step, the T_15 step), plus the job's own ceiling split read on
+  side 2 (identity, own D(side 2), cross D(side 1), no R). Jobs sharing a pole and a ceiling c share one split, read once per load under the key
+  "<pole>__c<ceiling c>", written into each job record as ceiling_split; each job record also carries the item's label.
 `Job.run` takes a loaded model, so the dry run drives the same code on a tiny random OLMo 3. metrics.json is rewritten after every unit; falls/ and
 samples/ are written per unit. Gates assert after their numbers are written, so a failed gate ends the job with a non-zero status.
 """
@@ -33,7 +39,10 @@ from infra.pg import reuse_ablate as RA
 from infra.pg import unite_route as UR
 from infra.pg import unite_stats as US
 
-REVISION = {"T_10": "stage1-step100000", "T_15": "stage1-step1413814"}
+# the O7 grid (primary_items.json -> sources.grid); T_4, T_5 and T_14 hold no primary birth and are not loaded (journal, before §13.1)
+REVISION = {"T_4": "stage1-step5000", "T_5": "stage1-step8000", "T_6": "stage1-step12000", "T_7": "stage1-step20000", "T_8": "stage1-step35000",
+            "T_9": "stage1-step60000", "T_10": "stage1-step100000", "T_11": "stage1-step180000", "T_12": "stage1-step320000", "T_13": "stage1-step560000",
+            "T_14": "stage1-step1000000", "T_15": "stage1-step1413814"}
 KNOWN_CTX = 16
 # ms: the jobs' m; ref_ms: the planted pairs' and ceilings' m; cap: contexts per side, by rank (None: as the items give them); draws: count-matched
 # planted draws per pair; id_fail_arm: the identity gate's failing input.
@@ -43,7 +52,8 @@ ARMSETS = {"s1": {**_BASE, "ms": (20, 50, 100), "rankings": ("direct", "grad"), 
                   "ref_ms": (50,), "ceiling_sides": ("side2", "side1"), "m_foreign": 50},
            "s2": {**_BASE, "ms": (50,), "rankings": ("direct", "grad"), "jobs": True, "m_foreign": 50},
            "s3_t15": {**_BASE, "planted": True, "ceiling": "setting", "ref_ms": (20, 50), "ceiling_random": True, "cap": 12, "draws": 40},
-           "s3_t10": {**_BASE, "ms": (20,), "jobs": True, "m_foreign": 20, "cap": 12, "id_fail_arm": "own_direct_m20"}}
+           "s3_t10": {**_BASE, "ms": (20,), "jobs": True, "m_foreign": 20, "cap": 12, "id_fail_arm": "own_direct_m20"},
+           "primary": {**_BASE, "ms": (50,), "jobs": True, "m_foreign": 50, "cap": 12, "ceiling": "primary", "ref_ms": (50,)}}
 TOP_SAMPLE = 5
 DRAW_SEED = 0
 
@@ -65,6 +75,7 @@ class Job:
         self.rows = UR.Rows(model)
         self.hw = a.harvest_window
         self.spec = ARMSETS[a.arms]
+        assert (a.stage == "primary") == (a.arms == "primary"), f"stage {a.stage} with arm set {a.arms}"
         self.dec = NH.decoder(tok)
         assert NH.act_name(self.layers[0].mlp.act_fn) == "silu", "the coefficients assume silu"
         self.m = {"stage": a.stage, "arms": a.arms, "t": a.t, "revision": a.revision, "items_sha256": a.items_sha256, "harvest_window": self.hw,
@@ -74,6 +85,7 @@ class Job:
                   "jobs": {}, "planted": {}, "ceiling": {}}
         self.lin = []
         self.id_rows, self.id_fail_rows = [], []
+        self.split_sides = {}
         self.write()
 
     def write(self):
@@ -400,6 +412,29 @@ class Job:
         self.m["ceiling"][name] = {"pole": pole, "c": c["c"], "n_sides": [int(len(s1)), int(len(s2))], "s": s_m[f"m{M}"], "s_m": s_m, "I_ceil": out["side2"]["I"],
                                    "I_ceil_m": out["side2"]["I_m"], **rev, **out, "seconds": round(time.time() - t0, 1)}
 
+    # -------------------------------------------------------------------------------------- the primary stage: which jobs a load reads
+    def jobs_here(self) -> list:
+        """Every item job, except at a primary birth checkpoint: there only the jobs born at it."""
+        jobs = self.items["jobs"] if self.spec["jobs"] else []
+        if self.a.stage == "primary" and self.a.t != "T_15":
+            jobs = [j for j in jobs if j["birth"] == self.t_index]
+            assert jobs, f"no primary job is born at {self.a.t}"
+        return jobs
+
+    def primary_record(self, j: dict):
+        """The item's label into the job record; at a birth checkpoint the job's ceiling split, read once per load, and its key."""
+        rec = self.m["jobs"][j["job"]]
+        rec["label"] = j["label"]
+        if self.a.t == "T_15":
+            return
+        key = f"{j['pole']}__c{j['ceiling']['c']}"
+        if key in self.split_sides:
+            assert self.split_sides[key] == j["ceiling"]["sides_tok"], f"{key}: two jobs name this split with different sides"
+        else:
+            self.split_sides[key] = j["ceiling"]["sides_tok"]
+            self.ceiling(key, j["pole"], j["ceiling"])
+        rec["ceiling_split"] = key
+
     # -------------------------------------------------------------------------------------- the summary
     def summarize(self):
         ms, rks = self.spec["ms"], self.spec["rankings"]
@@ -435,7 +470,7 @@ class Job:
             for r in lin:
                 fh.write(json.dumps(r) + "\n")
         summ = {"by_ranking_m": tab}
-        if J:
+        if J and self.a.stage != "primary":
             summ["freeze_rule"] = RA.freeze_rule({rk: {m: [v["falls"][f"own_{rk}_m{m}"]["mean"] for v in J.values()] for m in ms} for rk in rks}, ms)
         if self.spec["zero"]:
             summ["zero_vs_mean_own_direct_m50"] = {"mean": med([v["falls"]["own_direct_m50"]["mean"] for v in J.values()]),
@@ -461,8 +496,12 @@ class Job:
         q = self.foreign() if self.spec["jobs"] else {}
         t0 = time.time()
         tok0 = self.m["tokens_forwarded"]
-        for i, j in enumerate(self.items["jobs"] if self.spec["jobs"] else []):
+        jobs = self.jobs_here()
+        self.m["n_jobs_to_read"] = len(jobs)
+        for i, j in enumerate(jobs):
             self.pole_job(j, q[j["job"]])
+            if self.spec["ceiling"] == "primary":
+                self.primary_record(j)
             self.m["n_jobs_done"] = i + 1
             self.write()
         if self.spec["planted"]:
@@ -496,7 +535,7 @@ class Job:
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--stage", required=True, choices=["sniper"])
+    ap.add_argument("--stage", required=True, choices=["sniper", "primary"])
     ap.add_argument("--arms", required=True, choices=sorted(ARMSETS))
     ap.add_argument("--t", required=True)
     ap.add_argument("--items", required=True)
@@ -524,6 +563,9 @@ def main():
     items_path = fetch(a.items, f"reuse_{a.arms}_{a.t}_items.json")
     a.items_sha256 = hashlib.sha256(pathlib.Path(items_path).read_bytes()).hexdigest()
     items = json.loads(pathlib.Path(items_path).read_text())
+    if a.stage == "primary":
+        grid = {f"T_{int(g[1:3])}": "stage1-" + g.split("_")[1] for g in items["sources"]["grid"]}
+        assert grid[a.t] == a.revision, f"the items' grid has {grid[a.t]} at {a.t}, not {a.revision}"
     t0 = time.time()
     local, sha, rec = download("allenai/Olmo-3-1025-7B", a.revision)
     corpus = NC.load_tok(fetch_corpus(a.corpus, "olmo3"), "olmo3")

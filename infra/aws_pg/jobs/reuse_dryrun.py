@@ -8,16 +8,27 @@
 3. A constructed model in fp32 where one upstream neuron (l, k) is the only input of the pole: the residual coordinate the pole reads is written by
    (l, k) alone, through layer l's post-feedforward norm. Its fall under mean and zero replacement is predicted in closed form from the unablated
    forward (the MLP output with k's term replaced, then the norm), independently of the hooks.
+4. The primary stage (SPEC §13.1 item 4): items in the primary format, 8 jobs with labels and ceiling splits, born at "T_8" and "T_11"; three loads,
+   each on its own random model: "T_15" (every job, Q chosen there), then the two birth checkpoints (only the jobs born there, plus their ceiling
+   splits, Q read from the T_15 step via --from-step). Two jobs share a pole and a ceiling c at one birth (one split read), and that split recurs
+   at the other birth. Then s3_freeze.py on the dry S3 bank, and verdict.py on the three loads: green, then failing under each of its three
+   failing inputs (own and random swapped, planted labels shuffled, cross and foreign swapped).
 
-Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context; ablating the
-sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets.
+Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
+ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
+the right jobs and splits, bank every arm, and pass the known-number gate while its failing input fails; verdict.py passes on the dry bank and
+fails on each failing input.
 """
 from __future__ import annotations
 
 import argparse
+import collections
+import hashlib
 import json
 import pathlib
 import shutil
+import subprocess
+import sys
 
 import numpy as np
 import torch
@@ -28,7 +39,11 @@ from infra.aws_pg.jobs.neuron_off_dryrun import WINDOW, fake_corpus, reference_a
 from infra.pg import neurons_harvest as NH
 from infra.pg import reuse_ablate as RA
 from infra.pg import unite_route as UR
+from infra.pg import unite_stats as US
 from infra.pg.neuron_rw_core import norm_eps
+
+REPO = pathlib.Path(__file__).resolve().parents[3]
+SCRIPTS = REPO / "studies" / "reuse" / "scripts"
 
 N_LAYERS = 6
 N_WINDOWS = 60
@@ -74,10 +89,10 @@ def build_items(ref, ref2, tokens):
     return {"jobs": jobs, "planted": planted, "known": known}
 
 
-def args_for(out, *extra):
-    a = JR.parser().parse_args(["--out", str(out), "--stage", "sniper", "--items", "x", "--harvest-window", str(WINDOW), "--scan-tokens", str(N_WINDOWS * WINDOW),
+def args_for(out, *extra, stage: str = "sniper", sha: str = "dry"):
+    a = JR.parser().parse_args(["--out", str(out), "--stage", stage, "--items", "x", "--harvest-window", str(WINDOW), "--scan-tokens", str(N_WINDOWS * WINDOW),
                                 "--batch", "8", "--full-batch", "4", "--grad-batch", "4", *extra])
-    a.items_sha256 = "dry"
+    a.items_sha256 = sha
     return a
 
 
@@ -148,12 +163,13 @@ def part_job(out: pathlib.Path) -> dict:
         raised = True
     assert raised and json.loads((out / "wrong" / "metrics.json").read_text())["known_number"]["pass"] is False, "the wrong bank did not stop the job"
     s3 = part_s3(out, items, model, other, tok, corpus, d1)
+    primary = part_primary(out, tok, tokens, corpus)
     shutil.copy(d1 / "samples" / "arms.jsonl", out / "samples" / "arms.jsonl")
     print("S1 identity", m1["identity"], "\nS1 summary", json.dumps(m1["summary"]["by_ranking_m"])[:600], "\nS1 freeze rule", m1["summary"]["freeze_rule"]["why"],
           "\nS1 linearity d_a vs sum_A_c", m1["linearity"]["d_a_vs_sum_A_c"], "\nS2 identity", m2["identity"]["max_abs_fall"])
     return {"s1_identity": m1["identity"], "s2_identity": m2["identity"], "s1_known": m1["known_number"]["ratio"], "s2_known": m2["known_number"]["ratio"],
             "s1_tokens_forwarded": m1["tokens_forwarded"], "s1_forwards": m1["forwards"], "s1_freeze_rule": m1["summary"]["freeze_rule"],
-            "s1_linearity": m1["linearity"], "wrong_bank_stopped_the_job": raised, "s3": s3}
+            "s1_linearity": m1["linearity"], "wrong_bank_stopped_the_job": raised, "s3": s3, "primary": primary}
 
 
 # ------------------------------------------------------------------------------------------ S3: setting-set ceilings, planted pairs at two m, count-matched draws
@@ -161,11 +177,13 @@ S3_COUNTS = [[4, 6], [12, 12], [6, 12], [3, 9], [12, 5]]
 
 
 def part_s3(out: pathlib.Path, items: dict, model, other, tok, corpus, d1: pathlib.Path) -> dict:
-    """s3_t15 on the setting format (ceilings, planted, job_counts) and s3_t10 on the sniper format, reading S1's foreign choice."""
+    """s3_t15 on the setting format (ceilings, planted, job_counts) and s3_t10 on the sniper format, reading S1's foreign choice. Both under out/s3/, the
+    layout s3_freeze.py and verdict.py read; the setting items go to out/s3/setting_items.json (the first split marked as shared with a primary job)."""
     setting = {"ceilings": [{"split": f"{j['pole']}__c{j['ceiling']['c']}", "pole": j["pole"], "layer": j["layer"], "c": j["ceiling"]["c"],
-                             "sides_tok": j["ceiling"]["sides_tok"]} for j in items["jobs"]],
+                             "sides_tok": j["ceiling"]["sides_tok"], "shared_with_primary": i == 0} for i, j in enumerate(items["jobs"])],
                "planted": items["planted"], "known": items["known"], "job_counts": S3_COUNTS}
-    d3 = out / "s3_t15"
+    NH.dump(out / "s3" / "setting_items.json", setting)
+    d3 = out / "s3" / "t15"
     JR.Job(d3, args_for(d3, "--arms", "s3_t15", "--t", "T_15"), setting, model, tok, corpus, "cpu").run()
     m3 = json.loads((d3 / "metrics.json").read_text())
     assert m3["status"] == "done" and m3["known_number"]["pass"] and m3["known_number"]["failing_input_failed"], m3["known_number"]
@@ -202,7 +220,7 @@ def part_s3(out: pathlib.Path, items: dict, model, other, tok, corpus, d1: pathl
     assert len(lines) == len(setting["planted"]) * ((7 - 1) + (5 - 1)) + len(setting["ceilings"]) * (7 - 1), len(lines)
     assert set(m3["summary"]) >= {"planted_I_m", "planted_I_shuffled_m", "planted_I_count_matched", "ceiling_I_m"}, sorted(m3["summary"])
 
-    d4 = out / "s3_t10"
+    d4 = out / "s3" / "t10"
     JR.Job(d4, args_for(d4, "--arms", "s3_t10", "--t", "T_10", "--from-step", str(d1)), items, other, tok, corpus, "cpu").run()
     m4 = check_step(d4, items, 5, JR.ARMSETS["s3_t10"])
     assert m4["identity"]["failing_input"] == "own_direct_m20"
@@ -214,6 +232,156 @@ def part_s3(out: pathlib.Path, items: dict, model, other, tok, corpus, d1: pathl
     print("S3 t15 identity", m3["identity"]["max_abs_fall"], "planted I count-matched", m3["summary"]["planted_I_count_matched"], "ceiling I", m3["summary"]["ceiling_I_m"],
           "\nS3 t10 identity", m4["identity"]["max_abs_fall"], "summary", m4["summary"]["by_ranking_m"])
     return {"t15_identity": m3["identity"], "t15_forwards": m3["forwards"], "t10_identity": m4["identity"], "t10_forwards": m4["forwards"]}
+
+
+# ------------------------------------------------------------------------------------------ the primary stage and the verdict
+# (layer, neuron, sign, job c, birth, label); every ceiling split has c 0. On these 128-wide random models the random arm (50 of 384-640 upstream
+# neurons replaced) often moves a_P by about as much as own, so the cancel rule fires on some poles; this list holds poles it keeps, so the verdict's
+# cancel-share gate can pass on the dry bank and its failing input can be seen to fail.
+PRIMARY = [
+    (5, 2, "-", 1, 8, "related"),
+    (5, 2, "-", 2, 8, "unrelated"),    # same pole and ceiling c as the job above, same birth: one split read for both
+    (5, 2, "-", 3, 11, "related"),     # the same split at the other birth: read again at that load
+    (4, 11, "+", 1, 11, "unrelated"),
+    (4, 2, "+", 1, 8, "related"),
+    (4, 2, "-", 1, 11, "unrelated"),   # the other pole of neuron L04N2: resampled with it in the verdict's bootstrap
+    (5, 7, "+", 1, 8, "unrelated"),
+    (3, 5, "+", 1, 11, "related")]
+PRIMARY_LOADS = ("T_15", "T_8", "T_11")
+ARMS5 = {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50", "foreign_direct_m50"}
+
+
+def build_primary(refs: dict) -> dict:
+    """Primary-format items. A job's J, O* and ceiling sides are its pole's top contexts on the model of its birth load, so the birth read is a real
+    job's; Q's contexts and the known contexts are the T_15 model's."""
+    jobs = []
+    for i, (L, n, s, c, birth, label) in enumerate(PRIMARY):
+        sg = 1.0 if s == "+" else -1.0
+        t = top_tok(refs[f"T_{birth}"], L, n, sg)
+        k = sum(x[:3] == (L, n, s) and x[4] == birth for x in PRIMARY[:i])
+        others = [x for x in range(0, 40, 3) if x != n][:3]
+        foreign = [{"pole": f"L{L:02d}N{x}{s}", "c": 0, "ranks": list(range(12)), "tok": top_tok(refs["T_15"], L, x, sg)[:12].tolist()} for x in others]
+        jobs.append({"job": f"L{L:02d}N{n}{s}:c{c}", "pole": f"L{L:02d}N{n}{s}", "layer": L, "neuron": n, "sign": s, "tercile": US.tercile(L), "c": c, "birth": birth,
+                     "label": label, "J_tok": t[8 * k:8 * k + 8].tolist(), "O_tok": t[16:28].tolist(),
+                     "ceiling": {"c": 0, "sides_tok": [t[28:35].tolist(), t[35:42].tolist()]}, "foreign_candidates": foreign})
+    kp = ["L03N5+", "L04N11+", "L05N2+"]
+    ktok = [top_tok(refs["T_15"], NH.parse_pole(p)[0], NH.parse_pole(p)[1], 1.0) for p in kp]
+    val = lambda r, p, t: np.asarray(r[NH.parse_pole(p)[0]])[t // WINDOW, t % WINDOW, NH.parse_pole(p)[1]].tolist()
+    wrong_of = {"T_15": "T_8", "T_8": "T_11", "T_11": "T_15"}
+    known = {"poles": kp, "tok": [t.tolist() for t in ktok], "wrong_rule": "another load's model",
+             "a_bank": {T: [val(refs[T], p, t) for p, t in zip(kp, ktok)] for T in PRIMARY_LOADS},
+             "a_wrong": {T: [val(refs[wrong_of[T]], p, t) for p, t in zip(kp, ktok)] for T in PRIMARY_LOADS}}
+    return {"jobs": jobs, "known": known, "job_counts": [[len(j["J_tok"]), len(j["O_tok"])] for j in jobs]}
+
+
+def check_primary(d: pathlib.Path, items: dict, T: str) -> dict:
+    m = json.loads((d / "metrics.json").read_text())
+    assert m["status"] == "done" and (m["stage"], m["arms"], m["t"]) == ("primary", "primary", T), (m.get("status"), m["stage"], m["t"])
+    assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"], m["known_number"]
+    idn = m["identity"]
+    assert idn["max_abs_fall"] == 0.0 and idn["max_abs_change"] == 0.0 and idn["n_over_tol"] == 0, f"{T}: identity is not exactly 0: {idn}"
+    assert idn["failing_input"] == "own_direct_m50" and idn["failing_input_failed"] and idn["failing_input_n_over_tol"] > 0, idn
+    by_job = {j["job"]: j for j in items["jobs"]}
+    want = {x for x, j in by_job.items() if T == "T_15" or j["birth"] == int(T[2:])}
+    assert set(m["jobs"]) == want and m["n_jobs_done"] == m["n_jobs_to_read"] == len(want), (T, sorted(m["jobs"]), sorted(want))
+    splits = set()
+    for x in want:
+        r, j = m["jobs"][x], by_job[x]
+        assert set(r["falls"]) == ARMS5 and r["label"] == j["label"], (x, sorted(r["falls"]), r.get("label"))
+        z = np.load(d / r["falls_path"])
+        assert z["a_after"].shape == (5, len(j["J_tok"])) and (z["a_before"] == z["a_after"][list(z["arm"]).index("identity")]).all(), x
+        if T == "T_15":
+            assert "ceiling_split" not in r, x
+        else:
+            key = f"{j['pole']}__c{j['ceiling']['c']}"
+            assert r["ceiling_split"] == key and key in m["ceiling"], (x, r.get("ceiling_split"))
+            splits.add(key)
+    assert set(m["ceiling"]) == splits, (T, sorted(m["ceiling"]), sorted(splits))
+    for key in splits:
+        cr = m["ceiling"][key]
+        assert "side1" not in cr and set(cr["side2"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50"} and np.isfinite(cr["I_ceil"]), (key, sorted(cr))
+        z = np.load(d / cr["side2"]["falls_path"])
+        assert (z["a_before"] == z["a_after"][list(z["arm"]).index("identity")]).all(), key
+    lines = [json.loads(x) for x in (d / "samples" / "arms.jsonl").read_text().splitlines()]
+    got = collections.Counter((x["unit"], x["arm"]) for x in lines)
+    expect = {(f"{by_job[x]['pole']}__c{by_job[x]['c']}", a) for x in want for a in sorted(ARMS5 - {"identity"})} \
+        | {(f"{k}_ceiling_side2", a) for k in splits for a in ("own_direct_m50", "cross_direct_m50")}
+    assert set(got) == expect and set(got.values()) == {1}, (T, sorted(set(got) ^ expect))
+    for x in lines:
+        c0 = x["contexts"][0]
+        assert c0["prompt"] and c0["marked_token"] and len(c0["top_ablated"]) == JR.TOP_SAMPLE and "a_before" in c0 and "a_after" in c0, x["unit"]
+    summ = m["summary"]
+    assert "freeze_rule" not in summ and set(summ["by_ranking_m"]["direct_m50"]) >= {"own", "cross", "random", "foreign", "I_median", "s_median",
+                                                                                     "cross_minus_foreign", "n_cancelled"}, sorted(summ)
+    return {"t": T, "n_jobs": len(want), "n_splits": len(splits), "n_sample_lines": len(lines), "known": m["known_number"]["ratio"],
+            "known_failing_input": m["known_number"]["wrong_ratio"], "identity_max_abs_fall": idn["max_abs_fall"], "identity_n": idn["n_contexts"],
+            "medians": summ["by_ranking_m"]["direct_m50"]}
+
+
+def part_primary(out: pathlib.Path, tok, tokens, corpus) -> dict:
+    models = {T: tiny_model("olmo3", seed=s, n_layers=N_LAYERS).requires_grad_(False) for T, s in zip(PRIMARY_LOADS, (0, 1, 2))}
+    refs = {T: reference_a(mdl, tok, tokens, list(range(N_WINDOWS))) for T, mdl in models.items()}
+    items = build_primary(refs)
+    dp = out / "primary"
+    ip, mp = dp / "primary_items.json", dp / "manifest.json"
+    NH.dump(ip, items)
+    lab = collections.Counter(j["label"] for j in items["jobs"])
+    NH.dump(mp, {"counts": {"primary": len(items["jobs"]), "primary_related": lab["related"], "primary_unrelated": lab["unrelated"]}})
+    sha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    step = {"T_15": "t15", "T_8": "t08", "T_11": "t11"}
+    res = {}
+    for T in PRIMARY_LOADS:
+        d = dp / step[T]
+        extra = [] if T == "T_15" else ["--from-step", str(dp / "t15")]
+        JR.Job(d, args_for(d, "--arms", "primary", "--t", T, *extra, stage="primary", sha=sha), items, models[T], tok, corpus, "cpu").run()
+        res[T] = check_primary(d, items, T)
+    f15 = json.loads((dp / "t15" / "foreign.json").read_text())
+    assert set(f15) == {j["job"] for j in items["jobs"]}
+    for T in PRIMARY_LOADS[1:]:
+        assert json.loads((dp / step[T] / "foreign.json").read_text()) == f15, f"{T} did not read the T_15 foreign choice"
+    assert res["T_8"]["n_splits"] == 3 and res["T_8"]["n_jobs"] == 4 and res["T_11"]["n_splits"] == 4, (res["T_8"], res["T_11"])
+    # the known-number gate stops a birth load on its failing input
+    wrong = json.loads(json.dumps(items))
+    wrong["known"]["a_bank"]["T_8"] = wrong["known"]["a_wrong"]["T_8"]
+    raised = False
+    try:
+        JR.Job(dp / "wrong_t08", args_for(dp / "wrong_t08", "--arms", "primary", "--t", "T_8", "--from-step", str(dp / "t15"), stage="primary", sha=sha),
+               wrong, models["T_8"], tok, corpus, "cpu").run()
+    except AssertionError:
+        raised = True
+    assert raised and json.loads((dp / "wrong_t08" / "metrics.json").read_text())["known_number"]["pass"] is False, "the wrong bank did not stop the birth load"
+    shutil.rmtree(dp / "wrong_t08")
+
+    # the S3 freeze numbers on the dry S3 bank, then the verdict on the three loads
+    sp = out / "s3" / "setting_items.json"
+    r = subprocess.run([sys.executable, str(SCRIPTS / "s3_freeze.py"), "--run", str(out / "s3"), "--s1", str(out / "s1" / "metrics.json"), "--primary", str(ip),
+                        "--setting", str(sp), "--out", str(out / "s3")], capture_output=True, text=True)
+    assert r.returncode == 0 and "S3_FREEZE_OK" in r.stdout, r.stdout + r.stderr
+    p50 = json.loads((out / "s3" / "S3.json").read_text())["by_m"]["m50"]["planted"]
+    vout = out / "verdict"
+    base = [sys.executable, str(SCRIPTS / "verdict.py"), "--primary-run", str(dp), "--s3-run", str(out / "s3"), "--s3-json", str(out / "s3" / "S3.json"),
+            "--items", str(ip), "--setting", str(sp), "--manifest", str(mp), "--out", str(vout),
+            f"--frozen-planted={p50['weighted_median']!r},{p50['weighted_median_lo']!r},{p50['weighted_median_hi']!r}"]
+    r = subprocess.run(base, capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT_OK" in r.stdout, r.stdout + r.stderr
+    v = json.loads((vout / "verdict.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values()) and v["count"]["run"] == len(items["jobs"]) == v["count"]["live_at_birth"] + v["count"]["cancelled_at_birth"], v["count"]
+    assert v["rules"]["R2"]["verdict"].startswith("specific"), ("R2 is not specific on the dry bank, so its failing input could not show a change", v["rules"]["R2"])
+    assert (vout / "GRID.md").read_text().startswith("Jobs over 8: run 8"), "GRID.md does not open with the count line"
+    fail = {}
+    for flag, mode in ((["--swap", "own", "random"], "swap_own_random"), (["--shuffle-planted"], "shuffle_planted"), (["--swap", "cross", "foreign"], "swap_cross_foreign")):
+        r = subprocess.run(base + flag, capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout + r.stderr)
+        f = json.loads((vout / f"failing_input_{mode}" / "verdict.json").read_text())
+        hit = {"swap_own_random": not f["gates"]["positive_control"]["ok"] and not f["gates"]["cancel_share"]["ok"],
+               "shuffle_planted": not f["gates"]["room"]["ok"], "swap_cross_foreign": f["rules"]["R2"]["verdict"].startswith("not specific")}[mode]
+        assert hit, (mode, "the failing input did not make the verdict fail")
+        fail[mode] = line[0]
+        print(line[0])
+    return {"loads": res, "verdict_count": v["count"], "verdict_rules": {k: x["verdict"] for k, x in v["rules"].items()},
+            "verdict_gates_ok": {k: g["ok"] for k, g in v["gates"].items()}, "failing_inputs": fail, "wrong_bank_stopped_the_birth_load": raised}
 
 
 # ------------------------------------------------------------------------------------------ the constructed sole driver
@@ -313,6 +481,7 @@ def main():
     print("PASS sole driver: the closed-form fall under mean and zero replacement")
     m["job"] = part_job(out)
     print("PASS job: S1 and S2 end to end, identity exactly 0, failing inputs fail")
+    print("PASS primary: T_15 and two birth loads, identity exactly 0, every arm and split banked, verdict green and failing on each failing input")
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 

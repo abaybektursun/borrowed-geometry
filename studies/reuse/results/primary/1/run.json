@@ -1,0 +1,13 @@
+{
+ "instance": "i-01aea00e9de38c08b",
+ "type": "g6e.2xlarge",
+ "prefix": "results/reuse/primary/1",
+ "launched_utc": "2026-11-01T15:58:32Z",
+ "launched_source": "aws ec2 describe-instances LaunchTime",
+ "status": "exit=0",
+ "status_utc": "2026-11-01T16:29:18Z",
+ "status_source": "aws s3api head-object STATUS LastModified",
+ "seconds": 1846.0,
+ "gpu_h": 0.513,
+ "watch": "pg watch: STATUS appeared: exit=0 (elapsed 1859s)"
+}

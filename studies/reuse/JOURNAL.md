@@ -130,3 +130,400 @@ S3 read from `results/sniper/2/t15/metrics.json` and `t10/metrics.json`, recompu
 ## 2026-11-01, amendment 1 (coordinator, Fable 5.1)
 
 SPEC §13 added after freeze 1 and before any primary forward; no rule, threshold, item or arm changed. It records what the freeze did not: the primary stage and the verdict script do not exist yet (the job module has only `--stage sniper`), the grid lacked rows for R4 and three gates, and the responses to the failures the primary run can meet were not written down. §13 lists the code to write and dry-run before launch, the verdict dry run on the S3 bank with its failing inputs, the order after `STATUS` (samples, one unblinding, a different-model read, then `RESULTS.md`), the limits that travel with the result, and the remaining budget. Open: §13.1 code, then the primary run on the user's go. The amendment is this commit, tag `reuse-amendment-1`.
+
+## 2026-11-01, before §13.1 (coordinator, Fable 5.1)
+
+Two facts read from the manifest and the job module before the §13.1 worker starts; neither changes a rule, threshold, item or arm.
+
+1. **Loads: 9, not 11.** `inputs/manifest_b972b00ceff4.json → counts.primary_birth` is T_6: 2, T_7: 3, T_8: 9, T_9: 18, T_10: 13, T_11: 28,
+   T_12: 42, T_13: 35. No primary job is born at T_4 or T_5, so those checkpoints are not loaded; a load with no job would add only a
+   known-number read and 0.06 GPU-h. SPEC §9 and §13.1 say "11 loads" as a count; §13 makes §4 and the manifest right on counts.
+2. **Order: T_15 first, then T_6 to T_13 ascending.** The foreign pole Q is chosen from ‖G‖² + ‖U‖² at T_15 (SPEC §2) and the job module
+   reads that choice from `--from-step` at every other checkpoint, as S2 and S3's T_10 step did. So the pipeline runs the T_15 step first
+   and the birth steps read `/work/out/t15/foreign.json`. Load order moves no number: the known-number gate's failing input is banked per
+   checkpoint in the items.
+3. **Cancel-share failing input.** SPEC §5 names "sets of 7 contexts from no job", which no sniper step ran. The verdict script's failing
+   input for this gate is the bank-side swap of the own and random arms (§13.1.3), under which every job cancels; the forward-based input
+   is reported as not run.
+
+Grid, from `primary_items.json → sources.grid`: T_6 step12000, T_7 step20000, T_8 step35000, T_9 step60000, T_10 step100000,
+T_11 step180000, T_12 step320000, T_13 step560000, T_15 step1413814. Budget for the primary run stays 150 min, one pipeline, estimate
+about 30,000 forwards and 9 loads, 0.8–1.2 GPU-h. `pg ps` empty and `s3://pg-lineage-769063704696/results/reuse/primary/` empty at 09:30 CST.
+
+## 2026-11-01, §13.1 code (Opus worker)
+
+What changed, all uncommitted in `research/reuse` at head 59b6c380, for the coordinator's diff review. Nothing under `infra/pg/unite_*`,
+`infra/aws_pg/jobs/unite_*`, `studies/unite/`, `.claude/` or `SPEC.md` was modified. No GPU was used; no model was run except the tiny random
+OLMo 3 configs of the dry run on CPU.
+
+- `infra/aws_pg/jobs/reuse_ablate.py`: `--stage primary` with arm set `primary` (m 50, direct, foreign at m 50, cap 12, identity failing input
+  `own_direct_m50`, ceiling read on side 2 at m 50 with identity, own D(side 2), cross D(side 1), no random). New `Job.jobs_here` (T_15: every item
+  job; a birth checkpoint T_n: only jobs with `birth == n`) and `Job.primary_record` (the item's `label` into the job record; at a birth load the job's
+  split `"<pole>__c<ceiling c>"` read once per load through the existing `Job.ceiling` and written as `ceiling_split`). `REVISION` holds T_4..T_15 from
+  `sources.grid`; the primary stage also asserts `--revision` against the items' grid. `summary` has no `freeze_rule` block for the primary stage.
+  `n_jobs_to_read` is written beside `n_jobs_done`. The arm functions, m, ranking, replacement, background set and cancel rule are unchanged.
+- `infra/aws_pg/steps/reuse_primary.json`: 9 steps `t15, t06, ..., t13`, format as `reuse_s3.json`; birth steps carry `--from-step /work/out/t15`.
+  Parsed offline with `JR.parser()`: every step's revision equals `REVISION` and the items' grid; jobs to read 150, 2, 3, 9, 18, 13, 28, 42, 35.
+- `studies/reuse/scripts/verdict.py` (new): SPEC §13.1 item 2, NumPy only, imports `s3_freeze` for `draws_I`, `finite_median`, `ratio`.
+- `infra/aws_pg/jobs/reuse_dryrun.py`: part 4, the primary stage on three tiny random models plus `s3_freeze.py` and `verdict.py` as subprocesses;
+  the S3 dry-run steps now write to `out/s3/t15` and `out/s3/t10` (the layout both scripts read) and `out/s3/setting_items.json`.
+
+Offline gate. `/Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python -m infra.aws_pg.jobs.reuse_dryrun --out
+/private/tmp/claude-501/reuse_dry/final` printed `REUSE_DRYRUN_OK` (sniper parts and primary part in one run). Primary part, verbatim:
+
+    Jobs over 8: run 8, not run 0, cancelled at birth 0, live at birth 8, live at both checkpoints 2.
+    GATE known_number t15: value 0; failing input 3.006; identity 0 -> pass
+    GATE completeness t15: value 0.001421; failing input 0.4247; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t15: value 0; failing input 64; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t08: value 0; failing input 1.238; identity 0 -> pass
+    GATE completeness t08: value 0.0026; failing input 0.3923; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t08: value 0; failing input 53; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0; failing input 0.7645; identity 0 -> pass
+    GATE completeness t11: value 0.003518; failing input 0.7347; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t11: value 0; failing input 60; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE positive_control: value 1.031; failing input 0.04524; identity 0 -> pass
+    GATE room: value 1.064; failing input 0.05548; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    GATE cancel_share: value 0; failing input 1; identity null (the cancel rule compares the own and random arms; the identity arm is neither) -> pass
+    RULE R1: median I at birth 0.963 [0.928, 1.008] on 8 live jobs vs planted -0.036 [-0.036, -0.036] -> not refuted: no overlap and real I is higher
+    RULE R2: median cross - foreign at birth 0.664 [0.359, 0.891] -> specific: the interval excludes 0 and is positive
+    RULE R3: median I_T15 - I_birth 0.799 [-0.115, 1.712] on 2 jobs live at both -> no change: the interval includes 0
+    RULE R4: median I related - unrelated 0.102 [-0.039, 0.421] (4 related, 4 unrelated live) -> refuted: the interval includes 0 or is below it
+    VERDICT_OK /private/tmp/claude-501/reuse_dry/final/verdict/verdict.json
+    FAILING_INPUT swap_own_random: gate positive_control failed, gate cancel_share failed, as each must; gates failed: ['positive_control', 'cancel_share']
+    FAILING_INPUT shuffle_planted: gate room failed, as each must; gates failed: ['room']
+    FAILING_INPUT swap_cross_foreign: rule R2 read not specific, as each must; gates failed: []
+
+The dry run also checks: identity exactly 0 at all three loads; T_15 read all 8 jobs and each birth load only its own 4; 3 splits read for 4 jobs at
+"T_8" (two jobs share `L05N2-__c0`) and 4 at "T_11" (where `L05N2-__c0` is read again); every `ceiling_split` resolves; `arms.jsonl` holds exactly one
+line per job and arm (own, cross, random, foreign) and per split and arm (own, cross); the identity row of every job and split npz equals a_P before;
+both birth loads read T_15's `foreign.json`; a wrong known bank stops a birth load.
+
+Verdict dry run on the sniper banks (SPEC §13.1 item 3): `python3 studies/reuse/scripts/verdict.py --primary-run studies/reuse/results/sniper/1
+--dry-run-s1s2 --out /private/tmp/claude-501/reuse_dry/verdict_s1s2_final` (S1 read as t15, S2 as t10; references from `results/sniper/2/t15`),
+exit 0. Every fall, I, s, cancel flag and cross − foreign recomputed from `falls/*.npz` equalled `metrics.json` within 1e-6; the identity gate
+recomputed over every npz of a load equalled `metrics.json` (204 and 50 contexts). Medians, verbatim:
+
+    CHECK t15 (S1, T_15, m 50 direct (SNIPER.md, SPEC §7)): own 0.548 vs 0.548, cross 0.326 vs 0.326, random 0.030 vs 0.030, foreign 0.120 vs 0.120, I_median 0.660 vs 0.660 -> match
+    CHECK t10 (S2, T_10, m 50 direct (SNIPER.md, SPEC §7)): own 0.610 vs 0.610, cross 0.276 vs 0.276, random 0.005 vs 0.005, foreign 0.016 vs 0.016, I_median 0.459 vs 0.460 -> match
+    CHECK s3_t10_m20 (S3, T_10, m 20 direct (S3.md §3)): own 0.388 vs 0.388, cross 0.184 vs 0.184, random 0.014 vs 0.014, foreign 0.020 vs 0.020, I_median 0.462 vs 0.460 -> match
+    GATE room: value 0.3294; failing input -0.2017; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    RULE R1: median I at birth 0.459 [0.234, 0.772] on 6 live jobs vs planted 0.174 [0.117, 0.221] -> not refuted: no overlap and real I is higher
+
+The planted median recomputed from the S3 bank, 0.174 [0.117, 0.221], is within 0.01 of the frozen 0.174 [0.116, 0.223]. The three failing inputs
+on the sniper banks, each exit 1, verbatim:
+
+    FAILING_INPUT swap_own_random: gate positive_control failed, gate cancel_share failed, as each must; gates failed: ['positive_control', 'cancel_share']
+    FAILING_INPUT shuffle_planted: gate room failed, as each must; gates failed: ['room']
+    FAILING_INPUT swap_cross_foreign: rule R2 read not specific, as each must; gates failed: []
+
+with the gate values: own/random swapped, median own at birth 0.005049 and cancel share 1 (6 of 6); planted labels shuffled, room −0.2017;
+cross/foreign swapped, median cross − foreign −0.227 [−0.495, −0.111]. These are sniper numbers on 6 jobs; they decide nothing.
+
+Labels for the sniper jobs. `sniper_items.json` carries no `label`. `setting_items.json → setting_jobs` does: the 6 sniper jobs are in the setting set
+and `build_items.py lab()` labelled them with the manifest's rule (clusterer sample 0, J against O*). I recomputed them read-only with the logic of
+`interp_research-unite/studies/unite/scripts/labels_inventory.py lab()` on `interp_research-neurons-explain/bank/w4/o7_s_v2/explain/clusters.jsonl`
+(sha256 afa666e2…f843, the manifest's): 6 of 6 agree, 5 related and 1 unrelated (`L27N7794+:c4`). The verdict reads them from `setting_items.json`.
+
+Judgment calls, each with the reading taken:
+1. Identity samples. `evaluate` writes no `arms.jsonl` line for the identity arm (it has no ablated set; S1–S3 are the same), and the task says samples
+   as `evaluate` writes them. The dry run checks identity per context in the falls bank (identity row equal to a_P before) for every job and split.
+2. A gate is ok only when its value passes and its failing input fails. A load counts when its `metrics.json` says done and known number,
+   completeness and identity passed with their failing inputs failing; a load that does not count fails its known-number gate in the verdict (exit 1)
+   and its jobs count as not run. The expected loads are T_15 plus every birth present in the items (9 for the primary set, 3 in the dry run).
+3. Failing-input outputs go to `<out>/failing_input_<mode>/` so the real `verdict.json` is never overwritten. Exit 1 when the targets fail as they
+   must, exit 3 when a target passes (broken script).
+4. `--shuffle-planted` replaces the count-matched planted I by S3's shuffled-label I (full sides; no count-matched shuffled draws exist) in every use:
+   room, the R1 planted median and the bands. The agreement with `S3.json` and the frozen values is checked on the unshuffled values first.
+5. A swap is applied after the npz/metrics equality checks; I, cancel and cross − foreign are recomputed from the swapped arms. The per-load medians
+   checked against `metrics.json → summary` use the unswapped bank.
+6. Positive control: median own fall over every job read at its birth load, cancelled ones included; failing input the median random fall over the same
+   jobs, which must be under half of own; identity value the median identity-arm fall (0).
+7. Cancel share's failing input is the bank-side own/random swap (journal, before §13.1, item 3), computed on every run; "sets of 7 contexts from no job"
+   was not run and the verdict says so.
+8. Identity values that cannot exist are null with a reason: the identity gate (read on the identity arm itself), completeness (no identity input
+   banked), room (identity arm gives I = 0/0), cancel share (the rule compares own and random). The known number's identity value is the bank against
+   itself (0).
+9. R1 uses the recomputed planted interval [0.117, 0.221] after the 0.01 check against the frozen [0.116, 0.223]; weights are the items' tercile counts
+   (50/50/50), as `s3_freeze.py`.
+10. R3 reads its interval: above 0 consolidation, below 0 separation, otherwise no change.
+11. The ceiling share for the packed share and the median I_ceil use the primary jobs' own birth splits, one row per (load, split) (138 in the primary
+    set); the packed share's interval resamples neurons with job and ceiling rows tagged together, as UNITE's p. The position with own ceilings has
+    UNITE's paired interval (neurons of jobs and ceilings together, planted draws by draw number); the position with the S3 setting ceilings is a point.
+12. Aggregates cite the per-load `metrics.json` paths and the `falls/*.npz` patterns; per-job rows cite their exact npz.
+13. GRID.md quotes SPEC §11's freeze expectation as a blockquote directly below the table, read from `SPEC.md` at run time (asserted found once). The
+    predicted column keeps the SPEC text, including "each of 11 loads"; the observed column names the loads read.
+14. The verdict also asserts: a live job has a finite I; each load's `items_sha256` equals the sha256 of `--items`; a birth load read T_15's foreign pole;
+    the per-load medians equal `metrics.json → summary`. The job asserts that jobs sharing a split key carry the same sides (true for all 20 shared
+    splits in the primary items).
+15. Dry-run job list. On the first list, 4 of 8 jobs were cancelled at birth (cancel share 0.5, so the base verdict failed `cancel_share`;
+    `/private/tmp/claude-501/reuse_dry/run1/verdict/verdict.json`). On these 128-wide random models the random arm replaces 50 of 384–640 upstream
+    neurons and often moves a_P as much as own does. A probe of 42 poles at both birth models cancelled 10 of 84
+    (`/private/tmp/claude-501/reuse_dry/explore/out/t{08,11}/metrics.json`); the final list holds poles the rule keeps, so the cancel-share gate can pass
+    on the dry bank and its failing input can be seen to fail. This choice says nothing about the real model.
+16. The dry-run S3 directories moved to `out/s3/t15` and `out/s3/t10`, and the dry setting items gained `shared_with_primary` (first split true), because
+    `s3_freeze.py` and `verdict.py` need both.
+
+Open: the coordinator's diff review and commit; the SHA goes in the journal before `pg run`. Not launched: the primary run.
+
+## 2026-11-01, primary launch (Opus executor)
+
+Written before `pg run`. SPEC §9 step 4 and §13.3.
+
+- Code SHA `ad2f8c827e1d934ab19e1923b5093a5aa9f29fd3` (`ad2f8c82`, the reviewed §13.1 commit); `git status --short infra/` empty, so the tar `pg run`
+  makes of `infra/` is the committed code.
+- Manifest `b972b00ceff4`; items `s3://pg-lineage-769063704696/results/reuse/inputs/b972b00ceff4/primary_items.json`, sha256
+  `82bb936e2da57e77b5f45281ca4d570b41ac762adc32144a5097405f002e8fae`, rehashed from S3 and from the local copy before launch: both match.
+- Fresh prefix `results/reuse/primary/1`; `aws s3 ls s3://pg-lineage-769063704696/results/reuse/primary/` returned nothing before launch.
+- Pipeline: `infra/aws_pg/steps/reuse_primary.json`, 9 steps `t15, t06, t07, t08, t09, t10, t11, t12, t13`; every step's revision equals
+  `REVISION` in `infra/aws_pg/jobs/reuse_ablate.py` (checked from the source text, no model import). Steps file uploaded to
+  `s3://pg-lineage-769063704696/results/reuse/primary/1/steps.json`.
+- Instance type `g6e.2xlarge`, `--no-weights`, budget 150 min, `--detach --json`.
+- Estimate, from S3's per-unit seconds (a job 0.6–1.9 s, a ceiling split about 1 s, a load 120–200 s): about 40–60 min wall, 0.7–1.0 GPU-h.
+  Stop rule: over 120 min with no `metrics.json` advancing, the job is killed and journaled. Study GPU use before this run 0.524 of the 5.0 cap.
+- Pre-launch: `pg ps` "no pg-lineage instances running"; `pg audit` "0 running, 0 reapers, 0 orphans, 0 reaper-less, clean".
+
+SPEC §11 expectations, restated unchanged:
+
+Coordinator's expectation, no rule attached, written before any sniper number: own fall at m 50 near 0.3–0.5; planted I near 0.1; ceiling I near 0.6–0.8; real I between, nearer planted; R2 positive but small; I at T_15 above I at birth.
+
+Coordinator's expectation at freeze, after S1–S3 and before any primary forward, no rule attached: median I at birth near 0.45 against planted 0.174 and ceiling 0.788, so R1 not refuted and the position near 0.45; cross − foreign near 0.2, so R2 positive; I at T_15 near 0.6, so R3 positive; related minus unrelated near 0.1 with an interval that may include 0, so R4 is the one most likely to fail. The six sniper jobs gave I 0.66 at T_15 and 0.46 at T_10 at m 50, and that is what these guesses rest on.
+
+SPEC §13.2 R4 row, restated unchanged:
+
+| prediction | predicted | observed | verdict |
+|---|---|---|---|
+| R4 H_related-share | no point registered; coordinator's expectation at freeze: near 0.1, interval may include 0 | | |
+
+Launched: `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args ' --steps-s3 s3://pg-lineage-769063704696/results/reuse/primary/1/steps.json' --budget-min 150 --type g6e.2xlarge --no-weights --s3-prefix results/reuse/primary/1 --detach --json`,
+exit 0. Instance `i-01aea00e9de38c08b`, `g6e.2xlarge` (first type tried), EC2 `LaunchTime` 2026-11-01T15:58:32Z; reaper deadline 18:38:33Z.
+Launcher JSON in `studies/reuse/results/primary/1/launch.json`. `pg watch results/reuse/primary/1` follows in the background.
+
+## 2026-11-01, primary first samples, t15 (Opus executor)
+
+`out/t15/samples/arms.jsonl` synced at the 16:04:25Z poll while t15 ran (71 of 150 jobs done at 16:03:58Z); copied to
+`studies/reuse/results/primary/1/t15/samples/arms.jsonl` (partial, 384 lines, 96 units, 4 arm lines each: own, cross, random, foreign at m 50 direct).
+Lines opened, three contexts each:
+
+- Line 0, unit `L04N10274+__c2`, `own_direct_m50`, set_size 50, 10 contexts, a_before > 0 on 10 of 10, n_tokens 257, prompt starts with
+  `<|endoftext|>` and ends at the marked token. Marked ` deton` ("...your security being deton"), a_before 0.2358, a_after 0.1383, top driver L3N8617
+  A 0.0341 a 0.3470. Marked ` batter`, a_before 0.1305, a_after 0.1145, top driver L3N2232 A −0.0065 a −0.0488. Marked ` violently`, a_before 0.2085,
+  a_after 0.1197, top driver L3N2232 A 0.0228 a 0.2179.
+- Line 1, same unit, `cross_direct_m50`, set_size 50: ` deton` 0.2358 → 0.2168, top driver L2N2729 A 0.0039 a 0.0289; ` batter` 0.1305 → 0.1210,
+  top L2N2601 A 0.0022 a 0.1758; ` violently` 0.2085 → 0.2212, top L2N2601.
+- Line 2, same unit, `random_direct_m50`, set_size 50: ` deton` 0.2358 → 0.2288, top driver L2N7307 A 0.0014 a 0.0400.
+- Line 3, same unit, `foreign_direct_m50`, set_size 50: ` deton` 0.2358 → 0.2184, top driver L2N2601 A 0.0033 a 0.1884.
+- Line 376, unit `L21N10623-__c3` (negative pole, σ applied), `own_direct_m50`, 6 contexts, a_before > 0 on 6 of 6: marked `?` ("...Do you feel pain
+  when speaking?"), a_before 3.9980, a_after 1.8870, top driver L18N9463 A 0.4884 a −3.2043; line 377 `cross_direct_m50` on the same context:
+  a_after 2.7376, top driver L18N9463 (in both sets).
+
+Format check over all 384 synced lines: set_size 50 on every line; 3,704 contexts, a_before > 0 on 3,700; every prompt starts with `<|endoftext|>`, has
+at most 257 tokens and ends at the marked token; five `top_ablated` drivers per context, every one at a layer below P's layer; `a_after` present on every
+context. 125 distinct contexts (500 context lines) are shorter than BOS + 256 (3 to 254 tokens); the S3 bank `results/sniper/2/t15` has 250 such
+contexts (8 to 256 tokens), so the pattern is not new to this run; its cause was not checked here. Marked tokens are plausible
+English tokens in context. Input and format right; the run continues. No fall, I or median was read.
+
+## 2026-11-01, primary run finished (Opus executor)
+
+`i-01aea00e9de38c08b` launched 15:58:32Z (EC2 LaunchTime); STATUS `exit=0` at 16:29:18Z (S3 LastModified, version
+`d42aRFtdtwWND.dsWl_d0E3dQqyvFoWx`): 1,846 s, **0.513 GPU-h** against the 0.7–1.0 estimate. `pg watch`: "STATUS appeared: exit=0 (elapsed 1859s)",
+exit 0. Study GPU use 0.524 + 0.513 = 1.037 of 5.0. Record: `studies/reuse/results/primary/1/run.json`, `launch.json`.
+
+After STATUS: `pg ps` "no pg-lineage instances running"; `pg audit` "0 running, 1 reapers, 1 orphans, 0 reaper-less", the orphan being
+`pg-reap-i-01aea00e9de38c08b`, the one-shot schedule of this terminated instance (S3's audit showed the same pattern); EC2 state `shutting-down` at the
+check. The schedule was left in place.
+
+Bank pulled: `aws s3 sync s3://pg-lineage-769063704696/results/reuse/primary/1/out/ studies/reuse/results/primary/1/`, 49 MB, 506 files.
+`pipeline_status.json`: state `complete`, 9 of 9 steps `ok`, return code 0 each. Every `metrics.json` has `status` done, `items_sha256` beginning
+`82bb936e2da5`, revision equal to `REVISION`, and `started_utc` and `updated_utc` after 15:58:32Z. Falls files per load equal jobs plus splits:
+t15 150, t06 4, t07 6, t08 16, t09 34, t10 25, t11 56, t12 79, t13 68; no job key equals a split key. Splits read at birth: 138.
+
+`pg_git_sha` in every `metrics.json` is `ad2f8c827e1d-dirty`. The launcher marks a tree dirty from `git status --porcelain --untracked-files=no`
+over the whole worktree; at launch the one tracked change was `studies/reuse/JOURNAL.md` (the launch entry, written before `pg run` as §13.3 asks).
+`git status --short infra/` was empty before launch and is empty now, and `pg run` ships only `infra/`, so the code that ran is `ad2f8c82`.
+
+Gates per load, from the pulled `metrics.json` (instrument values, read as the brief's step 5 asks; no fall, I or median read):
+
+| load | jobs read | forwards | known ratio | wrong ratio (failing input) | completeness | wrong layer | identity max abs fall, contexts | identity failing input moved |
+|---|---|---|---|---|---|---|---|---|
+| t15 | 150/150 | 8,784 | 0 | 0.195 | 1.03e-3 | 0.324 | 0.0 on 1,464 | 1,464/1,464 |
+| t06 | 2/2 | 180 | 0 | 0.0633 | 1.12e-3 | 0.224 | 0.0 on 35 | 35/35 |
+| t07 | 3/3 | 264 | 8.20e-4 | 0.0787 | 1.26e-3 | 0.325 | 0.0 on 48 | 48/48 |
+| t08 | 9/9 | 732 | 8.85e-4 | 0.0536 | 1.18e-3 | 0.243 | 0.0 on 141 | 141/141 |
+| t09 | 18/18 | 1,550 | 2.47e-4 | 0.0296 | 8.65e-4 | 0.232 | 0.0 on 299 | 299/299 |
+| t10 | 13/13 | 1,094 | 7.73e-4 | 0.147 | 1.28e-3 | 0.241 | 0.0 on 207 | 207/207 |
+| t11 | 28/28 | 2,308 | 3.02e-4 | 0.121 | 9.99e-4 | 0.256 | 0.0 on 443 | 443/443 |
+| t12 | 42/42 | 3,478 | 8.17e-4 | 0.126 | 9.58e-4 | 0.269 | 0.0 on 664 | 664/664 |
+| t13 | 35/35 | 2,942 | 1.33e-3 | 0.129 | 1.13e-3 | 0.275 | 0.0 on 568 | 568/568 |
+
+Tolerance 1e-2 for the known number and completeness, 1e-3 for identity; `pass` and `failing_input_failed` are true for all three gates at all 9 loads.
+The identity failing input is `own_direct_m50`. T_10's known and wrong ratios equal S2's and S3's (7.7e-4, 0.147).
+
+## 2026-11-01, primary samples before any number (Opus executor), SPEC §13.4 item 2
+
+Selection: per job at its birth load, I = `I.direct_m50` from the job record (cross over own); per tercile (`tercile` 0, 1, 2 in the items) the live job
+(not cancelled at birth) with the highest I and the one with the lowest. Live only, because only live jobs enter the rules; this is my reading of
+§7 and §13.4 item 2, which do not say. One context shown per arm (the first by rank), all four arms from `t<nn>/samples/arms.jsonl`; set_size 50 on
+every line, prompts start with `<|endoftext|>` and end at the marked token, five drivers per context, all at layers below P's.
+
+Tercile 0, highest I: `L10N9794+:c0`, born T_9 (`t09`), I 0.874, related. Marked `.get` ("const router = express.Router(); ... router.get"), 12 of 12
+contexts with a_before > 0.
+- own: a_before 8.2916, a_after −0.0323; top driver L9N2039 A 1.2307 a −10.0138.
+- cross: a_after 0.8431; top driver L9N2039 A 1.2307 a −10.0138 (the first four drivers are the same neurons as own's).
+- random: a_after 8.6291; top driver L8N2013 A −0.0781 a −3.2426.
+- foreign: a_after 7.2038; top driver L9N538 A −0.1635 a −18.6369.
+
+Tercile 0, lowest I: `L09N7823+:c1`, born T_9, I −0.065, unrelated (a different job of a sniper neuron; the sniper job was `:c3`). Marked ` Potential`
+("ROS and Mitochondrial Membrane Potential"), 195 tokens, 7 of 7 contexts with a_before > 0.
+- own: a_before 4.6705, a_after 1.7941; top driver L7N1151 A 0.5682 a 6.3667.
+- cross: a_after 4.7202; top driver L6N2071 A −0.2233 a 1.8748.
+- random: a_after 5.1578; top driver L8N4873 A 0.0809 a −1.7045.
+- foreign: a_after 3.9903; top driver L7N4666 A −0.1280 a 5.5059.
+
+Tercile 1, highest I: `L18N703-:c0`, born T_9, I 0.760, related. Marked `FB` ("Britannia Oceanview Stateroom (Obstructed View) N/A N/A\nFB"), 12 of 12.
+- own: a_before 56.6205, a_after 15.4889; top driver L13N9012 A 8.9933 a −90.6753.
+- cross: a_after 23.1476; top driver L13N9012 A 8.9933 a −90.6753 (top five identical to own's).
+- random: a_after 55.6593; top driver L15N4422 A −0.1449 a 17.2846.
+- foreign: a_after 55.3143; top driver L17N908 A 2.4628 a 231.7968 (also in own's top five).
+
+Tercile 1, lowest I: `L16N10459+:c1`, born T_13 (`t13`), I −0.176, unrelated. Marked ` Header` ("...affiliated companies.<|endoftext|>Skip Header";
+the window crosses a document end), 9 of 9.
+- own: a_before 0.8140, a_after 0.3902; top driver L15N3472 A 0.0375 a 4.3754.
+- cross: a_after 0.8718; top driver L15N9254 A 0.0054 a 0.7537.
+- random: a_after 0.8342; top driver L9N3388 A 0.0034 a −0.4602.
+- foreign: a_after 0.8241; top driver L12N9826 A −0.0054 a −0.7666.
+
+Tercile 2, highest I: `L26N3583-:c1`, born T_9, I 0.643, related. Marked `dives` ("International tourism in the Maldives"), 7 of 7.
+- own: a_before 346.0781, a_after 228.5156; top driver L19N726 A 16.2415 a −282.3437.
+- cross: a_after 204.8438; top driver L19N726 A 16.2415 a −282.3437 (top five identical to own's).
+- random: a_after 349.2344; top driver L21N8016 A 1.5616 a 255.0000.
+- foreign: a_after 359.1250; top driver L19N726 A 16.2415 a −282.3437 (in all three of own, cross and foreign).
+
+Tercile 2, lowest I: `L31N3262-:c2`, born T_11 (`t11`), I −2.391, unrelated. Marked `ates` ("Speak to a Dadvocates"), 12 of 12.
+- own: a_before 31.7962, a_after 21.8838; top driver L29N1508 A 1.8361 a 46.3214.
+- cross: a_after 22.4937; top driver L27N5080 A 1.4406 a −156.6873.
+- random: a_after 31.8301; top driver L23N3258 A 0.3673 a 8.2519.
+- foreign: a_after 27.5832; top driver L27N5080 A 1.4406 a −156.6873.
+- All 12 contexts opened for own and cross, because the first three show both arms lowering a_P. Eleven contexts have a_before 12.4 to 31.8. One,
+  marked `ate`, has a_before 0.768; own raises it to 1.867 and cross to 4.272 (random 0.842, foreign 2.889). Under the frozen job-fall rule (mean of
+  per-context relative falls over contexts with a_P > 0) this one context carries the job's negative I. Recorded as an observation; no rule is
+  touched.
+
+Ceiling split: `L10N9794+__c1` at T_9 (the split of tercile 0's highest-I job), sides 8 and 7, samples unit `L10N9794+__c1_ceiling_side2`, 7 of 7
+contexts with a_before > 0. Marked `GET` ("House.sync() ... //***********1****GET").
+- own D(side 2): a_before 8.6523, a_after 2.7791; top driver L8N1629 A 1.1347 a 10.9365.
+- cross D(side 1): a_after 2.2243; top driver L8N1629 A 1.1347 a 10.9365.
+
+Format check over every load's `arms.jsonl` (lines: t15 600, t06 12, t07 18, t08 50, t09 104, t10 76, t11 168, t12 242, t13 206): no line with
+set_size other than 50, no prompt that fails BOS-start, ends-at-marked-token or the 257-token limit, no context without five drivers below P's layer,
+`a_after` on every context. Contexts with a_before ≤ 0 exist at every load (they are excluded from a job's fall by the frozen rule); contexts shorter
+than BOS + 256 exist at every load, as in the S3 bank. No aggregate fall, I or median was computed for this entry.
+
+## 2026-11-01, predictions restated before the verdict (Opus executor)
+
+Written before `verdict.py` runs. SPEC §11 grid and expectations, and the §13.2 rows, copied unchanged from `SPEC.md` at `ad2f8c82`.
+
+SPEC §11:
+
+| prediction | predicted | observed | verdict |
+|---|---|---|---|
+| R1 H_reuse | no point registered | | |
+| R2 H_generic | no point registered | | |
+| R3 H_consolidate | no point registered | | |
+| Positive control floor | ≥ 0.25 at frozen m | | |
+| Room | ≥ 0.20 | | |
+
+Coordinator's expectation, no rule attached, written before any sniper number: own fall at m 50 near 0.3–0.5; planted I near 0.1; ceiling I near 0.6–0.8; real I between, nearer planted; R2 positive but small; I at T_15 above I at birth.
+
+Coordinator's expectation at freeze, after S1–S3 and before any primary forward, no rule attached: median I at birth near 0.45 against planted 0.174 and ceiling 0.788, so R1 not refuted and the position near 0.45; cross − foreign near 0.2, so R2 positive; I at T_15 near 0.6, so R3 positive; related minus unrelated near 0.1 with an interval that may include 0, so R4 is the one most likely to fail. The six sniper jobs gave I 0.66 at T_15 and 0.46 at T_10 at m 50, and that is what these guesses rest on.
+
+SPEC §13.2:
+
+| prediction | predicted | observed | verdict |
+|---|---|---|---|
+| R4 H_related-share | no point registered; coordinator's expectation at freeze: near 0.1, interval may include 0 | | |
+| Cancel share at birth | under 40% of 150 | | |
+| Identity | `|Δ| ≤ 1e-3` on every context at every load | | |
+| Known number | ≤ 1e-2 at each of 11 loads; the failing input fails at each | | |
+
+## 2026-11-01, primary verdict (Opus executor), the one unblinding
+
+Command, from the worktree root at HEAD `ad2f8c82` (no tracked change under `infra/`, `studies/reuse/scripts/`, `studies/reuse/inputs/` or
+`SPEC.md`):
+
+    /Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python studies/reuse/scripts/verdict.py --primary-run studies/reuse/results/primary/1
+
+Exit code 0; stderr empty. Outputs `studies/reuse/results/primary/verdict.json` and `studies/reuse/results/primary/GRID.md`. Printed output, verbatim:
+
+    Jobs over 150: run 150, not run 0, cancelled at birth 2, live at birth 148, live at both checkpoints 147.
+    GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+    GATE completeness t15: value 0.001031; failing input 0.3238; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t15: value 0; failing input 1464; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t06: value 0; failing input 0.06333; identity 0 -> pass
+    GATE completeness t06: value 0.001119; failing input 0.2241; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t06: value 0; failing input 35; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+    GATE completeness t07: value 0.001262; failing input 0.3252; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t07: value 0; failing input 48; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+    GATE completeness t08: value 0.001183; failing input 0.2427; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t08: value 0; failing input 141; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+    GATE completeness t09: value 0.0008651; failing input 0.2318; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t09: value 0; failing input 299; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+    GATE completeness t10: value 0.001279; failing input 0.2407; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t10: value 0; failing input 207; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+    GATE completeness t11: value 0.0009985; failing input 0.2558; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t11: value 0; failing input 443; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t12: value 0.000817; failing input 0.126; identity 0 -> pass
+    GATE completeness t12: value 0.0009583; failing input 0.2692; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t12: value 0; failing input 664; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+    GATE completeness t13: value 0.001132; failing input 0.2754; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t13: value 0; failing input 568; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE positive_control: value 0.5276; failing input 0.006501; identity 0 -> pass
+    GATE room: value 0.3294; failing input -0.2017; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    GATE cancel_share: value 0.01333; failing input 1; identity null (the cancel rule compares the own and random arms; the identity arm is neither) -> pass
+    RULE R1: median I at birth 0.226 [0.170, 0.308] on 148 live jobs vs planted 0.174 [0.117, 0.221] -> refuted: the interval overlaps the planted median's
+    RULE R2: median cross - foreign at birth 0.084 [0.060, 0.122] -> specific: the interval excludes 0 and is positive
+    RULE R3: median I_T15 - I_birth 0.098 [0.068, 0.128] on 147 jobs live at both -> consolidation: the interval is above 0
+    RULE R4: median I related - unrelated 0.227 [0.133, 0.297] (56 related, 92 unrelated live) -> holds: the interval is above 0
+    VERDICT_OK studies/reuse/results/primary/verdict.json
+
+Run once. No failing-input flag was run on the primary bank (they were verified on the sniper banks, journal entry "§13.1 code"). No
+interpretation is written here; the result goes to the coordinator's review (SPEC §13.4 item 4).
+
+Instance `i-01aea00e9de38c08b` reported `terminated` at 16:35:26Z (`aws ec2 wait instance-terminated`). `pg ps` empty. The one-shot reaper schedule
+`pg-reap-i-01aea00e9de38c08b` (deadline 18:38:33Z) is still listed as an orphan by `pg audit` and was left in place.
+
+## 2026-11-01, review, results and closeout (coordinator, Fable 5.1)
+
+Review (SPEC §13.4 item 4), read-only, `results/REVIEW_2026-11-01.md`. Independent recomputation from `falls/*.npz` under seed 1
+(`scripts/review/fable_indep.py`): every point estimate equals `verdict.json` to 1e-6, every verdict agrees, every gate carries its failing-input
+value, 9 of 9 loads count, `git diff ad2f8c82 -- infra/` empty (the `-dirty` in `pg_git_sha` is the journal's launch entry). Samples reopened:
+`t09 L10N9794+__c0` (`.get`, own 8.29 → −0.03, cross → 0.84, foreign → 7.20), `t13 L16N10459+__c1`, `t11 L31N3262-__c2` (one context at a_P
+0.77 among eleven at 12–32 gives I −2.39). Literature: four searches under the field's terms, nothing that does this measurement
+(`REVIEW` §6).
+
+Exploratory readings, dated today, no rule changed (numbers from `scratch review_extras.py`, rerunnable from the bank):
+- Aggregation: activation-weighted fall gives R1 0.232 [0.184, 0.290] vs planted 0.172 [0.116, 0.224], R2 0.082, R3 0.106, R4 0.196 [0.110,
+  0.271]; median per-context fall gives R1 0.192 [0.142, 0.273] vs 0.175 [0.101, 0.221], R2 0.065, R3 0.095, R4 0.238. Every verdict unchanged.
+- Related alone 0.382 [0.305, 0.448] above the planted interval, unrelated alone 0.155 [0.126, 0.210] inside it, under all three aggregations.
+- I at T_15, 149 live, 0.375 [0.303, 0.446], above the planted interval (same checkpoint).
+- The 15 setting splits that are primary ceilings, read at T_15 (S3) and at birth (primary; 17 reads): I_ceil 0.788 → 0.711 median, paired
+  rise 0.142 [0.039, 0.180], 13 of 17 rise. R3's 0.098 is not specific. Room at birth with own ceilings: 0.653 − 0.459 = 0.195.
+- R4 within strata (related vs unrelated median I): terciles 0.33/0.21, 0.59/0.14, 0.34/0.15; births T_6–9 0.42/0.22, T_10–11 0.38/0.19,
+  T_12–13 0.31/0.14; |J| 6–8 0.40/0.13, 9–11 0.29/0.19, 12 0.36/0.17; s 0.22/0.10; cross − foreign 0.153/0.059.
+- I at birth by birth checkpoint: T_9 0.43 (17), T_10 0.28 (13), T_11 0.31 (28), T_12 0.15 (41), T_13 0.22 (35).
+
+Written after the review: `results/RESULTS.md` (12 numbered results, the grid filled, §13.5 limits, Eliwat credited), `README.md` (closed),
+figures `results/primary/figures/fig{1,2,3}_*.{png,svg}` from `scripts/figures.py` on `verdict.json`. Decision per SPEC §1: no at birth and
+specific, so the input-reuse reading of growth fails on O7 at top-50 for the drawn set and the next study asks about the output side; the
+review's Phase-0 items for that spec are the label-conditioned reuse, the generic rise of driver concentration, a birth-checkpoint planted
+reference, and the output-side question. Budget: 1.037 of 5.0 GPU-h; API $0. Operations: one orphan reaper schedule
+(`pg-reap-i-01aea00e9de38c08b`) left as after S3; to be logged under `infra/operations/`.
+
+Commit of named files follows on `research/reuse`, then merge into `research/integrate`; nothing pushed, `main` untouched. The sniper and
+primary `falls/`, `samples/`, `abar.npz` and `linearity.jsonl` stay out of git (49 MB for the primary bank) and live in S3 and locally; the
+per-load `metrics.json`, `run.json`, `launch.json`, `pipeline_status.json`, `verdict.json`, `GRID.md` and the figures are committed.
