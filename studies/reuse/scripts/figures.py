@@ -107,8 +107,10 @@ def fig1(V, out, V2=None):
     ax.text(2.55, pl["value"], f"planted median {iv(pl)} (null, T_15)", color=MUTED, fontsize=8, va="top", ha="left")
     if V2:
         pb = V2["reported"]["planted_birth"]
+        ax.axhspan(pb["lo"], pb["hi"], color=CEIL, alpha=0.18, lw=0, zorder=0)
+        ax.axhline(pb["value"], color=CEIL, lw=1.6, ls=":", zorder=2)
         ax.errorbar([3.6], [pb["value"]], yerr=[[pb["value"] - pb["lo"]], [pb["hi"] - pb["value"]]], fmt="s", color=CEIL, mfc="white", ms=6, capsize=4, lw=1.4, zorder=5)
-        ax.text(3.6, pb["lo"] - 0.03, f"planted at birth\n{iv(pb)}\n(R1b null)", color=CEIL, fontsize=8, ha="center", va="top")
+        ax.text(3.6, pb["lo"] - 0.03, f"planted at birth\n{iv(pb)}\n(null at the same checkpoint, R1b)", color=CEIL, fontsize=8, ha="center", va="top")
     ax.errorbar([3.2], [R1["value"]], yerr=[[R1["value"] - R1["lo"]], [R1["hi"] - R1["value"]]], fmt="o", color=REAL, ms=7, capsize=4, lw=1.6, zorder=5)
     ax.text(3.2, R1["hi"] + 0.03, f"R1 median I\n{iv(R1)}\n{R1['n_rows']} live jobs", color=REAL, fontsize=8, ha="center", va="bottom")
     ax.set_xticks([0, 1, 2, 3.2])
@@ -207,7 +209,7 @@ def fig4(V2, out):
     lo, hi = axis_range(xs + ys, lo_floor=-0.4, hi_ceiling=1.4)
     n_out = sum(1 for x, y in zip(xs, ys) if not (lo <= x <= hi and lo <= y <= hi))
     ax.plot([lo, hi], [lo, hi], color=NULL, lw=1.2, ls="--", zorder=1)
-    ax.text(hi - 0.02, hi - 0.06, "I_ceil(T_15) = I_ceil(birth) (null)", color=MUTED, fontsize=8, ha="right", va="top")
+    ax.text(lo + 0.10, lo + 0.13, "I_ceil(T_15) = I_ceil(birth) (null)", color=MUTED, fontsize=8, ha="left", va="bottom", rotation=45, rotation_mode="anchor")
     if n_out:
         fig.text(0.01, 0.005, f"{n_out} point(s) outside the axis range", color=MUTED, fontsize=7.5, va="bottom")
     for t in (0, 1, 2):

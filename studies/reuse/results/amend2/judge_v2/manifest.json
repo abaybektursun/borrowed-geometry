@@ -1,0 +1,115 @@
+{
+ "batch": "reuse2-judge-v2",
+ "n_requests": 210,
+ "counts": {
+  "primary": 150,
+  "planted": 30,
+  "ceiling": 30
+ },
+ "counts_by_tercile": {
+  "primary": {
+   "0": 50,
+   "1": 50,
+   "2": 50
+  },
+  "planted": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  },
+  "ceiling": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  }
+ },
+ "question_version": "v2",
+ "question": "In every passage one token is marked. Do the marked tokens of Record A and the marked tokens of Record B play the same role? Judge the marked tokens themselves and their immediate use: the same kind of word or symbol, in the same kind of position, doing the same kind of work. Ignore what the passages are about. Answer related or unrelated and one sentence why.",
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "system": "You read two sets of text passages and answer one question about them.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "related",
+     "unrelated"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 0,
+ "rules": {
+  "planted": "per tercile the first 10 pairs by unit id; side J against side O, 12 contexts each",
+  "ceiling": "the primary jobs' distinct own ceiling splits with both sides (capped at 12) >= 6 contexts; per tercile the first 10 by split key; side 1 against side 2",
+  "primary": "J (first 12 by rank) against O* (first 12 by rank)",
+  "order": "rng seed 0: permutation -> id numbers; then one integer in {0, 1} per item in canonical order (primary, planted, ceiling) -> which set is Record A"
+ },
+ "text": {
+  "render": "neurons_explain.render(before=64, after=16) + marked(): ⟦ ⟧ around the token, ↵ for a line break",
+  "checked_against_w4_clusterer_lines": "not applicable (window 64/16)",
+  "w4": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_s_v2/explain",
+  "corpus": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items_sha256": "82bb936e2da57e77b5f45281ca4d570b41ac762adc32144a5097405f002e8fae",
+ "setting_sha256": "6753766065c84631a98c7634c8939e31d5f7c1240f0504af00941f6ef0973d98",
+ "requests": {
+  "path": "studies/reuse/results/amend2/judge_v2/explain/requests/reuse2-judge-v2.jsonl",
+  "sha256": "57af06c19a347bf8f3d0c09b56a0bf6df26a9dce102509a6e94d99037a290617"
+ },
+ "keys": {
+  "path": "studies/reuse/results/amend2/judge_v2/keys/reuse2-judge-v2.jsonl",
+  "sha256": "e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 644140,
+  "input_tokens_per_request_mean": 3067.3378327709033,
+  "input_tokens_per_request_max": 4257.086614173229,
+  "output_tokens_per_request_expected": 830,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 1.51564094488189,
+  "dollars_high": 3.7941409448818897,
+  "dollars_ceiling_max_tokens": 9.04414094488189,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached: the shared prefix before 'Record A:' is under the cacheable minimum"
+ },
+ "samples": {
+  "primary": {
+   "id": "judge:reuse2:000006",
+   "user_head": "In every passage one token is marked. Do the marked tokens of Record A and the marked tokens of Record B play the same role? Judge the marked tokens themselves and their immediate use: the same kind of word or symbol, in the same kind of position, doing the same kind of work. Ignore what the passages are about. Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n- .It seems that there are big customers in it Some Penis Enlargement Walmart sighed that most of"
+  },
+  "planted": {
+   "id": "judge:reuse2:000152",
+   "user_head": "In every passage one token is marked. Do the marked tokens of Record A and the marked tokens of Record B play the same role? Judge the marked tokens themselves and their immediate use: the same kind of word or symbol, in the same kind of position, doing the same kind of work. Ignore what the passages are about. Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n- Piv}_A(k, n) \\) and \\( \\text{Piv}_B(k, n) \\) are functions of \\( q_A(k, n) \\) and \\( q_B(k, n) "
+  },
+  "ceiling": {
+   "id": "judge:reuse2:000046",
+   "user_head": "In every passage one token is marked. Do the marked tokens of Record A and the marked tokens of Record B play the same role? Judge the marked tokens themselves and their immediate use: the same kind of word or symbol, in the same kind of position, doing the same kind of work. Ignore what the passages are about. Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n- .It seems that there are big customers in it Some Penis Enlargement Walmart sighed that most of"
+  }
+ }
+}

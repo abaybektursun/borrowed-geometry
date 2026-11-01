@@ -1,55 +1,63 @@
-# When a neuron learns a second task, does it build on the first one's inputs?
+# When a neuron takes on a second task, does the task run through the first task's inputs?
 
-*Draft, 2026-11-01. Everything here comes from two pre-registered documents, `SPEC.md` and `SPEC2.md`, their verdict files, and the banked activations. The single figure is `results/primary/figures/fig1_I_per_job.png`.*
+*Draft, 2026-11-01, revised after a different-model read. Sources: the pre-registrations `SPEC.md` and `SPEC2.md`, their verdict files, and the banked activations. One figure. About 1,100 words against the 900 the second pre-registration asked for; the definitions and limits the read required take the difference.*
 
-## What we measured
+**Yes, in part.** At the step a neuron's second task appears, removing the first task's top inputs lowers the response to the second task by 0.226 [0.170, 0.308] of what removing its own inputs does. The null measured at the same step is 0.031 [0.021, 0.051]. The same-task ceiling is 0.65 [0.55, 0.74].
 
-Take one neuron in a 7-billion-parameter language model (OLMo 3) and look at the text it fires on. Early in training it fires on one kind of text; we call that its old task. Later it also starts firing on a second kind of text, its new task. Because checkpoints were saved during training, we know the step at which the new task appeared.
+## What was measured
 
-A neuron is pushed by neurons in earlier layers. For each task we found the 50 earlier neurons that push this neuron hardest on that task's text, and we call them the task's drivers. The question: when the neuron took on the new task, did it build it on the old task's drivers, or on separate wiring?
+One neuron in OLMo 3, a 7-billion-parameter language model. A task is a cluster among the 50 passages where the neuron's output is largest. An older task is present at an early training checkpoint; a newer task first appears at a later checkpoint, known only to the gap between saved checkpoints. 150 pairs of an older and a newer task, on 104 neurons.
 
-The test is an ablation. Hold the old task's 50 drivers at their average output and measure how far the neuron's response to the new-task text drops. Compare with the drop when the new task's own 50 drivers are held. The ratio is the number we report. A ratio near 1 means the new task leans on the old task's drivers as much as on its own; near 0 means not at all.
+A task's drivers are the 50 earlier-layer neurons with the largest summed direct contribution to the neuron's output on the task's passages. The response is the neuron's output at one marked word per passage.
 
-Two reference points give the ratio a scale. For the low reference we built a fake neuron by adding two real neurons together, so its two tasks share no wiring by construction. For the high reference we split one task's text into two halves that share no documents and treated the halves as two tasks. We did this for 150 neuron-task pairs, at the step the new task appeared and at the end of training.
+The test holds the older task's drivers at their average output and measures the drop in the response to the newer task's passages. It divides that by the drop when the newer task's own drivers are held. The quotient is the reuse ratio: 1 means equal dependence on both driver sets, 0 means none on the older set. Each ratio is a ratio of two means over 6 to 12 passages. Every interval is a 95% interval from resampling neurons, 2,000 draws.
 
-## What we found at the step the new task appeared
+The null is the sum of two different neurons, read as one neuron with two tasks; two neurons have no reason to share drivers. 56 sums. The ceiling is one task split into two document-disjoint halves, read as two tasks; 138 reads of 129 splits.
 
-The ratio over the 150 pairs is 0.23. The high reference is 0.65.
+## At the step the newer task appears
 
-The low reference depends on when it is measured, and that changed the headline. Measured at the end of training, the fake neuron gives 0.17, and the first write-up read 0.23 as "no reuse" because the two overlapped. Measured at the same steps as the pairs, which the second pre-registration fixed as the rule before the data existed, the fake neuron gives 0.03, with a gap of 0.37 between its upper tail and the high reference. Against that reference, 0.23 is clearly above the null. So the answer is yes: a new task runs in part through the old task's drivers, about a third of the way from "separate" to "same".
+The ratio is 0.226 [0.170, 0.308] over 148 pairs; 2 were set aside because their own drivers moved the response too little to read. The ceiling is 0.65 [0.55, 0.74].
 
-Three controls say the effect is specific to those drivers. Holding 50 random earlier neurons of matched strength changes the response by under 1 percent; so does holding the drivers of a different busy neuron in the same layer; so does holding 50 neurons chosen to be as active as the old drivers on the new text. Holding the old task's drivers cuts the response by 11 percent; the new task's own drivers cut it by 53 percent.
+The null depends on when it is measured. At the end of training the two-neuron sum gives 0.13 on the same footing, or 0.17 [0.12, 0.22] in the count-matched variant the first pre-registration used. That overlaps 0.226, so the first rule read no reuse. The second pre-registration was written after that reading and before the null existed at the early steps. Its rule: measure the null at the same steps as the pairs, and compare there if its 95th percentile is at least 0.20 below the ceiling. At the early steps the sum gives 0.031 [0.021, 0.051], the gap to the ceiling is 0.37, and the pair ratio is above the null with no overlap. Both readings are reported; the second is the like-for-like one.
 
-Pairs whose two kinds of text are about related things reuse more. By the labels from an earlier clustering step, 57 pairs are related and 93 are not. Related pairs score 0.38, over half of the way to the high reference. Unrelated pairs score 0.155, a fifth of the way, still above the null of 0.03. The related pairs are one spread-out group, not a mix of "same task" and "separate task": the ones with high ratios share a third of their drivers with the old task, while a same-task split shares 0.41 and unrelated pairs share 0.10.
+Holding the older task's drivers lowers the response by 11%; the newer task's own drivers lower it by 53%. Three other sets of 50 earlier-layer neurons lower it by under 1% at these steps. The first set matches each driver by average output. The second is the drivers of another neuron of the same layer, sign and weight size. The third matches each driver by activity on the newer task's passages. The rules compare against the last two and read the drop as specific; older drivers minus the activity-matched set is 0.126 [0.100, 0.141]. At the end of training the three sets give 2% to 8%.
 
-## What happens over training
+A clustering step labelled a pair related when the marked word plays the same kind of role in both tasks' passages: 57 related, 93 unrelated. Related pairs give 0.38, unrelated 0.155 [0.126, 0.210]; the difference is 0.227 [0.133, 0.297]. The 92 live unrelated pairs are inside the end-of-training null (0.17) and above the same-step null (0.03); this comparison alone is a reported item with no rule. A pre-stated test asked whether the related pairs are two groups, same-task and separate-task, and read "neither". Related pairs with high ratios share 0.34 [0.28, 0.38] of their drivers with the older task, against 0.41 [0.34, 0.46] for a same-task split and 0.10 for unrelated pairs. The rule's sentence for that outcome: related pairs reuse at half strength on the median, quartiles 0.22 and 0.59.
 
-By the end of training the ratio has risen from 0.23 to 0.375. The high reference rises by about as much, from 0.65 to 0.72, and the difference between the two rises is 0.02 with an interval that includes zero. So the rise is not the new task migrating onto the old drivers. Which neurons are the drivers also does not change over training: the overlap between the two driver sets grows by 0.02. What grows is how much one set of drivers does for the other set of text, for any two sets of the same neuron. We measured the rise; we did not measure why it happens.
+A second labeller, Sonnet 5.5 asked whether the two passage sets are about the same kind of thing, failed its own control. It called 20 of 30 same-task splits related, under the 0.85 bar, so its labels were not used. A follow-up question about the marked words' roles, run afterwards as a dated exploratory step, failed the same control at 19 of 30. The gap between related and unrelated pairs is a claim under the clustering labels only, and about a third of the clustering step's own tasks do not look like one kind of thing to a reader.
 
-## The predictions we wrote down first
+## Over training
 
-| quantity | predicted | observed | outcome |
-|---|---|---|---|
-| fake-neuron reference at the birth steps | 0.14 [0.09, 0.19] | 0.031 [0.021, 0.051] | refuted |
-| gap between that reference's tail and the high reference | 0.25 | 0.366 | landed |
-| reuse at birth, against that reference | no reuse | reuse, no overlap | refuted |
-| drop from activity-matched neurons | 0.02 | −0.005 | landed |
-| old drivers beat activity-matched neurons | yes | 0.126 [0.100, 0.141] | landed |
-| rise of the high reference over training | 0.10 [0.05, 0.16] | 0.081 [0.052, 0.119] | landed |
-| rise of the ratio beyond that | none | 0.017 [−0.031, 0.053] | landed |
-| related pairs are two populations | yes | neither reading holds | refuted |
-| driver sets converge over training | yes, +0.04 | no change | refuted |
-| a second labeller agrees with the clustering labels | ≥ 0.75 | 0.653 | between |
-| the related-versus-unrelated gap under those labels | holds | not read | not read |
+By the end of training the ratio rises by a paired median of 0.098 [0.068, 0.128]; the ceiling rises by 0.081 [0.052, 0.119] over 138 reads. The difference, 0.017 [−0.031, 0.053], includes zero, and the rule reads the rise as generic: it occurs between any two passage sets of one neuron. The overlap between the two driver sets does not converge: pairs +0.020 [0.020, 0.040], splits +0.040 [−0.020, 0.160]. Why the rise happens was not measured.
 
-Five landed, four did not, one fell between, one was not read. The two biggest misses point the same way: we expected the fake-neuron null at birth to look like the end-of-training one, and we expected the related pairs to split into two clean groups.
+## Predictions written before the data
+
+| quantity | predicted | refuted if | observed | outcome |
+|---|---|---|---|---|
+| null at the early steps | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | 0.031 [0.021, 0.051] | refuted |
+| gap from the null's 95th percentile to the ceiling | 0.25 | under 0.20 | 0.366 | landed |
+| reuse at the early steps, against that null | no (overlap) | not refuted | 0.226 [0.170, 0.308] vs 0.031 [0.021, 0.051], no overlap | refuted |
+| drop from the activity-matched set | 0.02 | over 0.06 | −0.005 [−0.012, 0.001], n 148 | landed |
+| older drivers minus activity-matched set | above zero | interval contains 0 | 0.126 [0.100, 0.141] | landed |
+| rise of the ceiling over training | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | 0.081 [0.052, 0.119] | landed |
+| rise of the ratio beyond the ceiling's | none | interval above 0 | 0.017 [−0.031, 0.053] | landed |
+| related pairs are two groups | yes | partial or neither | neither; shared drivers 0.34 [0.28, 0.38] vs 0.41 [0.34, 0.46] | refuted |
+| driver overlap converges | yes, +0.04 | either interval contains 0 | pairs +0.020 [0.020, 0.040], splits +0.040 [−0.020, 0.160] | refuted |
+| second labeller agrees with the clustering labels | ≥ 0.75 | under 0.65 | 0.653 | between |
+| related-minus-unrelated gap under those labels | above zero | interval contains 0 | not read: the labeller failed its control | not read |
+
+Five landed, four did not, one fell between, one was not read. Two of the four misses have one cause: the null at the early steps was expected near its end-of-training value.
 
 ## Limits
 
-This is one model and one training run. The labels "related" and "unrelated" come from a clustering step that groups text by what the marked word is doing, and a second labeller that compared topics did not reproduce them, so the related-versus-unrelated gap is a claim under those labels only. Drivers are neurons in earlier layers chosen by their direct effect; attention is not measured, though the ablation removes every path of the chosen neurons. Holding a neuron at its average output is an intervention the model never saw in training. The fake-neuron reference at the birth steps uses the mixing weight and side labels fixed at the end of training, which can only raise it, not lower it. The ratio for a pair is a mean over a dozen contexts and one small-activation context can swing it.
+One model, one training run; every claim at the neuron's top-50 activation. The labels come from one clustering step, two reader questions did not reproduce them, and the gap's interval is 0.16 wide. The label is a property of the passage clusters, so the gap is correlational across pairs while each ratio is causal within a pair. Drivers are earlier-layer neurons chosen by direct contribution; attention is not measured, though holding a neuron fixed removes all of its paths. Holding a neuron at its average output is an intervention the model never saw; the identity check and the energy-matched set bound its side effects without removing them. The same-step null is read on full passage sets without count matching, with mixing weight and side labels fixed at the end of training. A mislabelled side can only raise it. 15 of the 65 splits that set the room rule are also primary ceilings; room is reported both ways. One small-response passage can move a pair's ratio.
 
 ## Where this sits
 
-Muhammed Eliwat's checkpoint study on Pythia-410m found that unrelated facets of a neuron share no drivers when they form. Our unrelated pairs agree with that under the end-of-training reference and disagree under the same-step reference, where they sit a fifth of the way to the same-task ceiling. Related pairs sit over half way. Under the first pre-registration's decision rule, "yes and specific" sends the next study to attention heads as drivers.
+Eliwat's checkpoint study on Pythia-410m found that unrelated facets of a neuron share no drivers when they form. By driver overlap our unrelated pairs agree, sharing 0.10 of 50 drivers at the early step; by the ablation ratio they are above the same-step null. Read with the second pre-registration's verdicts, the first's decision rule names attention heads as drivers for the next study; the output side stays the alternative; the choice is the user's.
+
+![Reuse ratio per pair at its early step](results/primary/figures/fig1_I_per_job.png)
+
+*Each point is one pair's ratio at the step its newer task appeared, in three groups by the neuron's layer. The dotted line with its band is the same-step null (0.03); the solid grey line is the end-of-training null (0.17); the dashed line is the ceiling (0.65); the red point is the median over the 148 pairs with its interval. In the figure's own labels, I is the ratio, "planted" the two-neuron sum, "job" a task, "tercile" a layer group, R1 and R1b the first and second rule.*
 
 Pre-registrations: `studies/reuse/SPEC.md`, `studies/reuse/SPEC2.md`. Verdicts: `results/primary/verdict.json`, `results/amend2/verdict2.json`, `results/amend2/judge/verdict_judge.json`, `results/primary/offline2.json`. Reviews: `results/REVIEW_2026-11-01.md`, `results/REVIEW_2026-11-01_second.md`, `results/REVIEW_amend2.md`. Bank: `s3://pg-lineage-769063704696/results/reuse/`.
