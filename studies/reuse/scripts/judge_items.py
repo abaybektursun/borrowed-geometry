@@ -1,18 +1,22 @@
 """REUSE amendment 2 judge items (studies/reuse/SPEC2.md §4, SPEC.md §12). Builds the request set for `neurons_llm.py run-batch`; sends nothing.
 
     <harvest venv python> studies/reuse/scripts/judge_items.py            # writes studies/reuse/results/amend2/judge/
+    <harvest venv python> studies/reuse/scripts/judge_items.py --batch reuse2-judge-v2 --before 64 --after 16 --question v2 --out DIR
+                                                                          # the exploratory token-role judge (JOURNAL "judge instrument v2")
 
 Items, one request each, all blind in one batch:
   primary   the 150 primary pairs: J's contexts (capped at 12 by rank) against O*'s (capped at 12).
   planted   30 planted-pair sides, unrelated by construction: per tercile, the first 10 pairs by unit id; side J against side O (12 each).
   ceiling   30 ceiling-split sides, related by construction: the primary jobs' distinct own ceiling splits whose two sides (capped at 12) both hold
             at least 6 contexts (the primary set's floor), per tercile the first 10 by split key; side 1 against side 2.
-Order: one rng, seed 0: a permutation numbers the ids (judge:reuse2:<6 digits>), so an id does not tell its kind; one coin per item (canonical order:
+Order: one rng, seed 0: a permutation numbers the ids (judge:<batch prefix>:<6 digits>), so an id does not tell its kind; one coin per item (canonical order:
 primary in item order, planted, ceiling) puts either set first as Record A. The answer key is written apart from the requests.
 Passage text: W4's clusterer text (neurons_explain.render and marked, interp_research-neurons-explain/infra/pg/neurons_explain.py): up to 256 tokens
-before the marked token and 16 after, inside its document, the token marked ⟦ ⟧, a line break shown as ↵. It is rendered here from the local corpus
-copy (tokens.npy checked against its manifest's sha256) and every primary and ceiling context must equal W4's clusterer request line for the same
-pole and rank, character for character (the planted neurons are not W4 poles, so their text has no W4 line to check against).
+before the marked token and 16 after (--before, --after), inside its document, the token marked ⟦ ⟧, a line break shown as ↵. It is rendered here
+from the local corpus copy (tokens.npy checked against its manifest's sha256) and, at the 256/16 window only, every primary and ceiling context must
+equal W4's clusterer request line for the same pole and rank, character for character (the planted neurons are not W4 poles, so their text has no
+W4 line to check against). At any other window there is no W4 line to compare, and the manifest says so.
+Question: --question v1 (SPEC2 §4, topic) or v2 (token role, exploratory); the rest of the request is the same for both.
 Settings: model and temperature for the role judge from infra/pg/settings/anthropic_sonnet55_high.json (effort high, SPEC2 §4).
 """
 import argparse
@@ -29,13 +33,18 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 from infra.pg.neurons_llm import make_request  # noqa: E402
 
-QUESTION = "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why."
+QUESTIONS = {
+    "v1": "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why.",
+    "v2": "In every passage one token is marked. Do the marked tokens of Record A and the marked tokens of Record B play the same role? Judge the "
+          "marked tokens themselves and their immediate use: the same kind of word or symbol, in the same kind of position, doing the same kind of work. "
+          "Ignore what the passages are about. Answer related or unrelated and one sentence why.",
+}
 SYSTEM = "You read two sets of text passages and answer one question about them."
 FORMAT = "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B."
 SCHEMA = {"type": "object", "properties": {"label": {"type": "string", "enum": ["related", "unrelated"]}, "why": {"type": "string"}},
           "required": ["label", "why"], "additionalProperties": False}
-BATCH = "reuse2-judge"
-BEFORE, AFTER, CAP, MIN_SIDE, PER_TERCILE, SEED = 256, 16, 12, 6, 10, 0
+W4_WINDOW = (256, 16)               # tokens before and after the marked token in W4's clusterer lines
+CAP, MIN_SIDE, PER_TERCILE, SEED = 12, 6, 10, 0
 MAX_TOKENS = 8000                  # neurons_explain.MAX_TOKENS["judge"]
 W4_LINE = re.compile(r"^#(\d+) \([^)]*\) \| (.*)$")
 # token estimate: characters per input token measured on Sonnet 5.5 usage logs of W4-format passages (C4 clusterer at high, C2 judge:
@@ -61,8 +70,9 @@ def one_line(text: str) -> str:
 class Corpus:
     """neurons_explain.render on the local corpus copy, and its `marked` string."""
 
-    def __init__(self, corpus_dir: pathlib.Path, tokname: str = "olmo3"):
+    def __init__(self, corpus_dir: pathlib.Path, before: int, after: int, tokname: str = "olmo3"):
         from transformers import AutoTokenizer
+        self.before, self.after = before, after
         man = json.loads((corpus_dir / "manifest.json").read_text())
         base = corpus_dir / "tok" / tokname
         got = sha256(base / "tokens.npy")
@@ -76,7 +86,7 @@ class Corpus:
         doc = int(np.searchsorted(self.offsets, t, side="right") - 1)
         start, end = int(self.offsets[doc]), int(self.offsets[doc + 1])
         assert start <= t < end, f"token {t} outside the corpus"
-        lo, hi = max(start, t - BEFORE), min(end, t + 1 + AFTER)
+        lo, hi = max(start, t - self.before), min(end, t + 1 + self.after)
         dec = lambda a, b: self.tok.decode([int(x) for x in self.tokens[a:b]])
         return one_line(dec(lo, t)) + "⟦" + one_line(dec(t, t + 1)) + "⟧" + one_line(dec(t + 1, hi))
 
@@ -103,9 +113,9 @@ def w4_lines(explain: pathlib.Path, poles: set) -> dict:
     return out
 
 
-def user_text(a: list, b: list) -> str:
+def user_text(question: str, a: list, b: list) -> str:
     bullets = lambda xs: "\n".join(f"- {x}" for x in xs)
-    return f"{QUESTION}\n{FORMAT}\n\nRecord A:\n{bullets(a)}\n\nRecord B:\n{bullets(b)}\n"
+    return f"{question}\n{FORMAT}\n\nRecord A:\n{bullets(a)}\n\nRecord B:\n{bullets(b)}\n"
 
 
 def main():
@@ -116,9 +126,13 @@ def main():
     ap.add_argument("--corpus", default="/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus")
     ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_sonnet55_high.json"))
     ap.add_argument("--out", default=str(REPO / "studies/reuse/results/amend2/judge"))
+    ap.add_argument("--batch", default="reuse2-judge")
+    ap.add_argument("--before", type=int, default=W4_WINDOW[0])
+    ap.add_argument("--after", type=int, default=W4_WINDOW[1])
+    ap.add_argument("--question", choices=sorted(QUESTIONS), default="v1")
     a = ap.parse_args()
-    out = pathlib.Path(a.out)
-    req_path, key_path = out / "explain" / "requests" / f"{BATCH}.jsonl", out / "keys" / f"{BATCH}.jsonl"
+    out, question, check_w4 = pathlib.Path(a.out), QUESTIONS[a.question], (a.before, a.after) == W4_WINDOW
+    req_path, key_path = out / "explain" / "requests" / f"{a.batch}.jsonl", out / "keys" / f"{a.batch}.jsonl"
     assert not req_path.exists() and not key_path.exists(), f"{out}: a request set is already there; remove it to rebuild"
     items, setting, settings = (json.loads(pathlib.Path(p).read_text()) for p in (a.items, a.setting, a.settings))
     assert settings["backend"] == "anthropic" and settings["effort"] == "high", (a.settings, settings["backend"], settings["effort"])
@@ -149,18 +163,19 @@ def main():
     cnt = collections.Counter(r["kind"] for r in rows)
     assert (cnt["primary"], cnt["planted"], cnt["ceiling"]) == (len(items["jobs"]), 3 * PER_TERCILE, 3 * PER_TERCILE), cnt
 
-    # ------------------------------------------------------------------------ text: rendered, and checked against W4's clusterer lines
-    corpus = Corpus(pathlib.Path(a.corpus))
-    w4 = w4_lines(pathlib.Path(a.w4), {r["pole"] for r in rows if r["pole"]})
+    # ------------------------------------------------------------------------ text: rendered, and checked against W4's clusterer lines (256/16 only)
+    corpus = Corpus(pathlib.Path(a.corpus), a.before, a.after)
+    w4 = w4_lines(pathlib.Path(a.w4), {r["pole"] for r in rows if r["pole"]}) if check_w4 else None
     n_checked = 0
     for r in rows:
         r["text"] = {}
         for name, ctx in r["sets"].items():
             r["text"][name] = [corpus.marked(int(t)) for t, _ in ctx]
-            if r["pole"]:
+            if r["pole"] and check_w4:
                 for (t, rank), x in zip(ctx, r["text"][name]):
                     assert x == w4[(r["pole"], int(rank))], (r["source"], name, rank, "rendered text differs from W4's clusterer line")
                     n_checked += 1
+    checked = n_checked if check_w4 else f"not applicable (window {a.before}/{a.after})"
 
     # ------------------------------------------------------------------------ ids, record order, requests and keys
     rng = np.random.default_rng(SEED)
@@ -170,9 +185,9 @@ def main():
     for i, r in enumerate(rows):
         names = list(r["sets"])
         order = names if first[i] == 0 else names[::-1]
-        rid = f"judge:{BATCH.split('-')[0]}:{number[i]:06d}"
+        rid = f"judge:{a.batch.split('-')[0]}:{number[i]:06d}"
         reqs.append(make_request(rid, "judge", settings["models"]["judge"], settings["temperature"], MAX_TOKENS, SYSTEM,
-                                 user_text(r["text"][order[0]], r["text"][order[1]]), SCHEMA))
+                                 user_text(question, r["text"][order[0]], r["text"][order[1]]), SCHEMA))
         keys.append({"id": rid, "kind": r["kind"], "source": r["source"], "tercile": r["tercile"], "record_A": order[0], "record_B": order[1],
                      "n_A": len(r["sets"][order[0]]), "n_B": len(r["sets"][order[1]]), "tok_A": [int(t) for t, _ in r["sets"][order[0]]],
                      "tok_B": [int(t) for t, _ in r["sets"][order[1]]], "label_clusterer": r.get("label_clusterer"), "constructed": r.get("constructed")})
@@ -191,15 +206,15 @@ def main():
            "dollars_ceiling_max_tokens": float(tin.sum() / 1e6 * PRICE_IN + n * MAX_TOKENS / 1e6 * PRICE_OUT),
            "prices": f"${PRICE_IN} / ${PRICE_OUT} per M input / output tokens (Sonnet 5.5 Batch); input counted uncached: the shared prefix before "
                      "'Record A:' is under the cacheable minimum"}
-    man = {"batch": BATCH, "n_requests": n, "counts": dict(cnt), "counts_by_tercile": {k: dict(collections.Counter(r["tercile"] for r in rows if r["kind"] == k)) for k in cnt},
-           "question": QUESTION, "system": SYSTEM, "format_line": FORMAT, "schema": SCHEMA, "max_tokens": MAX_TOKENS, "seed": SEED,
+    man = {"batch": a.batch, "n_requests": n, "counts": dict(cnt), "counts_by_tercile": {k: dict(collections.Counter(r["tercile"] for r in rows if r["kind"] == k)) for k in cnt},
+           "question_version": a.question, "question": question, "window": {"before": a.before, "after": a.after}, "system": SYSTEM, "format_line": FORMAT, "schema": SCHEMA, "max_tokens": MAX_TOKENS, "seed": SEED,
            "rules": {"planted": f"per tercile the first {PER_TERCILE} pairs by unit id; side J against side O, {CAP} contexts each",
                      "ceiling": f"the primary jobs' distinct own ceiling splits with both sides (capped at {CAP}) >= {MIN_SIDE} contexts; per tercile the first "
                                 f"{PER_TERCILE} by split key; side 1 against side 2",
                      "primary": f"J (first {CAP} by rank) against O* (first {CAP} by rank)",
                      "order": "rng seed 0: permutation -> id numbers; then one integer in {0, 1} per item in canonical order (primary, planted, ceiling) -> which set is Record A"},
-           "text": {"render": f"neurons_explain.render(before={BEFORE}, after={AFTER}) + marked(): ⟦ ⟧ around the token, ↵ for a line break",
-                    "checked_against_w4_clusterer_lines": n_checked, "w4": a.w4, "corpus": a.corpus, "corpus_sha256": corpus.sha},
+           "text": {"render": f"neurons_explain.render(before={a.before}, after={a.after}) + marked(): ⟦ ⟧ around the token, ↵ for a line break",
+                    "checked_against_w4_clusterer_lines": checked, "w4": a.w4, "corpus": a.corpus, "corpus_sha256": corpus.sha},
            "settings": {"path": rel(a.settings), "sha256": sha256(a.settings), "model": settings["models"]["judge"],
                         "effort": settings["effort"], "temperature": settings["temperature"]},
            "items_sha256": sha256(a.items), "setting_sha256": sha256(a.setting),
@@ -207,7 +222,8 @@ def main():
            "estimate": est,
            "samples": {k: {"id": reqs[i]["id"], "user_head": reqs[i]["user"][:600]} for k in cnt for i in [next(i for i, r in enumerate(rows) if r["kind"] == k)]}}
     (out / "manifest.json").write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{n} requests ({dict(cnt)}), by tercile {man['counts_by_tercile']}; {n_checked} primary and ceiling contexts equal W4's clusterer lines")
+    w4_note = f"{n_checked} primary and ceiling contexts equal W4's clusterer lines" if check_w4 else f"W4 clusterer-line check {checked}"
+    print(f"{n} requests ({dict(cnt)}), by tercile {man['counts_by_tercile']}; {w4_note}")
     print(f"input {est['input_tokens_total']:,} tokens ({est['input_tokens_per_request_mean']:.0f} mean, {est['input_tokens_per_request_max']:.0f} max per request, "
           f"{CHARS_PER_TOKEN} chars/token); output {OUT_EXPECTED} expected / {OUT_HIGH} high per request; ${est['dollars_expected']:.2f} expected, "
           f"${est['dollars_high']:.2f} high, ${est['dollars_ceiling_max_tokens']:.2f} if every reply used max_tokens {MAX_TOKENS}")

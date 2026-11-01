@@ -4,6 +4,8 @@
     python3 studies/reuse/scripts/judge_verdict.py --shuffle-labels     # failing input: judge labels permuted over the 210 items; the gate must fail
     python3 studies/reuse/scripts/judge_verdict.py --dry-run DIR        # fabricated answers (controls as constructed, primary as the clusterer): gate passes,
                                                                         # R4c equals the frozen R4; then the shuffle on it must fail. Prints JUDGE_DRY_OK.
+    --batch NAME (default reuse2-judge) names the response, declined and default keys files; the v2 judge is reuse2-judge-v2 with --explain, --keys
+    and --out under results/amend2/judge_v2 (JOURNAL "judge instrument v2").
 
 Gate judge: at least 0.85 of the 30 planted sides labelled unrelated and 0.85 of the 30 ceiling sides labelled related, declines counted in the
 denominator (a decline is not a label as constructed). If the gate fails the labels are not used and R4c is "not read".
@@ -33,15 +35,15 @@ def read_jsonl(p: pathlib.Path) -> list:
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def judge_labels(explain: pathlib.Path, keys: list) -> tuple[dict, dict]:
+def judge_labels(explain: pathlib.Path, keys: list, batch: str) -> tuple[dict, dict]:
     """{id: label} for answered items and {id: decline row} for declined ones; every key id is in exactly one of them."""
     answered = {}
-    for r in read_jsonl(explain / "responses" / f"{BATCH}.jsonl"):
+    for r in read_jsonl(explain / "responses" / f"{batch}.jsonl"):
         obj = json.loads(r["text"])
         assert obj["label"] in LABELS and isinstance(obj.get("why"), str), (r["id"], obj)
         assert r["id"] not in answered, r["id"]
         answered[r["id"]] = obj["label"]
-    dp = explain / "responses" / f"{BATCH}.declined.jsonl"
+    dp = explain / "responses" / f"{batch}.declined.jsonl"
     declined = {r["id"]: r for r in read_jsonl(dp)} if dp.exists() else {}
     ids = {k["id"] for k in keys}
     assert set(answered) <= ids and set(declined) <= ids, "a response id is not in the keys"
@@ -137,7 +139,7 @@ def report(V: dict):
         print(f"RULE R4c: {r['verdict']}")
 
 
-def fabricate(keys: list, B: dict, explain: pathlib.Path, rng):
+def fabricate(keys: list, B: dict, explain: pathlib.Path, batch: str):
     """Dry-run answers: controls as constructed, primary as the clusterer; one planted item declined to exercise the decline path."""
     rows, declined = [], []
     for i, k in enumerate(keys):
@@ -147,20 +149,20 @@ def fabricate(keys: list, B: dict, explain: pathlib.Path, rng):
             continue
         rows.append({"id": k["id"], "model": "claude-sonnet-5-5", "text": json.dumps({"label": lab, "why": "dry run"}), "utc": "2026-11-01T00:00:00Z"})
     (explain / "responses").mkdir(parents=True, exist_ok=True)
-    (explain / "responses" / f"{BATCH}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    (explain / "responses" / f"{BATCH}.declined.jsonl").write_text("".join(json.dumps(r) + "\n" for r in declined))
+    (explain / "responses" / f"{batch}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (explain / "responses" / f"{batch}.declined.jsonl").write_text("".join(json.dumps(r) + "\n" for r in declined))
 
 
-def run(explain: pathlib.Path, keys_path: pathlib.Path, out: pathlib.Path, shuffle: bool) -> dict:
+def run(explain: pathlib.Path, keys_path: pathlib.Path, out: pathlib.Path, shuffle: bool, batch: str) -> dict:
     keys = read_jsonl(keys_path)
     assert len(keys) == 210 and len({k["id"] for k in keys}) == 210, len(keys)
-    answered, declined = judge_labels(explain, keys)
+    answered, declined = judge_labels(explain, keys, batch)
     if shuffle:
         ids = sorted(answered)
         labs = [answered[i] for i in ids]
         rng = np.random.default_rng(0)
         answered = dict(zip(ids, [labs[i] for i in rng.permutation(len(labs))]))
-    art = [str(keys_path), str(explain / "responses" / f"{BATCH}.jsonl"), str(explain / "responses" / f"{BATCH}.declined.jsonl"),
+    art = [str(keys_path), str(explain / "responses" / f"{batch}.jsonl"), str(explain / "responses" / f"{batch}.declined.jsonl"),
            str(SR.P / "t*/metrics.json"), str(SR.P / "t*/falls/*.npz")]
     V = verdict(keys, answered, declined, birth_rows(), art)
     V["mode"] = "failing input: judge labels permuted over the answered items, seed 0" if shuffle else "as collected"
@@ -173,27 +175,29 @@ def run(explain: pathlib.Path, keys_path: pathlib.Path, out: pathlib.Path, shuff
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--explain", default=str(SR.ROOT / "results/amend2/judge/explain"))
-    ap.add_argument("--keys", default=str(SR.ROOT / "results/amend2/judge/keys" / f"{BATCH}.jsonl"))
+    ap.add_argument("--batch", default=BATCH)
+    ap.add_argument("--keys", default=None, help="default results/amend2/judge/keys/<batch>.jsonl")
     ap.add_argument("--out", default=str(SR.ROOT / "results/amend2/judge"))
     ap.add_argument("--shuffle-labels", action="store_true")
     ap.add_argument("--dry-run", default=None, metavar="DIR")
     a = ap.parse_args()
+    keys = pathlib.Path(a.keys or SR.ROOT / "results/amend2/judge/keys" / f"{a.batch}.jsonl")
     if a.dry_run:
         d = pathlib.Path(a.dry_run)
         if d.exists():
             shutil.rmtree(d)
         B = birth_rows()
-        fabricate(read_jsonl(pathlib.Path(a.keys)), B, d / "explain", np.random.default_rng(0))
-        V = run(d / "explain", pathlib.Path(a.keys), d / "out", shuffle=False)
+        fabricate(read_jsonl(keys), B, d / "explain", a.batch)
+        V = run(d / "explain", keys, d / "out", shuffle=False, batch=a.batch)
         frozen = json.loads((SR.ROOT / "results/primary/verdict.json").read_text())["rules"]["R4"]["value"]
         assert V["gate_judge"]["pass"] and abs(V["R4c"]["value"] - frozen) <= 1e-6, (V["gate_judge"]["pass"], V["R4c"].get("value"), frozen)
         print("--- failing input on the fabricated answers")
-        Vs = run(d / "explain", pathlib.Path(a.keys), d / "out_shuffled", shuffle=True)
+        Vs = run(d / "explain", keys, d / "out_shuffled", shuffle=True, batch=a.batch)
         assert not Vs["gate_judge"]["pass"], "BROKEN: the shuffled labels passed the judge gate"
         print(f"JUDGE_DRY_OK {d}: gate passes and R4c equals the frozen R4 {frozen:.4f} on fabricated answers; the shuffle fails the gate")
         return
     out = pathlib.Path(a.out) / ("failing_input_shuffle" if a.shuffle_labels else "")
-    V = run(pathlib.Path(a.explain), pathlib.Path(a.keys), out, a.shuffle_labels)
+    V = run(pathlib.Path(a.explain), keys, out, a.shuffle_labels, a.batch)
     if a.shuffle_labels:
         if V["gate_judge"]["pass"]:
             print("BROKEN: the shuffled labels passed the judge gate")
