@@ -1,0 +1,110 @@
+{
+ "batch": "reuse2-judge",
+ "n_requests": 210,
+ "counts": {
+  "primary": 150,
+  "planted": 30,
+  "ceiling": 30
+ },
+ "counts_by_tercile": {
+  "primary": {
+   "0": 50,
+   "1": 50,
+   "2": 50
+  },
+  "planted": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  },
+  "ceiling": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  }
+ },
+ "question": "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why.",
+ "system": "You read two sets of text passages and answer one question about them.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "related",
+     "unrelated"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 0,
+ "rules": {
+  "planted": "per tercile the first 10 pairs by unit id; side J against side O, 12 contexts each",
+  "ceiling": "the primary jobs' distinct own ceiling splits with both sides (capped at 12) >= 6 contexts; per tercile the first 10 by split key; side 1 against side 2",
+  "primary": "J (first 12 by rank) against O* (first 12 by rank)",
+  "order": "rng seed 0: permutation -> id numbers; then one integer in {0, 1} per item in canonical order (primary, planted, ceiling) -> which set is Record A"
+ },
+ "text": {
+  "render": "neurons_explain.render(before=256, after=16) + marked(): ⟦ ⟧ around the token, ↵ for a line break",
+  "checked_against_w4_clusterer_lines": 3627,
+  "w4": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_s_v2/explain",
+  "corpus": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items_sha256": "82bb936e2da57e77b5f45281ca4d570b41ac762adc32144a5097405f002e8fae",
+ "setting_sha256": "6753766065c84631a98c7634c8939e31d5f7c1240f0504af00941f6ef0973d98",
+ "requests": {
+  "path": "studies/reuse/results/amend2/judge/explain/requests/reuse2-judge.jsonl",
+  "sha256": "61725bde5b9578e6457dcb1138bf2aab519b02c3c73cbf5757de797b5bfa9b21"
+ },
+ "keys": {
+  "path": "studies/reuse/results/amend2/judge/keys/reuse2-judge.jsonl",
+  "sha256": "e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 1823022,
+  "input_tokens_per_request_mean": 8681.05736782902,
+  "input_tokens_per_request_max": 12830.708661417322,
+  "output_tokens_per_request_expected": 830,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 2.6945220472440945,
+  "dollars_high": 4.973022047244094,
+  "dollars_ceiling_max_tokens": 10.223022047244095,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached: the shared prefix before 'Record A:' is under the cacheable minimum"
+ },
+ "samples": {
+  "primary": {
+   "id": "judge:reuse2:000006",
+   "user_head": "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n-  just the opposite Because freedom means not being bound by anything not men's sexual health pills No Penis Enlargement Walmart believe, even oneself This is true freedom and great bliss.Since the Maple Leaf Auction House took over Cialis Paypal France sky bricks, the news has been released, less than a day has Penis Enlargement Walmart of Morro"
+  },
+  "planted": {
+   "id": "judge:reuse2:000152",
+   "user_head": "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n- \\delta, \\delta]$ (cf. Assumption 1), it holds that $\\beta(1) = \\int_{-\\delta}^{-1} G(v)dv > 0$. Define $\\nu \\equiv \\beta(1)$, which equals the expected stakes of extreme↵B-supporters with \\( v_i < -1 \\), in the state most favorable to candidate A (i.e., \\( k = 1 \\)). By symmetry of distribution \\( G(\\cdot) \\), it holds that \\( \\alpha(-1) = \\beta"
+  },
+  "ceiling": {
+   "id": "judge:reuse2:000046",
+   "user_head": "Are these two sets of passages about the same kind of thing? Answer related or unrelated and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The first set is Record A, the second Record B.\n\nRecord A:\n-  just the opposite Because freedom means not being bound by anything not men's sexual health pills No Penis Enlargement Walmart believe, even oneself This is true freedom and great bliss.Since the Maple Leaf Auction House took over Cialis Paypal France sky bricks, the news has been released, less than a day has Penis Enlargement Walmart of Morro"
+  }
+ }
+}

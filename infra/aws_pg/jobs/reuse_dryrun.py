@@ -13,6 +13,15 @@
    splits, Q read from the T_15 step via --from-step). Two jobs share a pole and a ceiling c at one birth (one split read), and that split recurs
    at the other birth. Then s3_freeze.py on the dry S3 bank, and verdict.py on the three loads: green, then failing under each of its three
    failing inputs (own and random swapped, planted labels shuffled, cross and foreign swapped).
+5. The amend2 stage (studies/reuse/SPEC2.md §3) on the same three random models. Items: part 4's, except that every job naming a split carries
+   the first such job's sides, as in the real items (part 4 gives the split read at both births other sides at each), with four planted pairs
+   whose side J is driven by neuron a and side O by neuron b on all three models. On them: the primary stage at the three loads and verdict.py (the primary bank verdict2 reads), an S3-format bank
+   at "T_15" (s3_t15 on a setting file whose first split is a primary split, so the agreement check has a split to read twice) and
+   s3_freeze.py on it; then amend2_t15 at "T_15" (R_J for every job, every distinct split on side 2) and amend2_birth at "T_8"
+   and "T_11" (R_J for the jobs born there, the planted pairs with shuffled labels). Each load: identity exactly 0, every unit and arm banked,
+   D(J) and D(O*) and a_P before equal the part 4 bank's, and R_J and its energies equal an independent recomputation from a fresh capture.
+   Then verdict2.py: on the primary bank as the amend2 bank it must stop (exit 4, nothing written); on the amend2 bank green; under
+   --shuffle-planted room-b fails and under --swap own rj the positive control fails (exit 1 each).
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -384,6 +393,171 @@ def part_primary(out: pathlib.Path, tok, tokens, corpus) -> dict:
             "verdict_gates_ok": {k: g["ok"] for k, g in v["gates"].items()}, "failing_inputs": fail, "wrong_bank_stopped_the_birth_load": raised}
 
 
+# ------------------------------------------------------------------------------------------ the amend2 stage and verdict2
+A2_LOADS = ("T_15", "T_8", "T_11")
+A2_STEP = {"T_15": "t15", "T_8": "t08", "T_11": "t11"}
+# (layer, a, b) of the dry planted pairs. On these 128-wide random models two neurons of one layer often share half their top-50 drivers
+# (s near 0.5), so a pair's I can sit near 1 at a load. A probe of 145 candidate pairs at "T_8" and "T_11" (amend2_birth,
+# /private/tmp/claude-501/reuse_dry/amend2/probe/out/T_{8,11}/metrics.json) gave these four I under 0 at both loads and shuffled-label I of
+# 0.73 to 1.22, so room-b can pass on the dry bank and its failing input can be seen to fail. The choice says nothing about the real model.
+A2_PAIRS = [(3, 21, 6), (3, 21, 16), (4, 28, 1), (5, 49, 46)]
+
+
+def amend2_planted(refs: dict) -> list:
+    """The A2_PAIRS planted pairs a_A + a_B (layers 3-5, tercile 0, the dry jobs' tercile). The pairs are read at every load, as S3's are, so on
+    these unrelated random models the sides are chosen on all three: side J the 12 contexts where A's term exceeds |B's| by the most on every
+    model, side O the same with A and B swapped, so J is driven by neuron a and O by neuron b at each load (the planted construction)."""
+    out = []
+    tok_rest = (np.arange(N_WINDOWS)[:, None] * WINDOW + np.arange(1, WINDOW)[None]).reshape(-1)
+    for i, (L, x, y) in enumerate(A2_PAIRS):
+        rs = [np.asarray(refs[T][L])[:, 1:, :].reshape(-1, np.asarray(refs[T][L]).shape[-1]).astype(np.float64) for T in A2_LOADS]
+        sJ = np.min([r[:, x] - np.abs(r[:, y]) for r in rs], 0)
+        sO = np.min([r[:, y] - np.abs(r[:, x]) for r in rs], 0)
+        J, O = np.argsort(-sJ)[:12], np.argsort(-sO)[:12]
+        assert (sJ[J] > 0).all() and (sO[O] > 0).all(), (L, x, y, "a side is not driven by its own neuron on every model")
+        out.append({"unit": f"PL{L:02d}_{i:02d}", "layer": L, "a": x, "b": y, "lam": 1.0, "J_tok": tok_rest[J].tolist(), "O_tok": tok_rest[O].tolist()})
+    return out
+
+
+def check_amend2(d: pathlib.Path, items: dict, T: str, model, tok, tokens, primary_dir: pathlib.Path) -> dict:
+    m = json.loads((d / "metrics.json").read_text())
+    assert m["status"] == "done" and (m["stage"], m["t"]) == ("amend2", T) and m["arms"] == ("amend2_t15" if T == "T_15" else "amend2_birth"), (m.get("status"), m["arms"])
+    assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"], m["known_number"]
+    idn = m["identity"]
+    assert idn["max_abs_fall"] == 0.0 and idn["max_abs_change"] == 0.0 and idn["n_over_tol"] == 0 and idn["failing_input_failed"], f"{T}: identity: {idn}"
+    pm = json.loads((primary_dir / A2_STEP[T] / "metrics.json").read_text())
+    want = {j["job"] for j in items["jobs"] if T == "T_15" or j["birth"] == int(T[2:])}
+    assert set(m["jobs"]) == want, (T, sorted(m["jobs"]), sorted(want))
+    kw = dict(tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    by_job = {j["job"]: j for j in items["jobs"]}
+    n_recomputed = 0
+    for x in sorted(want):
+        r, j = m["jobs"][x], by_job[x]
+        z = np.load(d / r["falls_path"])
+        zp = np.load(primary_dir / A2_STEP[T] / pm["jobs"][x]["falls_path"])
+        names = list(zp["arm"])
+        own = {(int(l), int(k)) for l, k in zip(zp["set_layer"][names.index("own_direct_m50")], zp["set_neuron"][names.index("own_direct_m50")]) if l >= 0}
+        cross = [(int(l), int(k)) for l, k in zip(zp["set_layer"][names.index("cross_direct_m50")], zp["set_neuron"][names.index("cross_direct_m50")]) if l >= 0]
+        DJ, DO = list(zip(z["own_layer"].tolist(), z["own_neuron"].tolist())), list(zip(z["cross_layer"].tolist(), z["cross_neuron"].tolist()))
+        assert list(z["arm"]) == ["rj_direct_m50"] and set(DJ) == own and DO == cross, (T, x, "D(J) or D(O*) differs from the part 4 bank's")
+        assert (z["a_before"] == zp["a_before"]).all(), (T, x, "a_P before differs from the part 4 bank's")
+        R = [(int(l), int(k)) for l, k in zip(z["set_layer"][0], z["set_neuron"][0]) if l >= 0]
+        # independent recomputation: a fresh capture of J, mean |a| per neuron, the matching rule
+        L = j["layer"]
+        cap = UR.capture(model, np.asarray(j["J_tok"][:12]), L, {L}, **kw)
+        act = torch.stack([cap["a"][l].abs().mean(0) for l in range(L)]).numpy().astype(np.float64)
+        assert RA.random_matched(DO, DJ, act) == R, (T, x, "R_J differs from the matching rule on a fresh capture")
+        assert np.allclose(z["rj_energy"], act[tuple(np.array(R).T)], rtol=1e-5) and np.allclose(z["match_energy"], act[tuple(np.array(DO).T)], rtol=1e-5), (T, x)
+        assert not set(R) & (set(DJ) | set(DO)) and len(set(R)) == 50, (T, x)
+        n_recomputed += 1
+    splits = {f"{j['pole']}__c{j['ceiling']['c']}" for j in items["jobs"]}
+    if T == "T_15":
+        assert set(m["ceiling"]) == splits and not m["planted"], (sorted(m["ceiling"]), sorted(splits))
+        for k in splits:
+            assert set(m["ceiling"][k]["side2"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50"} and "side1" not in m["ceiling"][k], k
+    else:
+        assert not m["ceiling"] and set(m["planted"]) == {p["unit"] for p in items["planted"]}, (sorted(m["ceiling"]), sorted(m["planted"]))
+        for u, v in m["planted"].items():
+            assert set(v["labels"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50"}, u
+            assert set(v["shuffled"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50"}, u
+    lines = [json.loads(x) for x in (d / "samples" / "arms.jsonl").read_text().splitlines()]
+    got = collections.Counter((x["unit"], x["arm"]) for x in lines)
+    expect = {(f"{by_job[x]['pole']}__c{by_job[x]['c']}", "rj_direct_m50") for x in want}
+    if T == "T_15":
+        expect |= {(f"{k}_ceiling_side2", a) for k in splits for a in ("own_direct_m50", "cross_direct_m50")}
+    else:
+        expect |= {(f"{p['unit']}__planted", a) for p in items["planted"] for a in ("own_direct_m50", "cross_direct_m50", "random_direct_m50")}
+        expect |= {(f"{p['unit']}__planted_shuffled", a) for p in items["planted"] for a in ("own_direct_m50", "cross_direct_m50")}
+    assert set(got) == expect and set(got.values()) == {1}, (T, sorted(set(got) ^ expect))
+    assert "rj_direct_m50" in m["summary"] and "freeze_rule" not in m["summary"], sorted(m["summary"])
+    return {"t": T, "n_jobs": len(want), "n_recomputed": n_recomputed, "n_splits": len(m["ceiling"]), "n_planted": len(m["planted"]), "forwards": m["forwards"],
+            "identity_n": idn["n_contexts"], "rj_median_fall": m["summary"]["rj_direct_m50"]["median_fall"]}
+
+
+def part_amend2(out: pathlib.Path) -> dict:
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    offsets = np.arange(0, tokens.size + 37, 37)
+    offsets[-1] = tokens.size
+    corpus = {"tokens": tokens, "doc_offsets": offsets}
+    models = {T: tiny_model("olmo3", seed=s, n_layers=N_LAYERS).requires_grad_(False) for T, s in zip(A2_LOADS, (0, 1, 2))}
+    refs = {T: reference_a(mdl, tok, tokens, list(range(N_WINDOWS))) for T, mdl in models.items()}
+    da = out / "amend2"
+    dp = da / "primary"
+    items = build_primary(refs)
+    by_key = {}
+    for j in items["jobs"]:
+        j["ceiling"] = by_key.setdefault(f"{j['pole']}__c{j['ceiling']['c']}", j)["ceiling"]
+    assert len(by_key) < len(items["jobs"]), "no split is named by two jobs"
+    ip, mp = dp / "primary_items.json", dp / "manifest.json"
+    NH.dump(ip, items)
+    lab = collections.Counter(j["label"] for j in items["jobs"])
+    NH.dump(mp, {"counts": {"primary": len(items["jobs"]), "primary_related": lab["related"], "primary_unrelated": lab["unrelated"]}})
+    sha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    for T in A2_LOADS:
+        d = dp / A2_STEP[T]
+        extra = [] if T == "T_15" else ["--from-step", str(dp / "t15")]
+        JR.Job(d, args_for(d, "--arms", "primary", "--t", T, *extra, stage="primary", sha=sha), items, models[T], tok, corpus, "cpu").run()
+        check_primary(d, items, T)
+    planted = amend2_planted(refs)
+    k0, k1 = sorted(by_key)[:2]
+    setting = {"ceilings": [{"split": k, "pole": by_key[k]["pole"], "layer": by_key[k]["layer"], "c": by_key[k]["ceiling"]["c"], "sides_tok": by_key[k]["ceiling"]["sides_tok"],
+                             "shared_with_primary": k == k0} for k in (k0, k1)],
+               "planted": planted, "known": items["known"], "job_counts": items["job_counts"]}
+    sp = da / "setting_items.json"
+    NH.dump(sp, setting)
+    ssha = hashlib.sha256(sp.read_bytes()).hexdigest()
+    # the S3-format bank at "T_15" and its S3.json (the T_10 step is part 3's, copied: s3_freeze.py reads one)
+    d3 = da / "s3" / "t15"
+    JR.Job(d3, args_for(d3, "--arms", "s3_t15", "--t", "T_15"), setting, models["T_15"], tok, corpus, "cpu").run()
+    shutil.copytree(out / "s3" / "t10", da / "s3" / "t10")
+    r = subprocess.run([sys.executable, str(SCRIPTS / "s3_freeze.py"), "--run", str(da / "s3"), "--s1", str(out / "s1" / "metrics.json"), "--primary", str(ip),
+                        "--setting", str(sp), "--out", str(da / "s3")], capture_output=True, text=True)
+    assert r.returncode == 0 and "S3_FREEZE_OK" in r.stdout, r.stdout + r.stderr
+    # verdict.py on this primary bank: its verdict.json (count, R1, R3) is what verdict2 checks its own reading against
+    p50 = json.loads((da / "s3" / "S3.json").read_text())["by_m"]["m50"]["planted"]
+    r = subprocess.run([sys.executable, str(SCRIPTS / "verdict.py"), "--primary-run", str(dp), "--s3-run", str(da / "s3"), "--s3-json", str(da / "s3" / "S3.json"),
+                        "--items", str(ip), "--setting", str(sp), "--manifest", str(mp), "--out", str(da / "verdict"),
+                        f"--frozen-planted={p50['weighted_median']!r},{p50['weighted_median_lo']!r},{p50['weighted_median_hi']!r}"], capture_output=True, text=True)
+    assert r.returncode in (0, 1) and "Traceback" not in r.stderr and (da / "verdict" / "verdict.json").exists(), r.stdout + r.stderr
+    print("verdict.py on the amend2 dry primary bank:", [x for x in r.stdout.splitlines() if x.startswith(("Jobs over", "VERDICT"))])
+    # the amend2 stage, T_15 first
+    a2items = {**items, "planted": planted}
+    res = {}
+    for T in A2_LOADS:
+        d = da / "run" / A2_STEP[T]
+        a = args_for(d, "--arms", "amend2_t15" if T == "T_15" else "amend2_birth", "--t", T, "--setting", str(sp), stage="amend2", sha=sha)
+        a.setting_sha256 = ssha
+        JR.Job(d, a, a2items, models[T], tok, corpus, "cpu").run()
+        res[T] = check_amend2(d, a2items, T, models[T], tok, tokens, dp)
+    assert res["T_15"]["n_jobs"] == len(items["jobs"]) and res["T_8"]["n_jobs"] + res["T_11"]["n_jobs"] == len(items["jobs"]), res
+    # verdict2: stops on a bank without the new arms; green on the amend2 bank; fails under each failing input
+    vout = da / "verdict2"
+    base = [sys.executable, str(SCRIPTS / "verdict2.py"), "--primary-run", str(dp), "--primary-verdict", str(da / "verdict" / "verdict.json"), "--s3-run", str(da / "s3"),
+            "--s3-json", str(da / "s3" / "S3.json"), "--items", str(ip), "--setting", str(sp), "--out", str(vout)]
+    r = subprocess.run(base + ["--amend2-run", str(dp)], capture_output=True, text=True)
+    assert r.returncode == 4 and "AMEND2_BANK_INCOMPLETE" in r.stderr and not vout.exists(), (r.returncode, r.stdout, r.stderr[-2000:])
+    stopped = r.stderr.splitlines()[0]
+    print("verdict2 on the primary bank as the amend2 bank:", stopped)
+    r = subprocess.run(base + ["--amend2-run", str(da / "run")], capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT2_OK" in r.stdout, r.stdout + r.stderr
+    v = json.loads((vout / "verdict2.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values()), {k: g["ok"] for k, g in v["gates"].items()}
+    fail = {}
+    for flag, mode in ((["--shuffle-planted"], "shuffle_planted"), (["--swap", "own", "rj"], "swap_own_rj")):
+        r = subprocess.run(base + ["--amend2-run", str(da / "run")] + flag, capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout + r.stderr)
+        f = json.loads((vout / f"failing_input_{mode}" / "verdict2.json").read_text())
+        hit = {"shuffle_planted": not f["gates"]["room_b"]["ok"], "swap_own_rj": not f["gates"]["positive_control_rj"]["ok"]}[mode]
+        assert hit, (mode, "the failing input did not make the verdict fail")
+        fail[mode] = line[0]
+        print(line[0])
+    return {"loads": res, "stopped_without_new_arms": stopped, "gates_ok": {k: g["ok"] for k, g in v["gates"].items()},
+            "rules": {k: x["verdict"] for k, x in v["rules"].items()}, "failing_inputs": fail}
+
+
 # ------------------------------------------------------------------------------------------ the constructed sole driver
 def part_sole_driver(out: pathlib.Path) -> dict:
     tok = tiny_tokenizer(bos=True)
@@ -482,6 +656,8 @@ def main():
     m["job"] = part_job(out)
     print("PASS job: S1 and S2 end to end, identity exactly 0, failing inputs fail")
     print("PASS primary: T_15 and two birth loads, identity exactly 0, every arm and split banked, verdict green and failing on each failing input")
+    m["amend2"] = part_amend2(out)
+    print("PASS amend2: T_15 and two birth loads, identity exactly 0, R_J recomputed, verdict2 stops without the new arms, green, and failing on each failing input")
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 

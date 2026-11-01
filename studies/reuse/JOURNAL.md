@@ -531,3 +531,585 @@ per-load `metrics.json`, `run.json`, `launch.json`, `pipeline_status.json`, `ver
 ## 2026-11-01, amendment 2 (coordinator, Fable 5.1)
 
 `SPEC2.md` written after the second review (`results/REVIEW_2026-11-01_second.md`): the checks that stand between the closed result and a post. Offline on the primary bank (A1 correction of the "driver concentration" sentence, own fall 0.529 → 0.526; A2 mixture test on the related jobs, split at 0.414; A3 convergence of s). One GPU job, estimate 1.0 GPU-h, cap 1.5: planted pairs at the birth loads (room-b, R1b), an activity-matched control R_J (R2b), all 138 own ceilings at T_15 (R3b). Judge labels through the anthropic-direct path, cap $15, on the user's go (R4c). Point predictions in SPEC2 §5, logged before any new data. No rule of `SPEC.md` changed. Open: A1–A3 by script, then the §3 code and dry run, freeze 2, then the launches on the user's go. The amendment is this commit, tag `reuse-amendment-2`.
+
+## 2026-11-01, amendment 2, offline tasks A1–A3 (coordinator, Fable 5.1), SPEC2 §2 and §6.1
+
+Script `scripts/review/second_review.py`: the second review's `recompute.py` copied in and extended; falls, s and I from `falls/*.npz`, nothing from `verdict.json`; bootstrap over neurons, 2,000 draws, seed 0 (the ceilings' s interval over splits, as SPEC2 A2 says). Output `results/primary/offline2.json`. Run 2026-11-01 15:50 CST, before any new forward or API call.
+
+- **A1.** Own fall 0.529 at birth → 0.526 at T_15 over the 147 jobs live at both, paired median −0.009 [−0.023, 0.018], 70 of 147 rise; cross fall 0.112 → 0.182, paired +0.054 [0.027, 0.061]. Matches F4. Correction notes written at `results/RESULTS.md` Result 3 (top) and `results/REVIEW_2026-11-01.md` D1 (addendum). Figures unchanged.
+- **A2.** I* = (0.174 + 0.653) / 2 = 0.414. Related live jobs, 56: high group (I ≥ 0.414) 25 jobs, median s 0.34 [0.28, 0.38]; low group 31 jobs, s 0.14 [0.12, 0.18]. References: ceilings' s 0.41 [0.34, 0.46] over the 138 birth reads; unrelated s 0.10 (92 jobs). Verdict **neither**: the high group's interval contains neither the ceilings' median (0.41) nor lies below the ceilings' interval (0.38 ≥ 0.34), and the low group's interval sits above the unrelated median. Failing input, the 92 unrelated jobs under the same rule: high group 17 jobs (SPEC2 wrote "8% of 92"; at 0.414 it is 18%), s 0.24 [0.20, 0.28] → partial reuse, not mixture, so the rule fails as it must. Spearman I against s: related +0.81, unrelated +0.71, ceilings +0.81. SPEC2 §5 predicted mixture: **refuted**. The post's A2 sentence is the "if no" column: related pairs reuse at half strength on the median, with the spread (q25 0.22, q75 0.59 from the second review) stated.
+- **A3.** Jobs' s 0.14 → 0.18, paired +0.020 [0.020, 0.040], n 147 (s moves in steps of 0.02, so the interval's low end equals the point); ceilings' s 0.44 → 0.48, paired +0.040 [−0.020, 0.160] over the 17 reads of 15 splits. Verdict **no change** (the ceiling interval contains 0). SPEC2 §5 predicted converge with an s rise of 0.04: **refuted** on the rule; the jobs' rise is 0.02 with an interval above 0, the ceilings' is not. The post drops the convergence sentence.
+
+Reading, no rule: the related jobs above the midpoint share a third of their drivers with O*, under the same-job splits' 0.41 and above the unrelated 0.10; the unrelated jobs above the midpoint (17 of 92) share a quarter. I and s move together in every set, so the split by I is also a split by shared drivers; the mixture reading (same job split by the clusterer) would have needed the high group's s at the ceilings' value, and it is not there.
+
+Next (SPEC2 §6.2): one Opus worker in `../interp_research-reuse` for the §3 stage, steps file, `verdict2.py`, dry runs, and the §4 item builder with its `--dry-run` batch; coordinator reviews the diff; freeze 2.
+
+## 2026-11-01, §6.2 code (Opus worker), amendment 2
+
+SPEC2 §3 and §4 code, uncommitted on `research/reuse` at head `14ebb2c4`, for the coordinator's diff review and the freeze-2 commit. Nothing was
+launched, no S3 write, no API call, no model run except the tiny random OLMo 3 configs of the dry run on CPU. SPEC.md, SPEC2.md, RESULTS.md, the
+reviews, `verdict.py`, `second_review.py` and `.claude/` are unchanged. The primary and sniper stages behave as before: dry-run parts 1–4 print the
+same numbers as the "§13.1 code" entry (VERDICT_OK, R1 0.963 [0.928, 1.008], the three failing inputs), and every changed condition in the job is
+equal for the old stages (`stage != "primary"` → `stage == "sniper"` for the freeze rule; `evaluate(extra=None)` banks the same npz).
+
+Files:
+- `infra/aws_pg/jobs/reuse_ablate.py` (591 → 672 lines): `--stage amend2`, arm sets `amend2_t15` and `amend2_birth`, `--setting` (planted pairs from
+  `setting_items.json`), `Job.active_job` (B2: D(J), D(O*), R_J, a_P before and one arm `rj_direct_m50`; the npz also banks `own_layer/own_neuron`,
+  `cross_layer/cross_neuron` (the matched k, in order), `rj_energy`, `match_energy`), `Job.primary_splits` (B3: the 129 distinct own splits, read on
+  side 2 at T_15 with identity, own D(side 2), cross D(side 1)); B1 is the existing `Job.planted` at m 50 on the 56 pairs.
+- `infra/aws_pg/steps/reuse_amend2.json` (new, 47 lines): t15, t06 … t13; no `--from-step`. Launch: upload to
+  `s3://pg-lineage-769063704696/results/reuse/amend2/<n>/steps.json`, then `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args ' --steps-s3
+  s3://pg-lineage-769063704696/results/reuse/amend2/<n>/steps.json' --budget-min 120 --type g6e.2xlarge --no-weights --s3-prefix
+  results/reuse/amend2/<n> --detach --json` (n set by the coordinator). Parsed offline with `JR.parser()`: every revision equals `REVISION` and the
+  items' grid; S3 copies of both item files rehashed equal to the local ones (82bb936e…, 67537660…).
+- `studies/reuse/scripts/verdict2.py` (new, 575 lines): imports verdict.py's reader and bootstrap unchanged; outputs `results/amend2/verdict2.json`
+  and `GRID2.md`; exit 0 / 1 / 3 as verdict.py, 4 when the amend2 bank is incomplete (nothing computed or written).
+- `infra/aws_pg/jobs/reuse_dryrun.py` (490 → 666 lines): part 5, the amend2 stage on the tiny models with verdict2 as a subprocess.
+- `studies/reuse/scripts/judge_items.py` (new, 218 lines) and its output `studies/reuse/results/amend2/judge/` (requests 4.87 MB, keys, manifest).
+- `infra/pg/settings/anthropic_sonnet55_high.json` (new, byte-identical to `research/integrate`'s, git blob f54219f8).
+
+Forwards (readouts, counted as `metrics.json → forwards` counts them; captures are the unablated forwards that rank drivers):
+
+| step | arm set | jobs | B2 | B1 | B3 | readouts | captures |
+|---|---|---|---|---|---|---|---|
+| t15 | amend2_t15 | 150 | 2,928 | 0 | 3,556 | 6,484 | 4,967 |
+| t06 | amend2_birth | 2 | 40 | 6,048 | 0 | 6,088 | 1,382 |
+| t07 | amend2_birth | 3 | 72 | 6,048 | 0 | 6,120 | 1,406 |
+| t08 | amend2_birth | 9 | 168 | 6,048 | 0 | 6,216 | 1,527 |
+| t09 | amend2_birth | 18 | 354 | 6,048 | 0 | 6,402 | 1,715 |
+| t10 | amend2_birth | 13 | 266 | 6,048 | 0 | 6,314 | 1,605 |
+| t11 | amend2_birth | 28 | 536 | 6,048 | 0 | 6,584 | 1,919 |
+| t12 | amend2_birth | 42 | 822 | 6,048 | 0 | 6,870 | 2,200 |
+| t13 | amend2_birth | 35 | 670 | 6,048 | 0 | 6,718 | 2,064 |
+| total | | | 5,856 | 48,384 | 3,556 | **57,796** | 18,785 |
+
+B2 = 2 × |J| (a_P before and R_J); B1 = 56 × (12 × 5 + 12 × 4) (labels: before, identity, own, cross, R; shuffled: before, identity, own, cross);
+B3 = 4 × |side 2| over 129 splits. SPEC2 wrote about 52,000; the difference is the shuffled unit's identity arm (5,376) and B2's a_P before (2,928).
+Estimate from the primary run's measured throughput (71.2 context-forwards per unit-second at its t15; S3's 74.9) and its per-load overhead
+(download, corpus, load, known number, ā: 191 s at T_15, 1,059 s over the eight birth loads, 53 s of instance time outside the steps):
+2,325–2,379 s, **0.65–0.66 GPU-h**, against SPEC2's 1.0 estimate, 120 min budget and 1.5 GPU-h cap.
+
+Dry run (i), verdict2 on the primary bank with the new arms absent: `python3 studies/reuse/scripts/verdict2.py --amend2-run
+studies/reuse/results/primary/1 --out /private/tmp/claude-501/reuse_dry/amend2/verdict2_primary_bank`, exit 4, the out directory not created
+(log `/private/tmp/claude-501/reuse_dry/amend2/verdict2_primary_bank.log`), first and last lines verbatim:
+
+    AMEND2_BANK_INCOMPLETE: the amend2 bank lacks what SPEC2 §3 names; nothing is computed or written.
+      missing: studies/reuse/results/primary/1/t15/metrics.json: stage is 'primary', not 'amend2'
+      missing: studies/reuse/results/primary/1/t15/metrics.json: arms is 'primary', not 'amend2_t15'
+      missing: studies/reuse/results/primary/1/t15/metrics.json: setting_sha256 is None, not '6753766065c84631a98c7634c8939e31d5f7c1240f0504af00941f6ef0973d98'
+      missing: studies/reuse/results/primary/1/t15/metrics.json: job L04N10274+:c2 has no rj_direct_m50 arm or no npz
+      ...
+      ... and 864 more
+
+Dry run (ii), the B1 reader on the S3 bank: `python3 studies/reuse/scripts/verdict2.py --dry-run-s3 --out
+/private/tmp/claude-501/reuse_dry/amend2/verdict2_dry_s3`, exit 0, output `.../verdict2_dry_s3/verdict2_dry_s3.json`, verbatim:
+
+    CHECK median_full_sides: recomputed 0.1298 vs S3.json 0.1298 -> match
+    CHECK p95_full_sides: recomputed 0.4567 vs S3.json 0.4567 -> match
+    CHECK median_shuffled: recomputed 0.7242 vs S3.json 0.7242 -> match
+    CHECK p95_shuffled: recomputed 0.9896 vs S3.json 0.9896 -> match
+    B1 on S3 T_15 as one load: planted median 0.163 [0.109, 0.220], p95 0.468; room-b 0.185 (ceilings at birth 0.653 over 138), shuffled -0.333, line 0.200 (reported, not enforced)
+    DRY_RUN_S3_OK /private/tmp/claude-501/reuse_dry/amend2/verdict2_dry_s3/verdict2_dry_s3.json
+
+The same run read the whole primary bank through verdict.py's reader, recomputed R1 and R3 equal to `verdict.json` within 1e-6, and the T_15
+planted reference equal to S3.json within 0.01. Read from existing data, no rule: with S3's T_15 planted pairs standing in for the birth loads, room-b
+is 0.185, under the 0.200 line.
+
+Dry run (iii) and the offline gate, tiny models: `PYTHONDONTWRITEBYTECODE=1 /Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python
+-m infra.aws_pg.jobs.reuse_dryrun --out /private/tmp/claude-501/reuse_dry/amend2/dry`, exit 0, log `/private/tmp/claude-501/reuse_dry/amend2/dry.log`.
+Part 5 also checks, per load: identity exactly 0; every job, split and planted unit with its arms; one `arms.jsonl` line per unit and arm; D(J),
+D(O*) and a_P before equal to the primary bank's; R_J and both energies equal to a recomputation from a fresh capture of J and `random_matched`.
+Part 5 output, verbatim:
+
+    verdict.py on the amend2 dry primary bank: ['Jobs over 8: run 8, not run 0, cancelled at birth 0, live at birth 8, live at both checkpoints 2.', 'VERDICT_GATES_FAILED: room']
+    verdict2 on the primary bank as the amend2 bank: AMEND2_BANK_INCOMPLETE: the amend2 bank lacks what SPEC2 §3 names; nothing is computed or written.
+    Jobs over 8: live at birth 8 (by load {'t08': 4, 't11': 4}), live at T_15 2, live at both 2; ceiling reads at birth 7, splits at T_15 6; planted pairs 4.
+    GATE known_number t15: value 0; failing input 3.006; identity 0 -> pass
+    GATE completeness t15: value 0.001421; failing input 0.4247; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t15: value 0; failing input 42; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t08: value 0; failing input 1.238; identity 0 -> pass
+    GATE completeness t08: value 0.0026; failing input 0.3923; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t08: value 0; failing input 96; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0; failing input 0.7645; identity 0 -> pass
+    GATE completeness t11: value 0.003518; failing input 0.7347; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t11: value 0; failing input 96; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE b2_a_before_reproduces: value 0; failing input 1.542; identity 0 -> pass
+    GATE b2_drivers_reproduce: value 0; failing input 16; identity 0 -> pass
+    GATE b3_s3_splits_agree: value 0; failing input 1.172; identity 0 -> pass
+    GATE room_b: value 1.113; failing input -0.2297; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    GATE positive_control_rj: value 1.031; failing input -0.3563; identity 0 -> pass
+    RULE R1b: median I at birth 0.963 [0.928, 1.008] on 8 live jobs vs planted at birth -0.451 [-0.646, -0.415] (p95 -0.127), room-b 1.113 -> not refuted: no overlap and real I is higher
+         T_15 comparison: I_T15 1.552 [0.451, 2.654] vs planted T_15 -0.022 [-0.838, 0.768] -> overlap
+    RULE R2b: median cross - R_J at birth 1.266 [1.084, 1.628] on 8 live jobs -> specific beyond activity: the interval is above 0
+    RULE R3b: (R3 rise 0.799 [-0.115, 1.712]) - (ceiling rise -0.545 [-1.178, 0.089] over 2 reads) = 1.343 [-0.204, 2.890] -> generic: the interval contains 0
+    REPORTED: R_J fall at birth -0.356 [-0.628, -0.240], at T_15 -3.751; random 0.045, foreign 0.208; R_J energy relative gap median 0.0276
+    PREDICTION | planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | observed -0.451 [-0.646, -0.415] -> refuted
+    PREDICTION | room-b | 0.25 | under 0.20 | observed 1.113 -> landed
+    PREDICTION | R1b | refuted (overlap) | not refuted | observed not refuted: no overlap and real I is higher -> refuted
+    PREDICTION | R_J fall median | 0.02 | over 0.06 | observed -0.356 at birth over 8 live jobs -> landed
+    PREDICTION | R2b | specific beyond activity | interval contains 0 | observed 1.266 [1.084, 1.628] -> landed
+    PREDICTION | ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | observed -0.545 [-1.178, 0.089] over 2 reads -> refuted
+    PREDICTION | R3b | generic | reuse grows beyond | observed 1.343 [-0.204, 2.890]: generic -> landed
+    VERDICT2_OK /private/tmp/claude-501/reuse_dry/amend2/dry/amend2/verdict2/verdict2.json
+    FAILING_INPUT shuffle_planted: gate room_b failed, as each must; gates failed: ['room_b']
+    FAILING_INPUT swap_own_rj: gate positive_control_rj failed, as each must; gates failed: ['positive_control_rj']
+    PASS amend2: T_15 and two birth loads, identity exactly 0, R_J recomputed, verdict2 stops without the new arms, green, and failing on each failing input
+    REUSE_DRYRUN_OK
+
+`verdict.py` on part 5's dry primary bank fails its own T_15 room gate (two dry setting ceilings); part 5 uses only its `verdict.json` (count, R1,
+R3), which verdict2 checks its reading against. On the dry bank 5 of 7 ceiling reads have no finite I at the "T_15" model (contexts chosen on
+another random model give no positive a_P there); verdict2 drops them and prints the count ("over 2 reads").
+
+Judge items, nothing sent. `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 <harvest venv python> studies/reuse/scripts/judge_items.py`, verbatim (from the
+identical rebuild into `/private/tmp/claude-501/reuse_dry/amend2/judge_rebuild`; requests sha256 61725bde… and keys e19ab9ed… equal in both builds):
+
+    210 requests ({'primary': 150, 'planted': 30, 'ceiling': 30}), by tercile {'primary': {0: 50, 1: 50, 2: 50}, 'planted': {0: 10, 1: 10, 2: 10}, 'ceiling': {0: 10, 1: 10, 2: 10}}; 3627 primary and ceiling contexts equal W4's clusterer lines
+    input 1,823,022 tokens (8681 mean, 12831 max per request, 2.54 chars/token); output 830 expected / 3000 high per request; $2.69 expected, $4.97 high, $10.22 if every reply used max_tokens 8000
+    JUDGE_ITEMS_OK /private/tmp/claude-501/reuse_dry/amend2/judge_rebuild/explain/requests/reuse2-judge.jsonl
+
+`--dry-run` opens no connection: `run_message_batch` returns at its `if dry_run: return []` (research/integrate `infra/pg/neurons_llm.py` lines
+817–818) before `open_sidecar` and `anthropic_client()`; `import anthropic` exists only inside `anthropic_client` and `call_anthropic`; `urllib` is
+used only by the openai_compat path. `run-batch` is not on `research/reuse`; the file was taken from `research/integrate` (1b3e1045) with `git
+show` into scratch, so no other worktree was touched. Run without any key in the environment: `env -u ANTHROPIC_API_KEY PYTHONDONTWRITEBYTECODE=1
+python3 /private/tmp/claude-501/reuse_dry/amend2/nllm/neurons_llm.py run-batch --explain studies/reuse/results/amend2/judge/explain --batches
+reuse2-judge --settings infra/pg/settings/anthropic_sonnet55_high.json --dry-run`, exit 0, no file written under the explain directory, verbatim:
+
+    dry run: 210 requests from ['reuse2-judge'] in 1 Message Batch(es) of [210] requests and [5158712] bytes, models {'claude-sonnet-5-5': 210}, effort high
+
+Token and dollar estimate at Sonnet 5.5 Batch prices ($1 / $5 per M input / output after the 50% discount), effort high: input 1.823 M tokens
+(characters / 2.54, the ratio measured on Sonnet 5.5 usage logs of W4-format text: C2 judge 2.539, C4 clusterer 2.58) = $1.82, no cache read counted
+(the shared prefix before "Record A:" is about 70 tokens); output 830 tokens per call expected (C4 clusterer at high, 814–848 per call) = $0.87, or
+3,000 high = $3.15. **$2.69 expected, $4.97 high, $10.22 if every reply ran to max_tokens 8,000**, under the $15 cap.
+
+Judgment calls:
+1. B2 reads a_P before and R_J only, no identity arm and no second cross read; Δ(D(O*); J) comes from the primary bank. verdict2 gates the amend2
+   a_P before against the primary bank's (median known ratio ≤ 1e-2) and D(J), D(O*) against its own and cross sets (0 differences), each with the
+   other checkpoint as failing input. SPEC2 §3: "One arm, 12 forwards per job per load."
+2. R_J's mean |a| comes from the unablated capture of J that already ranks D(J) (`UR.capture`: a [N, W] at every layer up to L at the marked
+   token, one row per context); no new hook, nothing of it banked but R_J, its energies and the matched k. SPEC2 §3: "read from the identity forward
+   (all MLP layers below L at the marked position; one tensor per context)". The identity gate (exactly 0) equates the two forwards.
+3. R_J is `random_matched(D(O*), D(J), mean |a| over J)`: it also excludes neurons already picked (SPEC §2's R convention), so R_J never names a
+   neuron twice. SPEC2 §3: "the neuron of the same layer, not in D(J) ∪ D(O*), nearest to k in mean |a_k|".
+4. Mean |a| over all of J's read contexts (cap 12), a_P > 0 or not. SPEC2 §3: "at the marked token over J's contexts".
+5. B1 reuses `Job.planted` unchanged, so the shuffled unit carries an identity arm as in S3 (+5,376 readouts) and one reader serves both banks; the
+   shuffle is S3's permutation. SPEC2 §3: "side labels shuffled within pair at the same loads (own and cross only)".
+6. Planted pairs at birth keep the T_15 λ and side labels from `setting_items.json`; at a birth checkpoint side J need not be the side where A's term
+   is larger. SPEC2 §3: "The 56 planted pairs of S3 (`inputs/setting_items.json → planted`)".
+7. No `--from-step`: no amend2 arm uses Q or any T_15 state. T_15 still runs first. SPEC2 §3: "T_15 first (Q and the ceilings' T_15 reads)".
+8. B3 reads the 129 distinct keys once at T_15 and pairs each of the 138 birth reads with its key's read, as A3 paired 17 reads of 15 splits;
+   verdict2 asserts both reads are on the same side-2 contexts. SPEC2 §3: "paired median of I_ceil(T_15) − I_ceil(birth) over the 138 splits".
+9. Birth weights: each (pair, load) in a tercile carries that load's live-job count (recomputed from the primary bank, sum asserted equal to
+   `verdict.json → count.live_at_birth` 148, which holds no per-load count); terciles carry their share of the primary jobs (one third each).
+   Point Σ_t share × weighted median; 95th percentile with entry weight share / pairs in tercile × load count; weighted quantiles by inverted CDF.
+   SPEC2 §3: "weighted so each birth checkpoint carries the primary set's live-job count at that checkpoint … and each tercile carries one third".
+10. room-b's line is 0.200 flat, no m_r. SPEC2 §3: "… minus the planted 95th percentile at birth ≥ 0.200".
+11. R1b reads R1's 148-job interval recomputed from the primary bank; the T_15 comparison (I_T15 against S3's count-matched reference) is always
+    reported and becomes the reading when room-b fails. SPEC2 §3: "if room-b fails, R1b is cannot separate at birth, and the post reports the T_15
+    comparison".
+12. R2b's failing input is gate `positive_control_rj`: own median at birth (150 jobs read at birth, primary bank) ≥ 0.25 with R_J's median as the
+    failing input (< 0.25); `--swap own rj` must fail it; R2b is stamped if R_J reaches 0.25. SPEC2 §3: "Failing input: R_J in place of own must fail
+    the positive control (median fall under 0.25)."
+13. The §5 "R_J fall median" is the median R_J fall at birth over the 148 live jobs. SPEC2 §3: "R_J's absolute fall against the random-matched R's
+    (0.007) and the foreign fall (0.010)", both medians over live jobs at birth.
+14. R3b bootstraps the union of the jobs' and the ceilings' neurons jointly; ceiling reads without a finite I at either checkpoint are dropped and
+    counted. SPEC2 §3: "bootstrapped over neurons jointly".
+15. The 15 splits S3 read at T_15 form gate `b3_s3_splits_agree`: median known ratio of side-2 a_P before ≤ 1e-2, failing input the split's birth
+    read; I_ceil, own and cross differences reported. Brief: "verdict2 reports the agreement of those 15 as a known-number check of the new stage".
+16. verdict2 reads nothing unless all nine loads say stage amend2 and done and hold every unit and arm (exit 4); a load that stopped is not read in
+    part (SPEC §13.3's one debug on a fresh prefix applies). SPEC2 §3: "on the primary bank with the new arms absent it must stop, not fill".
+17. `--dry-run-s3` checks four S3.json planted numbers and reports the S3-as-one-load B1 block without enforcing it: there room-b is 0.185, so a
+    shuffle on that bank cannot show a change; the failing inputs are shown on the tiny bank. SPEC2 §3: "on the sniper S3 bank it must reproduce the
+    full-side planted median at T_15 within 0.01".
+18. GRID2's outcome column applies each §5 "refuted if" cell (rows asserted verbatim in SPEC2.md); R1b "cannot separate at birth" and R3b "the
+    same-job rise is larger" read "neither". SPEC2 §5: "The post reports this table filled, landed or not."
+19. Judge passage text is W4's clusterer text (256 tokens before, 16 after, inside the document, ⟦ ⟧, ↵), rendered from the local corpus copy
+    `interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus` (tokens.npy sha256 equal to its manifest; nothing downloaded); all
+    3,627 primary and ceiling contexts equal W4's request lines character for character. The planted neurons are not W4 poles, so their text exists
+    locally only through that corpus copy. Brief: "reuse that source"; "The laptop must not download the corpus from S3". For the coordinator: the
+    brief's stop sentence ("If the text exists nowhere locally and only the corpus has it, stop and report") was read as a ban on downloading; if
+    it bans reading the local copy, the 30 planted items need another source.
+20. Window 256 before (the clusterer's strings, from which the labels R4c checks were made), not the W4 judge's 64. SPEC2 §4 names no window.
+21. Controls: planted, per tercile the first 10 pairs by unit id; ceiling, the primary jobs' distinct own splits with both sides (capped 12) ≥ 6
+    contexts (the primary floor), per tercile the first 10 by split key. The setting set has 4 tercile-0 splits with both sides ≥ 6, too few for 10
+    per tercile. SPEC2 §4: "30 planted-pair sides … and 30 ceiling-split sides …, blind in the same batch".
+22. Request form: role judge (the direct path needs exactly one "\n\nRecord A:\n"), the question verbatim on the first line, one format line, sets
+    as bullets with no rank, activation or token index; ids `judge:reuse2:<6 digits>` from a seeded permutation, Record A chosen by one seeded coin
+    per item, the key in `judge/keys/`; schema {label: related | unrelated, why}; max_tokens 8,000 (W4's judge). SPEC2 §4: "order of the two sets
+    randomized per item, seed 0".
+23. Settings: `anthropic_sonnet55.json` is effort low (on research/integrate; neither file is on research/reuse), so `anthropic_sonnet55_high.json`
+    was added here byte-identical to research/integrate's. SPEC2 §4: "settings `infra/pg/settings/anthropic_sonnet55.json`, effort high".
+24. Dry-run part 5 builds its own primary bank: part 4's items give the split read at both births different sides, while the real items carry one
+    set of sides per key (21 repeat namings, all identical), which `Job.primary_splits` asserts.
+25. Part 5's four planted pairs were fixed by a probe of 145 candidates at "T_8" and "T_11"
+    (`/private/tmp/claude-501/reuse_dry/amend2/probe/out/T_{8,11}/metrics.json`): on these 128-wide random models two neurons of a layer share up to
+    half their top-50 drivers, so a pair's I can sit near 1; the four keep I under 0 at both loads so room-b can pass on the dry bank and its failing
+    input can be seen to fail. This says nothing about the real model.
+
+Open: the coordinator's diff review and the freeze-2 commit (tag `reuse-freeze-2`); then the GPU job and the batch on the user's go.
+
+## 2026-11-01, §6.2 review and freeze 2 (coordinator, Fable 5.1)
+
+Reviewed the worker's diff: `infra/aws_pg/jobs/reuse_ablate.py` (+81), `infra/aws_pg/jobs/reuse_dryrun.py` (+176), `infra/aws_pg/steps/reuse_amend2.json`, `infra/pg/settings/anthropic_sonnet55_high.json` (byte-identical to research/integrate's), `scripts/verdict2.py` (575), `scripts/judge_items.py` (218), `results/amend2/judge/` (manifest, keys, 210 requests, sha256 in the manifest). Reran every dry run myself: verdict2 on the primary bank stops with exit 4 and writes nothing; `--dry-run-s3` reproduces S3.json's full-side median 0.1298, p95 0.4567 and the shuffled 0.7242 / 0.9896; the tiny-model dry run prints `REUSE_DRYRUN_OK` with `room_b` and `positive_control_rj` failing on their failing inputs (`/private/tmp/claude-501/reuse_dry/amend2/coord_dry.log`, 80 lines).
+
+Checked in the code: R_J is `random_matched(D(O*), D(J), mean |a| over J)`, same layer, outside both sets and the neurons already picked, deterministic; its energies are at the marked token (verdict2 asserts `rj_energy` equals mean |set_a| over J); the R2b comparison across the two banks is a known-number gate (median ratio of a_P before ≤ 1e-2 on identical `tok`), not an exact-equality assertion, so bf16 differences between instances cannot break it; B1 reuses `Job.planted` at the birth loads with cap 12 and no count-matched draws; B3 reads the 129 distinct splits once at T_15 and pairs the 138 birth reads; the steps file runs T_15 first, no `--from-step`; the judge request carries the SPEC2 §4 question verbatim, ⟦ ⟧ around the marked token, 256 tokens before and 16 after, both-set order by seed 0, 210 requests (150 + 30 + 30), `claude-sonnet-5-5` at effort high, max_tokens 8000, structured output {label, why}; `run-batch --dry-run` returns before a client exists (research/integrate `infra/pg/neurons_llm.py` line 817).
+
+Accepted as written, three notes. (1) The planted controls' text is rendered from the corpus copy already on disk in `../interp_research-neurons-harvest` (tokens.npy hash-checked against its manifest; nothing downloaded): allowed, the rule forbids downloads, not reads of a copy that exists. The other 3,627 primary and ceiling passages equal W4's clusterer lines character for character. (2) Forwards 57,796 plus 18,785 ranking forwards, above SPEC2's 52,000 because the shuffled planted unit keeps its identity arm and the R_J unit reads a_P before; the worker's estimate 0.66 GPU-h is under the 1.0 estimate and the 1.5 cap. (3) On S3's T_15 pairs read as one load, room-b would be 0.185 against the 0.200 line, so R1b "cannot separate at birth" is a live outcome; SPEC2 §5 predicted 0.25.
+
+Freeze 2 is this commit, tag `reuse-freeze-2`. Nothing forwarded or sent before it. The user's standing instruction for this session ("execute SPEC2.md completely end to end", 15:32 CST) is read as the go of §6.3 for both launches; the API batch is capped at $15 by SPEC2 §4 and estimated at $2.69 ($4.97 high, $10.22 if every reply ran to max_tokens), and it will be charged to key 2 (`ANTHROPIC_API_KEY_2`, Console org "Mandy's Individual Org", `infra/operations/credits/ANTHROPIC_KEYS.md`), the key whose credit may lapse first.
+
+## 2026-11-01, amendment 2 GPU launch (coordinator, Fable 5.1), SPEC2 §6.3
+
+Launched 2026-11-01 16:16 CST (22:16Z) at freeze 2 (`e1024553`, tag `reuse-freeze-2`): instance `i-08186c15a75acca6f`, g6e.2xlarge, prefix `results/reuse/amend2/1` (fresh), steps `reuse_amend2.json` uploaded to `s3://pg-lineage-769063704696/results/reuse/amend2/1/steps.json`, budget 120 min, reaper at 2026-11-02T00:26:07Z; `results/amend2/1/launch.json`. The pg tarball is `infra/` of the working tree at the freeze commit; this journal entry makes the tree dirty after the launch, so `pg_git_sha` will read `-dirty` with `git diff e1024553 -- infra/` empty, as in the primary run. Estimate 0.66 GPU-h (57,796 forwards plus 18,785 ranking forwards over 9 loads); stop rules as SPEC §13.3; the run is killed at 90 min of wall clock if STATUS has not appeared (the 1.5 GPU-h cap). Polling `metrics.json` only.
+
+SPEC2 §5 restated before any new number:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] |
+| room-b | 0.25 | under 0.20 |
+| R1b | refuted (overlap) | not refuted |
+| R_J fall median | 0.02 | over 0.06 |
+| R2b | specific beyond activity | interval contains 0 |
+| ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 |
+| R3b | generic | reuse grows beyond |
+| A2 | mixture | partial or neither — **observed neither (offline, above)** |
+| A3 | converge, s rise 0.04 | no change — **observed no change (offline, above)** |
+| judge agreement with clusterer | ≥ 0.75 | under 0.65 |
+| R4c | holds | interval contains 0 |
+
+## 2026-11-01, amendment 2 judge batch submitted (coordinator, Fable 5.1), SPEC2 §4 and §6.3
+
+Dry run first, no key in the environment, from the research/integrate worktree's `infra/pg/neurons_llm.py` (the reuse branch has no `run-batch`) with `uv run --no-project --with anthropic --with numpy --with transformers --with tokenizers`: "dry run: 210 requests from ['reuse2-judge'] in 1 Message Batch(es) of [210] requests and [5158712] bytes, models {'claude-sonnet-5-5': 210}, effort high". Then submitted once, 2026-11-01 16:21 CST, with key 2 loaded inside the command: Message Batch `msgbatch_01PcBSZxvCR6ifVzmY7rvqtR`, 210 requests, mapping `results/amend2/judge/explain/responses/anthropic_batches/msgbatch_01PcBSZxvCR6ifVzmY7rvqtR.json`, sidecar `responses/reuse2-judge.backend.json`. Estimate from the manifest: input about 1.82M tokens, $2.69 expected, $4.97 high, $10.22 if every reply ran to max_tokens 8,000; cap $15. The dollars are read from the usage log after `collect-batch` and written to `infra/operations/credits/ANTHROPIC_KEYS.md`. The gate on the labels (SPEC §12, SPEC2 §4): at least 0.85 of the 30 planted sides labelled unrelated and 0.85 of the 30 ceiling sides labelled related, else the labels are not used.
+
+## 2026-11-01, R4c script and figure code frozen before any label or new number (coordinator, Fable 5.1)
+
+`scripts/judge_verdict.py` (R4c, SPEC2 §4): the judge gate (0.85 of each control group as constructed, declines in the denominator), R4 under the judge labels with the frozen bootstrap, agreement with the clusterer, R4 where both sources agree; I and the cancel rule recomputed from `falls/*.npz` through `second_review.falls`. Dry run on fabricated answers (controls as constructed, primary as the clusterer, one planted item declined): gate passes, R4c 0.227 [0.133, 0.297] equal to the frozen R4 to 1e-6; the failing input (judge labels permuted, seed 0) fails both gate halves (0.567, 0.533) and R4c is not read; `JUDGE_DRY_OK`. `scripts/figures.py`: `--verdict2` adds the birth planted band (5th–95th weighted percentile per tercile, SPEC2 B1 weights) and the birth planted median to fig1 and draws fig4, I_ceil at T_15 against I_ceil at birth over the ceiling reads with the diagonal null, the paired rise and R3b; smoke-tested on the tiny-model verdict2.json. Committed before the batch is collected and before the GPU bank is read.
+
+## 2026-11-01, amendment 2 first samples, T_15 load (coordinator, Fable 5.1), SPEC §13.3
+
+`t15/metrics.json` pulled 16:25 CST (22:25Z): status done, `pg_git_sha e1024553c3e2`, 150 of 150 jobs and 129 of 129 ceiling splits, 6,484 forwards, 2,377,310 tokens, units 165 s, wall after load 235 s, load 54 s, download and corpus 137 s. Gates: known number ratio 0.0 (failing input 0.195, tol 0.01); completeness 1.0e-3 (wrong layer 0.324); identity max |Δ| exactly 0.0 on 889 contexts while own drivers moved 889 of 889 (median fall 0.539). Samples (`t15/samples/arms.jsonl`, 408 lines, arms rj/own/cross, 279 units): R_J on `L04N10274+__c2`, marked ` deton` ("…without the danger of your security being deton"), a_P 0.236 → 0.227, the five top ablated R_J neurons at layers 2–3 with |A| under 0.004; its energy match: median mean-|a| 0.184 against the matched D(O*) neurons' 0.190, relative gap 3.4%. Ceiling `L04N10274+__c0_ceiling_side2` own arm, marked `osis`, a_P 0.353 → 0.156, 6 of 6 contexts positive. Prompts start at BOS, 257 tokens, end at the marked token. No aggregate fall, I or median read. The run continues; per-load timing predicts about 40 min for the 9 loads.
+
+## 2026-11-01, judge batch collected (coordinator, Fable 5.1)
+
+`collect-batch --max-attempts 1` (a non-answer reply is declined at once: one batch, refusals are declines) ended 16:25 CST: `msgbatch_01PcBSZxvCR6ifVzmY7rvqtR` collected, 210 answers, 0 failures, 0 declined, every reply `end_turn`. Usage log `results/amend2/judge/explain/responses/reuse2-judge.usage.jsonl`: 1,721,115 input tokens (cache write 23,635, cache read 8,343), 25,892 output tokens (123 per call), **$1.881** at Batch list prices (estimate was $2.69; cap $15), charged to key 2, written to `infra/operations/credits/ANTHROPIC_KEYS.md` (key 2 remaining $198.12, total $387.52). No label has been read: `responses/reuse2-judge.jsonl` stays closed until the executor's unblinding entry after STATUS (SPEC2 §6.4), where `judge_verdict.py` runs once after the response samples are opened.
+
+## 2026-11-01, amendment 2 verdict (Opus executor)
+
+SPEC2 §6.4, from the worktree root `/Users/abaybektursun/projects/interp_research-reuse` at HEAD `99a3641f` (tracked change: this journal only).
+The job is finished: `results/amend2/1/STATUS` reads `exit=0`; `results/amend2/1/run.json` holds launch 2026-11-01T22:16:07Z, STATUS
+2026-11-01T22:57:52Z, 2,505 s, 0.696 GPU-h, nine loads done. Step 1 was written into this entry before either verdict script ran and before
+any aggregate was computed.
+
+### Step 1, samples before any number
+
+Selection: the R_J job `L10N9794+:c0` (born T_9) and its ceiling split `L10N9794+__c1` are the ones the primary samples entry quoted at T_9, so
+the same contexts can be set beside the earlier read; the birth load is `t09` (that job's birth load); the planted pair is `PL15_00` (tercile 1,
+the first by unit id). One context per line, the first by rank, unless stated. Drivers: layer, neuron, A, a.
+
+(a) T_15 load, `results/amend2/1/t15/samples/arms.jsonl`.
+- R_J, unit `L10N9794+__c0`, arm `rj_direct_m50`, set_size 50, 12 contexts (12 with a_before > 0). Context tok 9873028, 257 tokens, tail
+  `"express = require('express');\n\nconst Users = require('../helpers/userDb')\n\nconst router = express.Router();\n\n\nrouter.get"`, marked
+  `.get`, a_before 2.9316, a_after 2.8069. Top five ablated: L5N6581 A −0.0579 a −0.1970; L7N4100 A −0.0392 a 0.2573; L7N5489 A −0.0308
+  a −0.2363; L9N8026 A 0.0260 a 0.3181; L5N8503 A −0.0259 a 0.2053.
+- Ceiling side 2, unit `L10N9794+__c1_ceiling_side2`, 7 contexts (7 with a_before > 0). Context tok 20157033, 257 tokens, tail
+  `"ize.INTEGER,\n    price: Sequelize.INTEGER\n  }, {\n    tableName: 'houses'\n  })\n  \n  House.sync()\n\n  //***********1****GET"`, marked `GET`,
+  a_before 2.6051 (the T_9 read of this context in the primary samples entry: 8.6523).
+  - own D(side 2), `own_direct_m50`, set_size 50: a_after 0.5439. Top five: L8N1629 A 0.5017 a 0.6816; L7N7195 A 0.3441 a 0.6013; L7N2090
+    A 0.3380 a 0.5626; L6N9631 A 0.2220 a 0.4828; L5N10549 A 0.2054 a −0.3976.
+  - cross D(side 1), `cross_direct_m50`, set_size 50: a_after 0.7098. Top five: L8N1629 A 0.5017 a 0.6816; L7N2090 A 0.3380 a 0.5626; L6N9631
+    A 0.2220 a 0.4828; L5N10549 A 0.2054 a −0.3976; L5N294 A 0.1616 a −0.3189 (four of own's five). The top driver L8N1629 is the one the
+    primary samples entry quoted at T_9 (A 1.1347 there).
+
+(b) Birth load T_9, `results/amend2/1/t09/samples/arms.jsonl`.
+- R_J, unit `L10N9794+__c0`, `rj_direct_m50`, set_size 50, 12 contexts (12 with a_before > 0). Context tok 9873028, same tail and marked `.get`
+  as above; a_before 8.2916 (equal to the own arm's a_before for this job at T_9 in the primary samples entry), a_after 9.2461. Top five:
+  L8N5396 A −0.7298 a −6.4847; L6N5320 A −0.3859 a −3.7240; L7N5108 A −0.3552 a 5.1635; L9N9116 A −0.2003 a 5.8052; L9N5452 A −0.1876
+  a 13.1930.
+- Planted `PL15_00__planted`, 12 contexts (11 with a_before > 0). Context tok 1054101, 257 tokens, tail `'summary? Subsequently,we describe some
+  of these memories. Carpooling and public transport may not ensure instant results'`, marked ` results`, a_before 7.4181.
+  - own, `own_direct_m50`, set_size 50: a_after 1.9982. Top five: L13N7935 A 1.0682 a −44.6829; L13N2800 A 0.8240 a 20.3444; L10N8929
+    A 0.7334 a 15.9993; L11N9972 A 0.6224 a −19.9927; L14N10620 A 0.6111 a −38.4039.
+  - cross, `cross_direct_m50`, set_size 50: a_after 7.3688. Top five: L14N7448 A −0.1616 a −34.9270; L6N2671 A 0.0269 a −3.2892; L13N1433
+    A 0.0124 a 0.3933; L13N2967 A 0.0121 a −1.2131; L12N7112 A 0.0110 a −1.2465 (none of own's five).
+- Shuffled `PL15_00__planted_shuffled`, 12 contexts (8 with a_before > 0). The first by rank, tok 6030493, tail `'oday to pick up my whitening
+  tray. As of now, I am only doing the upper to try and whiten tooth #8 (my left front tooth)'`, marked `)`, has a_before −1.3614 (own a_after
+  −1.1156, cross a_after −1.5132), so the first context with a_before > 0 is quoted as well: tok 18795392, 257 tokens, tail `' report of their
+  findings, and do not have the power to follow up on whether their recommendations are being implemented'`, marked ` implemented`, a_before
+  0.9781.
+  - own, set_size 50: a_after 0.1372. Top five: L13N5363 A 0.2526 a 19.7354; L10N10677 A 0.1768 a −7.4845; L7N9196 A 0.1673 a 6.1846; L9N9706
+    A 0.1635 a 6.3259; L12N2398 A 0.1260 a 21.8193.
+  - cross, set_size 50: a_after 1.0135. Top five: L9N9706 A 0.1635 a 6.3259; L13N2183 A 0.1538 a −13.2797; L10N3583 A 0.1178 a −6.0010;
+    L12N7842 A 0.0352 a −2.3612; L7N8440 A 0.0216 a −0.7703 (one of own's five).
+
+(c) Format check over every load's `samples/arms.jsonl`. Lines (units): t15 408 (279), t06 282 (114), t07 283 (115), t08 289 (121), t09 298
+(130), t10 293 (125), t11 308 (140), t12 322 (154), t13 315 (147). Arm names: t15 {rj_direct_m50, own_direct_m50, cross_direct_m50}; every birth
+load {rj_direct_m50, own_direct_m50, cross_direct_m50, random_direct_m50}; no identity line is banked in the samples. Every line has set_size 50.
+Every context has `a_after`, starts with `<|endoftext|>`, has n_tokens ≤ 257, and five top ablated drivers all at layers below the unit's layer.
+Ends at the marked token: every context at T_15; at each birth load 15 contexts fail the string check, all of them the same three contexts of
+planted pair `PL05_02` (tok 20308479, 20308590, 20308537) on its five lines (planted own, cross, random; shuffled own, cross). Their marked token
+is a partial UTF-8 byte that decodes alone as `'�'`, and the decoded prompt ends with the joined character `単` (e.g. `'# initial_covariance
+が未入力ならば単'`). Recorded as a text-decoding property of the sample line; nothing is changed. Contexts shorter than BOS + 256 exist at every
+load.
+
+(d) Judge responses, `results/amend2/judge/explain/responses/reuse2-judge.jsonl` (`text` is {label, why}), keys
+`results/amend2/judge/keys/reuse2-judge.jsonl`, Record A's first passage from `results/amend2/judge/explain/requests/reuse2-judge.jsonl` (first 160
+characters, bullet included). Each line is the first in id order of its kind; nothing else was counted.
+- Planted, label equal to constructed: `judge:reuse2:000012`, source `PL26_09`, tercile 2, Record A = O, constructed unrelated, judge
+  **unrelated**. Why: "Record A is a miscellany of unrelated domains (telecom marketing, knee osteoarthritis, cardiology, Cubist art, rat seizures,
+  tourism studies, architecture, Taiwan identity, linguistics, UK housing, Vienna Philharmonic), while Record B is mostly news items and web content
+  from Ghana, Pakistan and India plus a few tech snippets, so they do not share one kind of thing." Record A first passage: `'-  forwarding, and
+  many more. We can help you analyze your business requirements and suggest the appropriate business phone service.↵↵Optical wavelength service'`.
+- Planted, label differs: `judge:reuse2:000049`, source `PL26_00`, tercile 2, Record A = O, constructed unrelated, judge **related**. Why: "Both
+  records are broad mixes of unrelated web text, with the same finance passages (the CD vs bond fund article, the endowment-model piece, the mREIT
+  investing piece) plus miscellaneous topics like law, travel, science and personal writing, so they appear to come from the same general web-text
+  collection." Record A first passage: `'- : 2.25 percent.↵↵Lee’s conclusion is an unusual one for an analyst who makes a living examining
+  exchange-traded funds. But as he looked at 31 short-term bond-'`.
+- Ceiling, label equal to constructed: `judge:reuse2:000007`, source `L12N5641+__c2`, tercile 1, Record A = side1, constructed related, judge
+  **related**. Why: "Both records are collections of miscellaneous web-scraped news, blog and article snippets on unrelated topics, with duplicated
+  headline or caption text, so they are the same kind of thing (general web page text)." Record A first passage: `"- TNA Wrestling⟦ logo⟧TNA
+  Wrestling↵↵It Wasn't Always Bad: The 5 Greatest Fe"`.
+- Ceiling, label differs: `judge:reuse2:000069`, source `L13N2847-__c1`, tercile 1, Record A = side2, constructed related, judge **unrelated**.
+  Why: "Record A is a random mix of web text (spam ebook text, quantum computing news, children's fiction, Linux comments, food forum, beer review,
+  animal news, storage interview, travel forum), while Record B is also a random mix of web text (TV news comments, website builder review, taxi
+  Reddit, Charles Williams discussion, booru FAQ, migrant workers report, hotel reviews, Thresh guide), so neither set shares a single coherent kind
+  of thing." Record A first passage: `'-  be prepared on a Authenticity including the endocrine available hazards of the conduct and the Android SDK(
+  also excavated in the way on new and radical app '`.
+- Primary, judge related: `judge:reuse2:000000`, source `L08N6822+:c1`, tercile 0, Record A = O, clusterer **related**, judge **related**. Why:
+  "Both records are mixed web text where the marked token is a fragment of an optimization or goal word (objectives, goals, mandate, stabil-,
+  minimum, maximize, optimal), so they share the same kind of marked word." Record A first passage: `'- Emerging markets economies have resumed
+  accumulating international reserves after the three-year hiatus which followed May 2013’s ‘taper tantrum’, when the US'`.
+- Primary, judge unrelated: `judge:reuse2:000001`, source `L22N6104+:c3`, tercile 2, Record A = O, clusterer **unrelated**, judge **unrelated**.
+  Why: "Record A is a random mix of unrelated topics (climate data, Shakespeare education, cancer genetics, 5G health, Medicare law, funeral travel,
+  business plans), whereas Record B is almost entirely about vaccines and immunization coverage, so they are not the same kind of thing." Record A
+  first passage: `'- Developing standards-based marketplaces for federated data-sharing↵↵Addressing the climate crisis requires us to combine data-driven
+  innovation across domains'`.
+
+### Step 2, verdict2 once
+
+Main run, from the worktree root: `python3 studies/reuse/scripts/verdict2.py --amend2-run studies/reuse/results/amend2/1` (default `--out
+studies/reuse/results/amend2`). **Exit 0.** Outputs `results/amend2/verdict2.json`, `results/amend2/GRID2.md`. Full stdout and stderr, verbatim:
+
+    Jobs over 150: live at birth 148 (by load {'t06': 2, 't07': 3, 't08': 9, 't09': 17, 't10': 13, 't11': 28, 't12': 41, 't13': 35}), live at T_15 149, live at both 147; ceiling reads at birth 138, splits at T_15 129; planted pairs 56.
+    GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+    GATE completeness t15: value 0.001031; failing input 0.3238; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t15: value 0; failing input 889; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t06: value 0; failing input 0.06333; identity 0 -> pass
+    GATE completeness t06: value 0.001119; failing input 0.2241; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t06: value 0; failing input 1343; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+    GATE completeness t07: value 0.001262; failing input 0.3252; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t07: value 0; failing input 1343; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+    GATE completeness t08: value 0.001183; failing input 0.2427; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t08: value 0; failing input 1342; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+    GATE completeness t09: value 0.0008651; failing input 0.2318; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t09: value 0; failing input 1338; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+    GATE completeness t10: value 0.001279; failing input 0.2407; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t10: value 0; failing input 1343; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+    GATE completeness t11: value 0.0009985; failing input 0.2558; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t11: value 0; failing input 1344; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t12: value 0.000817; failing input 0.126; identity 0 -> pass
+    GATE completeness t12: value 0.0009583; failing input 0.2692; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t12: value 0; failing input 1342; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+    GATE completeness t13: value 0.001132; failing input 0.2754; identity null (no identity input is banked for completeness) -> pass
+    GATE identity t13: value 0; failing input 1343; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE b2_a_before_reproduces: value 0; failing input 0.3469; identity 0 -> pass
+    GATE b2_drivers_reproduce: value 0; failing input 300; identity 0 -> pass
+    GATE b3_s3_splits_agree: value 0; failing input 0.2766; identity 0 -> pass
+    GATE room_b: value 0.3656; failing input -0.3755; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    GATE positive_control_rj: value 0.5276; failing input -0.004606; identity 0 -> pass
+    RULE R1b: median I at birth 0.226 [0.170, 0.308] on 148 live jobs vs planted at birth 0.031 [0.021, 0.051] (p95 0.288), room-b 0.366 -> not refuted: no overlap and real I is higher
+         T_15 comparison: I_T15 0.375 [0.303, 0.446] vs planted T_15 0.174 [0.117, 0.221] -> real T higher
+    RULE R2b: median cross - R_J at birth 0.126 [0.100, 0.141] on 148 live jobs -> specific beyond activity: the interval is above 0
+    RULE R3b: (R3 rise 0.098 [0.068, 0.128]) - (ceiling rise 0.081 [0.052, 0.119] over 138 reads) = 0.017 [-0.031, 0.053] -> generic: the interval contains 0
+    REPORTED: R_J fall at birth -0.005 [-0.012, 0.001], at T_15 0.028; random 0.007, foreign 0.010; R_J energy relative gap median 0.000149
+    PREDICTION | planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | observed 0.031 [0.021, 0.051] -> refuted
+    PREDICTION | room-b | 0.25 | under 0.20 | observed 0.366 -> landed
+    PREDICTION | R1b | refuted (overlap) | not refuted | observed not refuted: no overlap and real I is higher -> refuted
+    PREDICTION | R_J fall median | 0.02 | over 0.06 | observed -0.005 at birth over 148 live jobs -> landed
+    PREDICTION | R2b | specific beyond activity | interval contains 0 | observed 0.126 [0.100, 0.141] -> landed
+    PREDICTION | ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | observed 0.081 [0.052, 0.119] over 138 reads -> landed
+    PREDICTION | R3b | generic | reuse grows beyond | observed 0.017 [-0.031, 0.053]: generic -> landed
+    VERDICT2_OK studies/reuse/results/amend2/verdict2.json
+
+Failing input 1, the planted-label shuffle: `python3 studies/reuse/scripts/verdict2.py --amend2-run studies/reuse/results/amend2/1
+--shuffle-planted`, outputs `results/amend2/failing_input_shuffle_planted/{verdict2.json,GRID2.md}`. **Exit 1** (the target gate failed, as it
+must). Its gate line: `GATE room_b: value -0.3755; failing input -0.3755; ... -> FAIL (value fails)`; every other gate line equal to the main run's.
+Last 12 lines, verbatim:
+
+         T_15 comparison: I_T15 0.375 [0.303, 0.446] vs planted T_15 0.174 [0.117, 0.221] -> real T higher
+    RULE R2b: median cross - R_J at birth 0.126 [0.100, 0.141] on 148 live jobs -> specific beyond activity: the interval is above 0
+    RULE R3b: (R3 rise 0.098 [0.068, 0.128]) - (ceiling rise 0.081 [0.052, 0.119] over 138 reads) = 0.017 [-0.031, 0.053] -> generic: the interval contains 0
+    REPORTED: R_J fall at birth -0.005 [-0.012, 0.001], at T_15 0.028; random 0.007, foreign 0.010; R_J energy relative gap median 0.000149
+    PREDICTION | planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | observed 0.667 [0.601, 0.724] -> refuted
+    PREDICTION | room-b | 0.25 | under 0.20 | observed -0.376 -> refuted
+    PREDICTION | R1b | refuted (overlap) | not refuted | observed cannot separate at birth: room-b fails; the T_15 comparison is the only reading with room -> neither: cannot separate at birth
+    PREDICTION | R_J fall median | 0.02 | over 0.06 | observed -0.005 at birth over 148 live jobs -> landed
+    PREDICTION | R2b | specific beyond activity | interval contains 0 | observed 0.126 [0.100, 0.141] -> landed
+    PREDICTION | ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | observed 0.081 [0.052, 0.119] over 138 reads -> landed
+    PREDICTION | R3b | generic | reuse grows beyond | observed 0.017 [-0.031, 0.053]: generic -> landed
+    FAILING_INPUT shuffle_planted: gate room_b failed, as each must; gates failed: ['room_b']
+
+Failing input 2, R_J in place of own: `python3 studies/reuse/scripts/verdict2.py --amend2-run studies/reuse/results/amend2/1 --swap own rj`,
+outputs `results/amend2/failing_input_swap_own_rj/{verdict2.json,GRID2.md}`. **Exit 1** (the target gate failed, as it must). Its gate line:
+`GATE positive_control_rj: value -0.004606; failing input 0.5276; identity 0 -> FAIL (value fails) (failing input did not fail)`; every other
+gate line equal to the main run's. Last 12 lines, verbatim:
+
+         T_15 comparison: I_T15 0.375 [0.303, 0.446] vs planted T_15 0.174 [0.117, 0.221] -> real T higher
+    RULE R2b: median cross - R_J at birth -0.374 [-0.428, -0.331] on 148 live jobs -> not specific beyond activity: R2 is reported as 'beats random and foreign only'; R_J in place of own passes the positive control: R_J is not a null here
+    RULE R3b: (R3 rise 0.098 [0.068, 0.128]) - (ceiling rise 0.081 [0.052, 0.119] over 138 reads) = 0.017 [-0.031, 0.053] -> generic: the interval contains 0
+    REPORTED: R_J fall at birth 0.529 [0.501, 0.563], at T_15 0.028; random 0.007, foreign 0.010; R_J energy relative gap median 0.000149
+    PREDICTION | planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | observed 0.031 [0.021, 0.051] -> refuted
+    PREDICTION | room-b | 0.25 | under 0.20 | observed 0.366 -> landed
+    PREDICTION | R1b | refuted (overlap) | not refuted | observed not refuted: no overlap and real I is higher -> refuted
+    PREDICTION | R_J fall median | 0.02 | over 0.06 | observed 0.529 at birth over 148 live jobs -> refuted
+    PREDICTION | R2b | specific beyond activity | interval contains 0 | observed -0.374 [-0.428, -0.331] -> refuted
+    PREDICTION | ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | observed 0.081 [0.052, 0.119] over 138 reads -> landed
+    PREDICTION | R3b | generic | reuse grows beyond | observed 0.017 [-0.031, 0.053]: generic -> landed
+    FAILING_INPUT swap_own_rj: gate positive_control_rj failed, as each must; gates failed: ['positive_control_rj']
+
+### Step 3, judge_verdict once
+
+`python3 studies/reuse/scripts/judge_verdict.py`, **exit 0**, output `results/amend2/judge/verdict_judge.json`. Full output, verbatim:
+
+    GATE judge planted: 29 of 30 labelled unrelated (0.967, declined 0) -> pass
+    GATE judge ceiling: 20 of 30 labelled related (0.667, declined 0) -> FAIL
+    agreement with the clusterer: 0.653 over 150 answered primary items (0 declined); confusion {'related->related': 15, 'related->unrelated': 42, 'unrelated->related': 10, 'unrelated->unrelated': 83} -> between the prediction and its refutation
+    RULE R4c: not read: the judge gate failed, the labels are not used (SPEC2 §4)
+    JUDGE_VERDICT_OK studies/reuse/results/amend2/judge/verdict_judge.json
+
+`python3 studies/reuse/scripts/judge_verdict.py --shuffle-labels`, **exit 1** (the failing input failed the gate, as it must), output
+`results/amend2/judge/failing_input_shuffle/verdict_judge.json`. Full output, verbatim:
+
+    GATE judge planted: 22 of 30 labelled unrelated (0.733, declined 0) -> FAIL
+    GATE judge ceiling: 7 of 30 labelled related (0.233, declined 0) -> FAIL
+    agreement with the clusterer: 0.587 over 150 answered primary items (0 declined); confusion {'related->related': 13, 'related->unrelated': 44, 'unrelated->related': 18, 'unrelated->unrelated': 75} -> refuted
+    RULE R4c: not read: the judge gate failed, the labels are not used (SPEC2 §4)
+    FAILING_INPUT shuffle_labels: the judge gate failed, as it must
+
+The main run exits 0 and prints `JUDGE_VERDICT_OK` with the judge gate failed on the ceiling group; the script's exit codes are 3 (failing input
+passed) and 1 (failing input failed) only under `--shuffle-labels`. Confusion orientation is clusterer → judge
+(`verdict_judge.json → agreement_with_clusterer.confusion_clusterer_judge`); judge label counts over the 150 primary items: related 25, unrelated
+125.
+
+### SPEC2 §5 filled
+
+Rows 1–7 from `results/amend2/verdict2.json → predictions` (equal to `GRID2.md`); A2 and A3 from `results/primary/offline2.json → A2, A3`; the
+judge rows from `results/amend2/judge/verdict_judge.json`. Outcome applies each row's "refuted if" cell.
+
+| quantity | predicted | refuted if | observed | outcome | artifact |
+|---|---|---|---|---|---|
+| planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] | 0.031 [0.021, 0.051] | refuted | verdict2.json → predictions[0]; reported.planted_birth |
+| room-b | 0.25 | under 0.20 | 0.366 (ceilings at birth 0.653 − planted p95 0.288) | landed | → predictions[1]; gates.room_b |
+| R1b | refuted (overlap) | not refuted | not refuted: no overlap and real I is higher | refuted | → predictions[2]; rules.R1b |
+| R_J fall median | 0.02 | over 0.06 | −0.005 at birth over 148 live jobs | landed | → predictions[3]; reported.B2.rj_fall_birth_live |
+| R2b | specific beyond activity | interval contains 0 | 0.126 [0.100, 0.141] | landed | → predictions[4]; rules.R2b |
+| ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 | 0.081 [0.052, 0.119] over 138 reads | landed | → predictions[5]; rules.R3b.ceiling_rise |
+| R3b | generic | reuse grows beyond | 0.017 [−0.031, 0.053]: generic | landed | → predictions[6]; rules.R3b |
+| A2 | mixture | partial or neither | neither (high group s 0.34 [0.28, 0.38], n 25; low group s 0.14 [0.12, 0.18], n 31; ceilings' s 0.41 [0.34, 0.46]; unrelated s 0.10) | refuted | offline2.json → A2 |
+| A3 | converge, s rise 0.04 | no change | no change (jobs s rise 0.02 [0.02, 0.04], n 147; ceilings 0.04 [−0.02, 0.16], n 17) | refuted | offline2.json → A3 |
+| judge agreement with clusterer | ≥ 0.75 | under 0.65 | 0.653 over 150 answered (0 declined) | between the prediction and its refutation | verdict_judge.json → agreement_with_clusterer |
+| R4c | holds | interval contains 0 | not read: the judge gate failed (ceiling 20 of 30, 0.667, line 0.85) | not read | verdict_judge.json → R4c, gate_judge |
+
+### Gates
+
+`results/amend2/verdict2.json → gates`, all 32. Value, failing-input value and identity as the main run wrote them; "pass" is `ok` (value passes
+and the failing input fails). The failing-input runs change only `room_b` (shuffle: value −0.3755, FAIL) and `positive_control_rj` (swap: value
+−0.004606, FAIL). Identity n_contexts: 889 at T_15, 1,344 at each birth load.
+
+| gate | value | tol / line | failing input | failing-input value | identity | pass |
+|---|---|---|---|---|---|---|
+| known_number t15 | 0 | ≤ 0.01 | a_wrong at T_15: the previous grid checkpoint's exemplar_a | 0.1949 | 0 | pass |
+| completeness t15 | 0.001031 | ≤ 0.01 | the column from the wrong layer | 0.3238 | null | pass |
+| identity t15 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 889 | null | pass |
+| known_number t06 | 0 | ≤ 0.01 | a_wrong at T_6: the previous grid checkpoint's exemplar_a | 0.06333 | 0 | pass |
+| completeness t06 | 0.001119 | ≤ 0.01 | the column from the wrong layer | 0.2241 | null | pass |
+| identity t06 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1343 | null | pass |
+| known_number t07 | 0.00082 | ≤ 0.01 | a_wrong at T_7: the previous grid checkpoint's exemplar_a | 0.07869 | 0 | pass |
+| completeness t07 | 0.001262 | ≤ 0.01 | the column from the wrong layer | 0.3252 | null | pass |
+| identity t07 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1343 | null | pass |
+| known_number t08 | 0.0008852 | ≤ 0.01 | a_wrong at T_8: the previous grid checkpoint's exemplar_a | 0.05365 | 0 | pass |
+| completeness t08 | 0.001183 | ≤ 0.01 | the column from the wrong layer | 0.2427 | null | pass |
+| identity t08 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1342 | null | pass |
+| known_number t09 | 0.000247 | ≤ 0.01 | a_wrong at T_9: the previous grid checkpoint's exemplar_a | 0.02958 | 0 | pass |
+| completeness t09 | 0.0008651 | ≤ 0.01 | the column from the wrong layer | 0.2318 | null | pass |
+| identity t09 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1338 | null | pass |
+| known_number t10 | 0.0007735 | ≤ 0.01 | a_wrong at T_10: the previous grid checkpoint's exemplar_a | 0.1468 | 0 | pass |
+| completeness t10 | 0.001279 | ≤ 0.01 | the column from the wrong layer | 0.2407 | null | pass |
+| identity t10 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1343 | null | pass |
+| known_number t11 | 0.0003021 | ≤ 0.01 | a_wrong at T_11: the previous grid checkpoint's exemplar_a | 0.121 | 0 | pass |
+| completeness t11 | 0.0009985 | ≤ 0.01 | the column from the wrong layer | 0.2558 | null | pass |
+| identity t11 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1344 | null | pass |
+| known_number t12 | 0.000817 | ≤ 0.01 | a_wrong at T_12: the previous grid checkpoint's exemplar_a | 0.126 | 0 | pass |
+| completeness t12 | 0.0009583 | ≤ 0.01 | the column from the wrong layer | 0.2692 | null | pass |
+| identity t12 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1342 | null | pass |
+| known_number t13 | 0.001325 | ≤ 0.01 | a_wrong at T_13: the previous grid checkpoint's exemplar_a | 0.1289 | 0 | pass |
+| completeness t13 | 0.001132 | ≤ 0.01 | the column from the wrong layer | 0.2754 | null | pass |
+| identity t13 | 0 | ≤ 0.001 | own drivers, m 50 direct (contexts over 1e-3) | 1343 | null | pass |
+| b2_a_before_reproduces | 0 | ≤ 0.01 | the same job's a_before at the other checkpoint (birth <-> T_15) in the primary bank | 0.3469 | 0 | pass |
+| b2_drivers_reproduce | 0 | 0 reads differ | the primary bank's own and cross sets at the other checkpoint | 300 | 0 | pass |
+| b3_s3_splits_agree | 0 | ≤ 0.01 | the same split's side-2 a_before at its birth load (primary bank) | 0.2766 | 0 | pass |
+| room_b | 0.3656 | ≥ 0.200 | planted side labels shuffled within pair at the same loads (own and cross) | -0.3755 | null | pass |
+| positive_control_rj | 0.5276 | ≥ 0.25 | R_J in place of own: median fall at birth must be under 0.25 | -0.004606 | 0 | pass |
+
+Judge gate, `results/amend2/judge/verdict_judge.json → gate_judge` (line 0.85 of each control group as constructed, declines in the denominator),
+failing input from `results/amend2/judge/failing_input_shuffle/verdict_judge.json`:
+
+| gate | value | failing input (labels permuted, seed 0) | pass |
+|---|---|---|---|
+| judge planted (constructed unrelated) | 29 of 30, 0.967, declined 0 | 22 of 30, 0.733 | pass |
+| judge ceiling (constructed related) | 20 of 30, 0.667, declined 0 | 7 of 30, 0.233 | FAIL |
+| judge (both) | — | — | FAIL: the labels are not used (SPEC2 §4) |
+
+### Rules
+
+| rule | value | interval | n | verdict | artifact |
+|---|---|---|---|---|---|
+| R1b | median I at birth 0.226 against planted at birth 0.031 (p95 0.288); room-b 0.366 passes, so R1 as frozen with the birth reference | I [0.170, 0.308]; planted [0.021, 0.051] | 148 live jobs, 102 neurons; 56 planted pairs × 8 loads (1 pair-load with no finite I) | not refuted: no overlap and real I is higher | verdict2.json → rules.R1b, gates.room_b |
+| R1b, T_15 comparison (reported) | I_T15 0.375 against planted T_15 0.174 | [0.303, 0.446]; [0.117, 0.221] | 149 live jobs, 104 neurons | no overlap, real I higher | → rules.R1b.t15_comparison |
+| R2b | median cross − R_J at birth 0.126 | [0.100, 0.141] | 148 live jobs, 102 neurons, 2,000 draws, 0 non-finite | specific beyond activity: the interval is above 0 | → rules.R2b |
+| R3b | R3 rise 0.098 [0.068, 0.128] (147 jobs) − ceiling rise 0.081 [0.052, 0.119] (138 reads) = 0.017 | [−0.031, 0.053] | 147 jobs + 138 ceiling reads, 104 neurons jointly, 0 non-finite | generic: the interval contains 0 | → rules.R3b |
+| R4c | not read | — | 150 primary answered, 0 declined | not read: the judge gate failed, the labels are not used (SPEC2 §4) | verdict_judge.json → R4c |
+
+### No-rule items of SPEC2 §3
+
+- R_J absolute fall, `verdict2.json → reported.B2`: median at birth over 148 live jobs −0.005 [−0.012, 0.001] (102 neurons); at T_15 over 149
+  live jobs 0.028; against random-matched R 0.0065 and foreign 0.0097 at birth over live jobs (the 0.007 and 0.010 of SPEC2 §3). By clusterer
+  label at birth: related −0.0085, unrelated −0.0023. Cross − R_J at T_15: 0.127 [0.106, 0.159] over 149. R_J energy match: median relative gap
+  of mean |a| between R_J and its matched D(O*) neuron 0.000149 over reads (`energy_rel_gap_median_over_reads`).
+- The 15 splits S3 read at T_15, `verdict2.json → gates.b3_s3_splits_agree`: known ratio of side-2 a_before 0.0 on all 15; max |ΔI| 0.0, max
+  |Δ own fall| 0.0, max |Δ cross fall| 0.0 between `results/amend2/1/t15/falls/<split>_ceiling_side2.npz` and
+  `results/sniper/2/t15/falls/<split>_ceiling_side2.npz`; failing input (the split's birth read) median ratio 0.2766. I_ceil at T_15, equal in both
+  banks: L09N10255-__c0 0.968, L09N7823+__c0 0.788, L11N4690-__c1 0.705, L12N10223+__c1 0.861, L13N2406-__c0 0.974, L14N5412+__c0 0.504,
+  L16N10459+__c0 0.870, L17N4727+__c0 0.792, L19N7865-__c3 −0.176, L19N9036-__c0 1.020, L20N5759-__c0 1.012, L23N10179+__c2 0.502,
+  L25N5749+__c1 0.992, L27N8796+__c0 0.756, L30N6507-__c0 0.513.
+- Planted at birth, `verdict2.json → reported.planted_birth` (full-side I, cross D(side 2) / own D(side 1) on side 1). Load weights = live jobs
+  at birth: t06 2, t07 3, t08 9, t09 17, t10 13, t11 28, t12 41, t13 35; tercile weights 1/3 each. Pooled 0.031 [0.021, 0.051], p95 0.288.
+
+  | tercile | pairs | weighted median | t06 | t07 | t08 | t09 | t10 | t11 | t12 | t13 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 0 | 18 | −0.004 | 0.046 | 0.025 | 0.021 | −0.017 | 0.008 | 0.038 | −0.005 | −0.017 |
+  | 1 | 20 | 0.042 | −0.061 | 0.019 | 0.149 | 0.015 | 0.039 | 0.029 | 0.034 | 0.072 |
+  | 2 | 18 | 0.054 | −0.021 | −0.002 | −0.054 | −0.010 | 0.075 | 0.053 | 0.063 | 0.079 |
+
+  Shuffled labels (`reported.planted_birth_shuffled`): pooled 0.667 [0.601, 0.724], p95 1.029; weighted medians by tercile 0.635, 0.663, 0.702.
+  Pairs that the primary cancel rule would cancel, by load (`count.planted_would_cancel`, not applied to planted pairs): t06 13, t07 8, t08 8,
+  t09 5, t10 1, t11 0, t12 2, t13 0; pair-loads with no finite I: 1 (`count.planted_nonfinite_I`).
+- B3 beside R3b, `verdict2.json → reported.B3`: median I_ceil over the 129 splits at T_15 0.723; median over the 138 birth reads 0.653; 98 of 138
+  paired reads rise.
+
+Provenance: `verdict2.json → inputs.pg_git_sha` is `e1024553c3e2` at all nine loads; items sha256 82bb936e…, setting sha256 67537660…. Nothing was
+patched; no script, bank or input was edited. Logs of the five runs: scratch only (the stdout above is the record). Open for the coordinator:
+the different-model read (SPEC2 §6.5), `results/REVIEW_amend2.md`.
+
+## 2026-11-01, amendment 2 review, results and closeout (coordinator, Fable 5.1), SPEC2 §6.5–6.7
+
+Review `results/REVIEW_amend2.md`: independent recomputation `scripts/review/fable_indep2.py` under seed 1 reads `results/amend2/1/*/falls/*.npz` and the primary bank directly; every point estimate equals verdict2's to 1e-6 and every verdict agrees (`INDEP2_OK`). One convention difference found and resolved on the reviewer's side: the first pass pooled a single weighted median (0.0357) where SPEC §6's convention, which SPEC2 B1 names, combines per-tercile medians by tercile weight (0.0305); R1b and room-b read the same under either. Findings F1–F8 in the review: the two-neuron null is 0.031 at the birth loads against 0.174 at T_15, so R1b reads not refuted and the closed headline reverses; the unrelated jobs (0.155) are above the birth null too; the activity-matched control is inert (−0.005); the rise over training is generic over all 138 ceilings (0.081 against 0.098, difference 0.017 [−0.031, 0.053]); A2 neither, A3 no change; the topic judge failed its same-job control (20 of 30) and R4 stays clusterer-dependent; eleven pre-stated predictions: 5 landed, 4 refuted, 1 between, 1 not read.
+
+Written: `results/RESULTS.md` "Amendment 2 results" (Results 13–17, the §5 table filled, the decision updated: yes and specific under SPEC2's rules; SPEC §1 then names attention heads as drivers for the next study, the output side stays the alternative); `README.md`; `POST.md` (§7, 790 words, plain words, one figure); figures regenerated from `verdict.json` and `verdict2.json` (`fig1` with the birth band and the birth median, new `fig4` I_ceil at T_15 against birth over 138 reads). Operations: `infra/aws_pg/operations/2026-11-01_reuse_amend2_run.md` (0.696 GPU-h, orphan reaper removed, audit clean). Costs: GPU 1.733 of 5.0 GPU-h for the study; API $1.88 on key 2.
+
+This commit holds the amend2 bank's `metrics.json`, `run.json`, `launch.json`, `pipeline_status.json`, `steps.json`, `STATUS`, the verdicts and their failing-input outputs, the judge responses, usage and batch mapping, the review, the results, the post and the figures; `falls/`, `samples/`, `abar.npz`, `background.json`, `linearity.jsonl`, `dmon.log`, `watch.log` and `collect.log` stay local and in S3. Nothing pushed; `main` untouched. Left to the user: push; fast-forward `main` to `research/integrate`; the next study's direction (attention heads as drivers, per SPEC §1, or the output side); key 2's grant date and expiry in `infra/operations/credits/ANTHROPIC_KEYS.md`.

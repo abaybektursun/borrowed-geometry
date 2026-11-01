@@ -1,0 +1,1416 @@
+{
+ "inputs": {
+  "n_items": 210,
+  "n_answered": 210,
+  "n_declined": 0,
+  "artifact": [
+   "studies/reuse/results/amend2/judge/keys/reuse2-judge.jsonl",
+   "studies/reuse/results/amend2/judge/explain/responses/reuse2-judge.jsonl",
+   "studies/reuse/results/amend2/judge/explain/responses/reuse2-judge.declined.jsonl",
+   "studies/reuse/results/primary/1/t*/metrics.json",
+   "studies/reuse/results/primary/1/t*/falls/*.npz"
+  ]
+ },
+ "gate_judge": {
+  "planted": {
+   "constructed": "unrelated",
+   "n": 30,
+   "labelled_as_constructed": 22,
+   "declined": 0,
+   "share": 0.7333333333333333,
+   "pass": false,
+   "counts": {
+    "unrelated": 22,
+    "related": 8
+   }
+  },
+  "ceiling": {
+   "constructed": "related",
+   "n": 30,
+   "labelled_as_constructed": 7,
+   "declined": 0,
+   "share": 0.23333333333333334,
+   "pass": false,
+   "counts": {
+    "unrelated": 23,
+    "related": 7
+   }
+  },
+  "pass": false,
+  "rule": "at least 0.85 of each control group labelled as constructed, declines in the denominator (SPEC \u00a712, SPEC2 \u00a74)"
+ },
+ "agreement_with_clusterer": {
+  "value": 0.5866666666666667,
+  "n_answered_primary": 150,
+  "n_declined_primary": 0,
+  "confusion_clusterer_judge": {
+   "related->related": 13,
+   "related->unrelated": 44,
+   "unrelated->related": 18,
+   "unrelated->unrelated": 75
+  },
+  "judge_label_counts": {
+   "related": 31,
+   "unrelated": 119
+  },
+  "prediction_row": "judge agreement with clusterer | >= 0.75 | under 0.65",
+  "outcome": "refuted"
+ },
+ "R4c": {
+  "verdict": "not read: the judge gate failed, the labels are not used (SPEC2 \u00a74)",
+  "outcome": "not read"
+ },
+ "rows": [
+  {
+   "job": "L08N6822+:c1",
+   "neuron": "L08N6822",
+   "I": 0.41667237925991013,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L22N6104+:c3",
+   "neuron": "L22N6104",
+   "I": 0.15130132357363527,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N7990+:c0",
+   "neuron": "L22N7990",
+   "I": 0.099560451585923,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N6449-:c2",
+   "neuron": "L31N6449",
+   "I": 0.43375222335639924,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L30N7717-:c0",
+   "neuron": "L30N7717",
+   "I": 0.0677339758354179,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N9052+:c3",
+   "neuron": "L10N9052",
+   "I": 0.25995828809871696,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L04N10274+:c2",
+   "neuron": "L04N10274",
+   "I": -0.25873331114871584,
+   "cancelled": true,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L20N5782-:c1",
+   "neuron": "L20N5782",
+   "I": 0.5590976864078845,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N6315+:c4",
+   "neuron": "L18N6315",
+   "I": 0.44731947042974834,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L12N2948+:c0",
+   "neuron": "L12N2948",
+   "I": 0.268378110430362,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L23N10179+:c2",
+   "neuron": "L23N10179",
+   "I": 0.15375101063714786,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L12N5641+:c2",
+   "neuron": "L12N5641",
+   "I": 0.01959289562444371,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L25N10878+:c1",
+   "neuron": "L25N10878",
+   "I": 0.10520247512118158,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L19N6189+:c0",
+   "neuron": "L19N6189",
+   "I": 0.41355207145430534,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L07N534-:c4",
+   "neuron": "L07N534",
+   "I": 0.5846971290213104,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N8102+:c2",
+   "neuron": "L18N8102",
+   "I": 0.1325021205184433,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L28N6373-:c0",
+   "neuron": "L28N6373",
+   "I": 0.6168763674797896,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L27N10591+:c2",
+   "neuron": "L27N10591",
+   "I": 0.06691425099386653,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L28N5955-:c4",
+   "neuron": "L28N5955",
+   "I": -0.03961652153594796,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L25N5749+:c0",
+   "neuron": "L25N5749",
+   "I": 0.28476374534336485,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N10948+:c3",
+   "neuron": "L08N10948",
+   "I": 0.12624026857573983,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L27N7623+:c1",
+   "neuron": "L27N7623",
+   "I": 0.33575793517679775,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L18N703+:c4",
+   "neuron": "L18N703",
+   "I": 0.4479381732739327,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L21N6487+:c1",
+   "neuron": "L21N6487",
+   "I": 0.13757355964329437,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L27N3309-:c0",
+   "neuron": "L27N3309",
+   "I": 0.27018613072334485,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L12N5641-:c0",
+   "neuron": "L12N5641",
+   "I": -0.02649308857827276,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N3846-:c2",
+   "neuron": "L08N3846",
+   "I": 0.61159044816193,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L24N1234-:c0",
+   "neuron": "L24N1234",
+   "I": -0.07282705331303731,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N5599+:c0",
+   "neuron": "L26N5599",
+   "I": 0.17292174625295473,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N2031-:c1",
+   "neuron": "L09N2031",
+   "I": -0.02614491156247478,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L28N1930+:c0",
+   "neuron": "L28N1930",
+   "I": 0.09540289343861007,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N10970-:c2",
+   "neuron": "L06N10970",
+   "I": 0.22248241099083454,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L16N6982-:c0",
+   "neuron": "L16N6982",
+   "I": 0.32938699412180866,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L19N9036-:c2",
+   "neuron": "L19N9036",
+   "I": 0.3497810725027936,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N10231+:c2",
+   "neuron": "L22N10231",
+   "I": -0.1621200490323579,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L19N7865-:c2",
+   "neuron": "L19N7865",
+   "I": 0.2959194981394026,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L23N1430+:c2",
+   "neuron": "L23N1430",
+   "I": 0.10601766649830273,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L26N9711+:c2",
+   "neuron": "L26N9711",
+   "I": -0.011233023537206446,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L24N5066+:c3",
+   "neuron": "L24N5066",
+   "I": 0.1300800297107638,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L17N88+:c1",
+   "neuron": "L17N88",
+   "I": 0.5866452580916394,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L05N6854+:c0",
+   "neuron": "L05N6854",
+   "I": -0.002618157262959426,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N9711-:c2",
+   "neuron": "L26N9711",
+   "I": 0.06607591541066936,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L27N8796+:c3",
+   "neuron": "L27N8796",
+   "I": 0.3109322725378563,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L05N2634-:c2",
+   "neuron": "L05N2634",
+   "I": 0.054987174889109695,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L21N10623-:c3",
+   "neuron": "L21N10623",
+   "I": 0.18536284644503687,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L05N8714-:c1",
+   "neuron": "L05N8714",
+   "I": 0.3484976397473843,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N7529+:c4",
+   "neuron": "L31N7529",
+   "I": 0.4327158105793139,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N2537+:c3",
+   "neuron": "L06N2537",
+   "I": 0.13276943357088888,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L06N6273-:c2",
+   "neuron": "L06N6273",
+   "I": 0.5654918721563751,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L07N2194+:c0",
+   "neuron": "L07N2194",
+   "I": 0.8689801056063222,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L14N9004+:c1",
+   "neuron": "L14N9004",
+   "I": 0.03527035660765676,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N10681+:c6",
+   "neuron": "L09N10681",
+   "I": 0.263011821968998,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N8024+:c1",
+   "neuron": "L09N8024",
+   "I": 0.45317771211057967,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N3149-:c0",
+   "neuron": "L31N3149",
+   "I": 0.4449057503298995,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L17N8536+:c4",
+   "neuron": "L17N8536",
+   "I": 0.4157538972180223,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N10791+:c3",
+   "neuron": "L31N10791",
+   "I": 0.20161304658530663,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L21N3982-:c2",
+   "neuron": "L21N3982",
+   "I": -0.010968782519156853,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L11N4690-:c3",
+   "neuron": "L11N4690",
+   "I": 0.3479319287907078,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L07N1160-:c2",
+   "neuron": "L07N1160",
+   "I": 0.5077571612819011,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N3262-:c2",
+   "neuron": "L31N3262",
+   "I": -2.390740189196018,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L07N7004-:c2",
+   "neuron": "L07N7004",
+   "I": 0.1650944853825856,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L25N5377+:c0",
+   "neuron": "L25N5377",
+   "I": 0.23176477465863532,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L12N5641+:c0",
+   "neuron": "L12N5641",
+   "I": 0.2073089554933118,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L14N5412+:c2",
+   "neuron": "L14N5412",
+   "I": 0.5283373096516409,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L16N10459+:c3",
+   "neuron": "L16N10459",
+   "I": 0.02503155406280356,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N3846-:c1",
+   "neuron": "L08N3846",
+   "I": 0.4584006645681793,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L06N8759+:c1",
+   "neuron": "L06N8759",
+   "I": 0.07008100670735311,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N10970-:c3",
+   "neuron": "L06N10970",
+   "I": 0.3609360366597284,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L04N3936-:c2",
+   "neuron": "L04N3936",
+   "I": 0.011944668708580762,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N7759-:c2",
+   "neuron": "L06N7759",
+   "I": 0.3910141387730757,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L18N703-:c0",
+   "neuron": "L18N703",
+   "I": 0.7600437608786833,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N5599+:c1",
+   "neuron": "L26N5599",
+   "I": -0.046272257089665286,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L20N5759-:c2",
+   "neuron": "L20N5759",
+   "I": 0.004070114676790656,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L23N1430+:c0",
+   "neuron": "L23N1430",
+   "I": 0.18068852359360954,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N2031-:c0",
+   "neuron": "L09N2031",
+   "I": 0.3554089334548188,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N6315+:c1",
+   "neuron": "L18N6315",
+   "I": 0.030936718231047065,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L30N6507+:c2",
+   "neuron": "L30N6507",
+   "I": 0.490750436192658,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N2982-:c2",
+   "neuron": "L18N2982",
+   "I": 0.015158826924070322,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N9711+:c3",
+   "neuron": "L26N9711",
+   "I": 0.08374659061801816,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N10231+:c0",
+   "neuron": "L22N10231",
+   "I": 0.24467207295080978,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N9190+:c1",
+   "neuron": "L08N9190",
+   "I": 0.42697404835336056,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L27N7794+:c2",
+   "neuron": "L27N7794",
+   "I": 0.37965873761129787,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L16N10459+:c1",
+   "neuron": "L16N10459",
+   "I": -0.17559033136201505,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N6273-:c1",
+   "neuron": "L06N6273",
+   "I": 0.6172229547050893,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N2537+:c2",
+   "neuron": "L06N2537",
+   "I": 0.14384672327522968,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L15N10014+:c1",
+   "neuron": "L15N10014",
+   "I": 0.6724885697591722,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N6273-:c3",
+   "neuron": "L06N6273",
+   "I": 0.39127095054203465,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L11N4690-:c2",
+   "neuron": "L11N4690",
+   "I": 0.30144558519754944,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L21N7258-:c2",
+   "neuron": "L21N7258",
+   "I": 0.752498798041014,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L12N5641+:c3",
+   "neuron": "L12N5641",
+   "I": 0.18244378027161962,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N9794+:c0",
+   "neuron": "L10N9794",
+   "I": 0.8737312614672146,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L13N2847-:c3",
+   "neuron": "L13N2847",
+   "I": 0.4065095255913442,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N9190+:c4",
+   "neuron": "L08N9190",
+   "I": 0.38705744977020407,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N10681+:c4",
+   "neuron": "L09N10681",
+   "I": 0.18929804835910266,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N3583-:c1",
+   "neuron": "L26N3583",
+   "I": 0.6426892053220676,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L04N5845-:c0",
+   "neuron": "L04N5845",
+   "I": 0.045346475236580926,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L19N1154-:c4",
+   "neuron": "L19N1154",
+   "I": 0.02506401363299325,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L17N5407+:c0",
+   "neuron": "L17N5407",
+   "I": 0.6051745187506661,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L25N5749+:c3",
+   "neuron": "L25N5749",
+   "I": 0.42223677680370847,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L28N1930+:c5",
+   "neuron": "L28N1930",
+   "I": 0.205164279884698,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L21N7258-:c4",
+   "neuron": "L21N7258",
+   "I": 0.13616145881482428,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N7823+:c5",
+   "neuron": "L09N7823",
+   "I": 0.020783737626645336,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N5687+:c3",
+   "neuron": "L10N5687",
+   "I": 0.41797100998740266,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N7529+:c2",
+   "neuron": "L31N7529",
+   "I": 0.2801510103672164,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L05N4149+:c1",
+   "neuron": "L05N4149",
+   "I": 0.46009325856239325,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L20N978-:c0",
+   "neuron": "L20N978",
+   "I": 0.3192781115136086,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L04N3542-:c2",
+   "neuron": "L04N3542",
+   "I": 0.06235067278200008,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L15N10014-:c1",
+   "neuron": "L15N10014",
+   "I": 0.4138468885968818,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L30N6507-:c2",
+   "neuron": "L30N6507",
+   "I": 0.1577685442717114,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L15N474-:c2",
+   "neuron": "L15N474",
+   "I": 0.6728886743790663,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L08N8341+:c5",
+   "neuron": "L08N8341",
+   "I": 0.3077698196137135,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L19N1554+:c5",
+   "neuron": "L19N1554",
+   "I": -0.5667139539398244,
+   "cancelled": true,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L29N10781-:c2",
+   "neuron": "L29N10781",
+   "I": 0.0502089802217146,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N6104-:c0",
+   "neuron": "L22N6104",
+   "I": 0.020500634349390267,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L13N8376+:c1",
+   "neuron": "L13N8376",
+   "I": 0.11929712837321026,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N7823+:c1",
+   "neuron": "L09N7823",
+   "I": -0.06518516754659645,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N10681+:c0",
+   "neuron": "L09N10681",
+   "I": -0.0036312305010488145,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L13N2406-:c1",
+   "neuron": "L13N2406",
+   "I": 0.7425530939434246,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L26N5340-:c3",
+   "neuron": "L26N5340",
+   "I": 0.557686848853475,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N9100-:c0",
+   "neuron": "L10N9100",
+   "I": 0.8594560233548547,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N9794+:c2",
+   "neuron": "L10N9794",
+   "I": 0.801740115729835,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L06N10970+:c3",
+   "neuron": "L06N10970",
+   "I": 0.15626831128079402,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N7529+:c1",
+   "neuron": "L31N7529",
+   "I": 0.4688202194066905,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L23N10071+:c1",
+   "neuron": "L23N10071",
+   "I": 0.3791220247938855,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L12N5641-:c2",
+   "neuron": "L12N5641",
+   "I": -0.0005247949102779787,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L19N2718-:c0",
+   "neuron": "L19N2718",
+   "I": -0.018087368542850785,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L24N8193+:c1",
+   "neuron": "L24N8193",
+   "I": 0.2094330275920007,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L31N10791+:c1",
+   "neuron": "L31N10791",
+   "I": 0.05242415819637615,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N8185-:c1",
+   "neuron": "L22N8185",
+   "I": -0.00031511068720203335,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L22N8185-:c3",
+   "neuron": "L22N8185",
+   "I": 0.15085486255517827,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N6315+:c2",
+   "neuron": "L18N6315",
+   "I": 0.21158152551913895,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L04N7402-:c1",
+   "neuron": "L04N7402",
+   "I": 0.22927656157013762,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N9794-:c2",
+   "neuron": "L10N9794",
+   "I": 0.21972693367072552,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L28N4613+:c0",
+   "neuron": "L28N4613",
+   "I": 0.015816116880213435,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L25N5377+:c1",
+   "neuron": "L25N5377",
+   "I": 0.3396498605500506,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L10N10702+:c2",
+   "neuron": "L10N10702",
+   "I": 0.14671642722794445,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L23N10179+:c3",
+   "neuron": "L23N10179",
+   "I": 0.3852504430621957,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L09N10681-:c0",
+   "neuron": "L09N10681",
+   "I": 0.5108158161660984,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L12N5447-:c0",
+   "neuron": "L12N5447",
+   "I": 0.5874627618056791,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L21N2147-:c3",
+   "neuron": "L21N2147",
+   "I": -0.07524738707286797,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L12N10223-:c2",
+   "neuron": "L12N10223",
+   "I": 0.7187239494774044,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L10N5687+:c1",
+   "neuron": "L10N5687",
+   "I": 0.4339529061964236,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L18N8102+:c4",
+   "neuron": "L18N8102",
+   "I": -0.03989007752465293,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  },
+  {
+   "job": "L10N10529-:c3",
+   "neuron": "L10N10529",
+   "I": 0.13639283799652957,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L08N9190-:c2",
+   "neuron": "L08N9190",
+   "I": 0.2354797335415187,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L12N10223+:c0",
+   "neuron": "L12N10223",
+   "I": 0.2981300048474432,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L17N4727+:c2",
+   "neuron": "L17N4727",
+   "I": 0.6577197453471205,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L22N10231+:c1",
+   "neuron": "L22N10231",
+   "I": 0.11035678199650481,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L18N2982-:c3",
+   "neuron": "L18N2982",
+   "I": 0.21962432907491714,
+   "cancelled": false,
+   "label_clusterer": "related",
+   "label": "related",
+   "declined": false
+  },
+  {
+   "job": "L09N10255-:c1",
+   "neuron": "L09N10255",
+   "I": 0.21046154768266156,
+   "cancelled": false,
+   "label_clusterer": "unrelated",
+   "label": "unrelated",
+   "declined": false
+  }
+ ],
+ "mode": "failing input: judge labels permuted over the answered items, seed 0"
+}

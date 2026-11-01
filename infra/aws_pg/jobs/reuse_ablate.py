@@ -1,8 +1,10 @@
-"""REUSE job, one O7 checkpoint per call: the sniper stage (studies/reuse/SPEC.md §7) and the primary stage (§9 step 4, §13.1).
+"""REUSE job, one O7 checkpoint per call: the sniper stage (studies/reuse/SPEC.md §7), the primary stage (§9 step 4, §13.1) and the amend2 stage
+(studies/reuse/SPEC2.md §3).
 
     python -m infra.aws_pg.jobs.reuse_ablate --stage sniper --arms s1 --t T_15 --revision stage1-step1413814 --items <s3> --corpus <s3> --out <dir>
     python -m infra.aws_pg.jobs.reuse_ablate --stage sniper --arms s2 --t T_10 --revision stage1-step100000 --items <s3> --corpus <s3> --from-step /work/out/s1 --out <dir>
     python -m infra.aws_pg.jobs.reuse_ablate --stage primary --arms primary --t T_12 --revision stage1-step320000 --items <s3> --corpus <s3> --from-step /work/out/t15 --out <dir>
+    python -m infra.aws_pg.jobs.reuse_ablate --stage amend2 --arms amend2_birth --t T_12 --revision stage1-step320000 --items <primary_items s3> --setting <setting_items s3> --corpus <s3> --out <dir>
 
 S1 (T_15), per sniper job: identity; own D(J) and cross D(O*) at m 20, 50, 100 under the direct and the gradient ranking; random-matched R at each m and
 ranking; D_foreign at m 50 under both rankings; zero replacement of own at m 50 direct. Three planted pairs on a_plant (identity, own, cross, R at m 50
@@ -18,6 +20,16 @@ primary (SPEC §13.1 item 1), m 50, direct ranking, mean replacement, J capped a
   checkpoint T_n: only the jobs with birth == n, the same five arms (Q read from --from-step, the T_15 step), plus the job's own ceiling split read on
   side 2 (identity, own D(side 2), cross D(side 1), no R). Jobs sharing a pole and a ceiling c share one split, read once per load under the key
   "<pole>__c<ceiling c>", written into each job record as ceiling_split; each job record also carries the item's label.
+amend2 (SPEC2 §3), m 50, direct ranking, mean replacement, every side capped at 12 by rank; no existing arm changes. Planted pairs come from
+  --setting (setting_items.json -> planted), jobs and splits from --items (primary_items.json). No step reads T_15 state, so no --from-step.
+  amend2_t15 (T_15): B2 for every job: R_J on J, a_P before and one arm `rj_direct_m50` (no identity arm); B3: every distinct own ceiling split
+          of the primary jobs (129 keys for 150 jobs) read on side 2 (identity, own D(side 2), cross D(side 1)), as the primary birth ceilings.
+  amend2_birth (T_n): B2 for the jobs born at T_n; B1: the 56 planted pairs as S3 read them at m 50 (identity, own D(side 1), cross D(side 2),
+          random-matched R on the full sides; side labels shuffled within the pair: identity, own, cross), no count-matched draws.
+  R_J: for each k in D(O*), the neuron of k's layer outside D(J), D(O*) and the neurons already picked, nearest to k in mean |a| at the marked
+  token over J's contexts, read from the unablated capture of J (a at every layer below L, one row per context), deterministic. The job npz banks
+  D(J) (own_layer, own_neuron), D(O*) (cross_layer, cross_neuron: the matched k, in order), and the mean |a| over J of each R_J neuron
+  (rj_energy) and of its matched k (match_energy).
 `Job.run` takes a loaded model, so the dry run drives the same code on a tiny random OLMo 3. metrics.json is rewritten after every unit; falls/ and
 samples/ are written per unit. Gates assert after their numbers are written, so a failed gate ends the job with a non-zero status.
 """
@@ -53,7 +65,10 @@ ARMSETS = {"s1": {**_BASE, "ms": (20, 50, 100), "rankings": ("direct", "grad"), 
            "s2": {**_BASE, "ms": (50,), "rankings": ("direct", "grad"), "jobs": True, "m_foreign": 50},
            "s3_t15": {**_BASE, "planted": True, "ceiling": "setting", "ref_ms": (20, 50), "ceiling_random": True, "cap": 12, "draws": 40},
            "s3_t10": {**_BASE, "ms": (20,), "jobs": True, "m_foreign": 20, "cap": 12, "id_fail_arm": "own_direct_m20"},
-           "primary": {**_BASE, "ms": (50,), "jobs": True, "m_foreign": 50, "cap": 12, "ceiling": "primary", "ref_ms": (50,)}}
+           "primary": {**_BASE, "ms": (50,), "jobs": True, "m_foreign": 50, "cap": 12, "ceiling": "primary", "ref_ms": (50,)},
+           "amend2_t15": {**_BASE, "jobs": True, "cap": 12, "ceiling": "all_primary", "ref_ms": (50,)},
+           "amend2_birth": {**_BASE, "jobs": True, "planted": True, "cap": 12, "ref_ms": (50,)}}
+M_AMEND2 = 50
 TOP_SAMPLE = 5
 DRAW_SEED = 0
 
@@ -76,6 +91,8 @@ class Job:
         self.hw = a.harvest_window
         self.spec = ARMSETS[a.arms]
         assert (a.stage == "primary") == (a.arms == "primary"), f"stage {a.stage} with arm set {a.arms}"
+        assert (a.stage == "amend2") == a.arms.startswith("amend2"), f"stage {a.stage} with arm set {a.arms}"
+        assert a.stage != "amend2" or (a.arms == "amend2_t15") == (a.t == "T_15"), f"arm set {a.arms} at {a.t}"
         self.dec = NH.decoder(tok)
         assert NH.act_name(self.layers[0].mlp.act_fn) == "silu", "the coefficients assume silu"
         self.m = {"stage": a.stage, "arms": a.arms, "t": a.t, "revision": a.revision, "items_sha256": a.items_sha256, "harvest_window": self.hw,
@@ -83,6 +100,8 @@ class Job:
                   "dtype": str(next(model.parameters()).dtype), "replacement": "mean over UNITE's e1 positions at this checkpoint; BOS left as it is",
                   "job_fall_rule": "mean over contexts with a_P > 0", "timing_s": {}, "tokens_forwarded": 0, "forwards": 0,
                   "jobs": {}, "planted": {}, "ceiling": {}}
+        if a.stage == "amend2":
+            self.m["setting_sha256"] = a.setting_sha256
         self.lin = []
         self.id_rows, self.id_fail_rows = [], []
         self.split_sides = {}
@@ -176,8 +195,9 @@ class Job:
         x, pos = UR.pack(self.tokens, np.asarray(toks), RA.LENGTH, self.bos, self.hw, "cpu")
         return [{"prompt": self.dec(x[i, :int(pos[i]) + 1].tolist()), "marked_token": self.dec([int(x[i, int(pos[i])])]), "n_tokens": int(pos[i]) + 1} for i in range(len(toks))]
 
-    def evaluate(self, key: str, unit: dict, toks, cap: dict, A: torch.Tensor, Ag, arms: list, linear: bool) -> dict:
-        """`before` and one forward per arm on the read contexts `toks`. Banks falls/<key>.npz, appends samples/arms.jsonl, returns per-arm summaries."""
+    def evaluate(self, key: str, unit: dict, toks, cap: dict, A: torch.Tensor, Ag, arms: list, linear: bool, extra: dict | None = None) -> dict:
+        """`before` and one forward per arm on the read contexts `toks`. Banks falls/<key>.npz (with `extra` arrays, if any), appends samples/arms.jsonl,
+        returns per-arm summaries."""
         L = unit["layer"]
         kw = self.kw(RA.LENGTH)
         toks = np.asarray(toks)
@@ -241,6 +261,9 @@ class Job:
                             "top_ablated": [{"layer": int(S[q][0]), "neuron": int(S[q][1]), "A": float(sA[c, q]), "a": float(sa[c, q]), "r": float(r[q])} for q in top]})
             samples.append({"unit": key, "arm": arm["arm"], "ranking": arm.get("ranking"), "m": arm.get("m"), "replace": arm["replace"], "set_size": ns,
                             "job_fall": jf, "contexts": ctx})
+        if extra:
+            assert not set(extra) & set(bank), sorted(set(extra) & set(bank))
+            bank.update(extra)
         np.savez_compressed(self.out / "falls" / f"{key}.npz", **bank)
         with open(self.out / "samples" / "arms.jsonl", "a") as fh:
             for s in samples:
@@ -302,6 +325,34 @@ class Job:
         self.m["jobs"][j["job"]] = {"pole": j["pole"], "layer": j["layer"], "tercile": j["tercile"], "birth": j["birth"], "n_J": int(len(Jt)), "n_O": int(len(Ot)),
                                     "foreign": {"pole": q["pole"], "c": q["c"], "n": int(len(Qt))}, "falls": res, "I": I, "s": overlap, "cancel": canc,
                                     "foreign_contrast": spec_, "falls_path": f"falls/{key}.npz", "seconds": round(time.time() - t0, 1)}
+
+    def active_job(self, j: dict):
+        """SPEC2 §3 B2: D(J) and D(O*) at m 50 direct as `pole_job` ranks them; R_J matched to D(O*) in mean |a| over J's contexts from the
+        unablated capture of J; a_P before and the one arm R_J, read on J."""
+        t0 = time.time()
+        unit, m = UR.pole_unit(j["pole"]), M_AMEND2
+        L = unit["layer"]
+        assert L == j["layer"], (j["pole"], j["layer"])
+        Jt, Ot = (np.asarray(x)[:self.spec["cap"]] for x in (j["J_tok"], j["O_tok"]))
+        capJ = self.capture(Jt, unit)
+        AJ = RA.direct_A(self.rows, capJ, unit, self.W)
+        AO = RA.direct_A(self.rows, self.capture(Ot, unit), unit, self.W).sum(0)
+        self.m["tokens_forwarded"] += RA.n_forwarded(np.concatenate([Jt, Ot]), RA.LENGTH, self.bos, self.hw)
+        DJ, DO = RA.top_m(AJ.sum(0), m, self.W), RA.top_m(AO, m, self.W)
+        act = torch.stack([capJ["a"][l].abs().mean(0) for l in range(L)]).cpu().numpy().astype(np.float64)   # [L, W] mean |a_k| over J
+        RJ = RA.random_matched(DO, DJ, act)
+        e_rj, e_k = act[tuple(np.array(RJ).T)], act[tuple(np.array(DO).T)]
+        extra = {"own_layer": np.array([l for l, _ in DJ], np.int16), "own_neuron": np.array([k for _, k in DJ], np.int32),
+                 "cross_layer": np.array([l for l, _ in DO], np.int16), "cross_neuron": np.array([k for _, k in DO], np.int32),
+                 "rj_energy": e_rj.astype(np.float32), "match_energy": e_k.astype(np.float32)}
+        key = f"{j['pole']}__c{j['c']}"
+        arm = {"arm": f"rj_direct_m{m}", "set": RJ, "replace": "mean", "ranking": "direct", "m": m}
+        res = self.evaluate(key, unit, Jt, capJ, AJ, None, [arm], linear=True, extra=extra)
+        self.m["jobs"][j["job"]] = {"pole": j["pole"], "layer": L, "tercile": j["tercile"], "birth": j["birth"], "label": j["label"], "n_J": int(len(Jt)),
+                                    "n_O": int(len(Ot)), "falls": res, "s": len(set(DJ) & set(DO)) / m,
+                                    "rj": {"m": m, "n": len(RJ), "energy_median": float(np.median(e_rj)), "match_energy_median": float(np.median(e_k)),
+                                           "rel_gap_median": float(np.median(np.abs(e_rj - e_k) / e_k))},
+                                    "falls_path": f"falls/{key}.npz", "seconds": round(time.time() - t0, 1)}
 
     def ref_arms(self, own: list, cross: list, random: bool) -> list:
         """identity, then own and cross (and R matched to cross) at each of the references' m, direct ranking, mean replacement."""
@@ -414,9 +465,9 @@ class Job:
 
     # -------------------------------------------------------------------------------------- the primary stage: which jobs a load reads
     def jobs_here(self) -> list:
-        """Every item job, except at a primary birth checkpoint: there only the jobs born at it."""
+        """Every item job, except at a primary or amend2 birth checkpoint: there only the jobs born at it."""
         jobs = self.items["jobs"] if self.spec["jobs"] else []
-        if self.a.stage == "primary" and self.a.t != "T_15":
+        if self.a.stage in ("primary", "amend2") and self.a.t != "T_15":
             jobs = [j for j in jobs if j["birth"] == self.t_index]
             assert jobs, f"no primary job is born at {self.a.t}"
         return jobs
@@ -434,6 +485,17 @@ class Job:
             self.split_sides[key] = j["ceiling"]["sides_tok"]
             self.ceiling(key, j["pole"], j["ceiling"])
         rec["ceiling_split"] = key
+
+    def primary_splits(self) -> dict:
+        """Every distinct own ceiling split of the item jobs, "<pole>__c<ceiling c>" -> (pole, ceiling); jobs naming one split carry the same sides."""
+        out = {}
+        for j in self.items["jobs"]:
+            key = f"{j['pole']}__c{j['ceiling']['c']}"
+            if key in out:
+                assert out[key][0] == j["pole"] and out[key][1]["sides_tok"] == j["ceiling"]["sides_tok"], f"{key}: two jobs name this split with different sides"
+            else:
+                out[key] = (j["pole"], j["ceiling"])
+        return out
 
     # -------------------------------------------------------------------------------------- the summary
     def summarize(self):
@@ -470,7 +532,7 @@ class Job:
             for r in lin:
                 fh.write(json.dumps(r) + "\n")
         summ = {"by_ranking_m": tab}
-        if J and self.a.stage != "primary":
+        if J and self.a.stage == "sniper":
             summ["freeze_rule"] = RA.freeze_rule({rk: {m: [v["falls"][f"own_{rk}_m{m}"]["mean"] for v in J.values()] for m in ms} for rk in rks}, ms)
         if self.spec["zero"]:
             summ["zero_vs_mean_own_direct_m50"] = {"mean": med([v["falls"]["own_direct_m50"]["mean"] for v in J.values()]),
@@ -485,6 +547,8 @@ class Job:
         if self.m["ceiling"]:
             summ["ceiling_I"] = {u: v["I_ceil"] for u, v in self.m["ceiling"].items()}
             summ["ceiling_I_m"] = {u: v["I_ceil_m"] for u, v in self.m["ceiling"].items()}
+        if self.a.stage == "amend2":
+            summ["rj_direct_m50"] = {"median_fall": med([v["falls"]["rj_direct_m50"]["mean"] for v in J.values()]), "n_jobs": len(J)}
         self.m["summary"] = summ
         self.write()
         assert self.m["identity"]["pass"], f"identity failed: {self.m['identity']}"
@@ -493,13 +557,16 @@ class Job:
     def run(self):
         self.known()
         self.background()
-        q = self.foreign() if self.spec["jobs"] else {}
+        q = self.foreign() if self.spec["jobs"] and self.a.stage != "amend2" else {}
         t0 = time.time()
         tok0 = self.m["tokens_forwarded"]
         jobs = self.jobs_here()
         self.m["n_jobs_to_read"] = len(jobs)
         for i, j in enumerate(jobs):
-            self.pole_job(j, q[j["job"]])
+            if self.a.stage == "amend2":
+                self.active_job(j)
+            else:
+                self.pole_job(j, q[j["job"]])
             if self.spec["ceiling"] == "primary":
                 self.primary_record(j)
             self.m["n_jobs_done"] = i + 1
@@ -519,6 +586,13 @@ class Job:
                 self.ceiling(c["split"], c["pole"], c)
                 self.m["n_ceilings_done"] = i + 1
                 self.write()
+        if self.spec["ceiling"] == "all_primary":
+            splits = self.primary_splits()
+            self.m["n_ceilings_to_read"] = len(splits)
+            for i, (key, (pole, c)) in enumerate(splits.items()):
+                self.ceiling(key, pole, c)
+                self.m["n_ceilings_done"] = i + 1
+                self.write()
         if self.spec["draws"]:
             for i, p in enumerate(self.items["planted"]):
                 self.planted_draws(p)
@@ -535,10 +609,11 @@ class Job:
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--stage", required=True, choices=["sniper", "primary"])
+    ap.add_argument("--stage", required=True, choices=["sniper", "primary", "amend2"])
     ap.add_argument("--arms", required=True, choices=sorted(ARMSETS))
     ap.add_argument("--t", required=True)
     ap.add_argument("--items", required=True)
+    ap.add_argument("--setting", default=None, help="amend2: setting_items.json, whose planted pairs B1 reads")
     ap.add_argument("--corpus", default=None)
     ap.add_argument("--revision", default=None)
     ap.add_argument("--from-step", default=None)
@@ -563,7 +638,13 @@ def main():
     items_path = fetch(a.items, f"reuse_{a.arms}_{a.t}_items.json")
     a.items_sha256 = hashlib.sha256(pathlib.Path(items_path).read_bytes()).hexdigest()
     items = json.loads(pathlib.Path(items_path).read_text())
-    if a.stage == "primary":
+    assert (a.stage == "amend2") == (a.setting is not None), "--setting is the amend2 stage's planted pairs, and only its"
+    if a.stage == "amend2":
+        setting_path = fetch(a.setting, f"reuse_{a.arms}_{a.t}_setting.json")
+        a.setting_sha256 = hashlib.sha256(pathlib.Path(setting_path).read_bytes()).hexdigest()
+        assert "planted" not in items, "the primary items carry planted pairs; the amend2 stage reads them from --setting only"
+        items["planted"] = json.loads(pathlib.Path(setting_path).read_text())["planted"]
+    if a.stage in ("primary", "amend2"):
         grid = {f"T_{int(g[1:3])}": "stage1-" + g.split("_")[1] for g in items["sources"]["grid"]}
         assert grid[a.t] == a.revision, f"the items' grid has {grid[a.t]} at {a.t}, not {a.revision}"
     t0 = time.time()
