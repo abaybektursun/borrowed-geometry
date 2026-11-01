@@ -1,9 +1,10 @@
 {
  "stages": {
   "B": 0.100396475,
-  "C": 7.658803887499994
+  "C": 7.658803887499994,
+  "C4": 2.8432545000000005
  },
- "total": 7.759200362499994,
+ "total": 10.602454862499995,
  "by_run": {
   "stage_b_sonnet:live-judge": {
    "calls": 1,
@@ -170,6 +171,54 @@
    "dollars": 0.45587091500000027,
    "files": {
     "w4j-judge-s0": "c1cc5ed47009dd6e63e2da8de7220d138ef64ec42f103269b5ddaa8a70456e77"
+   }
+  },
+  "o7_gate_api_sonnet55_clusterer_medium:w4c-clusterer-s0,w4c-clusterer-s1": {
+   "calls": 97,
+   "batch_calls": 97,
+   "models": {
+    "claude-sonnet-5-5": 97
+   },
+   "finish_reasons": {
+    "end_turn": 97
+   },
+   "tokens": {
+    "prompt_tokens": 56955,
+    "cache_creation_input_tokens": 1002672,
+    "cache_read_input_tokens": 956360,
+    "completion_tokens": 35374
+   },
+   "output_tokens_per_call": 364.680412371134,
+   "cache_read_fraction": 0.4743879796843928,
+   "input_multiplier": 0.6973909057945314,
+   "dollars": 1.5828010000000006,
+   "files": {
+    "w4c-clusterer-s0": "0c91c1d771a314c766dc9368937358b7109b4c94b859e374f571f33f898c47d9",
+    "w4c-clusterer-s1": "ab67425a3881a3159ecffb82478e21e461783f11d692744005682c1da67a8bf0"
+   }
+  },
+  "o7_gate_api_sonnet55_clusterer_high:w4c-clusterer-s0,w4c-clusterer-s1": {
+   "calls": 93,
+   "batch_calls": 93,
+   "models": {
+    "claude-sonnet-5-5": 93
+   },
+   "finish_reasons": {
+    "end_turn": 93
+   },
+   "tokens": {
+    "prompt_tokens": 185735,
+    "cache_creation_input_tokens": 444490,
+    "cache_read_input_tokens": 1335110,
+    "completion_tokens": 77119
+   },
+   "output_tokens_per_call": 829.236559139785,
+   "cache_read_fraction": 0.6793294781805647,
+   "input_multiplier": 0.4451447208745583,
+   "dollars": 1.2604534999999997,
+   "files": {
+    "w4c-clusterer-s0": "31854a91dd96562525310c2ce391f0842ceb4b9dbc4f1eb08ce0f5630fad7d0b",
+    "w4c-clusterer-s1": "7b463735b7630610773c1c78c3ea5f8388144747345caf0e765223b8c7ed74d6"
    }
   }
  },
