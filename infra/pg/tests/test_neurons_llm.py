@@ -495,11 +495,54 @@ def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, mo
     assert sorted(mapping[r["custom_id"]] for r in fake.created[1]) == sorted([a[0]["id"], a[1]["id"], b[2]["id"]])
     llm.main(["collect-batch", "--explain", str(tmp_path)])
     assert json.loads((llm.submissions_dir(tmp_path) / f"{mb2}.json").read_text())["counts"] == {
-        "a": {"answers": 2, "failures": 0}, "b": {"answers": 1, "failures": 0}}
+        "a": {"answers": 2, "failures": 0, "declined": 0}, "b": {"answers": 1, "failures": 0, "declined": 0}}
     out = llm.collect_many(tmp_path, ["a", "b"], "anthropic")
     assert {k: len(v) for k, v in out.items()} == {"a": 4, "b": 4}
     assert json.loads(llm.backend_sidecar_path(tmp_path, "a").read_text())["reported_models"] == ["claude-sonnet-5-5"]
     assert llm.run_message_batch(tmp_path, ["a", "b"], settings) is None                 # nothing pending
+
+
+def test_a_batch_failure_repeated_to_the_cap_is_declined_without_a_hand_step(tmp_path, monkeypatch, capsys):
+    """A refusal and a max_tokens stop that repeat to --max-attempts end in responses/<batch>.declined.jsonl in
+    reject's row shape and are not asked again; an errored result is not an attempt and stays pending; collect
+    then accepts the batch with the declines."""
+    settings = llm.load_settings(SETTINGS_DIR / "anthropic_sonnet55.json")
+    reqs = [_jreq(i) for i in range(4)]
+    llm.write_requests(tmp_path, "a", reqs)
+    fate = {reqs[0]["id"]: "refusal", reqs[1]["id"]: "max_tokens", reqs[2]["id"]: "errored"}
+    mapping = {}
+
+    def reply(r):
+        rid = mapping[r["custom_id"]]
+        if fate.get(rid) == "errored":
+            return SimpleNamespace(type="errored", error=SimpleNamespace(error=SimpleNamespace(type="overloaded_error", message="busy")))
+        if fate.get(rid) == "refusal":
+            return succeeded(r, None, stop="refusal", category="bio")
+        if fate.get(rid) == "max_tokens":
+            return succeeded(r, None, stop="max_tokens")
+        return succeeded(r)
+    fake = FakeBatches(reply)
+    monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=fake)))
+    monkeypatch.setattr(llm, "poll_sleep", lambda s: None)
+    for round_ in (1, 2):
+        mb = llm.run_message_batch(tmp_path, ["a"], settings)
+        mapping.update({e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]})
+        with pytest.raises(RuntimeError, match=f"{3 if round_ == 1 else 1} request\\(s\\) failed"):
+            llm.main(["collect-batch", "--explain", str(tmp_path), "--max-attempts", "2"])
+    gave_up = llm.declined(tmp_path, "a")
+    assert sorted(gave_up) == sorted([reqs[0]["id"], reqs[1]["id"]])
+    assert all(set(row) == {"id", "role", "reason", "finish_reason", "attempts", "utc"} for row in gave_up.values())
+    assert gave_up[reqs[0]["id"]]["reason"] == \
+        "stop_reason 'refusal' (bio) on 2 of 2 Message Batches attempts (responses/a.batch_failures.jsonl)"
+    assert llm.decline_text(gave_up[reqs[0]["id"]]) == "judge declined (provider refusal, 2 attempts)"
+    assert (gave_up[reqs[1]["id"]]["finish_reason"], gave_up[reqs[1]["id"]]["attempts"]) == ("max_tokens", 2)
+    assert "declined: " + reqs[0]["id"] in capsys.readouterr().out
+    fate.clear()
+    mb = llm.run_message_batch(tmp_path, ["a"], settings)                     # only the errored id is asked again
+    assert [e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]] == [reqs[2]["id"]]
+    mapping.update({e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]})
+    llm.main(["collect-batch", "--explain", str(tmp_path), "--max-attempts", "2"])
+    assert sorted(llm.collect(tmp_path, "a", "anthropic")) == sorted([reqs[2]["id"], reqs[3]["id"]])
 
 
 @pytest.mark.parametrize("name,model", [("anthropic_sonnet55.json", "claude-sonnet-5-5"),

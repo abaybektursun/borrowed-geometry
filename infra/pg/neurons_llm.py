@@ -33,7 +33,8 @@ pending request of the named batches as one Message Batch and writes the custom_
 responses/anthropic_batches/<message batch id>.json; collect-batch polls until it has ended and writes the same
 response, usage and sidecar files `run` writes, so collect and reject are unchanged. A result that is not a
 valid answer (errored, expired, canceled, a refusal, another model) goes to responses/<batch>.batch_failures.jsonl
-and collect-batch raises after writing everything; the next run-batch asks those ids again.
+and collect-batch raises after writing everything; the next run-batch asks those ids again. A reply that is not an
+answer (refusal, max_tokens) repeated to collect-batch --max-attempts ends in responses/<batch>.declined.jsonl.
 The anthropic backend sends bare Anthropic ids (an `anthropic/` prefix is stripped before the call) with one
 prompt-cache breakpoint: on the system text, or for the judge after the exemplars (the user text split before
 "Record A:"), the prefix a cluster's judge lines share. Usage rows log cache_creation_input_tokens and
@@ -810,14 +811,17 @@ def failures_path(explain_dir, batch) -> Path:
     return Path(explain_dir) / "responses" / f"{batch}.batch_failures.jsonl"
 
 
-def collect_message_batch(explain_dir, record_path: Path) -> dict:
+def collect_message_batch(explain_dir, record_path: Path, max_attempts: int = 3) -> list[dict]:
     """Poll one submission until processing_status is "ended", then write, per batch, the response lines
     and usage rows the live path writes (usage rows add message_batch_id and custom_id; latency_s is
     None) and the reported model into the sidecar. Results arrive in any order and are keyed by
     custom_id. Every result that is not a valid answer (errored, expired, canceled, or a reply
     message_problem refuses) is a row of responses/<batch>.batch_failures.jsonl; a succeeded reply's
-    usage is logged either way (it is billed). Nothing is written before every result is read. The record
-    gets collected_utc and counts. Raises after writing if any request failed or has no result."""
+    usage is logged either way (it is billed). A reply that is not an answer (refusal, max_tokens, ...)
+    is an attempt: when an id's attempts (such replies plus its rejected answers) reach `max_attempts`,
+    it is declined in responses/<batch>.declined.jsonl (reject's row shape) and not asked again.
+    Errored, expired and canceled results are not attempts. Nothing is written before every result is
+    read. The record gets collected_utc and counts. Returns the failures that were not declined."""
     explain_dir = Path(explain_dir)
     record = json.loads(record_path.read_text())
     mb_id = record["message_batch_id"]
@@ -849,7 +853,7 @@ def collect_message_batch(explain_dir, record_path: Path) -> dict:
             if problem is None:
                 answers[e["batch"]].append(anthropic_response(reqs[e["batch"]][e["id"]], msg, utc))
             else:
-                failures[e["batch"]].append({**fail, "reason": problem})
+                failures[e["batch"]].append({**fail, "reason": problem, "finish_reason": msg.stop_reason})
         elif res.result.type == "errored":
             err = res.result.error.error
             failures[e["batch"]].append({**fail, "reason": f"{err.type}: {err.message}"})
@@ -859,6 +863,7 @@ def collect_message_batch(explain_dir, record_path: Path) -> dict:
         e = by_cid[cid]
         failures[e["batch"]].append({"id": e["id"], "custom_id": cid, "message_batch_id": mb_id, "type": "no_result",
                                      "reason": "no result in the batch's results", "utc": utc_now()})
+    open_failures, gave_up = [], {}
     for b in record["batches"]:
         append_jsonl(responses_path(explain_dir, b), answers[b])
         append_jsonl(usage_path(explain_dir, b), usage[b])
@@ -868,16 +873,35 @@ def collect_message_batch(explain_dir, record_path: Path) -> dict:
         side = json.loads(sidecar.read_text())
         for model in sorted({a["model"] for a in answers[b]}):
             note_model(sidecar, side, model)
-    counts = {b: {"answers": len(answers[b]), "failures": len(failures[b])} for b in record["batches"]}
+        gave_up[b] = decline_at_cap(explain_dir, b, failures[b], reqs[b], max_attempts)
+        open_failures += [f for f in failures[b] if f["id"] not in gave_up[b]]
+    counts = {b: {"answers": len(answers[b]), "failures": len(failures[b]), "declined": len(gave_up[b])}
+              for b in record["batches"]}
     record.update({"collected_utc": utc_now(), "ended_at": str(status.ended_at), "counts": counts})
     record_path.write_text(json.dumps(record, indent=1))
-    n_fail = sum(len(f) for f in failures.values())
     print(f"{mb_id}: collected {counts}")
-    if n_fail:
-        first = next(f for fs in failures.values() for f in fs)
-        raise RuntimeError(f"{mb_id}: {n_fail} request(s) failed, listed in responses/<batch>.batch_failures.jsonl; "
-                           f"answers are kept and the next run-batch asks the failed ids again. First: {first}")
-    return counts
+    for b in record["batches"]:
+        for rid in gave_up[b]:
+            print(f"declined: {rid}: {decline_text(declined(explain_dir, b)[rid])}")
+    return open_failures
+
+
+def decline_at_cap(explain_dir, batch: str, failures: list[dict], reqs: dict[str, dict], max_attempts: int) -> list[str]:
+    """Decline every id of `failures` whose attempts reach `max_attempts`: replies that were not answers
+    (batch_failures rows of type succeeded, this round's included) plus rejected answers. Returns the ids."""
+    path = failures_path(explain_dir, batch)
+    replies = Counter(f["id"] for f in read_jsonl(path) if f["type"] == "succeeded") if path.exists() else Counter()
+    rej = rejected_path(explain_dir, batch)
+    rejected = Counter(r["id"] for r in read_jsonl(rej)) if rej.exists() else Counter()
+    last = {f["id"]: f for f in failures if f["type"] == "succeeded"}
+    done = sorted(rid for rid in last if replies[rid] + rejected[rid] >= max_attempts)
+    append_jsonl(declined_path(explain_dir, batch), [
+        {"id": rid, "role": reqs[rid]["role"],
+         "reason": f"{last[rid]['reason']} on {replies[rid]} of {replies[rid] + rejected[rid]} Message Batches attempts "
+                   f"(responses/{batch}.batch_failures.jsonl)",
+         "finish_reason": last[rid]["finish_reason"], "attempts": replies[rid] + rejected[rid], "utc": utc_now()}
+        for rid in done])
+    return done
 
 
 def main(argv=None) -> None:
@@ -897,13 +921,16 @@ def main(argv=None) -> None:
         p.add_argument("--concurrency", type=int, default=8, help="requests in flight at once (default 8)")
     cb = sub.add_parser("collect-batch", help="wait for the open Message Batch submissions and write their answers")
     cb.add_argument("--explain", required=True, help="the explain/ directory")
+    cb.add_argument("--max-attempts", type=int, default=3, help="replies without an answer before an id is declined (default 3)")
     a = ap.parse_args(argv)
     if a.cmd == "collect-batch":
         paths = open_submissions(a.explain)
         if not paths:
             raise ValueError(f"{submissions_dir(a.explain)}: no open submission")
-        for path in paths:
-            collect_message_batch(Path(a.explain), path)
+        failed = [f for path in paths for f in collect_message_batch(Path(a.explain), path, a.max_attempts)]
+        if failed:
+            raise RuntimeError(f"{len(failed)} request(s) failed, listed in responses/<batch>.batch_failures.jsonl; answers "
+                               f"are kept and the next run-batch asks the failed ids again. First: {failed[0]}")
         return
     settings = load_settings(a.settings)
     if a.cmd == "run-batch":
