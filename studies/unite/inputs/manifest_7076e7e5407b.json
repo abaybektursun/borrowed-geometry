@@ -1,0 +1,51 @@
+{
+ "sha12": "7076e7e5407b",
+ "files": {
+  "j0_items.json": {
+   "sha256": "acbc613e0b68b71b6d88f3d4b05d31a97e298342bbc4996cf1c5dbd97f5cade3",
+   "bytes": 7606
+  },
+  "j1_items.json": {
+   "sha256": "819ffcd52ce446588cfa7096e71aff84e19fd845a14ffe8114410a82e2b26c31",
+   "bytes": 149387
+  },
+  "j2_items.json": {
+   "sha256": "b7e24199bbf61622fb1ada5d83c8064f5648b11acf8316d7e1a660bc29b7cf63",
+   "bytes": 2464
+  },
+  "j5_items.json": {
+   "sha256": "32ae8a6bec378a52cc01c0cdaca47a51f7a475416d4213a1d2f1051f7bab9144",
+   "bytes": 58
+  },
+  "j4a_items.json": {
+   "sha256": "60e677c8d82cb6e24a68dbee8e9504ef460a33244be305dd14f999b39d3eab2e",
+   "bytes": 229353
+  },
+  "j4b_items.json": {
+   "sha256": "0d5aec28a38b1cd371c7d2f5532b51bdf6c464a54e9eef912d47c4f874499990",
+   "bytes": 440217
+  },
+  "j4c_items.json": {
+   "sha256": "96d8a72a4fef2a5a425f3a13e09c96a98b5d3d2efeea0b6ac7ef70676eea9a62",
+   "bytes": 856282
+  }
+ },
+ "grid": [
+  "t00_step0",
+  "t01_step1000",
+  "t02_step2000",
+  "t03_step3000",
+  "t04_step5000",
+  "t05_step8000",
+  "t06_step12000",
+  "t07_step20000",
+  "t08_step35000",
+  "t09_step60000",
+  "t10_step100000",
+  "t11_step180000",
+  "t12_step320000",
+  "t13_step560000",
+  "t14_step1000000",
+  "t15_step1413814"
+ ]
+}
