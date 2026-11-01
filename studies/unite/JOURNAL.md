@@ -87,3 +87,33 @@ Gate jobs at T_15 through the gradient had median T 0.355, so on S: median T at 
 From the coordinator, while J4 was running. H_grown and H_own-route now compare medians with medians: `PREREG.md` §13. Nothing from J4 has been read: no Gram and no `metrics.json`, only `pg ps`. Only control data informs the change. The J1g entry above had recorded the consequence that the rule then had.
 
 The planted tercile medians, from control data: gradient 0.063, 0.217, 0.216; direct 0.0007, 0.0084, 0.0058. The J4 predictions above were written against the old rule. Under the new rule my expectation, written now, is that H_grown is not refuted on the gradient readout: real median T near 0.25 to 0.45 against a planted median near 0.15 to 0.2, with intervals that do not overlap. No rule attaches to this expectation. The earlier prediction that H_grown would be refuted stands in the record as written.
+
+## 2026-10-31, J5 read
+
+Instance i-03c9f4b5eda779a94, prefix `results/unite/j5/1`, STATUS exit=0, launched 03:18:43Z, STATUS 03:56:45Z, 0.63 GPU-h. The first launch attempt failed with `VcpuLimitExceeded` just after J1g ended, most likely J1g's held vCPUs, though I did not confirm that. The retry eight minutes later succeeded and the prefix was never used before it.
+
+Samples opened first, `results/j5/1/samples/H5__top100_both.jsonl` and `tail100_both`: the same wikitext windows as J2, one right example (` in`, p 0.782, gold ` in`), one wrong (` .`, p 0.320, gold ` of`). Input, format and scored quantity are as the spec says.
+
+Mass table before any forward: a least-changed set exists for every k at every hop. The top-10,000 neurons of 350,208 hold 5.1%, 4.4%, 4.8% of MLP ‖ΔW‖² at H5, H5′, H4; so the change is spread over many neurons and no few neurons hold it. Realized mass per arm matches the table.
+
+Frozen reading. H5: all-MLP ceiling R 0.773 has room. "Both" sides, top against tail: k 10 R −0.006 against 0.001; k 100 0.002 against 0.002; k 1,000 0.013 against 0.021; k 10,000 0.059 against 0.136. So diffuse erosion by the rule at k 10, 1,000 and 10,000, neither at k 100. At k 10 both values are close to zero, so the rule fires on almost no recovery; only k 1,000 and 10,000 have recoveries clearly above zero with an interval on top − tail below zero. H5′ and H4: all-MLP ceiling R −0.409 and −5.725, under 0.25, so no room and no k is read. The head coupling seen in J2 is why the MLP-only ceiling fails there.
+
+Singular-value control at H5: R −0.055, −0.093, −0.069 at k 100, 1,000, 10,000, and at k 10 the largest single component already exceeds the mass (not matched). Restoring the largest singular directions of the change makes wikitext NLL worse at matched mass, where the same mass in least-changed neurons helps. Not predicted.
+
+F3 trigger: no arm. Top k did not recover most at any k at any hop. My expectation in this journal, neither or diffuse with small recoveries, held at H5 and could not be read elsewhere.
+
+## 2026-10-31, J4 read
+
+J4a i-0a459041a080c1c63, J4b i-0224429b5042b989d, J4c i-0cdd6ac1807542a17, prefixes `results/unite/j4{a,b,c}/1`, all STATUS exit=0, 2.15, 3.26, 2.49 GPU-h. Total use across all jobs 10.90 GPU-h.
+
+Gates first. Known number and completeness pass at all 12 loads, and both failing inputs fail at all 12. 1,161 units banked with both Grams, one per pole and checkpoint as listed in the items.
+
+Samples opened before the verdict ran, `j4a/1/t08/samples/pairs.jsonl` and `j4c/1/t15/samples/pairs.jsonl`. Is the input what the spec says: yes, corpus text with the marked token, token-disjoint sides (` animated` against ` analyze`, `mp` against `.dot`). Is the output in the expected format: yes, a, g, u, the rise by source, top input neurons with A and a. Is the scored quantity what the model produced: yes, X and W of that pair from that step's Gram. The most-shared T_8 pair's top inputs differ by neuron on the two sides at the first rows, and T 0.897 comes from the Gram's mass, not from one neuron: a reminder that T is not a count of shared top neurons.
+
+The analysis ran at commit 48251bad. The first attempt stopped on a zsh word-splitting error before any Gram was read (`KeyError: 'T_15'`), and the second attempt is the one analysis.
+
+Verdicts, in `results/RESULTS.md`. Primary gradient: H_grown not refuted, no shared input holds, H_context does not hold, H_own-route does not hold. The original band rule, superseded before unblinding, would have returned H_grown refuted and H_own-route holds. So §13 moved both.
+
+Found on reading, recorded as deviation 8. The gradient foreign Gram differentiates the foreign neuron's own activation; `PREREG.md` §2 defines the foreign Gram as P's coefficients under foreign rows. The direct readout does what §2 says. So the two H_context readings are not the same object, and they disagree: 0.115 [0.096, 0.142] on the gradient against 0.008 [−0.002, 0.016] direct, where T_foreign 0.332 nearly equals T 0.339. The frozen rule on the primary still returns does not hold, and I report that it is weak. A rerun could differentiate c_g g′ + c_u u′ with P's coefficients held fixed, which would make the objects equal. That is not in the queue, and I did not run it.
+
+Second-path check: raw NumPy T on the banked Grams matches the verdict for all 1,049 jobs within 1.2e-7 on both readouts.
