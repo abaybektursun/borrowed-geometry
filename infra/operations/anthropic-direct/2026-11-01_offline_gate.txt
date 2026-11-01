@@ -1,0 +1,47 @@
+# Offline gate, 2026-11-01T06:12:59Z, worktree /Users/abaybektursun/projects/interp_research-anthropic-direct, base 07339ac9 plus the uncommitted Stage A diff
+
+$ uv run --no-project --with pytest --with transformers --with tokenizers --with anthropic --with numpy pytest infra/pg/tests/test_neurons_llm.py infra/pg/tests/test_neurons_explain.py::test_judge_gate_through_message_batches_with_a_fake_client -v
+infra/pg/tests/test_neurons_llm.py::test_schema_errors_cover_each_keyword PASSED [  3%]
+infra/pg/tests/test_neurons_llm.py::test_api_schema_drops_unsupported_constraints_recursively PASSED [  6%]
+infra/pg/tests/test_neurons_llm.py::test_make_request_rejects_bad_role_model_and_id PASSED [ 10%]
+infra/pg/tests/test_neurons_llm.py::test_collect_round_trip_logs_hashes PASSED [ 13%]
+infra/pg/tests/test_neurons_llm.py::test_collect_lists_every_bad_id_and_logs_nothing PASSED [ 17%]
+infra/pg/tests/test_neurons_llm.py::test_collect_rejects_model_mismatch_and_backend_mismatch PASSED [ 20%]
+infra/pg/tests/test_neurons_llm.py::test_collect_check_callback_runs_before_logging PASSED [ 24%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_request_construction PASSED [ 27%]
+infra/pg/tests/test_neurons_llm.py::test_openai_compat_request_construction PASSED [ 31%]
+infra/pg/tests/test_neurons_llm.py::test_settings_file_is_checked_and_deepinfra_names_every_role PASSED [ 34%]
+infra/pg/tests/test_neurons_llm.py::test_run_batch_through_a_stub_client_then_collect PASSED [ 37%]
+infra/pg/tests/test_neurons_llm.py::test_a_reply_from_another_model_raises_at_the_call_and_at_collect PASSED [ 41%]
+infra/pg/tests/test_neurons_llm.py::test_openai_compat_run_never_writes_or_prints_the_key PASSED [ 44%]
+infra/pg/tests/test_neurons_llm.py::test_concurrent_run_handles_out_of_order_answers_and_a_429 PASSED [ 48%]
+infra/pg/tests/test_neurons_llm.py::test_retry_gives_up_after_six_attempts_naming_the_id_and_keeps_finished_answers PASSED [ 51%]
+infra/pg/tests/test_neurons_llm.py::test_run_many_answers_every_batch_in_one_command PASSED [ 55%]
+infra/pg/tests/test_neurons_llm.py::test_call_anthropic_raises_on_refusal PASSED [ 58%]
+infra/pg/tests/test_neurons_llm.py::test_message_batch_round_trip_records_every_failure_and_resumes PASSED [ 62%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_settings_name_bare_ids_at_low_effort[anthropic_sonnet55.json-claude-sonnet-5-5] PASSED [ 65%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_settings_name_bare_ids_at_low_effort[anthropic_haiku55.json-claude-haiku-5-5] PASSED [ 68%]
+infra/pg/tests/test_neurons_llm.py::test_settings_naming_opus_are_refused[deepinfra_opus_explainer.json-Opus is not called through the API] PASSED [ 72%]
+infra/pg/tests/test_neurons_llm.py::test_settings_naming_opus_are_refused[deepinfra_opus_explainer_writer.json-retired] PASSED [ 75%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra_sonnet_explainer.json-anthropic/claude-sonnet-5-5-roles0] PASSED [ 79%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra_flash_second_reader.json-deepseek-ai/DeepSeek-V4.1-Flash-1017-roles1] PASSED [ 82%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra.json-deepseek-ai/DeepSeek-V4.1-Flash-1017-roles2] PASSED [ 86%]
+infra/pg/tests/test_neurons_llm.py::test_opus_is_never_called_through_an_api PASSED [ 89%]
+infra/pg/tests/test_neurons_llm.py::test_a_provider_decline_is_an_empty_answer_and_other_finish_reasons_raise PASSED [ 93%]
+infra/pg/tests/test_neurons_llm.py::test_mixed_backend_logs_each_rows_backend_and_refuses_manual_rows_elsewhere PASSED [ 96%]
+infra/pg/tests/test_neurons_explain.py::test_judge_gate_through_message_batches_with_a_fake_client PASSED [100%]
+============================== 29 passed in 2.82s ==============================
+
+# Dry runs of run-batch on the real request files (builds every request and checks custom_ids, the judge split and size; sends nothing)
+$ neurons_llm run-batch --explain bank/w6/o7_gate_api_sonnet55/explain --batches w4j-judge-s0,w4j-judge-s1 --settings infra/pg/settings/anthropic_sonnet55.json --dry-run
+dry run: 720 requests from ['w4j-judge-s0', 'w4j-judge-s1'], 14604118 bytes, models {'claude-sonnet-5-5': 720}, effort low
+$ neurons_llm run-batch --explain bank/w6/o7_gate_api_haiku55/explain --batches w4j-judge-s0,w4j-judge-s1 --settings infra/pg/settings/anthropic_haiku55.json --dry-run
+dry run: 720 requests from ['w4j-judge-s0', 'w4j-judge-s1'], 14603398 bytes, models {'claude-haiku-5-5': 720}, effort low
+$ neurons_llm run-batch --explain bank/w6/o7_gate_api_sonnet55_clusterer/explain --batches w4c-clusterer-s0,w4c-clusterer-s1 --settings infra/pg/settings/anthropic_sonnet55.json --dry-run
+dry run: 80 requests from ['w4c-clusterer-s0', 'w4c-clusterer-s1'], 4967394 bytes, models {'claude-sonnet-5-5': 80}, effort low
+$ neurons_llm run-batch --explain bank/w6/s_agree_haiku55/explain --batches w4j-judge-s0 --settings infra/pg/settings/anthropic_haiku55.json --dry-run
+dry run: 1000 requests from ['w4j-judge-s0'], 20098519 bytes, models {'claude-haiku-5-5': 1000}, effort low
+$ neurons_llm run-batch --explain bank/w6/stage_b_sonnet/explain --batches batch-judge --settings infra/pg/settings/anthropic_sonnet55.json --dry-run
+dry run: 10 requests from ['batch-judge'], 208645 bytes, models {'claude-sonnet-5-5': 10}, effort low
+
+# Base-commit comparison: the full neurons suites (llm, explain, verdict) fail the same 31 pre-existing tests/errors on a clean copy of 07339ac9 and on this diff; the only new tests are the 5 above, all passing

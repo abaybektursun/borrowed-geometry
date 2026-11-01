@@ -26,6 +26,18 @@ checks the sidecar against the backend it is told, so the logged backend is the 
 CLI (API backends only; the manual backend has no run step):
     python -m infra.pg.neurons_llm run --explain OUT/explain --batch B --settings infra/pg/settings/deepinfra.json
     python -m infra.pg.neurons_llm run-many --explain OUT/explain --batches B1,B2 --settings ... [--concurrency 8]
+    python -m infra.pg.neurons_llm run-batch --explain OUT/explain --batches B1,B2 --settings infra/pg/settings/anthropic_sonnet55.json [--dry-run]
+    python -m infra.pg.neurons_llm collect-batch --explain OUT/explain
+run-batch and collect-batch are the anthropic backend through the Message Batches API: run-batch submits every
+pending request of the named batches as one Message Batch and writes the custom_id -> (batch, id) mapping to
+responses/anthropic_batches/<message batch id>.json; collect-batch polls until it has ended and writes the same
+response, usage and sidecar files `run` writes, so collect and reject are unchanged. A result that is not a
+valid answer (errored, expired, canceled, a refusal, another model) goes to responses/<batch>.batch_failures.jsonl
+and collect-batch raises after writing everything; the next run-batch asks those ids again.
+The anthropic backend sends bare Anthropic ids (an `anthropic/` prefix is stripped before the call) with one
+prompt-cache breakpoint: on the system text, or for the judge after the exemplars (the user text split before
+"Record A:"), the prefix a cluster's judge lines share. Usage rows log cache_creation_input_tokens and
+cache_read_input_tokens beside prompt_tokens (the uncached remainder) and completion_tokens.
 Requests run `--concurrency` at a time; HTTP 429 and 5xx are retried with backoff 2, 4, 8, 16, 32 s
 (six attempts), and the attempts are logged per id in the usage file. Answers collect refuses are moved
 aside by `reject_many` (CLI: `neurons_explain reject`), after which `run` asks for them again: collect ->
@@ -418,16 +430,41 @@ def reject_many(explain_dir, batches: list[str], backend: str, check=None, cross
 
 # --- anthropic -------------------------------------------------------------------------------
 
+ANTHROPIC_PREFIX = "anthropic/"         # the provider-routed form (DeepInfra); the Anthropic API takes the bare id
+JUDGE_SPLIT = "\n\nRecord A:\n"         # judge user text: exemplars (shared by a cluster's lines) | the two records
+CACHE_BREAKPOINT = {"type": "ephemeral"}
+
+
+def api_model(model: str) -> str:
+    """The id sent to the Anthropic API: `anthropic/claude-...` loses its prefix; a bare id is sent as is."""
+    return model[len(ANTHROPIC_PREFIX):] if model.startswith(ANTHROPIC_PREFIX) else model
+
+
 def anthropic_kwargs(req: dict, effort: str) -> dict:
     """Messages API arguments. Current Claude models reject sampling parameters, so no temperature
-    is sent and only temperature-1.0 requests (the model's own sampling) are accepted."""
+    is sent and only temperature-1.0 requests (the model's own sampling) are accepted. Thinking is left
+    adaptive (Sonnet 5.5 rejects disabled thinking); `effort` sets its depth. One prompt-cache breakpoint:
+    on the system text, or for the judge on the user text before "Record A:" (the system prompt and the
+    exemplars, shared by every judge line of a cluster); the blocks joined are the request's exact text."""
     if effort not in EFFORTS:
         raise ValueError(f"effort {effort!r} not in {EFFORTS}")
     if req["temperature"] != 1.0:
         raise ValueError(f"{req['id']}: the anthropic backend cannot set temperature "
                          f"{req['temperature']}; only 1.0 requests are answerable")
-    return {"model": req["model"], "max_tokens": req["max_tokens"], "system": req["system"],
-            "messages": [{"role": "user", "content": req["user"]}],
+    model = api_model(req["model"])
+    refuse_opus(model, req["id"])
+    system, user = req["system"], req["user"]
+    if req["role"] == "judge":
+        if user.count(JUDGE_SPLIT) != 1:
+            raise ValueError(f"{req['id']}: judge user text holds {user.count(JUDGE_SPLIT)} 'Record A:' markers, need 1")
+        cut = user.index(JUDGE_SPLIT)
+        content = [{"type": "text", "text": user[:cut], "cache_control": CACHE_BREAKPOINT},
+                   {"type": "text", "text": user[cut:]}]
+    else:
+        system = [{"type": "text", "text": system, "cache_control": CACHE_BREAKPOINT}]
+        content = user
+    return {"model": model, "max_tokens": req["max_tokens"], "system": system,
+            "messages": [{"role": "user", "content": content}],
             "output_config": {"effort": effort,
                               "format": {"type": "json_schema", "schema": api_schema(req["schema"])}}}
 
@@ -441,6 +478,35 @@ class Retryable(RuntimeError):
     """HTTP 429 or 5xx: the request may be sent again (call_with_retry)."""
 
 
+def message_problem(req: dict, msg) -> str | None:
+    """Why a Messages API reply cannot be the request's response line, or None: answered by another model
+    than the one sent, a stop other than end_turn (a refusal names its category), or not one text block."""
+    sent = api_model(req["model"])
+    if msg.model != sent:
+        return f"answered by model {msg.model!r}, sent {sent!r}"
+    if msg.stop_reason != "end_turn":
+        category = f" ({msg.stop_details.category})" if msg.stop_reason == "refusal" and msg.stop_details else ""
+        return f"stop_reason {msg.stop_reason!r}{category}"
+    n_text = sum(b.type == "text" for b in msg.content)
+    if n_text != 1:
+        return f"{n_text} text blocks in the response"
+    return None
+
+
+def anthropic_usage(rid: str, msg, latency_s: float | None, utc: str) -> dict:
+    """One usage row. prompt_tokens is the uncached input; the prompt is prompt_tokens +
+    cache_creation_input_tokens + cache_read_input_tokens."""
+    u = msg.usage
+    return {"id": rid, "model": msg.model, "message_id": msg.id, "latency_s": latency_s, "finish_reason": msg.stop_reason,
+            "prompt_tokens": u.input_tokens, "completion_tokens": u.output_tokens,
+            "cache_creation_input_tokens": u.cache_creation_input_tokens,
+            "cache_read_input_tokens": u.cache_read_input_tokens, "utc": utc}
+
+
+def anthropic_response(req: dict, msg, utc: str) -> dict:
+    return {"id": req["id"], "model": msg.model, "text": next(b.text for b in msg.content if b.type == "text"), "utc": utc}
+
+
 def call_anthropic(client, req: dict, effort: str) -> tuple[dict, dict]:
     import anthropic
     t0 = time.monotonic()
@@ -450,16 +516,13 @@ def call_anthropic(client, req: dict, effort: str) -> tuple[dict, dict]:
         if e.status_code == 429 or e.status_code >= 500:
             raise Retryable(f"{req['id']}: HTTP {e.status_code}: {e.message}") from e
         raise
-    latency = time.monotonic() - t0
-    if msg.stop_reason != "end_turn":
-        raise RuntimeError(f"{req['id']}: stop_reason {msg.stop_reason!r}")
-    texts = [b.text for b in msg.content if b.type == "text"]
-    if len(texts) != 1:
-        raise RuntimeError(f"{req['id']}: {len(texts)} text blocks in the response")
+    latency = round(time.monotonic() - t0, 3)
     utc = utc_now()
-    return ({"id": req["id"], "model": msg.model, "text": texts[0], "utc": utc},
-            {"id": req["id"], "model": msg.model, "latency_s": round(latency, 3), "finish_reason": msg.stop_reason,
-             "prompt_tokens": msg.usage.input_tokens, "completion_tokens": msg.usage.output_tokens, "utc": utc})
+    usage = {**anthropic_usage(req["id"], msg, latency, utc), "request_id": msg._request_id}
+    problem = message_problem(req, msg)
+    if problem is not None:
+        raise RuntimeError(f"{req['id']}: {problem} (usage {usage})")
+    return anthropic_response(req, msg, utc), usage
 
 
 # --- openai_compat ---------------------------------------------------------------------------
@@ -596,31 +659,9 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
     if concurrency < 1:
         raise ValueError(f"concurrency {concurrency} < 1")
     backend = settings["backend"]
-    for role, model in settings["models"].items():                    # before any request is sent
-        refuse_opus(model, f"settings ({role})")
     out = responses_path(explain_dir, batch)
-    done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
-    done |= set(declined(explain_dir, batch))                          # declined ids are not asked again
-    # Only the requests still to be sent are checked: answered lines (another model, Opus included)
-    # are a record and are never sent again.
-    pending = [r for r in read_jsonl(requests_path(explain_dir, batch)) if r["id"] not in done]
-    for req in pending:
-        refuse_opus(req["model"], req["id"])
-    wrong = [r["id"] for r in pending if r["model"] != settings["models"][r["role"]]
-             or r["temperature"] != settings["temperature"]]
-    if wrong:
-        raise ValueError(f"batch {batch}: model or temperature differs from the settings for {wrong[:10]}")
-    sidecar = backend_sidecar_path(explain_dir, batch)
-    record = {"backend": backend, "settings": settings, "reported_models": [], "utc": utc_now()}
-    if sidecar.exists():
-        record = json.loads(sidecar.read_text())
-        if record["backend"] != backend:
-            raise ValueError(f"{sidecar} records backend {record['backend']!r}; refusing to mix backends")
-        later = record["later_settings"] if "later_settings" in record else []
-        if settings != record["settings"] and settings not in [r["settings"] for r in later]:
-            record["later_settings"] = later + [{"settings": settings, "utc": utc_now()}]   # a resumed, mixed batch
-    sidecar.parent.mkdir(parents=True, exist_ok=True)
-    sidecar.write_text(json.dumps(record, indent=1))
+    pending = pending_requests(explain_dir, batch, settings)
+    sidecar, record = open_sidecar(explain_dir, batch, settings)
     if backend == "anthropic":
         client = anthropic_client()
         call = lambda r: call_anthropic(client, r, settings["effort"])  # noqa: E731
@@ -641,13 +682,195 @@ def run_batch(explain_dir, batch: str, settings: dict, concurrency: int = 8) -> 
             response, usage = fut.result()
             append_jsonl(out, [response])
             append_jsonl(usage_path(explain_dir, batch), [usage])
-            if response["model"] not in record["reported_models"]:
-                record["reported_models"] = sorted(record["reported_models"] + [response["model"]])
-                sidecar.write_text(json.dumps(record, indent=1))
+            note_model(sidecar, record, response["model"])
     if errors:
         raise RuntimeError(f"batch {batch}: {len(errors)} request(s) failed; finished answers are kept "
                            f"and a rerun resumes. First: {errors[0]}") from errors[0]
     return out
+
+
+def pending_requests(explain_dir, batch: str, settings: dict) -> list[dict]:
+    """The requests of `batch` still to be sent: not answered, not declined. Only these are checked:
+    answered lines (another model, Opus included) are a record and are never sent again. Every one must
+    name the settings' model and temperature for its role, and no Opus id is sent (settings or request)."""
+    for role, model in settings["models"].items():                    # before any request is sent
+        refuse_opus(model, f"settings ({role})")
+    out = responses_path(explain_dir, batch)
+    done = {row["id"] for row in read_jsonl(out)} if out.exists() else set()
+    done |= set(declined(explain_dir, batch))                          # declined ids are not asked again
+    pending = [r for r in read_jsonl(requests_path(explain_dir, batch)) if r["id"] not in done]
+    for req in pending:
+        refuse_opus(req["model"], req["id"])
+    wrong = [r["id"] for r in pending if r["model"] != settings["models"][r["role"]]
+             or r["temperature"] != settings["temperature"]]
+    if wrong:
+        raise ValueError(f"batch {batch}: model or temperature differs from the settings for {wrong[:10]}")
+    return pending
+
+
+def open_sidecar(explain_dir, batch: str, settings: dict) -> tuple[Path, dict]:
+    """Write (or extend) responses/<batch>.backend.json before any request is sent: the first settings,
+    later settings of a resumed batch, the model ids the responses reported."""
+    sidecar = backend_sidecar_path(explain_dir, batch)
+    record = {"backend": settings["backend"], "settings": settings, "reported_models": [], "utc": utc_now()}
+    if sidecar.exists():
+        record = json.loads(sidecar.read_text())
+        if record["backend"] != settings["backend"]:
+            raise ValueError(f"{sidecar} records backend {record['backend']!r}; refusing to mix backends")
+        later = record["later_settings"] if "later_settings" in record else []
+        if settings != record["settings"] and settings not in [r["settings"] for r in later]:
+            record["later_settings"] = later + [{"settings": settings, "utc": utc_now()}]   # a resumed, mixed batch
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.write_text(json.dumps(record, indent=1))
+    return sidecar, record
+
+
+def note_model(sidecar: Path, record: dict, model: str) -> None:
+    if model not in record["reported_models"]:
+        record["reported_models"] = sorted(record["reported_models"] + [model])
+        sidecar.write_text(json.dumps(record, indent=1))
+
+
+# --- Message Batches (anthropic backend) ------------------------------------------------------
+
+CUSTOM_ID = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+BATCH_MAX_REQUESTS = 100_000
+BATCH_MAX_BYTES = 256 * 1024 * 1024
+POLL_S = 60.0
+
+
+def submissions_dir(explain_dir) -> Path:
+    return Path(explain_dir) / "responses" / "anthropic_batches"
+
+
+def open_submissions(explain_dir) -> list[Path]:
+    """Submission records (one per Message Batch) that collect-batch has not collected yet."""
+    d = submissions_dir(explain_dir)
+    return [p for p in sorted(d.glob("*.json")) if "collected_utc" not in json.loads(p.read_text())] if d.exists() else []
+
+
+def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: bool = False) -> str | None:
+    """Submit every pending request of `batches` (pending_requests) as one Message Batch through the
+    anthropic backend, with the request shapes of the live path. Requests are ordered by (system, user),
+    so lines that share a cached prefix, and identical twins, are submitted one after the other.
+    custom_ids are q000000, q000001, ... in that order; the mapping to (batch, id) is written to
+    responses/anthropic_batches/<message batch id>.json. Refused while an earlier submission is not
+    collected, so no id is asked twice at once. Returns the Message Batch id (None on a dry run or when
+    nothing is pending); a dry run builds and checks everything and sends nothing."""
+    explain_dir = Path(explain_dir)
+    if settings["backend"] != "anthropic":
+        raise ValueError(f"run-batch is the anthropic backend's; settings name {settings['backend']!r}")
+    still_open = open_submissions(explain_dir)
+    if still_open:
+        raise ValueError(f"{still_open[0]} is not collected yet; run collect-batch first")
+    work = sorted(((b, r) for b in batches for r in pending_requests(explain_dir, b, settings)),
+                  key=lambda br: (br[1]["system"], br[1]["user"]))
+    if not work:
+        print(f"{batches}: nothing pending")
+        return None
+    entries = [{"custom_id": f"q{k:06d}", "batch": b, "id": r["id"]} for k, (b, r) in enumerate(work)]
+    requests = [{"custom_id": e["custom_id"], "params": anthropic_kwargs(r, settings["effort"])}
+                for e, (_, r) in zip(entries, work)]
+    bad = [e["custom_id"] for e in entries if not CUSTOM_ID.match(e["custom_id"])]
+    size = len(json.dumps({"requests": requests}).encode("utf-8"))
+    if bad or len(requests) > BATCH_MAX_REQUESTS or size > BATCH_MAX_BYTES:
+        raise ValueError(f"cannot submit: custom_ids {bad[:5]} break {CUSTOM_ID.pattern}, or {len(requests)} requests "
+                         f"> {BATCH_MAX_REQUESTS}, or {size} bytes > {BATCH_MAX_BYTES}")
+    models = Counter(p["params"]["model"] for p in requests)
+    print(f"{'dry run: ' if dry_run else ''}{len(requests)} requests from {batches}, {size} bytes, models {dict(models)}, "
+          f"effort {settings['effort']}")
+    if dry_run:
+        return None
+    for b in batches:
+        open_sidecar(explain_dir, b, settings)
+    message_batch = anthropic_client().messages.batches.create(requests=requests)
+    record = {"message_batch_id": message_batch.id, "batches": batches, "settings": settings,
+              "submitted_utc": utc_now(), "n": len(entries), "bytes": size, "requests": entries}
+    path = submissions_dir(explain_dir) / f"{message_batch.id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raise FileExistsError(f"{path} exists")
+    path.write_text(json.dumps(record, indent=1))
+    print(f"{message_batch.id}: submitted; mapping in {path}")
+    return message_batch.id
+
+
+def poll_sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def failures_path(explain_dir, batch) -> Path:
+    return Path(explain_dir) / "responses" / f"{batch}.batch_failures.jsonl"
+
+
+def collect_message_batch(explain_dir, record_path: Path) -> dict:
+    """Poll one submission until processing_status is "ended", then write, per batch, the response lines
+    and usage rows the live path writes (usage rows add message_batch_id and custom_id; latency_s is
+    None) and the reported model into the sidecar. Results arrive in any order and are keyed by
+    custom_id. Every result that is not a valid answer (errored, expired, canceled, or a reply
+    message_problem refuses) is a row of responses/<batch>.batch_failures.jsonl; a succeeded reply's
+    usage is logged either way (it is billed). Nothing is written before every result is read. The record
+    gets collected_utc and counts. Raises after writing if any request failed or has no result."""
+    explain_dir = Path(explain_dir)
+    record = json.loads(record_path.read_text())
+    mb_id = record["message_batch_id"]
+    client = anthropic_client()
+    while True:
+        status = client.messages.batches.retrieve(mb_id)
+        if status.processing_status == "ended":
+            break
+        print(f"{mb_id}: {status.processing_status} {status.request_counts}", flush=True)
+        poll_sleep(POLL_S)
+    by_cid = {e["custom_id"]: e for e in record["requests"]}
+    reqs = {b: {r["id"]: r for r in read_jsonl(requests_path(explain_dir, b))} for b in record["batches"]}
+    answers = {b: [] for b in record["batches"]}
+    usage = {b: [] for b in record["batches"]}
+    failures = {b: [] for b in record["batches"]}
+    seen = set()
+    for res in client.messages.batches.results(mb_id):
+        if res.custom_id not in by_cid or res.custom_id in seen:
+            raise ValueError(f"{mb_id}: result {res.custom_id!r} is unknown or repeated")
+        seen.add(res.custom_id)
+        e = by_cid[res.custom_id]
+        utc = utc_now()
+        fail = {"id": e["id"], "custom_id": res.custom_id, "message_batch_id": mb_id, "type": res.result.type, "utc": utc}
+        if res.result.type == "succeeded":
+            msg = res.result.message
+            usage[e["batch"]].append({**anthropic_usage(e["id"], msg, None, utc), "message_batch_id": mb_id,
+                                      "custom_id": res.custom_id})
+            problem = message_problem(reqs[e["batch"]][e["id"]], msg)
+            if problem is None:
+                answers[e["batch"]].append(anthropic_response(reqs[e["batch"]][e["id"]], msg, utc))
+            else:
+                failures[e["batch"]].append({**fail, "reason": problem})
+        elif res.result.type == "errored":
+            err = res.result.error.error
+            failures[e["batch"]].append({**fail, "reason": f"{err.type}: {err.message}"})
+        else:                                                           # expired or canceled
+            failures[e["batch"]].append({**fail, "reason": res.result.type})
+    for cid in sorted(set(by_cid) - seen):
+        e = by_cid[cid]
+        failures[e["batch"]].append({"id": e["id"], "custom_id": cid, "message_batch_id": mb_id, "type": "no_result",
+                                     "reason": "no result in the batch's results", "utc": utc_now()})
+    for b in record["batches"]:
+        append_jsonl(responses_path(explain_dir, b), answers[b])
+        append_jsonl(usage_path(explain_dir, b), usage[b])
+        if failures[b]:
+            append_jsonl(failures_path(explain_dir, b), failures[b])
+        sidecar = backend_sidecar_path(explain_dir, b)
+        side = json.loads(sidecar.read_text())
+        for model in sorted({a["model"] for a in answers[b]}):
+            note_model(sidecar, side, model)
+    counts = {b: {"answers": len(answers[b]), "failures": len(failures[b])} for b in record["batches"]}
+    record.update({"collected_utc": utc_now(), "ended_at": str(status.ended_at), "counts": counts})
+    record_path.write_text(json.dumps(record, indent=1))
+    n_fail = sum(len(f) for f in failures.values())
+    print(f"{mb_id}: collected {counts}")
+    if n_fail:
+        first = next(f for fs in failures.values() for f in fs)
+        raise RuntimeError(f"{mb_id}: {n_fail} request(s) failed, listed in responses/<batch>.batch_failures.jsonl; "
+                           f"answers are kept and the next run-batch asks the failed ids again. First: {first}")
+    return counts
 
 
 def main(argv=None) -> None:
@@ -657,12 +880,28 @@ def main(argv=None) -> None:
     run.add_argument("--batch", required=True)
     many = sub.add_parser("run-many", help="answer several batches in sequence (one wave, one command)")
     many.add_argument("--batches", required=True, help="comma-separated batch names")
-    for p in (run, many):
+    mb = sub.add_parser("run-batch", help="submit the pending requests of batches as one Message Batch (anthropic)")
+    mb.add_argument("--batches", required=True, help="comma-separated batch names")
+    mb.add_argument("--dry-run", action="store_true", help="build and check the submission; send nothing")
+    for p in (run, many, mb):
         p.add_argument("--explain", required=True, help="the explain/ directory")
         p.add_argument("--settings", required=True, help="backend settings file, e.g. infra/pg/settings/deepinfra.json")
+    for p in (run, many):
         p.add_argument("--concurrency", type=int, default=8, help="requests in flight at once (default 8)")
+    cb = sub.add_parser("collect-batch", help="wait for the open Message Batch submissions and write their answers")
+    cb.add_argument("--explain", required=True, help="the explain/ directory")
     a = ap.parse_args(argv)
+    if a.cmd == "collect-batch":
+        paths = open_submissions(a.explain)
+        if not paths:
+            raise ValueError(f"{submissions_dir(a.explain)}: no open submission")
+        for path in paths:
+            collect_message_batch(Path(a.explain), path)
+        return
     settings = load_settings(a.settings)
+    if a.cmd == "run-batch":
+        run_message_batch(Path(a.explain), a.batches.split(","), settings, a.dry_run)
+        return
     for batch in (a.batch,) if a.cmd == "run" else a.batches.split(","):
         print(run_batch(Path(a.explain), batch, settings, a.concurrency))
 

@@ -11,6 +11,8 @@ import io
 import json
 import re
 import shutil
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -601,6 +603,59 @@ def test_judge_records_exclude_exemplars_and_show_no_numbers(bank, grid, tmp_pat
     NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "manual"])
     for j in llm.read_jsonl(explain / "judgments.jsonl"):
         assert j["correct"] == (j["shown_order"][0] == "true")
+
+
+def test_judge_gate_through_message_batches_with_a_fake_client(bank, grid, tmp_path, monkeypatch, capsys):
+    """The W4 gate on the direct Anthropic path minus the model call: prepare-judge with the bare Sonnet id,
+    run-batch with the shipped settings, a fake SDK answering every line correctly except one control line,
+    collect-batch, collect-judge with backend anthropic (unchanged), verdict judge-gate. The submission
+    carries the judge's exact text and one cache breakpoint per line; the gate records the bare model id."""
+    corpus, _ = bank
+    explain, _ = _clusters(tmp_path, corpus, grid)
+    NE.main(["collect-clusters", "--out", str(tmp_path), "--batch", "c1", "--backend", "manual"])
+    NE.main(["prepare-judge", "--grid", ",".join(map(str, grid)), "--corpus", str(corpus), "--out", str(tmp_path),
+             "--batch", "j1", "--model", "claude-sonnet-5-5", "--seed", "3", "--gate", str(tmp_path)])
+    plans = F.plans_by_id(explain, "j1-judge")
+    reqs = {r["id"]: r for s in (0, 1) for r in llm.read_jsonl(llm.requests_path(explain, f"j1-judge-s{s}"))}
+    wrong = sorted(i for i, p in plans.items() if p["control"] and p["decoy_type"] == "random")[0]
+    created = []
+
+    def results(mb_id):
+        cid_to_id = {e["custom_id"]: e["id"] for e in json.loads(
+            (llm.submissions_dir(explain) / f"{mb_id}.json").read_text())["requests"]}
+        out = []
+        for r in created[0][::-1]:
+            rid = cid_to_id[r["custom_id"]]
+            truth = "A" if plans[rid]["shown_order"][0] == "true" else "B"
+            answer = {"A": "B", "B": "A"}[truth] if rid == wrong else truth
+            msg = SimpleNamespace(id="msg", model=r["params"]["model"], stop_reason="end_turn", stop_details=None,
+                                  usage=SimpleNamespace(input_tokens=10, output_tokens=20, cache_creation_input_tokens=0,
+                                                        cache_read_input_tokens=0),
+                                  content=[SimpleNamespace(type="text", text=json.dumps({"answer": answer, "reason": "r"}))])
+            out.append(SimpleNamespace(custom_id=r["custom_id"], result=SimpleNamespace(type="succeeded", message=msg)))
+        return out
+    batches = SimpleNamespace(create=lambda requests: created.append(list(requests)) or SimpleNamespace(id="msgbatch_1"),
+                              retrieve=lambda mb_id: SimpleNamespace(processing_status="ended", request_counts={},
+                                                                     ended_at="2026-11-01T00:00:00Z"),
+                              results=results)
+    monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=batches)))
+    settings = str(Path(llm.__file__).parent / "settings" / "anthropic_sonnet55.json")
+    llm.main(["run-batch", "--explain", str(explain), "--batches", "j1-judge-s0,j1-judge-s1", "--settings", settings])
+    assert len(created[0]) == len(reqs)
+    for r in created[0]:
+        p = r["params"]
+        rid = json.loads((llm.submissions_dir(explain) / "msgbatch_1.json").read_text())["requests"][int(r["custom_id"][1:])]["id"]
+        assert p["model"] == "claude-sonnet-5-5" and p["system"] == reqs[rid]["system"] and "temperature" not in p
+        assert "".join(b["text"] for b in p["messages"][0]["content"]) == reqs[rid]["user"]
+        assert json.dumps(p).count("cache_control") == 1
+    llm.main(["collect-batch", "--explain", str(explain)])
+    NE.main(["collect-judge", "--out", str(tmp_path), "--batch", "j1", "--backend", "anthropic"])
+    NV.main(["judge-gate", "--explain", str(tmp_path), "--out", str(tmp_path)])
+    gate = NV.read_json(tmp_path / "verdict" / "judge_gate.json")
+    n_ctrl_poles = len({p["cluster"].split(":")[0] for p in plans.values() if p["control"]})
+    assert gate["judge"]["models"] == ["claude-sonnet-5-5"] and gate["n_poles"] == n_ctrl_poles
+    assert gate["a_ctrl"] == pytest.approx(1 - 0.25 / n_ctrl_poles) and gate["gate"] == "pass"
+    assert {c["backend"] for c in llm.read_jsonl(explain / "calls.jsonl") if c["role"] == "judge"} == {"anthropic"}
 
 
 def test_judge_records_drop_every_context_in_an_exemplar_window(bank, tmp_path):

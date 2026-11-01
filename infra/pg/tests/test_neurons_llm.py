@@ -27,6 +27,25 @@ def _req(i, model="m-1", temperature=1.0):
     return llm.make_request(f"judge:L00N{i}+:c0:r0s0", "judge", model, temperature, 100, "sys", f"user {i}", SCHEMA)
 
 
+def _jreq(i, model="claude-sonnet-5-5", exemplars=None):
+    """A judge request in the judge prompt's shape: exemplars, then Record A and Record B."""
+    ex = f"- exemplar {i}" if exemplars is None else exemplars
+    return llm.make_request(f"judge:L00N{i}+:c0:r0s0", "judge", model, 1.0, 100, "sys",
+                            f"Exemplars of the job:\n{ex}\n\nRecord A:\n- rec {i}\n\nRecord B:\n- other", SCHEMA)
+
+
+def _msg(model, text, stop="end_turn", cache=(5, 11), category=None):
+    """A Messages API reply as the SDK returns it (the fields the backend reads)."""
+    content = [SimpleNamespace(type="thinking", thinking="")] + ([SimpleNamespace(type="text", text=text)] if text else [])
+    return SimpleNamespace(id="msg_01", _request_id="req_01", model=model, stop_reason=stop,
+                           stop_details=SimpleNamespace(category=category) if category else None,
+                           usage=SimpleNamespace(input_tokens=7, output_tokens=3, cache_creation_input_tokens=cache[0],
+                                                 cache_read_input_tokens=cache[1]), content=content)
+
+
+OK_TEXT = json.dumps({"answer": "B", "items": [3, 4], "p": 1})
+
+
 def _respond(explain, batch, texts, model="m-1"):
     llm.write_jsonl_new(llm.responses_path(explain, batch),
                         [{"id": rid, "model": model, "text": t, "utc": "2026-10-21T00:00:00Z"} for rid, t in texts])
@@ -127,15 +146,31 @@ def test_collect_check_callback_runs_before_logging(tmp_path):
 
 
 def test_anthropic_request_construction():
-    req = _req(0, model="claude-opus-5-5")
+    """Bare id sent (an anthropic/ prefix is stripped); no temperature or thinking field; one cache breakpoint:
+    the judge's user text split before "Record A:" with the breakpoint on the exemplars, the system text for
+    every other role; the blocks join to the request's exact text. Opus is refused in either form."""
+    req = _jreq(0)
     kw = llm.anthropic_kwargs(req, "high")
-    assert kw["model"] == "claude-opus-5-5" and kw["max_tokens"] == 100 and kw["system"] == "sys"
-    assert kw["messages"] == [{"role": "user", "content": "user 0"}]
+    assert kw["model"] == "claude-sonnet-5-5" and kw["max_tokens"] == 100 and kw["system"] == "sys"
+    head, tail = kw["messages"][0]["content"]
+    assert head == {"type": "text", "text": "Exemplars of the job:\n- exemplar 0", "cache_control": {"type": "ephemeral"}}
+    assert "cache_control" not in tail and tail["text"].startswith("\n\nRecord A:\n")
+    assert head["text"] + tail["text"] == req["user"]
     assert "temperature" not in kw and "thinking" not in kw
     assert kw["output_config"]["effort"] == "high"
     assert kw["output_config"]["format"] == {"type": "json_schema", "schema": llm.api_schema(SCHEMA)}
+    assert llm.anthropic_kwargs(_jreq(0, model="anthropic/claude-sonnet-5-5"), "low")["model"] == "claude-sonnet-5-5"
+    clus = llm.make_request("clusterer:c1:0", "clusterer", "claude-haiku-5-5", 1.0, 100, "sys", "contexts", SCHEMA)
+    kw = llm.anthropic_kwargs(clus, "low")
+    assert kw["system"] == [{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}]
+    assert kw["messages"] == [{"role": "user", "content": "contexts"}]
+    for opus in ("claude-opus-5-5", "anthropic/claude-opus-5-5"):
+        with pytest.raises(ValueError, match="Opus is not called"):
+            llm.anthropic_kwargs({**req, "model": opus}, "low")
+    with pytest.raises(ValueError, match="'Record A:' markers, need 1"):
+        llm.anthropic_kwargs(_req(0, model="claude-sonnet-5-5"), "low")
     with pytest.raises(ValueError, match="cannot set temperature"):
-        llm.anthropic_kwargs(_req(0, temperature=0.0), "high")
+        llm.anthropic_kwargs(_jreq(0) | {"temperature": 0.0}, "high")
     with pytest.raises(ValueError, match="effort"):
         llm.anthropic_kwargs(req, "extreme")
 
@@ -178,15 +213,13 @@ def test_settings_file_is_checked_and_deepinfra_names_every_role(tmp_path):
 def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
     """The anthropic path end to end with a stub in place of the SDK client: responses and usage
     appended per call, backend and reported model recorded, collect accepts it."""
-    reqs = [_req(i, model="claude-sonnet-5-5") for i in range(2)]
+    reqs = [_jreq(i) for i in range(2)]
     llm.write_requests(tmp_path, "b", reqs)
     sent = []
 
     def create(**kw):
         sent.append(kw)
-        return SimpleNamespace(stop_reason="end_turn", model=kw["model"], usage=SimpleNamespace(input_tokens=7, output_tokens=3),
-                               content=[SimpleNamespace(type="thinking", thinking=""),
-                                        SimpleNamespace(type="text", text=json.dumps({"answer": "B", "items": [3, 4], "p": 1}))])
+        return _msg(kw["model"], OK_TEXT)
     monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=create)))
     settings = settings_for("anthropic", "claude-sonnet-5-5", effort="medium")
     llm.run_batch(tmp_path, "b", settings)
@@ -202,9 +235,24 @@ def test_run_batch_through_a_stub_client_then_collect(tmp_path, monkeypatch):
     llm.run_batch(tmp_path, "b", settings_for("anthropic", "claude-haiku-5-5", effort="medium"))
     assert len(sent) == 2                                             # every line answered: nothing checked or sent
     assert json.loads(llm.backend_sidecar_path(tmp_path, "b").read_text())["reported_models"] == ["claude-sonnet-5-5"]
-    assert [u["prompt_tokens"] for u in llm.read_jsonl(llm.usage_path(tmp_path, "b"))] == [7, 7]
+    usage = llm.read_jsonl(llm.usage_path(tmp_path, "b"))
+    assert [(u["prompt_tokens"], u["cache_creation_input_tokens"], u["cache_read_input_tokens"], u["request_id"])
+            for u in usage] == [(7, 5, 11, "req_01")] * 2
     assert len(llm.collect(tmp_path, "b", "anthropic")) == 2
     assert {c["backend"] for c in llm.read_jsonl(tmp_path / "calls.jsonl")} == {"anthropic"}
+
+
+def test_a_reply_from_another_model_raises_at_the_call_and_at_collect(tmp_path):
+    """Fail loud on the model: the call raises when the reply names another model than the one sent, and
+    collect raises when a response line's model differs from its request's."""
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: _msg("claude-sonnet-5", OK_TEXT)))
+    with pytest.raises(RuntimeError, match="answered by model 'claude-sonnet-5', sent 'claude-sonnet-5-5'"):
+        llm.call_anthropic(client, _jreq(0), "low")
+    llm.write_requests(tmp_path, "b", [_jreq(0)])
+    _respond(tmp_path, "b", [(_jreq(0)["id"], OK_TEXT)], model="claude-sonnet-5")
+    llm.backend_sidecar_path(tmp_path, "b").write_text(json.dumps({"backend": "anthropic"}))
+    with pytest.raises(ValueError, match="answered by model 'claude-sonnet-5', request names 'claude-sonnet-5-5'"):
+        llm.collect(tmp_path, "b", "anthropic")
 
 
 def test_openai_compat_run_never_writes_or_prints_the_key(tmp_path, monkeypatch, capsys):
@@ -355,11 +403,105 @@ def test_run_many_answers_every_batch_in_one_command(tmp_path, monkeypatch, caps
 
 
 def test_call_anthropic_raises_on_refusal():
-    req = _req(0, model="claude-opus-5-5")
-    msg = SimpleNamespace(stop_reason="refusal", model="claude-opus-5-5", content=[])
+    msg = _msg("claude-sonnet-5-5", None, stop="refusal", category="cyber")
     client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: msg))
-    with pytest.raises(RuntimeError, match="refusal"):
-        llm.call_anthropic(client, req, "high")
+    with pytest.raises(RuntimeError, match=r"stop_reason 'refusal' \(cyber\)"):
+        llm.call_anthropic(client, _jreq(0), "high")
+
+
+class FakeBatches:
+    """messages.batches of the SDK: create keeps the requests, retrieve says in_progress then ended, results
+    come back in reverse order with reply(request) deciding each result."""
+
+    def __init__(self, reply):
+        self.reply, self.created, self.polls = reply, [], 0
+
+    def create(self, requests):
+        self.created.append(list(requests))
+        return SimpleNamespace(id=f"msgbatch_{len(self.created)}")
+
+    def retrieve(self, mb_id):
+        self.polls += 1
+        return SimpleNamespace(processing_status="in_progress" if self.polls % 2 else "ended",
+                               request_counts={}, ended_at="2026-11-01T00:00:00Z")
+
+    def results(self, mb_id):
+        return [SimpleNamespace(custom_id=r["custom_id"], result=self.reply(r))
+                for r in reversed(self.created[int(mb_id.split("_")[1]) - 1])]
+
+
+def succeeded(r, text=OK_TEXT, **kw):
+    return SimpleNamespace(type="succeeded", message=_msg(r["params"]["model"], text, **kw))
+
+
+def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, monkeypatch):
+    """run-batch -> collect-batch with a fake SDK: custom_ids map back to (batch, id) through the mapping file,
+    twins sit next to each other, results arrive out of order, errored / expired / refused results are
+    recorded as failures (the refused reply's usage is logged), collect-batch raises after writing, a second
+    run-batch asks only the failed ids, and collect then accepts both batches unchanged."""
+    settings = llm.load_settings(SETTINGS_DIR / "anthropic_sonnet55.json")
+    a = [_jreq(i) for i in range(4)]
+    b = [llm.make_request(r["id"].replace("r0s0", "r0s1"), "judge", r["model"], 1.0, 100, r["system"], r["user"], SCHEMA)
+         for r in a]                                                           # identical twins in a second file
+    llm.write_requests(tmp_path, "a", a)
+    llm.write_requests(tmp_path, "b", b)
+    fate = {a[0]["id"]: "errored", a[1]["id"]: "expired", b[2]["id"]: "refusal"}
+
+    def reply(r):
+        rid = mapping[r["custom_id"]]
+        if fate.get(rid) == "errored":
+            return SimpleNamespace(type="errored", error=SimpleNamespace(error=SimpleNamespace(type="api_error", message="boom")))
+        if fate.get(rid) == "expired":
+            return SimpleNamespace(type="expired")
+        if fate.get(rid) == "refusal":
+            return succeeded(r, None, stop="refusal", category="general_harms")
+        return succeeded(r)
+    fake = FakeBatches(reply)
+    monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=fake)))
+    monkeypatch.setattr(llm, "poll_sleep", lambda s: None)
+    assert llm.run_message_batch(tmp_path, ["a", "b"], settings, dry_run=True) is None and fake.created == []
+    with pytest.raises(ValueError, match="run-batch is the anthropic backend's"):
+        llm.run_message_batch(tmp_path, ["a"], settings_for("openai_compat", "claude-sonnet-5-5"))
+    mb = llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    record = json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())
+    mapping = {e["custom_id"]: e["id"] for e in record["requests"]}
+    sent = fake.created[0]
+    assert all(llm.CUSTOM_ID.match(r["custom_id"]) for r in sent) and len(sent) == 8
+    order = [mapping[r["custom_id"]] for r in sent]
+    assert all(order[k].replace("s1", "s0") == order[k + 1].replace("s1", "s0") for k in range(0, 8, 2))   # twins adjacent
+    assert sent[0]["params"]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    with pytest.raises(ValueError, match="not collected yet"):
+        llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    with pytest.raises(RuntimeError, match="3 request\\(s\\) failed"):
+        llm.main(["collect-batch", "--explain", str(tmp_path)])
+    fails = {f["id"]: f for name in ("a", "b") for f in llm.read_jsonl(llm.failures_path(tmp_path, name))}
+    assert {k: (f["type"], f["reason"]) for k, f in fails.items()} == {
+        a[0]["id"]: ("errored", "api_error: boom"), a[1]["id"]: ("expired", "expired"),
+        b[2]["id"]: ("succeeded", "stop_reason 'refusal' (general_harms)")}
+    usage = {u["id"]: u for name in ("a", "b") for u in llm.read_jsonl(llm.usage_path(tmp_path, name))}
+    assert len(usage) == 6 and usage[b[2]["id"]]["finish_reason"] == "refusal"           # billed, so logged
+    assert {(u["message_batch_id"], u["cache_read_input_tokens"], u["latency_s"]) for u in usage.values()} == {(mb, 11, None)}
+    with pytest.raises(ValueError, match="missing answer"):
+        llm.collect_many(tmp_path, ["a", "b"], "anthropic")
+    fate.clear()
+    mb2 = llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    mapping = {e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb2}.json").read_text())["requests"]}
+    assert sorted(mapping[r["custom_id"]] for r in fake.created[1]) == sorted([a[0]["id"], a[1]["id"], b[2]["id"]])
+    llm.main(["collect-batch", "--explain", str(tmp_path)])
+    assert json.loads((llm.submissions_dir(tmp_path) / f"{mb2}.json").read_text())["counts"] == {
+        "a": {"answers": 2, "failures": 0}, "b": {"answers": 1, "failures": 0}}
+    out = llm.collect_many(tmp_path, ["a", "b"], "anthropic")
+    assert {k: len(v) for k, v in out.items()} == {"a": 4, "b": 4}
+    assert json.loads(llm.backend_sidecar_path(tmp_path, "a").read_text())["reported_models"] == ["claude-sonnet-5-5"]
+    assert llm.run_message_batch(tmp_path, ["a", "b"], settings) is None                 # nothing pending
+
+
+@pytest.mark.parametrize("name,model", [("anthropic_sonnet55.json", "claude-sonnet-5-5"),
+                                        ("anthropic_haiku55.json", "claude-haiku-5-5")])
+def test_anthropic_settings_name_bare_ids_at_low_effort(name, model):
+    s = llm.load_settings(SETTINGS_DIR / name)
+    assert s["backend"] == "anthropic" and s["effort"] == "low" and s["temperature"] == 1.0
+    assert s["models"] == {r: model for r in llm.ROLES}
 
 
 SETTINGS_DIR = Path(llm.__file__).parent / "settings"
