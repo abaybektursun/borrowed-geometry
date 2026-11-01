@@ -29,8 +29,9 @@ CLI (API backends only; the manual backend has no run step):
     python -m infra.pg.neurons_llm run-batch --explain OUT/explain --batches B1,B2 --settings infra/pg/settings/anthropic_sonnet55.json [--dry-run]
     python -m infra.pg.neurons_llm collect-batch --explain OUT/explain
 run-batch and collect-batch are the anthropic backend through the Message Batches API: run-batch submits every
-pending request of the named batches as one Message Batch and writes the custom_id -> (batch, id) mapping to
-responses/anthropic_batches/<message batch id>.json; collect-batch polls until it has ended and writes the same
+pending request of the named batches as Message Batches (split under the 100,000-request and 256 MB limits) and
+writes each one's custom_id -> (batch, id) mapping to responses/anthropic_batches/<message batch id>.json;
+collect-batch polls every open one until it has ended and writes the same
 response, usage and sidecar files `run` writes, so collect and reject are unchanged. A result that is not a
 valid answer (errored, expired, canceled, a refusal, another model) goes to responses/<batch>.batch_failures.jsonl
 and collect-batch raises after writing everything; the next run-batch asks those ids again. A reply that is not an
@@ -739,8 +740,8 @@ def note_model(sidecar: Path, record: dict, model: str) -> None:
 # --- Message Batches (anthropic backend) ------------------------------------------------------
 
 CUSTOM_ID = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
-BATCH_MAX_REQUESTS = 100_000
-BATCH_MAX_BYTES = 256 * 1024 * 1024
+BATCH_MAX_REQUESTS = 100_000         # per Message Batch (claude-api skill, python/claude-api/batches.md: "Up to
+BATCH_MAX_BYTES = 256_000_000        # 100,000 requests or 256 MB per batch"; 256 MB read as 256e6 bytes, the stricter)
 POLL_S = 60.0
 
 
@@ -754,15 +755,39 @@ def open_submissions(explain_dir) -> list[Path]:
     return [p for p in sorted(d.glob("*.json")) if "collected_utc" not in json.loads(p.read_text())] if d.exists() else []
 
 
-def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: bool = False) -> str | None:
-    """Submit every pending request of `batches` (pending_requests) as one Message Batch through the
-    anthropic backend, with the request shapes of the live path. Requests are ordered by (system, user),
-    so lines that share a cached prefix, and identical twins, are submitted one after the other; a request
-    whose system and user text occur more than once in the submission gets the twin breakpoint.
-    custom_ids are q000000, q000001, ... in that order; the mapping to (batch, id) is written to
-    responses/anthropic_batches/<message batch id>.json. Refused while an earlier submission is not
-    collected, so no id is asked twice at once. Returns the Message Batch id (None on a dry run or when
-    nothing is pending); a dry run builds and checks everything and sends nothing."""
+def chunk_requests(requests: list[dict], prompts: list[tuple]) -> list[list[int]]:
+    """Split request indices into Message Batches under BATCH_MAX_REQUESTS and BATCH_MAX_BYTES (the JSON body
+    `{"requests": [...]}`), in order, never between consecutive requests with the same prompt (twins stay in one
+    batch, so the second can read the first's cache). A single group above a limit raises."""
+    overhead = len(b'{"requests": []}')
+    chunks, cur, cur_bytes = [], [], overhead
+    k = 0
+    while k < len(requests):
+        group = [k]
+        while group[-1] + 1 < len(requests) and prompts[group[-1] + 1] == prompts[k]:
+            group.append(group[-1] + 1)
+        size = sum(len(json.dumps(requests[i]).encode("utf-8")) + 2 for i in group)      # + the ", " separator
+        if len(group) > BATCH_MAX_REQUESTS or overhead + size > BATCH_MAX_BYTES:
+            raise ValueError(f"requests {group[0]}..{group[-1]} share one prompt and alone exceed a batch limit")
+        if cur and (len(cur) + len(group) > BATCH_MAX_REQUESTS or cur_bytes + size > BATCH_MAX_BYTES):
+            chunks.append(cur)
+            cur, cur_bytes = [], overhead
+        cur += group
+        cur_bytes += size
+        k = group[-1] + 1
+    return chunks + [cur]
+
+
+def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: bool = False) -> list[str]:
+    """Submit every pending request of `batches` (pending_requests) through the anthropic backend's Message
+    Batches, with the request shapes of the live path. Requests are ordered by (system, user), so lines that
+    share a cached prefix, and identical twins, are submitted one after the other; a request whose system and
+    user text occur more than once in the submission gets the twin breakpoint. A submission above a batch limit
+    is split into several Message Batches (chunk_requests). custom_ids are q000000, q000001, ... in that order;
+    each Message Batch's mapping to (batch, id) is written to responses/anthropic_batches/<message batch id>.json.
+    Refused while an earlier submission is not collected, so no id is asked twice at once. Returns the Message
+    Batch ids (none on a dry run or when nothing is pending); a dry run builds and checks everything and sends
+    nothing."""
     explain_dir = Path(explain_dir)
     if settings["backend"] != "anthropic":
         raise ValueError(f"run-batch is the anthropic backend's; settings name {settings['backend']!r}")
@@ -773,34 +798,40 @@ def run_message_batch(explain_dir, batches: list[str], settings: dict, dry_run: 
                   key=lambda br: (br[1]["system"], br[1]["user"]))
     if not work:
         print(f"{batches}: nothing pending")
-        return None
-    prompts = Counter((r["system"], r["user"]) for _, r in work)      # a prompt sent twice: twins
+        return []
+    prompts = [(r["system"], r["user"]) for _, r in work]
+    twins = Counter(prompts)                                           # a prompt sent twice: twins
     entries = [{"custom_id": f"q{k:06d}", "batch": b, "id": r["id"]} for k, (b, r) in enumerate(work)]
-    requests = [{"custom_id": e["custom_id"],
-                 "params": anthropic_kwargs(r, settings["effort"], twin=prompts[(r["system"], r["user"])] > 1)}
-                for e, (_, r) in zip(entries, work)]
+    requests = [{"custom_id": e["custom_id"], "params": anthropic_kwargs(r, settings["effort"], twin=twins[p] > 1)}
+                for e, (_, r), p in zip(entries, work, prompts)]
     bad = [e["custom_id"] for e in entries if not CUSTOM_ID.match(e["custom_id"])]
-    size = len(json.dumps({"requests": requests}).encode("utf-8"))
-    if bad or len(requests) > BATCH_MAX_REQUESTS or size > BATCH_MAX_BYTES:
-        raise ValueError(f"cannot submit: custom_ids {bad[:5]} break {CUSTOM_ID.pattern}, or {len(requests)} requests "
-                         f"> {BATCH_MAX_REQUESTS}, or {size} bytes > {BATCH_MAX_BYTES}")
+    if bad:
+        raise ValueError(f"cannot submit: custom_ids {bad[:5]} break {CUSTOM_ID.pattern}")
+    chunks = chunk_requests(requests, prompts)
+    sizes = [len(json.dumps({"requests": [requests[i] for i in c]}).encode("utf-8")) for c in chunks]
+    if max(sizes) > BATCH_MAX_BYTES or max(len(c) for c in chunks) > BATCH_MAX_REQUESTS:
+        raise ValueError(f"a chunk breaks a batch limit: {[len(c) for c in chunks]} requests, {sizes} bytes")
     models = Counter(p["params"]["model"] for p in requests)
-    print(f"{'dry run: ' if dry_run else ''}{len(requests)} requests from {batches}, {size} bytes, models {dict(models)}, "
-          f"effort {settings['effort']}")
+    print(f"{'dry run: ' if dry_run else ''}{len(requests)} requests from {batches} in {len(chunks)} Message Batch(es) of "
+          f"{[len(c) for c in chunks]} requests and {sizes} bytes, models {dict(models)}, effort {settings['effort']}")
     if dry_run:
-        return None
+        return []
     for b in batches:
         open_sidecar(explain_dir, b, settings)
-    message_batch = anthropic_client().messages.batches.create(requests=requests)
-    record = {"message_batch_id": message_batch.id, "batches": batches, "settings": settings,
-              "submitted_utc": utc_now(), "n": len(entries), "bytes": size, "requests": entries}
-    path = submissions_dir(explain_dir) / f"{message_batch.id}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        raise FileExistsError(f"{path} exists")
-    path.write_text(json.dumps(record, indent=1))
-    print(f"{message_batch.id}: submitted; mapping in {path}")
-    return message_batch.id
+    client = anthropic_client()
+    ids = []
+    for chunk, size in zip(chunks, sizes):
+        message_batch = client.messages.batches.create(requests=[requests[i] for i in chunk])
+        record = {"message_batch_id": message_batch.id, "batches": batches, "settings": settings,
+                  "submitted_utc": utc_now(), "n": len(chunk), "bytes": size, "requests": [entries[i] for i in chunk]}
+        path = submissions_dir(explain_dir) / f"{message_batch.id}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            raise FileExistsError(f"{path} exists")
+        path.write_text(json.dumps(record, indent=1))
+        print(f"{message_batch.id}: submitted {len(chunk)} requests; mapping in {path}")
+        ids.append(message_batch.id)
+    return ids
 
 
 def poll_sleep(seconds: float) -> None:

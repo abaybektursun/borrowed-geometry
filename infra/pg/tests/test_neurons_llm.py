@@ -10,6 +10,7 @@ import io
 import json
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -464,10 +465,10 @@ def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, mo
     fake = FakeBatches(reply)
     monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=fake)))
     monkeypatch.setattr(llm, "poll_sleep", lambda s: None)
-    assert llm.run_message_batch(tmp_path, ["a", "b"], settings, dry_run=True) is None and fake.created == []
+    assert llm.run_message_batch(tmp_path, ["a", "b"], settings, dry_run=True) == [] and fake.created == []
     with pytest.raises(ValueError, match="run-batch is the anthropic backend's"):
         llm.run_message_batch(tmp_path, ["a"], settings_for("openai_compat", "claude-sonnet-5-5"))
-    mb = llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    mb, = llm.run_message_batch(tmp_path, ["a", "b"], settings)
     record = json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())
     mapping = {e["custom_id"]: e["id"] for e in record["requests"]}
     sent = fake.created[0]
@@ -490,7 +491,7 @@ def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, mo
     with pytest.raises(ValueError, match="missing answer"):
         llm.collect_many(tmp_path, ["a", "b"], "anthropic")
     fate.clear()
-    mb2 = llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    mb2, = llm.run_message_batch(tmp_path, ["a", "b"], settings)
     mapping = {e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb2}.json").read_text())["requests"]}
     assert sorted(mapping[r["custom_id"]] for r in fake.created[1]) == sorted([a[0]["id"], a[1]["id"], b[2]["id"]])
     llm.main(["collect-batch", "--explain", str(tmp_path)])
@@ -499,7 +500,7 @@ def test_message_batch_round_trip_records_every_failure_and_resumes(tmp_path, mo
     out = llm.collect_many(tmp_path, ["a", "b"], "anthropic")
     assert {k: len(v) for k, v in out.items()} == {"a": 4, "b": 4}
     assert json.loads(llm.backend_sidecar_path(tmp_path, "a").read_text())["reported_models"] == ["claude-sonnet-5-5"]
-    assert llm.run_message_batch(tmp_path, ["a", "b"], settings) is None                 # nothing pending
+    assert llm.run_message_batch(tmp_path, ["a", "b"], settings) == []                   # nothing pending
 
 
 def test_a_batch_failure_repeated_to_the_cap_is_declined_without_a_hand_step(tmp_path, monkeypatch, capsys):
@@ -525,7 +526,7 @@ def test_a_batch_failure_repeated_to_the_cap_is_declined_without_a_hand_step(tmp
     monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=fake)))
     monkeypatch.setattr(llm, "poll_sleep", lambda s: None)
     for round_ in (1, 2):
-        mb = llm.run_message_batch(tmp_path, ["a"], settings)
+        mb, = llm.run_message_batch(tmp_path, ["a"], settings)
         mapping.update({e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]})
         with pytest.raises(RuntimeError, match=f"{3 if round_ == 1 else 1} request\\(s\\) failed"):
             llm.main(["collect-batch", "--explain", str(tmp_path), "--max-attempts", "2"])
@@ -538,11 +539,46 @@ def test_a_batch_failure_repeated_to_the_cap_is_declined_without_a_hand_step(tmp
     assert (gave_up[reqs[1]["id"]]["finish_reason"], gave_up[reqs[1]["id"]]["attempts"]) == ("max_tokens", 2)
     assert "declined: " + reqs[0]["id"] in capsys.readouterr().out
     fate.clear()
-    mb = llm.run_message_batch(tmp_path, ["a"], settings)                     # only the errored id is asked again
+    mb, = llm.run_message_batch(tmp_path, ["a"], settings)                    # only the errored id is asked again
     assert [e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]] == [reqs[2]["id"]]
     mapping.update({e["custom_id"]: e["id"] for e in json.loads((llm.submissions_dir(tmp_path) / f"{mb}.json").read_text())["requests"]})
     llm.main(["collect-batch", "--explain", str(tmp_path), "--max-attempts", "2"])
     assert sorted(llm.collect(tmp_path, "a", "anthropic")) == sorted([reqs[2]["id"], reqs[3]["id"]])
+
+
+def test_an_oversized_submission_is_split_into_batches_and_collect_batch_gathers_them(tmp_path, monkeypatch, capsys):
+    """Over a batch limit, run-batch submits several Message Batches (one mapping file each), never splitting a
+    group of identical prompts; collect-batch collects every one and collect accepts the whole set."""
+    settings = llm.load_settings(SETTINGS_DIR / "anthropic_sonnet55.json")
+    a = [_jreq(i) for i in range(4)]
+    b = [llm.make_request(r["id"].replace("r0s0", "r0s1"), "judge", r["model"], 1.0, 100, r["system"], r["user"], SCHEMA)
+         for r in a]
+    llm.write_requests(tmp_path, "a", a)
+    llm.write_requests(tmp_path, "b", b)
+    fake = FakeBatches(succeeded)
+    monkeypatch.setattr(llm, "anthropic_client", lambda: SimpleNamespace(messages=SimpleNamespace(batches=fake)))
+    monkeypatch.setattr(llm, "poll_sleep", lambda s: None)
+    one = len(json.dumps({"custom_id": "q000000", "params": llm.anthropic_kwargs(a[0], "low", twin=True)}).encode())
+    monkeypatch.setattr(llm, "BATCH_MAX_BYTES", 2 * one + 60)                  # room for one twin pair per batch
+    assert llm.run_message_batch(tmp_path, ["a", "b"], settings, dry_run=True) == []
+    assert "in 4 Message Batch(es) of [2, 2, 2, 2] requests" in capsys.readouterr().out
+    monkeypatch.setattr(llm, "BATCH_MAX_BYTES", 10 ** 9)
+    monkeypatch.setattr(llm, "BATCH_MAX_REQUESTS", 5)                          # two twin pairs per batch
+    ids = llm.run_message_batch(tmp_path, ["a", "b"], settings)
+    assert ids == ["msgbatch_1", "msgbatch_2"] and [len(c) for c in fake.created] == [4, 4]
+    records = [json.loads((llm.submissions_dir(tmp_path) / f"{i}.json").read_text()) for i in ids]
+    for rec in records:                                                        # each twin pair inside one batch
+        assert set(Counter(e["id"].replace("r0s1", "r0s0") for e in rec["requests"]).values()) == {2}
+    assert sorted(e["id"] for rec in records for e in rec["requests"]) == sorted(r["id"] for r in a + b)
+    llm.main(["collect-batch", "--explain", str(tmp_path)])
+    assert llm.open_submissions(tmp_path) == []
+    assert {k: len(v) for k, v in llm.collect_many(tmp_path, ["a", "b"], "anthropic").items()} == {"a": 4, "b": 4}
+    monkeypatch.setattr(llm, "BATCH_MAX_REQUESTS", 1)                          # a twin pair alone is over the limit
+    llm.write_requests(tmp_path, "c", [_jreq(9)])
+    llm.write_requests(tmp_path, "d", [llm.make_request("judge:L00N9+:c0:r0s1", "judge", "claude-sonnet-5-5", 1.0, 100,
+                                                        "sys", _jreq(9)["user"], SCHEMA)])
+    with pytest.raises(ValueError, match="share one prompt and alone exceed a batch limit"):
+        llm.run_message_batch(tmp_path, ["c", "d"], settings, dry_run=True)
 
 
 @pytest.mark.parametrize("name,model", [("anthropic_sonnet55.json", "claude-sonnet-5-5"),

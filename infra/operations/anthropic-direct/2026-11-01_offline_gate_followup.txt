@@ -1,0 +1,39 @@
+# Offline gate for the follow-up code items, 2026-11-01T07:20:14Z, worktree HEAD c51f1f2b plus the chunking diff
+
+$ uv run --no-project --with pytest --with transformers --with tokenizers --with anthropic --with numpy pytest infra/pg/tests/test_neurons_llm.py infra/pg/tests/test_neurons_explain.py::test_judge_gate_through_message_batches_with_a_fake_client -v
+infra/pg/tests/test_neurons_llm.py::test_schema_errors_cover_each_keyword PASSED [  3%]
+infra/pg/tests/test_neurons_llm.py::test_api_schema_drops_unsupported_constraints_recursively PASSED [  6%]
+infra/pg/tests/test_neurons_llm.py::test_make_request_rejects_bad_role_model_and_id PASSED [  9%]
+infra/pg/tests/test_neurons_llm.py::test_collect_round_trip_logs_hashes PASSED [ 12%]
+infra/pg/tests/test_neurons_llm.py::test_collect_lists_every_bad_id_and_logs_nothing PASSED [ 16%]
+infra/pg/tests/test_neurons_llm.py::test_collect_rejects_model_mismatch_and_backend_mismatch PASSED [ 19%]
+infra/pg/tests/test_neurons_llm.py::test_collect_check_callback_runs_before_logging PASSED [ 22%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_request_construction PASSED [ 25%]
+infra/pg/tests/test_neurons_llm.py::test_openai_compat_request_construction PASSED [ 29%]
+infra/pg/tests/test_neurons_llm.py::test_settings_file_is_checked_and_deepinfra_names_every_role PASSED [ 32%]
+infra/pg/tests/test_neurons_llm.py::test_run_batch_through_a_stub_client_then_collect PASSED [ 35%]
+infra/pg/tests/test_neurons_llm.py::test_a_reply_from_another_model_raises_at_the_call_and_at_collect PASSED [ 38%]
+infra/pg/tests/test_neurons_llm.py::test_openai_compat_run_never_writes_or_prints_the_key PASSED [ 41%]
+infra/pg/tests/test_neurons_llm.py::test_concurrent_run_handles_out_of_order_answers_and_a_429 PASSED [ 45%]
+infra/pg/tests/test_neurons_llm.py::test_retry_gives_up_after_six_attempts_naming_the_id_and_keeps_finished_answers PASSED [ 48%]
+infra/pg/tests/test_neurons_llm.py::test_run_many_answers_every_batch_in_one_command PASSED [ 51%]
+infra/pg/tests/test_neurons_llm.py::test_call_anthropic_raises_on_refusal PASSED [ 54%]
+infra/pg/tests/test_neurons_llm.py::test_message_batch_round_trip_records_every_failure_and_resumes PASSED [ 58%]
+infra/pg/tests/test_neurons_llm.py::test_a_batch_failure_repeated_to_the_cap_is_declined_without_a_hand_step PASSED [ 61%]
+infra/pg/tests/test_neurons_llm.py::test_an_oversized_submission_is_split_into_batches_and_collect_batch_gathers_them PASSED [ 64%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_settings_name_bare_ids_at_low_effort[anthropic_sonnet55.json-claude-sonnet-5-5] PASSED [ 67%]
+infra/pg/tests/test_neurons_llm.py::test_anthropic_settings_name_bare_ids_at_low_effort[anthropic_haiku55.json-claude-haiku-5-5] PASSED [ 70%]
+infra/pg/tests/test_neurons_llm.py::test_settings_naming_opus_are_refused[deepinfra_opus_explainer.json-Opus is not called through the API] PASSED [ 74%]
+infra/pg/tests/test_neurons_llm.py::test_settings_naming_opus_are_refused[deepinfra_opus_explainer_writer.json-retired] PASSED [ 77%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra_sonnet_explainer.json-anthropic/claude-sonnet-5-5-roles0] PASSED [ 80%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra_flash_second_reader.json-deepseek-ai/DeepSeek-V4.1-Flash-1017-roles1] PASSED [ 83%]
+infra/pg/tests/test_neurons_llm.py::test_non_opus_settings_load_and_a_run_refuses_a_batch_prepared_with_another_model[deepinfra.json-deepseek-ai/DeepSeek-V4.1-Flash-1017-roles2] PASSED [ 87%]
+infra/pg/tests/test_neurons_llm.py::test_opus_is_never_called_through_an_api PASSED [ 90%]
+infra/pg/tests/test_neurons_llm.py::test_a_provider_decline_is_an_empty_answer_and_other_finish_reasons_raise PASSED [ 93%]
+infra/pg/tests/test_neurons_llm.py::test_mixed_backend_logs_each_rows_backend_and_refuses_manual_rows_elsewhere PASSED [ 96%]
+infra/pg/tests/test_neurons_explain.py::test_judge_gate_through_message_batches_with_a_fake_client PASSED [100%]
+============================== 31 passed in 2.90s ==============================
+
+# Chunking dry run on a Q2-1800-sized request set: the 11,034 S judge request lines (bank/w4/o7_s_v2/explain/requests/w4j-judge-s{0,1}.jsonl) three times, only model changed to claude-sonnet-5-5 (analyze.py derive into the scratchpad); nothing sent
+$ neurons_llm run-batch --explain <scratch>/q2_1800/explain --batches q2c{1,2,3}-judge-s{0,1} --settings infra/pg/settings/anthropic_sonnet55.json --dry-run
+dry run: 33102 requests from ['q2c1-judge-s0', 'q2c1-judge-s1', 'q2c2-judge-s0', 'q2c2-judge-s1', 'q2c3-judge-s0', 'q2c3-judge-s1'] in 3 Message Batch(es) of [12600, 12720, 7782] requests and [255967250, 255922004, 151827872] bytes, models {'claude-sonnet-5-5': 33102}, effort low
