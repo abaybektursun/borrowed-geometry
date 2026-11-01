@@ -1,0 +1,60 @@
+{
+ "instance": "i-08186c15a75acca6f",
+ "type": "g6e.2xlarge",
+ "prefix": "results/reuse/amend2/1",
+ "launched_utc": "2026-11-01T22:16:07+00:00",
+ "launched_source": "aws ec2 describe-instances LaunchTime",
+ "instance_state_now": "shutting-down",
+ "status": "exit=0",
+ "status_utc": "2026-11-01T22:57:52+00:00",
+ "status_source": "aws s3api head-object STATUS LastModified",
+ "seconds": 2505.0,
+ "gpu_h": 0.696,
+ "loads": {
+  "t06": [
+   "done",
+   6088,
+   112.1
+  ],
+  "t07": [
+   "done",
+   6120,
+   112.3
+  ],
+  "t08": [
+   "done",
+   6216,
+   113.3
+  ],
+  "t09": [
+   "done",
+   6402,
+   117.8
+  ],
+  "t10": [
+   "done",
+   6314,
+   117.0
+  ],
+  "t11": [
+   "done",
+   6584,
+   125.1
+  ],
+  "t12": [
+   "done",
+   6870,
+   135.0
+  ],
+  "t13": [
+   "done",
+   6718,
+   126.8
+  ],
+  "t15": [
+   "done",
+   6484,
+   235.0
+  ]
+ }
+}

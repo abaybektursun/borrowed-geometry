@@ -121,7 +121,7 @@ def fig1(V, out, V2=None):
     ax.set_ylabel("I = Δ(D(O*); J) / Δ(D(J); J) at birth", color=INK, fontsize=10)
     ax.set_title("I per new job at its birth checkpoint, against the planted band of its tercile", color=INK, fontsize=11, loc="left")
     note = "grey box: planted 5th–95th percentile per tercile (count-matched, T_15); grey tick: planted tercile median; × cancelled job" \
-        + ("\nhatched box: planted 5th–95th percentile at the birth loads (full sides, SPEC2 B1 weights); open square: planted median at birth with its interval" if bb else "") \
+        + ("\nhatched box: planted 5th–95th percentile at the birth loads (full sides, B1 weights); open square: planted median at birth, with interval" if bb else "") \
         + (f"\n{n_out} live-job point(s) outside the axis range" if n_out else "")
     fig.text(0.01, 0.005, note, color=MUTED, fontsize=7.5, va="bottom")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
@@ -207,7 +207,7 @@ def fig4(V2, out):
     lo, hi = axis_range(xs + ys, lo_floor=-0.4, hi_ceiling=1.4)
     n_out = sum(1 for x, y in zip(xs, ys) if not (lo <= x <= hi and lo <= y <= hi))
     ax.plot([lo, hi], [lo, hi], color=NULL, lw=1.2, ls="--", zorder=1)
-    ax.text(hi, hi, "I_ceil(T_15) = I_ceil(birth) (null)", color=MUTED, fontsize=8, ha="right", va="bottom")
+    ax.text(hi - 0.02, hi - 0.06, "I_ceil(T_15) = I_ceil(birth) (null)", color=MUTED, fontsize=8, ha="right", va="top")
     if n_out:
         fig.text(0.01, 0.005, f"{n_out} point(s) outside the axis range", color=MUTED, fontsize=7.5, va="bottom")
     for t in (0, 1, 2):
