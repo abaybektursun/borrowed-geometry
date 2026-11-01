@@ -1,0 +1,192 @@
+{
+ "inputs": {
+  "primary_run": "studies/reuse/results/primary/1",
+  "s3_t15": "studies/reuse/results/sniper/2/t15",
+  "items": "studies/reuse/inputs/primary_items.json",
+  "n_jobs": 150,
+  "live_at_birth": 148,
+  "live_at_both": 147,
+  "ceiling_reads_at_birth": 138,
+  "bootstrap": {
+   "n": 2000,
+   "seed": 0,
+   "groups": "neurons; ceilings' s over splits"
+  }
+ },
+ "A1": {
+  "own_fall_birth_median": 0.5292068788102054,
+  "own_fall_T15_median": 0.5257154017184551,
+  "own_fall_paired_diff": {
+   "value": -0.009320312883202564,
+   "lo": -0.022714556391730038,
+   "hi": 0.017901576429914523,
+   "n": 147,
+   "n_groups": 102,
+   "group": "neuron",
+   "n_nonfinite_draws": 0,
+   "n_boot": 2000,
+   "seed": 0
+  },
+  "own_fall_rises": 70,
+  "cross_fall_birth_median": 0.11175865457875878,
+  "cross_fall_T15_median": 0.18244667407099935,
+  "cross_fall_paired_diff": {
+   "value": 0.05404550551896621,
+   "lo": 0.02732319642295112,
+   "hi": 0.06072656874149768,
+   "n": 147,
+   "n_groups": 102,
+   "group": "neuron",
+   "n_nonfinite_draws": 0,
+   "n_boot": 2000,
+   "seed": 0
+  },
+  "n": 147,
+  "statement": "own fall does not change from birth to T_15; the cross fall rises. 'Driver concentration grows' is retracted; 'what one context set's drivers do for another context set of the same neuron grows' replaces it (SPEC2 A1, second review F4)."
+ },
+ "A2": {
+  "I_star": 0.41365258811954075,
+  "I_star_inputs": {
+   "planted_median_T15": 0.174,
+   "own_ceiling_median_at_birth": 0.6533051762390816
+  },
+  "ceiling_s": {
+   "value": 0.41000000000000003,
+   "lo": 0.34,
+   "hi": 0.46,
+   "n": 138,
+   "n_groups": 129,
+   "group": "split",
+   "n_nonfinite_draws": 0,
+   "n_boot": 2000,
+   "seed": 0
+  },
+  "unrelated_s_median": 0.1,
+  "related": {
+   "n_high": 25,
+   "n_low": 31,
+   "s_high": {
+    "value": 0.34,
+    "lo": 0.28,
+    "hi": 0.38,
+    "n": 25,
+    "n_groups": 22,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "s_low": {
+    "value": 0.14,
+    "lo": 0.12,
+    "hi": 0.18,
+    "n": 31,
+    "n_groups": 30,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "verdict": "neither",
+   "checks": {
+    "high_s_interval_contains_ceiling_s_median": false,
+    "low_s_interval_contains_unrelated_s_median": false,
+    "high_s_interval_below_ceiling_s_interval": false
+   }
+  },
+  "failing_input_unrelated": {
+   "n_high": 17,
+   "n_low": 75,
+   "s_high": {
+    "value": 0.24,
+    "lo": 0.2,
+    "hi": 0.28,
+    "n": 17,
+    "n_groups": 15,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "s_low": {
+    "value": 0.08,
+    "lo": 0.06,
+    "hi": 0.1,
+    "n": 75,
+    "n_groups": 57,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "verdict": "partial reuse",
+   "checks": {
+    "high_s_interval_contains_ceiling_s_median": false,
+    "low_s_interval_contains_unrelated_s_median": true,
+    "high_s_interval_below_ceiling_s_interval": true
+   }
+  },
+  "spearman_I_s": {
+   "related": 0.814655086490449,
+   "unrelated": 0.7114080798645143,
+   "ceilings": 0.8108810143708508
+  },
+  "rule": "mixture if the high group's s interval contains the ceilings' s median and the low group's s interval contains the unrelated s median; partial reuse if the high group's s interval lies below the ceilings' s interval; neither otherwise (SPEC2 A2)",
+  "failing_input_ok": true,
+  "verdict": "neither"
+ },
+ "A3": {
+  "jobs_s_T15_minus_birth": {
+   "value": 0.020000000000000018,
+   "lo": 0.01999999999999999,
+   "hi": 0.04000000000000001,
+   "n": 147,
+   "n_groups": 102,
+   "group": "neuron",
+   "n_nonfinite_draws": 0,
+   "n_boot": 2000,
+   "seed": 0
+  },
+  "jobs_s_birth_median": 0.14,
+  "jobs_s_T15_median": 0.18,
+  "ceilings_s_T15_minus_birth": {
+   "value": 0.040000000000000036,
+   "lo": -0.02,
+   "hi": 0.15999999999999998,
+   "n": 17,
+   "n_groups": 15,
+   "group": "neuron",
+   "n_nonfinite_draws": 0,
+   "n_boot": 2000,
+   "seed": 0
+  },
+  "ceilings_s_birth_median": 0.44,
+  "ceilings_s_T15_median": 0.48,
+  "beside": {
+   "cross_fall_paired_rise": {
+    "value": 0.05404550551896621,
+    "lo": 0.02732319642295112,
+    "hi": 0.06072656874149768,
+    "n": 147,
+    "n_groups": 102,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "own_fall_paired_diff": {
+    "value": -0.009320312883202564,
+    "lo": -0.022714556391730038,
+    "hi": 0.017901576429914523,
+    "n": 147,
+    "n_groups": 102,
+    "group": "neuron",
+    "n_nonfinite_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   }
+  },
+  "verdict": "no change",
+  "rule": "converge if both intervals are above 0; no change if either contains 0; diverge if either is below 0; applied in that order (SPEC2 A3)"
+ }
+}
