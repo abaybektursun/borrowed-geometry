@@ -48,9 +48,35 @@ def iv(b):
     return f"{b['value']:.2f} [{b['lo']:.2f}, {b['hi']:.2f}]"
 
 
-def fig1(V, out):
+def wpct(vals, w, q):
+    """Weighted percentile q (0–100) of vals under weights w."""
+    v, w = np.asarray(vals, float), np.asarray(w, float)
+    o = np.argsort(v)
+    c = np.cumsum(w[o]) / w.sum()
+    return float(v[o][np.searchsorted(c, q / 100.0, side="left").clip(0, v.size - 1)])
+
+
+def birth_bands(V2):
+    """Per tercile, the 5th–95th weighted percentile of the planted pairs' full-side I over the birth loads (SPEC2 B1 weights), from verdict2.json."""
+    wl = V2["reported"]["planted_birth"]["weights_load"]
+    out = {}
+    for t in (0, 1, 2):
+        vals, w = [], []
+        for u, p in V2["pairs"].items():
+            if p["tercile"] != t:
+                continue
+            for s, x in p["I_full"].items():
+                if x is not None and np.isfinite(x):
+                    vals.append(x)
+                    w.append(wl[s])
+        out[t] = (wpct(vals, w, 5), wpct(vals, w, 95)) if vals else None
+    return out
+
+
+def fig1(V, out, V2=None):
     R1, rep, ref = V["rules"]["R1"], V["reported"], V["references"]["planted"]
     bands = {int(t): v for t, v in ref["bands"].items()}
+    bb = birth_bands(V2) if V2 else {}
     jobs = [j for j in V["jobs"] if j["birth_load"]]
     rng = np.random.default_rng(0)
     fig, ax = plt.subplots(figsize=(7.5, 4.8), dpi=160)
@@ -59,6 +85,9 @@ def fig1(V, out):
         lo, hi = bands[t]
         ax.add_patch(plt.Rectangle((t - 0.42, lo), 0.84, hi - lo, color=NULL, alpha=0.18, lw=0, zorder=1))
         ax.hlines(ref["tercile_medians"][str(t)], t - 0.42, t + 0.42, color=NULL, lw=1.2, zorder=2)
+        if bb.get(t):
+            blo, bhi = bb[t]
+            ax.add_patch(plt.Rectangle((t - 0.42, blo), 0.84, bhi - blo, fill=False, ec=CEIL, lw=0.8, hatch="////", zorder=1))
     n_out = 0
     for j in jobs:
         r = j["birth_load"]
@@ -75,7 +104,11 @@ def fig1(V, out):
         ax.axhspan(ce["lo"], ce["hi"], color=CEIL, alpha=0.12, lw=0, zorder=0)
         ax.axhline(ce["value"], color=CEIL, lw=1.4, ls="--", zorder=2)
         ax.text(2.55, ce["value"], f"ceiling, own birth splits {iv(ce)}", color=CEIL, fontsize=8, va="bottom", ha="left")
-    ax.text(2.55, pl["value"], f"planted median {iv(pl)} (null)", color=MUTED, fontsize=8, va="top", ha="left")
+    ax.text(2.55, pl["value"], f"planted median {iv(pl)} (null, T_15)", color=MUTED, fontsize=8, va="top", ha="left")
+    if V2:
+        pb = V2["reported"]["planted_birth"]
+        ax.errorbar([3.6], [pb["value"]], yerr=[[pb["value"] - pb["lo"]], [pb["hi"] - pb["value"]]], fmt="s", color=CEIL, mfc="white", ms=6, capsize=4, lw=1.4, zorder=5)
+        ax.text(3.6, pb["lo"] - 0.03, f"planted at birth\n{iv(pb)}\n(R1b null)", color=CEIL, fontsize=8, ha="center", va="top")
     ax.errorbar([3.2], [R1["value"]], yerr=[[R1["value"] - R1["lo"]], [R1["hi"] - R1["value"]]], fmt="o", color=REAL, ms=7, capsize=4, lw=1.6, zorder=5)
     ax.text(3.2, R1["hi"] + 0.03, f"R1 median I\n{iv(R1)}\n{R1['n_rows']} live jobs", color=REAL, fontsize=8, ha="center", va="bottom")
     ax.set_xticks([0, 1, 2, 3.2])
@@ -88,6 +121,7 @@ def fig1(V, out):
     ax.set_ylabel("I = Δ(D(O*); J) / Δ(D(J); J) at birth", color=INK, fontsize=10)
     ax.set_title("I per new job at its birth checkpoint, against the planted band of its tercile", color=INK, fontsize=11, loc="left")
     note = "grey box: planted 5th–95th percentile per tercile (count-matched, T_15); grey tick: planted tercile median; × cancelled job" \
+        + ("\nhatched box: planted 5th–95th percentile at the birth loads (full sides, SPEC2 B1 weights); open square: planted median at birth with its interval" if bb else "") \
         + (f"\n{n_out} live-job point(s) outside the axis range" if n_out else "")
     fig.text(0.01, 0.005, note, color=MUTED, fontsize=7.5, va="bottom")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
@@ -161,17 +195,55 @@ def fig3(V, out):
     plt.close(fig)
 
 
+def fig4(V2, out):
+    """SPEC2 §6.6: I_ceil at T_15 against I_ceil at birth over the own ceiling reads, the diagonal the null, the paired rise and R3b on the panel."""
+    B3, R3b = V2["reported"]["B3"], V2["rules"]["R3b"]
+    reads = [r for r in B3["reads"] if np.isfinite(r["I_birth"]) and np.isfinite(r["I_T15"])]
+    ter = lambda r: 0 if int(r["split"][1:3]) < 11 else 1 if int(r["split"][1:3]) < 22 else 2
+    fig, ax = plt.subplots(figsize=(5.6, 5.2), dpi=160)
+    style(ax)
+    ax.xaxis.grid(True, color=GRID, linewidth=0.6)
+    xs, ys = [r["I_birth"] for r in reads], [r["I_T15"] for r in reads]
+    lo, hi = axis_range(xs + ys, lo_floor=-0.4, hi_ceiling=1.4)
+    n_out = sum(1 for x, y in zip(xs, ys) if not (lo <= x <= hi and lo <= y <= hi))
+    ax.plot([lo, hi], [lo, hi], color=NULL, lw=1.2, ls="--", zorder=1)
+    ax.text(hi, hi, "I_ceil(T_15) = I_ceil(birth) (null)", color=MUTED, fontsize=8, ha="right", va="bottom")
+    if n_out:
+        fig.text(0.01, 0.005, f"{n_out} point(s) outside the axis range", color=MUTED, fontsize=7.5, va="bottom")
+    for t in (0, 1, 2):
+        sel = [r for r in reads if ter(r) == t]
+        ax.plot([r["I_birth"] for r in sel], [r["I_T15"] for r in sel], marker="o", ms=4.5, mfc=TER[t], mec="white", mew=0.6, ls="none", label=TER_NAME[t], zorder=3)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_aspect("equal")
+    ax.set_xlabel("I_ceil at the job's birth checkpoint", color=INK, fontsize=10)
+    ax.set_ylabel("I_ceil at T_15", color=INK, fontsize=10)
+    ax.set_title("Does the same-job ceiling rise as much as I does?", color=INK, fontsize=11, loc="left")
+    cr = B3["ceiling_rise"]
+    ax.text(0.03, 0.97, f"ceiling rise, paired median {iv(cr)}\n{B3['n_rises']} of {B3['n_reads']} reads rise\nR3b (R3 rise − ceiling rise) {iv(R3b)}\n{R3b['verdict']}",
+            transform=ax.transAxes, color=REAL, fontsize=8.5, va="top", ha="left", bbox=BOX)
+    ax.legend(loc="lower right", frameon=False, fontsize=8, title="depth tercile", title_fontsize=8)
+    fig.tight_layout()
+    for ext in ("png", "svg"):
+        fig.savefig(out / f"fig4_ceiling_birth_vs_T15.{ext}")
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verdict", required=True)
+    ap.add_argument("--verdict2", default=None, help="amendment 2: results/amend2/verdict2.json; adds the birth planted band to fig1 and draws fig4")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     V = json.loads(pathlib.Path(a.verdict).read_text())
+    V2 = json.loads(pathlib.Path(a.verdict2).read_text()) if a.verdict2 else None
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    fig1(V, out)
+    fig1(V, out, V2)
     fig2(V, out)
     fig3(V, out)
+    if V2:
+        fig4(V2, out)
     print("FIGURES_OK", sorted(p.name for p in out.iterdir()))
 
 

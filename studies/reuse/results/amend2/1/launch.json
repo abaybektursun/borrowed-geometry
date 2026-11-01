@@ -1,0 +1,16 @@
+{
+ "instance_id": "i-08186c15a75acca6f",
+ "type": "g6e.2xlarge",
+ "tried": [
+  "g6e.2xlarge"
+ ],
+ "s3_prefix": "results/reuse/amend2/1",
+ "reap": "at(2026-11-02T00:26:07)",
+ "deadline_utc": "2026-11-02T00:26:07Z",
+ "bucket": "pg-lineage-769063704696",
+ "command": "./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args ' --steps-s3 s3://pg-lineage-769063704696/results/reuse/amend2/1/steps.json' --budget-min 120 --type g6e.2xlarge --no-weights --s3-prefix results/reuse/amend2/1 --detach --json",
+ "freeze_commit": "e1024553 (tag reuse-freeze-2)",
+ "budget_min": 120,
+ "hard_cap_gpu_h": 1.5,
+ "estimate_gpu_h": 0.66
+}

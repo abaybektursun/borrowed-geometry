@@ -756,3 +756,31 @@ Checked in the code: R_J is `random_matched(D(O*), D(J), mean |a| over J)`, same
 Accepted as written, three notes. (1) The planted controls' text is rendered from the corpus copy already on disk in `../interp_research-neurons-harvest` (tokens.npy hash-checked against its manifest; nothing downloaded): allowed, the rule forbids downloads, not reads of a copy that exists. The other 3,627 primary and ceiling passages equal W4's clusterer lines character for character. (2) Forwards 57,796 plus 18,785 ranking forwards, above SPEC2's 52,000 because the shuffled planted unit keeps its identity arm and the R_J unit reads a_P before; the worker's estimate 0.66 GPU-h is under the 1.0 estimate and the 1.5 cap. (3) On S3's T_15 pairs read as one load, room-b would be 0.185 against the 0.200 line, so R1b "cannot separate at birth" is a live outcome; SPEC2 §5 predicted 0.25.
 
 Freeze 2 is this commit, tag `reuse-freeze-2`. Nothing forwarded or sent before it. The user's standing instruction for this session ("execute SPEC2.md completely end to end", 15:32 CST) is read as the go of §6.3 for both launches; the API batch is capped at $15 by SPEC2 §4 and estimated at $2.69 ($4.97 high, $10.22 if every reply ran to max_tokens), and it will be charged to key 2 (`ANTHROPIC_API_KEY_2`, Console org "Mandy's Individual Org", `infra/operations/credits/ANTHROPIC_KEYS.md`), the key whose credit may lapse first.
+
+## 2026-11-01, amendment 2 GPU launch (coordinator, Fable 5.1), SPEC2 §6.3
+
+Launched 2026-11-01 16:16 CST (22:16Z) at freeze 2 (`e1024553`, tag `reuse-freeze-2`): instance `i-08186c15a75acca6f`, g6e.2xlarge, prefix `results/reuse/amend2/1` (fresh), steps `reuse_amend2.json` uploaded to `s3://pg-lineage-769063704696/results/reuse/amend2/1/steps.json`, budget 120 min, reaper at 2026-11-02T00:26:07Z; `results/amend2/1/launch.json`. The pg tarball is `infra/` of the working tree at the freeze commit; this journal entry makes the tree dirty after the launch, so `pg_git_sha` will read `-dirty` with `git diff e1024553 -- infra/` empty, as in the primary run. Estimate 0.66 GPU-h (57,796 forwards plus 18,785 ranking forwards over 9 loads); stop rules as SPEC §13.3; the run is killed at 90 min of wall clock if STATUS has not appeared (the 1.5 GPU-h cap). Polling `metrics.json` only.
+
+SPEC2 §5 restated before any new number:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| planted median at birth, pooled | 0.14 [0.09, 0.19] | outside [0.05, 0.25] |
+| room-b | 0.25 | under 0.20 |
+| R1b | refuted (overlap) | not refuted |
+| R_J fall median | 0.02 | over 0.06 |
+| R2b | specific beyond activity | interval contains 0 |
+| ceiling rise over 138, paired median | 0.10 [0.05, 0.16] | under 0.03 or over 0.20 |
+| R3b | generic | reuse grows beyond |
+| A2 | mixture | partial or neither — **observed neither (offline, above)** |
+| A3 | converge, s rise 0.04 | no change — **observed no change (offline, above)** |
+| judge agreement with clusterer | ≥ 0.75 | under 0.65 |
+| R4c | holds | interval contains 0 |
+
+## 2026-11-01, amendment 2 judge batch submitted (coordinator, Fable 5.1), SPEC2 §4 and §6.3
+
+Dry run first, no key in the environment, from the research/integrate worktree's `infra/pg/neurons_llm.py` (the reuse branch has no `run-batch`) with `uv run --no-project --with anthropic --with numpy --with transformers --with tokenizers`: "dry run: 210 requests from ['reuse2-judge'] in 1 Message Batch(es) of [210] requests and [5158712] bytes, models {'claude-sonnet-5-5': 210}, effort high". Then submitted once, 2026-11-01 16:21 CST, with key 2 loaded inside the command: Message Batch `msgbatch_01PcBSZxvCR6ifVzmY7rvqtR`, 210 requests, mapping `results/amend2/judge/explain/responses/anthropic_batches/msgbatch_01PcBSZxvCR6ifVzmY7rvqtR.json`, sidecar `responses/reuse2-judge.backend.json`. Estimate from the manifest: input about 1.82M tokens, $2.69 expected, $4.97 high, $10.22 if every reply ran to max_tokens 8,000; cap $15. The dollars are read from the usage log after `collect-batch` and written to `infra/operations/credits/ANTHROPIC_KEYS.md`. The gate on the labels (SPEC §12, SPEC2 §4): at least 0.85 of the 30 planted sides labelled unrelated and 0.85 of the 30 ceiling sides labelled related, else the labels are not used.
+
+## 2026-11-01, R4c script and figure code frozen before any label or new number (coordinator, Fable 5.1)
+
+`scripts/judge_verdict.py` (R4c, SPEC2 §4): the judge gate (0.85 of each control group as constructed, declines in the denominator), R4 under the judge labels with the frozen bootstrap, agreement with the clusterer, R4 where both sources agree; I and the cancel rule recomputed from `falls/*.npz` through `second_review.falls`. Dry run on fabricated answers (controls as constructed, primary as the clusterer, one planted item declined): gate passes, R4c 0.227 [0.133, 0.297] equal to the frozen R4 to 1e-6; the failing input (judge labels permuted, seed 0) fails both gate halves (0.567, 0.533) and R4c is not read; `JUDGE_DRY_OK`. `scripts/figures.py`: `--verdict2` adds the birth planted band (5th–95th weighted percentile per tercile, SPEC2 B1 weights) and the birth planted median to fig1 and draws fig4, I_ceil at T_15 against I_ceil at birth over the ceiling reads with the diagonal null, the paired rise and R3b; smoke-tested on the tiny-model verdict2.json. Committed before the batch is collected and before the GPU bank is read.
