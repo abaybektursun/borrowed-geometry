@@ -527,3 +527,7 @@ reference, and the output-side question. Budget: 1.037 of 5.0 GPU-h; API $0. Ope
 Commit of named files follows on `research/reuse`, then merge into `research/integrate`; nothing pushed, `main` untouched. The sniper and
 primary `falls/`, `samples/`, `abar.npz` and `linearity.jsonl` stay out of git (49 MB for the primary bank) and live in S3 and locally; the
 per-load `metrics.json`, `run.json`, `launch.json`, `pipeline_status.json`, `verdict.json`, `GRID.md` and the figures are committed.
+
+## 2026-11-01, amendment 2 (coordinator, Fable 5.1)
+
+`SPEC2.md` written after the second review (`results/REVIEW_2026-11-01_second.md`): the checks that stand between the closed result and a post. Offline on the primary bank (A1 correction of the "driver concentration" sentence, own fall 0.529 → 0.526; A2 mixture test on the related jobs, split at 0.414; A3 convergence of s). One GPU job, estimate 1.0 GPU-h, cap 1.5: planted pairs at the birth loads (room-b, R1b), an activity-matched control R_J (R2b), all 138 own ceilings at T_15 (R3b). Judge labels through the anthropic-direct path, cap $15, on the user's go (R4c). Point predictions in SPEC2 §5, logged before any new data. No rule of `SPEC.md` changed. Open: A1–A3 by script, then the §3 code and dry run, freeze 2, then the launches on the user's go. The amendment is this commit, tag `reuse-amendment-2`.
