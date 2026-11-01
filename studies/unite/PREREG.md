@@ -233,3 +233,19 @@ From the coordinator. J4's instances were already running. No J4 Gram and no J4 
 4. **Unchanged.** p, `f`, `f_c` and the 0.10 and 0.20 lines, because those compare one job with the band of single pairs; H_context; J4's run; every freeze 2 value. Both readouts are reported. Primary stays gradient. The limits stay stated: the planted reference is from T_15, there is no usable energy-matched control, and a low T does not prove packing.
 
 **How the code reads this** (`unite_analysis.median_comparison`). Planted values are `T_count_matched` in the readout's own pilot file: `results/j1g/pilot_grad.json` for gradient, `results/j1/pilot.json` for direct. Weights are counts of all primary-set jobs, cancelled ones included, as the rule says job counts. The median over jobs is over live jobs, as in §6.3. Pairs are resampled within their tercile, so the weights stay the job counts. The ceiling in the position readout is the median over live ceilings of the primary set at birth. For the ratio's interval, neurons and pairs are resampled independently with seed 0 each and paired by draw number.
+
+## 14. Amendment, 2026-11-01, after unblinding, exploratory: document-disjoint secondary
+
+Written after J4 was unblinded, from the review by a different model (`results/REVIEW_2026-11-01.md`, D1). It is exploratory. It changes no frozen value and no frozen verdict.
+
+**Defect.** §2 pairs a late-born job J with O* on token-disjointness only: `build_items.job_records` drops an older job that shares a marked token id with J, and checks nothing else. The ceiling of §3 (`ceiling_split`) is token-disjoint and document-disjoint. So a real J–O* pair could draw contexts from the same corpus document, and a ceiling split could not. §8 named corpus concentration as a threat and mitigated it only for the ceiling. Of the 841 primary jobs, 209 have a J context and an O* context in the same document. On average 6.9% of a job's J contexts sit in such a document (`results/j4/doc_disjoint.json`).
+
+**The rule as it reads on the document-disjoint set.**
+
+1. The document of a corpus position is `np.searchsorted(doc_offsets, pos, "right")`, with the harvest corpus's `doc_offsets.npy` and positions from S's `positions.npz`. A job is document-disjoint when no J context and no O* context share a document. 632 of the 841 primary jobs are.
+2. §6.3 and §13 are read on those 632 jobs as on the 841: T at birth, each readout's frozen `W_noise` and band edges, bootstrap over neurons, 10,000 draws, seed 0.
+3. The planted median of §13 is weighted by the tercile job counts of the 632, cancelled jobs included. Planted values are each readout's own `T_count_matched` at T_15, unchanged.
+4. Ceilings are the frozen primary ceiling set. They are already document-disjoint, so `f_c` and the median ceiling do not change.
+5. H_grown is read with the §13 overlap rule, no shared input with the 0.10 and 0.20 lines on p, and the position `(median T − planted median) / (median ceiling − planted median)` with its interval. The 209 jobs that share a document are read the same way and reported beside them.
+
+**What decides.** The frozen headline in `results/RESULTS.md` §1, read on all 841 primary jobs, still decides. This secondary is reported beside it and cannot change a verdict. Script `scripts/doc_disjoint.py`. Numbers in `results/j4/doc_disjoint.json` and `results/RESULTS.md` §11.

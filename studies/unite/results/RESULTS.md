@@ -193,3 +193,32 @@ Launch to `STATUS`, one `g6e.2xlarge` each, 10.90 GPU-hours against a 24 cap.
 - Laptop dry runs used transformers 5.20.2 from the harvest worktree's venv; jobs used the AMI's 5.9.0. J0 tested the O7 path on 5.9.0. The stub tower, not MolmoAct2, tested J2's and J5's code before their first real run.
 - `sinkpatch` reference values are SINKPATCH's own, not re-derived beyond the reproduction gate.
 - The gate's noise level is one number across depths, from half-A gate poles at T_15. Applied at earlier checkpoints and shallow layers it cancels unevenly, as §1 shows.
+
+## 10. Coordinator check, 2026-11-01. Exploratory, after unblinding
+
+This is the same model as the run, so it is not the review by a different model. Script `../scripts/j4_check.py`, which imports none of the study's code. Output `j4/check.txt`. No frozen verdict changes.
+
+**Reproduced from the banked Grams.** On both readouts: median T, median ceiling, f, f_c, p, T_15 medians and T_foreign. T agrees within 4.2e-6 on all 841 primary jobs, and the cancel flags are equal. Intervals under a different seed agree within 0.002.
+
+1. **The gradient foreign Gram is mostly under the noise line.** Median own W is 1.68 and 2.73; median foreign W is 0.0030 and 0.0027; `W_noise` is 0.00536. Of 699 live jobs, 105 have no finite T_foreign and 398 more have a foreign W at or under `W_noise`. The frozen rule did not apply this filter to T_foreign. On the 196 jobs left, 109 neurons, 129 of them in the deep tercile: T 0.356 [0.316, 0.436], T_foreign 0.208 [0.122, 0.292], difference 0.086 [0.038, 0.124]. The frozen result stays "does not hold". It was read on a Gram that differs from §2's definition and is mostly noise.
+2. **On the direct readout, the gap to planted does not need this neuron's rows.** T_foreign is 0.332 against T 0.339. Planted pairs under foreign rows read 0.024, and under their own rows 0.004. By tercile, T and T_foreign are 0.176, 0.179; 0.408, 0.382; 0.400, 0.391. My reading of the formula, not a measurement: when coefficients are similar, `M_ij` sums products of upstream activations weighted by squared row weights, so any rows give a similar T. Fixed coefficients give 0.255.
+3. **Planted pairs do not pass through the W filter that real jobs do.** Through the gradient, 12 of 18, 2 of 20 and 0 of 18 planted pairs are at or under `W_noise`. With the same filter the planted median is 0.143 [0.092, 0.216] on 6, 18, 18 pairs. Weighted by live jobs instead of all jobs it is 0.177 [0.113, 0.243]. Neither overlaps median T [0.307, 0.384]. Direct, same filter: 0.003 [−0.006, 0.022]. The H_grown reading does not change.
+4. **F2's tail sets are matched on mass, not on count.** At H5 they hold 12,249, 13,348, 19,706 and 56,478 neurons against k 10, 100, 1,000 and 10,000 (`j5/report.json → hops.H5.mass_table.k`). `CLAUDE.md` asks for a control matched on both, and the queue's rule did not. So "diffuse erosion" may partly be a count effect. The frozen rule still decides.
+
+## 11. Document-disjoint secondary, 2026-11-01
+
+Exploratory, after unblinding (`../PREREG.md` §14; review D1). Script `../scripts/doc_disjoint.py`, output `j4/doc_disjoint.json`. T recomputed from the banked Grams agrees with `j4/verdict_*.json` within 4.2e-6 (gradient) and 3.1e-6 (direct), with equal cancel flags, and the 841-job rows reproduce `primary` there. Every row uses the frozen primary ceilings, 436, of which 386 live (gradient) and 391 live (direct); median ceiling 0.805 and 0.869. The frozen headline in §1 still decides.
+
+| readout | jobs | n | live | median T at birth | planted median, weighted | intervals overlap | p | position between planted and ceiling |
+|---|---|---|---|---|---|---|---|---|
+| gradient | all primary, frozen | 841 | 699 | 0.356 [0.307, 0.384] | 0.159 [0.105, 0.216] | no | 0.578 [0.522, 0.632] | 0.305 [0.200, 0.377] |
+| gradient | J and O* share no document | 632 | 509 | 0.285 [0.254, 0.311] | 0.151 [0.102, 0.207] | no | 0.661 [0.604, 0.716] | 0.204 [0.119, 0.275] |
+| gradient | J and O* share a document | 209 | 190 | 0.562 [0.501, 0.610] | 0.181 [0.113, 0.244] | no | 0.356 [0.254, 0.454] | 0.611 [0.493, 0.697] |
+| direct | all primary, frozen | 841 | 705 | 0.339 [0.296, 0.390] | 0.0046 [−0.0037, 0.0233] | no | 0.285 [0.237, 0.334] | 0.387 [0.330, 0.444] |
+| direct | J and O* share no document | 632 | 516 | 0.258 [0.220, 0.306] | 0.0044 [−0.0044, 0.0225] | no | 0.361 [0.302, 0.418] | 0.294 [0.243, 0.349] |
+| direct | J and O* share a document | 209 | 189 | 0.571 [0.500, 0.621] | 0.0054 [−0.0026, 0.0261] | no | 0.078 [0.040, 0.119] | 0.655 [0.573, 0.711] |
+
+- **Gradient.** On the 509 live document-disjoint jobs, median T 0.285 [0.254, 0.311] stays above the planted median 0.151 [0.102, 0.207], so §13 would still read H_grown as not refuted, but the position between planted and ceiling falls from 0.305 to 0.204 and p rises from 0.578 to 0.661 (f 0.717 against 0.648).
+- **Direct.** On the 516 live document-disjoint jobs, median T 0.258 [0.220, 0.306] stays above the planted median 0.0044 [−0.0044, 0.0225], the position falls from 0.387 to 0.294, and p rises from 0.285 to 0.361 (f 0.366 against 0.291).
+
+The review's "about 0.195" for the gradient position used the 841-job planted weights; with the 632 jobs' own weights it is 0.204. Two interval ends in §1 are rounded one step off their JSON values: the gradient position's upper end is 0.37746 (§1 says 0.378) and the direct position's lower end is 0.33049 (§1 says 0.331). No verdict depends on either.
