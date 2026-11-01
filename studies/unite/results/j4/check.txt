@@ -1,0 +1,51 @@
+checkpoints [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+grams_grad max |T - verdict| on live 4.208885249434857e-06 cancel flags equal True
+grams_grad n 841 live 699 median T 0.35579272412346147 median ceil 0.8047696113249664 f 0.648068669527897 f_c 0.16580310880829016 p 0.5781195852104604
+grams_grad median T15 0.45335503862512844 n 655
+grams_grad planted tercile medians {0: 0.0628, 1: 0.2169, 2: 0.2158} n {0: 18, 1: 20, 2: 18}
+grams_grad planted median, all-job weights 0.1586496216231103 {0: 0.375743162901308, 1: 0.2925089179548157, 2: 0.33174791914387636}  live-job weights 0.1772366703134813 {0: 0.25464949928469244, 1: 0.34620886981402005, 2: 0.39914163090128757}
+grams_grad median T interval, other seed [0.30696318 0.38502649]  p interval [0.52221882 0.63091812]
+grams_grad planted interval all [0.10460983 0.21644363]  live [0.11275542 0.2434639 ]
+grams_grad tercile 0: live 178, real median 0.242, planted median 0.063, band [-0.06688494447643732, 0.34814353437523204], share in band 0.635, share above 0.360, share below 0.006
+grams_grad tercile 1: live 242, real median 0.380, planted median 0.217, band [0.03561843940540129, 0.561000287949553], share in band 0.678, share above 0.281, share below 0.041
+grams_grad tercile 2: live 279, real median 0.383, planted median 0.216, band [0.06442978754987942, 0.5347442495392174], share in band 0.631, share above 0.326, share below 0.043
+grams_grad foreign finite 594 of 699 median T_foreign 0.12280119060096528 median diff 0.11483889227539773 median T on same jobs 0.3237570466218717 median T of jobs with no finite foreign 0.45312761895082027
+grams_grad foreign median W(J), W(O), X 0.0030231720067484397 0.0026634520058312614 0.0001242519892479149  own 1.6805086871554629 2.7308415534960875 0.6144627360790446  W_noise 0.005355538125149904
+grams_grad share of live jobs whose foreign W(J) or W(O) is at or under W_noise 0.7195994277539342
+grams_grad planted T_foreign median nan  planted T_full median 0.14228997638549679
+grams max |T - verdict| on live 3.127242860889723e-06 cancel flags equal True
+grams n 841 live 705 median T 0.33932233014992735 median ceil 0.8691826801228052 f 0.2907801418439716 f_c 0.0076726342710997444 p 0.2852964831468889
+grams median T15 0.3611689518072576 n 656
+grams planted tercile medians {0: 0.0007, 1: 0.0084, 2: 0.0058} n {0: 18, 1: 20, 2: 18}
+grams planted median, all-job weights 0.0046321539363424254 {0: 0.375743162901308, 1: 0.2925089179548157, 2: 0.33174791914387636}  live-job weights 0.005362035721780855 {0: 0.25957446808510637, 1: 0.3446808510638298, 2: 0.39574468085106385}
+grams median T interval, other seed [0.29630075 0.38867576]  p interval [0.23730782 0.33353663]
+grams planted interval all [-0.0032864   0.02380244]  live [-0.00262251  0.02763188]
+grams tercile 0: live 183, real median 0.176, planted median 0.001, band [-0.0256048332012006, 0.17475791172103042], share in band 0.486, share above 0.508, share below 0.005
+grams tercile 1: live 243, real median 0.408, planted median 0.008, band [-0.08700960384779328, 0.16618268287035762], share in band 0.214, share above 0.786, share below 0.000
+grams tercile 2: live 279, real median 0.400, planted median 0.006, band [-0.028746923010882358, 0.17670346653647867], share in band 0.229, share above 0.771, share below 0.000
+grams foreign finite 705 of 705 median T_foreign 0.33162556929951126 median diff 0.007715110374809486 median T on same jobs 0.33932233014992735 median T of jobs with no finite foreign None
+grams foreign median W(J), W(O), X 0.7669136946400007 1.2494482406311564 0.2640724301808498  own 1.3504715929428737 2.6452829653308507 0.46810518270376633  W_noise 0.003120350802782912
+grams share of live jobs whose foreign W(J) or W(O) is at or under W_noise 0.03687943262411347
+grams planted T_foreign median 0.024470820196296452  planted T_full median 0.003861281257387824
+gradient live 699 finite foreign 594 foreign W both above W_noise 196
+finite foreign, one W at or under noise 398
+own W median / foreign W median 555.8759751030267 1025.3015813753302
+above-noise subset: T (np.float64(0.3559837269508228), array([0.31570018, 0.4361514 ]), 109) T_foreign (np.float64(0.2080808548494192), array([0.1219785 , 0.29198744]), 109) T-T_foreign (np.float64(0.08559888067536628), array([0.03822468, 0.12434469]), 109)
+above-noise subset by tercile {0: 24, 1: 43, 2: 129}
+direct T-T_foreign (np.float64(0.007715110374809486), array([-0.00164098,  0.01597862]), 227)
+direct by tercile T, T_foreign {0: (0.176, 0.179), 1: (0.408, 0.382), 2: (0.4, 0.391)}
+gradient tercile 0 T [0.242, 0.192, 0.29] planted [0.063, 0.039, 0.116] {'overlap': False, 'side': 'real T higher'}
+gradient tercile 1 T [0.38, 0.316, 0.451] planted [0.217, 0.097, 0.385] {'overlap': True, 'side': 'overlap'}
+gradient tercile 2 T [0.383, 0.341, 0.438] planted [0.216, 0.089, 0.28] {'overlap': False, 'side': 'real T higher'}
+gradient all_1049 rules {'H_grown': 'not refuted: intervals do not overlap and real T is higher', 'no_shared_input': 'holds', 'H_context': False, 'H_own_route': False, 'H_grown_original_rule_superseded_before_unblinding': 'refuted: median T inside the packed band', 'H_own_route_original_rule_superseded_before_unblinding': True}
+direct tercile 0 T [0.176, 0.142, 0.226] planted [0.001, -0.015, 0.008] {'overlap': False, 'side': 'real T higher'}
+direct tercile 1 T [0.408, 0.331, 0.48] planted [0.008, -0.006, 0.069] {'overlap': False, 'side': 'real T higher'}
+direct tercile 2 T [0.4, 0.315, 0.497] planted [0.006, -0.005, 0.039] {'overlap': False, 'side': 'real T higher'}
+direct all_1049 rules {'H_grown': 'not refuted: intervals do not overlap and real T is higher', 'no_shared_input': 'holds', 'H_context': True, 'H_own_route': False, 'H_grown_original_rule_superseded_before_unblinding': 'not refuted: median T above the band', 'H_own_route_original_rule_superseded_before_unblinding': False}
+planted pair count 56 56 planted W(J), W(O) median gradient 0.049106664955616 0.03206009976565838 share under W_noise 0.25
+direct foreign planted rows with T_foreign 56
+gradient planted pairs under W_noise by tercile {0: (12, 18), 1: (2, 20), 2: (0, 18)}
+gradient planted median after the same W filter 0.14271266812513278 [0.09160295 0.21573706] tercile medians {0: 0.045, 1: 0.185, 2: 0.216} n {0: 6, 1: 18, 2: 18}
+direct planted pairs under W_noise by tercile {0: (11, 18), 1: (2, 20), 2: (0, 18)}
+direct planted median after the same W filter 0.0027129947009411543 [-0.00627858  0.022221  ] tercile medians {0: -0.004, 1: 0.008, 2: 0.006} n {0: 7, 1: 18, 2: 18}
+direct median T_fixed 0.2545444944560027
