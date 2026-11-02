@@ -641,3 +641,24 @@ R2 was not launched. No spec text was changed.
   grows while the Gram on D shrinks.
 
 **Open.** R2 is next: stamp, tag `realizednull-code-v1.1`, launch.
+
+## 2026-11-01 · S2: R2 launched (§9.4 step 1; times UTC, 2026-11-02)
+
+- **Code tag:** `realizednull-code-v1.1` (annotated, tag object `6c49e90da195`) → commit
+  `a86433439d4cc0a8da04a68cafe6ec536f86c5e6`. `infra_tree` is `c8640faddd8bee399ed8159f7fd8f28374bd2ff0`; it was
+  `8286415a97a3…` at v1.0, and `--gram-only` moved it.
+- **Stamp** at 04:44:54Z:
+  - `commit_sha` `a86433439d4c…`;
+  - `infra_worktree_sha256` `508f98d5a8e3…`;
+  - `tags_at_head` `["realizednull-code-v1.1"]`;
+  - `dirty: true`. The only dirty file is the stamp file itself, untracked since R1.
+- **Launch** at 04:44:57Z from the worktree root:
+  ```
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.realizednull_pg1 --args " --mask native --n-construct 64" \
+      --type g6.xlarge,g6e.xlarge --weights models--google--paligemma-3b-pt-224 \
+      --s3-prefix results/realizednull_pg1_full_a1 --budget-min 180 --detach
+  ```
+- **Instance:** **`i-008df0960e7fd78f2`, `g6.xlarge`, us-east-1d, LaunchTime 04:45:04Z**. It landed on the first
+  type tried. The reaper is at 07:55:04Z.
+- `pg ps` shows only this instance.
+- Launch 1 of at most 3 in this session.
