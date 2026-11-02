@@ -2048,3 +2048,17 @@ Worker findings before freeze: the pole's scale s_P(t), the median of its activa
 ## 2026-11-02 16:30 CST, SPEC5: the T_0 step opened (coordinator)
 
 `t00` done at 22:2xZ on an L40S: 243 cases, 5,067 captures (71 s of compute, 158 s after the load), peak memory 19.7 GB; known number 0 against 0.312 for its failing input; completeness 2.9e-3 against 0.36; capture identity exactly 0 on 20 contexts against 23.0 for the hook on layer L−1. Every case's J and O* token arrays equal the items', and the first J context of each opened case carries SPEC4's banked prompt for the same token (`L04N10274+:c2`, ` deton`; `L04N3542-:c2`, `mp`; `L04N3936-:c2`, `MS`). At T_0 the pole's means on J are of either sign (−0.42, −4.07, 2.92 for the three), as a random initialisation gives; the validity rule handles them. Nothing is scored before `STATUS`.
+
+## 2026-11-02 17:30 CST, SPEC5 bank pulled, samples opened, §7 restated before the one verdict run (coordinator)
+
+`STATUS exit=0` at 23:23:26Z, 3,814 s after launch (1.06 h on the L40S; sixteen loads of 79 to 158 s after each load, the T_15 load 386 s with the 183 scale captures and the million-token pass; peak memory 19.7 to 21.3 GB). Every load: 243 cases captured, known number 0 to 0.0017 against 0.030 to 1.28 for the failing input, capture identity exactly 0 against 0.36 to 136 for the wrong-layer hook. Bank pulled to `results/dating/1/` (4,110 files, 25 MB). Samples: the T_0 step was opened at 16:30 CST (contexts equal to the items, prompts equal to SPEC4 banked ones); the T_15 step holds the scale captures (`scale/`), the million-token background (`background_1m.npz`) and its samples. SPEC5 §7, restated verbatim from the frozen file before the verdict runs:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| D1 share with a doubling pair, fresh | 0.35 [0.2, 0.5] | outside [0.1, 0.7] |
+| D2 r_J(t_b)/r_J(t_b−2); r_O | 1.4 [1.1, 1.8]; 0.7 [0.5, 0.9] | outside [0.8, 2.5]; outside [0.3, 1.2] |
+| D3 share within one step | 0.5 [0.35, 0.65] | outside [0.2, 0.8] |
+| largest adjacent ratio, median | 1.6 [1.3, 2.0] | outside [1.1, 3] |
+| GPU hours | 1.8 [1.2, 2.6] | over 3.0 |
+
+The verdict runs once now, `scripts/verdict_dating.py` at the freeze commit (`040fb4b5d`, tag `reuse-freeze-5`); then its four failing inputs; then the recount under seed 1.
