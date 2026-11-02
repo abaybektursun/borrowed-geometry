@@ -1222,3 +1222,124 @@ Asked directly. (1) Commit `POST.md` and `POST_full.md`: done, this commit's par
 ## 2026-11-01 19:35 CST, history rewrite before the push (coordinator, Fable 5.1)
 
 GitHub rejected the push for four AWS partial-download files of 76–280 MB committed by the STAGEDIFF sessions in October. After a full backup bundle, `git filter-repo` removed them from the 794 unpublished commits only (`--refs ^9b9dbbc5`, origin's history untouched, push a fast-forward). The hashes this journal cites before this entry map through `infra/operations/history/2026-11-01_commit_map.txt`: freeze 1 `ad2f8c82` → `e1b880d7`, freeze 2 `e1024553` → `5b722c17`; the tags `reuse-freeze-1` and `reuse-freeze-2` follow. Record: `infra/operations/history/2026-11-01_REWRITE.md`.
+
+## 2026-11-01, SPEC3 Phase 0 code (Opus worker)
+
+SPEC3 §3 code, uncommitted on `research/reuse` at head `48d11e86`, for the coordinator's review and the freeze commit. Nothing was sent: no API call, no key read, no AWS. Changed: `scripts/judge_items.py` (234 → 416 lines, +232 −50) and `scripts/judge_verdict.py` (211 → 489 lines, +288 −10). Written: `results/phase0/coherence/` (requests 1.84 MB, keys, manifest). Scratch: `/private/tmp/claude-501/reuse_dry/phase0/` (full log of the dry runs below: `final_suite.log`).
+
+New flags. `judge_items.py --mode {pair,coherence,relatedness}` (default `pair`, the amendment-2 behaviour) and `--coherent-from` (relatedness only). `--batch`, `--before`, `--after`, `--out` default per mode (pair: reuse2-judge, 256/16, results/amend2/judge; coherence: reuse3-coherence, 64/16, results/phase0/coherence; relatedness: reuse3-relatedness, 64/16, results/phase0/relatedness); `--question` stays v1/v2 in pair mode, is refused in coherence mode and must be v2 in relatedness mode. `judge_verdict.py --stage {amend2,coherence,relatedness}` (default `amend2`) and `--coherence` (relatedness only, default `results/phase0/verdict_coherence.json`); the SPEC3 stages write `results/phase0/verdict_<stage>.json`, `--shuffle-labels` writes under `results/phase0/failing_input_shuffle/` and exits 1 when the gate fails, 3 when it passes; `--dry-run DIR` prints `JUDGE3_DRY_OK`.
+
+Coherence batch `reuse3-coherence`, from the manifest: 468 requests (ceiling_half 258, J 150, same_token 30, mixed 30; same_token and mixed 10 per tercile; ceiling_half 82 / 90 / 86 by tercile). Requests sha256 `9101c8f2da8a75f4f76145de81ec0703a34d9044386b37f3aff30a85354af97b`, keys sha256 `130fb3776e1b4ac90451bc48c58066301ea53bc166cfaf14c721defdd61327b3`, both equal in a rebuild into scratch. Input 635,015 tokens (1,357 mean, 2,367 max per request, 2.54 characters per token); output 190 tokens per call expected (the v2 batch measured 189), 3,000 high; Sonnet 5.5 Batch at $1 / $5 per M: **$1.08 expected, $7.66 high, $19.36 if every reply ran to max_tokens 8,000**. SPEC3 §5 wrote about 1.4M input tokens and $1.5 for Stage 1 and "total under $3"; the high and max_tokens cases are above $3. Same-token candidates: **40 jobs** (by tercile 12 / 14 / 14; distinct poles 12 / 13 / 12), 30 drawn, 10 per tercile, 30 distinct poles. The manifest records `spec_sha256` of `SPEC3_phase0.md` (22828b95…) at build time.
+
+(1) v1 and v2 byte identity. `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 <harvest venv python> studies/reuse/scripts/judge_items.py --out /private/tmp/claude-501/reuse_dry/phase0/v1_rebuild` and the same with `--batch reuse2-judge-v2 --before 64 --after 16 --question v2 --out .../v2_rebuild`; both exit 0, stdout equal to the earlier entries' lines. sha256 against the committed manifests, verbatim:
+
+    v1        requests results/amend2/judge/manifest.json       61725bde5b9578e6457dcb1138bf2aab519b02c3c73cbf5757de797b5bfa9b21
+    v1        requests rebuilt                                  61725bde5b9578e6457dcb1138bf2aab519b02c3c73cbf5757de797b5bfa9b21  EQUAL
+    v1        keys     results/amend2/judge/manifest.json       e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab
+    v1        keys     rebuilt                                  e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab  EQUAL
+    v2        requests results/amend2/judge_v2/manifest.json    57af06c19a347bf8f3d0c09b56a0bf6df26a9dce102509a6e94d99037a290617
+    v2        requests rebuilt                                  57af06c19a347bf8f3d0c09b56a0bf6df26a9dce102509a6e94d99037a290617  EQUAL
+    v2        keys     results/amend2/judge_v2/manifest.json    e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab
+    v2        keys     rebuilt                                  e19ab9ed98b30ea4f4f00d5f4a40bb25da9930ba3449cfe6596b81b11a9f43ab  EQUAL
+
+The rebuilt v2 manifest differs from the committed one only in the two output paths; the rebuilt v1 manifest also adds `question_version` and `window`, which the committed v1 manifest predates. `judge_verdict.py` (default stage) on the collected v1 and v2 answers, as collected and with `--shuffle-labels`, into scratch: exit 0, 1, 0, 1, and all four `verdict_judge.json` files `cmp`-identical to the committed `results/amend2/judge{,_v2}/{,failing_input_shuffle/}verdict_judge.json`. The amendment-2 dry run (`--dry-run .../amend2_v1_dry`) still prints `JUDGE_DRY_OK ... R4c equals the frozen R4 0.2272`.
+
+(2) Dry runs on fabricated answers, from `final_suite.log`, verbatim. Commands: `judge_items.py --mode coherence --out .../coherence_rebuild`; `judge_verdict.py --stage coherence --dry-run .../coh_dry`; `judge_items.py --mode relatedness --coherent-from .../coh_dry/out/verdict_coherence.json --out .../rel_items`; `judge_verdict.py --stage relatedness --coherence .../coh_dry/out/verdict_coherence.json --keys .../rel_items/keys/reuse3-relatedness.jsonl --dry-run .../rel_dry`; then `--shuffle-labels` from the command line on each stage's fabricated answers (`--explain .../coh_dry/explain --out .../coh_cli`; `--explain .../rel_dry/explain --keys ... --coherence ... --out .../rel_cli`).
+
+    === (2) coherence items, rebuilt into scratch
+    468 requests ({'ceiling_half': 258, 'J': 150, 'same_token': 30, 'mixed': 30}), by tercile {'ceiling_half': {0: 82, 1: 90, 2: 86}, 'J': {0: 50, 1: 50, 2: 50}, 'same_token': {0: 10, 1: 10, 2: 10}, 'mixed': {0: 10, 1: 10, 2: 10}}; W4 clusterer-line check not applicable (window 64/16)
+    same-token candidates: 40 sets (by tercile {0: 12, 1: 14, 2: 14}, distinct poles {0: 12, 1: 13, 2: 12}); drawn {0: 10, 1: 10, 2: 10}
+    input 635,015 tokens (1357 mean, 2367 max per request, 2.54 chars/token); output 190 expected / 3000 high per request; $1.08 expected, $7.66 high, $19.36 if every reply used max_tokens 8000
+    JUDGE_ITEMS_OK /private/tmp/claude-501/reuse_dry/phase0/coherence_rebuild/explain/requests/reuse3-coherence.jsonl
+    exit 0
+    === (2) coherence dry run
+    GATE coh same_token: 30 of 30 labelled coherent (1.000, declined 0) -> pass
+    GATE coh mixed: 29 of 30 labelled mixed (0.967, declined 1) -> pass
+    O_star_jobs: 54 of 129 (0.419; t0 13/41, t1 21/45, t2 20/43)
+    primary_jobs_coherent_O: 65 of 150 (0.433; t0 17/50, t1 23/50, t2 25/50)
+    J: 98 of 150 (0.653; t0 36/50, t1 32/50, t2 30/50)
+    coherent_pairs: 44 of 150 (0.293; t0 12/50, t1 16/50, t2 16/50)
+    PREDICTION | share of O* jobs coherent (both halves) | 0.65 | under 0.50 (H_coh, SPEC3 §2) | observed 0.419 -> refuted
+    PREDICTION | same-token sets labelled coherent | 0.95 | None | observed 1.000
+    PREDICTION | mixed sets labelled mixed | 0.95 | None | observed 0.967
+    STAGE 2: runs; coherent pairs 44, coherent O* jobs 54
+    --- failing input on the fabricated answers
+    GATE coh same_token: 21 of 30 labelled coherent (0.700, declined 0) -> FAIL
+    GATE coh mixed: 12 of 30 labelled mixed (0.400, declined 1) -> FAIL
+    O_star_jobs: 51 of 129 (0.395; t0 13/41, t1 22/45, t2 16/43)
+    primary_jobs_coherent_O: 61 of 150 (0.407; t0 18/50, t1 24/50, t2 19/50)
+    J: 94 of 150 (0.627; t0 27/50, t1 36/50, t2 31/50)
+    coherent_pairs: 39 of 150 (0.260; t0 8/50, t1 19/50, t2 12/50)
+    PREDICTION | share of O* jobs coherent (both halves) | 0.65 | under 0.50 (H_coh, SPEC3 §2) | observed 0.395 -> not read: gate coh failed
+    PREDICTION | same-token sets labelled coherent | 0.95 | None | observed 0.700
+    PREDICTION | mixed sets labelled mixed | 0.95 | None | observed 0.400
+    STAGE 2: does not run (gate coh failed); coherent pairs 39, coherent O* jobs 51
+    JUDGE3_DRY_OK coherence /private/tmp/claude-501/reuse_dry/phase0/coh_dry: gate coh passes, Stage 2 has 44 coherent pairs and 54 coherent O* jobs on fabricated answers; the shuffle fails the gate
+    exit 0
+    === (2) relatedness items from the fabricated coherence verdict
+    104 requests ({'primary': 44, 'planted': 30, 'ceiling': 30}), by tercile {'primary': {0: 12, 1: 16, 2: 16}, 'planted': {0: 10, 1: 10, 2: 10}, 'ceiling': {0: 7, 1: 14, 2: 9}}; W4 clusterer-line check not applicable (window 64/16)
+    coherent pairs 44; coherent O* jobs 54, ceiling controls drawn 30; from /private/tmp/claude-501/reuse_dry/phase0/coh_dry/out/verdict_coherence.json
+    input 303,903 tokens (2922 mean, 4257 max per request, 2.54 chars/token); output 190 expected / 3000 high per request; $0.40 expected, $1.86 high, $4.46 if every reply used max_tokens 8000
+    JUDGE_ITEMS_OK /private/tmp/claude-501/reuse_dry/phase0/rel_items/explain/requests/reuse3-relatedness.jsonl
+    exit 0
+    === (2) relatedness dry run
+    GATE rel planted: 29 of 30 labelled unrelated (0.967, declined 1) -> pass
+    GATE rel ceiling: 30 of 30 labelled related (1.000, declined 0) -> pass
+    agreement with the clusterer on coherent pairs: 1.000 over 44 answered (0 declined); confusion {'related->related': 11, 'unrelated->unrelated': 33}
+    RULE R4d: median I related - unrelated under judge labels, coherent pairs 0.180 [0.053, 0.396] (related 11 at 0.361, unrelated 33 at 0.181; 35 neurons) -> holds: the interval is above 0
+          where both label sources agree: 0.180 [0.053, 0.396] on 44 jobs
+          clusterer labels on the coherent pairs: 0.180 [0.053, 0.396] on 44 live jobs; clusterer labels on all live jobs: 0.227 [0.133, 0.297] on 148
+    PREDICTION | ceiling splits of coherent O* jobs labelled related | 0.9 | None | observed 1.000
+    PREDICTION | gate rel | passes | fails (H_rel, SPEC3 §2) | observed passes
+    PREDICTION | agreement with the clusterer on coherent pairs | 0.75 | under 0.65 or gate rel fails (H_rel, SPEC3 §2) | observed 1.000 -> not refuted
+    PREDICTION | R4d | 0.25 [0.10, 0.40] | the interval contains 0 (H_R4, SPEC3 §2) | observed [0.180, 0.053, 0.396] -> not refuted
+    PREDICTION | R4 under clusterer labels on coherent pairs | 0.25 | None | observed [0.180, 0.053, 0.396]
+    --- failing input on the fabricated answers
+    GATE rel planted: 17 of 30 labelled unrelated (0.567, declined 1) -> FAIL
+    GATE rel ceiling: 9 of 30 labelled related (0.300, declined 0) -> FAIL
+    agreement with the clusterer on coherent pairs: 0.568 over 44 answered (0 declined); confusion {'related->related': 6, 'related->unrelated': 5, 'unrelated->related': 14, 'unrelated->unrelated': 19}
+    RULE R4d: not read: gate rel failed, the labels are not used (SPEC3 §1, §3)
+          clusterer labels on the coherent pairs: 0.180 [0.053, 0.396] on 44 live jobs; clusterer labels on all live jobs: 0.227 [0.133, 0.297] on 148
+    PREDICTION | ceiling splits of coherent O* jobs labelled related | 0.9 | None | observed 0.300
+    PREDICTION | gate rel | passes | fails (H_rel, SPEC3 §2) | observed fails
+    PREDICTION | agreement with the clusterer on coherent pairs | 0.75 | under 0.65 or gate rel fails (H_rel, SPEC3 §2) | observed 0.568 -> refuted
+    PREDICTION | R4d | 0.25 [0.10, 0.40] | the interval contains 0 (H_R4, SPEC3 §2) | observed None -> not read
+    PREDICTION | R4 under clusterer labels on coherent pairs | 0.25 | None | observed [0.180, 0.053, 0.396]
+    JUDGE3_DRY_OK relatedness /private/tmp/claude-501/reuse_dry/phase0/rel_dry: gate rel passes and R4d 0.1802 equals the frozen R4 (recomputed 0.2272 on all live jobs) restricted to the 44 fabricated coherent pairs, 0.1802 on fabricated answers; the shuffle fails the gate
+    exit 0
+    === (2) --shuffle-labels, coherence
+    FAILING_INPUT shuffle_labels: gate coh failed, as it must
+    exit 1
+    === (2) --shuffle-labels, relatedness
+    FAILING_INPUT shuffle_labels: gate rel failed, as it must
+    exit 1
+
+R4d on the fabricated answers is **0.1802 [0.053, 0.396]**, equal to R4 under the clusterer's labels over the 44 fabricated coherent pairs (all 44 live); the dry run also asserts R4 under the clusterer's labels over all live jobs reproduces `verdict.json`'s 0.2272. The fabricated coherence labels are random at 0.65 per set, so the dry run's O* share 0.419 (about 0.65²) and its "refuted" row say nothing about the jobs. Failing input for the Stage 2 builder: `judge_items.py --mode relatedness --coherent-from .../coh_dry/out_shuffled/verdict_coherence.json` stops with `AssertionError: ...: gate coh failed; Stage 2 runs only if it passes (SPEC3 §3)`, exit 1, nothing written.
+
+(3) run-batch dry run, from `/Users/abaybektursun/projects/interp_research-integrate` at head `29695fc7` (`run_message_batch` returns at line 817 `if dry_run:` before `open_sidecar` and before any client exists; the module imports only the standard library, so it ran under plain `python3` without `uv`): `env -u ANTHROPIC_API_KEY PYTHONDONTWRITEBYTECODE=1 python3 -m infra.pg.neurons_llm run-batch --explain /Users/abaybektursun/projects/interp_research-reuse/studies/reuse/results/phase0/coherence/explain --batches reuse3-coherence --settings infra/pg/settings/anthropic_sonnet55_high.json --dry-run`. Exit 0; nothing added under `results/phase0/coherence/`; the integrate worktree's `git status` clean before and after. Verbatim:
+
+    dry run: 468 requests from ['reuse3-coherence'] in 1 Message Batch(es) of [468] requests and [2019731] bytes, models {'claude-sonnet-5-5': 468}, effort high
+
+To read Stage 1 once collected: `python3 studies/reuse/scripts/judge_verdict.py --stage coherence`. Stage 2 build: `<harvest venv python> studies/reuse/scripts/judge_items.py --mode relatedness --coherent-from studies/reuse/results/phase0/verdict_coherence.json`; its read: `python3 studies/reuse/scripts/judge_verdict.py --stage relatedness`.
+
+Judgment calls:
+1. Same-token identity is one token id, not one decoded string. By decoded string 41 jobs qualify, by token id 40; the one difference is `L10N5687+:c1`, whose 6 passages show ⟦ �⟧ from different byte-fragment tokens (the partial UTF-8 character decodes to U+FFFD). SPEC3 §3: "passages of one job whose marked token strings are all identical; coherent by construction".
+2. Same-token pool: the primary items' J and O* lists as `primary_items.json` holds them (`J_tok`, `O_tok`, capped at 12 by rank): 150 J jobs and 129 O* jobs, 264 distinct (15 jobs are a J of one item and the O* of another; the script asserts their lists are equal). The set is the passages carrying the job's most frequent token id, rank order, cap 12. If O* contexts were instead the union of both ceiling sides (up to 24), 46 jobs would qualify. Brief: "from the primary jobs' J and O* contexts"; SPEC3 §3: "drawn with seed 0 from the jobs that have at least 6 such passages".
+3. Same-token draw: per-tercile quotas filled one at a time into the tercile with the smallest quota that still has an untaken pole (here 10 / 10 / 10); per tercile one seed-0 permutation of the candidates sorted by job id, a candidate skipped when its pole is taken. Brief: "at most one per pole, spread over terciles as evenly as the candidates allow".
+4. Mixed sets: the same 30 planted units as the v1/v2 planted controls (per tercile the first 10 by unit id); `J_tok[:6]` and `O_tok[:6]` are the first 6 by rank (`build_items.py` asserts `a_plant` non-increasing and the side indices sorted); the key's `from_side` lists each passage's side after the shuffle. SPEC3 §3: "6 passages from one neuron's job and 6 from another neuron's job, the two-neuron sides of S3, seed 0".
+5. Two generators: a draw rng, seed 0, makes the same-token draw and then one permutation per mixed set in canonical order; a separate id rng, seed 0, numbers the ids (`judge:reuse3c:<6 digits>`), as v1/v2 number theirs from a fresh seed-0 generator. No Record-order coin: one set per request. Brief: "seed-0 order".
+6. Request form: role judge (the brief fixes the `judge:` id, and the judge role's Anthropic path needs exactly one "\n\nRecord A:\n", research/integrate `neurons_llm.py` line 462), so the one set is headed "Record A:" and the format line reads "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A."; system "You read one set of text passages and answer one question about it."; the question is the first line, asserted at build time to appear verbatim in `SPEC3_phase0.md` after `Question, fixed:`. SPEC3 §3: "Question, fixed: …".
+7. Ceiling halves carry no passage floor: 33 of the 258 halves hold 3 passages. SPEC3 §3: "each primary O* job's two ceiling halves (129 splits × 2 = 258 sets)".
+8. A declined half or J set counts as not coherent (declines stay in every share's denominator and are counted per kind in `inputs.label_counts_by_kind`). SPEC3 §3: "A job is coherent when both of its halves are labelled coherent; J is coherent when its set is."
+9. H_coh's share is over the 129 distinct O* jobs; the share over the 150 primary jobs is reported beside it; the row reads "not read" when gate coh fails. SPEC3 §2: "the share of primary O* jobs judged coherent is under 0.50 (both halves)"; §1: "coherence gate fails | the instrument cannot read coherence either".
+10. Stage 2's related control draws from every O* job with both halves coherent, not only those of coherent pairs: `rng(0).choice` of min(30, n) over the sorted split keys, no tercile quota and no side floor (v1/v2 used a floor of 6 per side and 10 per tercile; the dry run drew 7 / 14 / 9). Gate rel takes that group's size as its n. SPEC3 §3: "the ceiling splits of coherent O* jobs (related by construction, …; up to 30, seed 0)".
+11. The Stage 2 builder refuses a coherence verdict whose gate failed or whose mode is a failing input, checks its jobs, splits and job order against the items, and records its path, sha256 and mode in the manifest; it stops if there is no coherent pair or no coherent O* job. `verdict_relatedness` asserts its primary items are exactly the coherence verdict's coherent pairs and its ceiling controls are coherent splits. SPEC3 §3: "run only if gate coh passes"; "Items: the primary pairs whose J and O* are both coherent".
+12. R4d is read on live coherent pairs with an answer (declines leave its rows); "R4 under the clusterer's labels restricted to coherent pairs" uses every live coherent pair; `R4_clusterer_all` is the frozen R4 recomputed on all 148 live jobs (0.2272). SPEC3 §3: "R4 as frozen (SPEC §6) over the live coherent pairs under the judge's labels"; "R4 under the clusterer's labels restricted to coherent pairs (so the restriction's own effect is visible)".
+13. Prediction rows carry the SPEC3 §4 value and, where SPEC3 §2 has one, the refutation: H_coh under 0.50; H_rel agreement under 0.65 or gate rel fails; H_R4 interval containing 0. Rows without a refutation report the observed value only. SPEC3 §4: "Point predictions, no rule attached."
+14. The new modes' estimate uses 190 output tokens per call expected (the v2 batch's 39,661 over 210) and 3,000 high; pair mode keeps 830. Brief: "output 190 expected per call as v2 measured, 3,000 high".
+15. Dry-run fabrication: exactly round(0.65 n) of the ceiling halves (168 of 258) and of the J sets (98 of 150) coherent, chosen with rng seed 0, the rest mixed; the first mixed set by id declined. Stage 2's fabrication is the existing one (controls as constructed, primary as the clusterer, the first planted side declined). Brief: "with seed 0, 65% of ceiling halves and J sets coherent".
+16. For the coordinator: `SPEC3_phase0.md` is a draft; the coherence manifest records its sha256 at build time (22828b95…). If the SPEC changes before the freeze, `results/phase0/coherence/` must be removed and rebuilt (the question assertion runs again at build).
+
+## 2026-11-01 19:40 CST, SPEC3 Phase 0 freeze 3 and Stage 1 submission (coordinator, Fable 5.1)
+
+Worker's build reviewed: the coherence question equals SPEC3 §3's at runtime; v1 and v2 items and verdicts rebuilt byte-identical; both stages' dry runs rerun by the coordinator (`JUDGE3_DRY_OK` coherence and relatedness; the shuffles fail). Coherence batch: 468 requests (258 ceiling halves, 150 J sets, 30 same-token sets from 40 qualifying jobs, 30 mixed sets), 64/16 window, 635,015 input tokens, $1.08 expected at v2's 190 output tokens per call, $7.66 at 3,000, $19.36 if every reply ran to max_tokens 8,000 (as in the earlier batches; v1 and v2 averaged 123 and 189). The user's go was given at 18:25 CST ("Go: freeze and run Phase 0 now"). Freeze 3 is this commit, tag `reuse-freeze-3`; `SPEC3_phase0.md` is unchanged since the manifest hashed it. Stage 1 is submitted after the `run-batch --dry-run` line matches 468 requests in one batch, on key 2, collected with `--max-attempts 1`.
