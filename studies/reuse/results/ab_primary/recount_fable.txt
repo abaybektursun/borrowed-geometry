@@ -11,3 +11,7 @@ R5h paired I_head - I_MLP 0.3961 [0.3316, 0.4464] on 138 -> heads more
   median active fall at birth over 150: 0.0301; over live: 0.0299
   I_head by clusterer label (descriptive): related 0.798 (n 53), unrelated 0.605 (n 86)
   I_head at T_15 median 0.7787 over 148 live
+  planted (pair, load) reads 448, finite 447: head I median 0.225, q75 0.558, p95 1.654, share >= 0.8 0.14; the two sides' top-10 head overlap median 0.10, share >= 0.5 0.03
+  real jobs at birth: top-10 head overlap of J and O* median 0.50; distinct heads in the 150 own sets 443; the most used head appears in 27 of 150
+  planted tail reads (I >= 0.8): 63; cross fall through side 1's own term median 0.268, through lambda x side 2's term median 0.024; side 2's share of the cross fall median 0.14, above 0.5 in 14 of 63
+  foreign/own over 139 live jobs: median 0.238, p95 0.866; ceiling median 0.872; room with that null 0.006 (line 0.200)

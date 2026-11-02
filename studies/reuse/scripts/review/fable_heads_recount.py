@@ -142,6 +142,59 @@ def main():
     t15 = [T[j]["I"] for j in T if not T[j]["cancelled"]]
     print(f"  I_head at T_15 median {np.median(t15):.4f} over {len(t15)} live")
 
+    # the planted null's tail and head overlaps (review F1): pooled, unweighted, over every (pair, load) read
+    def topset(z, name):
+        i = [str(x) for x in z["arm"]].index(name)
+        return set(zip(z["set_layer"][i][:h].tolist(), z["set_neuron"][i][:h].tolist()))
+    pv, ov = [], []
+    for s in BIRTH.values():
+        for u in pter:
+            z = np.load(run / s / "heads" / "falls" / f"{u}__planted.npz")
+            pv.append(pl[(u, s)])
+            ov.append(len(topset(z, f"own_direct_m{h}") & topset(z, f"cross_direct_m{h}")) / h)
+    pv, ov = np.array(pv), np.array(ov)
+    ok = np.isfinite(pv)
+    print(f"  planted (pair, load) reads {pv.size}, finite {ok.sum()}: head I median {np.median(pv[ok]):.3f}, q75 {np.percentile(pv[ok], 75):.3f}, p95 {np.percentile(pv[ok], 95):.3f}, "
+          f"share >= 0.8 {np.mean(pv[ok] >= 0.8):.2f}; the two sides' top-{h} head overlap median {np.median(ov):.2f}, share >= 0.5 {np.mean(ov >= 0.5):.2f}")
+    sj, used = [], collections.Counter()
+    for j in items["jobs"]:
+        z = np.load(run / BIRTH[int(j["birth"])] / "heads" / "falls" / f"{j['pole']}__c{j['c']}.npz")
+        o, c = topset(z, f"own_direct_m{h}"), topset(z, f"cross_direct_m{h}")
+        sj.append(len(o & c) / h)
+        for hh in o:
+            used[hh] += 1
+    print(f"  real jobs at birth: top-{h} head overlap of J and O* median {np.median(sj):.2f}; distinct heads in the 150 own sets {len(used)}; the most used head appears in {max(used.values())} of 150")
+
+    # the tail of the planted null, split by term: a planted unit is c1 silu(g1) u1 + c2 silu(g2) u2 (side 1's neuron and lambda times side 2's);
+    # the coefficients are recovered per read by least squares from the banked g, u and a_before (exact to 1e-6), and the cross arm's fall on
+    # each context is split into the part through term 1 and the part through term 2.
+    def silu(x):
+        return x / (1 + np.exp(-x))
+    parts = []
+    for s in BIRTH.values():
+        for u in pter:
+            if not (np.isfinite(pl[(u, s)]) and pl[(u, s)] >= 0.8):
+                continue
+            z = np.load(run / s / "heads" / "falls" / f"{u}__planted.npz")
+            names = [str(x) for x in z["arm"]]
+            b = z["a_before"].astype(np.float64)
+            tb = silu(z["g_before"].astype(np.float64)) * z["u_before"].astype(np.float64)        # [N, 2]
+            c, *_ = np.linalg.lstsq(tb, b, rcond=None)
+            assert np.abs(tb @ c - b).max() <= 1e-5 * max(1.0, np.abs(b).max()), (u, s, "the two terms do not rebuild a_before")
+            i = names.index(f"cross_direct_m{h}")
+            ta = silu(z["g_after"][i].astype(np.float64)) * z["u_after"][i].astype(np.float64)
+            pos = b > 0
+            d = (tb[pos] - ta[pos]) * c / b[pos][:, None]                                          # per-context fall through each term
+            parts.append((float(d[:, 0].mean()), float(d[:, 1].mean())))
+    parts = np.array(parts)
+    share2 = np.abs(parts[:, 1]) / (np.abs(parts[:, 0]) + np.abs(parts[:, 1]))
+    print(f"  planted tail reads (I >= 0.8): {len(parts)}; cross fall through side 1's own term median {np.median(parts[:, 0]):.3f}, through lambda x side 2's term median {np.median(parts[:, 1]):.3f}; "
+          f"side 2's share of the cross fall median {np.median(share2):.2f}, above 0.5 in {int((share2 > 0.5).sum())} of {len(parts)}")
+
+    # would a foreign-pole null have room? foreign fall / own fall over live jobs against the ceiling median, with the frozen room definition
+    fr = np.array([r["foreign"] / r["own"] for r in live if r["own"] != 0])
+    print(f"  foreign/own over {fr.size} live jobs: median {np.median(fr):.3f}, p95 {np.percentile(fr, 95):.3f}; ceiling median {np.median(cb):.3f}; room with that null {np.median(cb) - np.percentile(fr, 95):.3f} (line 0.200)")
+
 
 if __name__ == "__main__":
     main()
