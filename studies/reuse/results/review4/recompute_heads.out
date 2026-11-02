@@ -1,0 +1,61 @@
+jobs 150; cancelled at birth 11; live at birth 139; live at T_15 148
+live by load {'t06': 1, 't07': 3, 't08': 7, 't09': 14, 't10': 11, 't11': 27, 't12': 41, 't13': 35}
+  median own fall at birth over 150: 0.4113; over live: 0.4204; T_15 over 150: 0.3820
+  median cross fall at birth over 150: 0.2526; over live: 0.2564; T_15 over 150: 0.2738
+  median random fall at birth over 150: 0.0133; over live: 0.0133; T_15 over 150: 0.0236
+  median foreign fall at birth over 150: 0.0947; over live: 0.0999; T_15 over 150: 0.1180
+  median active fall at birth over 150: 0.0301; over live: 0.0299; T_15 over 150: 0.0451
+positive control own 0.4113 random 0.0133
+R1h median I_head at birth 0.6926 [0.595, 0.771] over 139 live, 95 neurons
+R2h cross - foreign 0.1392 [0.095, 0.172]
+R2h cross - active  0.2279 [0.189, 0.252]
+R5h paired I_head - I_MLP 0.3961 [0.328, 0.445] on 138
+I_head at T_15 0.7787 [0.673, 0.836] over 148
+s_head median 0.5 ; last4 over half 81 of 139
+  I_head by label related: median 0.798 n 53
+  I_head by label unrelated: median 0.605 n 86
+foreign/own over live: median 0.2383, p95 0.8661
+ceiling reads at birth 138 finite 138; median I_ceil 0.8722 [0.798, 0.913]; own 0.360 cross 0.279
+head null at birth: weighted median 0.2732, weighted p95 1.1746; by tercile (median, p95, pairs, nonfinite) {0: (0.4294304030517469, 3.0413445127624037, 18, 1), 1: (0.19281655680539858, 1.0412960469334476, 20, 0), 2: (0.19738807815434278, 0.653344412932421, 18, 0)}
+shuffled: median 0.8217, p95 1.6080; room -0.3024; shuffled room -0.7358
+  tercile 0: ceiling median 0.903, null p95 3.041, room -2.138; real I_head median 0.878 (n 45), foreign/own 0.371, s_head 0.50
+  tercile 1: ceiling median 0.899, null p95 1.041, room -0.143; real I_head median 0.618 (n 45), foreign/own 0.147, s_head 0.30
+  tercile 2: ceiling median 0.780, null p95 0.653, room 0.126; real I_head median 0.648 (n 49), foreign/own 0.188, s_head 0.40
+planted reads 448, finite 447: median 0.2246, q75 0.5582, p95 1.6543, share >= 0.8 0.141
+planted sides' head overlap median 0.100, share >= 0.5 0.027
+planted reads that the cases' cancel rule would drop: 98 of 448; among the 63 tail reads (I >= 0.8): 33
+  own fall: tail median 0.248; non-tail median 0.381
+  random fall: tail median 0.052; cross fall tail median 0.370
+  unweighted p95 with would-cancel reads removed: 0.9921 (n 350); median 0.2270
+  weighted null with the cancel rule applied: median 0.2769, p95 0.9776, room -0.1054; by tercile {0: (0.4294304030517469, 1.2132484033696247, 18, 39), 1: (0.20394057203468005, 0.9409047573462613, 20, 52), 2: (0.19738807815434278, 0.6290571203673389, 18, 7)}
+  tail reads by tercile {0: 29, 1: 24, 2: 10}; by load {'t06': 11, 't07': 7, 't08': 14, 't09': 9, 't10': 4, 't11': 6, 't12': 3, 't13': 9}
+  coefficient fit error PL26_12 t07 0.00010106972240464529 [0.99999999 2.99561676] 2.995617151260376
+tail reads 63: cross fall through side 1's own term median 0.2675; through side 2's term median 0.0239; side 2 share median 0.114, above 0.5 in 14
+live at both 139; paired medians birth -> T_15:
+  own: birth 0.4204 -> T_15 0.3870, paired median change -0.0044
+  cross: birth 0.2564 -> T_15 0.2756, paired median change +0.0117
+  random: birth 0.0133 -> T_15 0.0235, paired median change +0.0120
+  foreign: birth 0.0999 -> T_15 0.1224, paired median change +0.0397
+  active: birth 0.0299 -> T_15 0.0446, paired median change +0.0177
+  I: birth 0.6926 -> T_15 0.7791, paired median change +0.0715
+  s: birth 0.5000 -> T_15 0.5000, paired median change +0.0000
+rise of I_head over jobs 0.0715 [0.036, 0.092]
+rise of the head ceiling 0.0208 [-0.006, 0.065] over 138
+Spearman I_head vs I_MLP over 138: 0.488; I_head vs s_head: 0.597
+  s_head vs s_MLP Spearman: 0.665
+  s_head in [0, 0.3): n 40, median I_head 0.290, related share 0.07
+  s_head in [0.3, 0.5): n 27, median I_head 0.583, related share 0.41
+  s_head in [0.5, 0.7): n 46, median I_head 0.793, related share 0.63
+  s_head in [0.7, 1.01): n 26, median I_head 0.894, related share 0.38
+live jobs' layer: median 18.0, candidate heads 32*L median 576; chance overlap 10/(32L) median 0.017
+--- heads sniper, T_15, 6 jobs
+  h 10: own 0.356 cross 0.272 foreign 0.201 active 0.060 I 0.852; ceiling median 0.999 planted p95 0.614 room 0.385
+  h 20: own 0.605 cross 0.489 foreign 0.334 active 0.102 I 0.879; ceiling median 1.002 planted p95 0.764 room 0.238
+  h 40: own 0.819 cross 0.729 foreign 0.457 active 0.120 I 0.957; ceiling median 0.996 planted p95 0.829 room 0.167
+--- output sniper, SPEC A
+  t15 r 10: n 6; E own 0.0963 cross 0.1257 random 0.0778 foreign 0.0780; own share of total 0.0024; I_out 1.119
+  t15 r 20: n 6; E own 0.0825 cross 0.0965 random 0.0632 foreign 0.0584; own share of total 0.0048; I_out 1.037
+  t15 r 50: n 6; E own 0.0771 cross 0.0769 random 0.0446 foreign 0.0612; own share of total 0.0096; I_out 0.961
+  t10 r 10: n 6; E own 0.0219 cross 0.0287 random 0.0243 foreign 0.0168; own share of total 0.0023; I_out 0.858
+  t10 r 20: n 6; E own 0.0182 cross 0.0249 random 0.0219 foreign 0.0188; own share of total 0.0042; I_out 0.967
+  t10 r 50: n 6; E own 0.0200 cross 0.0200 random 0.0126 foreign 0.0188; own share of total 0.0084; I_out 0.954

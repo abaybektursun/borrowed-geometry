@@ -1,0 +1,68 @@
+Primary 150: read at birth 150, live 149 (by load {'t06': 2, 't07': 3, 't08': 9, 't09': 18, 't10': 13, 't11': 28, 't12': 41, 't13': 35}), read at T_15 150, live 150; fresh 93: read 93, live 91; ceiling reads at birth 138 primary, 31 fresh; splits at T_15 129; planted pairs 56; loads t15, t05, t06, t07, t08, t09, t10, t11, t12, t13.
+GATE known_number t15: value 0.003107; failing input 0.1959; identity 0 -> pass
+GATE completeness t15: value 0.0008556; failing input 0.3272; identity null (no identity input is banked for completeness) -> pass
+GATE identity t15: value 0; failing input 3696; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t05: value 0.0006348; failing input 0.04941; identity 0 -> pass
+GATE completeness t05: value 0.001099; failing input 0.2302; identity null (no identity input is banked for completeness) -> pass
+GATE identity t05: not read: no arm is read at a pre-birth load; the identity gate has nothing to read
+GATE known_number t06: value 0.001043; failing input 0.06571; identity 0 -> pass
+GATE completeness t06: value 0.001215; failing input 0.2265; identity null (no identity input is banked for completeness) -> pass
+GATE identity t06: value 0; failing input 1397; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t07: value 0; failing input 0.07684; identity 0 -> pass
+GATE completeness t07: value 0.00112; failing input 0.325; identity null (no identity input is banked for completeness) -> pass
+GATE identity t07: value 0; failing input 1424; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t08: value 0; failing input 0.05266; identity 0 -> pass
+GATE completeness t08: value 0.001017; failing input 0.2414; identity null (no identity input is banked for completeness) -> pass
+GATE identity t08: value 0; failing input 1520; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t09: value 0; failing input 0.02961; identity 0 -> pass
+GATE completeness t09: value 0.00133; failing input 0.2307; identity null (no identity input is banked for completeness) -> pass
+GATE identity t09: value 0; failing input 1696; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t10: value 0; failing input 0.1468; identity 0 -> pass
+GATE completeness t10: value 0.0009753; failing input 0.2443; identity null (no identity input is banked for completeness) -> pass
+GATE identity t10: value 0; failing input 1757; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t11: value 0; failing input 0.1224; identity 0 -> pass
+GATE completeness t11: value 0.001117; failing input 0.2552; identity null (no identity input is banked for completeness) -> pass
+GATE identity t11: value 0; failing input 1910; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t12: value 0; failing input 0.1265; identity 0 -> pass
+GATE completeness t12: value 0.000945; failing input 0.2701; identity null (no identity input is banked for completeness) -> pass
+GATE identity t12: value 0; failing input 2331; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE known_number t13: value 0; failing input 0.1289; identity 0 -> pass
+GATE completeness t13: value 0.001234; failing input 0.273; identity null (no identity input is banked for completeness) -> pass
+GATE identity t13: value 0; failing input 2290; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+GATE exclusion: value 0; failing input 2665; identity 0 -> pass
+GATE positive_control primary: value 0.5436; failing input 0.001588; identity 0 -> pass
+GATE cancel_share primary: value 0.006667; failing input 1; identity null (the cancel rule compares own' and random'; the identity arm is neither) -> pass
+GATE positive_control fresh: value 0.5359; failing input 0.0004489; identity 0 -> pass
+GATE cancel_share fresh: value 0.02151; failing input 1; identity null (the cancel rule compares own' and random'; the identity arm is neither) -> pass
+GATE room_c: value 0.4765; failing input -0.3304; identity null (the identity arm gives own' and cross' falls of 0, so I is 0/0) -> pass
+GATE room_c15: value 0.2959; failing input -0.3053; identity null (the identity arm gives own' and cross' falls of 0, so I is 0/0) -> pass
+GATE gate_L primary: value {"rho_a_O": 1.2932355639800348, "rho_w_O": 0.9423826540881721}; failing input 0.9536; identity null (no identity input: both captures are of the same contexts at two checkpoints) -> FAIL (failing input did not fail)
+GATE gate_L fresh: value {"rho_a_O": 1.232346303849211, "rho_w_O": 0.9219228716381175}; failing input 0.8622; identity null (no identity input: both captures are of the same contexts at two checkpoints) -> FAIL (failing input did not fail)
+GATE memory: reported: {"t15": 20.97023488, "t05": 20.52742656, "t06": 20.52742656, "t07": 20.531293184, "t08": 20.646338048, "t09": 20.97023488, "t10": 20.97023488, "t11": 20.97023488, "t12": 20.97023488, "t13": 20.97023488}
+RULE L1 primary: not read: gates failed gate_L primary
+RULE L1 fresh: not read: gates failed gate_L fresh
+RULE L1 decision: not read: gates failed gate_L primary, gate_L fresh
+RULE R1c: not refuted: no overlap and real I' is higher
+RULE R1c15: not refuted: no overlap and real I' is higher
+RULE M1: neither: the interval crosses an edge of the band
+RULE M2: the T_15 null has a term the high-background neurons do not explain
+RULE R2c: specific: both intervals above 0
+RULE R3c: generic: the interval contains 0
+RULE S1: H_share not refuted: the interval is above the null's 95th percentile
+RULE S3: H_share not refuted: the interval is above the null's 95th percentile
+PREDICTION | null′ at T_15 (M2 input) | 0.05 [0.02, 0.10] | outside [0.00, 0.12] | observed 0.065 [0.034, 0.088] -> landed
+PREDICTION | null′ at birth | 0.01 [0.00, 0.03] | outside [−0.02, 0.05] | observed 0.012 [0.002, 0.024] -> landed
+PREDICTION | room-c at birth | 0.45 | under 0.20 | observed 0.476 -> landed
+PREDICTION | I′ at birth, primary re-read | 0.17 [0.12, 0.23] | outside [0.08, 0.30] | observed 0.207 [0.156, 0.291] -> landed
+PREDICTION | I′ at birth, fresh set | 0.17 [0.10, 0.25] | outside [0.05, 0.35] | observed 0.257 [0.199, 0.348] -> landed
+PREDICTION | I′ at T_15, primary | 0.24 [0.18, 0.31] | outside [0.12, 0.40] | observed 0.294 [0.229, 0.345] -> landed
+PREDICTION | M1, foreign′ − random′ at T_15 | 0.02 [−0.01, 0.04] | above 0.05 | observed 0.011 [0.004, 0.033] -> landed
+PREDICTION | R2c | specific against both | either interval contains 0 | observed 0.088 [0.066, 0.123]; 0.102 [0.080, 0.139] -> landed
+PREDICTION | R3c | generic, difference 0.00 [−0.05, 0.05] | interval above 0.05 or below −0.05 | observed -0.004 [-0.039, 0.030] -> landed
+PREDICTION | S1, fresh s′ | 0.11 [0.07, 0.15] against a null′ p95 of 0.05 and a ceiling′ of 0.38 | interval touches the p95 | observed 0.120 [0.080, 0.160] against p95 0.060; ceiling′ 0.380 -> landed
+PREDICTION | L1 | H_read: r_a 0.75 [0.55, 0.95], r_ω 0.35 [0.15, 0.55], ρ_P 0.15 [0.05, 0.30] | r_a under 0.5 or r_ω over 0.5 | observed primary: not read; fresh: not read -> primary not read; fresh not read
+PREDICTION | gate L baseline, ρ_a(O*), ρ_ω(O*) | 1.0 [0.8, 1.2] each | outside [0.5, 2.0] | observed primary: ρ_a(O*) 1.293 [1.203, 1.458], ρ_ω(O*) 0.942 [0.921, 1.003]; fresh: ρ_a(O*) 1.232 [1.159, 1.379], ρ_ω(O*) 0.922 [0.867, 0.986] -> primary landed; fresh landed
+PREDICTION | peak GPU memory, deepest poles | 23 GB [19, 27] | outside | observed max 20.970 GB over 10 loads -> landed
+PREDICTION | billed time on the rental | 0.75 h [0.5, 1.3]; cost $0.6 [0.4, 1.2] of credit | over 2 h or $2 | observed not in the bank (the rental record) -> not read here
+VERDICT_BIRTH_GATES_FAILED: gate_L primary, gate_L fresh
+VERDICT EXIT 1

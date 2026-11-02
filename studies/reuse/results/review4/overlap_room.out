@@ -1,0 +1,18 @@
+=== heads m 10
+s: real live median 0.500 (n 139); related 0.500, unrelated 0.300
+   planted weighted median 0.100, p95 0.400 (reads 448); ceiling median 0.600 (n 138); room on s = 0.200
+   real live above planted p95: 72 of 139; unrelated above: 33 of 86
+   tercile 0: real 0.500, planted p95 0.485, ceiling 0.700
+   tercile 1: real 0.300, planted p95 0.300, ceiling 0.600
+   tercile 2: real 0.400, planted p95 0.385, ceiling 0.600
+absolute cross fall: real live median 0.256; ceiling 0.279; planted median 0.082, p95 0.825; planted own median 0.370
+   real live above planted cross p95: 2 of 139
+=== mlp m 50
+s: real live median 0.140 (n 148); related 0.220, unrelated 0.100
+   planted weighted median 0.020, p95 0.100 (reads 448); ceiling median 0.410 (n 138); room on s = 0.310
+   real live above planted p95: 89 of 148; unrelated above: 43 of 92
+   tercile 0: real 0.160, planted p95 0.100, ceiling 0.440
+   tercile 1: real 0.140, planted p95 0.120, ceiling 0.440
+   tercile 2: real 0.130, planted p95 0.140, ceiling 0.330
+absolute cross fall: real live median 0.113; ceiling 0.302; planted median 0.013, p95 0.368; planted own median 0.483
+   real live above planted cross p95: 14 of 148

@@ -668,5 +668,35 @@
     "load_min": 0.0,
     "host_verdict": "clean",
     "billing_source": "infra/vast/operations/neuron_combo_20261027/invoices.json"
+  },
+  {
+    "rental": "reuse_birth",
+    "session": null,
+    "instance_id": 58846849,
+    "offer_id": "56735573",
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-02T16:09:54Z",
+    "status": "done",
+    "realized_usd": 2.397,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 2.322,
+        "hours": 3.166
+      },
+      "storage": {
+        "usd": 0.071,
+        "hours": 3.186
+      },
+      "other": {
+        "usd": 0.004,
+        "hours": 149.0
+      }
+    },
+    "unbilled_loading_hours": 0.02
   }
 ]

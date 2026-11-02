@@ -1,0 +1,31 @@
+RECOUNT (seed 1) vs VERDICT (seed 0)
+exclusion per load: {'t05': (np.int64(0), 0, 400, True, True), 't06': (np.int64(0), 0, 16000, True, True), 't07': (np.int64(0), 0, 17300, True, True), 't08': (np.int64(0), 0, 20900, True, True), 't09': (np.int64(0), 0, 26000, True, True), 't10': (np.int64(0), 0, 28250, True, True), 't11': (np.int64(0), 0, 36100, True, True), 't12': (np.int64(0), 0, 45950, True, True), 't13': (np.int64(0), 0, 38050, True, True), 't15': (np.int64(0), 0, 64400, True, True)}
+counts: {'primary_live_birth': 149, 'primary_live_T15': 150, 'fresh_live_birth': 91, 'w_load': {'t08': 9, 't11': 28, 't09': 18, 't13': 35, 't12': 41, 't07': 3, 't10': 13, 't06': 2}} | verdict: {'primary_live_at_birth': 149, 'primary_live_at_T15': 150, 'fresh_live_at_birth': 91, 'primary_live_at_birth_by_load': {'t06': 2, 't07': 3, 't08': 9, 't09': 18, 't10': 13, 't11': 28, 't12': 41, 't13': 35}}
+positive control primary: own 0.5436 random 0.0016 | verdict 0.5436 / 0.0016
+cancel share primary: 0.0067 | verdict 0.0067
+positive control fresh: own 0.5359 random 0.0004 | verdict 0.5359 / 0.0004
+cancel share fresh: 0.0215 | verdict 0.0215
+null birth: 0.0120 [0.0027, 0.0238] p95 0.1722 | verdict 0.0120 [0.0023, 0.0239] p95 0.1722
+null T15: 0.0701 [0.0386, 0.0961] p95 0.3759 | verdict 0.0646 [0.0337, 0.0881] p95 0.3759
+ceiling birth median: 0.6486 (138) T15: 0.6718 (129) | verdict 0.6486 (138) 0.6718 (129)
+room-c: 0.4765 shuffled -0.3304 | verdict 0.4765 / -0.3304
+room-c15: 0.2959 shuffled -0.3003 | verdict 0.2959 / -0.3053
+I' birth_primary: 0.2075 [0.1556, 0.2968] | verdict 0.2075 [0.1556, 0.2909]
+I' T15_primary: 0.2936 [0.2289, 0.3458] | verdict 0.2936 [0.2289, 0.3455]
+I' birth_fresh: 0.2570 [0.1977, 0.3480] | verdict 0.2570 [0.1993, 0.3480]
+R1c: {'overlap': False, 'real_higher': True} | verdict not refuted: no overlap and real I' is higher
+R1c15: {'overlap': False, 'real_higher': True} | verdict not refuted: no overlap and real I' is higher
+M1: 0.0113 [0.0043, 0.0340] | verdict 0.0113 [0.0044, 0.0335]
+M2: {'diff': 0.058160222530576566, 'overlap': False} | verdict 0.052616841136925836 False
+R2c: 0.0875 [0.0656, 0.1233] 0.1019 [0.0816, 0.1385] | verdict 0.0875 [0.0660, 0.1226] 0.1019 [0.0799, 0.1385]
+R3c: -0.0038 [-0.0367, 0.0278] (cases 149, ceil 138) | verdict -0.0038 [-0.0389, 0.0302]
+S1 fresh s': 0.1200 [0.0800, 0.1600] null p95 0.0600 | verdict 0.1200 [0.0800, 0.1600] p95 0.0600
+S3 primary s': 0.1200 [0.0800, 0.1400] | verdict 0.1200 [0.0800, 0.1400]
+gate L primary: rho_a(O*) 1.2932 [1.2054, 1.4472] rho_w(O*) 0.9424 [0.9169, 1.0027] rho_P 0.9536 [0.8545, 1.1015] | verdict {"rho_a_O": 1.2932, "rho_w_O": 0.9424} rho_P 0.9536
+explore primary: pre-birth D(J) in D_b(O*) 0.0800 [0.0600, 0.1000]; in D_b(O*) or D_b(J) 0.4400 [0.4200, 0.4600]; s at birth 0.1200 [0.0800, 0.1400]; share of J contexts with g>0 pre 0.9000 [0.1548, 1.0000] birth 1.0000 [0.0417, 1.0000]; rho silu(g) 0.9470 [0.9040, 1.0237] rho |u| 1.0241 [0.9223, 1.1214]; hub mass of top-200 A: J 0.0323 [0.0245, 0.0441] O 0.0289 [0.0195, 0.0442]
+explore primary by tercile: {"0": {"r_a": 0.931, "r_w": 0.967, "rho_P": 0.904, "pre_J_reads_O": 0.1, "hub_mass_J_birth": 0.017}, "1": {"r_a": 0.919, "r_w": 0.942, "rho_P": 0.89, "pre_J_reads_O": 0.08, "hub_mass_J_birth": 0.025}, "2": {"r_a": 0.984, "r_w": 1.015, "rho_P": 1.06, "pre_J_reads_O": 0.06, "hub_mass_J_birth": 0.065}}
+L1 primary: r_a 0.9393 [0.9192, 0.9796] r_w 0.9749 [0.9456, 0.9967] rho_g 1.0005 [0.9323, 1.1092] rho_u 1.0046 [0.9175, 1.1351] share_pre 0.4200 [0.4000, 0.4400] | verdict 
+gate L fresh: rho_a(O*) 1.2323 [1.1590, 1.3561] rho_w(O*) 0.9219 [0.8695, 0.9860] rho_P 0.8622 [0.7782, 1.0458] | verdict {"rho_a_O": 1.2323, "rho_w_O": 0.9219} rho_P 0.8622
+explore fresh: pre-birth D(J) in D_b(O*) 0.0800 [0.0600, 0.1200]; in D_b(O*) or D_b(J) 0.4400 [0.4200, 0.4800]; s at birth 0.1200 [0.0800, 0.1600]; share of J contexts with g>0 pre 0.1667 [0.0000, 1.0000] birth 0.1429 [0.0000, 1.0000]; rho silu(g) 0.9285 [0.8377, 1.0093] rho |u| 0.9138 [0.8655, 0.9740]; hub mass of top-200 A: J 0.0327 [0.0163, 0.0534] O 0.0249 [0.0124, 0.0437]
+explore fresh by tercile: {"0": {"r_a": 1.001, "r_w": 1.003, "rho_P": 0.68, "pre_J_reads_O": 0.04, "hub_mass_J_birth": 0.005}, "1": {"r_a": 0.983, "r_w": 0.969, "rho_P": 0.836, "pre_J_reads_O": 0.12, "hub_mass_J_birth": 0.025}, "2": {"r_a": 0.96, "r_w": 0.986, "rho_P": 1.23, "pre_J_reads_O": 0.08, "hub_mass_J_birth": 0.076}}
+L1 fresh: r_a 0.9718 [0.9528, 0.9878] r_w 0.9756 [0.9377, 1.0033] rho_g 0.9838 [0.9279, 1.0812] rho_u 0.9010 [0.8469, 0.9682] share_pre 0.4200 [0.4000, 0.4600] | verdict 
