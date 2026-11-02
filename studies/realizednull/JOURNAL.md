@@ -1659,3 +1659,61 @@ nor edited.
 **Liveness, 2026-11-02T11:41:21Z.** `vastai show instances` → "No instances found." (`--raw` → `[]`);
 `./infra/aws_pg/pg ps` → "no pg-lineage instances running  ->  $0 GPU spend"; `aws ec2 describe-instances` for
 pending or running instances (profile `fuelos`, us-east-1) → no output.
+
+## 2026-11-02 · S5: README as the narrative entry point; directory map; outcome carried to the salvage review (times UTC)
+
+Record-editor session, written 2026-11-02T16:21Z; worktree `interp_research-realizednull`, branch
+`science/realizednull`, HEAD `322a89491`.
+No model run, no download, no rental, no cloud call. Nothing under any `sealed/` path was opened.
+
+**Purpose.** The study directory had grown to 13 top-level files plus `figures/` and `results/`, and `README.md`
+predated the run. The user asked that every file have a stated purpose and that the narrative (question, why it
+matters, what was decided, what it means, what is next) stay visible. Numbers were read from `RESULT.md`,
+`CLAIMS.md`, `results/pg1_full_a1/verdict.json` (sha256 `63663941…af97`), `exploratory.json` (`12d24707…efef5`),
+`closeout_2026-11-02.json` (`ee9bc745…7d96`), `results/q14_gscale_prediction/gscale.json` and SPEC §0–§3, §11.
+
+**Files changed.**
+- `README.md` rewritten (120 lines): answer paragraph first, then Question, Design, Result, Meaning, Session 2,
+  Next, and a directory map with one line per top-level file and directory (purpose and status). Prose cites
+  claim IDs.
+- `RESULT.md`: one sentence added to the opening paragraph, the meaning with claim IDs (C10, C3, C19, C20a).
+  Nothing else changed.
+- `JOURNAL.md`: this entry.
+- Not committed (gitignored, main worktree): `research-evaluation-fable/salvage_2026-11-01/README.md`, line 353.
+  The "Executed 2026-11-02" pointer was replaced by an outcome paragraph of seven sentences. Nothing else in that
+  file changed.
+
+**Where the coordinator's brief disagreed with the artifacts (the artifacts were used).**
+1. The brief called EM "a twin matched on weight-space energy". EM is matched on the input energy share
+   e(U) = Σ_t ‖Uᵀ h_t‖² / Σ_t ‖h_t‖² at the q_proj input, uncentered, all positions; W_q does not enter
+   (SPEC §0.3; the salvage review §2 says "matched on removed energy" and "uncentered input energy"). The README
+   says "input energy".
+2. The brief's meaning said the realized-matched twin "is built from low-weight directions and does not carry the
+   band's mean offset, so it is cheaper". The artifacts give: RT frames carry 0.05–0.10 of their weight on the top
+   Gram eigenvector at layers 1–13 (C18) and 0.16–0.46 at layers 14, 16 and 17 (critic F-2); the mean component is
+   0.683 of RT's realized perturbation against 0.822 of the band's (`closeout → results.mean_var`, RT s0–s4), so RT
+   does carry a mean component; that mean term is priced at 0.29 of the band's per unit (C19). Neither difference
+   is shown to cause RT's low cost per unit (C18a, C19). The README states the two differences and that the cause
+   is not shown.
+3. The brief's refuting observation for the successor was "the band and the realized-matched families still differ
+   in cost per unit by more than the session-1 gap". `RESULT.md` (successor 1), `HANDOFF.md` and the critic's Q-2
+   register: prediction, cost per unit uniform within ×1.3 across band, EM, EM_T, spec, RT and Haar; refuted if RT's
+   cost per unit stays ≤ 0.6 of the others. The README and the salvage paragraph use the registered text.
+4. The brief said the five process logs are cited by path from journal entries. `JOURNAL.md` cites
+   `HANDOFF_job.md` (once) and `HANDOFF_q14.md` (10 times). `S4_staging.md` is cited by `HANDOFF.md` and
+   `infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`; `gpu_selection_2026-11-01.md` by `SPEC.md`,
+   `RESULT.md` and `critic_2026-11-01.md`; `critic_2026-11-01.md` by no file (SPEC §0 names the report
+   `realizednull_critic.md` in the coordinator's scratchpad). All five stay in place; the map states the citers.
+5. GB-1's per-draw ratios 2.98, 2.16, 3.57 were recomputed from `sites.q.ppl` (salvage round 2, SPEC §0.2), while
+   23.1 and 2.902 are ratios of `sites.q.dnll` in nats per token (SPEC §0.1 item 2). The README cites each to its
+   source; the GB-1 JSON was not reopened.
+6. The salvage review's previous pointer said "Session 2 (14B) was not run" (it was attempted and stopped at its
+   smoke; R7, C22) and that the label "characterizes the realized-matched construction's spectral placement" (a
+   candidate, not shown; U3, C18a). Both are replaced.
+
+Every other number in the brief matched its artifact: 23× and 2.9× (SPEC §0.1), [0.877, 1.140] (SPEC §11 row 3),
+2.33 (C10, 2.3297), per unit 0.97, 1.11, 1.18 and 0.42–0.45 (C16), about 95% (C19, 94.8%), G-SCALE 4.129
+(`gscale.json`, 4.12903), about 0.1 GPU-h (RESULT.md successor 1).
+
+**Open.** Unchanged: the successor is not pre-registered; the session-2 relaunch is the user's decision
+(`HANDOFF.md`).
