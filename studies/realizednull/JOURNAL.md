@@ -909,3 +909,12 @@ Copied byte for byte from `SPEC.md` lines 1523–1544 at commit `a72ac68ef`. Not
   `thresholds.json → topup.fires` is false. No draws are added, and the power figures stay at D = 40 (E, M) and
   39 (R, T).
 - So `thresholds.json` from the R2 discovery phase above is final. No second launch was needed in this session.
+
+## 2026-11-01 · S2: thresholds sha256 before unblinding (§9.4 step 8; G-SEAL's timestamp; times UTC, 2026-11-02)
+
+sha256(studies/realizednull/results/pg1_full_a1/thresholds.json) = abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3
+
+- Final: R3 and R4 are not due, so this is the R2 discovery phase's `thresholds.json`, committed in `512f89b8e`.
+  `discovery.json → thresholds_sha256` carries the same value. The run files' sha256 set (229 files) equals
+  `discovery.json → inputs` at the time of this entry.
+- Nothing under `sealed/` has been synced, read or summarized. The unblinding is S3's (§9.5).
