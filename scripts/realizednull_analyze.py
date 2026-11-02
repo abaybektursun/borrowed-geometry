@@ -57,6 +57,7 @@ WKEY = re.compile(r"_w(\d+)_(\d+)")
 OUTPUTS = {"thresholds.json", "discovery.json", "controls.json", "verdict.json", "registry.json",
            "exploratory.json"}
 PROGRESS_KEYS = {"stage", "arm", "arms_done", "n_done", "n_arms", "skipped", "utc"}   # N3's progress.json
+NOT_SYNCED = {"banks.npz", "grams_c.npz"}         # excluded by the §9.4 step 2 and §9.5 step 1 syncs; N5 reads neither
 N_PERM = 10_000                                   # §7 sign-flip permutations
 
 # family → (operation, comparator arm, family whose validity rule applies (None: every draw that ran
@@ -158,13 +159,14 @@ def analysis_commit():
 
 
 def run_files(run_dir):
-    """The run's own files outside sealed/ and figures/, without N5's outputs and hidden files."""
+    """The run's own files outside sealed/ and figures/, without N5's outputs, hidden files and the two
+    unsynced arrays (NOT_SYNCED), so discovery and unblind hash the same set whether or not they are present."""
     run_dir = pathlib.Path(run_dir)
     out = []
     for p in sorted(run_dir.rglob("*")):
         rel = p.relative_to(run_dir)
         if p.is_file() and rel.parts[0] not in ("sealed", "figures") and rel.as_posix() not in OUTPUTS \
-                and not rel.name.startswith("."):
+                and rel.as_posix() not in NOT_SYNCED and not rel.name.startswith("."):
             out.append(rel.as_posix())
     return out
 
@@ -413,7 +415,9 @@ def topup_record(run):
 
 def split_Y(run, windows=None, sealed=False):
     """Per-window Y on one split, each arm against its own run's `none`; every counted top-up adds its
-    draws. Returns (Y, rows by arm, windows). With sealed=True the windows are the sealed block."""
+    draws. Returns (Y, rows by arm, windows, own): `own` maps each pooled top-up draw to its own run's
+    comparator Y (band or band_mean), so its ratio is computed within that run (§6.5). With sealed=True the
+    windows are the sealed block."""
     rel = "sealed/window_nll_confirm.jsonl"
     rows = read_nll(run["dir"] / rel) if sealed else run["rows"]
     if windows is None:
@@ -422,6 +426,7 @@ def split_Y(run, windows=None, sealed=False):
             raise ValueError(f"sealed windows {windows[0]}–{windows[-1]} are not a contiguous block from {F0}")
     Y = Y_of(rows, windows)
     by_arm = dict(rows)
+    own = {}
     for u in run["ups"]:
         if u["arms"]:
             urows = read_nll(u["dir"] / rel) if sealed else u["rows"]
@@ -429,7 +434,8 @@ def split_Y(run, windows=None, sealed=False):
             for a in u["arms"]:
                 if a in uY:
                     Y[a], by_arm[a] = uY[a], urows[a]
-    return Y, by_arm, windows
+                    own[a] = uY[FAMILIES[a.rsplit("_s", 1)[0]][1]]
+    return Y, by_arm, windows, own
 
 
 # =====================================================================================================
@@ -441,31 +447,36 @@ def boot_index(W):
     return np.random.default_rng(R.BOOT_SEED).integers(0, W, (R.N_BOOT, W))
 
 
-def family_split(fam, Y, rows, windows, valid, n, idx, pivot):
+def family_split(fam, Y, rows, windows, valid, n, idx, pivot, own):
     """One family on one split: per draw the cost c (nats/token) with its window-bootstrap interval, the
     perplexity, the ratio r_d to the comparator with its paired window-bootstrap interval (§7); over the
-    counted draws the decision interval (N1), sd(ln r_d) and the leave-one-draw-out range of θ."""
+    counted draws the decision interval (N1), sd(ln r_d) and the leave-one-draw-out range of θ.
+    A pooled top-up draw's comparator is its own run's (`own`, §6.5). N1's decision interval takes one
+    comparator, so such a draw enters it scaled by c(comparator) / c(own comparator): its point ratio, and so
+    θ and the log-t interval, are its within-run ratio; the bootstrap resamples the decision run's comparator."""
     op, comp, _, _ = FAMILIES[fam]
     arms = [f"{fam}_s{i}" for i in range(n)]
     yb = Y[comp]
-    cb = float(yb.mean())
-    rep_b = yb[idx].mean(axis=1)
-    pos = rep_b > 0
-    c, c_ci, r, r_ci, ppl = [], [], [], [], []
+    cb, rep_b = float(yb.mean()), yb[idx].mean(axis=1)
+    c, c_ci, r, r_ci, ppl, scale = [], [], [], [], [], []
     for a in arms:
         if a not in Y:
-            for lst in (c, c_ci, r, r_ci, ppl):
+            for lst in (c, c_ci, r, r_ci, ppl, scale):
                 lst.append(None)
             continue
+        co, rep_o = (float(own[a].mean()), own[a][idx].mean(axis=1)) if a in own else (cb, rep_b)
+        pos = rep_o > 0
         rep = Y[a][idx].mean(axis=1)
         c.append(float(Y[a].mean()))
         c_ci.append(_pct(rep))
         ppl.append(ppl_of(rows, a, windows))
-        r.append(c[-1] / cb if cb > 0 else None)
-        r_ci.append(_pct(rep[pos] / rep_b[pos]) if cb > 0 and pos.any() else None)
+        r.append(c[-1] / co if co > 0 else None)
+        r_ci.append(_pct(rep[pos] / rep_o[pos]) if co > 0 and pos.any() else None)
+        scale.append(cb / co if a in own else 1.0)
     used = [i for i in range(n) if valid[i] and c[i] is not None]
-    interval = R.decision_interval(np.array([Y[arms[i]] for i in used]), yb) if len(used) >= 2 else None
-    lr = (np.log([r[i] for i in used]) if len(used) >= 2 and cb > 0 and all(c[i] > 0 for i in used)
+    interval = (R.decision_interval(np.array([Y[arms[i]] * scale[i] for i in used]), yb) if len(used) >= 2
+                else None)
+    lr = (np.log([r[i] for i in used]) if len(used) >= 2 and all(r[i] is not None and r[i] > 0 for i in used)
           else None)
     loo = None
     if lr is not None and lr.size >= 3:
@@ -675,9 +686,9 @@ def exploratory(fams, arms, Y, N):
 def discovery_side(run_dir, topup_dirs=(), r2_run_dir=None):
     run = load_run(run_dir, topup_dirs, r2_run_dir)
     jm, n, valid = run["jm"], run["n"], run["valid"]
-    Y, rows, _ = split_Y(run, D_WIN)
+    Y, rows, _, own = split_Y(run, D_WIN)
     idx = boot_index(len(D_WIN))
-    fams = {f: family_split(f, Y, rows, D_WIN, valid[f], n[f], idx, run["pivot"][f]) for f in FAMILIES}
+    fams = {f: family_split(f, Y, rows, D_WIN, valid[f], n[f], idx, run["pivot"][f], own) for f in FAMILIES}
     arms = arm_split(Y, rows, D_WIN, idx)
     leaks = noleak_scan(run["dir"]) + [f"{_rel(u['dir'])}: {x}" for u in run["ups"] for x in noleak_scan(u["dir"])]
     pb = {f: pseudo(fams[f], Y) for f in ("rt", "emt")}
@@ -907,9 +918,10 @@ def unblind(run_dir, sha, topup_dirs=(), r2_run_dir=None, journal=JOURNAL, quiet
     inputs_F = {"sealed/window_nll_confirm.jsonl": sha256_file(d / "sealed" / "window_nll_confirm.jsonl")}
     inputs_F.update({f"{_rel(u['dir'])}/sealed/window_nll_confirm.jsonl":
                      sha256_file(u["dir"] / "sealed" / "window_nll_confirm.jsonl") for u in run["ups"] if u["arms"]})
-    Y, rows, wf = split_Y(run, sealed=True)
+    Y, rows, wf, own = split_Y(run, sealed=True)
     idx = boot_index(len(wf))
-    fams = {f: family_split(f, Y, rows, wf, run["valid"][f], run["n"][f], idx, run["pivot"][f]) for f in FAMILIES}
+    fams = {f: family_split(f, Y, rows, wf, run["valid"][f], run["n"][f], idx, run["pivot"][f], own)
+            for f in FAMILIES}
     for f in fams:
         fams[f]["bracket_flagged"] = disc["families"][f]["bracket_flagged"]        # G-BRACKET reads D
     arms = arm_split(Y, rows, wf, idx)

@@ -207,3 +207,73 @@ A pooled draw's ratio uses the decision run's band, so it differs from §6.5's w
 - Merge `science/realizednull-job`, then run the full §9.3 step 5 gate with N3's tests.
 - The R3 path (`--r2-run-dir`) has no test.
 - The coordinator may want R4's pooled ratios made exactly within-run.
+
+## 2026-11-01 · S1e: N3 merged, full dry-run gate, two N5 changes, launch checks
+
+**Merge.** `git merge --no-ff science/realizednull-job -m "realizednull: merge N3 job (S1e)"` gave merge commit
+`632c73697`, no conflicts. It added `infra/aws_pg/jobs/realizednull_pg1.py`, `infra/aws_pg/jobs/test_realizednull_pg1.py`
+and `studies/realizednull/HANDOFF_job.md`.
+
+**§9.3 step 5 gate, on the merge commit.**
+
+- `python3 -m pytest infra/aws_pg/jobs/test_realizednull_pg1.py infra/pg/test_realizednull_core.py
+  infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q`: **161 passed** in 256 s
+  (20 job, 111 core, 23 gutenberg, 7 scripts).
+- `python3 scripts/realizednull_analyze.py --synthetic all`: **65 of 65** cases `ok`, exit 0. `CASES` holds
+  65 entries; the S1c entry's "63 of 63" undercounted the same table.
+- `grep -n "try:\|except"` over `realizednull_pg1.py`, `realizednull_core.py`, `realizednull_analyze.py` and
+  `realizednull_figures.py` prints nothing (exit 1).
+- `grep -c "# N1:" infra/aws_pg/jobs/realizednull_pg1.py` gives 13.
+
+**Two N5 changes (the coordinator's, S1e), each with a test.**
+
+1. **Pooled top-up ratios are within-run (§6.5, settles P6 item 6 and the S1c open item).** A pooled R4 draw's
+   ratio r_d is now its cost over its own run's comparator cost (`band`, or `band_mean` for `em_mean`), each
+   from that run's per-window NLL on the same windows, on D and on F. `split_Y` returns, beside Y, each pooled
+   draw's own-run comparator Y; `family_split` uses it for r_d, its paired bootstrap interval, sd(ln r_d) and
+   the leave-one-out range. N1's `decision_interval` takes one comparator, so a pooled draw enters it scaled
+   by c(decision run's comparator) / c(own comparator). Its point ratio, and so θ and the log-t interval, are
+   then exactly the within-run ratio. The percentile bootstrap still resamples the decision run's comparator
+   for every draw, so a pooled draw's bootstrap replicate differs from a within-run one by the two runs'
+   band-cost ratio on that replicate's windows; G-CROSSJOB bounds the full-sample ratio at 0.005 in ln.
+   G-CROSSJOB is unchanged: it still compares the two runs' band costs on D. Left as they were, and so still
+   cross-run for a pooled draw: x_rt (step R's prediction interval, defined in N1 as ln c_F(rt_d)), Δ_M
+   (c(em_mean_d) − c(band_mean) under G-MDENOM, a difference, not a ratio), the dose curve and the exploratory
+   cost table, which use costs, not ratios. `test_topup_pools_draws` now builds the top-up with its band 0.4%
+   costlier on D (ln 1.004 = 0.0040, pooled) and checks r(rt_s0) = c/c_band(R2), r(rt_s40) = c/c_band(R4),
+   θ_R = exp(mean ln r_d) and s = sd(ln r_d) over the 60 counted draws. Against the old script it fails at the
+   rt_s40 line (0.5535 against 0.5513).
+2. **The run-file hash set ignores `banks.npz` and `grams_c.npz`.** `run_files` skips the two names
+   (`NOT_SYNCED`), so the set discovery records and unblind checks is the same whether or not they were synced.
+   New test `test_hash_set_ignores_unsynced_arrays`: adding the two files leaves `input_hashes` unchanged;
+   adding `other.npz` changes it. Against the old script it fails (the set gains two items). The exact syncs
+   and the `job.log` copy are in `HANDOFF.md`.
+
+**HF dataset path (readiness item 6, closed).** S3 caches only wikitext-2-raw-v1, and `run_job.sh:230` exports
+`HF_HUB_OFFLINE=1`. In the job, `hf_setup()` runs at `realizednull_pg1.py:1070`, the first statement after the
+`start` event and before `import transformers` (:1071). It calls `humboldt_core.py:429-441` →
+`diff_harvest.py:30-51` (`hf_online_setup`), which reads the token from SSM `/pg-lineage/hf-token` and sets
+`HF_HUB_OFFLINE=0` and `HF_DATASETS_OFFLINE=0`. The corpus is loaded later, by `build_windows`
+(`realizednull_pg1.py:1148` for window 0, :1179 for all windows) → `gutenberg_gb1.py:50-52`,
+`load_dataset("Salesforce/wikitext", "wikitext-103-raw-v1", split="test", revision=WIKITEXT_REV)` with
+`WIKITEXT_REV = b08601e0…` (`gutenberg_gb1.py:34`). Importing the job module on the laptop loads none of
+`transformers`, `datasets` or `huggingface_hub`, so no HF library reads the offline flag before `hf_setup()`
+flips it. Not checked from the laptop: the SSM parameter and hub reachability (the smoke tests both).
+
+**S3 inputs (readiness item 5, re-run).** The job reads four S3 keys, all through `_fetch`
+(`realizednull_pg1.py:1080, 1083, 1084, 1111`); `aws s3 ls` finds each:
+
+| constant (defined at) | key under `s3://pg-lineage-769063704696/` | bytes | S3 time |
+|---|---|---|---|
+| `A1_MANIFEST` (`gutenberg_gb1.py:33`) | `results/copernicus_a1_banks/out/a1_banks_manifest.json` | 100,521 | 2026-08-17 13:41:42 |
+| `A1_NPZ` (`gutenberg_gb1.py:32`) | `results/copernicus_a1_banks/out/a1_banks.npz` | 296,267,841 | 2026-08-17 13:41:41 |
+| `GB1_BANKS` (`gutenberg_gb2c_o1twin.py:43`) | `results/gutenberg_gb1_v2/out/gb1_banks.npz` | 26,348,364 | 2026-08-19 15:49:06 |
+| `GB1_NLL` (`realizednull_pg1.py:50`, smoke only) | `results/gutenberg_gb1_v2/out/gb1_window_nll.json` | 99,519 | 2026-08-19 15:49:06 |
+
+`REPO_FACTS` is the shipped `infra/pg/matrix_repo_facts.json`. No `results/realizednull*` prefix exists yet.
+
+**Gate after the two changes.** The same pytest command gives **162 passed** in 329 s (the new hash-set test is
+the 162nd). `--synthetic all` again gives 65 of 65 `ok`, its table identical row for row to the merge run's.
+The try/except grep still prints nothing.
+SPEC §0.4 P6 item 6, which described the old cross-run ratio, is rewritten to the within-run rule, marked as
+changed in S1e.

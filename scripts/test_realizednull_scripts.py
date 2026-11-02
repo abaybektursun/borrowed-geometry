@@ -5,6 +5,7 @@ Run: python3 -m pytest scripts/test_realizednull_scripts.py -q    (the full synt
 """
 import json
 import math
+import statistics
 
 import pytest
 
@@ -112,17 +113,25 @@ def test_figures_raise_on_missing_elements(unblinded, tmp_path):
 
 def test_topup_pools_draws(tmp_path):
     """§6.5, §9.4 step 7: a top-up run with RT slots 40–59 pools into 60 RT draws and 40 for the other families on
-    D and on F, the power figures are rewritten at the pooled D, and G-CROSSJOB passes; a top-up whose band cost
-    on D is 1% off is not pooled and G-CROSSJOB fails."""
+    D and on F, the power figures are rewritten at the pooled D, and G-CROSSJOB passes; each pooled draw's ratio
+    is taken against its own run's band (here 0.4% costlier on D than the decision run's), and θ_R and sd(ln r_d)
+    are formed from those ratios; a top-up whose band cost on D is 1% off is not pooled and G-CROSSJOB fails."""
     r2 = _run(tmp_path)
     A.discovery(r2, quiet=True)
     alone = json.loads((r2 / "thresholds.json").read_text())
     r4 = tmp_path / "r4"
-    A.build_topup(r4, "rt", offset=40, s=0.30)
+    A.build_topup(r4, "rt", offset=40, s=0.30, band_scale=1.004)
     sha, disc = A.discovery(r2, [r4], quiet=True)
     th = json.loads((r2 / "thresholds.json").read_text())
     assert {s: th["families"][s]["D"] for s in "EMRT"} == {"E": 40, "M": 40, "R": 60, "T": 40}
     assert disc["gates"]["G-DRAWS:R"]["value"] == {"valid": 60, "planned": 60} and disc["gates"]["G-CROSSJOB"]["pass"]
+    rt, cb2, cb4 = disc["families"]["rt"], disc["arms"]["band"]["c"], disc["topups"][0]["c_D_band"]
+    assert cb4 / cb2 == pytest.approx(1.004, rel=1e-9)
+    assert rt["r"][0] == pytest.approx(rt["c"][0] / cb2, rel=1e-12)
+    assert rt["r"][40] == pytest.approx(rt["c"][40] / cb4, rel=1e-12)
+    lr = [math.log(rt["r"][i]) for i in rt["used"]]
+    assert disc["statistics"]["R"]["theta"] == pytest.approx(math.exp(sum(lr) / len(lr)), rel=1e-12)
+    assert rt["s"] == pytest.approx(statistics.stdev(lr), rel=1e-12)
     s = th["families"]["R"]["s"]
     assert s > alone["families"]["R"]["s"]
     assert th["p_control_rule_at_1"] == pytest.approx(R.power_figures(s, 60, R.DELTA0)["p_control_rule_at_1"])
@@ -138,6 +147,18 @@ def test_topup_pools_draws(tmp_path):
     assert not disc["gates"]["G-CROSSJOB"]["pass"] and disc["topups"][0]["counts"] is False
     assert disc["gates"]["G-DRAWS:R"]["value"] == {"valid": 40, "planned": 40}
     assert math.isclose(disc["topups"][0]["crossjob"], math.log(1.01), rel_tol=1e-6)
+
+
+def test_hash_set_ignores_unsynced_arrays(tmp_path):
+    """The §9.4 step 2 and §9.5 step 1 syncs leave out banks.npz and grams_c.npz: the run-file hash set that
+    discovery records and unblind checks is the same with or without them; any other new file changes it."""
+    d = _run(tmp_path)
+    before = A.input_hashes(d)
+    for name in ("banks.npz", "grams_c.npz"):
+        (d / name).write_bytes(b"array")
+    assert A.input_hashes(d) == before
+    (d / "other.npz").write_bytes(b"array")
+    assert set(A.input_hashes(d)) - set(before) == {"other.npz"}
 
 
 def test_topup_run_alone_is_refused(tmp_path):

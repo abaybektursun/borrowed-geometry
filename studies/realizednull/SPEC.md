@@ -282,9 +282,12 @@ file:line holds as described. Nothing here changes §1 or §6.
   6. Top-up pooling (§6.5, `--topup-run-dir`, repeatable): each top-up's draws for its `topup_families` (`em` and
      `em_mean` together) are appended at its `slot_offset` in the per-window Y, each arm against its own run's `none`,
      and in `job_metrics`; the decision run keeps its preflight arms, positive controls and readout-validity numbers.
-     A pooled draw's ratio uses the decision run's band, so it differs from the within-run ratio by the band-cost ratio,
-     which G-CROSSJOB bounds at 0.005 in ln; a top-up beyond 0.005 is not pooled; with several top-ups the largest
-     |ln ratio| enters G-CROSSJOB.
+     **Changed in S1e (2026-11-01), before any run:** a pooled draw's ratio is taken against its own run's comparator
+     (`band`, or `band_mean` for `em_mean`) on the same windows, as §6.5 states. N1's decision interval takes one
+     comparator, so a pooled draw enters it scaled by c(decision run's comparator) / c(own comparator); θ and the
+     log-t interval then use the within-run ratios, and only the percentile bootstrap resamples the decision run's
+     comparator. x_rt, Δ_M and the cost tables still use costs. G-CROSSJOB still compares the two runs' band costs
+     on D; a top-up beyond 0.005 in ln is not pooled; with several top-ups the largest |ln ratio| enters G-CROSSJOB.
   7. G-NOLEAK's script reads `job.log` copied beside `out/`; its statistic keys are every key of `metrics.json → arms`
      and every non-bookkeeping key of `progress.json`; any key, `window`, `windows` or `index` field outside `sealed/`
      reaching window 98 is a leak.
