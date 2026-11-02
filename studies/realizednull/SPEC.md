@@ -1,4 +1,4 @@
-# REALIZEDNULL — pre-registration (DRAFT, not frozen)
+# REALIZEDNULL — pre-registration (frozen at `realizednull-freeze-v1.0`)
 
 Does a random same-rank subspace matched on the realized query perturbation E‖W_q P h‖² cost as much
 wikitext NLL to delete as the GUTENBERG band, and does the band's advantage over its energy-matched
@@ -11,8 +11,8 @@ runbook before any data exists.
 
 | field | value |
 |---|---|
-| status | **DRAFT, not frozen.** Freezing is a commit plus the tag `realizednull-freeze-v1.0`, made by the user. Fill the three cells below at freeze. |
-| freeze tag / SHA / UTC | `realizednull-freeze-v1.0` / (at freeze) / (at freeze) |
+| status | **Frozen** at tag `realizednull-freeze-v1.0`, commit `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`, 2026-11-02T01:37:28Z, made by the user. Later changes are dated amendments in §0.4 only. |
+| freeze tag / SHA / UTC | `realizednull-freeze-v1.0` / `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a` / 2026-11-02T01:37:28Z |
 | code tag | `realizednull-code-v1.0`, set by the executor at the commit that launches run R2 (§9.4) |
 | written | 2026-11-01, on `main` at `f818d849`; nothing outside this folder was modified |
 | method | `~/.claude/skills/research-spec/SKILL.md` Phase 0 and Phase 1; repo `CLAUDE.md` |
@@ -238,6 +238,62 @@ file:line holds as described. Nothing here changes §1 or §6.
   §9.2 says every N1 function raises on non-finite input. §6.1 registers a NaN `topenergy32` cost as a failing input
   of G-POS, and its rule needs `topsigma32_mean` finite too. So `gates()` reads those two costs as given: a NaN or inf
   fails the gate with its label. Every other input is checked finite.
+
+**Phase 2 amendments, 2026-11-01 (post-freeze, S1c).** Code decisions before data. §1 and §6 are unchanged.
+
+- **P4 (N1's resolutions of spec silence, as built in `infra/pg/realizednull_core.py` and tested in N2).** Each is a
+  code decision before data; §1 and §6 unchanged.
+  1. §2.2: a light layer with no bracketing grid point draws at the grid point whose median is closest to its target.
+  2. §2.2: the heaviest layer's residual target is N* − Σ_{L≠hl} N_L (the text's N*_L − (ΣN − N*) with the sums over
+     the other layers).
+  3. §2.2: each grid neighbour gets max_resample draws, tried in the order −1, +1, −2, +2 grid steps.
+  4. §2.2: a closing round draws up to max_resample frames and keeps the first within 0.002·N* of its goal that also
+     keeps the layer within 5%; own-target redraws use the same tolerance; a round with no candidate layer ends closing.
+  5. §2.2: φ-pivot candidates are every frame drawn at the heaviest layer in the attempt, the closest above and below
+     the residual target, regenerated from the saved generator state.
+  6. §2.2: acceptance re-checks every heavy layer at 5% after the pivot (§0.3's definition).
+  7. §2.2: `construct_draw` retries an unreachable target too; the grid is seed-independent, so it ends exhausted with
+     `reachable = False`.
+  8. §2.4: a BIDIRECTIONAL text label maps to `bidir` whatever the image label says.
+  9. §6.1 G-MDENOM: "lies below" means the whole 95% interval is below max_s c_D(`haar_mean_s`).
+  10. §6.1 G-BRACKET: the share is taken over valid draws, the reference interval is open, and exactly 10% passes.
+  11. §6.1 G-DOSE: a dose family counts when it passes G-REACH, G-PIVOT and G-EXHAUST and has a valid draw; the
+      geometric means are over valid draws.
+  12. §6.1 G-BOOT:M: when G-MDENOM fires, θ_M is not formed and the gate is recorded as a pass with value None (Δ_M
+      is a t-interval).
+  13. §6.4: `MASK-UNKNOWN` is added after the run gates; `SEAL-BROKEN` is added on every return.
+- **P5 (G-PSEUDO's registered failing input).** At the registered D = 40 the failing input is the contaminated sample
+  (a tight core and 15% of draws at ±1 in log cost, f_H2 = 0.15). Cauchy log-costs fail the gate only at D ≤ 10
+  (f_H2 = 0.20 at D = 10; 0.05 at D = 40, mean 0.049 over 60 seeds) and are kept as the D = 10 example
+  (`test_pseudo_heavy_tails`). The §6.1 text is unchanged.
+- **P6 (N5's resolutions of spec silence, as built in `scripts/realizednull_analyze.py`).** Each is a code decision
+  before data; §1 and §6 unchanged.
+  1. Input: N5 reads N3's `metrics.json → job_metrics` and adds `run` (R2, or R3 with `--r2-run-dir`, whose G-PRE1
+     reference is R2's `none_causal` ppl on 0–97; R5 is read as R2). It refuses the smoke, a stopped job and a top-up
+     directory given alone, and checks every per-arm summary in `metrics.json → arms` against the per-window NLL.
+  2. G-BOOT at unblind reads the decision intervals on F (the intervals the verdict reads); at discovery it reads D's,
+     recorded in `discovery.json`.
+  3. G-ID1/3: a failure on windows 0–97 at discovery stands at unblind (its record replaces the F record).
+  4. A gate input that cannot be formed because a family has fewer than 2 counted draws (G-BOOT) or fewer than 3
+     (f_H2) enters at its passing value (0 degenerate replicates; f_H2 = 0.0) and is recorded as not formed; G-DRAWS
+     fails in every such case, so no label rests on it.
+  5. x_rt is left empty when a counted RT draw's F cost is not positive (no draw is dropped by cost); G-BOOT:R fails
+     first in that case.
+  6. Top-up pooling (§6.5, `--topup-run-dir`, repeatable): each top-up's draws for its `topup_families` (`em` and
+     `em_mean` together) are appended at its `slot_offset` in the per-window Y, each arm against its own run's `none`,
+     and in `job_metrics`; the decision run keeps its preflight arms, positive controls and readout-validity numbers.
+     A pooled draw's ratio uses the decision run's band, so it differs from the within-run ratio by the band-cost ratio,
+     which G-CROSSJOB bounds at 0.005 in ln; a top-up beyond 0.005 is not pooled; with several top-ups the largest
+     |ln ratio| enters G-CROSSJOB.
+  7. G-NOLEAK's script reads `job.log` copied beside `out/`; its statistic keys are every key of `metrics.json → arms`
+     and every non-bookkeeping key of `progress.json`; any key, `window`, `windows` or `index` field outside `sealed/`
+     reaching window 98 is a leak.
+  8. The GB-2c rule with realized perturbation (§3.7) pools N(EM)/N(band) by the median over counted EM draws, as
+     GB-2c pooled gain.
+  9. The §7 exploratory table compares every other arm with `band` (zero-ablation band), mean and text-only rows
+     included; draw families are compared with their own operation's band in the family tables.
+  10. `registry.json` labels numbers DISCOVERY, CONFIRMATORY or EXPLORATORY: §10.4 names two, and an F-window number
+      of a non-confirmatory arm is neither.
 
 ---
 

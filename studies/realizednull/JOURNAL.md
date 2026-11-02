@@ -120,3 +120,90 @@ is wrong at the registered draw count.
 - `test_unblind_refuses_without_committed_sha` (N5).
 
 The coordinator should decide whether the G-PSEUDO finding needs a note beside §6.1.
+
+## 2026-11-01 · S1c: N5 analysis and N6 figures written; SPEC freeze cells and amendments P4–P6
+
+**What changed.** Three new files and one spec edit:
+
+- N5 `scripts/realizednull_analyze.py`. Flags: `--run-dir`, `--phase {discovery,unblind}`, `--thresholds-sha256`,
+  `--topup-run-dir` (repeatable), `--r2-run-dir` (R3 only) and `--synthetic {all|<case>}`.
+- N6 `scripts/realizednull_figures.py`. Draws F1–F5 from `verdict.json` only, as PNG and PDF.
+- `scripts/test_realizednull_scripts.py`, with 7 tests.
+- SPEC:
+  - The title, the §0 status row and the freeze row now name tag `realizednull-freeze-v1.0`, commit
+    `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a` and 2026-11-02T01:37:28Z.
+  - §0.4 gains P4 (N1's 13 resolutions of spec silence), P5 (G-PSEUDO's failing input at D = 40 is the 15%-outlier
+    sample) and P6 (N5's 10 resolutions).
+  - §1 and §6 are unchanged.
+
+**Why.** §9.3 step 4 orders N1, N2, N4, N5, N6, N3. N1, N2 and N4 were done in S1a. N3 was written in parallel on
+`science/realizednull-job` (S1b, S1d).
+
+**What N5 reads.** I first wrote N5 against N3 at `85d9fd76a`. During the session N3 changed (S1d, `1c213743f`):
+`metrics.json → job_metrics` now holds N1's `gates()` job-side input, and env keys and sample windows use N1's
+names. I rewrote N5 to read that directly; it adds `run` and `pre1_reference`.
+
+N3 at `85d9fd76a` disagreed with N1 in three places, all fixed by S1d before N5 was finished:
+- `sample_record`'s `text_seen`;
+- `arm_stats`' `grams` and `means`;
+- `readout_validity` never reading None.
+
+**Top-up pooling (the coordinator's requirement, mid-session).** R4's `job_metrics` lists only its own families, so
+it cannot go through `gates()` alone. `--topup-run-dir` merges it into the decision run before any gate:
+
+- its draws are appended at its `slot_offset`, in the per-window Y (each arm against its own run's `none`) and in
+  `job_metrics`;
+- the decision run keeps its preflight arms, positive controls and readout-validity numbers;
+- a top-up whose band cost on D differs by more than 0.005 in ln is not pooled (G-CROSSJOB).
+
+A pooled draw's ratio uses the decision run's band, so it differs from §6.5's within-run ratio by at most that
+0.005 (P6 item 6). A top-up directory given alone is refused.
+
+**Tests.**
+
+- `python3 -m pytest infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q`:
+  **141 passed** in 256 s: 111 core, 23 gutenberg and 7 scripts. The 7 are:
+  - `test_noleak_script_flags_range`;
+  - `test_unblind_refuses_without_committed_sha`;
+  - `test_synthetic_all_reaches_every_label`;
+  - `test_registry_has_a_row_for_every_number`;
+  - `test_figures_raise_on_missing_elements`;
+  - `test_topup_pools_draws`;
+  - `test_topup_run_alone_is_refused`.
+- Mutation check: 8 one-line defects in N5 and N6, one at a time, each run against the tests. All 8 were caught.
+  - the window-range test reading only `lo`;
+  - G-SEAL without the journal check;
+  - one registry row dropped;
+  - top-up draw counts not increased;
+  - a top-up directory accepted alone;
+  - every top-up pooled whatever its G-CROSSJOB value;
+  - a G-ID1 failure on 0–97 not carried to unblind (caught by the synthetic case);
+  - the figures' required-element check removed.
+- `python3 scripts/realizednull_analyze.py --synthetic all`: 63 of 63 cases reach their registered label.
+  - Every §6.4 label and note is reached: 28 distinct, including `SEAL-BROKEN` and `MASK-UNKNOWN`.
+  - Every gate failure N5 can evaluate is reached, G-ID1/3 on both window ranges and G-BOOT on F included.
+  - G-SEAL refuses an uncommitted sha256 with the sealed NLL deleted, so a read of F would have failed differently.
+  - Every unblinded case banks one right and one wrong top-1 example for each sampled arm.
+  - Not reached by a case:
+    - G-PRE0 is smoke-only, and N5 refuses the smoke.
+    - G-DRAWS:M shares G-DRAWS:E's G-EMATCH validity, so it fails only together with it.
+    - G-CROSSJOB is reached, passing and failing, by `test_topup_pools_draws`.
+
+**Findings.**
+
+- N1's G-BRACKET:M record carries the floor −inf by design when G-MDENOM fires. N5 therefore writes JSON with
+  Python's Infinity/NaN extensions, which read back exactly; nothing is replaced.
+- G-NOLEAK reads `job.log`, which `run_job.sh` uploads beside `out/`, not inside it. Copy it into the run directory
+  before the discovery phase; N5 raises if it is missing.
+- §9.4 step 2's sync would also copy `banks.npz` (~0.7 GB) and `grams_c.npz` (~0.6 GB). N5 does not read them, but
+  hashes every run file at discovery and checks the same set at unblind. Either keep them, or exclude them on every
+  sync.
+- N5's `noleak_scan` was run on N3's own writer output: N3's `_run_writers` harness from the job worktree at
+  `ca1a7d60b`, imported read-only into a scratch script, with its stdout saved as `job.log`. It found 0 leaks in 19
+  files outside `sealed/`. A planted `job.log` line `c_w32_195` was found. So the scan raises no false alarm on N3's
+  format and fires on a leak.
+
+**Open.**
+- Merge `science/realizednull-job`, then run the full §9.3 step 5 gate with N3's tests.
+- The R3 path (`--r2-run-dir`) has no test.
+- The coordinator may want R4's pooled ratios made exactly within-run.
