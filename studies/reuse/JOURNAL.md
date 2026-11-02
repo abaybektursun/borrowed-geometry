@@ -1210,3 +1210,7 @@ Third Opus read (31 items) applied: the headline now names the two rules ("yes u
 ## 2026-11-01 18:20 CST, post held as a local draft (coordinator, Fable 5.1), SPEC2 §6.7
 
 SPEC2 §6.7 reads "Commit on the user's say; nothing pushed." The user's go for the post commit has not been given, so `POST.md` and `POST_full.md` are removed from the committed tree with this commit and kept as untracked files in the worktree (their content stays in the branch history at 99ecce0a and earlier; nothing is pushed). On the user's say: `git add studies/reuse/POST.md studies/reuse/POST_full.md` and commit. Every other deliverable of SPEC2 §6 stays committed. On R4: under both judge instruments the control gate failed, so R4 is a claim under the clusterer's labels only; SPEC2 §4 and SPEC §12 permit that outcome and the documents say so; what would finish the claim is an independent label source that passes a control on validated within-job coherence, which is a new instrument for the next spec (`REVIEW_amend2.md` §7), not more spend here.
+
+## 2026-11-01 18:25 CST, user's decisions (coordinator, Fable 5.1)
+
+Asked directly. (1) Commit `POST.md` and `POST_full.md`: done, this commit's parent. (2) Fast-forward `main` to `research/integrate` and push main and the research branches to origin. (3) Next spec: "I do not know, why not all of them?": `NEXT.md` fixes the order (Phase 0 coherence validation of the clusterer's tasks, then attention heads as drivers, then the output side) with budgets; each spec is frozen before compute and launched on the user's go.
