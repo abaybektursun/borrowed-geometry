@@ -150,7 +150,7 @@ def run(model, tok, items: dict, items_path, docs, edit_path, model_dir, out, *,
         d = A.edit_direction(stored[names[b]], edited, loop[b])
         sha = A.sha256_tensor(edited)
         edir[str(b)] = {"npz_key": e["npz_key"], "n_entries": int(idx.size), "edited_sha256": sha, "edited_sha256_reference": e["edited_sha256"],
-                        "edited_sha256_ok": sha == e["edited_sha256"], "nonzero_columns": len(d["nonzero_columns"]), "rank1_ratio": d["rank1_ratio"],
+                        "edited_sha256_ok": sha == e["edited_sha256"], "nonzero_columns": d["nonzero_columns"], "rank1_ratio": d["rank1_ratio"],
                         "singular_values_top5": d["singular_values"][:5].tolist()}
         u_bank.append(d["u"])
         svals.append(d["singular_values"])

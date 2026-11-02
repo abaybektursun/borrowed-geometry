@@ -300,7 +300,7 @@ def main():
     verdict = {"mode": mode or "normal", "run": str(run), "items": a.items, "items_sha256": m["items_sha256"], "gates": gates, "rules": rules,
                "predictions": preds, "counts": {"A1": A1, "A2": A2, "C_norm_T1": cN, "C_norm_T2": re["C_norm"]["T2"], "C_dir_T1": cD, "C_dir_T2": re["C_dir"]["T2"],
                                                  "C_rand_T1_mean": crand, "C_rand_T2_mean": re["C_rand"]["T2"]["mean"], "including_pos0": re["including_pos0"]},
-               "edit_direction": {"rank1_ratio": rank1, "edited_sha256_ok": edited_ok, "nonzero_columns": {b: ED[b]["nonzero_columns"] for b in ED}},
+               "edit_direction": {"rank1_ratio": rank1, "edited_sha256_ok": edited_ok, "n_nonzero_columns": {b: len(ED[b]["nonzero_columns"]) for b in ED}},
                "T2_per_block": re["T2_per_block"], "sources_check": check, "gpu_hours": hours, "usd_per_hour": a.usd_per_hour, "recomputed_equal_to_metrics": True}
     (out / "verdict.json").write_text(json.dumps(jsonable(verdict), indent=1))
     (out / "GRID.md").write_text("\n".join(["# ALWAYSON grid" + (f" (failing input {mode})" if mode else ""), "",
