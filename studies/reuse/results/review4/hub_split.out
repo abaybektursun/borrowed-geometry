@@ -1,0 +1,12 @@
+cuts: {'t15': 0.241, 't06': 22.296, 't07': 16.843, 't08': 8.885, 't09': 2.508, 't10': 0.753, 't11': 0.499, 't12': 0.422, 't13': 0.375}
+== birth: 148 live; hubs per set (mean) own 3.5 cross 3.3 foreign 3.5 random 2.4; hub share of attribution (median) own 0.04 cross 0.13 foreign 0.67
+   foreign fall: no hub in set 0.000 (38); some 0.017 (110)
+   cross fall: no hub in set 0.083 (43); some 0.128 (105)
+   I: cross set without hubs 0.156 (43); with 0.270 (105)
+== t15: 149 live; hubs per set (mean) own 2.5 cross 2.8 foreign 2.7 random 1.9; hub share of attribution (median) own 0.03 cross 0.12 foreign 0.62
+   foreign fall: no hub in set 0.039 (44); some 0.094 (105)
+   cross fall: no hub in set 0.106 (41); some 0.203 (108)
+   I: cross set without hubs 0.230 (41); with 0.399 (108)
+planted null T_15: 56 pairs; I no-hub 0.040 (23); with-hub 0.233 (33); all 0.130
+planted null birth: 448 reads; I no-hub 0.006 (123); with-hub 0.038 (325)
+ceiling T_15: 129 reads; no-hub 0.722 (40); with-hub 0.727 (89)
