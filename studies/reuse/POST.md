@@ -1,6 +1,6 @@
 # When a neuron takes on a second task, does the task run through the first task's inputs?
 
-*Draft, 2026-11-01, after four different-model reads; the longer draft with every definition and limit spelled out is `POST_full.md`. Sources: the pre-registrations `SPEC.md`, `SPEC2.md` and `SPEC3_phase0.md`, their verdict files, and the banked activations. One figure.*
+*Draft, 2026-11-01, after four different-model reads; the longer draft with every definition and limit spelled out is `POST_full.md`. Sources: the pre-registrations `SPEC.md`, `SPEC2.md`, `SPEC3_phase0.md`, `SPEC_B_heads.md` and `SPEC_A_output.md`, their verdict files, and the banked activations. One figure.*
 
 **Yes under the rule fixed in the second pre-registration; no under the first's.** At the birth checkpoint the median reuse ratio over 148 live cases is 0.226 [0.170, 0.308]. A two-neuron null measured at the birth checkpoints gives 0.031 [0.021, 0.051]; at the final checkpoint, 0.174 [0.117, 0.221]. A same-task ceiling gives 0.65 [0.55, 0.74].
 
@@ -46,11 +46,11 @@ From birth to the final checkpoint the ratio rises by a paired median of 0.098 [
 
 ## Limits
 
-One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Attention is not measured. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound its side effects. The birth-checkpoint null is read on full passage sets, without count matching or the cases' set-aside rule.
+One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. A later test with attention heads as drivers could not be read (Results 21–22). Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound its side effects. The birth-checkpoint null is read on full passage sets, without count matching or the cases' set-aside rule.
 
 ## Where this sits
 
-Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is credited as the first input-side test. Two later pre-registered tests, one with attention heads as the drivers and one reading the neurons downstream of the pole, each failed a pre-registered check before a rule could be read; `results/RESULTS.md` Results 21–23 give the numbers. The next study's choice is open.
+Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is credited as the first input-side test. Two later pre-registered tests each failed a pre-registered check before a rule could be read. One used attention heads as the drivers; the other read the neurons downstream of the pole. `results/RESULTS.md` Results 21–23 give the numbers. The next study's choice is open.
 
 ![Reuse ratio per case at its birth checkpoint](results/primary/figures/fig1_I_per_job.png)
 
