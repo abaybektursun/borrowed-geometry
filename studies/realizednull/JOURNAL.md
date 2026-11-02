@@ -678,3 +678,93 @@ R2 was not launched. No spec text was changed.
   loop runs at about 27 s per arm; at 06:02:00Z it was at arm 139 of 214. Expected end about 06:37Z; the
   budget ends at 07:48:16Z.
 - Neither OOM marker case applies: `model_loaded` is present. The `job.log` is not read while the job runs.
+
+## 2026-11-01 · S2: R2 finished; D sample check, then preflight (§9.4 steps 2–4; times UTC, 2026-11-02)
+
+**Outcome.** `pg watch` returned 0: STATUS `exit=0`, written 06:36:34Z. `out/events.jsonl`: `start` 04:48:16Z
+(`budget_s` 10800), `model_load` 04:49:11Z, `model_loaded` 04:49:44Z, `done` 06:36:14Z, 218 `arm` events.
+`job.log` ends `REALIZEDNULL_PG1_OK arms=218 skipped=3` (`rt2x_s0..s2`). `metrics.json → stopped` is null. No
+pivot applies. One launch in this session; no relaunch.
+- Wall-clock: job 1 h 48 min (start to `done`); instance 04:45:04Z to `shutting-down` at 06:38Z, about 1.88 h
+  of `g6.xlarge` at $0.8048/h, about **$1.52**.
+- Collected with the §9.4 step 2 sync (`--exclude "sealed/*" --exclude "banks.npz" --exclude "grams_c.npz"`) to
+  `studies/realizednull/results/pg1_full_a1/`, then `job.log`, `STATUS` and `heartbeat.jsonl` copied beside it
+  with `aws s3 cp`. No path under `sealed/` exists locally (`find … -path "*sealed*"` prints nothing).
+- `pg ack results/realizednull_pg1_full_a1` removed the prefix from `registry/active/`. At 06:38:10Z `pg ps`
+  printed "no pg-lineage instances running". `pg audit`: 0 running, one orphan reaper,
+  `pg-reap-i-008df0960e7fd78f2` (ours, for the terminated instance); it deletes itself after firing. Left alone.
+- 215 arms wrote a line to `window_nll_rd.jsonl` and a file under `samples/discovery/`. `samples/coverage.json`
+  lists 218 arms: the three `rt2x` arms `PENDING` (not constructed) and the three K1 arms with sealed samples
+  `PENDING` (K1 scores windows 0–97 only).
+
+**D sample check (§9.4 step 3), answered before any number of this run is written.** Files
+`samples/discovery/{none,band,em_s3,rt_s0,emt_s0,rthalf_s0,band_mean,em_mean_s0,topenergy32,topenergy32_mean}.json`,
+three windows each (max-Y, min-Y and the common window 64). Every window named is in D = 64–97. A scratch script
+checked every position of every window.
+
+1. **Input.** Yes, in all 30 windows. Every `text_seen` starts `<image>×256 <bos>` and ends with `"\n"`.
+   Window 64 reads `<image>×256 <bos>yong = = = \n\n\n North of the US 9th Infantry … But the\n`.
+2. **Scored positions and targets.** Yes. Every window has n_text = 512 and 511 = n_text − 1 scored
+   positions, `pos` 0–510 (absolute positions 257–767). The joined target strings equal the window text after
+   its first token: window 64's first token is `yong` and its targets start `▁=`, `▁=`, `▁=`, `▁`, `\n\n\n`,
+   `▁North`; window 87's first token is a bare `▁` and its targets start `4`, `0`, `6`. The trailing `"\n"` is
+   input, not a target.
+3. **Logged value.** Yes, the model's log-softmax at the target. Every log p ≤ 0 under `none` and under the arm;
+   at every position p(top-1) ≥ p(target); where the top-1 token is the target, |ln p(top-1) − log p| ≤ 1.54e-7.
+   The per-position sums reproduce `window_nll_rd.jsonl` for both `none` and the arm, to at most 6e-4 nats per
+   window (fp32 summation; window 71 under `topenergy32`: 6305.1588 from positions, 6305.1582 in the file).
+   Each file's stored Y equals (NLL_arm − NLL_none) / ntok.
+4. **A right and a wrong target per file.** Yes. In every window both `none` and the arm have between 1 and
+   510 top-1 hits. Window 64 under `none`: 180 of 511 right. Right: position 266, target `▁`, log p −1.9779,
+   top-1 `▁` p 0.1384. Wrong: position 257, target `▁=`, log p −11.1637, top-1 `<eos>` p 0.0479. Per arm, the
+   arm's own pair at window 64:
+
+   | arm | right (position, target, log p arm, top-1 arm p) | wrong (position, target, log p arm, top-1 arm p) |
+   |---|---|---|
+   | band | 277, `ong`, −0.7510, `ong` 0.4719 (none −0.2235) | 257, `▁=`, −11.5656, `▁mu` 0.0320 |
+   | em_s3 | 258, `▁=`, −1.6361, `▁=` 0.1947 (none −4.7090, top-1 `▁no`) | 257, `▁=`, −10.8388, `<eos>` 0.0358 |
+   | rt_s0 | 266, `▁`, −1.7204, `▁` 0.1790 | 257, `▁=`, −10.8103, `g` 0.0293 |
+   | emt_s0 | 258, `▁=`, −2.4980, `▁=` 0.0823 | 257, `▁=`, −10.7363, `▁people` 0.0456 |
+   | rthalf_s0 | 266, `▁`, −1.7681, `▁` 0.1707 | 257, `▁=`, −11.0251, `<eos>` 0.0403 |
+   | band_mean | 266, `▁`, −1.9162, `▁` 0.1472 | 257, `▁=`, −11.1786, `<eos>` 0.0423 |
+   | em_mean_s0 | 274, `▁the`, −1.4376, `▁the` 0.2375 (none top-1 `▁which`) | 257, `▁=`, −12.2371, `▁woman` 0.0262 |
+   | topenergy32 | 258, `▁=`, −0.4366, `▁=` 0.6462 | 257, `▁=`, −7.6305, `▁thing` 0.2762 |
+   | topenergy32_mean | 264, `▁the`, −1.6432, `▁the` 0.1934 (none top-1 `▁`) | 257, `▁=`, −11.9377, `▁woman` 0.0353 |
+
+   Window 64 begins inside a heading (`… Yong` / `san = = =`), so `▁=` is hard at position 257 under every arm
+   and the `none` top-1 there is `<eos>`. Under `topenergy32` the top-1 hit count falls to 35–56 of 511 in its
+   three windows (180–208 under `none`), which is what a dead-model positive control should look like.
+
+**Preflight (§9.4 step 4).** From `metrics.json → gates`, `env.json`, `mask_probe.json`.
+
+| item | value | band / rule | pass |
+|---|---|---|---|
+| G-ENV | transformers **5.9.0**, torch 2.12.0+cu130, numpy 2.4.6, CUDA 13.0, NVIDIA L4, `g6.xlarge`, `_attn_implementation` eager, nothing missing | §6.1 | yes |
+| G-MASK | native mode **`causal`**: d_before 0.0, d_after 29.80, r_prior 0.0, r_self 0.3706, `image_sees_text` false (max \|Δh\| at layer 17 over the prefix 0.0). Forced self-tests: causal (0.0, 29.80, 0.0, 0.3706) → causal; bidir (7.25, 26.78, 0.0508, 0.3571) → bidir; prefixlm (0.0, 29.31, 0.1171, 0.3883) → prefixlm. **Forced masks on**, all three pass | §2.4 | yes |
+| G-PRE1 | ppl(`none`) on 0–97 = **22.02891**; rel. error to 22.02971 is 3.6e-5 | [21.9856, 22.0738] and [18, 28] | yes |
+| available ppl on 0–97 | native 22.02891; forced causal 22.02891; forced bidir 35.17219; forced prefixlm 27.83300 | — | — |
+| G-PRE2 | ΔNLL(`band`) 0.152493 | [0.149161, 0.155250] | yes |
+| G-PRE3 | ΔNLL(`em_s0`) 0.452823 | [0.444819, 0.462975] | yes |
+| G-PRE4 | `em_s1` 0.329092; `em_s2` 0.544806; `spec_s0` 0.445155; `spec_s1` 0.268853; `spec_s2` 0.397692; `topenergy32` 6.210917; `topsigma32` 4.109161; `anti32` 4.074258 | each inside its §6.1 band | yes, 8 of 8 |
+| G-PRE4 recorded (not gating) | `haar_s0` 0.008684; `haar_s1` 0.002275; `haar_s2` 0.009173; `bottomsigma32` 0.000203 | each inside its band | yes, 4 of 4 |
+
+Construction gates per family (job side; G-MATCH on C = 0–63, G-GEN on D = 64–97):
+
+| family | G-REACH | G-PIVOT share | G-EXHAUST share | G-MATCH (summed ratio range) | G-GEN pass · median · worst |
+|---|---|---|---|---|---|
+| rt | pass | 0.0 | 0.0 | 40/40 (0.9954–1.0047) | 39/40 · 0.9777 · 0.9479 (`rt_s6` fails) |
+| rtall | pass | 0.0 | 0.0 | 5/5 (0.9985–1.0019) | 5/5 · 0.9871 · 0.9828 |
+| rthalf | pass | 0.0 | 0.0 | 3/3 (0.9981–1.0009) | 3/3 · 0.9787 · 0.9662 |
+| rt2x | **fail**, layer 17, draws 0–2 | 0.0 | **1.0** | not constructed | — |
+| emt | pass | 0.0 | 0.0 | 40/40 (0.9961–1.0045) | 39/40 · 0.9671 · 0.9447 (`emt_s6` fails) |
+
+- G-EMATCH: 37 of 37 fresh EM draws (s3–s39) within 10%.
+- The G-GEN counts, medians and worst values equal the calibration's C = 0–63 row (gencal_a1: 39/40 · 0.9773 ·
+  0.9478 for rt and 39/40 · 0.9671 · 0.9447 for emt): the same seeds give the same draws. The rt median differs
+  in the fourth digit (0.9777 against 0.9773); the calibration summed two Gram passes, R2 one.
+- rt2x is unreachable at layer 17, as in the smoke and the calibration: G-REACH:rt2x and G-EXHAUST:rt2x fail.
+  rt2x is a dose family, not a confirmatory one. G-DOSE then has one reachable dose family (rthalf) and checks
+  its one step (RC15).
+- No preflight gate failed, so §6.6 does not apply.
+- `compute.json`: s_fwd 0.1388 s over 41,846 scored window forwards; t_con 0.0201 s; peak host RSS 12.015 GiB;
+  peak GPU memory 7.43 GiB; the arm loop took 5,776 s.
