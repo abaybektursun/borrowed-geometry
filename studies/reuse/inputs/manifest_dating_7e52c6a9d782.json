@@ -1,11 +1,11 @@
 {
- "sha12": "1e037fb2611c",
+ "sha12": "7e52c6a9d782",
  "script": "studies/reuse/scripts/build_items_dating.py",
  "s3": "s3://pg-lineage-769063704696/results/reuse/dating/inputs/dating_items.json",
  "files": {
   "dating_items.json": {
-   "sha256": "6d667a6bd39221b679c4871ac7db82222326ec19d32b62ad1efec421b44f92aa",
-   "bytes": 409768
+   "sha256": "bbe55a410bd874ac41f4ed19973f57828835781baeef7290079c1338af14034e",
+   "bytes": 438442
   }
  },
  "counts": {

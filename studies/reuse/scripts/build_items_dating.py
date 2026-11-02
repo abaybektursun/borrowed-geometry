@@ -3,7 +3,7 @@
     python3 studies/reuse/scripts/build_items_dating.py --out studies/reuse/inputs
 
 Cases: the 243 cases of birth_items.json (150 primary, 93 fresh) with J and O* as banked there (at most 12 contexts each, by rank).
-Scale: for each case, s_P(t) at every grid checkpoint t = 0..15 is the median over P's 50 top contexts of a_P = sign * a, where a is the harvest's
+Scale: for each case, s_P(t) at every grid checkpoint t = 0..15 (s_P["T_<t>"]) is the median over P's 50 top contexts of a_P = sign * a, where a is the harvest's
 exemplar activation, np.load(GRID[t] / "poles/exemplar_a.npz")["a"], row of P in GRID[15] / "poles/poles.json" (a raw silu(g) u, so the sign of the
 pole is applied here). The 50 contexts are S_DIR / "positions.npz"["tok"], row of P in positions_poles.json; they are asserted equal to the harvest's
 own T_15 exemplar contexts and to the rows J and O* index (J_tok = tok50[J_ranks], O_tok = tok50[O_ranks]).
@@ -75,14 +75,14 @@ def main():
             cases.append({"job": j["job"], "pole": p, "c": j["c"], "layer": j["layer"], "neuron": j["neuron"], "sign": j["sign"], "tercile": j["tercile"],
                           "birth": j["birth"], "t_before": j["t_before"], "set": tag, "J_ranks": j["J_ranks"], "J_tok": j["J_tok"],
                           "O_ranks": j["O_ranks"], "O_tok": j["O_tok"], "scale_tok": tok50.tolist(),
-                          "s_P": [float(np.median(sign * bank[t][gi].astype(np.float64))) for t in TS]})
+                          "s_P": {f"T_{t}": float(np.median(sign * bank[t][gi].astype(np.float64))) for t in TS}})
     assert len({c["job"] for c in cases}) == len(cases), "a job id repeats"
     known = known_block_all(grid_poles)
     for t, v in bi["known"]["a_bank"].items():
         assert known["a_bank"][t] == v and known["a_wrong"][t] == bi["known"]["a_wrong"][t], (t, "the known block differs from the birth items'")
     assert known["tok"] == bi["known"]["tok"], "the known block's contexts differ from the birth items'"
 
-    S = np.array([c["s_P"] for c in cases])
+    S = np.array([[c["s_P"][f"T_{t}"] for t in TS] for c in cases])
     poles = sorted({c["pole"] for c in cases})
     counts = {"cases": len(cases), "primary": sum(c["set"] == "primary" for c in cases), "fresh": sum(c["set"] == "fresh" for c in cases),
               "distinct_poles": len(poles), "checkpoints": len(TS), "known_checkpoints": sorted(known["a_bank"], key=lambda x: int(x[2:])),

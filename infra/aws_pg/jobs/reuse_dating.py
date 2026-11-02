@@ -158,7 +158,7 @@ class Job(JR.Job):
         for c in self.items["cases"]:
             p = c["pole"]
             if p in out:
-                assert out[p]["median_bank"] == c["s_P"][15], (p, "two cases of one pole carry different s_P(T_15)")
+                assert out[p]["median_bank"] == c["s_P"]["T_15"], (p, "two cases of one pole carry different s_P(T_15)")
                 continue
             unit = UR.pole_unit(p)
             toks = np.asarray(c["scale_tok"])
@@ -166,7 +166,8 @@ class Job(JR.Job):
             path = self.out / "scale" / f"{p}.npz"
             np.savez_compressed(path, t=self.a.t, pole=p, tok=toks.astype(np.int64), gP=g, uP=u, aP=aP)
             med = float(np.median(aP))
-            out[p] = {"median_captured": med, "median_bank": c["s_P"][15], "rel_diff": abs(med - c["s_P"][15]) / abs(c["s_P"][15]), "n": int(len(toks)),
+            sb = c["s_P"]["T_15"]
+            out[p] = {"median_captured": med, "median_bank": sb, "rel_diff": abs(med - sb) / abs(sb), "n": int(len(toks)),
                       "path": str(path.relative_to(self.out))}
             self.m["scale"] = out
             self.write()
