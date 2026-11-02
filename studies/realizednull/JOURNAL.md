@@ -918,3 +918,196 @@ sha256(studies/realizednull/results/pg1_full_a1/thresholds.json) = abf25fbcf8cc2
   `discovery.json → thresholds_sha256` carries the same value. The run files' sha256 set (229 files) equals
   `discovery.json → inputs` at the time of this entry.
 - Nothing under `sealed/` has been synced, read or summarized. The unblinding is S3's (§9.5).
+
+## 2026-11-01 · S3: the unblinding, F sample check, verdict and numbers (§9.5 steps 1–3; times UTC, 2026-11-02)
+
+**Precondition (step 1).** `git log -p studies/realizednull/JOURNAL.md` shows commit
+`bdc0f4b85ff0667d05bfab32e57e4ce5d446f981` (2026-11-02T06:43:24Z) adding the line with
+`abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3`; `shasum -a 256 thresholds.json` prints the same
+value. Before the sync, the 229 run files outside `sealed/` hashed equal to `discovery.json → inputs` (scratch
+check with the script's own `input_hashes`).
+
+**Sync, 06:46:56–06:47:03Z.** `aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/out/
+studies/realizednull/results/pg1_full_a1/ --exclude "*" --include "sealed/*" --profile fuelos --region us-east-1`.
+It brought 214 files, 118 MB: `sealed/window_nll_confirm.jsonl` (212 arms × windows 98–195), `sealed/corpus_f.json`
+and 212 files under `sealed/samples/`. 218 arms minus the 3 unconstructed `rt2x` arms minus the 3 K1 arms (scored on
+0–97 only) gives 212.
+
+**The one unblinding (step 2), 06:47:08–06:47:09Z.** From the worktree root:
+`python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/pg1_full_a1 --phase unblind
+--thresholds-sha256 abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3`. Exit 0. G-SEAL passed, the
+229 run-file hashes matched discovery, `thresholds.json` re-derived from `discovery.json → gates_input`, and draw
+validity matched. It wrote `verdict.json` (sha256 `63663941…af97`), `registry.json` (`eda3a87c…a82a`) and
+`exploratory.json` (`12d24707…efef5`). Analysis commit `a80446570` (dirty only by untracked files).
+`sealed/window_nll_confirm.jsonl` sha256 `4dcea606…893e`. The script printed the label, the notes and the four θ on
+stdout. No number was written into this journal or any file before the sample check below.
+
+**F sample check (step 3), answered before any number was written down.** Files
+`sealed/samples/{none,band,em_s3,rt_s0,emt_s0,band_mean,em_mean_s0,topenergy32_mean,topsigma32_mean,topenergy32}.json`,
+three windows each (max-Y, min-Y and the common window 98). Every window named is in F = 98–195. A scratch script
+checked every position of every window against `sealed/window_nll_confirm.jsonl`.
+
+1. **Input.** Yes, in all 30 windows. Every `text_seen` starts `<image>×256 <bos>` and ends with `"\n"`.
+   Window 98 reads `<image>×256 <bos> negated these advantages — a problem the British Admiralty frequently
+   acknowledged but never countered … as the war was settled entirely on\n`.
+2. **Scored positions and targets.** Yes. Every window has n_text = 512 and 511 = n_text − 1 scored positions,
+   `pos` 0–510 (absolute positions 257–767). The joined target strings equal the window text after its first
+   token: window 98's first token is ` neg` and its targets start `ated`, `▁these`, `▁advantages`, `▁—`, `▁a`;
+   window 180's first token is `\n\n\n` and its targets start `▁Despite`, `▁the`. The trailing `"\n"` is input,
+   not a target.
+3. **Logged value.** Yes, the model's log-softmax at the target. Every log p ≤ 0 under `none` and under the arm;
+   at every position p(top-1) ≥ p(target); where the top-1 token is the target, |ln p(top-1) − log p| ≤ 1.71e-7.
+   The per-position sums reproduce `sealed/window_nll_confirm.jsonl` for both `none` and the arm to at most
+   2.44e-4 nats per window (fp32 summation; `em_s3` window 180). Each file's stored Y equals
+   (NLL_arm − NLL_none) / ntok, and each stored `n_right` equals the count of top-1 hits.
+4. **A right and a wrong target per file.** Yes. In every window both `none` and the arm have between 44 and
+   263 top-1 hits of 511. Window 98 under `none`: 192 of 511 right. Right: position 269, target `▁never`, log p
+   −1.7889, top-1 `▁never` p 0.1671. Wrong: position 257, target `ated`, log p −5.3980, top-1 `ati` p 0.4074.
+   Per arm, the arm's own pair at window 98:
+
+   | arm | Y(98) | right (position, target, log p arm, top-1 arm p) | wrong (position, target, log p arm, top-1 arm p) |
+   |---|---|---|---|
+   | band | 0.22160 | 269, `▁never`, −2.1626, `▁never` 0.1150 | 257, `ated`, −4.2530, `ir` 0.2521 |
+   | em_s3 | 0.44954 | 269, `▁never`, −1.3227, `▁never` 0.2664 | 257, `ated`, −6.0055, `ati` 0.6421 |
+   | rt_s0 | 0.10850 | 269, `▁never`, −1.7846, `▁never` 0.1679 | 257, `ated`, −5.8118, `ati` 0.4441 |
+   | emt_s0 | 0.66713 | 269, `▁never`, −1.5732, `▁never` 0.2074 | 257, `ated`, −6.3453, `ati` 0.8540 |
+   | band_mean | 0.00857 | 269, `▁never`, −1.9268, `▁never` 0.1456 | 257, `ated`, −5.4715, `ati` 0.4029 |
+   | em_mean_s0 | 0.09636 | 269, `▁never`, −2.2297, `▁never` 0.1076 | 257, `ated`, −5.0489, `ati` 0.4498 |
+   | topenergy32_mean | 0.14555 | 269, `▁never`, −1.9828, `▁never` 0.1377 | 257, `ated`, −6.0819, `ati` 0.2810 |
+   | topsigma32_mean | 0.35903 | 272, `▁the`, −0.3774, `▁the` 0.6857 | 257, `ated`, −4.6225, `ati` 0.2698 |
+   | topenergy32 | 5.12773 | 272, `▁the`, −0.4104, `▁the` 0.6634 | 257, `ated`, −4.6123, `itive` 0.6143 |
+
+   Under `topenergy32` the top-1 hit count falls to 44–56 of 511 in its three windows (187–233 under `none`), the
+   positive control's dead-model signature. `band_mean`'s min-Y window is 123 with Y = −0.04891: the band's
+   mean-ablation lowers the NLL there (234 of 511 right against 233 under `none`). Over F, `band_mean` has Y < 0
+   on 24 of 98 windows. `none`'s file repeats window 98 three times, since Y(none) = 0 everywhere.
+
+**Verdict (decision run R2, native mode `causal`, no `MASK-UNKNOWN`): `BEYOND-COSTLIER`, notes `[LOW-POWER]`.**
+`numbers.stopped_at` is null: the tree reached step R and returned a verdict there. Step T is read only after
+`CONTROL-RULE`, so it added no note. No `SEAL-BROKEN` (G-NOLEAK found 0 leaks at discovery).
+
+- Step E passes: lo(I_E) 2.1008 > δ 1.1404.
+- Step M passes: G-MDENOM did not fire (frozen on D), so θ_M decides; lo(I_M) 11.0043 > δ.
+- Step R: hi(I_R) 0.4801 < 1/δ 0.8769, so the side is COSTLIER. G-PSEUDO passed (f_H2 0.0256 ≤ 0.10). x_band
+  −1.7823 is above PI.hi −2.2667, so `BEYOND-COSTLIER`.
+- `LOW-POWER`: p_beyond_at_1.30 = 0.000113 < 0.8 (§6.4). This is the frozen power for H2's registered size,
+  θ_R = 1.30 on the cheaper side; `h2_reachable_at_1.30` is false (ln 1.30 = 0.2624 < t·s·√(1+1/D) = 0.3685).
+
+**Confirmatory statistics on F = windows 98–195 (98 windows).** θ = geometric mean of per-draw r_d; decision
+interval = hull of the log-t interval and the two-way percentile bootstrap (10,000 replicates, seed 20261101).
+Costs in nats per token.
+
+| stat | family / comparator | draws | c_F comparator [95% CI] | geo. mean c_F draws | θ on F [decision interval] | log-t part | bootstrap part (degenerate) | sd(ln r_d) F | leave-one-out θ range F | θ on D [interval] | systematic \|ln θ_F − ln θ_D\| |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| θ_E | em / band (zero) | 40 | 0.168254 [0.160329, 0.176284] | 0.379811 | **2.2574 [2.1008, 2.4229]** | [2.1449, 2.3757] | [2.1008, 2.4229] (0 of 10000) | 0.1597 | 2.2380–2.2755 | 2.2726 [2.0670, 2.4905] | 0.0067 |
+| θ_M | em_mean / band_mean (mean) | 40 | 0.008710 [0.006015, 0.011207] | 0.123293 | **14.1560 [11.0043, 20.1917]** | [13.7544, 14.5694] | [11.0043, 20.1917] (0 of 10000) | 0.0900 | 14.0875–14.2153 | 25.6786 [15.0806, 77.8571] | 0.5955 |
+| θ_R | rt / band (zero) | 39 | 0.168254 [0.160329, 0.176284] | 0.074953 | **0.4455 [0.4122, 0.4801]** | [0.4232, 0.4689] | [0.4122, 0.4801] (0 of 10000) | 0.1581 | 0.4420–0.4497 | 0.4255 [0.3804, 0.4724] | 0.0458 |
+| θ_T | emt / band (zero) | 39 | 0.168254 [0.160329, 0.176284] | 0.537530 | **3.1947 [2.9779, 3.4302]** | [3.0372, 3.3604] | [2.9779, 3.4302] (0 of 10000) | 0.1560 | 3.1574–3.2161 | 3.2436 [2.9648, 3.5449] | 0.0152 |
+
+- Δ_M is not formed (`numbers.stats.Delta_M` null). δ = 1.140390, 1/δ = 0.876893, ε_M = 0.002.
+- Per-draw r_d on F (range over counted draws): em 1.6509–3.1597; em_mean 12.0279–17.1057; rt 0.3101–0.5993; emt
+  2.4798–4.9952. Every r_d with its window CI is in `GRID.md`'s per-draw table, from `verdict.json → families.<f>.F`.
+- RT prediction interval on F (§6.4): over 39 counted RT draws m = mean ln c_F(rt_d), s = 0.1581, t = 2.0244;
+  PI = [−2.9151, −2.2667], i.e. costs [0.05420, 0.10366]. x_band = ln 0.168254 = −1.7823, 0.4844 above PI.hi (the
+  band costs 1.623× the PI's upper cost).
+- Excluded draws (G-GEN on D, cost not read): `rt_s6` has r_F 0.6198 and `emt_s6` 3.0423; both are inside their
+  families' ranges.
+- Independent recomputation (scratch, from `sealed/window_nll_confirm.jsonl` alone): θ_E 2.25736, θ_M 14.15602,
+  θ_R 0.44547, θ_T 3.19475, PI and x_band equal to `verdict.json` to the printed digits.
+
+**Thin denominator beside θ_M (absolute mean-ablation costs).** c_F(band_mean) = 0.008710 [0.006015, 0.011207];
+c_D(band_mean) = 0.005255 [0.001545, 0.009017]. The EM_mean twins: geometric mean c_F 0.123293 (range 0.104758–
+0.148984 over 40 draws); on D 0.134953. Other mean-ablation rows on F: rt_mean geometric mean 0.036784 (5 draws),
+spec_mean 0.031801 (3), haar_mean 0.005689 (3; draws 0.004229, 0.005159, 0.008437), topsigma32_mean 0.442918,
+topenergy32_mean 0.196745. On F the bootstrap has 0 degenerate replicates for M (26 of 10,000 on D). θ_M moved
+from 25.68 on D to 14.16 on F (systematic term 0.5955 in log), the largest D-to-F change of the four, and almost all
+of it is the denominator (0.005255 → 0.008710); the numerator moved 0.1350 → 0.1233. c_F(band_mean) stays above
+max c_D(haar_mean) 0.007720.
+
+**Power beside `LOW-POWER`** (from N1's `power_figures`, `infra/pg/realizednull_core.py:698`):
+- Frozen (`thresholds.json → power_by_family.R`, s_D 0.1798, D 39): p_beyond_at_1.30 = 0.000113; p_lo_at_1.30 =
+  0.9942; h2_reachable_at_1.30 false; smallest θ the PI clause admits = 1.4456.
+- EXPLORATORY, dated 2026-11-02: power at the observed effect size. The costlier side at θ_R = 0.44547 has the same
+  probability as the cheaper side at 1/0.44547 = 2.2448 (the formula is symmetric in ln θ). Calling
+  `power_figures(0.1797568743508385, 39, 1.1403901741456126)` with the module's `THETA_H2` set to 2.2448 gives
+  p_beyond = 1.000000 (and 1.000000 with s_F 0.1581). This does not change the frozen note; it states that the
+  observed effect is far outside the size the frozen power was computed for.
+
+**Gates on F.** The unblind recomputes G-ID1/G-ID3 on 98–195 and G-BOOT on F; every other gate reads D, C, 0–97
+or the job side by rule, and its value in `verdict.json` equals the discovery entry above (scratch comparison:
+only G-ID1, G-ID3 and G-BOOT:M differ).
+
+| gate | value on F | rule | pass |
+|---|---|---|---|
+| G-ID1 | max \|Y(ident_zero)\| on 98–195 = 0.0 | ≤ 1e-3 | yes |
+| G-ID3 | max \|Y(ident_mean)\| on 98–195 = 0.0 | ≤ 1e-3 | yes |
+| G-BOOT:E / M / R / T | 0.0 / 0.0 / 0.0 / 0.0 | ≤ 0.01 | yes ×4 |
+| every gating gate of §6.4 (G-ENV, G-PRE1–4, G-ID2, G-SCALE, G-POS; E, M, R, T families) | as in the discovery entry | §6.1 | yes |
+| non-gating failures | G-GEN:rt [6], G-GEN:emt [6] (draws do not count); G-REACH:rt2x and G-EXHAUST:rt2x (excluded from G-DOSE) | — | as at discovery |
+
+**Arm costs, D and F** (`verdict.json → arms`; nats per token [95% window CI], ppl):
+
+| arm | c_D [95% CI] | ppl_D | c_F [95% CI] | ppl_F |
+|---|---|---|---|---|
+| none | 0 | 22.9027 | 0 | 21.7590 |
+| band | 0.171710 [0.160714, 0.183164] | 27.1932 | 0.168254 [0.160329, 0.176284] | 25.7461 |
+| band_dup | 0.171710 [0.160714, 0.183164] | 27.1932 | 0.168254 [0.160329, 0.176284] | 25.7461 |
+| band_zt | 0.170882 [0.159874, 0.182317] | 27.1707 | 0.168406 [0.160462, 0.176467] | 25.7500 |
+| band_mean | 0.005255 [0.001545, 0.009017] | 23.0234 | 0.008710 [0.006015, 0.011207] | 21.9494 |
+| ident_zero, ident_mean | 0 | 22.9027 | 0 | 21.7590 |
+| topenergy32 | 6.594352 [6.230366, 6.981349] | 16740.8831 | 6.529848 [6.244548, 6.848298] | 14911.3228 |
+| topsigma32 | 4.132766 [4.037162, 4.240188] | 1427.9887 | 4.312820 [4.202220, 4.435075] | 1624.3264 |
+| bottomsigma32 | 0.000124 [−0.000601, 0.000853] | 22.9056 | 0.000020 [−0.000417, 0.000465] | 21.7594 |
+| anti32 | 4.101660 [3.948124, 4.255390] | 1384.2538 | 4.454844 [4.352099, 4.560581] | 1872.2043 |
+| topenergy32_mean | 0.193280 [0.181407, 0.205107] | 27.7861 | 0.196745 [0.188763, 0.204924] | 26.4901 |
+| topsigma32_mean | 0.401412 [0.370503, 0.432605] | 34.2152 | 0.442918 [0.420184, 0.466732] | 33.8841 |
+| none_causal / none_bidir / none_prefixlm | 0 / 0.512540 / 0.198822 | 22.9027 / 38.2368 / 27.9406 | not scored on F (K1 scores 0–97) | — |
+
+**Exploratory families on F** (EXPLORATORY; θ against the family's own operation's band):
+
+| family | op / comparator | draws counted | geo. mean c_F | θ on F [interval] | sd(ln r_d) F | θ on D [interval] |
+|---|---|---|---|---|---|---|
+| spec | zero / band | 5 of 5 | 0.373175 | 2.2179 [1.6929, 2.9058] | 0.2176 | 2.3370 [1.8060, 3.0241] |
+| rtall | zero / band | 5 of 5 | 0.066645 | 0.3961 [0.3352, 0.4680] | 0.1344 | 0.3724 [0.2986, 0.4645] |
+| rthalf | zero / band | 3 of 3 | 0.035578 | 0.2115 [0.1389, 0.3218] | 0.1691 | 0.2020 [0.0972, 0.4196] |
+| rt2x | zero / band | 0 of 3 | — | not formed (not constructed) | — | — |
+| haar | zero / band | 5 of 5 | 0.004641 | 0.0276 [0.0125, 0.0609] | 0.6382 | 0.0330 [0.0145, 0.0752] |
+| em_zt | zero_text / band_zt | 5 of 5 | 0.393632 | 2.3374 [1.8440, 2.9629] | 0.1910 | 2.3733 [1.8499, 3.0449] |
+| rt_zt | zero_text / band_zt | 5 of 5 | 0.075356 | 0.4475 [0.3442, 0.5818] | 0.2114 | 0.4415 [0.3540, 0.5505] |
+| rt_mean | mean / band_mean | 5 of 5 | 0.036784 | 4.2234 [3.2662, 6.0752] | 0.0604 | 7.5113 [4.5018, 22.9385] |
+| spec_mean | mean / band_mean | 3 of 3 | 0.031801 | 3.6513 [1.6107, 8.2771] | 0.3295 | 5.8702 [2.4544, 18.4365] |
+| haar_mean | mean / band_mean | 3 of 3 | 0.005689 | 0.6531 [0.2700, 1.5798] | 0.3556 | 1.3367 [0.7589, 4.4098] |
+
+- §3.7 on F (`exploratory.F`): the GB-2c rule with realized perturbation, N(EM)/N(band) on C = 2.3297 (median over
+  40 draws, range 2.181–2.450), is inside θ_E's F interval [2.1008, 2.4229]: label MECHANISM-EXPLAINS. The dose fit
+  of ln c_F on ln N over 42 RT and RT_half draws: slope b = 1.0730, draw-bootstrap interval [−0.2523, 1.2857]
+  (0 degenerate); a = −22.9246; the band's N_eq / N(band) = 2.1254 (2.2188 on D).
+- BH table on F (q = 0.10, against `band` zero for every arm): every multi-draw and single arm rejects except
+  `band_zt` (ratio 1.0009, p 0.6455) and `rt2x` (not formed). `topenergy32_mean`/`topenergy32` on F = 0.0301
+  (0.0293 on D).
+
+**Two readings for the critic (EXPLORATORY, dated 2026-11-02; scratch computations from `verdict.json`, nothing
+re-ruled).**
+- Cost per unit of realized perturbation. θ_F divided by the family's median N(draw)/N(band) on C
+  (`N.bases.<arm>.C_sum`): em 2.2574 / 2.3297 = 0.969; emt 3.1947 / 2.8676 = 1.114; rt 0.4455 / 1.0001 = 0.445;
+  rthalf 0.2115 / 0.4997 = 0.423; rtall 0.3961 / 0.8992 = 0.440; haar 0.0276 / 0.1305 = 0.211. The band (1 by
+  definition), EM and EM_T lie within 0.97–1.11 of one cost per unit N; the three RT families lie at 0.42–0.45.
+  So at matched N the band costs more than the RT draws, but no more per unit N than random energy-matched
+  subspaces. §1.2's scope note applies: every RT draw lies inside one top-m* or bottom-m* eigenspace of the
+  all-position Gram per layer, and these draws are cheap per unit N.
+- The operation reverses the order. Under mean-ablation the RT_mean draws cost 4.2234 [3.2662, 6.0752] times
+  band_mean (5 draws; 7.51 on D). Per `exploratory.F.zero_vs_mean`, mean-ablation keeps 0.0087 of the band's
+  0.1683 zero-ablation cost (5%; text-position mean part 0.1597), and keeps 0.0371 of `rt_s0`'s 0.1008 (37%).
+
+**Figures (step 5), 06:54Z.** `python3 scripts/realizednull_figures.py --verdict
+studies/realizednull/results/pg1_full_a1/verdict.json --out studies/realizednull/figures` (exit 0; the script requires
+`--verdict`, and its default output is `figures/` beside `verdict.json`, so `--out` puts them under
+`studies/realizednull/figures/`). F1–F5, PNG and PDF. Opened all five PNGs: each title states the number on the panel
+(F1 θ_R 0.445 [0.412, 0.480]; F2 θ_M 14.156 [11.004, 20.192]; F3 b 1.07 [−0.25, 1.29], N_eq/N 2.125; F4 RT summed N
+on C median 1.0001, range [0.9954, 1.0047]; F5 ppl(none) 22.0289), and each footer carries the run, job commit
+`a86433439d4c`, analysis commit `a804465703ee` (dirty) and the thresholds sha256. Labels from `registry.json`: F1, F2
+CONFIRMATORY; F3 EXPLORATORY; F4, F5 DISCOVERY. In F3 two of the three RT_half points overlap (ln c −3.442 and
+−3.425).
+
+**Open.** The verdict is read by the critic before anything is believed (§9.5 step 6). `RESULT.md` is not written.
+§9.5 step 7: `BEYOND-COSTLIER` with no M note meets §3.8's condition for session 2; that step follows the critic.
