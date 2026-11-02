@@ -1,8 +1,8 @@
 """ALWAYSON job (studies/alwayson/SPEC_qwen_alwayson.md §2-§5, §9): one load of Qwen3.5-0.8B, one forward over the windows with a hook on every
 block's down_proj input, the sets computed from the banked ā and the weights.
 
-    python -m infra.aws_pg.jobs.alwayson_qwen --items <s3 or local items.json> --corpus <s3 or local docs.jsonl.gz> --out <dir> \
-        [--windows 2000 --length 512 --batch 16]
+    python -m infra.aws_pg.jobs.alwayson_qwen --items <s3 or local items.json> --corpus <s3 or local docs.jsonl.gz> \
+        --edit <s3 or local edit_edit.npz> --out <dir> [--windows 2000 --length 512 --batch 16]
 
 Stages, metrics.json rewritten after each:
   1. Known weights: sha256 of the bfloat16 bytes (row-major) of the stored base down_proj tensors of the loop blocks (read from the
@@ -11,10 +11,14 @@ Stages, metrics.json rewritten after each:
      asserted here: a mismatch is reported and the measurement goes on; the job asserts it after the whole bank is written (so the job then
      exits non-zero with a complete bank, and the verdict reads the gate).
   2. Loop set: written, then asserted at once (§8: stop before the forward if L is wrong).
+     Edit direction (§2 C_dir, weights only): the edit npz's sha256 must equal the items' (asserted); per loop block the edited tensor is
+     rebuilt from the stored base tensor and the npz entries (alwayson.rebuild_edited), its bfloat16 hash compared with edited_sha256 (a
+     reported check, not a stop), D = edited - base asserted zero outside the loop set's columns, u and sigma_1 / sigma_2 from the SVD of D
+     on those columns, u . W_down[:, n] for every column; C_dir = the 64 largest |u . W_down[:, n]| per block.
   3. Windows (alwayson.windows), then the forward in three reads: windows [0, n_id), [n_id, n/2), [n/2, n). Half 1 = the first two reads,
      half 2 the third, the whole all three. The identity re-forward of [0, n_id) and its failing input (the hook on up_proj's output); the
      per-window means of the first ten windows (samples).
-  4. Sets, C_norm, C_rand, Spearman, the range gate, A1, A2, the version including position 0.
+  4. Sets, C_norm, C_dir and C_rand counts, Spearman, the range gate, A1, A2, the version including position 0.
   5. abar.npz, samples/windows.jsonl, manifest.json, metrics.json with status done; then every gate asserts, and each failing input
      must have failed. Prints ALWAYSON_OK.
 
@@ -77,7 +81,7 @@ def gate(value, ok: bool, failing: dict, identity: dict, **extra) -> dict:
     return {"value": value, "pass": bool(ok), "failing_input": failing, "identity": identity, **extra}
 
 
-def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: int = 2000, length: int = 512, batch: int = 16,
+def run(model, tok, items: dict, items_path, docs, edit_path, model_dir, out, *, windows: int = 2000, length: int = 512, batch: int = 16,
         meta: dict | None = None, t_start: float | None = None) -> dict:
     import torch
     t_start = time.time() if t_start is None else t_start
@@ -133,6 +137,29 @@ def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: i
                                   {"what": "the manifest's selected_neurons as the loop set", "value": li["pass"]})
     write()
     assert lg["pass"], ("loop-set gate failed; stopping before the forward (§8)", lg)
+
+    # 2b. the edit direction (C_dir, weights only) ------------------------------------------------------------------------------
+    m["edit_npz_sha256"] = A.sha256_file(edit_path)
+    assert m["edit_npz_sha256"] == items["sources"]["edit_npz"]["sha256"], ("the edit npz is not the one the items record", m["edit_npz_sha256"])
+    z_edit = np.load(edit_path)
+    edir, u_bank, proj, svals = {}, [], {}, []
+    for b in blocks:
+        e = man[str(b)]
+        idx, val = z_edit[e["npz_key"] + "_idx"], z_edit[e["npz_key"] + "_val"]
+        edited = A.rebuild_edited(stored[names[b]], idx, val)
+        d = A.edit_direction(stored[names[b]], edited, loop[b])
+        sha = A.sha256_tensor(edited)
+        edir[str(b)] = {"npz_key": e["npz_key"], "n_entries": int(idx.size), "edited_sha256": sha, "edited_sha256_reference": e["edited_sha256"],
+                        "edited_sha256_ok": sha == e["edited_sha256"], "nonzero_columns": len(d["nonzero_columns"]), "rank1_ratio": d["rank1_ratio"],
+                        "singular_values_top5": d["singular_values"][:5].tolist()}
+        u_bank.append(d["u"])
+        svals.append(d["singular_values"])
+        proj[b] = d["proj"]
+    cdir = A.c_dir(proj, sizes)
+    m["edit_direction"] = {"per_block": edir, "edited_sha256_ok": all(v["edited_sha256_ok"] for v in edir.values()),
+                           "rule": "D = rebuilt edited - base (fp32) on the loop set's columns; u its top left singular vector; rank1_ratio sigma_1 / sigma_2; "
+                                   "edited_sha256_ok is a reported check, not a stop"}
+    write()
 
     # 3. windows and the forward -------------------------------------------------------------------------------------------
     t0 = time.time()
@@ -203,6 +230,7 @@ def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: i
         "A2_room": {"T2_in_loop_blocks": room, "no_room_below": R["a2_no_room_below"], "no_room": room < R["a2_no_room_below"],
                     "max_reachable": int(sum(min(sizes[b], int(st["T2_per_block"][b])) for b in blocks))},
         "C_norm": {"set": {str(b): v for b, v in cnorm.items()}, **A.count_in(cnorm, st)},
+        "C_dir": {"set": {str(b): v for b, v in cdir.items()}, **A.count_in(cdir, st)},
         "C_rand": A.c_rand_counts(st, sizes, R["n_rand"], at_least=cl["T1"]),
         "ranks": A.member_ranks(abar, mabs, loop),
         "T1": {str(b): st["T1"][b].tolist() for b in blocks}, "cut1": st["cut1"].tolist(), "cut2": st["cut2"],
@@ -217,7 +245,8 @@ def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: i
     # 5. bank ---------------------------------------------------------------------------------------------------------------
     np.savez_compressed(out / "abar.npz", abar=abar, mabs=mabs, abar_half1=h1["abar"], abar_half2=h2["abar"], mabs_half1=h1["mabs"],
                         mabs_half2=h2["mabs"], abar_with_pos0=whole["abar_with_pos0"], abar_id_first=first, abar_id_second=second,
-                        abar_id_upproj=upproj, colnorm=cn, tokens_sha256=np.array(win["sha256"]), doc_ids=np.array(win["doc_ids"]))
+                        abar_id_upproj=upproj, colnorm=cn, u=np.stack(u_bank), u_proj=np.stack([proj[b] for b in blocks]),
+                        edit_singular_values=np.stack(svals), tokens_sha256=np.array(win["sha256"]), doc_ids=np.array(win["doc_ids"]))
     dec = NH.decoder(tok)
     with open(out / "samples" / "windows.jsonl", "w") as f:
         f.write(json.dumps({"hooked": m["hooked"], "rule": f"per window: the {TOP_SAMPLE} neurons of each loop block with the largest |ā| over the corpus "
@@ -234,6 +263,7 @@ def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: i
                                                          "in_loop_set": int(k) in set(loop[b])} for k in own]}
             f.write(json.dumps(rec) + "\n")
     NH.dump(out / "manifest.json", {"items": {"path": str(items_path), "sha256": m["items_sha256"]}, "corpus": {"path": str(docs), "sha256": m["corpus_sha256"]},
+                                    "edit_npz": {"path": str(edit_path), "sha256": m["edit_npz_sha256"]},
                                     "model_dir": str(model_dir), "files": file_hashes(model_dir), "windows": {"doc_ids": win["doc_ids"], "tokens_sha256": win["sha256"]},
                                     **{k: m[k] for k in ("model", "transformers", "transformers_install_ran", "torch") if k in m}})
     if dev.type == "cuda":
@@ -270,6 +300,7 @@ def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--items", required=True)
     ap.add_argument("--corpus", required=True)
+    ap.add_argument("--edit", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--windows", type=int, default=2000)
     ap.add_argument("--length", type=int, default=512)
@@ -292,6 +323,7 @@ def main():
     items_path = fetch(a.items, "alwayson/items.json")
     items = json.loads(pathlib.Path(items_path).read_text())
     docs = fetch(a.corpus, "alwayson/docs.jsonl.gz")
+    edit_path = fetch(a.edit, "alwayson/edit_edit.npz")
     local, sha, rec = download(items["model"]["repo"], items["model"]["revision"])
     assert sha == items["model"]["revision"], (sha, items["model"]["revision"])
     t0 = time.time()
@@ -300,8 +332,8 @@ def main():
             "model": {**items["model"], "snapshot_sha": sha, **info}, "download": rec, "load_s": round(time.time() - t0, 1),
             "device_name": torch.cuda.get_device_name(0), "cuda": torch.version.cuda, "pg_git_sha": os.environ.get("PG_GIT_SHA"),
             "gpu_memory_total_gb": torch.cuda.get_device_properties(0).total_memory / 1e9}
-    m = run(model, tok, items, items_path, docs, local, a.out, windows=a.windows, length=a.length, batch=a.batch, meta=meta, t_start=t_start)
-    print("ALWAYSON_OK", json.dumps({"A1": m["results"]["A1"], "A2": m["results"]["A2"], "wall_s": m["timing_s"]["wall_total"]}), flush=True)
+    m = run(model, tok, items, items_path, docs, edit_path, local, a.out, windows=a.windows, length=a.length, batch=a.batch, meta=meta, t_start=t_start)
+    print("ALWAYSON_OK", json.dumps({"A1": m["results"]["A1"], "A2": m["results"]["A2"], "C_dir_T1": m["results"]["C_dir"]["T1"], "wall_s": m["timing_s"]["wall_total"]}), flush=True)
 
 
 if __name__ == "__main__":

@@ -5,8 +5,8 @@
         --failing-input loop_shifted (loop set) | split_permuted (split-half) | hook_up_proj (identity) | known_shifted (known weights)
 
 Bank: metrics.json with status done, the items' sha256, the five gates and the results; abar.npz with the arrays the job banks. Anything missing:
-exit 4 and nothing is written. Recomputed from abar.npz and items.json and asserted equal to metrics.json: T1, T2, A1, A2, C_norm, C_rand,
-the ranks, Spearman and the split-half, identity and range gates. The known-weights hashes are read from metrics.json (the verdict has no
+exit 4 and nothing is written. Recomputed from abar.npz and items.json and asserted equal to metrics.json: T1, T2, A1, A2, C_norm, C_dir
+(from the banked u . W_down), C_rand, the ranks, Spearman, the edit's sigma_1 / sigma_2 and the split-half, identity and range gates. The known-weights hashes are read from metrics.json (the verdict has no
 model) and compared with base_sha256 in the items (from the released edit manifest); the loop set is checked against items.json. Each source
 file named in the items that exists here must have the recorded sha256, and its content must equal the items': the frozen manifest's
 selected_neurons (else the loop-set gate fails), the edit manifest's base_sha256 (else the known-weights gate fails).
@@ -16,6 +16,8 @@ reported; it decides whether B1 is read. Rules (§6) are read only when every co
   A1   A1 >= a_line: H_on not refuted; else refuted.
   A2   A2 >= a_line: H_on-global not refuted; else refuted; stamped "no room" when the loop blocks hold fewer than a2_no_room_below members of T2.
   B1   (range must pass) C_norm in T1 >= A1: H_size not refuted; C_norm in T1 < A1 - b1_margin: refuted; between: neither (§6 names no outcome).
+       C_dir's and C_rand's counts are reported beside it, no rule; so are the rank-1 check (sigma_1 / sigma_2 of D per block) and whether the
+       rebuilt edited tensors reproduce edited_sha256 (a check, not a stop).
   B2   over the loop blocks, Spearman(index, column norm) and Spearman(index, |ā|) with their 95% intervals: any interval entirely outside
        b2_band: H_index not refuted (signs reported); else every interval inside b2_band: refuted; else neither (§6 names no outcome).
 The §7 table and the §10 grid are read from the spec, asserted equal to the rows below, and filled into GRID.md.
@@ -42,8 +44,9 @@ SPEC = REPO / "studies" / "alwayson" / "SPEC_qwen_alwayson.md"
 USD_PER_HOUR = 2.2   # §9: "Cap 0.5 GPU-h, about $1.10"
 COUNTED = ("known_weights", "loop_set", "split_half", "identity")
 MODES = {"loop_shifted": "loop_set", "split_permuted": "split_half", "hook_up_proj": "identity", "known_shifted": "known_weights"}
-NPZ = ("abar", "mabs", "abar_half1", "abar_half2", "abar_with_pos0", "abar_id_first", "abar_id_second", "abar_id_upproj", "colnorm", "tokens_sha256")
-RESULTS = ("A1", "A2", "loop", "A2_room", "C_norm", "C_rand", "ranks", "T2_per_block", "T2_share_last6", "spearman", "including_pos0")
+NPZ = ("abar", "mabs", "abar_half1", "abar_half2", "abar_with_pos0", "abar_id_first", "abar_id_second", "abar_id_upproj", "colnorm", "u", "u_proj",
+       "edit_singular_values", "tokens_sha256")
+RESULTS = ("A1", "A2", "loop", "A2_room", "C_norm", "C_dir", "C_rand", "ranks", "T2_per_block", "T2_share_last6", "spearman", "including_pos0")
 SPEC7 = [
     "| quantity | predicted | refuted if |",
     "|---|---|---|",
@@ -138,6 +141,7 @@ def main():
     missing += [f"metrics.gates.{g}" for g in COUNTED + ("range",) if g not in m.get("gates", {})]
     missing += [f"metrics.results.{k}" for k in RESULTS if k not in m.get("results", {})]
     missing += ["metrics.timing_s.wall_total"] if "wall_total" not in m.get("timing_s", {}) else []
+    missing += ["metrics.edit_direction"] if "edit_direction" not in m else []
     missing += [f"abar.npz:{k}" for k in NPZ if k not in z.files]
     if missing:
         stop(missing)
@@ -159,18 +163,26 @@ def main():
     assert (st["k1"], st["k2"]) == (R["k1"], R["k2"]), (st["k1"], st["k2"])
     cl = A.count_in(loop, st)
     cnorm = A.c_norm(z["colnorm"], sizes)
+    cdir = A.c_dir({b: z["u_proj"][i] for i, b in enumerate(blocks)}, sizes)
     st_p0 = A.sets(z["abar_with_pos0"], R["frac"])
     room = int(sum(st["T2_per_block"][b] for b in blocks))
     re = {"A1": cl["T1"], "A2": cl["T2"], "loop": cl,
           "A2_room": {"T2_in_loop_blocks": room, "no_room_below": R["a2_no_room_below"], "no_room": room < R["a2_no_room_below"],
                       "max_reachable": int(sum(min(sizes[b], int(st["T2_per_block"][b])) for b in blocks))},
           "C_norm": {"set": {str(b): v for b, v in cnorm.items()}, **A.count_in(cnorm, st)},
+          "C_dir": {"set": {str(b): v for b, v in cdir.items()}, **A.count_in(cdir, st)},
           "C_rand": A.c_rand_counts(st, sizes, R["n_rand"], at_least=cl["T1"]), "ranks": A.member_ranks(abar, mabs, loop),
           "T2_per_block": st["T2_per_block"].tolist(), "T2_share_last6": float(st["T2_per_block"][-6:].sum() / st["k2"]),
           "including_pos0": {"A1": A.count_in(loop, st_p0)["T1"], "A2": A.count_in(loop, st_p0)["T2"], "T2_per_block": st_p0["T2_per_block"].tolist()},
           "spearman": A.spearman_blocks(abar, z["colnorm"], R["n_boot"], R["boot_seed"])}
     for k, v in re.items():
         diffs += same(jsonable(v), res[k], f"results.{k}")
+    sv = z["edit_singular_values"]
+    rank1 = {str(b): float(sv[i, 0] / sv[i, 1]) for i, b in enumerate(blocks)}
+    ED = m["edit_direction"]["per_block"]
+    diffs += same(rank1, {b: ED[b]["rank1_ratio"] for b in ED}, "edit_direction.rank1_ratio")
+    edited_ok = {b: ED[b]["edited_sha256"] == items["manifest"]["blocks"][b]["edited_sha256"] for b in ED}
+    diffs += same(edited_ok, {b: ED[b]["edited_sha256_ok"] for b in ED}, "edit_direction.edited_sha256_ok")
 
     # ---------------------------------------------------------------------------------------- gates
     G = m["gates"]
@@ -236,7 +248,8 @@ def main():
 
     # ---------------------------------------------------------------------------------------- rules
     failed = [g for g in COUNTED if not gates[g]["ok"]]
-    A1, A2, cN = re["A1"], re["A2"], re["C_norm"]["T1"]
+    A1, A2, cN, cD = re["A1"], re["A2"], re["C_norm"]["T1"], re["C_dir"]["T1"]
+    crand = re["C_rand"]["T1"]["mean"]
     line, margin, band = R["a_line"], R["b1_margin"], R["b2_band"]
     rules = {}
     if failed:
@@ -246,10 +259,12 @@ def main():
         rules["A2"] = {"verdict": ("H_on-global not refuted" if A2 >= line else "H_on-global refuted") + (" (no room)" if re["A2_room"]["no_room"] else ""),
                        "A2": A2, "line": line, "room": re["A2_room"]}
         if not gates["range"]["pass"]:
-            rules["B1"] = {"verdict": "not read", "reason": "the range gate failed (§5: A1 is read but H_size is not)", "C_norm_T1": cN}
+            rules["B1"] = {"verdict": "not read", "reason": "the range gate failed (§5: A1 is read but H_size is not)", "C_norm_T1": cN,
+                           "reported": {"C_dir_T1": cD, "C_rand_T1_mean": crand}}
         else:
             rules["B1"] = {"verdict": "H_size not refuted" if cN >= A1 else "H_size refuted" if cN < A1 - margin else
-                           f"neither: C_norm in T1 is between A1 - {margin} and A1 (§6 names no outcome there)", "C_norm_T1": cN, "A1": A1, "margin": margin}
+                           f"neither: C_norm in T1 is between A1 - {margin} and A1 (§6 names no outcome there)", "C_norm_T1": cN, "A1": A1, "margin": margin,
+                           "reported": {"C_dir_T1": cD, "C_rand_T1_mean": crand}}
         iv = {f"{b}/{q}": re["spearman"][str(b)][q] for b in blocks for q in ("colnorm", "abs_abar")}
         outside = {k: ("+" if v["lo"] > band[1] else "-") for k, v in iv.items() if v["lo"] > band[1] or v["hi"] < band[0]}
         inside = all(band[0] <= v["lo"] and v["hi"] <= band[1] for v in iv.values())
@@ -261,7 +276,6 @@ def main():
     hours = m["timing_s"]["wall_total"] / 3600
     b_last = blocks[-1]
     sp_last = re["spearman"][str(b_last)]["colnorm"]
-    crand = re["C_rand"]["T1"]["mean"]
     pred = [("A1", A1, not 0 <= A1 <= 45), ("A2", A2, not 0 <= A2 <= 30), ("C_norm in T1", cN, not 0 <= cN <= 60),
             ("C_rand in T1", round(crand, 3), crand > 6), (f"Spearman(index, column norm), block {b_last}", round(sp_last["point"], 4), not -0.4 <= sp_last["point"] <= 0.3),
             ("where T2 sits", f"{re['T2_share_last6']:.3f} of T2 in the last 6 blocks", re["T2_share_last6"] < 1 / 3),
@@ -270,7 +284,8 @@ def main():
     t7 = [SPEC7[0] + " observed | outcome |", "|---|---|---|---|---|"] + [row + f" {p['observed']} | {p['outcome']} |" for row, p in zip(SPEC7[2:], preds)]
     f4 = lambda v: f"{v:.3f}"
     gate_obs = ", ".join(f"{g.replace('_', ' ')} {'pass' if gates[g]['ok'] else 'FAIL'}" for g in COUNTED) + f", range {'pass' if gates['range']['pass'] else 'fail'}"
-    obs10 = [(str(A1), rules["A1"]["verdict"]), (str(A2), rules["A2"]["verdict"]), (str(cN), rules["B1"]["verdict"]),
+    obs10 = [(str(A1), rules["A1"]["verdict"]), (str(A2), rules["A2"]["verdict"]),
+             (f"{cN} (beside it, no rule: C_dir {cD}, C_rand mean {crand:.2f})", rules["B1"]["verdict"]),
              ("; ".join(f"{b} {q} {f4(re['spearman'][str(b)][q]['point'])} [{f4(re['spearman'][str(b)][q]['lo'])}, {f4(re['spearman'][str(b)][q]['hi'])}]"
                         for b in blocks for q in ("colnorm", "abs_abar")), rules["B2"]["verdict"]),
              (gate_obs, "pass" if not failed else "FAIL: " + ", ".join(failed)),
@@ -280,8 +295,9 @@ def main():
     out = pathlib.Path(a.out) / (f"failing_input_{mode}" if mode else "")
     out.mkdir(parents=True, exist_ok=True)
     verdict = {"mode": mode or "normal", "run": str(run), "items": a.items, "items_sha256": m["items_sha256"], "gates": gates, "rules": rules,
-               "predictions": preds, "counts": {"A1": A1, "A2": A2, "C_norm_T1": cN, "C_norm_T2": re["C_norm"]["T2"], "C_rand_T1_mean": crand,
-                                                 "C_rand_T2_mean": re["C_rand"]["T2"]["mean"], "including_pos0": re["including_pos0"]},
+               "predictions": preds, "counts": {"A1": A1, "A2": A2, "C_norm_T1": cN, "C_norm_T2": re["C_norm"]["T2"], "C_dir_T1": cD, "C_dir_T2": re["C_dir"]["T2"],
+                                                 "C_rand_T1_mean": crand, "C_rand_T2_mean": re["C_rand"]["T2"]["mean"], "including_pos0": re["including_pos0"]},
+               "edit_direction": {"rank1_ratio": rank1, "edited_sha256_ok": edited_ok, "nonzero_columns": {b: ED[b]["nonzero_columns"] for b in ED}},
                "T2_per_block": re["T2_per_block"], "sources_check": check, "gpu_hours": hours, "usd_per_hour": a.usd_per_hour, "recomputed_equal_to_metrics": True}
     (out / "verdict.json").write_text(json.dumps(jsonable(verdict), indent=1))
     (out / "GRID.md").write_text("\n".join(["# ALWAYSON grid" + (f" (failing input {mode})" if mode else ""), "",
@@ -293,6 +309,9 @@ def main():
         print(f"GATE {g}: value {x['value']}; failing input {x['failing_input_value']}; identity {x['identity']} -> {'pass' if x['ok'] else 'FAIL'}"
               f"{'' if x['pass'] else ' (value fails)'}{'' if x['failing_input_failed'] else ' (failing input did not fail)'}")
     print(f"GATE range (reported): {gates['range']['value']} -> {'pass' if gates['range']['pass'] else 'fail'}")
+    print(f"REPORTED counts in T1 / T2: loop {A1} / {A2}; C_norm {cN} / {re['C_norm']['T2']}; C_dir {cD} / {re['C_dir']['T2']}; "
+          f"C_rand mean {crand:.2f} / {re['C_rand']['T2']['mean']:.2f}")
+    print(f"REPORTED edit: sigma_1 / sigma_2 {rank1}; rebuilt edited tensor reproduces edited_sha256 {edited_ok}")
     for r, x in rules.items():
         print(f"RULE {r}: {x['verdict']}" + (f" ({', '.join(x['gates_failed'])})" if x["verdict"] == "not read" and "gates_failed" in x else ""))
     for p in preds:

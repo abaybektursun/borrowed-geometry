@@ -12,7 +12,10 @@ the same positions. The position-0 sum is kept apart so the including version is
 
 Sets. T1 per block: the k1 = round(frac W) largest |ā| of the block. T2: the k2 = round(frac L W) largest |ā| over all blocks (flat index
 l W + k). Ties go to the lower index (stable sort). Controls: C_norm, the n_b largest down_proj column norms of each loop block (weights only);
-C_rand, n_b uniform draws without replacement per loop block, default_rng(seed) for seeds 0..n_rand-1, blocks in ascending order.
+C_dir, the n_b largest |u . W_down[:, n]| of each loop block over all its columns (weights only), u the top left singular vector of
+D = W_edited - W_base (fp32) restricted to the loop set's columns, W_edited rebuilt from the base bfloat16 tensor and the released sparse
+edit (flat row-major indices, bfloat16 bit patterns); D must be zero outside the loop set's columns (asserted); sigma_1 / sigma_2 of D is the
+rank-1 check; C_rand, n_b uniform draws without replacement per loop block, default_rng(seed) for seeds 0..n_rand-1, blocks in ascending order.
 Spearman with average ranks; its interval is boot_neurons' percentile bootstrap over neurons (rng.integers(0, n, n) per draw, 2.5 and 97.5
 percentiles of the finite draws).
 
@@ -219,6 +222,33 @@ def member_ranks(abar: np.ndarray, mabs: np.ndarray, S: dict) -> dict:
 # ------------------------------------------------------------------------------------------ (d) controls
 def c_norm(cn: np.ndarray, sizes: dict) -> dict:
     return {b: sorted(top_idx(cn[b].astype(np.float64), n).tolist()) for b, n in sorted(sizes.items())}
+
+
+def rebuild_edited(base, idx: np.ndarray, val: np.ndarray):
+    """The edited tensor: the base bfloat16 tensor with its flat row-major entries idx set to the bfloat16 bit patterns val (uint16)."""
+    import torch
+    assert base.dtype == torch.bfloat16 and idx.dtype == np.int32 and val.dtype == np.uint16 and idx.shape == val.shape, (base.dtype, idx.dtype, val.dtype)
+    e = base.detach().cpu().contiguous().view(torch.int16).reshape(-1).clone()
+    e[torch.from_numpy(idx.astype(np.int64))] = torch.from_numpy(val.view(np.int16))
+    return e.view(torch.bfloat16).reshape(base.shape)
+
+
+def edit_direction(base, edited, selected: list) -> dict:
+    """D = edited - base in fp32, asserted zero outside the selected columns; u = the top left singular vector of D[:, selected]; the
+    singular values, sigma_1 / sigma_2 and u . W_base[:, n] for every column n."""
+    import torch
+    W = base.detach().cpu().float()
+    D = edited.detach().cpu().float() - W
+    nz = torch.nonzero(D.abs().sum(0)).flatten().tolist()
+    assert set(nz) <= set(selected), f"the edit changes {len(set(nz) - set(selected))} columns outside the loop set"
+    U, S, _ = torch.linalg.svd(D[:, sorted(selected)], full_matrices=False)
+    u = U[:, 0]
+    return {"u": u.numpy(), "singular_values": S.numpy(), "rank1_ratio": float(S[0] / S[1]), "nonzero_columns": nz, "proj": (u @ W).numpy()}
+
+
+def c_dir(proj: dict, sizes: dict) -> dict:
+    """proj {block: u . W_down[:, n] over all n}: the n_b largest |proj| per block."""
+    return c_norm({b: np.abs(proj[b]) for b in proj}, sizes)
 
 
 def c_rand(width: int, sizes: dict, seed: int) -> dict:
