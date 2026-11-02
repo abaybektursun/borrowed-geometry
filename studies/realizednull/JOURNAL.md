@@ -1877,3 +1877,305 @@ this journal, and new `studies/realizednull/results/q14_construct_timing/` (two 
   `23b7d8b836080f446de6619751a5ca0adf7289ef045875d0dd5a983352841f6d`. `5ab61f08e:infra` equals `HEAD:infra`
   (`08fa28e5…`), so the stamp covers `HEAD:infra`.
 - 17:10:45Z: `aws ec2 describe-instances` read the preflight instance as `shutting-down`.
+
+## 2026-11-02 · S5b: checks, stale log moved, watchdog, offer and rental (§9.6 steps 5–6 under U5; times UTC)
+
+Executor session S5b, worktree `interp_research-realizednull`, branch `science/realizednull`, HEAD `38b12cd93`
+(confirmed). Nothing under any `sealed/` path is listed, synced or read in this session.
+
+**Checks before renting.**
+- Stamp: `git status --porcelain -- infra` printed nothing; `infra/vast/.preflight_pass` reads `5ab61f08e` (sha256
+  `23b7d8b8…41f6d`, unchanged); `5ab61f08e:infra` = `HEAD:infra` = `08fa28e582323ff8697c574052250933b55225db`.
+- Namespace, 19:51:44Z: `vastai show instances --raw` listed 0 instances (no `mendeleev_*`). The lock file
+  `/tmp/vast-watchdog-501-mendeleev.lock` reads `{"pid": 5883, "cwd": ".../interp_research-reuse/infra/vast"}`;
+  `ps -p 5883` finds no process, and no `watchdog.py` process runs. REUSE has finished; hazard (c) is closed.
+- Vast credit, 19:51Z: `vastai show user --raw` → credit 26.99702839244037, balance 0 (29.3938 at the S4c reading;
+  REUSE's rental ran between the two readings).
+- 19:52:01Z: `aws s3 mv …/mendeleev_realizednull_q14/job_live.log …/attempts/2/job_live.log` (hazard (a)). The top
+  level then held only `attempts/`, `live_out/`, `code.tar.gz` and `manifest.json`: no `job_live.log`, `job.log` or
+  `_rental_complete.json`; nothing under `cells/`. `live_out/q14_smoke/` still holds S4c's smoke files (last
+  written 09:23:38Z); every live read below checks its file's time.
+- About 19:52:10Z: the watchdog started under a restart loop, logging to the scratchpad file
+  `watchdog_s5b.log`. First line: `WATCHDOG up pid=68206 poll=60s ceiling=$42.0`.
+
+**Offer (19:52:35Z–19:54:11Z).** `controller.py plan` → `0 offers (8 wedged hosts excluded)`. The read-only search
+`'gpu_name=RTX_A6000 num_gpus=1 verified=true rentable=true'` returned two offers: 57940697 (Ryzen 9 7900X, 24
+effective cores, 124.9 GiB, reliability 0.793, below the base filter's 0.98, which SPEC §3.8 names) and 51222176
+(47.2 GiB, 40 GB disk; fails the cell's 56 GiB assert and the manifest's 70 GB). No verified offer meets both the
+56 GiB host memory and reliability > 0.98. The same search with `verified=any` at 19:54:11Z (57940697 had gone):
+
+| offer | $/h | host RAM GiB | eff. cores | CPU | dlperf | down Mb/s | reliability | verification | storage $/GB/mo | rule |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 58853312 | 0.269 | 62.1 | 48 | Threadripper 9960X | 51.0 | 136 | 0.600 | unverified | 0.333 | down < 500 |
+| 58835022 | 0.348 | 93.0 | 16 | Xeon Silver 4215R | 54.5 | 471 | 0.600 | unverified | 0.200 | down < 500 |
+| 58860793 | 0.401 | 98.2 | 32 | EPYC 7B13 | 54.5 | 285 | 0.600 | unverified | 0.200 | down < 500 |
+| **57085859** | **0.455** | **62.7** | **36** | **Xeon w9-3475X** | **54.5** | **655** | **0.986** | **unverified** | **0.267** | **meets the brief's rule** |
+| 54673122 | 0.456 | 125.9 | 16 | EPYC 7542 | 54.5 | 761 | 0.996 | deverified | 0.333 | meets it; storage > 0.30 |
+| 51222007 | 0.456 | 47.2 | 6 | Xeon Gold 6248R | 54.5 | 767 | 0.992 | verified | 0.333 | RAM < 56 |
+| 57626454 | 0.456 | 47.2 | 6 | Xeon Gold 6248R | 52.2 | 896 | 0.985 | verified | 0.333 | RAM < 56 |
+| 56922864 | 0.468 | 125.9 | 64 | EPYC 7513 | 54.4 | 91 | 0.966 | unverified | 0.200 | down < 500 |
+
+57085859 is the lowest-priced offer that meets the coordinator's rule (Sapphire Rapids Xeon, 36 effective cores,
+host RAM ≥ 56 GiB, dlperf ≥ 40, down ≥ 500 Mb/s). It also meets reliability > 0.98 and storage ≤ 0.30. It is
+outside the base filter on `verified=true` and on the bandwidth terms: a dated deviation, logged in
+`infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`. The S4c host m51579 was not offered. 58467088
+was not offered.
+
+**Rental.** 19:54:17Z `python3 infra/vast/controller.py rent infra/vast/manifests/realizednull_q14.json 57085859`
+→ `[rent] instance 58869906 (primary) recorded in ledger`, exit 0 at 19:54:22Z. ship()'s stamp gate passed.
+- Instance **58869906**, label `mendeleev_realizednull_q14`, RTX A6000, `dph_total` $0.4793/h, machine m154819
+  (Kentucky, US), Xeon w9-3475X (36 effective cores), `cpu_ram` 128,430 MB, disk 70 GB, driver 615.71.10 (GB-3's
+  rental and S4c's rental 2 had 580.173.02), $0.0026/GB down and $0.0039/GB up, created 19:54:22Z.
+- S3 at 19:54:19Z: `code.tar.gz` (8,077,772 B) and `manifest.json` (1,714 B) re-shipped.
+- Absolute deadline: a background loop destroys instance 58869906 if it is alive at **2026-11-03T02:54:22Z**,
+  creation + 7 h (the brief's "rental start + 7 h at the latest"; it is earlier than first `running` + 7 h).
+
+**Rule fixed before any smoke number (U5's budget).** After the smoke's `constructed` event: f = (box's
+`construct_all` seconds) / 319 s, where 319 s is the laptop's 48 × 6.654 s for the smoke's construction (the
+first draft read 318 s, an arithmetic slip corrected at 20:08Z, before any smoke number existed)
+(`results/q14_construct_timing/time_5120_smoke_rank2048.json`, `construct_all_s`). `compute.json`'s `t_con` is
+seconds per layer-draw (`t_con_s / n_ld`, `realizednull_q14.py:982`) and `t_grid_per_layer` is seconds per
+quantity-layer, so the box's `construct_all` seconds are t_grid × 96 + t_con × 6 × 48, cross-checked against the
+`construct_all` → `constructed` event times. Projected full cell = 41,422 × s_fwd + f × 10.8 min + 1.9 × f ×
+14.7 min + the smoke's elapsed time (cell start → `cells/q14_smoke/_done.json`, projected from the reading if the
+smoke has not banked) + 10 min, with s_fwd read from `compute.json` during phase A (no thread runs then). The image
+load (creation → smoke start) is reported beside it, because the deadline counts from creation. Above 6.5 h: the
+full cell gets no run time (`run_cells.py` starts it right after the smoke banks, so the box is destroyed once
+`cells/q14_smoke/_done.json` exists); the smoke is collected and journaled as a registered U5 budget stop.
+
+## 2026-11-02 · S5b: smoke box speed and the U5 projection; smoke G14-PRE on 0–7 (times UTC)
+
+**Start.** First `running` read 20:08:52Z (image load from creation 19:54:22Z: 14.5 min at 655 Mb/s). Lifecycle
+start 20:08:29Z; net probe 29.2 MB/s; scipy 1.17.1 installed on the box; smoke cell start 20:08:35Z.
+
+**Stages** (`live_out/q14_smoke/compute.json`, written 20:33:28Z; events with utc ≥ 19:54Z only): inputs 17.7 s,
+model 7.2 s, bases 267.8 s, probes 0.5 s, gram_c 0.9 s, eigen 108.7 s, em_spec 35.6 s (S4c box: 91.6 s),
+**construct 1027.1 s**, g14pre 23.8 s. Host RAM read by the cell 85.1 GiB (≥ 56); peak host RSS 36.0 GiB; peak GPU
+memory 38.65 GiB.
+
+**Box speed.** Event `construct_all` 20:15:53Z → `constructed` 20:33:00Z = 1027 s, with nothing else running.
+`t_grid_per_layer` 10.233 s and `t_con` 0.1448 s per layer-draw, so t_grid × 96 + t_con × 288 = 1024.1 s.
+f = 1024.1 / 319.4 = **3.21** (events: 3.22). This is the g6e.2xlarge row of the S5a table (3.3×), not the S4c box
+row (≥ 20.7×). The S5a prediction "`t_grid_per_layer` about 10 s at g6e.2xlarge speed" landed at 10.23 s.
+
+**Projection (the rule fixed in the rental entry).** s_fwd = 0.2172 s over 112 scored window forwards (`none` and the
+12 G14-PRE arms on 8 windows; no thread runs). Full cell: forwards 41,422 × 0.2172 s = 2.499 h; construction
+3.21 × 10.85 min = 0.580 h; arm_stats 1.9 × 3.21 × 14.7 min = 1.492 h; plus 10 min: **4.74 h**, before the smoke's
+elapsed time. The smoke had 42 of 46 arms written at 20:34Z; its elapsed time projects to about 0.55 h, so the
+total is about **5.3 h, below 6.5 h**: the full cell gets its run time. With the 0.24 h image load the box would
+stand at about 5.5 h from creation at the full cell's end, inside the 02:54:22Z deadline (creation + 7 h).
+
+**Smoke G14-PRE on windows 0–7, GB-3's batches [0–3], [4–7]** (`live_out/q14_smoke/g14pre.json`, 20:33:28Z):
+`pass` true; every one of the 10 arms at rel 0.0 (tolerance 1e-3); band ΔNLL 0.042686 against 0.042686; E/C
+7.39785 against 7.39785 (rel 0.0). Independent check (scratch, `window_nll_rd.jsonl` against GB-3's
+`results/q14_gscale_prediction/v1abl_window_nll.json`): the NLL sums of all 10 arms on all 8 windows equal GB-3's
+exactly (maximum difference 0.0 nats per window; `none` window 4: 362.1794128417969 on both). The gate can fail:
+it failed on S4c's [4–5] batch (anti32 rel 2.75e-3). The S4c reading "the miss is the batch shape" predicted this
+and it landed: same windows in the same batch shapes reproduce bit for bit on a different host and driver
+(615.71.10 against GB-3's 580.173.02).
+
+## 2026-11-02 · S5b: smoke banked; checks and sample check; full cell started (times UTC)
+
+**Smoke end.** Event `done` 20:42:55Z; `cells/q14_smoke/_done.json` utc 20:43:40Z, `seconds` 2105.6, 58 artifacts,
+none under `sealed/`. Cell start → done 34.3 min (0.572 h). The projection therefore reads 4.74 + 0.57 = **5.31 h**
+(below 6.5 h). `q14_full` started at 20:43:42Z (model loaded 20:44:04Z).
+
+**Collected** (step 7): `aws s3 sync …/cells/q14_smoke/ studies/realizednull/results/q14_smoke_a2/ --exclude
+"sealed/*" --exclude "banks.npz" --exclude "grams_c.npz"`, exit 0: 58 files, 27 MB.
+
+**Smoke timing** (`q14_smoke_a2/compute.json`): arms_a 47.1 s, verify_c 0.8 s, gram_d 3.1 s, arms_b 23.3 s,
+**arm_stats_wait 496.2 s**; `stats_thread_s` 518.4 s for 27 bases × 48 layers = 0.400 s per basis-layer (laptop
+0.129 s, ratio 3.10, the same box factor as f). `s_fwd` 0.2421 s over 368 window forwards. For the full cell's 142
+bases this scales to 142 × 48 × 0.400 s = 0.76 h, beside phase B's forwards; the projection's arm_stats term
+(1.49 h, counted serially) covers it.
+
+**Smoke checks.**
+
+| check | value | pass |
+|---|---|---|
+| G-ENV | nothing missing, `sdpa` | yes |
+| G-MASK | native `causal`, text only, forced masks off | yes |
+| host memory | 85.1 GiB read by the cell (≥ 56) | yes |
+| provenance | `commit_sha` 38b12cd93592737372832ba0fa145990e1675d3b (the rented HEAD; its `infra` tree is the stamped `08fa28e5…`), code archive sha256 `37427693…af28` | yes |
+| corpus | `array_sha256_w0_7` `2e02bc76…eed4`; `first98_equal_to_baked` true | yes |
+| peak GPU memory | 38.65 GiB (A6000 48 GiB); peak host RSS 36.0 GiB | yes |
+| arms | 46 of 46 done, 0 skipped; 46 sample files | yes |
+| G14-PRE on 0–7 | pass, every arm rel 0.0 (previous entry) | yes |
+| identity arms | `none`/`ident_zero` window 4 Y 0.0 (sample file) | yes |
+| G-EMATCH | 3 of 3 fresh EM draws | yes |
+| G-REACH / G-PIVOT / G-EXHAUST | rt, rthalf, rt2x, emt reachable; shares 0.0 | yes (not decisive) |
+| G-MATCH on C | rt 1.0029, 1.0014; rthalf 0.9969; rt2x 0.9988; emt 1.0049, 1.0036 | yes (not decisive) |
+| G-GEN on D (not gating) | rt 0.828, 0.831; rthalf 0.937; rt2x 0.789; emt 0.730, 0.733 | **no, 0 of 7** (not decisive) |
+
+G-GEN reading (not a test): the smoke's C is 4 windows (Σ of rank ≤ 2,048 in 5,120 dimensions), so a draw matched
+on C carries 73–94% of its target quantity on the smoke's 4 D windows. On session 1 (C = 64 windows) G-GEN passed
+39 of 40 per family. S4c's reading 2 makes the smoke's construction outcomes non-decisive; the full cell's C is 64
+windows.
+
+**Smoke sample check** (scratch script `tools/sample_check.py`, every position of every window, against
+`corpus196.npy` sha256 `ecc78704…ae63`; arms none, band, em_s0, rt_s0, emt_s0, topenergy32, band_mean, rt2x_s0).
+1. Input: the decoded 512-token window, no image block (`n_text` 512, `ntok` 511). Window 4 reads `' by his early
+   teens , but these have been lost . \n\n In the early 730s , he trave…'`.
+2. Scored positions 0–510; every target id equals corpus ids[w][1:] (window 4: `Ġhis`, `Ġearly`, `Ġteens`, …).
+3. Logged values: every log p ≤ 0; p(top-1) ≥ p(target) to 1.2e-7; where the top-1 is the target, |ln p(top-1) −
+   log p| ≤ 1.6e-7; per-position sums reproduce `window_nll_rd.jsonl` to 1.9e-4 nats per window; each stored Y
+   equals (NLL_arm − NLL_none)/ntok exactly.
+4. Right and wrong, `none`, window 4 (428 of 511 right): right, position 7, target `Ġbeen`, log p −1.3410, top-1
+   `Ġbeen` p 0.2616; wrong, position 0, target `Ġhis`, log p −5.6865, top-1 `Ġthe` p 0.1852. Under `topenergy32`
+   window 4 has 117 of 511 right (Y 3.762). S4c's smoke read −1.3385 and 429 right on the same window in its [4–5]
+   batch; this smoke's [4–7] batch is GB-3's, and its NLL equals GB-3's.
+
+## 2026-11-02 · S5b: full cell — construction and G14-PRE on windows 0–97 (times UTC)
+
+- Stages (`live_out/q14_full/compute.json`, 21:30Z): inputs 15.8 s, model 6.7 s, bases 266.6 s, gram_c 13.4 s,
+  eigen 107.7 s, em_spec 317.4 s (37 fresh EM, 3 spec), **construct 1627.4 s**. Event `construct_all` 20:55:50Z →
+  `constructed` 21:22:57Z (27.1 min; the projection's construction term was 0.58 h = 35 min). `t_grid_per_layer`
+  10.052 s (smoke 10.233 s), `t_con` 0.1514 s per layer-draw. Peak host RSS 42.1 GiB of 85.1 GiB.
+- s_fwd 0.1840 s over 2,450 window forwards (`none` on 196 windows and the 12 G14-PRE arms), against the
+  projection's 0.2172 s from the smoke.
+- **G14-PRE (the registered gate, §6.1), `live_out/q14_full/g14pre.json`, 21:30Z: pass.** ppl on windows 0–97
+  against the registered references (`v1abl_rows.json` of V1a; GB-3's verdict for ΔNLL and E/C), tolerance 1e-3:
+  none 2.42e-4 (6.18545 against 6.18695); band 5.99e-5; anti32 2.54e-4; haar_s0 2.80e-5; haar_s1 9.16e-5;
+  haar_s2 1.36e-4; bottomsigma32 2.02e-4; **topsigma32 6.74e-4** (the largest); topenergy32 3.46e-4; topenergy128
+  6.25e-5. Band ΔNLL 0.0241297 against 0.0241297 (tol 0.002); E/C 5.51605 against 5.51605 (rel 0.0).
+- Independent check (scratch): `live_out/q14_full/window_nll_rd.jsonl` (13 arms; highest window 97, so no sealed
+  window in the open file) against GB-3's per-window file `results/q14_gscale_prediction/v1abl_window_nll.json`:
+  all 10 G14 arms on all 98 windows equal GB-3's NLL sums exactly (maximum difference 0.0). The non-zero ppl rel
+  above is the distance between GB-3 and V1a's rows, not between this run and GB-3.
+
+## 2026-11-02 · S5b: full cell banked, box gone, collection, D sample check (§9.4 steps 2–4 on the session-2 run; times UTC)
+
+**End of the rental.** Event `done` 23:46:15Z; `cells/q14_full/_done.json` utc 23:51:46Z, `seconds` 11283.9 (3.134 h),
+435 artifacts (212 of them under `sealed/`; counted from the marker, names not listed). `_rental_complete.json` utc
+23:51:47Z, `total_seconds` 13393.1; `timings.tsv` ends `finish_enter_code_0`. The lifecycle trap destroyed the box:
+`vastai show instances --raw` → `[]` at 23:52Z; the watchdog printed `EVENT 58869906: instance gone (complete marker
+present -> ledger closed)`. The watchdog loop (no restart in the whole rental, 0 `WATCHDOG-EXIT` lines), the
+deadline loop and every poller were then stopped; no process remains.
+- Full-cell timing (`compute.json`): construct 1627.4 s, g14pre 451.9 s, arms_a 3770.2 s, verify_c 26.7 s, gram_d
+  8.2 s, arms_b 4336.9 s, arm_stats_wait 0.05 s (`stats_thread_s` 4335.9 s, fully hidden behind phase B). s_fwd
+  0.2067 s over **41,258** window forwards (the S4c entry quoted 41,422 planned and ~41,300 registered). 211 arms
+  done (210 + `none`), 0 skipped, `stopped` null. Peak host RSS 42.1 GiB; peak GPU memory 38.65 GiB.
+- Projection check: projected 4.74 h for the full cell; measured 3.13 h. The arm_stats term (1.49 h) did not occur
+  serially, and s_fwd was 0.207 s, not 0.217 s.
+
+**Collected (step 7).** `aws s3 sync …/cells/q14_full/ studies/realizednull/results/q14_full_a1/ --exclude "sealed/*"
+--exclude "banks.npz" --exclude "grams_c.npz"` and `aws s3 cp …/job.log …/q14_full_a1/job.log`, both exit 0: 224
+files, 125 MB, none under `sealed/`. All 222 synced cell files equal `_done.json`'s sha256 and byte counts.
+`metrics.json → provenance.commit_sha` 38b12cd93592737372832ba0fa145990e1675d3b; corpus `array_sha256_w0_97`
+`e7ab3704…304f`, `first98_equal_to_baked` true.
+
+**D sample check (§9.4 step 3)**, scratch `tools/sample_check.py` over every position of every window in the files
+of `none`, `band`, `em_s3`, `rt_s0`, `emt_s0`, `rthalf_s0`, `band_mean`, `em_mean_s0`, `topenergy32`,
+`topenergy32_mean` (D windows 64–97 only; corpus rows 64–97 of `corpus196.npy`, sha256 `ecc78704…ae63`). Exit 0,
+every assertion held.
+1. Input: the decoded 512-token window, no image block, `n_text` 512, `ntok` 511. Window 64 reads `' to pieces . "
+   Failing in frontal infantry attack to reduce the little defending…'`.
+2. Scored positions 0–510; every target id equals corpus ids[w][1:].
+3. Every log p ≤ 0; p(top-1) ≥ p(target) to 1.1e-7; where the top-1 is the target, |ln p(top-1) − log p| ≤ 1.7e-7;
+   per-position sums reproduce `window_nll_rd.jsonl` to 7.8e-5 nats per window; each stored Y equals
+   (NLL_arm − NLL_none)/ntok exactly.
+4. `none`, window 64 (228 of 511 right): right, position 11, target `Ġthe`, log p −0.5003, top-1 `Ġthe` p 0.6064;
+   wrong, position 0, target `Ġpieces`, log p −10.1741, top-1 `Ġthe` p 0.1210. Under `topenergy32`, window 87 has
+   147 of 511 right against 364 under `none` (Y 3.728).
+
+**Preflight record (§9.4 step 4; q14 set).** Native mode `causal`, text only, forced masks off; text probe
+d_before 0.0, d_after 27.8535; r_prior 0.0 and r_self 1.0 are the no-image constants; transformers 5.15.0 (env.json);
+G14-PRE pass (previous entry); G-REACH, G-PIVOT and G-EXHAUST pass for rt, rthalf, rt2x and emt (no unreachable
+draw or layer; shares 0.0); G-MATCH on C: rt 40 of 40 (0.9952–1.0048), rthalf 3 of 3, rt2x 3 of 3, emt 40 of 40
+(0.9951–1.0049).
+
+## 2026-11-02 · S5b: discovery phase on the session-2 run — gates and DISCOVERY statistics (§9.4 step 5; times UTC)
+
+Command, worktree root, 23:53:24Z: `python3 scripts/realizednull_analyze.py --run-dir
+studies/realizednull/results/q14_full_a1 --phase discovery`, exit 0. It wrote `thresholds.json`, `discovery.json` and
+`controls.json`. Analysis commit `38b12cd93`, dirty (this journal, the operations record, the spend record and
+untracked result files). D = 64–97, C = 0–63, G-ID1/3 on 0–97. Every number below is **DISCOVERY**. Nothing under
+`sealed/` was read.
+
+Printed: `FAIL G-SCALE: RUN-DOES-NOT-COUNT (gating=True)`, `FAIL G-GEN:rt / rt2x / emt: draw does not count
+(gating=False)`, `FAIL G-DRAWS:R: RT-DOES-NOT-COUNT (gating=True)`, `FAIL G-DRAWS:T: T-DOES-NOT-COUNT (gating=True)`,
+`θ_E on D = 7.5844 [5.8585, 10.6289]`, `θ_M on D = 6.3905 [4.8807, 9.1539]`.
+
+**Every gate** (`controls.json → gates`):
+
+| gate | value | rule | pass |
+|---|---|---|---|
+| G-ENV | nothing missing, `sdpa` | §6.1, q14 set | yes |
+| G-MASK (not gating) | native `causal`, decision mode `causal`; `r3_required` false, `mask_unknown` false | §2.4 | yes |
+| G14-PRE | as the cell's (N1's second evaluation agrees) | §6.1, q14 | yes |
+| G-ID1 / G-ID3 | max \|Y\| on 0–97 = 0.0 / 0.0 | ≤ 1e-3 | yes |
+| G-ID2 | 0.0 | ≤ 0.02 | yes |
+| **G-SCALE** | **c_D(band)/max c_D(haar_s) = 0.021975 / 0.005322 = 4.1290** | **[5, 500]** | **no → RUN-DOES-NOT-COUNT** |
+| G-POS | c_D(topenergy32) 2.9568; 10 × haar max 0.0532 | ≥ 10 × haar max, finite, ≤ 20 | yes |
+| G-EMATCH (per draw) | 0 rejected | within 10% | yes |
+| G-REACH / G-PIVOT / G-EXHAUST, rt and emt | reachable; 0.0; 0.0 | §6.1 | yes |
+| G-MATCH:rt / :emt (per draw) | 0 rejected of 40 / 0 of 40 | §6.1 | yes |
+| **G-GEN:rt (per draw)** | **40 of 40 rejected**: summed ratio on D 0.9322–0.9475, median 0.9403 | within 5% | **no** |
+| G-GEN:rthalf (not gating) | 0 rejected of 3 (0.9692–0.9712) | within 5% | yes |
+| G-GEN:rt2x (not gating) | 3 of 3 rejected (0.9277–0.9347) | within 5% | no |
+| **G-GEN:emt (per draw)** | **40 of 40 rejected**: 0.9142–0.9332, median 0.9256 | within 5% | **no** |
+| G-DRAWS:E / :M | 40 of 40 / 40 of 40 | ≥ 32 | yes |
+| **G-DRAWS:R** | **0 of 40** | ≥ 32 | **no → RT-DOES-NOT-COUNT** |
+| **G-DRAWS:T** | **0 of 40** | ≥ 32 | **no → T-DOES-NOT-COUNT** |
+| G-MDENOM (not a failure) | c_D(band_mean) 0.015323, interval [0.010226, 0.020787]; haar_mean max 0.003779 | fires iff the interval contains 0 or lies below the haar_mean max | does not fire |
+| G-BRACKET:E / M / R / T | share 0.0 each | ≤ 10% | yes |
+| G-DOSE | 0 computable steps (rt draws do not count; rt2x does not count) | [1.41, 4] | pass with n_steps 0 |
+| G-MEANPOS | c_D(topsigma32_mean) 0.6315; floor 0.1 | ≥ floor | yes |
+| G-PSEUDO (not gating) | 0.0, not formed (no counted RT draw) | ≤ 0.10 | — |
+| G-BOOT:E / M | 0.0 / 0.0 | ≤ 0.01 | yes |
+| G-READOUT:E / M / R / T | nothing missing | all three present | yes |
+| G-NOLEAK (script) | 0 leaks over every run file outside `sealed/`, `job.log` included | none | yes |
+
+**G-SCALE prediction (S4d, `results/q14_gscale_prediction/gscale.json`; registered in U5's decision 1): 4.129 on D
+against the floor of 5. Observed 4.12903.** The prediction landed. Its refutation, "G-SCALE ≥ 5 on D", did not occur.
+The new Haar draws s3 and s4 did not raise the Haar maximum (haar max 0.005322).
+
+**DISCOVERY statistics on D** (counted draws; N1's decision interval, 10,000 window-bootstrap replicates):
+
+| stat | family / comparator | draws | c_D comparator (nats/token) | geo. mean c_D draws | θ on D [95% interval] | sd(ln r_d) |
+|---|---|---|---|---|---|---|
+| θ_E | em / band (zero) | 40 | 0.021975 | 0.166669 | **7.5844 [5.8585, 10.6289]** | 0.0607 |
+| θ_M | em_mean / band_mean (mean) | 40 | 0.015323 | 0.097920 | **6.3905 [4.8807, 9.1539]** | 0.0642 |
+| θ_R | rt / band | 0 counted | — | — | not formed (G-DRAWS:R) | — |
+| θ_T | emt / band | 0 counted | — | — | not formed (G-DRAWS:T) | — |
+
+- D costs (nats/token): band 0.021975 [0.014693, 0.029910]; band_zt 0.021944; band_mean 0.015323; topenergy32
+  2.9568; topsigma32 3.1589; anti32 3.1735; bottomsigma32 0.000478 [−0.000446, 0.001328]; topenergy32_mean
+  0.2234; topsigma32_mean 0.6315; none 0.0 (ppl 6.1729 on D).
+- Exploratory, from `discovery.json → exploratory`: spec/band 7.148 (5 draws), em_zt/band_zt 7.113 (5), haar/band
+  0.2102 (5), spec_mean 2.596 (3), haar_mean 0.1272 (3), rthalf/band 0.4885 (3, the only counted constructed
+  family). GB-2c rule: N(EM)/N(band) on C = 5.353 (median of 40), inside θ_E's D interval → label
+  `MECHANISM-DIRECTIONAL` as the script prints it. Dose fit over 3 rthalf points only: b = −28.6, interval
+  [−167, 143] (1,045 degenerate replicates); not informative.
+- **EXPLORATORY, outside the frozen tree** (scratch, from `window_nll_rd.jsonl`; the same code reproduces θ_E =
+  7.5844 exactly): over all 40 rt draws, which G-GEN excludes, geometric mean of c_D(rt_s)/c_D(band) = **0.9053**
+  (sd of ln r 0.148, per-draw range 0.670–1.334); over all 40 emt draws, 7.776 (sd 0.071); rt2x 2.259 (3);
+  rt_zt/band_zt 0.853 (5); rt_mean/band_mean 0.735 (5). These draws carry 93–95% (rt) and 91–93% (emt) of the band's
+  quantity on D (G-GEN above). The number has no registered status: G-DRAWS:R decides that θ_R is not formed.
+- Thresholds (`thresholds.json`): δ 1.140390; E: s 0.0607, D 40, power_E 1.0; M: s 0.0642, D 40, power_M 1.0; R and
+  T: s null, D 0, so `p_control_rule_at_1`, `p_lo_at_1.30`, `p_beyond_at_1.30`, `h2_reachable_at_1.30` and
+  `power_T` are null; f_H2 0.0, not formed; ε_M 0.002; top-up `fires: false`.
+
+**Correction to this session's smoke entry.** There I read the smoke's G-GEN miss (0.73–0.94) as a consequence of its
+4-window C. The full cell has C = 64 windows and still misses G-GEN on every rt, rt2x and emt draw (0.914–0.948).
+So the 4-window C does not explain the miss on 14B. Session 1's 39 of 40 at C = 64 (P7) was calibrated on PG1's
+Grams; no 14B G-GEN calibration exists.
+
+## 2026-11-02 · S5b: predictions before unblinding (§9.4 step 6; SPEC §11 row 15 restated unchanged)
+
+| row | quantity (F unless noted) | H0-WINDOWS | H0-MEAN | H1 CONTROL-RULE | H2a BEYOND-CHEAPER | H2b BEYOND-COSTLIER | observed | verdict |
+|---|---|---|---|---|---|---|---|---|
+| 15 | session 2: θ_R on O3 | — | — | inside [0.877, 1.140] (weight-only residual 1.080) | — | — | | |
+
+Copied byte for byte from `SPEC.md` line 1610 at HEAD `38b12cd93`. Rows 1–14 are session 1's and were filled at
+its unblinding. The registered expectation for this run (U5's decision 1 and the S4d prediction): the label
+`RUN-DOES-NOT-COUNT (G-SCALE)`. §6.4's first line stops the tree on a run-gate failure, and G-SCALE failed on D.
+G-DRAWS:R (0 of 40) also means θ_R is not formed on F. Row 15's observed cell can only read "not formed".
+
+## 2026-11-02 · S5b: R3 and R4 decisions (§9.4 step 7; frozen rules, before unblinding)
+
+- **R3 does not run.** The decision run's native mode is `causal` and G-MASK passes (`r3_required` false,
+  `mask_unknown` false).
+- **R4 does not run.** §6.5 fires iff sd(ln r_d) on D exceeds 0.22 for a confirmatory family: E 0.0607, M 0.0642;
+  R and T have no counted draws. `thresholds.json → topup.fires` is false.
+- So `thresholds.json` from this discovery phase is final.
