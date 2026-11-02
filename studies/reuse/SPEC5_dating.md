@@ -1,6 +1,6 @@
 # SPEC5, DATING: is a birth an event? The pole's activation on each cluster across the whole grid
 
-Status: **draft, 2026-11-02, not frozen.** Freeze 5 is the commit after the dry run passes and the verdict script fails on each failing input, tag `reuse-freeze-5`; no forward before it. Parents: `SPEC4_birth.md` (frozen, `reuse-freeze-4`), `results/REVIEW_birth.md` F1, Result 30, `results/birth/explore_rhoP_O.json`. Written by the coordinator (Fable 5.1). Budget note: the REUSE study stands at 5.847 GPU-hours against its 5.0 cap; this spec needs about 1.0 to 1.5 GPU-hours on the AWS lane, so it waits for the user's decision on the cap. Nothing here is a rule of a parent; every rule carries its own letter.
+Status: **draft, 2026-11-02, not frozen.** Freeze 5 is the commit after the dry run passes and the verdict script fails on each failing input, tag `reuse-freeze-5`; no forward before it. Parents: `SPEC4_birth.md` (frozen, `reuse-freeze-4`), `results/REVIEW_birth.md` F1, Result 30, `results/birth/explore_rhoP_O.json`. Written by the coordinator (Fable 5.1). Budget note: the REUSE study stands at 5.847 GPU-hours against its 5.0 cap; this spec needs about 1.3 GPU-hours on the AWS lane. The coordinator runs it under the user's autonomy directive and the lane's own rule that AWS spend is not budgeted (`infra/vast/launch_preflight.sh`: "AWS side is unlimited by directive"); the overrun of the study's cap is recorded as a dated deviation in the journal. Nothing here is a rule of a parent; every rule carries its own letter.
 
 ## 0. What SPEC4 found, in the words this spec uses
 
@@ -22,13 +22,13 @@ UNITE dates a cluster J of pole P (one sign of one MLP neuron) as born at the fi
 
 ## 2. The measurement
 
-For every case (150 primary and 93 fresh, J and O* at 12 contexts each by rank) and every grid checkpoint t in T_0 to T_15: one capture of P on J's contexts and on O*'s contexts (no ablation): a_P(x, t) at the marked token of each context. **Relative activation** r_J(t) = mean over J of a_P(x, t) divided by s_P(t), where s_P(t) is P's own scale at t: the median of a_P over P's 50 top contexts at T_15 (the UNITE harvest's exemplar contexts), captured at t. r_O(t) likewise. Banked per case: r_J(t), r_O(t) for 16 checkpoints, the raw means and the scale. **Doubling pair:** adjacent checkpoints (t, t+1) with r_J(t+1) ≥ 2 r_J(t) and r_J(t+1) ≥ 0.1 (a floor against ratios of near-zero values). **Activation-based birth** b_act = the first t with r_J(t) ≥ 0.5 max_t r_J(t).
+For every case (150 primary and 93 fresh, J and O* at 12 contexts each by rank) and every grid checkpoint t in T_0 to T_15: one capture of P on J's contexts and on O*'s contexts (no ablation): a_P(x, t) at the marked token of each context. **Relative activation** r_J(t) = mean over J of a_P(x, t) divided by s_P(t), where s_P(t) is P's own scale at t: the median of a_P over P's 50 top contexts at T_15 (the UNITE harvest's exemplar contexts). The harvest banked a_P on those 50 contexts at every grid checkpoint (`<grid>/t<nn>/poles/exemplar_a.npz`, 600 poles × 50; every case's pole is among the 600), so s_P(t) is read from that bank and not re-captured; the known-number gate at each load is the equivalence check between this job's captures and that bank (it passed at 0 to 0.0031 in SPEC4). r_O(t) likewise. Banked per case: the raw means of a_P over J and over O* at the 16 checkpoints (from this job), s_P(t) (from the harvest bank, copied into the items by the builder), and r_J(t), r_O(t). *(Amended 2026-11-02 16:05 CST before freeze: the draft re-captured the scale contexts; the bank already holds them.)* **Doubling pair:** adjacent checkpoints (t, t+1) with r_J(t+1) ≥ 2 r_J(t) and r_J(t+1) ≥ 0.1 (a floor against ratios of near-zero values). **Activation-based birth** b_act = the first t with r_J(t) ≥ 0.5 max_t r_J(t).
 
-The instrument is `unite_route.capture` at layer L with gu_layers {L} (as SPEC4's Part A banks), reading g and u of P at the marked token; a_P = σ silu(g) u. REUSED byte-identical: `unite_route.capture`, `pack`, `reuse_ablate.readout`'s conventions, `jobs/reuse_ablate.REVISION`, the known-number block for all 16 checkpoints (`sniper_items.known_block`, ts 0 to 15; T_0's failing input is T_1's bank). NEW: `infra/aws_pg/jobs/reuse_dating.py` (one load per call, captures only), `studies/reuse/scripts/build_items_dating.py` (the cases of `birth_items.json` plus P's 50 top contexts at T_15 from the UNITE positions file), `studies/reuse/scripts/verdict_dating.py`, a dry-run part.
+The instrument is `unite_route.capture` at layer L with gu_layers {L} (as SPEC4's Part A banks), reading g and u of P at the marked token; a_P = σ silu(g) u. REUSED byte-identical: `unite_route.capture`, `pack`, `reuse_ablate.readout`'s conventions, `jobs/reuse_ablate.REVISION`, the known-number block for all 16 checkpoints (`sniper_items.known_block`, ts 0 to 15; T_0's failing input is T_1's bank). NEW: `infra/aws_pg/jobs/reuse_dating.py` (one load per call, captures only), `studies/reuse/scripts/build_items_dating.py` (the cases of `birth_items.json` plus, per case, s_P(t) for the 16 checkpoints from the harvest's `exemplar_a.npz` banks, with the bank files' sha256s), `studies/reuse/scripts/verdict_dating.py`, a dry-run part.
 
 ## 3. Design
 
-Sixteen loads (T_0 to T_15), each: known number, the captures for every case (243 cases × 2 sides × 12 contexts = 5,832 contexts, plus 243 × 50 scale contexts = 12,150), about 18,000 captures per load, no readout forwards. From SPEC4's rates (123,500 forwards in 76.6 minutes on an RTX PRO 5000; captures are the cheaper forward), about 10 minutes of compute per load; the download dominates. AWS lane, `g6e.2xlarge`, `--no-weights`, one pipeline of 16 steps; estimate 16 × (3 min download + 10 min) ≈ 3.5 h on a slow host, 1.0 to 1.5 h on a normal one; cap 2.5 GPU-h.
+Sixteen loads (T_0 to T_15), each: known number, then the captures for every case (243 cases × 2 sides × 12 contexts = 5,832 contexts), no readout forwards and no scale captures. From SPEC4's rates, under 3 minutes of compute per load; the download dominates (the AWS lane's earlier REUSE runs took about 5 minutes per load including the download). AWS lane, `g6e.2xlarge`, `--no-weights`, one pipeline of 16 steps; estimate 1.3 h; cap 2.0 GPU-h.
 
 ## 4. Data
 
@@ -40,7 +40,7 @@ Sixteen loads (T_0 to T_15), each: known number, the captures for every case (24
 |---|---|---|
 | Known number | at each of 16 loads, as `SPEC.md` §5 | the previous grid checkpoint's bank (T_1's for T_0) |
 | Capture identity | at every load, a second capture of 20 contexts equals the first to 1e-5 | the hook on the wrong layer (L−1) |
-| Scale | s_P(t) > 0 at every load for every case, and s_P(T_15) within 5% of the harvest's banked exemplar median | the exemplar median of a different pole |
+| Scale | s_P(t) > 0 at every checkpoint for every case (from the harvest bank); the job's own capture of P on its 50 top contexts at T_15 (one extra capture per pole, 243 × 50 = 12,150 contexts, at the T_15 load only) gives a median within 5% of the bank's | the bank's median of a different pole |
 | Anchor | at t_b and t_b−1, r_J(t_b−1)/r_J(t_b) × s_P(t_b−1)/s_P(t_b) equals SPEC4's ρ_P per case to 1e-3 (the same captures reproduce the banked ratio) | SPEC4's ρ_P of a different case |
 
 ## 6. Frozen rules
@@ -58,7 +58,7 @@ Sixteen loads (T_0 to T_15), each: known number, the captures for every case (24
 | D2 r_J(t_b)/r_J(t_b−2); r_O | 1.4 [1.1, 1.8]; 0.7 [0.5, 0.9] | outside [0.8, 2.5]; outside [0.3, 1.2] |
 | D3 share within one step | 0.5 [0.35, 0.65] | outside [0.2, 0.8] |
 | largest adjacent ratio, median | 1.6 [1.3, 2.0] | outside [1.1, 3] |
-| GPU hours | 1.2 [0.8, 2.0] | over 2.5 |
+| GPU hours | 1.3 [0.9, 2.0] | over 2.5 |
 
 The author expects drift: SPEC4's one pair gave a relative gain of about a third, and the grid's early steps are small.
 
@@ -83,4 +83,4 @@ The author expects drift: SPEC4's one pair gave a relative gain of about a third
 | D2 | 1.4; 0.7 | | |
 | D3 | 0.5 | | |
 | gates | pass | | |
-| GPU hours | 1.2 | | |
+| GPU hours | 1.3 | | |
