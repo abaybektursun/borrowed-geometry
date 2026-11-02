@@ -7,8 +7,7 @@ Requirements (§9), applied to every raw offer: verification "verified", rentabl
 inet_up_cost <= 0.0001 $/GB, storage_cost <= 0.30 $/GB-month, gpu_ram >= 32 GB, cpu_ram >= 32 GB, disk_space >= the manifest's disk, one GPU,
 compute_cap >= 800, cuda_max_good >= 13.0, no "CMP" in gpu_name, the machine not in controller.wedged_machines() and the offer not in
 infra/vast/HOSTS.json known_bad. Units of the raw JSON: gpu_ram and cpu_ram are in MB. gpu_ram is compared with 32,000 MB, vast's own GB in the query
-(an RTX 5090 reports 32,607 MB and §9's table counts it as 32 GB); cpu_ram with 32 x 1,024 MB, as the coordinator set on 2026-11-02 (stricter than the
-query's cpu_ram>=32 for hosts between 32,000 and 32,767 MB).
+(an RTX 5090 reports 32,607 MB and §9's table counts it as 32 GB); cpu_ram with 32,000 MB likewise (the query's cpu_ram>=32 admits a 32,202 MB host, so the same GB is used here; coordinator, 2026-11-02).
 Price, for each offer:
     estimated minutes = 10 x (14.9 x 8,000 Mb / min(inet_down, 1,500 Mb/s)) / 60 + 28 x max(0.5, 93.6 / dlperf) + 10
     estimated cost    = (dph_total + storage_cost x disk / 730) x minutes / 60
@@ -30,7 +29,7 @@ GB_DOWNLOAD, N_LOADS, HUB_CAP = 14.9, 10, 1500
 COMPUTE_MIN, L40S_DLPERF, MAX_SPEEDUP_FRAC, OVERHEAD_MIN = 28, 93.6, 0.5, 10
 TIE = 0.10
 COST_CAP = 2.00
-GPU_RAM_MB, CPU_RAM_MB = 32_000, 32 * 1024
+GPU_RAM_MB, CPU_RAM_MB = 32_000, 32_000
 
 
 def minutes(o: dict) -> float:
