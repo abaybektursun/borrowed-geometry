@@ -10,7 +10,7 @@ OLMo 3 (7B) at checkpoints of its first training stage; the last is the final ch
 
 A task's drivers are the 50 earlier-layer neurons with the largest summed direct contribution to the neuron's output on the task's passages. The response is that output at one marked token per passage.
 
-The test holds the older task's drivers at their average output and measures the drop in the response to the newer task's passages. That drop, divided by the drop when the newer task's own drivers are held, is the reuse ratio. It is 1 for equal dependence on both sets, 0 for none on the older. Cases whose own drivers barely move the response are set aside. Values are medians over the live cases, with 95% intervals from 2,000 bootstrap resamples.
+The test holds the older task's drivers at their average output and measures the drop in the response to the newer task's passages. That drop, divided by the drop when the newer task's own drivers are held, is the reuse ratio. It is 1 for equal dependence on both sets, 0 for none on the older. Cases whose own drivers barely move the response are set aside. Medians over the live cases, with 95% intervals from 2,000 bootstrap resamples.
 
 The null is one neuron's output plus a weighted output of a second, unrelated neuron, read as one neuron with two tasks: 56 sums. The ceiling is one task split into two halves that share no document: 138 reads of 129 splits.
 
