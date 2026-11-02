@@ -1967,3 +1967,28 @@ Instance 58846849 (RTX PRO 5000 Blackwell, 50.8 GB; torch 2.12.0+cu130, transfor
 ## 2026-11-02 11:46 CST, SPEC4 run: watch bound raised to 3.9 h (coordinator; infrastructure, inside the money cap)
 
 Five of ten loads banked at 17:41Z (T_15, T_5, T_6, T_7, T_8; each with identity exactly 0 where read, 0 set members in B_t, 3,412 members, peak memory 20.5 to 20.6 GB). The host's checkpoint downloads take 6 to 15 minutes each, so the run was projected to end between 18:40Z and 19:30Z against the manifest's 3-hour kill at 19:11Z, which would have destroyed the instance and lost the whole cell. The watch bound `max_billed_h` is raised from 3 to 3.9 hours in the banked and the repo manifests: 3.9 h at $0.756 per hour is $2.95, inside the §9 cap of $3.00. §5's billed-time prediction (0.75 h [0.5, 1.3], refuted over 2 h or $2) is read against the realized hours when the rental closes.
+
+## 2026-11-02 13:16 CST, SPEC4 bank pulled, samples opened, §5 restated before the one verdict run (coordinator)
+
+The cell completed its ten steps on the box at 18:4xZ (`pipeline_status.json` complete, 10 of 10); the live mirror `live_out/birth/` (2,752 objects, 1.4 GB, every load with status done, object counts equal to the verified cell copy for every load it has finished uploading) is pulled to `results/birth/1/`; the verified copy under `cells/birth/` is still uploading T_15 at 19:13Z (billed 3.06 h). Samples opened before any number (`scripts/review/birth_samples.py`): per tercile the live primary cases with the highest and lowest I′ at birth (tercile 0: `L07N2194+:c0` I′ 0.873 on the marked token `arts`, a_P 0.581 → 0.063 under own′ and → 0.106 under cross′; `L05N6854+:c0` I′ −0.065 on `future`, a_P 24.05 → 4.89 under own′ and → 24.80 under cross′; tercile 1: `L18N703-:c0` 0.750 on `FB`; `L18N8102+:c4` −0.067 on ` It`; tercile 2: `L26N3583-:c1` 0.644 on `dives`; `L22N10231+:c2` −0.042 on ` by`), one fresh case per tercile (`L04N6289+:c4` 0.355, `L11N10245+:c1` 0.113, `L22N3469-:c3` 0.238), the five largest ablated drivers of each with their ā, none in B_t; one pre-birth case (`L04N3542-:c2`, born T_8, before T_7: a_P on J 5.31 before against 9.57 at birth, ρ_P 0.555; ρ_a(J) 1.35, ρ_a(O*) 1.87; banks at T_8 and T_7 with 7 J and 12 O* contexts). Every prompt is the forwarded text ending at the marked token.
+
+SPEC4 §5, restated before the verdict runs, verbatim from the frozen file:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| null′ at T_15 (M2 input) | 0.05 [0.02, 0.10] | outside [0.00, 0.12] |
+| null′ at birth | 0.01 [0.00, 0.03] | outside [−0.02, 0.05] |
+| room-c at birth | 0.45 | under 0.20 |
+| I′ at birth, primary re-read | 0.17 [0.12, 0.23] | outside [0.08, 0.30] |
+| I′ at birth, fresh set | 0.17 [0.10, 0.25] | outside [0.05, 0.35] |
+| I′ at T_15, primary | 0.24 [0.18, 0.31] | outside [0.12, 0.40] |
+| M1, foreign′ − random′ at T_15 | 0.02 [−0.01, 0.04] | above 0.05 |
+| R2c | specific against both | either interval contains 0 |
+| R3c | generic, difference 0.00 [−0.05, 0.05] | interval above 0.05 or below −0.05 |
+| S1, fresh s′ | 0.11 [0.07, 0.15] against a null′ p95 of 0.05 and a ceiling′ of 0.38 | interval touches the p95 |
+| L1 | H_read: r_a 0.75 [0.55, 0.95], r_ω 0.35 [0.15, 0.55], ρ_P 0.15 [0.05, 0.30] | r_a under 0.5 or r_ω over 0.5 |
+| gate L baseline, ρ_a(O*), ρ_ω(O*) | 1.0 [0.8, 1.2] each | outside [0.5, 2.0] |
+| peak GPU memory, deepest poles | 23 GB [19, 27] | outside |
+| billed time on the rental | 0.75 h [0.5, 1.3]; cost $0.6 [0.4, 1.2] of credit | over 2 h or $2 |
+
+The verdict runs once now, `scripts/verdict_birth.py` at commit `91afec89d` (HEAD `bd5a9f3c3` holds the same file), on `results/birth/1`; then its four failing inputs; then the recount under seed 1.
