@@ -105,3 +105,7 @@ studies/lineage/paligemma1-pi0/research/copernicus_board.md
 research-evaluation/
 research-evaluation-fable/
 ledger_look.png
+
+# AWS CLI partial downloads (a 232-280 MB one blocked the 2026-11-01 push; infra/operations/history/2026-11-01_REWRITE.md)
+*.pt.????????
+**/lens.pt.*
