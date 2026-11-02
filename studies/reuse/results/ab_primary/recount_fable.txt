@@ -1,0 +1,13 @@
+jobs 150, live at birth 139, live at T_15 148, cancelled at birth 11
+own ceiling reads at birth 138, finite 138, median I_ceil 0.8722
+head null at birth 0.2732 [0.1775, 0.3591], p95 1.1746; room -0.3024 (line 0.200), shuffled -0.7358
+R1h median I_head at birth 0.6926 [0.6028, 0.7694] on 139 live, 95 neurons -> real higher; room under the line: cannot separate
+R2h cross - foreign 0.1392 [0.0938, 0.1811]; cross - active 0.2279 [0.1892, 0.2520] -> specific
+R5h paired I_head - I_MLP 0.3961 [0.3316, 0.4464] on 138 -> heads more
+  median own fall at birth over 150: 0.4113; over live: 0.4204
+  median cross fall at birth over 150: 0.2526; over live: 0.2564
+  median random fall at birth over 150: 0.0133; over live: 0.0133
+  median foreign fall at birth over 150: 0.0947; over live: 0.0999
+  median active fall at birth over 150: 0.0301; over live: 0.0299
+  I_head by clusterer label (descriptive): related 0.798 (n 53), unrelated 0.605 (n 86)
+  I_head at T_15 median 0.7787 over 148 live

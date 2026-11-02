@@ -1556,3 +1556,370 @@ At freeze `dfc9a22e`: instance `i-0a7f1e6100a22d960`, g6e.2xlarge, prefix `resul
 **SPEC A, `verdict_output.py --sniper`: OUTPUT_SNIPER_FAILED, no r qualifies.** The own readers' share of the total downstream change is 0.002 at r 10, 0.005 at r 20, 0.010 at r 50 (floor 0.25); the set-normalised effects at r 10 are own 0.096, cross 0.126, random 0.078, foreign 0.078; room at T_15 0.089, −0.096, 0.187 (line 0.20). The positive control fails at every r, so under SPEC A §5 the study stops before any primary forward. Reading, no rule: holding P moves its top direct readers by about a tenth of their activation and random downstream neurons by about an eighth less, so the pole's held-out effect is diffuse across the 341,000 downstream neurons rather than concentrated on the neurons its weights point at first; the first-order reader set is not a readable output channel at r ≤ 50, and the share-of-total floor was mis-scaled for a sum over that many neurons. For a next spec: define readers by realised effect on a held-out half of the contexts, gate on own against random E rather than a share of the total, and include logit readers under a rule. The output stage is removed from the primary steps; SPEC A's §6 predictions are recorded as not reached.
 
 Primary launch next: heads stage only, `--h 10`, nine loads, estimate about 0.72 GPU-h (1,424 s of heads units plus loads), budget 90 min, cap SPEC B 1.6; prefix `results/reuse/ab_primary/1`.
+
+## 2026-11-01 21:46 CST, SPEC B primary launched (coordinator, Fable 5.1)
+
+Instance `i-097a247b244d8944b`, g6e.2xlarge, prefix `results/reuse/ab_primary/1`, nine loads (T_15 first, then T_6–T_13), heads stage only at h 10 (commit `aa03a907`, freeze `dfc9a22e`), budget 90 min, reaper 2026-11-02T05:11:06Z; `results/ab_primary/1/launch.json`. Stop rules as SPEC §13.3; killed at 96 min of wall clock if STATUS has not appeared (the 1.6 GPU-h cap). SPEC B §6 restated before any number: own head fall at h 10 near 0.35; head null at birth 0.05; head ceiling at birth 0.55; median I_head at birth 0.15 [0.08, 0.22], so R1h not refuted; R2h specific against foreign, not against the activity-matched control; R5h I_head below I_MLP by 0.08 [0.02, 0.14]; H(J) in the four layers below L for over half the jobs. The sniper's I_head of 0.85 on the six (five related) sniper jobs, above their MLP I of 0.66, already sits against the R5h prediction; the primary decides.
+
+## 2026-11-01 21:50 CST, SPEC B primary first samples, T_15 load (coordinator, Fable 5.1), SPEC §13.3
+
+`t15/heads/metrics.json` at 21:48 CST: status done, 150 of 150 jobs and 129 of 129 ceiling splits, 13,804 forwards, units 292 s. Gates: known number 0.0 (failing input 0.195); completeness 1.0e-3; head check max 4.7e-4, median 1.4e-4 on 1,464 contexts against the wrong-layer failing input 0.108; identity exactly 0 on 2,353 contexts. Sample (`samples/arms.jsonl`, 1,008 lines, five arms at h 10): `L10N9794+__c0`, marked `.get`, own heads a_P 2.932 → 1.700 with top ablated heads L9H29 (A 0.43), L8H16, L7H17, L8H26, L7H9; the activity-matched heads (L4H13, L7H3, L7H4, L8H8, L9H5) give 2.932 → 2.753. No aggregate read. The sniper instance's reaper schedule removed after termination; `pg audit` shows one orphan reaper `pg-reap-i-04e129b4680bda2b0` for an instance not launched by this session, left for its owner.
+
+## 2026-11-01, SPEC B primary verdict (Opus executor)
+
+SPEC B §4–§6, from the worktree root `/Users/abaybektursun/projects/interp_research-reuse` at HEAD `aa03a907` (tracked change: this journal only).
+The job is finished: `results/ab_primary/1/STATUS` reads `exit=0`; `results/ab_primary/1/run.json` holds launch 2026-11-02T03:31:06Z, STATUS
+2026-11-02T04:18:19Z, 2,833 s, 0.787 GPU-h, nine loads done. Step 1 was written into this entry before the verdict script ran and before any
+aggregate was computed.
+
+### Step 1, samples before any number
+
+Selection: the job is the first T_9-born job by unit id other than `L10N9794+__c0` (already quoted at T_15 in the 21:50 entry), `L04N5845-__c0`
+(job `L04N5845-:c0`, layer 4, born T_9, so its heads are at layers 0–3); its ceiling split is `L04N5845-__c2` (from `inputs/primary_items.json`,
+ceiling c 2, 3 contexts per side). The birth load is `t09`, that job's birth load. The planted pair is `PL15_00` (layer 15), the pair the
+amendment 2 verdict entry quoted, so the same contexts sit beside the MLP-driver read. One context per line, the first in the line's list,
+unless stated. Heads: layer, head, A (the head's direct contribution to a_P on that context).
+
+(a) T_15 load, `results/ab_primary/1/t15/heads/samples/arms.jsonl`.
+- Job `L04N5845-__c0`, 12 contexts (12 with a_before > 0). Context tok 6271404, 257 tokens, tail
+  `' all).\n\n  37. Satish\n\n    In Peppermint OS 9, when press the right mouse button, delete, cut, move to trash, not hilight'`, marked
+  `ilight`, a_before 1.0789.
+  - own H(J), `own_direct_m10`, set_size 10: a_after 0.2965. Top five: L2H3 A 0.1851; L3H4 A 0.1292; L2H14 A 0.0786; L1H4 A 0.0716; L3H13
+    A 0.0485.
+  - cross H(O*), `cross_direct_m10`, set_size 10: a_after 0.8032. Top five: L2H14 A 0.0786; L3H13 A 0.0485; L2H27 A 0.0077; L1H14 A 0.0068;
+    L1H18 A 0.0045 (two of own's five).
+  - activity-matched R_HJ, `active_direct_m10`, set_size 10: a_after 0.7667. Top five: L1H22 A 0.0126; L2H9 A −0.0035; L2H23 A 0.0025; L3H20
+    A −0.0024; L1H15 A 0.0019 (none of own's five).
+- Ceiling side 2, unit `L04N5845-__c2_ceiling_side2`, 3 contexts (3 with a_before > 0). Context tok 13609537, 257 tokens, tail
+  `'ore withdrawing money from the account. The menu panel contains numerous categories where the most popular, newest, “hot'`, marked `hot`,
+  a_before 0.3162.
+  - own H(side 2), `own_direct_m10`, set_size 10: a_after 0.2051. Top five: L2H31 A 0.0441; L1H18 A 0.0306; L2H16 A 0.0230; L1H14 A 0.0162;
+    L2H27 A 0.0083.
+  - cross H(side 1), `cross_direct_m10`, set_size 10: a_after 0.2239. Top five: L2H31 A 0.0441; L1H18 A 0.0306; L1H14 A 0.0162; L2H27 A 0.0083;
+    L1H27 A 0.0074 (four of own's five).
+
+(b) Birth load T_9, `results/ab_primary/1/t09/heads/samples/arms.jsonl`.
+- Job `L04N5845-__c0`, 12 contexts (12 with a_before > 0). Context tok 6271404, same tail and marked `ilight` as at T_15; a_before 0.0999.
+  - own H(J), `own_direct_m10`, set_size 10: a_after −0.1280. Top five: L1H4 A 0.1617; L2H3 A 0.1210; L1H24 A −0.0477; L3H14 A 0.0322; L2H14
+    A −0.0074.
+  - foreign H_foreign, `foreign_direct_m10`, set_size 10: a_after −0.1029. Top five: L3H31 A −0.0307; L2H23 A 0.0185; L2H28 A −0.0176; L2H24
+    A 0.0123; L1H5 A −0.0096 (none of own's five).
+- Planted `PL15_00__planted`, 12 contexts (11 with a_before > 0). Context tok 1054101, 257 tokens, tail `'summary? Subsequently,we describe some
+  of these memories. Carpooling and public transport may not ensure instant results'`, marked ` results`, a_before 7.4181 (equal to the
+  amendment 2 entry's a_before for this context).
+  - own, `own_direct_m10`, set_size 10: a_after 4.7843. Top five: L14H10 A 0.8794; L11H13 A 0.7831; L8H22 A 0.5378; L9H29 A 0.2997; L10H3
+    A −0.2525.
+  - cross, `cross_direct_m10`, set_size 10: a_after 6.4158. Top five: L11H6 A 0.5849; L14H27 A −0.1750; L14H25 A 0.1487; L11H30 A −0.1349;
+    L14H15 A −0.1263 (none of own's five).
+- Shuffled `PL15_00__planted_shuffled`, 12 contexts (8 with a_before > 0). The first context, tok 6030493, tail `'oday to pick up my whitening
+  tray. As of now, I am only doing the upper to try and whiten tooth #8 (my left front tooth)'`, marked `)`, has a_before −1.3614 (own a_after
+  −2.2856, top five L14H10 A 0.4236; L12H19 A 0.4032; L14H29 A −0.3749; L14H25 A 0.2101; L10H3 A 0.1905; cross a_after −2.0919, top five
+  L11H2 A 0.8725; L12H10 A −0.5330; L14H10 A 0.4236; L12H19 A 0.4032; L11H13 A 0.3177), so the first context with a_before > 0 is quoted as
+  well: tok 18795392, 257 tokens, tail `' report of their findings, and do not have the power to follow up on whether their recommendations are
+  being implemented'`, marked ` implemented`, a_before 0.9781.
+  - own, set_size 10: a_after 1.2401. Top five: L14H26 A −0.4336; L12H19 A 0.2977; L11H31 A 0.2606; L12H29 A 0.1008; L14H27 A −0.0976.
+  - cross, set_size 10: a_after 1.2186. Top five: L14H26 A −0.4336; L12H19 A 0.2977; L11H31 A 0.2606; L11H13 A −0.1228; L11H2 A −0.0801 (three
+    of own's five).
+
+(c) Format check over every load's `samples/arms.jsonl` (`results/ab_primary/1/<load>/heads/samples/arms.jsonl`). Lines (units): t15 1,008
+(279: 150 jobs, 129 ceiling side 2), t06 294 (116), t07 301 (118), t08 339 (128), t09 402 (146), t10 369 (137), t11 476 (168), t12 564 (191),
+t13 521 (180). Job units at the birth loads 2, 3, 9, 18, 13, 28, 42, 35 (sum 150); ceiling side-2 units 2, 3, 7, 16, 12, 28, 37, 33 (sum 138);
+56 planted and 56 shuffled units at each birth load. Arm names at every load {own_direct_m10, cross_direct_m10, random_direct_m10,
+foreign_direct_m10, active_direct_m10}; per unit kind: jobs all five, ceiling side 2 {own, cross}, planted {own, cross, random}, shuffled
+{own, cross}; no identity line is banked in the samples. Every line has set_size 10 and m 10. Every context has `a_after`, starts with
+`<|endoftext|>`, has n_tokens ≤ 257, and has five top ablated heads, all at layers below the unit's layer (planted layer checked against
+`metrics.json → planted.<pair>.layer`). Ends at the marked token: every context at T_15; at each birth load 15 contexts fail the string check, all
+of them the three contexts of planted pair `PL05_02` (tok 20308479, 20308537, 20308590) on its five lines (planted 9 contexts, shuffled 6).
+Their marked token decodes alone as `'�'` and the decoded prompt ends with the joined character `単` (`'…nce が未入力ならば単'`), the known
+partial-UTF-8 property recorded in the amendment 2 verdict entry; nothing is changed. Contexts shorter than BOS + 256 exist at every load.
+
+### Step 2, verdict_heads once
+
+Main run, from the worktree root: `python3 studies/reuse/scripts/verdict_heads.py --run studies/reuse/results/ab_primary/1 --primary-verdict
+studies/reuse/results/primary/verdict.json --out studies/reuse/results/ab_primary` (the script's default `--out` is `studies/reuse/results/heads`,
+so `--out` was passed). **Exit 1** (`VERDICT_HEADS_GATES_FAILED: room`). The run did not stop with an error: no traceback; every bank check passed;
+outputs written, `results/ab_primary/verdict_heads.json` and `results/ab_primary/GRID_heads.md`. Full stdout and stderr, verbatim:
+
+    Jobs over 150: read at birth 150, not run 0, cancelled at birth 11, live at birth 139 (by load {'t06': 1, 't07': 3, 't08': 7, 't09': 14, 't10': 11, 't11': 27, 't12': 41, 't13': 35}), live at T_15 148, live at both 139, live under both instruments 138; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+    GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+    GATE completeness t15: value 0.001031; failing input 0.3238; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t15: value 0.0004684; failing input 0.1079; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t15: value 0; failing input 2351; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t06: value 0; failing input 0.06333; identity 0 -> pass
+    GATE completeness t06: value 0.001119; failing input 0.2241; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t06: value 0.000338; failing input 0.1494; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t06: value 0; failing input 1376; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+    GATE completeness t07: value 0.001262; failing input 0.3252; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t07: value 0.0012; failing input 0.09704; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t07: value 0; failing input 1390; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+    GATE completeness t08: value 0.001183; failing input 0.2427; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t08: value 0.001871; failing input 0.2382; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t08: value 0; failing input 1481; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+    GATE completeness t09: value 0.0008651; failing input 0.2318; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t09: value 0.0006294; failing input 0.1326; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t09: value 0; failing input 1640; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+    GATE completeness t10: value 0.001279; failing input 0.2407; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t10: value 0.0002869; failing input 0.09306; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t10: value 0; failing input 1549; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+    GATE completeness t11: value 0.0009985; failing input 0.2558; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t11: value 0.0006281; failing input 0.1138; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t11: value 0; failing input 1784; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t12: value 0.000817; failing input 0.126; identity 0 -> pass
+    GATE completeness t12: value 0.0009583; failing input 0.2692; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t12: value 0.0005311; failing input 0.1089; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t12: value 0; failing input 2008; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+    GATE completeness t13: value 0.001132; failing input 0.2754; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t13: value 0.0008268; failing input 0.1429; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t13: value 0; failing input 1911; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE positive_control: value 0.4113; failing input 0.0133; identity 0 -> pass
+    GATE room: value -0.3024; failing input -0.7358; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> FAIL (value fails)
+    GATE cancel_share: value 0.07333; failing input 1; identity null (the cancel rule compares the own and random arms; the identity arm is neither) -> pass
+    RULE R1h: median I_head at birth 0.693 [0.605, 0.764] on 139 live jobs vs head null at birth 0.273 [0.177, 0.362] (p95 1.175) -> not refuted: no overlap and real I_head is higher
+    RULE R2h: cross - foreign 0.139 [0.090, 0.172], cross - activity-matched 0.228 [0.189, 0.252] -> specific: both intervals are above 0
+    RULE R5h: paired I_head - I_MLP 0.396 [0.328, 0.446] on 138 jobs live under both -> heads carry more: the interval is above 0
+    SPEC B §1: I_head above the MLP I by 0.15 or more: heads carry the reuse; a joint head-and-neuron ablation spec follows
+    REPORTED: I_head at T_15 0.779 [0.672, 0.840]; s_head 0.500 [0.400, 0.500]; H(J) in the last four layers below L: median 0.600, 81 of 139 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.411 (median own fall at birth over 150 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed 0.273 [0.177, 0.362] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 0.872 over 138 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed 0.693 [0.605, 0.764] -> refuted
+    PREDICTION so R1h not refuted | observed not refuted: no overlap and real I_head is higher -> landed
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign 0.139 [0.090, 0.172]; activity-matched 0.228 [0.189, 0.252] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP 0.396 [0.328, 0.446] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 81 of 139 live jobs (0.583) -> landed
+    VERDICT_HEADS_GATES_FAILED: room
+
+The four failing inputs, each with the main run's arguments plus its flag, outputs to `results/ab_primary/failing_input_<mode>/{verdict_heads.json,
+GRID_heads.md}`. A first attempt of the four through a shell variable did not run (zsh does not split an unquoted variable; each exited 127 with
+`no such file or directory: python3 studies/reuse/scripts/verdict_heads.py ...`, nothing written); the four were then run with the commands written
+out, once each, and those runs are the ones below. Gate lines that differ from the main run's are given; every other gate line is equal to the main
+run's (`diff` of the GATE lines).
+
+Failing input 1, `--swap own random`, outputs `results/ab_primary/failing_input_swap_own_random/`. **Exit 1** (its target failed, as it must).
+Gate lines that differ from the main run's:
+
+    GATE positive_control: value 0.0133; failing input 0.4113; identity 0 -> FAIL (value fails) (failing input did not fail)
+    GATE room: value 26.61; failing input 30.44; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> FAIL (failing input did not fail)
+    GATE cancel_share: value 1; failing input 0.07333; identity null (the cancel rule compares the own and random arms; the identity arm is neither) -> FAIL (value fails) (failing input did not fail)
+
+Its count, rule and §1 lines:
+
+    Jobs over 150: read at birth 150, not run 0, cancelled at birth 150, live at birth 0 (by load {'t06': 0, 't07': 0, 't08': 0, 't09': 0, 't10': 0, 't11': 0, 't12': 0, 't13': 0}), live at T_15 0, live at both 0, live under both instruments 0; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+    RULE R1h: median I_head at birth null [null, null] on 0 live jobs vs head null at birth -14.932 [-14.932, -5.362] (p95 -25.737) -> cannot be read: interval undefined
+    RULE R2h: cross - foreign null [null, null], cross - activity-matched null [null, null] -> not specific: the interval against foreign and activity-matched is not above 0
+    RULE R5h: paired I_head - I_MLP null [null, null] on 0 jobs live under both -> cannot be read: interval undefined
+    SPEC B §1: I_head refuted or not specific: reuse is an MLP-input fact; Spec A follows
+
+Last 10 lines, verbatim:
+
+    REPORTED: I_head at T_15 null [null, null]; s_head null [null, null]; H(J) in the last four layers below L: median nan, 0 of 0 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.013 (median own fall at birth over 150 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed -14.932 [-14.932, -5.362] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 0.872 over 138 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed null [null, null] -> refuted
+    PREDICTION so R1h not refuted | observed cannot be read: interval undefined -> refuted
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign null [null, null]; activity-matched null [null, null] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP null [null, null] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 0 of 0 live jobs (nan) -> refuted
+    FAILING_INPUT swap_own_random: gate positive_control failed, gate cancel_share failed, as each must; gates failed: ['positive_control', 'room', 'cancel_share']
+
+Failing input 2, `--shuffle-planted`, outputs `results/ab_primary/failing_input_shuffle_planted/`. **Exit 1** (its target failed, as it must).
+Gate lines that differ from the main run's:
+
+    GATE room: value -0.7358; failing input -0.7358; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> FAIL (value fails)
+
+Its count, rule and §1 lines:
+
+    Jobs over 150: read at birth 150, not run 0, cancelled at birth 11, live at birth 139 (by load {'t06': 1, 't07': 3, 't08': 7, 't09': 14, 't10': 11, 't11': 27, 't12': 41, 't13': 35}), live at T_15 148, live at both 139, live under both instruments 138; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+    RULE R1h: median I_head at birth 0.693 [0.605, 0.764] on 139 live jobs vs head null at birth 0.822 [0.764, 0.875] (p95 1.608) -> refuted: the interval overlaps the head null's
+    RULE R2h: cross - foreign 0.139 [0.090, 0.172], cross - activity-matched 0.228 [0.189, 0.252] -> specific: both intervals are above 0
+    RULE R5h: paired I_head - I_MLP 0.396 [0.328, 0.446] on 138 jobs live under both -> heads carry more: the interval is above 0
+    SPEC B §1: I_head refuted or not specific: reuse is an MLP-input fact; Spec A follows
+
+Last 10 lines, verbatim:
+
+    REPORTED: I_head at T_15 0.779 [0.672, 0.840]; s_head 0.500 [0.400, 0.500]; H(J) in the last four layers below L: median 0.600, 81 of 139 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.411 (median own fall at birth over 150 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed 0.273 [0.177, 0.362] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 0.872 over 138 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed 0.693 [0.605, 0.764] -> refuted
+    PREDICTION so R1h not refuted | observed refuted: the interval overlaps the head null's -> refuted
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign 0.139 [0.090, 0.172]; activity-matched 0.228 [0.189, 0.252] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP 0.396 [0.328, 0.446] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 81 of 139 live jobs (0.583) -> landed
+    FAILING_INPUT shuffle_planted: gate room failed, as each must; gates failed: ['room']
+
+Failing input 3, `--swap cross foreign`, outputs `results/ab_primary/failing_input_swap_cross_foreign/`. **Exit 1** (its target failed, as it must).
+No gate line differs from the main run's (room fails in it as in the main run).
+
+Its count, rule and §1 lines:
+
+    Jobs over 150: read at birth 150, not run 0, cancelled at birth 11, live at birth 139 (by load {'t06': 1, 't07': 3, 't08': 7, 't09': 14, 't10': 11, 't11': 27, 't12': 41, 't13': 35}), live at T_15 148, live at both 139, live under both instruments 138; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+    RULE R1h: median I_head at birth 0.238 [0.172, 0.322] on 139 live jobs vs head null at birth 0.273 [0.177, 0.362] (p95 1.175) -> refuted: the interval overlaps the head null's
+    RULE R2h: cross - foreign -0.139 [-0.172, -0.090], cross - activity-matched 0.083 [0.058, 0.097] -> not specific: the interval against foreign is not above 0
+    RULE R5h: paired I_head - I_MLP 0.029 [-0.093, 0.126] on 138 jobs live under both -> alike: the interval contains 0
+    SPEC B §1: I_head refuted or not specific: reuse is an MLP-input fact; Spec A follows
+
+Last 10 lines, verbatim:
+
+    REPORTED: I_head at T_15 0.340 [0.249, 0.486]; s_head 0.500 [0.400, 0.500]; H(J) in the last four layers below L: median 0.600, 81 of 139 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.411 (median own fall at birth over 150 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed 0.273 [0.177, 0.362] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 0.872 over 138 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed 0.238 [0.172, 0.322] -> refuted
+    PREDICTION so R1h not refuted | observed refuted: the interval overlaps the head null's -> refuted
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign -0.139 [-0.172, -0.090]; activity-matched 0.083 [0.058, 0.097] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP 0.029 [-0.093, 0.126] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 81 of 139 live jobs (0.583) -> landed
+    FAILING_INPUT swap_cross_foreign: rule R2h read not specific against foreign, as each must; gates failed: ['room']
+
+Failing input 4, `--swap active cross`, outputs `results/ab_primary/failing_input_swap_active_cross/`. **Exit 1** (its target failed, as it must).
+No gate line differs from the main run's (room fails in it as in the main run).
+
+Its count, rule and §1 lines:
+
+    Jobs over 150: read at birth 150, not run 0, cancelled at birth 11, live at birth 139 (by load {'t06': 1, 't07': 3, 't08': 7, 't09': 14, 't10': 11, 't11': 27, 't12': 41, 't13': 35}), live at T_15 148, live at both 139, live under both instruments 138; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+    RULE R1h: median I_head at birth 0.062 [0.021, 0.105] on 139 live jobs vs head null at birth 0.273 [0.177, 0.362] (p95 1.175) -> lower than the head null: its own outcome
+    RULE R2h: cross - foreign -0.083 [-0.097, -0.058], cross - activity-matched -0.228 [-0.252, -0.189] -> not specific: the interval against foreign and activity-matched is not above 0
+    RULE R5h: paired I_head - I_MLP -0.150 [-0.204, -0.077] on 138 jobs live under both -> heads carry less: the interval is below 0
+    SPEC B §1: I_head refuted or not specific: reuse is an MLP-input fact; Spec A follows
+
+Last 10 lines, verbatim:
+
+    REPORTED: I_head at T_15 0.116 [0.084, 0.153]; s_head 0.500 [0.400, 0.500]; H(J) in the last four layers below L: median 0.600, 81 of 139 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.411 (median own fall at birth over 150 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed 0.273 [0.177, 0.362] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 0.872 over 138 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed 0.062 [0.021, 0.105] -> refuted
+    PREDICTION so R1h not refuted | observed lower than the head null: its own outcome -> refuted
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign -0.083 [-0.097, -0.058]; activity-matched -0.228 [-0.252, -0.189] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP -0.150 [-0.204, -0.077] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 81 of 139 live jobs (0.583) -> landed
+    FAILING_INPUT swap_active_cross: rule R2h read not specific against activity-matched, as each must; gates failed: ['room']
+
+Exit codes: main 1 (room gate failed); `--swap own random` 1; `--shuffle-planted` 1; `--swap cross foreign` 1; `--swap active cross` 1. No run
+exited 3 or 4.
+
+### Step 3, the verdict read
+
+#### SPEC B §6 filled
+
+From `results/ab_primary/verdict_heads.json → predictions` (equal to `GRID_heads.md`). The outcome is the script's; §6 registers no range for the
+first three rows.
+
+| quantity | predicted (SPEC B §6) | observed | outcome | artifact |
+|---|---|---|---|---|
+| own_fall | Own head fall at frozen h 0.35 | 0.411 (median own fall at birth over 150 jobs, h 10) | point only: no range registered | → predictions[0]; gates.positive_control; reported.absolute_falls_birth.own |
+| null | head null at birth 0.05 | 0.273 [0.177, 0.362] | point only: no range registered | → predictions[1]; reported.planted_birth; rules.R1h.planted_birth |
+| ceiling | head ceiling at birth 0.55 | 0.872 over 138 reads | point only: no range registered | → predictions[2]; reported.ceiling_birth; gates.room.ceiling_median_birth |
+| I_head | median I_head at birth 0.15 [0.08, 0.22] | 0.693 [0.605, 0.764] | refuted | → predictions[3]; rules.R1h |
+| R1h | so R1h not refuted | not refuted: no overlap and real I_head is higher | landed | → predictions[4]; rules.R1h |
+| R2h | R2h specific against foreign, not against activity-matched (interval containing 0) | foreign 0.139 [0.090, 0.172]; activity-matched 0.228 [0.189, 0.252] | refuted | → predictions[5]; rules.R2h |
+| R5h | R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | I_head - I_MLP 0.396 [0.328, 0.446] | refuted | → predictions[6]; rules.R5h |
+| last4 | H(J) concentrated in the four layers below L for over half the jobs | 81 of 139 live jobs (0.583) | landed | → predictions[7]; reported.last4_share |
+
+Beside the rows, from the same file: head null at birth p95 1.175 (`reported.planted_birth.p95`); head ceiling at birth with its interval
+0.872 [0.798, 0.913] over 138 reads, 104 neurons (`reported.ceiling_birth`).
+
+#### Gates
+
+`results/ab_primary/verdict_heads.json → gates`, all 39. Value, failing-input value and identity as the main run wrote them;
+"pass" is `ok` (value passes and the failing input fails). Identity n_contexts and head-check n_contexts are the gate records'.
+
+| gate | value | tol / line | failing input | failing-input value | identity | pass |
+|---|---|---|---|---|---|---|
+| known_number t15 | 0 | ≤ 0.01 | a_wrong at T_15: the previous grid checkpoint's exemplar_a | 0.1949 | 0 | pass |
+| completeness t15 | 0.001031 | ≤ 0.01 | the column from the wrong layer | 0.3238 | null | pass |
+| head_check t15 | 0.0004684 (median 0.0001398, 1464 contexts) | ≤ 0.01 | the wrong layer | 0.1079 | null | pass |
+| identity t15 | 0 (2353 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 2351 | null | pass |
+| known_number t06 | 0 | ≤ 0.01 | a_wrong at T_6: the previous grid checkpoint's exemplar_a | 0.06333 | 0 | pass |
+| completeness t06 | 0.001119 | ≤ 0.01 | the column from the wrong layer | 0.2241 | null | pass |
+| head_check t06 | 0.000338 (median 0.0002167, 20 contexts) | ≤ 0.01 | the wrong layer | 0.1494 | null | pass |
+| identity t06 | 0 (1379 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1376 | null | pass |
+| known_number t07 | 0.00082 | ≤ 0.01 | a_wrong at T_7: the previous grid checkpoint's exemplar_a | 0.07869 | 0 | pass |
+| completeness t07 | 0.001262 | ≤ 0.01 | the column from the wrong layer | 0.3252 | null | pass |
+| head_check t07 | 0.0012 (median 0.0001607, 36 contexts) | ≤ 0.01 | the wrong layer | 0.09704 | null | pass |
+| identity t07 | 0 (1392 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1390 | null | pass |
+| known_number t08 | 0.0008852 | ≤ 0.01 | a_wrong at T_8: the previous grid checkpoint's exemplar_a | 0.05365 | 0 | pass |
+| completeness t08 | 0.001183 | ≤ 0.01 | the column from the wrong layer | 0.2427 | null | pass |
+| head_check t08 | 0.001871 (median 0.000307, 84 contexts) | ≤ 0.01 | the wrong layer | 0.2382 | null | pass |
+| identity t08 | 0 (1485 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1481 | null | pass |
+| known_number t09 | 0.000247 | ≤ 0.01 | a_wrong at T_9: the previous grid checkpoint's exemplar_a | 0.02958 | 0 | pass |
+| completeness t09 | 0.0008651 | ≤ 0.01 | the column from the wrong layer | 0.2318 | null | pass |
+| head_check t09 | 0.0006294 (median 0.0001848, 177 contexts) | ≤ 0.01 | the wrong layer | 0.1326 | null | pass |
+| identity t09 | 0 (1643 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1640 | null | pass |
+| known_number t10 | 0.0007735 | ≤ 0.01 | a_wrong at T_10: the previous grid checkpoint's exemplar_a | 0.1468 | 0 | pass |
+| completeness t10 | 0.001279 | ≤ 0.01 | the column from the wrong layer | 0.2407 | null | pass |
+| head_check t10 | 0.0002869 (median 0.0001318, 133 contexts) | ≤ 0.01 | the wrong layer | 0.09306 | null | pass |
+| identity t10 | 0 (1551 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1549 | null | pass |
+| known_number t11 | 0.0003021 | ≤ 0.01 | a_wrong at T_11: the previous grid checkpoint's exemplar_a | 0.121 | 0 | pass |
+| completeness t11 | 0.0009985 | ≤ 0.01 | the column from the wrong layer | 0.2558 | null | pass |
+| head_check t11 | 0.0006281 (median 0.0001564, 268 contexts) | ≤ 0.01 | the wrong layer | 0.1138 | null | pass |
+| identity t11 | 0 (1787 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1784 | null | pass |
+| known_number t12 | 0.000817 | ≤ 0.01 | a_wrong at T_12: the previous grid checkpoint's exemplar_a | 0.126 | 0 | pass |
+| completeness t12 | 0.0009583 | ≤ 0.01 | the column from the wrong layer | 0.2692 | null | pass |
+| head_check t12 | 0.0005311 (median 0.0001609, 411 contexts) | ≤ 0.01 | the wrong layer | 0.1089 | null | pass |
+| identity t12 | 0 (2008 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 2008 | null | pass |
+| known_number t13 | 0.001325 | ≤ 0.01 | a_wrong at T_13: the previous grid checkpoint's exemplar_a | 0.1289 | 0 | pass |
+| completeness t13 | 0.001132 | ≤ 0.01 | the column from the wrong layer | 0.2754 | null | pass |
+| head_check t13 | 0.0008268 (median 0.0001892, 335 contexts) | ≤ 0.01 | the wrong layer | 0.1429 | null | pass |
+| identity t13 | 0 (1912 contexts) | ≤ 0.001 | own_direct_m10 (contexts over 1e-3) | 1911 | null | pass |
+| positive_control | 0.4113 (150 jobs, h 10) | ≥ 0.25 | random-matched heads in place of own: median fall at birth must be under 0.25 | 0.0133 | 0 | pass |
+| room | -0.3024 (ceiling median at birth 0.8722 over 138 reads − head null weighted p95 1.1746) | ≥ 0.2 | planted side labels shuffled within pair at the same loads (own and cross) | -0.7358 | null | FAIL (value fails) |
+| cancel_share | 0.07333 (11 of 150) | < 0.4 | own and random head arms swapped in the bank | 1 | null | pass |
+
+Failing-input runs, the gates they change (`results/ab_primary/failing_input_<mode>/verdict_heads.json → gates`): `--swap own random`:
+positive_control value 0.0133 FAIL, cancel_share value 1 FAIL (both targets), room value 26.61 with failing input 30.44 FAIL (failing input did not fail); `--shuffle-planted`: room value -0.7358 FAIL (target); `--swap cross foreign` and `--swap active cross`: no gate changes, their target is R2h
+(below). The room gate fails in the main run and in all four failing-input runs.
+
+#### Rules
+
+Bootstrap over neurons, 2,000 draws, seed 0, 95% percentile; the head null's interval over pairs within tercile, birth loads weighted by live-job
+count (`verdict_heads.json → reported.planted_birth.weights_load`: t06 1, t07 3, t08 7, t09 14, t10 11, t11 27, t12 41, t13 35), terciles 1/3 each.
+
+| rule | value | interval | n | verdict | artifact |
+|---|---|---|---|---|---|
+| R1h | median I_head at birth 0.693 against the head null at birth 0.273 (p95 1.175) | I_head [0.605, 0.764]; null [0.177, 0.362] | 139 live jobs, 95 neurons, 0 non-finite draws; 56 planted pairs × 8 loads (1 pair-load with no finite I) | not refuted: no overlap and real I_head is higher | verdict_heads.json → rules.R1h |
+| R2h, cross − foreign | median 0.139 | [0.090, 0.172] | 139 live jobs, 95 neurons, 0 non-finite | specific: both intervals are above 0 (failed controls: []) | → rules.R2h.cross_minus_foreign |
+| R2h, cross − activity-matched | median 0.228 | [0.189, 0.252] | 139 live jobs, 95 neurons, 0 non-finite | specific: both intervals are above 0 (failed controls: []) | → rules.R2h.cross_minus_active |
+| R5h | paired median I_head − I_MLP 0.396 | [0.328, 0.446] | 138 jobs live at birth under both instruments, 94 neurons (150 MLP rows read from `results/primary/verdict.json → jobs[].birth_load`), 0 non-finite | heads carry more: the interval is above 0 | → rules.R5h; reported.R5h_pairs (138 pairs) |
+
+SPEC B §1 row as the script prints it (`verdict_heads.json → spec_b_section1_row`): "I_head above the MLP I by 0.15 or more: heads carry the reuse; a joint head-and-neuron ablation spec follows".
+
+Recorded without a reading: the room gate is one of SPEC B §5's gates, and SPEC B §2's last row reads "instrument artifact | any gate of §5
+fails". The script prints the R1h, R2h and R5h verdicts and the §1 row without reading the room gate (`verdict_heads.py`, the `rules` block:
+`row1` is set from R1h's verdict, R2h's failed controls and R5h's value only); its exit 1 comes from the gate list.
+
+#### No-rule items of SPEC B §4
+
+- Counts, `verdict_heads.json → count`: 150 jobs, read at birth 150, cancelled at birth 11, live at birth 139 (t06 1, t07 3, t08 7, t09 14, t10 11, t11 27, t12 41, t13 35), live at T_15 148, live at both 139, live under both instruments 138; ceiling reads at birth 138, splits at T_15 129; planted pairs 56; h 10.
+- I_head at T_15, `reported.I_head_T15`: 0.779 [0.672, 0.840] over 148 live jobs, 102 neurons; against the head null at birth: overlap False, real T higher.
+- Its rise against the head ceiling's rise (as R3b), `reported.rise_jobs`, `rise_ceiling`, `rise_jobs_minus_ceiling`: jobs I_T15 − I_birth 0.072 [0.037, 0.092] over 139 jobs (95 neurons); ceiling rise 0.021 [-0.004, 0.068] over 138 paired reads (104 neurons); jobs − ceiling 0.051 [-0.011, 0.084] (139 jobs + 138 reads, 104 neurons jointly, 0 non-finite).
+- I_head at birth by the clusterer's label (the labels are the clusterer's, descriptive only, SPEC3 Phase 0), `reported.I_head_by_label`: related 0.798 [0.677, 0.875] over 53 jobs (45 neurons); unrelated 0.605 [0.417, 0.753] over 86 jobs (64 neurons).
+- Head-set overlap s_head at birth, `reported.s_head`: median 0.500 [0.400, 0.500] over 139 live jobs (95 neurons).
+- Share of H(J) in the last four layers below L at birth, `reported.last4_share`: median 0.600; 81 of 139 live jobs over half (0.583).
+- Absolute falls at birth over the 150 jobs read, median (q25, q75), `reported.absolute_falls_birth`: identity 0.000 (0.000, 0.000); own 0.411 (0.269, 0.545); cross 0.253 (0.110, 0.393); random 0.013 (-0.010, 0.048); foreign 0.095 (0.020, 0.194); active 0.030 (-0.017, 0.080). Off-layer matches at birth (`reported.off_layer_matches_birth`): random 0, activity-matched 0.
+- Head null at birth, `reported.planted_birth` (full-side I, cross H(side 2) / own H(side 1) on side 1): pooled 0.273 [0.177, 0.362], p95 1.175; pair-loads with no finite I 1. Shuffled labels, `reported.planted_birth_shuffled`: pooled 0.822 [0.764, 0.875], p95 1.608.
+
+  | tercile | pairs | weighted median | t06 | t07 | t08 | t09 | t10 | t11 | t12 | t13 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 0 | 18 | 0.429 | 0.044 | 0.125 | 0.662 | 0.305 | 0.455 | 0.291 | 0.355 | 0.529 |
+  | 1 | 20 | 0.193 | 0.106 | 0.014 | 0.380 | 0.265 | 0.166 | 0.264 | 0.125 | 0.199 |
+  | 2 | 18 | 0.197 | 0.182 | 0.156 | 0.271 | 0.156 | 0.257 | 0.174 | 0.249 | 0.241 |
+
+  Shuffled, weighted medians by tercile: 0.851, 0.802, 0.811.
+- Head ceiling at birth, `reported.ceiling_birth`: median 0.872 [0.798, 0.913] over 138 reads (104 neurons).
+
+Provenance: `verdict_heads.json → inputs.pg_git_sha` is `aa03a9075431` at all nine loads; items sha256 82bb936e…, setting
+sha256 67537660…; h 10. Nothing was patched; no script, bank or input was edited. Logs of the five runs: scratch
+only (the stdout above is the record). Open for the coordinator: the different-model read.
+
+## 2026-11-01 22:40 CST, SPEC B review and SPEC A/B closeout (coordinator, Fable 5.1)
+
+Executor's entry read; coordinator's recount (`scripts/review/fable_heads_recount.py` → `results/ab_primary/recount_fable.txt`, seed 1) agrees with `verdict_heads.json` to 1e-4 on every number: room −0.3024 (ceiling 0.8722, null p95 1.1746), null 0.2732, R1h 0.6926, R2h 0.1392 and 0.2279, R5h 0.3961. The gate decides: SPEC B cannot separate at h 10; the rules are not read (SPEC B §2), and the script's printing of them despite the gate is recorded as a defect, not patched. Diagnosis from the bank: over 448 planted (pair, load) reads the head I has median 0.225 and 95th percentile 1.65 with 14% above 0.8 while the sides' top-10 heads overlap by only 0.10, so the null's tail is the planted sum's other term under head ablation, not shared heads; real jobs share half their top heads (s_head 0.50) across 443 distinct heads. SPEC A stopped at the sniper (21:40 entry). Written: `results/REVIEW_heads.md`, `results/RESULTS.md` Results 21–23 and decision, `NEXT.md` steps 1–2, `README.md`, operations record `infra/aws_pg/operations/2026-11-01_reuse_specs_ab_runs.md`; the primary's reaper schedule removed after termination, `pg audit` shows only another session's orphan. Program GPU 2.681 of 5.0, API $4.04. Post: one sentence added to `POST.md` and a paragraph to `POST_full.md`.

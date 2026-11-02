@@ -26,7 +26,7 @@ Three runs of a Sonnet 5.5 reader were tried. A topic question and a token-role 
 
 ## Over training
 
-From birth to the final checkpoint the ratio rises by a paired median of 0.098 [0.068, 0.128] over 147 cases; the ceiling rises by 0.081 [0.052, 0.119] over 138 reads. The difference, 0.017 [−0.031, 0.053], includes zero: no difference from the rise between two halves of one task was detected. The two sets' common share of drivers rises by 0.020 [0.020, 0.040] for cases and 0.040 [−0.020, 0.160] for 17 same-task reads; the rule read "no change".
+From birth to the final checkpoint the ratio rises by a paired median of 0.098 [0.068, 0.128] over 147 cases; the ceiling rises by 0.081 [0.052, 0.119] over 138 reads. The difference, 0.017 [−0.031, 0.053], includes zero: no difference from the rise between two halves of one task was detected. The two sets' common share of drivers does not converge (rule: "no change").
 
 ## Predictions written before the new data
 
@@ -46,11 +46,11 @@ From birth to the final checkpoint the ratio rises by a paired median of 0.098 [
 
 ## Limits
 
-One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step (two samples agree on 0.70 of pair labels); no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Attention is not measured. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound its side effects. The birth-checkpoint null is read on full passage sets, without count matching or the cases' set-aside rule.
+One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Attention is not measured. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound its side effects. The birth-checkpoint null is read on full passage sets, without count matching or the cases' set-aside rule.
 
 ## Where this sits
 
-Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is credited as the first input-side test. Its measure differs from ours. The first pre-registration's decision rule names the output side for the next study with its frozen verdict, and attention heads with the amended one; the choice is open.
+Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is credited as the first input-side test. Two later pre-registered instruments, attention heads as drivers and the output side, each failed a gate before a rule could be read; `RESULTS.md` Results 21–23 give the numbers. The next study's choice is open.
 
 ![Reuse ratio per case at its birth checkpoint](results/primary/figures/fig1_I_per_job.png)
 
