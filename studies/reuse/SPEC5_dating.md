@@ -49,6 +49,7 @@ Sixteen loads (T_0 to T_15), each: known number, then the captures for every cas
 - **D2.** Medians over live cases of r_J(t_b)/r_J(t_b−2) and r_O(t_b)/r_O(t_b−2) with intervals; H_old-decline refuted when the first is under 1.2 and the second under 0.8 by their intervals; otherwise reported.
 - **D3.** The share of live cases with |b_act − t_b| ≤ 1 grid step; interval above 2/3 → the top-50 dating stands; below → an activation-based dating replaces it in the next spec.
 - **Reported, no rule:** r_J(t) and r_O(t) medians per checkpoint on both sets (the curves), the distribution of the largest adjacent ratio per case, the share of doubling pairs that fall at t_b, and the same statistics with s_P replaced by the median |ā| of the layer (a global scale).
+- **Reported, no rule (added 2026-11-02 16:20 CST before freeze, after the reviewing session's caveat that a 200-position mean can be set by one token):** at T_15 the job also takes ā over 2,000 windows of 512 corpus tokens (positions 1 to 511) and banks, per upstream neuron, the share of positions with a > 0 and the shares with |a| above half and above twice its 200-position ā; the verdict reports the Jaccard between B_15 (the 200-position top 1%) and the million-token top 1%, and for B_15's members the median share of positive positions and the median share above half ā. This is the stability check of SPEC4's exclusion set and the reviewing session's questions 2 and 3; no rule attaches.
 
 ## 7. Point predictions, before any forward
 
