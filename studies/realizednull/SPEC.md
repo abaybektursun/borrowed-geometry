@@ -199,6 +199,46 @@ Applied with the coordinator's decisions:
   ε_M = max(0.002, 2·|c_D(ident_mean)|, 2·|c_D(band_dup) − c_D(band)|); §7 notes ε_M is 0.002 nats/token in
   practice when both identity pairs read zero.
 
+**Phase 2 amendments, 2026-11-01 (post-freeze, S1a).** §9.2 checked against the tree at the tag
+`realizednull-freeze-v1.0` (`0f0384c8`). Between `f818d849`, where §9.2 was verified, and the tag, 166 files under
+`infra/` and `scripts/` changed. Of the files §9.2 cites, only `infra/vast/controller.py` changed. Every other REUSED
+file:line holds as described. Nothing here changes §1 or §6.
+
+- **P1 (session-2 line numbers).** `infra/vast/controller.py` changed after `f818d849` (commits `56b7efa01`,
+  `90563e76e`, `1bb2712ef`, `33851a231`, all inside the tag). §9.2's row "session 2: rent gate and shipping" cites
+  `controller.py:39-41, 145-180, 296-302`, and §3.8 cites `:145-180`. At the tag, `BASE_QUERY` is still at 39-41.
+  `ship()` is at 180-220, with `configs` and `scripts` added to the archive at 208 and `git archive … HEAD infra` at
+  215-217. The preflight-stamp `BLOCKED` assert is at 196-198, and the `plan`/`rent` CLI parsers are at 337-338.
+  Lines 296-302 now fall inside `cmd_respawn`. The behaviour cited is unchanged; N7 and N8 use the new line numbers.
+- **P2 (the trailing-token trim catches an error).** §9.2 lists "window units and the trailing-token trim,
+  `gutenberg_gb1.py:110-127`" as REUSED, imported or copied unchanged. Lines 117-120 catch the `AssertionError` that
+  `_locate_text_block` raises. Copied unchanged, that catch would put error handling into N3, against RC13 ("nothing in
+  the job catches an error"). N3 keeps GB-1's result without the catch:
+  1. Search for the token block with a search that reports a missing block instead of raising.
+  2. If the block is missing, drop the window's final token once and locate the block again. This second locate must
+     succeed, and it raises if it does not.
+  3. Count the trims.
+
+  Same windows, same trim count (GB-1 trimmed 0, `gates.n_windows_trimmed`).
+- **P3 (N1 signatures as built).** All changes add to the §9.2 table. No argument order changes.
+  - `reach_grid(Mp, Sp, k=32, n_grid=64, n_probe=16, *, seed)`: `seed` is keyword-only, because Python cannot put
+    a required positional after defaulted ones. §2.2 already passes it as `seed=`.
+  - `realized_matched_subspace(…, grids=None)`: takes optional precomputed per-layer `reach_grid` results.
+    `None` computes them with seed 190_000 + L, so the result is identical. Passing them skips repeating the
+    18-layer scan on every attempt. The function also returns `fail_reason`.
+  - `construct_draw`: `seconds` is the total over the attempts of one draw index, so t_con includes redraws.
+  - `decision_interval` also returns `n_boot` and `D`.
+  - `power_figures` also returns `t` and `smallest_theta_pi_clause` (§3.2's last column).
+  - `pseudo_band_calibration` also returns `beyond_draws` and `D`.
+  - Every `gates` entry also carries `gating`. It is False for records the verdict does not stop on: G-MASK,
+    per-draw exclusions, exploratory families, and G-PRE2–4 in R3. G-MDENOM carries `fires`, G-DOSE carries
+    `n_steps`, and G-MASK carries `r3_required` and `mask_unknown`.
+  - `thresholds_from_controls` also returns `families`, `power_by_family`, `theta_gb1`, `theta_h2` and `topup`.
+
+  §9.2 says every N1 function raises on non-finite input. §6.1 registers a NaN `topenergy32` cost as a failing input
+  of G-POS, and its rule needs `topsigma32_mean` finite too. So `gates()` reads those two costs as given: a NaN or inf
+  fails the gate with its label. Every other input is checked finite.
+
 ---
 
 ## 1. Question, hypotheses, refutation table
