@@ -1373,3 +1373,172 @@ Opus read of the Phase 0 write-ups, 18 items, all applied. Corrections of record
 ## 2026-11-01 20:45 CST, user's go for Specs A and B on one pipeline (coordinator, Fable 5.1)
 
 Asked directly: "Both, one shared pipeline". Plan of record: one Opus worker builds a new instrument module `infra/pg/reuse_ablate2.py` (per-head direct attribution through the `o_proj` input slices and the post-attention norm's inverse RMS; head-output mean replacement; downstream reader attribution `direct_C` and a held-pole forward past L capturing every downstream MLP activation at the marked token) and a new job module `infra/aws_pg/jobs/reuse_ablate2.py` with stages `heads` and `output`, sniper and primary arm sets, leaving REUSE's modules byte-identical; `verdict_heads.py` and `verdict_output.py` with tiny-model dry runs and failing inputs. Coordinator reviews and freezes (tags `reuse-heads-freeze-1`, `reuse-output-freeze-1`); sniper first (6 REUSE sniper jobs, T_15 and T_10, h in {10, 20, 40}, r in {10, 20, 50}, the three planted pairs and three ceiling splits of S1), about 0.45 GPU-h; h and r frozen in the journal by the own-fall floor on the sniper and the coarse T_15 room, the birth room gate read in the primary as room-b; then the primary pipeline over the nine loads, both stages per load, about 1.6 GPU-h; executor for samples and verdicts; different-model read; results and post addendum. Budget: about 2.1 of the program's remaining 3.27 GPU-h; $0 API.
+
+## 2026-11-01, Specs A and B code (Opus worker)
+
+SPEC B (`SPEC_B_heads.md`) and SPEC A (`SPEC_A_output.md`) code, uncommitted on `research/reuse` at head `40f009f9`, for the coordinator's review and the freeze. Nothing on AWS, no API, no key, no model download. Scratch: `/private/tmp/claude-501/reuse_dry/ab/` (dry-run logs `base.log`, `final.log`, `split.out`/`split.err`; probes `scratch/probe.py`, `scratch/probe2.py`; estimator `scratch/estimate.py`).
+
+Files (line counts from `wc -l`):
+
+| file | lines | state |
+|---|---|---|
+| `infra/pg/reuse_ablate2.py` | 411 | new: head capture (o_proj input per head, post-attention 1/rms), per-head direct attribution, head capture check, head mean replacement with write assert, `matched`, `hold_dict` (layer L through `ablation_dict` with the bound L + 1), `capture_down`, `direct_C`, reader capture check, logit direction, `selfcheck` |
+| `infra/aws_pg/jobs/reuse_ablate2.py` | 704 | new: `--stage heads output` on one loaded model, each into `<out>/<stage>/`; arm sets `heads_sniper`, `heads_primary`, `output_sniper`, `output_primary`; `run_load` |
+| `studies/reuse/scripts/verdict_heads.py` | 537 | new: R1h, R2h, R5h, gates, §1 row, §6 table, `GRID_heads.md`, `--sniper` |
+| `studies/reuse/scripts/verdict_output.py` | 558 | new: R1o, R2o, R6o, gates, §6 table, `GRID_output.md`, `--sniper` |
+| `infra/aws_pg/steps/reuse_ab_sniper.json` | 12 | new: t15, t10; `--from-step s3://pg-lineage-769063704696/results/reuse/sniper/1/out/s1` |
+| `infra/aws_pg/steps/reuse_ab_primary.json` | 47 | new: t15, t06..t13; `--from-step s3://pg-lineage-769063704696/results/reuse/primary/1/out/t15`; `--h H --r R` placeholders |
+| `infra/aws_pg/jobs/reuse_dryrun.py` | 1020 (was 666; +358 −4) | parts 6 and 7; `build_primary(refs, spec=PRIMARY)` takes the job list, default unchanged |
+
+`git diff --stat -- infra/pg/reuse_ablate.py infra/aws_pg/jobs/reuse_ablate.py` prints nothing (both byte-identical; `unite_route.py` too).
+
+Offline gate. `PYTHONDONTWRITEBYTECODE=1 /Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python -m infra.aws_pg.jobs.reuse_dryrun --out /private/tmp/claude-501/reuse_dry/ab/final`, exit 0, 50.5 s wall, last line `REUSE_DRYRUN_OK`.
+
+Parts 1–5 against the run before any change (`base.log`, same command into `ab/base`, 23 s): after replacing the out-dir path, the 68 non-blank lines of parts 1–5 are identical (`diff -B` empty). The log has 3 more blank lines inside the part-5 region (12 against 9). They are on stdout, not stderr (`split.out` holds 12, `split.err` 0), and come from `neuron_off_dryrun.tiny_tokenizer()`: each call writes 3 newlines at the file-descriptor level (checked alone: 3 calls print 9 newlines before Python's own output). The old dry run calls it 3 times, the new one 4 times; fd-level writes land wherever Python's stdout buffer last flushed.
+
+Part 6 (heads), last 30 lines, verbatim:
+
+    GATE known_number t15: value 0; failing input 3.75; identity 0 -> pass
+    GATE completeness t15: value 1.2e-07; failing input 0.5141; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t15: value 1.705e-06; failing input 0.9116; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t15: value 0; failing input 90; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0; failing input 0.8328; identity 0 -> pass
+    GATE completeness t11: value 9.891e-08; failing input 0.371; identity null (no identity input is banked for completeness) -> pass
+    GATE head_check t11: value 2.817e-07; failing input 0.4907; identity null (the check compares two readings of one forward; no identity input exists) -> pass
+    GATE identity t11: value 0; failing input 234; identity null (the gate is read on the identity arm itself; its value is the identity value) -> pass
+    GATE positive_control: value 0.4966; failing input 0.05449; identity 0 -> pass
+    GATE room: value 0.5425; failing input -0.3665; identity null (the identity arm gives own and cross falls of 0, so I is 0/0) -> pass
+    GATE cancel_share: value 0; failing input 1; identity null (the cancel rule compares the own and random arms; the identity arm is neither) -> pass
+    RULE R1h: median I_head at birth 0.959 [0.900, 1.110] on 6 live jobs vs head null at birth 0.108 [-0.138, 0.218] (p95 0.586) -> not refuted: no overlap and real I_head is higher
+    RULE R2h: cross - foreign 0.453 [0.387, 0.647], cross - activity-matched 0.481 [0.168, 0.729] -> specific: both intervals are above 0
+    RULE R5h: paired I_head - I_MLP 0.024 [-0.099, 0.168] on 6 jobs live under both -> alike: the interval contains 0
+    SPEC B §1: I_head within 0.15 of the MLP I: both input channels are reused alike; the next question is the output side (Spec A)
+    REPORTED: I_head at T_15 0.886 [0.752, 1.097]; s_head 0.900 [0.800, 1.000]; H(J) in the last four layers below L: median 1.000, 6 of 6 jobs over half
+    PREDICTION Own head fall at frozen h 0.35 | observed 0.497 (median own fall at birth over 6 jobs, h 10) -> point only: no range registered
+    PREDICTION head null at birth 0.05 | observed 0.108 [-0.138, 0.218] -> point only: no range registered
+    PREDICTION head ceiling at birth 0.55 | observed 1.128 over 6 reads -> point only: no range registered
+    PREDICTION median I_head at birth 0.15 [0.08, 0.22] | observed 0.959 [0.900, 1.110] -> refuted
+    PREDICTION so R1h not refuted | observed not refuted: no overlap and real I_head is higher -> landed
+    PREDICTION R2h specific against foreign, not against activity-matched (interval containing 0) | observed foreign 0.453 [0.387, 0.647]; activity-matched 0.481 [0.168, 0.729] -> refuted
+    PREDICTION R5h: I_head below I_MLP by 0.08 [0.02, 0.14] | observed I_head - I_MLP 0.024 [-0.099, 0.168] -> refuted
+    PREDICTION H(J) concentrated in the four layers below L for over half the jobs | observed 6 of 6 live jobs (1.000) -> landed
+    VERDICT_HEADS_OK /private/tmp/claude-501/reuse_dry/ab/final/ab/verdict_heads/verdict_heads.json
+    FAILING_INPUT swap_own_random: gate positive_control failed, gate cancel_share failed, as each must; gates failed: ['positive_control', 'cancel_share']
+    FAILING_INPUT shuffle_planted: gate room failed, as each must; gates failed: ['room']
+    FAILING_INPUT swap_cross_foreign: rule R2h read not specific against foreign, as each must; gates failed: []
+    FAILING_INPUT swap_active_cross: rule R2h read not specific against activity-matched, as each must; gates failed: []
+    PASS heads: sniper and two-load primary, identity exactly 0, head capture check passing and failing on the wrong layer, H(J) recomputed, verdict_heads freezes h, stops on an incomplete bank, green, and failing on each failing input
+
+Part 7 (output), last 30 lines, verbatim:
+
+    GATE known_number t15: value 0; failing input 3.75; identity 0 -> pass
+    GATE completeness t15: value 1.2e-07; failing input 0.5141; identity null (no identity input is banked for completeness) -> pass
+    GATE reader_check t15: value 5.361e-07; failing input 0.9264; identity null (the check compares two computations of one quantity; no identity input exists) -> pass
+    GATE identity t15: value 0; failing input 90; identity null (the gate is read on the identity forward itself; its value is the identity value) -> pass
+    GATE known_number t11: value 0; failing input 0.8328; identity 0 -> pass
+    GATE completeness t11: value 9.891e-08; failing input 0.371; identity null (no identity input is banked for completeness) -> pass
+    GATE reader_check t11: value 4.433e-07; failing input 1.396; identity null (the check compares two computations of one quantity; no identity input exists) -> pass
+    GATE identity t11: value 0; failing input 234; identity null (the gate is read on the identity forward itself; its value is the identity value) -> pass
+    GATE positive_control: value 0.2749; failing input 0.06405; identity 0 -> pass
+    GATE room: value 0.413; failing input -0.03459; identity null (the identity forward moves no reader, so I_out is 0/0) -> pass
+    GATE cancel_share: value 0.1667; failing input 1; identity null (the cancel rule compares the own and random sets) -> pass
+    RULE R1o: median I_out at birth 0.948 [0.886, 1.172] on 5 live jobs vs null at birth 0.472 [0.427, 0.571] (p95 0.595) -> not refuted: no overlap and real I_out is higher
+    RULE R2o: median E(R(O*)) - E(R_foreign) at birth 0.031 [0.008, 0.062] -> specific: the interval is above 0
+    RULE R6o: Spearman I_out vs I_MLP -0.500 [-1.000, 1.000] on 5 jobs live under both -> no sign shown: the interval contains 0
+    REPORTED: I_out at T_15 1.160 [1.160, 1.160]; reader overlap s 0.900 [0.700, 0.900]; median layer gap of R(J) 1.000; logit top-50 overlap J vs O* median 1.000
+    PREDICTION Own reader effect at frozen r 0.40 of the total | observed 0.275 (median own share at birth over 6 jobs, r 10) -> point only: no range registered
+    PREDICTION null at birth 0.05 | observed 0.472 [0.427, 0.571] -> point only: no range registered
+    PREDICTION ceiling 0.60 | observed 1.008 over 6 reads -> point only: no range registered
+    PREDICTION median I_out at birth 0.30 [0.20, 0.40] | observed 0.948 [0.886, 1.172] -> refuted
+    PREDICTION so R1o not refuted | observed not refuted: no overlap and real I_out is higher -> landed
+    PREDICTION R2o specific | observed 0.031 [0.008, 0.062]: specific: the interval is above 0 -> landed
+    PREDICTION R6o positive, Spearman 0.35 [0.15, 0.55] | observed Spearman -0.500 [-1.000, 1.000] on 5 jobs -> refuted
+    PREDICTION readers lie within four layers above L for over half the jobs | observed 5 of 5 live jobs (1.000) -> landed
+    PREDICTION related cases (clusterer's label, descriptive) above unrelated by 0.15 | observed -0.014 [-0.286, 0.086] -> point only: no range registered
+    VERDICT_OUTPUT_OK /private/tmp/claude-501/reuse_dry/ab/final/ab/verdict_output/verdict_output.json
+    FAILING_INPUT swap_own_random: gate positive_control failed, gate cancel_share failed, as each must; gates failed: ['positive_control', 'room', 'cancel_share']
+    FAILING_INPUT shuffle_planted: gate room failed, as each must; gates failed: ['room']
+    FAILING_INPUT swap_cross_foreign: rule R2o read not specific, as each must; gates failed: []
+    PASS output: sniper and two-load primary, identity exactly 0, reader capture check passing and failing on the wrong layer, R(J) recomputed, verdict_output freezes r, stops on an incomplete bank, green, and failing on each failing input
+    REUSE_DRYRUN_OK
+
+The sniper and stop lines of parts 6 and 7, verbatim (they precede the tails above):
+
+    head layout: value rows of key-value group 5 zeroed at layer 1: heads [20, 21, 22, 23] output exactly 0, the other 44 do not
+    bf16 (4 heads of 16, 2 key-value heads): identity readout equals the plain readout exactly, 3 heads ablated move a_P; head capture check L03N5+ max 1.47e-03 median 7.66e-04 (wrong layer 0.865); L04N11+ max 3.41e-03 median 1.63e-03 (wrong layer 2.171); L05N2+ max 1.51e-03 median 8.85e-04 (wrong layer 0.504)
+    SNIPER h 10: T_15 own 0.701 cross 0.701 random 0.185 foreign 0.319 active 0.210 I 1.000; T_10 own 0.517 I 0.517; room at T_15 0.429 (ceiling median 0.632 over 3, planted p95 0.204 over 4; shuffled room -0.744)
+    SNIPER h 20: T_15 own 0.884 cross 0.853 random 0.046 foreign 0.344 active 0.309 I 0.954; T_10 own 0.684 I 0.476; room at T_15 0.530 (ceiling median 0.795 over 3, planted p95 0.265 over 4; shuffled room -1.674)
+    SNIPER h 40: T_15 own 1.063 cross 0.873 random 0.151 foreign 0.465 active 0.339 I 0.998; T_10 own 1.286 I 0.921; room at T_15 -0.005 (ceiling median 1.000 over 3, planted p95 1.005 over 4; shuffled room -0.161)
+    FREEZE h: smallest h with median own >= 0.25 and room >= 0.2 is 10 -> 10
+    FAILING_INPUT swap_own_random: no h qualifies, as it must; gates failed: []
+    FAILING_INPUT shuffle_planted: no h qualifies, as it must; gates failed: []
+    verdict_heads.py on the sniper bank as the primary bank: HEADS_BANK_INCOMPLETE: the heads bank lacks what SPEC B §3 names; nothing is computed or written. (exit 4)
+    SNIPER r 10: T_15 own share 0.289, E own 0.244 cross 0.244 random 0.131 foreign 0.095 I 1.000 (3 jobs); T_10 own share 0.133 I 1.064; room at T_15 0.485 (ceiling median 1.042 over 2, planted p95 0.557 over 4; shuffled room -0.034)
+    SNIPER r 20: T_15 own share 0.457, E own 0.231 cross 0.231 random 0.131 foreign 0.130 I 1.000 (3 jobs); T_10 own share 0.227 I 0.992; room at T_15 0.238 (ceiling median 1.020 over 2, planted p95 0.783 over 4; shuffled room -0.046)
+    SNIPER r 50: T_15 own share 0.746, E own 0.248 cross 0.244 random 0.172 foreign 0.163 I 1.000 (3 jobs); T_10 own share 0.480 I 0.991; room at T_15 0.052 (ceiling median 0.948 over 2, planted p95 0.896 over 4; shuffled room -0.126)
+    FREEZE r: smallest r with median own >= 0.25 and room >= 0.2 is 10 -> 10; jobs skipped (no MLP layer above L): ['L05N2+:c1', 'L05N7+:c1']
+    FAILING_INPUT swap_own_random: no r qualifies, as it must; gates failed: []
+    FAILING_INPUT shuffle_planted: no r qualifies, as it must; gates failed: []
+    verdict_output.py on the sniper bank as the primary bank: OUTPUT_BANK_INCOMPLETE: the output bank lacks what SPEC A §3 names; nothing is computed or written. (exit 4)
+
+What parts 6 and 7 also assert, on fp32 tiny OLMo 3 models with 48 heads of width 4 over 12 key-value heads (48 × 4 is not the hidden 64): at every load identity exactly 0 (heads: max |fall| and max |change| 0.0; output: max relative change 0.0 over every reader above L) with its failing input over 1e-3; the head capture check at most 1.7e-6 against the wrong layer's median 0.45–0.97; the reader capture check at most 5.4e-7 against 0.93–1.45; every job, split and planted pair read with every set at every h or r; matched heads and readers outside H(J) ∪ H(O*) or R(J) ∪ R(O*), distinct, and their off-layer counts equal to the record; H(J) and R(J) at every h and r equal to a fresh capture's; one `arms.jsonl` line per non-identity arm with prompt, marked token, a_P before and after and the top five heads or readers. The head layout: with layer 1's value rows of key-value group 5 zeroed, exactly heads 20–23 output 0. The REUSE primary stage, an S3 bank and `verdict.py` run on the same models first (verdict.py exits on its room gate there; only `jobs[].birth_load` is read, as the I_MLP of R5h and R6o).
+
+Forwards per load and GPU-hours (`scratch/estimate.py`, no weights). Calibration: on all 18 REUSE loads of `results/primary/1` and `results/amend2/1` the count model rebuilds the readout forwards exactly, and `tokens_forwarded` exactly at the primary T_15 (at the other loads REUSE's counter leaves out the capture tokens of `ceiling` and `planted`); measured rate, units token-layers over units seconds, median 0.303M token-layers/s (0.278–0.312); download + load median 124 s per load (+45 s at the first); instance time outside the loads median 58 s; known number 9.4 s at T_15 and 3.6 s at a birth load, per stage. Readout forwards / capture contexts; L 31 jobs are skipped by the output stage.
+
+| load | jobs | splits | planted | heads readouts / captures | heads s | output forwards / captures | output s | download + load s |
+|---|---|---|---|---|---|---|---|---|
+| sniper T_15 | 6 | 3 | 3 | 1,782 / 319 | 43 | 306 / 319 | 31 | 169 |
+| sniper T_10 | 6 | 0 | 0 | 850 / 184 | 23 | 100 / 184 | 16 | 124 |
+| **sniper total** | | | | 2,632 / 503 | 66 | 406 / 503 | 47 | 294 (+58 outside) → **464 s = 0.129 GPU-h** |
+| primary T_15 | 150 | 129 | 0 | 13,804 / 6,737 | 302 | 4,482 / 6,431 (8 skipped) | 289 | 169 |
+| T_6 | 2 | 2 | 56 | 6,248 / 1,436 | 108 | 2,758 / 1,436 | 115 | 124 |
+| T_7 | 3 | 3 | 56 | 6,348 / 1,468 | 110 | 2,784 / 1,468 | 116 | 124 |
+| T_8 | 9 | 7 | 56 | 6,864 / 1,752 | 114 | 2,970 / 1,752 | 128 | 124 |
+| T_9 | 18 | 16 | 56 | 7,775 / 2,183 | 133 | 3,286 / 2,183 | 146 | 124 |
+| T_10 | 13 | 12 | 56 | 7,275 / 1,922 | 134 | 3,028 / 1,819 (3 skipped) | 131 | 124 |
+| T_11 | 28 | 28 | 56 | 8,624 / 2,636 | 162 | 3,508 / 2,543 (2) | 162 | 124 |
+| T_12 | 42 | 37 | 56 | 9,937 / 3,254 | 193 | 3,960 / 3,179 (2) | 189 | 124 |
+| T_13 | 35 | 33 | 56 | 9,325 / 2,949 | 169 | 3,796 / 2,914 (1) | 179 | 124 |
+| **primary total** | | | | 76,200 / 24,337 | 1,424 | 30,572 / 23,725 | 1,453 | 1,164 (+58 outside) → **4,099 s = 1.139 GPU-h** |
+
+Not in the calibration: the head hooks' copies of the o_proj input, the per-capture fp32 copies of each reader layer's gate and up weights in `reader_loads`, and the fp32 copy of the unembedding in `logit_direction` (once per output job). SPEC B §7 counted about 60,000 forwards for the head primary; this count is 76,200 readouts plus 24,337 capture contexts, with a `before` readout per read set (REUSE's convention) and the T_15 ceilings (call 21).
+
+bf16 head capture check. On the bf16 tiny models (part 4's, 4 heads of 16) the check is max 1.47e-3, 3.41e-3, 1.51e-3 (medians 0.77e-3 to 1.63e-3) on three poles, over SPEC B §5's 1e-3 line; on fp32 models it is at most 1.7e-6. The reference is the post-norm attention block `unite_route` captures, which the model rounds to bf16; the sum over heads is recomputed in fp32 from the bf16 o_proj input. The job asserts the check (as REUSE asserts its gates), so on the bf16 7B model the sniper's first load stops if the check exceeds 1e-3; whether it does on a 4096-wide model was not measurable here. Recommendation, for the coordinator to decide at freeze: set the check's line to 1e-2, `unite_stats.COMPLETE_TOL`, the line of the REUSE completeness gate whose normalization (the pole's max at the contexts) this check copies; the wrong-layer failing input stays at 0.45–2.17 on every tiny model, at least 45 times that line. The other option: keep 1e-3 and accept that the sniper may stop at its first load (about 0.05 GPU-h). No code was changed for this.
+
+Judgment calls, each with the spec sentence it rests on:
+1. Q is never chosen here: every load reads REUSE's `foreign.json` from `--from-step` (sniper: S1's; primary: the primary T_15 step's). SPEC B §3 "the heads of the foreign pole Q of REUSE, chosen the same way".
+2. Candidates are the heads of layers below L; layer L's own attention block, which also feeds g and u at L, is not one. SPEC B §3 "Every head of every layer below L is a candidate".
+3. A head's attribution is scaled by its own layer's post-attention 1/rms and gain (OLMo 3 has no norm before the MLP at L), as `unite_route` scales an upstream neuron by its own layer's s_l. SPEC B §3 "as `unite_route.direct_A` reads an MLP neuron's contribution" (the spec's "layer-L RMSNorm scale" has no counterpart in this layout).
+4. Random-matched heads are matched on ||W_o[:, h] z̄_h|| (the analog of |ā_k|); activity-matched R_HJ on the mean over J's contexts of ||W_o[:, h] z_h(x)|| (the analog of mean |a_k| over J). SPEC B §3 "nearest in background mean output norm", "nearest in mean output norm on J's contexts".
+5. When a layer has no head (or reader) left to match, the match comes from the nearest allowed layer (heads: below L; readers: above L), the lower on a tie, counted per job and arm (`off_layer`); identical to `reuse_ablate.random_matched` whenever every layer has room (selfcheck). The spec gives no rule for an exhausted layer; on O7 a 32-head layer can run out at h 40, a reader layer (11,008) cannot.
+6. Head capture check: per context the largest, over terms, layers below L and (g, u), of |sum over heads − captured attention block · G| over the pole's max |g| at the contexts; passes when every context is at most 1e-3; failing input the heads of layer (l + 1) mod L, failing when its median exceeds 1e-3; run on every job at every load and asserted in the job. SPEC B §5 "within 1e-3 relative, on every context of the sniper jobs".
+7. Parts 6 and 7 run on fp32 tiny models because of the bf16 finding above; part 6 still runs the head hooks on a bf16 model (identity exact, ablation moves a_P) and prints the bf16 check.
+8. Reader attribution scales P's write by s and gain of P's own post-feedforward norm at L, and readers read the raw residual (OLMo 3 is post-norm); the brief's `inv_rms(l_k) · gain(l_k)` is the pre-norm layout. SPEC A §3 "read as `unite_route.direct_A` reads upstream contributions, with the roles reversed".
+9. A planted unit writes both neurons' own outputs, with no λ and no sign; holding it holds both neurons. A pole's write is its raw output silu(g) u. SPEC A §3 "P is the sum".
+10. Readers are ranked by Σ_x |δa_k(x)| (both SwiGLU inputs through δa), as the brief defines; SPEC A §3 writes |C_{P→k}| on the pre-activation.
+11. E(S; x) = Σ_S |a_id − a_held| / Σ_S |a_id| per context (the identity forward's scale of S at that context); a read's effect is the mean over contexts with a_P > 0. SPEC A §3 "normalised by the identity-forward activation scale of S".
+12. The positive control and the r freeze rule use the own readers' share of the total downstream effect, Σ_S |Δa| / Σ over every MLP neuron above L of |Δa|; I_out and R2o use E. SPEC A §5 "≥ 0.25 of the total downstream effect"; §3 "own effect ≥ 0.25 of the total".
+13. Output identity: per context the max over every MLP neuron above L of |a_identity − a_capture| over max |a_capture|, at most 1e-3 on every context; failing input the held forward. SPEC A §5 "identity |Δ| ≤ 1e-3 on every downstream neuron read".
+14. Reader capture check: the instrument's dg and du for every neuron of layer L+1 against gate_proj and up_proj of L+1 applied in fp32 to s_L raw_a γ_L ⊙ W_down(L)[:, P]; failing input the down column of layer L+1. It compares two computations from the same weights, so it guards indexing and layer offsets; the residual decomposition is REUSE's completeness gate at each load. SPEC A §5 "computed from the weights alone".
+15. Jobs, splits and planted pairs at the last layer (8 primary jobs at L 31 and their splits) have no MLP reader: the job records them as skipped and the output verdict counts them as not run. SPEC A §8 "Readers are MLP neurons".
+16. Logit readers: one neuron's direct logit direction is W_U (γ_final ⊙ d_P) at every context, so the top 50 on J and O* differ only when the sign of Σ s_L raw_a differs; reported with that note. SPEC A §4 "as a second output channel with no rule".
+17. The heads identity gate's failing input is own heads at the largest h of the arm set (sniper 40, primary h). SPEC B §5 "failing input own heads".
+18. The positive control's failing input fails when the random-matched median is under the 0.25 floor, as `verdict2.py`'s `positive_control_rj`. SPEC B §5 and SPEC A §5 "failing input random-matched heads / readers".
+19. The heads sniper reads its planted pairs and ceilings at every h (10, 20, 40), not at h 20 only as the brief said, because the freeze rule needs room at each h. SPEC B §3 "the smallest of 10, 20, 40 whose median own fall is at least 0.25 and whose room (§5) is at least 0.20". The output sniper reads every r from the same two forwards.
+20. The sniper freeze rule reads the own medians at T_15 (nanmedian over jobs, as `reuse_ablate.freeze_rule` and REUSE's S1 rule); T_10 is printed. Coarse room = median I_ceil over the T_15 ceilings − numpy's 95th percentile of planted I over the T_15 pairs. In sniper mode the job's tercile is checked against the item's only (the sniper rule does not use terciles). Plan of record (journal 20:45) "h and r frozen ... by the own-fall floor on the sniper and the coarse T_15 room".
+21. Both primary stages read every distinct own split (129) on side 2 at T_15, as `amend2_t15` did. SPEC B §4 "I_head at T_15 and its rise against the head ceiling's rise (as R3b)"; SPEC A §4 the same; SPEC B §7's count leaves them out.
+22. The null at birth weights each birth load by its live-job count under the stage's own instrument, each tercile by its share of the items' jobs (`verdict2.planted_ref`). SPEC B §3 "Weights and bootstraps as SPEC §6 and SPEC2 B1".
+23. R2h reads "specific" only when both intervals are above 0 and names the failed control otherwise. The SPEC B §1 row is computed from R1h, R2h and R5h's paired median; I_head below I_MLP by 0.15 or more matches no row and is printed so. SPEC B §1 and §4.
+24. R6o: Spearman with average ranks, bootstrap over neurons; above 0 "go together", below 0 "opposite sign", otherwise "no sign shown". SPEC A §4 "R6o ... interval above 0 → input and output reuse go together".
+25. §6 tables: a prediction with an interval lands when the observed point is inside it; a categorical one when the category matches; a bare point is "point only: no range registered". R5h's "below by 0.08 [0.02, 0.14]" lands when I_head − I_MLP is in [−0.14, −0.02]. "For over half the jobs" lands when the fraction of live jobs exceeds 0.5 (heads: a job's share of H(J) in layers L−4..L−1 above 0.5; output: a job's median layer gap of R(J) at most 4). SPEC B §6, SPEC A §6.
+26. One process per load runs both stages (`--stage heads output`), each into `<out>/<stage>/` with its own metrics, known number and gates; the weights download once per load; one step per load. Plan of record "the job then runs both stages per load".
+27. Output effects are computed in float64 from the banked float32 arrays, so the verdict's recomputation is exact; identity rows are recorded per banked read (a planted pair's labelled and shuffled J rows both count).
+28. The dry run uses fp32 48-head models and poles and pairs chosen by two probes, as REUSE's parts 4 and 5 chose theirs: `AB_PRIMARY` (6 poles at L 4, born at "T_11"), `AB_PAIRS` (6 pairs at "T_11"), `SNIPER_PAIRS` (4 layer-3 pairs at "T_15"; a layer-4 pair has one 128-wide reader layer, which cannot hold its r-50 random matches), h 10 and r 10 for the dry primary. The choice says nothing about the real model.
+29. The dry I_MLP of R5h and R6o comes from REUSE's primary stage, S3 bank and `verdict.py` run on the same tiny models.
+30. `--h H --r R` stay literal in `reuse_ab_primary.json`; `argparse` with `type=int` fails loudly if they are not filled.
+
+Not done: the head capture check's line on the real model in bf16 (above; decision open). The `--from-step` S3 prefixes were derived from the journal's pull command (line 335) and not listed on S3 (no AWS). No commit, no tag.
+
+## 2026-11-01 21:25 CST, Specs A and B: review, freeze 1 of each, sniper launch (coordinator, Fable 5.1)
+
+Worker's build reviewed (`infra/pg/reuse_ablate2.py` 411 lines, `infra/aws_pg/jobs/reuse_ablate2.py` 704, `verdict_heads.py` 537, `verdict_output.py` 558, `reuse_dryrun.py` +358, two steps files; REUSE's `reuse_ablate.py` modules byte-identical, `git diff --stat` empty). Accepted: the scales follow OLMo 3's post-norm layout (each head through its own layer's post-attention norm; P's write through layer L's post-feedforward norm), which corrects the two spec sentences I had written for a pre-norm layout; Q read from REUSE's `foreign.json`; readers in the last layer absent, so SPEC A reads 142 jobs; both stages in one process per load; the 129 ceilings read at T_15 in both. Decision at freeze: the head capture check's line is 1e-2 (REUSE's completeness line), because the per-head sum is compared with the bf16-captured attention block and bf16 rounding puts it at 1e-3 to 3e-3 on bf16 tiny models while the wrong-layer failing input sits at 0.45 or more; the reader check, two fp32 computations of one quantity, keeps 1e-3 (`HEAD_CHECK_TOL`, `READER_CHECK_TOL`, `CHECK_TOLS` in the instrument module; the job's `check_gate` reads the line by gate name). Both spec files carry the amendments with the date. Full dry run rerun by the coordinator after the change: `REUSE_DRYRUN_OK`, parts 1–5 identical to the pre-change baseline, head checks 3e-7 to 2e-6 against failing inputs 0.45 to 0.97, reader checks 3e-7 to 5e-7 against 0.93 to 1.45, every failing input failing (`/private/tmp/claude-501/reuse_dry/ab/coord2.log`). Freeze 1 of SPEC B and of SPEC A is this commit, tags `reuse-heads-freeze-1` and `reuse-output-freeze-1`. Sniper next: 6 REUSE sniper jobs at T_15 and T_10, h in {10, 20, 40}, r in {10, 20, 50}, the three planted pairs and three ceilings of S1 at every h and r; estimate 0.129 GPU-h, budget 30 min; `results/reuse/ab_sniper/1` (fresh). The user's go for both specs: 20:45 CST entry.

@@ -23,6 +23,15 @@
    Then verdict2.py: on the primary bank as the amend2 bank it must stop (exit 4, nothing written); on the amend2 bank green; under
    --shuffle-planted room-b fails and under --swap own rj the positive control fails (exit 1 each).
 
+6. The heads stage (studies/reuse/SPEC_B_heads.md) and 7. the output stage (studies/reuse/SPEC_A_output.md), both per load as the pipeline runs them
+   (reuse_ablate2.run_load), on fp32 tiny models with 48 heads of width 4 over 12 key-value heads: the sniper at "T_15" and "T_10" (h 10, 20, 40; r 10,
+   20, 50) and a two-load primary at "T_15" and "T_11" (h 10, r 10), after REUSE's primary stage, an S3 bank and verdict.py on the same models (the
+   I_MLP of R5h and R6o). Each load: identity exactly 0, the head or reader capture check passing and failing on the wrong layer, every job, split and
+   planted pair read with every set, H(J) or R(J) equal to a fresh capture's. Part 6 also zeroes one key-value group's value rows (exactly its heads
+   output 0), runs the head hooks in bf16, and prints the head capture check in bf16. Then verdict_heads.py and verdict_output.py: --sniper freezes h
+   and r and fails under --swap own random and --shuffle-planted; the primary verdict stops on the sniper bank (exit 4), is green on the primary bank,
+   and fails under each failing input (exit 1).
+
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
 the right jobs and splits, bank every arm, and pass the known-number gate while its failing input fails; verdict.py passes on the dry bank and
@@ -44,9 +53,11 @@ import torch
 import torch.nn.functional as F
 
 from infra.aws_pg.jobs import reuse_ablate as JR
+from infra.aws_pg.jobs import reuse_ablate2 as JR2
 from infra.aws_pg.jobs.neuron_off_dryrun import WINDOW, fake_corpus, reference_a, tiny_model, tiny_tokenizer
 from infra.pg import neurons_harvest as NH
 from infra.pg import reuse_ablate as RA
+from infra.pg import reuse_ablate2 as RA2
 from infra.pg import unite_route as UR
 from infra.pg import unite_stats as US
 from infra.pg.neuron_rw_core import norm_eps
@@ -260,14 +271,14 @@ PRIMARY_LOADS = ("T_15", "T_8", "T_11")
 ARMS5 = {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50", "foreign_direct_m50"}
 
 
-def build_primary(refs: dict) -> dict:
+def build_primary(refs: dict, spec: list = PRIMARY) -> dict:
     """Primary-format items. A job's J, O* and ceiling sides are its pole's top contexts on the model of its birth load, so the birth read is a real
-    job's; Q's contexts and the known contexts are the T_15 model's."""
+    job's; Q's contexts and the known contexts are the T_15 model's. `spec`: (layer, neuron, sign, job c, birth, label) per job."""
     jobs = []
-    for i, (L, n, s, c, birth, label) in enumerate(PRIMARY):
+    for i, (L, n, s, c, birth, label) in enumerate(spec):
         sg = 1.0 if s == "+" else -1.0
         t = top_tok(refs[f"T_{birth}"], L, n, sg)
-        k = sum(x[:3] == (L, n, s) and x[4] == birth for x in PRIMARY[:i])
+        k = sum(x[:3] == (L, n, s) and x[4] == birth for x in spec[:i])
         others = [x for x in range(0, 40, 3) if x != n][:3]
         foreign = [{"pole": f"L{L:02d}N{x}{s}", "c": 0, "ranks": list(range(12)), "tok": top_tok(refs["T_15"], L, x, sg)[:12].tolist()} for x in others]
         jobs.append({"job": f"L{L:02d}N{n}{s}:c{c}", "pole": f"L{L:02d}N{n}{s}", "layer": L, "neuron": n, "sign": s, "tercile": US.tercile(L), "c": c, "birth": birth,
@@ -558,6 +569,340 @@ def part_amend2(out: pathlib.Path) -> dict:
             "rules": {k: x["verdict"] for k, x in v["rules"].items()}, "failing_inputs": fail}
 
 
+# ------------------------------------------------------------------------------------------ SPEC B and SPEC A: the heads and output stages
+# The models of parts 6 and 7 are fp32: the head capture check compares an fp32 sum over heads with the post-norm attention block unite_route captures,
+# and in bf16 that block's own rounding puts the check at 1.2e-3 to 3.4e-3 of the pole's max on these 64-wide models, over SPEC B's 1e-3 line (part 6
+# prints the bf16 values). 48 heads of width 4 over 12 key-value heads: 48 x 4 is not the hidden 64, so the head split must come from the config, and h
+# 40 has room below L. Model seeds: "T_15" 0, "T_10" and "T_8" 1, "T_11" 2.
+AB_SEED = {"T_15": 0, "T_10": 1, "T_8": 1, "T_11": 2}
+AB_STEP = {"T_15": "t15", "T_10": "t10", "T_11": "t11"}
+AB_LOADS = ("T_15", "T_11")          # the two-load primary: T_15 and the one birth checkpoint of AB_PRIMARY
+H_DRY, R_DRY = 10, 10                # the dry primary's frozen h and r
+# On these random models most poles fail at least one gate of SPEC A or B (the random-matched readers move about half as much as the own readers, so
+# the output cancel rule fires on most jobs; most planted pairs share their heads). A probe of 156 poles and 120 planted pairs at "T_11" and of the
+# planted pairs at "T_15" (/private/tmp/claude-501/reuse_dry/ab/probe*, scratch/probe.py) gave these: poles live under both stages with own >= 0.3,
+# random under 0.2, cross above foreign and above activity-matched, and both ceilings >= 0.6; pairs with head I under 0.25 and reader I under 0.35 at
+# h 10 and r 10, shuffled-label I over 0.6. The choice says nothing about the real model.
+AB_PRIMARY = [(4, 0, "+", 1, 11, "related"), (4, 5, "+", 1, 11, "unrelated"), (4, 10, "-", 1, 11, "related"), (4, 50, "-", 1, 11, "unrelated"),
+              (4, 55, "+", 1, 11, "related"), (4, 95, "+", 1, 11, "unrelated")]          # (layer, neuron, sign, job c, birth, label)
+AB_PAIRS = [(4, 117, 30), (3, 90, 82), (4, 81, 56), (3, 99, 121), (2, 90, 95), (4, 63, 95)]   # (layer, a, b) on the "T_11" model
+# The sniper's pairs: a second probe of 149 layer-3 pairs on the "T_15" model under the sniper arm sets (scratch/probe2.py, probe2/rows.json) gave
+# these four: 95th percentile of head I 0.20 at h 10 and of reader I 0.56 at r 10 (the T_15 ceiling medians are 0.63 and 1.04, so h 10 and r 10 have room),
+# and shuffled-label 95th percentiles above the room line at every h and r (so --shuffle-planted leaves no h and no r), each bound cleared by >= 0.228.
+# Layer 3 only: a layer-4 pair has one 128-wide reader layer, which cannot hold its r-50 random matches outside two r-50 sets.
+SNIPER_PAIRS = [(3, 0, 69), (3, 45, 82), (3, 72, 17), (3, 99, 69)]   # (layer, a, b) on the "T_15" model
+
+
+def tiny_fp32(seed: int):
+    """neuron_off_dryrun.tiny_model's OLMo 3 config in fp32 with 48 heads of width 4 over 12 key-value heads."""
+    import transformers as T
+    from infra.aws_pg.jobs.neuron_off_dryrun import VOCAB
+    torch.manual_seed(seed)
+    cfg = T.Olmo3Config(vocab_size=VOCAB, hidden_size=64, intermediate_size=128, num_hidden_layers=N_LAYERS, num_attention_heads=48, num_key_value_heads=12,
+                        head_dim=4, max_position_embeddings=512, bos_token_id=1, eos_token_id=2, pad_token_id=0)
+    return T.Olmo3ForCausalLM(cfg).float().eval().requires_grad_(False)
+
+
+def args2(out, *extra, sha: str = "dry", ssha=None):
+    a = JR2.parser().parse_args(["--out", str(out), "--items", "x", "--harvest-window", str(WINDOW), "--scan-tokens", str(N_WINDOWS * WINDOW),
+                                 "--batch", "8", "--full-batch", "4", *extra])
+    a.items_sha256, a.setting_sha256 = sha, ssha
+    return a
+
+
+def foreign_choice(items: dict, model) -> dict:
+    """REUSE's rule (reuse_ablate.Job.foreign at T_15): per job the candidate pole nearest in ||G||^2 + ||U||^2."""
+    layers, out = NH.text_tower(model).layers, {}
+    for j in items["jobs"]:
+        mlp = layers[j["layer"]].mlp
+        load = lambda n: float(mlp.gate_proj.weight[n].float().pow(2).sum() + mlp.up_proj.weight[n].float().pow(2).sum())
+        best = min(j["foreign_candidates"], key=lambda c: (abs(load(NH.parse_pole(c["pole"])[1]) - load(j["neuron"])), c["pole"]))
+        out[j["job"]] = {"pole": best["pole"], "c": best["c"], "tok": best["tok"]}
+    return out
+
+
+def ab_planted(ref, pairs: list) -> list:
+    """Planted pairs a_A + a_B on one model: side J the 12 contexts where A's term exceeds |B's| by the most, side O the same with A and B swapped."""
+    tok_rest = (np.arange(N_WINDOWS)[:, None] * WINDOW + np.arange(1, WINDOW)[None]).reshape(-1)
+    out = []
+    for i, (L, x, y) in enumerate(pairs):
+        r = np.asarray(ref[L])[:, 1:, :].reshape(-1, np.asarray(ref[L]).shape[-1]).astype(np.float64)
+        sJ, sO = r[:, x] - np.abs(r[:, y]), r[:, y] - np.abs(r[:, x])
+        J, O = np.argsort(-sJ)[:12], np.argsort(-sO)[:12]
+        assert (sJ[J] > 0).all() and (sO[O] > 0).all(), (L, x, y, "a side is not driven by its own neuron")
+        out.append({"unit": f"PL{L:02d}_{i:02d}", "layer": L, "a": x, "b": y, "lam": 1.0, "J_tok": tok_rest[J].tolist(), "O_tok": tok_rest[O].tolist()})
+    return out
+
+
+def sha_of(p) -> str:
+    return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+
+
+def part_ab_runs(out: pathlib.Path) -> dict:
+    """Both stages per load, as the pipeline runs them: the sniper at "T_15" and "T_10" (S1's job format, SNIPER_PAIRS, Q by REUSE's rule), then the
+    two-load primary at "T_15" and "T_11" (AB_PRIMARY, AB_PAIRS), after REUSE's primary stage, an S3 bank and verdict.py on the same models: the
+    verdict.json whose I_MLP R5h and R6o read."""
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    offsets = np.arange(0, tokens.size + 37, 37)
+    offsets[-1] = tokens.size
+    corpus = {"tokens": tokens, "doc_offsets": offsets}
+    M = {s: tiny_fp32(s) for s in sorted(set(AB_SEED.values()))}
+    refs = {s: reference_a(m, tok, tokens, list(range(N_WINDOWS))) for s, m in M.items()}
+    da = out / "ab"
+    sitems = build_items(refs[AB_SEED["T_15"]], refs[AB_SEED["T_10"]], tokens)
+    sitems["planted"] = ab_planted(refs[AB_SEED["T_15"]], SNIPER_PAIRS)
+    sip = da / "sniper_items.json"
+    NH.dump(sip, sitems)
+    s1 = da / "sniper_s1"
+    NH.dump(s1 / "foreign.json", foreign_choice(sitems, M[AB_SEED["T_15"]]))
+    for T in ("T_15", "T_10"):
+        d = da / "sniper" / AB_STEP[T]
+        JR2.run_load(d, args2(d, "--stage", "heads", "output", "--arms", "sniper", "--t", T, "--from-step", str(s1), sha=sha_of(sip)), sitems, M[AB_SEED[T]], tok, corpus, "cpu")
+    # the primary items, REUSE's primary stage at the two loads, its S3 bank and verdict.py
+    items = build_primary({T: refs[AB_SEED[T]] for T in PRIMARY_LOADS}, AB_PRIMARY)
+    by_key = {}
+    for j in items["jobs"]:
+        j["ceiling"] = by_key.setdefault(f"{j['pole']}__c{j['ceiling']['c']}", j)["ceiling"]
+    planted = ab_planted(refs[AB_SEED["T_11"]], AB_PAIRS)
+    dp = da / "primary"
+    ip, mp = dp / "primary_items.json", dp / "manifest.json"
+    NH.dump(ip, items)
+    lab = collections.Counter(j["label"] for j in items["jobs"])
+    NH.dump(mp, {"counts": {"primary": len(items["jobs"]), "primary_related": lab["related"], "primary_unrelated": lab["unrelated"]}})
+    isha = sha_of(ip)
+    for T in AB_LOADS:
+        d = da / "reuse" / AB_STEP[T]
+        extra = [] if T == "T_15" else ["--from-step", str(da / "reuse" / "t15")]
+        JR.Job(d, args_for(d, "--arms", "primary", "--t", T, *extra, stage="primary", sha=isha), items, M[AB_SEED[T]], tok, corpus, "cpu").run()
+        check_primary(d, items, T)
+    k0, k1 = sorted(by_key)[:2]
+    setting = {"ceilings": [{"split": k, "pole": by_key[k]["pole"], "layer": by_key[k]["layer"], "c": by_key[k]["ceiling"]["c"], "sides_tok": by_key[k]["ceiling"]["sides_tok"],
+                             "shared_with_primary": k == k0} for k in (k0, k1)], "planted": planted, "known": items["known"], "job_counts": items["job_counts"]}
+    sp = da / "setting_items.json"
+    NH.dump(sp, setting)
+    d3 = da / "s3" / "t15"
+    JR.Job(d3, args_for(d3, "--arms", "s3_t15", "--t", "T_15"), setting, M[AB_SEED["T_15"]], tok, corpus, "cpu").run()
+    shutil.copytree(out / "s3" / "t10", da / "s3" / "t10")
+    r = subprocess.run([sys.executable, str(SCRIPTS / "s3_freeze.py"), "--run", str(da / "s3"), "--s1", str(out / "s1" / "metrics.json"), "--primary", str(ip),
+                        "--setting", str(sp), "--out", str(da / "s3")], capture_output=True, text=True)
+    assert r.returncode == 0 and "S3_FREEZE_OK" in r.stdout, r.stdout + r.stderr
+    p50 = json.loads((da / "s3" / "S3.json").read_text())["by_m"]["m50"]["planted"]
+    r = subprocess.run([sys.executable, str(SCRIPTS / "verdict.py"), "--primary-run", str(da / "reuse"), "--s3-run", str(da / "s3"), "--s3-json", str(da / "s3" / "S3.json"),
+                        "--items", str(ip), "--setting", str(sp), "--manifest", str(mp), "--out", str(da / "reuse_verdict"),
+                        f"--frozen-planted={p50['weighted_median']!r},{p50['weighted_median_lo']!r},{p50['weighted_median_hi']!r}"], capture_output=True, text=True)
+    assert r.returncode in (0, 1) and "Traceback" not in r.stderr and (da / "reuse_verdict" / "verdict.json").exists(), r.stdout + r.stderr
+    print("verdict.py on the A/B dry REUSE bank (the I_MLP source):", [x for x in r.stdout.splitlines() if x.startswith(("Jobs over", "VERDICT"))])
+    pitems = {**items, "planted": planted}
+    for T in AB_LOADS:
+        d = dp / AB_STEP[T]
+        JR2.run_load(d, args2(d, "--stage", "heads", "output", "--arms", "primary", "--t", T, "--setting", str(sp), "--from-step", str(da / "reuse" / "t15"),
+                              "--h", str(H_DRY), "--r", str(R_DRY), sha=isha, ssha=sha_of(sp)), pitems, M[AB_SEED[T]], tok, corpus, "cpu")
+    return {"da": da, "items": items, "pitems": pitems, "ip": ip, "sp": sp, "sitems": sitems, "sip": sip, "pv": da / "reuse_verdict" / "verdict.json", "M": M,
+            "tok": tok, "tokens": tokens}
+
+
+def ab_units(items: dict, T: str, sniper: bool) -> tuple:
+    """(jobs, ceiling names, planted units) a load of the A/B stages must read."""
+    jobs = [j for j in items["jobs"] if sniper or T == "T_15" or j["birth"] == int(T[2:])]
+    if sniper:
+        return jobs, ({j["job"] for j in items["jobs"] if j["ceiling"]["in_s1"]} if T == "T_15" else set()), ({p["unit"] for p in items["planted"]} if T == "T_15" else set())
+    return jobs, {f"{j['pole']}__c{j['ceiling']['c']}" for j in jobs}, (set() if T == "T_15" else {p["unit"] for p in items["planted"]})
+
+
+def check_heads(d: pathlib.Path, items: dict, T: str, sniper: bool, model, tok, tokens) -> dict:
+    m = json.loads((d / "metrics.json").read_text())
+    xs = list(RA2.HS) if sniper else [H_DRY]
+    assert m["status"] == "done" and (m["stage"], m["t"], m["xs"]) == ("heads", T, xs), (m.get("status"), m["stage"], m["t"], m["xs"])
+    assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"] and m["completeness"]["pass"], m["known_number"]
+    idn, hc = m["identity"], m["head_check"]
+    assert idn["max_abs_fall"] == 0.0 and idn["max_abs_change"] == 0.0 and idn["n_over_tol"] == 0, f"{T}: identity is not exactly 0: {idn}"
+    assert idn["failing_input"] == f"own_direct_m{max(xs)}" and idn["failing_input_failed"] and idn["failing_input_n_over_tol"] > 0, idn
+    assert hc["pass"] and hc["max_err"] <= RA2.HEAD_CHECK_TOL and hc["failing_input_failed"] and hc["failing_input_min_err"] > RA2.HEAD_CHECK_TOL, hc
+    jobs, ceil, units = ab_units(items, T, sniper)
+    assert set(m["jobs"]) == {j["job"] for j in jobs} and set(m["ceiling"]) == ceil and set(m["planted"]) == units, (T, sorted(m["ceiling"]), sorted(m["planted"]))
+    n_off = 0
+    for j in jobs:
+        r = m["jobs"][j["job"]]
+        z = np.load(d / r["falls_path"])
+        names = list(z["arm"])
+        assert len(names) == 1 + 5 * len(xs) and (z["a_before"] == z["a_after"][names.index("identity")]).all(), (j["job"], names)
+        for h in xs:
+            S = {x: [(int(l), int(k)) for l, k in zip(z["set_layer"][names.index(f"{x}_direct_m{h}")], z["set_neuron"][names.index(f"{x}_direct_m{h}")]) if l >= 0]
+                 for x in ("own", "cross", "random", "foreign", "active")}
+            assert all(len(v) == len(set(v)) == h for v in S.values()), (j["job"], h, {k: len(v) for k, v in S.items()})
+            assert not (set(S["random"]) | set(S["active"])) & (set(S["own"]) | set(S["cross"])), (j["job"], h, "a matched head is in H(J) or H(O*)")
+            for x in ("random", "active"):
+                off = sum(a[0] != b[0] for a, b in zip(S[x], S["cross"]))
+                assert off == r["off_layer"][f"direct_m{h}"][x], (j["job"], h, x, off)
+                n_off += off
+    # independent recomputation on a fresh capture: H(J) at every h and the head capture check of the first job
+    j = jobs[0]
+    unit, Jt = UR.pole_unit(j["pole"]), np.asarray(j["J_tok"])[:JR2.CAP]
+    cap = RA2.capture(model, Jt, unit["layer"], {unit["layer"]}, tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    hrows, rows = RA2.HeadRows(model), UR.Rows(model)
+    z = np.load(d / m["jobs"][j["job"]]["falls_path"])
+    names = list(z["arm"])
+    for h in xs:
+        got = [(int(l), int(k)) for l, k in zip(z["set_layer"][names.index(f"own_direct_m{h}")], z["set_neuron"][names.index(f"own_direct_m{h}")]) if l >= 0]
+        assert RA.top_m(RA2.direct_H(hrows, rows, cap, unit).sum(0), h, hrows.H) == got, (j["job"], h, "H(J) differs from a fresh capture")
+    assert float(RA2.head_completeness(hrows, rows, cap, unit).max()) <= RA2.HEAD_CHECK_TOL
+    lines = [json.loads(x) for x in (d / "samples" / "arms.jsonl").read_text().splitlines()]
+    want = len(jobs) * 5 * len(xs) + len(ceil) * 2 * len(xs) + len(units) * 5 * len(xs)
+    assert len(lines) == want, (T, len(lines), want)
+    for x in lines:
+        c0 = x["contexts"][0]
+        assert c0["prompt"] and c0["marked_token"] and len(c0["top_ablated"]) == min(JR2.TOP_SAMPLE, x["set_size"]) and {"head", "A", "out_norm"} <= set(c0["top_ablated"][0]), x["unit"]
+    return {"t": T, "n_jobs": len(jobs), "n_ceilings": len(ceil), "n_planted": len(units), "identity_n": idn["n_contexts"], "head_check_max": hc["max_err"],
+            "head_check_wrong_layer_median": hc["failing_input_median_err"], "n_off_layer": n_off, "forwards": m["forwards"], "n_sample_lines": len(lines)}
+
+
+def check_output(d: pathlib.Path, items: dict, T: str, sniper: bool, model, tok, tokens) -> dict:
+    m = json.loads((d / "metrics.json").read_text())
+    xs = list(RA2.RS) if sniper else [R_DRY]
+    last = m["n_layers"] - 1
+    assert m["status"] == "done" and (m["stage"], m["t"], m["xs"]) == ("output", T, xs), (m.get("status"), m["stage"], m["t"], m["xs"])
+    assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"] and m["completeness"]["pass"], m["known_number"]
+    idn, rc = m["identity"], m["reader_check"]
+    assert idn["max_rel"] == 0.0 and idn["n_over_tol"] == 0 and idn["failing_input_failed"] and idn["failing_input_n_over_tol"] > 0, f"{T}: identity: {idn}"
+    assert rc["pass"] and rc["max_err"] <= RA2.READER_CHECK_TOL and rc["failing_input_failed"] and rc["failing_input_min_err"] > RA2.READER_CHECK_TOL, rc
+    jobs, ceil, units = ab_units(items, T, sniper)
+    assert set(m["jobs"]) == {j["job"] for j in jobs} and set(m["ceiling"]) == ceil and set(m["planted"]) == units, T
+    n_read, n_skip = 0, 0
+    abar = torch.as_tensor(np.load(d / "abar.npz")["abar"])
+    for j in jobs:
+        r = m["jobs"][j["job"]]
+        if j["layer"] == last:
+            assert r == {**{k: r[k] for k in ("pole", "layer", "tercile", "birth")}, "skipped": "no MLP layer above L", "seconds": 0.0, **({"label": j["label"]} if "label" in j else {}),
+                         **({"ceiling_split": r["ceiling_split"]} if "ceiling_split" in r else {})}, (j["job"], r)
+            n_skip += 1
+            continue
+        z = np.load(d / r["falls_path"])
+        names = list(z["arm"])
+        assert len(names) == 4 * len(xs) and (z["set_a_id"] == z["set_a_cap"])[np.broadcast_to((z["set_layer"] >= 0)[:, None, :], z["set_a_id"].shape)].all(), j["job"]
+        assert np.allclose(z["a_after"], float(abar[j["layer"], j["neuron"]]) * (1.0 if j["sign"] == "+" else -1.0)), (j["job"], "a_P after is not the held value")
+        for rr in xs:
+            S = {x: [(int(l), int(k)) for l, k in zip(z["set_layer"][names.index(f"{x}_r{rr}")], z["set_neuron"][names.index(f"{x}_r{rr}")]) if l >= 0] for x in ("own", "cross", "random", "foreign")}
+            assert all(len(v) == len(set(v)) == rr for v in S.values()) and all(l > j["layer"] for v in S.values() for l, _ in v), (j["job"], rr)
+            assert not set(S["random"]) & (set(S["own"]) | set(S["cross"])), (j["job"], rr)
+            assert sum(a[0] != b[0] for a, b in zip(S["random"], S["cross"])) == r["off_layer"][f"r{rr}"], (j["job"], rr, "off-layer matches differ from the record")
+            st = r["reads"][f"own_r{rr}"]
+            assert st["n_pos"] == 0 or 0.0 <= st["share_mean"] <= 1.0 + 1e-9, (j["job"], rr, st)     # no context with a_P > 0: the effects are NaN, as REUSE's falls
+        n_read += 1
+    # independent recomputation on a fresh capture: R(J) at every r and the reader capture check of the first readable job
+    j = next(j for j in jobs if j["layer"] < last)
+    unit, Jt = UR.pole_unit(j["pole"]), np.asarray(j["J_tok"])[:JR2.CAP]
+    cap = RA2.capture_down(model, Jt, unit, None, True, tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    rows = UR.Rows(model)
+    C = RA2.direct_C(rows, cap, unit).abs().sum(0)
+    W = rows.layers[0].mlp.gate_proj.weight.shape[0]
+    z = np.load(d / m["jobs"][j["job"]]["falls_path"])
+    names = list(z["arm"])
+    for rr in xs:
+        got = [(int(l), int(k)) for l, k in zip(z["set_layer"][names.index(f"own_r{rr}")], z["set_neuron"][names.index(f"own_r{rr}")]) if l >= 0]
+        assert [(unit["layer"] + 1 + l, k) for l, k in RA.top_m(C, rr, W)] == got, (j["job"], rr, "R(J) differs from a fresh capture")
+    assert float(RA2.reader_completeness(rows, cap, unit).max()) <= RA2.READER_CHECK_TOL
+    lines = [json.loads(x) for x in (d / "samples" / "arms.jsonl").read_text().splitlines()]
+    n_ceil = sum("skipped" not in m["ceiling"][k] for k in ceil)
+    n_pl = sum("skipped" not in m["planted"][u] for u in units)
+    want = n_read * 4 * len(xs) + n_ceil * 2 * len(xs) + n_pl * 5 * len(xs)
+    assert len(lines) == want, (T, len(lines), want)
+    for x in lines:
+        c0 = x["contexts"][0]
+        assert c0["prompt"] and c0["marked_token"] and len(c0["top_readers"]) == min(JR2.TOP_SAMPLE, x["set_size"]) and "a_before" in c0 and "a_after" in c0, x["unit"]
+    return {"t": T, "n_jobs_read": n_read, "n_jobs_skipped": n_skip, "n_ceilings_read": n_ceil, "n_planted_read": n_pl, "identity_n": idn["n_contexts"],
+            "reader_check_max": rc["max_err"], "reader_check_wrong_layer_median": rc["failing_input_median_err"], "forwards": m["forwards"], "n_sample_lines": len(lines)}
+
+
+def run_verdicts(script: str, ctx: dict, out: pathlib.Path, tag: str, fails: list, sniper_fail: list) -> dict:
+    """The verdict on the sniper bank (freeze rule, then its failing input), on an incomplete bank (exit 4, nothing written), on the primary bank (green),
+    then under each failing input (exit 1 with its FAILING_INPUT line)."""
+    da = ctx["da"]
+    res = {}
+    vs = out / "ab" / f"verdict_{tag}_sniper"
+    base_s = [sys.executable, str(SCRIPTS / script), "--sniper", "--run", str(da / "sniper"), "--items", str(ctx["sip"]), "--out", str(vs)]
+    r = subprocess.run(base_s, capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and f"{tag.upper()}_SNIPER_OK" in r.stdout, r.stdout + r.stderr
+    res["sniper_choice"] = json.loads((vs / f"sniper_{tag}.json").read_text())["freeze_rule"]["choice"]
+    for flag in sniper_fail:
+        r = subprocess.run(base_s + flag, capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (flag, r.returncode, r.stdout + r.stderr)
+        print(line[0])
+        res[f"sniper {' '.join(flag)}"] = line[0]
+    vout = out / "ab" / f"verdict_{tag}"
+    base = [sys.executable, str(SCRIPTS / script), "--run", str(da / "primary"), "--items", str(ctx["ip"]), "--setting", str(ctx["sp"]), "--primary-verdict", str(ctx["pv"]),
+            "--out", str(vout)]
+    r = subprocess.run(base[:3] + [str(da / "sniper")] + base[4:], capture_output=True, text=True)
+    assert r.returncode == 4 and "BANK_INCOMPLETE" in r.stderr and not vout.exists(), (r.returncode, r.stdout, r.stderr[-2000:])
+    res["stopped_on_the_sniper_bank"] = r.stderr.splitlines()[0]
+    print(f"{script} on the sniper bank as the primary bank: {res['stopped_on_the_sniper_bank']} (exit 4)")
+    r = subprocess.run(base, capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and f"VERDICT_{tag.upper()}_OK" in r.stdout, r.stdout + r.stderr
+    v = json.loads((vout / f"verdict_{tag}.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values()) and (vout / f"GRID_{tag}.md").read_text().startswith("Jobs over"), {k: g["ok"] for k, g in v["gates"].items()}
+    res["rules"] = {k: x["verdict"] for k, x in v["rules"].items()}
+    for flag in fails:
+        r = subprocess.run(base + flag, capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (flag, r.returncode, r.stdout + r.stderr)
+        print(line[0])
+        res[" ".join(flag)] = line[0]
+    return res
+
+
+def part_heads(out: pathlib.Path, ctx: dict) -> dict:
+    da, M, tok, tokens = ctx["da"], ctx["M"], ctx["tok"], ctx["tokens"]
+    loads = {f"sniper {T}": check_heads(da / "sniper" / AB_STEP[T] / "heads", ctx["sitems"], T, True, M[AB_SEED[T]], tok, tokens) for T in ("T_15", "T_10")}
+    loads.update({f"primary {T}": check_heads(da / "primary" / AB_STEP[T] / "heads", ctx["pitems"], T, False, M[AB_SEED[T]], tok, tokens) for T in AB_LOADS})
+    for k, v in loads.items():
+        print(f"heads load {k}: {v}")
+    kw = dict(tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    # the head layout: with layer 1's value rows of key-value group g zeroed, exactly the heads of that group output 0
+    m = tiny_fp32(3)
+    H, hd, kv = RA2.heads_of(m)
+    g = 5
+    with torch.no_grad():
+        NH.text_tower(m).layers[1].self_attn.v_proj.weight[g * hd:(g + 1) * hd] = 0
+    cap = RA2.capture(m, np.arange(10) * WINDOW + 40, 2, set(), **kw)
+    zero = (cap["z"][1].abs().amax((0, 2)) == 0).tolist()
+    assert zero == [h // (H // kv) == g for h in range(H)] and not any((cap["z"][0].abs().amax((0, 2)) == 0).tolist()), zero
+    layout = f"value rows of key-value group {g} zeroed at layer 1: heads {[h for h in range(H) if zero[h]]} output exactly 0, the other {H - sum(zero)} do not"
+    print("head layout:", layout)
+    # bf16 (part 4's model): the hooks write in bf16, identity leaves a_P exactly unchanged, an ablation moves it; the head capture check in bf16
+    mb = tiny_model("olmo3", seed=0, n_layers=N_LAYERS).requires_grad_(False)
+    refb = reference_a(mb, tok, tokens, list(range(N_WINDOWS)))
+    bf = {}
+    for L, n in ((3, 5), (4, 11), (5, 2)):
+        unit, toks = UR.pole_unit(f"L{L:02d}N{n}+"), top_tok(refb, L, n, 1.0, 12)
+        zb = RA2.background_mean_z(mb, UR.background_positions(15, N_WINDOWS * WINDOW, WINDOW)["e1"], L, **kw)
+        before = RA.readout(mb, toks, unit, None, **kw)
+        same = RA2.readout_heads(mb, toks, unit, RA2.head_ablation([], zb, L, "cpu", identity=True), **kw)
+        moved = RA2.readout_heads(mb, toks, unit, RA2.head_ablation([(L - 1, 0), (L - 1, 1), (L - 2, 2)], zb, L, "cpu"), **kw)
+        assert (same["a"] == before["a"]).all() and np.abs(moved["a"] - before["a"]).max() > 0, (L, n)
+        capb = RA2.capture(mb, toks, L, {L}, **kw)
+        e, w = RA2.head_completeness(RA2.HeadRows(mb), UR.Rows(mb), capb, unit), RA2.head_completeness(RA2.HeadRows(mb), UR.Rows(mb), capb, unit, shift=1)
+        bf[f"L{L:02d}N{n}+"] = {"check_max": float(e.max()), "check_median": float(np.median(e)), "wrong_layer_median": float(np.median(w))}
+    print("bf16 (4 heads of 16, 2 key-value heads): identity readout equals the plain readout exactly, 3 heads ablated move a_P; head capture check "
+          + "; ".join(f"{u} max {v['check_max']:.2e} median {v['check_median']:.2e} (wrong layer {v['wrong_layer_median']:.3f})" for u, v in bf.items()))
+    v = run_verdicts("verdict_heads.py", ctx, out, "heads", [["--swap", "own", "random"], ["--shuffle-planted"], ["--swap", "cross", "foreign"], ["--swap", "cross", "active"]],
+                     [["--swap", "own", "random"], ["--shuffle-planted"]])
+    return {"loads": loads, "layout": layout, "bf16": bf, "verdicts": v}
+
+
+def part_output(out: pathlib.Path, ctx: dict) -> dict:
+    da, M, tok, tokens = ctx["da"], ctx["M"], ctx["tok"], ctx["tokens"]
+    loads = {f"sniper {T}": check_output(da / "sniper" / AB_STEP[T] / "output", ctx["sitems"], T, True, M[AB_SEED[T]], tok, tokens) for T in ("T_15", "T_10")}
+    loads.update({f"primary {T}": check_output(da / "primary" / AB_STEP[T] / "output", ctx["pitems"], T, False, M[AB_SEED[T]], tok, tokens) for T in AB_LOADS})
+    for k, x in loads.items():
+        print(f"output load {k}: {x}")
+    v = run_verdicts("verdict_output.py", ctx, out, "output", [["--swap", "own", "random"], ["--shuffle-planted"], ["--swap", "cross", "foreign"]],
+                     [["--swap", "own", "random"], ["--shuffle-planted"]])
+    return {"loads": loads, "verdicts": v}
+
+
 # ------------------------------------------------------------------------------------------ the constructed sole driver
 def part_sole_driver(out: pathlib.Path) -> dict:
     tok = tiny_tokenizer(bos=True)
@@ -658,6 +1003,15 @@ def main():
     print("PASS primary: T_15 and two birth loads, identity exactly 0, every arm and split banked, verdict green and failing on each failing input")
     m["amend2"] = part_amend2(out)
     print("PASS amend2: T_15 and two birth loads, identity exactly 0, R_J recomputed, verdict2 stops without the new arms, green, and failing on each failing input")
+    m["reuse_ablate2_selfcheck"] = RA2.selfcheck()
+    print("PASS heads and output pure logic:", m["reuse_ablate2_selfcheck"])
+    ctx = part_ab_runs(out)
+    m["heads"] = part_heads(out, ctx)
+    print("PASS heads: sniper and two-load primary, identity exactly 0, head capture check passing and failing on the wrong layer, H(J) recomputed, "
+          "verdict_heads freezes h, stops on an incomplete bank, green, and failing on each failing input")
+    m["output"] = part_output(out, ctx)
+    print("PASS output: sniper and two-load primary, identity exactly 0, reader capture check passing and failing on the wrong layer, R(J) recomputed, "
+          "verdict_output freezes r, stops on an incomplete bank, green, and failing on each failing input")
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 
