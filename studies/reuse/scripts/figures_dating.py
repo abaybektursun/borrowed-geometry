@@ -59,6 +59,7 @@ def main():
     ax.set_xticks(ts)
     ax.set_xticklabels([f"T_{t}" for t in ts], rotation=60, fontsize=7)
     ax.set_ylim(-0.25, 1.6)
+    ax.text(0.02, 0.03, "early checkpoints: few valid cases and small scales (see the valid shares)", transform=ax.transAxes, fontsize=7.5, color=MUTED)
     ax.set_ylabel("relative activation: mean a_P on the region / the pole's scale s_P(t)", color=INK, fontsize=8)
     ax.set_title(f"The pole's response to the new region (J) and the old one (O*) across the grid\n({len(cases)} live cases; thin lines are cases on valid checkpoints)", color=INK, fontsize=9)
     ax.legend(fontsize=8, frameon=False, loc="upper left")
@@ -100,11 +101,11 @@ def main():
     ax.axvline(2.0, color=REAL, lw=1.4, ls="--")
     d1 = {tag: R.get(f"D1 {tag}", {}) for tag in ("primary", "fresh")}
     txt = "; ".join(f"{tag}: D1 {d['value']:.2f} [{d['lo']:.2f}, {d['hi']:.2f}]" if "value" in d else f"{tag}: D1 {d.get('verdict', 'not read')}" for tag, d in d1.items())
-    ax.text(0.98, 0.98, "share of live cases with a doubling pair\n" + txt, transform=ax.transAxes, ha="right", va="top", fontsize=8, color=REAL, bbox=BOX)
+    ax.text(0.02, 0.98, "share of live cases with a doubling pair\n" + txt, transform=ax.transAxes, ha="left", va="top", fontsize=7.5, color=REAL, bbox=BOX)
     ax.set_xlabel("largest ratio of r_J between adjacent valid checkpoints (clipped at 6)", color=INK, fontsize=8)
     ax.set_ylabel("live cases", color=INK)
     ax.set_title("Doubling pairs: the line at 2", color=INK, fontsize=9)
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=8, frameon=False, loc="center right")
     style(ax)
     fig.tight_layout()
     for ext in ("png", "svg"):
