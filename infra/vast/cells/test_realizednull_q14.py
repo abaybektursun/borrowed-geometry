@@ -2,12 +2,16 @@
 
 Tiny tensors and a toy text-only model; no model weights, no S3, no GPU. The integration tests at the end call every
 `# N1:` call site of N7, and the N1 calls N7 makes through N3's helpers, on inputs built by N7's own functions from
-Gram and verification passes over the toy, as infra/aws_pg/jobs/test_realizednull_pg1.py does for N3.
+Gram and verification passes over the toy, as infra/aws_pg/jobs/test_realizednull_pg1.py does for N3. The last section
+reads a session-2 run with N1's gates() and N5 (scripts/realizednull_analyze.py), the run directory written by N7's
+own writers.
 Run: python3 -m pytest infra/vast/cells/test_realizednull_q14.py -q
 """
+import contextlib
 import inspect
 import io
 import json
+import math
 import pathlib
 import re
 import shutil
@@ -23,6 +27,7 @@ from infra.aws_pg.jobs import realizednull_q14_corpus as N9
 from infra.pg import gutenberg_core as G
 from infra.pg import realizednull_core as R
 from infra.vast.cells import realizednull_q14 as Q
+from scripts import realizednull_analyze as A
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 RESEARCH = ROOT / "studies/lineage/paligemma1-pi0/research"
@@ -699,3 +704,329 @@ def test_run_writes_start_then_stops_at_the_first_box_step(tmp_path, monkeypatch
     rows = [json.loads(x) for x in (tmp_path / "events.jsonl").read_text().splitlines()]
     assert [r["stage"] for r in rows] == ["start"] and rows[0]["cell"] == "q14_smoke"
     assert (tmp_path / "samples/smoke").is_dir() and (tmp_path / "sealed/samples").is_dir()
+
+
+# ---------------- N1 and N5 on a session-2 run: the q14 parameter set ----------------
+
+FULL = {"id": "q14_full", "smoke": False, "n_windows": 196, "n_construct": 64, "model_dir": "/models/Qwen_Qwen2.5-14B"}
+
+
+def test_family_parameter_set_from_env_json():
+    """N1's family_of picks the parameter set from env.json: N3's base for pg1 (R2's own env.json), N7's family field
+    for q14. The q14 set carries GB-3's numbers read by key path, equal to N7's own constants, N7's shapes and arms,
+    and no RT_all."""
+    r2 = json.loads((ROOT / "studies/realizednull/results/pg1_full_a1/env.json").read_text())
+    assert R.family_of(r2) is R.PG1 and R.PG1["attn"] == "eager" and R.PG1["ematch_floor"] == 32 / 2048
+    assert '"family": "q14"' in inspect.getsource(Q.run)
+    q = R.family_of({"family": "q14", "d_model": 5120, "n_layers": 48})
+    with pytest.raises(ValueError, match="n_layers 18"):
+        R.family_of({"family": "q14", "d_model": 5120, "n_layers": 18})
+    with pytest.raises(ValueError, match="no parameter set"):
+        R.family_params("q7")
+    v = json.loads((RESEARCH / "gutenberg_gb3_verdict.json").read_text())
+    pre = q["preflight"]
+    assert {k: pre[k] for k in R.GB3_KEYS} == {k: R.key_path(v, path) for k, path in R.GB3_KEYS.items()}
+    assert (pre["dnll_core32"], pre["E_over_C"], pre["ppl_rel"]) == (Q.GB3_DNLL_CORE, Q.GB3_E_OVER_C, Q.G14_TOL)
+    assert (pre["dnll_tol"], pre["ec_tol"]) == (Q.G14_DNLL_TOL, Q.G14_EC_TOL)
+    assert sorted(pre["checked"]) == sorted(Q.G14_ARMS.values()) and pre["em_arms"] == list(Q.GB3_EM.values())
+    assert (q["attn"], q["d_model"], q["n_layers"], q["ematch_floor"]) == ("sdpa", Q.D_MODEL, Q.N_LAYERS, 32 / 5120)
+    assert set(q["constructed"]) == set(Q.FAMS) and "rtall" not in q["args"]
+    a, sl = Q.cell_args(FULL), Q.slots(Q.cell_args(FULL))
+    assert set(q["args"]) == set(sl) and all(a[q["args"][f]] == len(sl[f]) for f in sl)
+    assert q["scale_range"] == R.PG1["scale_range"] == (5.0, 500.0)
+    assert "G14-PRE" in q["run_gates"] and not [g for g in q["run_gates"] if g.startswith("G-PRE")]
+
+
+def _rec_q14(**kw):
+    return {"reachable": True, "matched": True, "pivot": False, "exhausted": False, "unreachable_layers": [],
+            "redraw": 0, **kw}
+
+
+def _q14_inputs(ppl_edit=None):
+    """N1's gates() input for a session-2 run that passes every gate: job_metrics as N7 writes it (48 layers, no RT_all,
+    EM s3-s5 banked, sdpa), its g14pre record from N7's g14pre_gate on the same ppl, and the discovery side."""
+    pre = R.family_params("q14")["preflight"]
+    d = pre["dnll_core32"]
+    base = {"none": 6.0, "band": 6.0 * math.exp(d),
+            **{f"em_s{s}": 6.0 * math.exp(pre["E_over_C"] * d) for s in Q.GB3_EM},
+            **{a: 6.0 * (1.5 + i) for i, a in enumerate(a for a in Q.G14_ARMS if a not in ("none", "band"))}}
+    ppl = dict(base)
+    if ppl_edit:
+        ppl_edit(ppl)
+    ec = np.mean([math.log(ppl[f"em_s{s}"] / ppl["none"]) for s in Q.GB3_EM]) / math.log(ppl["band"] / ppl["none"])
+    ref = {"ppl": {g: base[a] for a, g in Q.G14_ARMS.items()}, "dnll_core32": Q.GB3_DNLL_CORE,
+           "E_over_C": Q.GB3_E_OVER_C, "source": "test"}        # GB-3's rows (v1abl_rows.json) at the unedited run
+    g14 = Q.g14pre_gate({a: ppl[a] for a in Q.G14_ARMS}, math.log(ppl["band"] / ppl["none"]), ec, ref, list(range(98)))
+    sizes = {"rt": 40, "emt": 40, "rthalf": 3, "rt2x": 3}
+    tg = list(np.linspace(1.0, 3.0, 48))
+    jm = {"env": {"transformers": "4.51.3", "torch": "2.6.0", "numpy": "2.2.4", "cuda": "12.4",
+                  "gpu_name": "NVIDIA RTX A6000", "instance_type": "vast.ai", "_attn_implementation": "sdpa"},
+          "run": "R2", "mask": "native", "pre1_reference": None,
+          "mask_probe": {"native": {"d_before": 0.0, "d_after": 1.5, **Q.NO_IMAGE_BLOCK}, "forced_masks": "off",
+                         "forced": {}},
+          "ppl_R": ppl, "g14pre": json.loads(json.dumps(g14, default=P._jsonable)),
+          "ematch": [None if s in Q.GB3_EM else [{"e_target": 0.02, "e_realized": 0.0205}] * 48 for s in range(40)],
+          "construction": {f: [_rec_q14() for _ in range(n)] for f, n in sizes.items()},
+          "verify_C": {f: [{"N": tg, "targets": tg} for _ in range(n)] for f, n in sizes.items()},
+          "gen_D": {f: [{"N_sum": 100.0, "target_sum": 100.0} for _ in range(n)] for f, n in sizes.items()},
+          "readout_validity": {s: {"fit": 1.0, "positive_control": 2.0, "identity": 0.0} for s in "EMRT"}}
+    dc = {"c_D": {"band": 0.024, "band_dup": 0.024, "ident_mean": 0.0, "topenergy32": 2.0, "topsigma32_mean": 1.0},
+          "c_D_draws": {"haar": [0.0012, 0.0015, 0.0011, 0.0014, 0.0013], "haar_mean": [0.0008, 0.001, 0.0009],
+                        "em": [0.13] * 40, "em_mean": [0.046] * 40, "rt": [0.024] * 40, "emt": [0.07] * 40,
+                        "rthalf": [0.012] * 3, "rt2x": [0.048] * 3, "spec": [0.12] * 5},
+          "Y_band_mean_D": list(0.016 * (1 + 0.1 * np.sin(np.arange(34)))),
+          "id_max": {"ident_zero": 0.0, "ident_mean": 0.0}, "id_windows": "0-97",
+          "boot": {s: {"n_degenerate": 0, "n_boot": 10000} for s in "EMRT"}, "f_H2": 0.05, "noleak": {"leaks": []},
+          "planned_draws": {s: 40 for s in "EMRT"}, "families": {s: {"s": 0.10, "D": 40} for s in "EMRT"}}
+    return jm, dc
+
+
+def _em_ratio(f):
+    def edit(ppl):
+        d = math.log(ppl["band"] / ppl["none"])
+        for s in Q.GB3_EM:
+            ppl[f"em_s{s}"] = ppl["none"] * math.exp(f * R.family_params("q14")["preflight"]["E_over_C"] * d)
+    return edit
+
+
+def _band_shift(x):
+    def edit(ppl):
+        ppl["band"] *= math.exp(x)
+        _em_ratio(1.0)(ppl)
+    return edit
+
+
+def _set(path, value):
+    def edit(jm, dc):
+        obj = {"jm": jm, "dc": dc}
+        *keys, last = path
+        for k in keys:
+            obj = obj[k]
+        if value is _set.POP:
+            obj.pop(last)
+        else:
+            obj[last] = value(obj[last]) if callable(value) else value
+    return edit
+
+
+_set.POP = object()
+# §6.1's registered failing inputs as they apply to O3 (§3.8): (case, ppl edit or None, job/discovery edit, gate)
+Q14_FAILING = [
+    ("G-ENV: eager at 14B", None, _set(("jm", "env", "_attn_implementation"), "eager"), "G-ENV"),
+    ("G-ENV: missing version", None, _set(("jm", "env", "transformers"), _set.POP), "G-ENV"),
+    ("G14-PRE: one ppl row 0.15% off", lambda p: p.update(topsigma32=p["topsigma32"] * 1.0015), None, "G14-PRE"),
+    ("G14-PRE: band dNLL +0.0021", _band_shift(0.0021), None, "G14-PRE"),
+    ("G14-PRE: E/C 6% high", _em_ratio(1.06), None, "G14-PRE"),
+    ("G-ID1: leaky hook", None, _set(("dc", "id_max", "ident_zero"), 2e-3), "G-ID1"),
+    ("G-ID3: leaky hook", None, _set(("dc", "id_max", "ident_mean"), 2e-3), "G-ID3"),
+    ("G-ID2: nondeterministic", None, _set(("dc", "c_D", "band_dup"), 0.024 * 1.03), "G-ID2"),
+    ("G-SCALE: band equals Haar", None, lambda jm, dc: dc["c_D"].update(band=0.0015, band_dup=0.0015), "G-SCALE"),
+    ("G-SCALE: Haar zero", None, _set(("dc", "c_D_draws", "haar"), [0.0] * 5), "G-SCALE"),
+    ("G-SCALE: GB-3's own 4.13", None, _set(("dc", "c_D_draws", "haar"), [0.024 / 4.13] * 5), "G-SCALE"),
+    ("G-POS: dead", None, _set(("dc", "c_D", "topenergy32"), 0.01), "G-POS"),
+    ("G-POS: nan", None, _set(("dc", "c_D", "topenergy32"), float("nan")), "G-POS"),
+    ("G-EMATCH: 20% off above k/5120", None, lambda jm, dc: jm["ematch"][6].__setitem__(
+        10, {"e_target": 0.01, "e_realized": 0.012}), "G-EMATCH"),
+    ("G-REACH:rt", None, lambda jm, dc: jm["construction"].update(
+        rt=[_rec_q14(reachable=False, matched=False, unreachable_layers=["sum"])] * 40), "G-REACH:rt"),
+    ("G-PIVOT:rt", None, lambda jm, dc: jm["construction"]["rt"].__setitem__(
+        slice(0, 11), [_rec_q14(pivot=True)] * 11), "G-PIVOT:rt"),
+    ("G-EXHAUST:rt", None, lambda jm, dc: jm["construction"]["rt"].__setitem__(
+        slice(0, 11), [_rec_q14(matched=False, exhausted=True, redraw=3)] * 11), "G-EXHAUST:rt"),
+    ("G-MATCH:rt: 2% off", None, lambda jm, dc: jm["verify_C"]["rt"].__setitem__(
+        0, {"N": list(1.02 * np.linspace(1.0, 3.0, 48)), "targets": list(np.linspace(1.0, 3.0, 48))}), "G-MATCH:rt"),
+    ("G-GEN:rt: 6% off", None, lambda jm, dc: jm["gen_D"]["rt"].__setitem__(
+        0, {"N_sum": 106.0, "target_sum": 100.0}), "G-GEN:rt"),
+    ("G-DRAWS:R: 31 of 40", None, lambda jm, dc: jm["gen_D"]["rt"].__setitem__(
+        slice(0, 9), [{"N_sum": 106.0, "target_sum": 100.0}] * 9), "G-DRAWS:R"),
+    ("G-DOSE: flat", None, _set(("dc", "c_D_draws", "rthalf"), [0.024] * 3), "G-DOSE"),
+    ("G-MEANPOS: dead", None, _set(("dc", "c_D", "topsigma32_mean"), 0.05), "G-MEANPOS"),
+    ("G-BRACKET:R", None, _set(("dc", "c_D_draws", "rt"), [7.0] * 5 + [0.024] * 35), "G-BRACKET:R"),
+    ("G-BOOT:E", None, _set(("dc", "boot", "E"), {"n_degenerate": 200, "n_boot": 10000}), "G-BOOT:E"),
+    ("G-READOUT:R", None, lambda jm, dc: jm["readout_validity"]["R"].update(identity=None), "G-READOUT:R"),
+    ("G-PSEUDO", None, _set(("dc", "f_H2"), 0.15), "G-PSEUDO"),
+    ("G-NOLEAK", None, _set(("dc", "noleak", "leaks"), ["metrics.json: c_w0_195"]), "G-NOLEAK"),
+]
+
+
+def test_gates_on_a_q14_run_pass_and_each_registered_input_fails():
+    """N1's gates() with the q14 parameter set: a session-2 run passes every gate (G14-PRE in place of G-PRE1-4, no
+    RT_all records), and each registered failing input fails its gate; a run gate's failure is the verdict's
+    RUN-DOES-NOT-COUNT. A g14pre.json that disagrees with G14-PRE read again raises."""
+    q = R.family_params("q14")
+    g = R.gates(*_q14_inputs(), q)
+    assert [k for k, v in g.items() if not v["pass"]] == []
+    assert "G14-PRE" in g and not [k for k in g if k.startswith("G-PRE") or k.endswith(":rtall")]
+    assert g["G-SCALE"]["value"] == pytest.approx(0.024 / 0.0015) and g["G-MASK"]["value"]["native"] == "causal"
+    for case, ppl_edit, edit, gid in Q14_FAILING:
+        jm, dc = _q14_inputs(ppl_edit)
+        if edit:
+            edit(jm, dc)
+        g = R.gates(jm, dc, q)
+        assert not g[gid]["pass"], case
+        if gid in q["run_gates"]:
+            th = R.thresholds_from_controls(dc)
+            v = R.verdict({"x_rt": [], "x_band": math.log(0.024)}, g, th, q)
+            assert v["label"] == f"RUN-DOES-NOT-COUNT ({gid})", (case, v["label"])
+    assert R.gates(*_q14_inputs(_band_shift(0.0021)), q)["G14-PRE"]["label"] == \
+        "RUN-DOES-NOT-COUNT (G14-PRE: band, band ΔNLL)"                # the band's ppl row moves 0.21% too
+    assert R.gates(*_q14_inputs(_em_ratio(1.06)), q)["G14-PRE"]["label"] == "RUN-DOES-NOT-COUNT (G14-PRE: E/C)"
+    jm, dc = _q14_inputs()
+    jm["g14pre"]["band_dnll"]["gb3"] = 0.025                    # the cell's reference differs from GB-3's JSON
+    with pytest.raises(ValueError, match="g14pre.json differs"):
+        R.gates(jm, dc, q)
+    jm, dc = _q14_inputs()
+    jm["g14pre"]["pass"] = False
+    with pytest.raises(ValueError, match="g14pre.json differs"):
+        R.gates(jm, dc, q)
+
+
+# ---------------- N5 on a session-2 run directory written by N7's writers ----------------
+
+NT = 8                    # tokens per window here (N7's are 512), so the 400-odd sample files stay small
+
+
+def _q14_Y(a, pre):
+    """Planted per-window Y (nats/token) for every arm of N7's full roster on windows 0-195. Draw i of a family costs
+    level·θ·exp(s·z_i) in every window (θ_E 5.5, θ_M 2.9, θ_R 1.0, θ_T 2.9; s 0.10); then the C windows of the band and
+    of EM s3-s5 are set so that their windows 0-97 give GB-3's dnll.core32[0] and E_over_C[0] (G14-PRE)."""
+    w = np.arange(196)
+    sb, sm = 1 + 0.2 * np.sin(w), 1 + 0.2 * np.cos(w)
+    band = 0.0241
+    Y = {"none": np.zeros(196), "band": band * sb, "band_dup": band * sb, "band_zt": 0.8 * band * sb,
+         "band_mean": 0.016 * sm, "ident_zero": np.zeros(196), "ident_mean": np.zeros(196), "topenergy32": 2.0 * sb,
+         "topsigma32": 1.5 * sb, "bottomsigma32": 5e-4 * sb, "anti32": 1.4 * sb, "topenergy128": 3.0 * sb[:98],
+         "topenergy32_mean": 0.5 * sm, "topsigma32_mean": 1.0 * sm}
+    fams = {"em": (band * 5.5, sb, 0.10), "em_mean": (0.016 * 2.9, sm, 0.10), "rt": (band, sb, 0.10),
+            "emt": (band * 2.9, sb, 0.10), "spec": (band * 5.0, sb, 0.05), "rthalf": (band / 2, sb, 0.05),
+            "rt2x": (band * 2, sb, 0.05), "haar": (0.0015, sb, 0.05), "em_zt": (0.1, sb, 0.05),
+            "rt_zt": (0.02, sb, 0.05), "rt_mean": (0.016, sm, 0.05), "spec_mean": (0.06, sm, 0.05),
+            "haar_mean": (0.001, sm, 0.05)}
+    for fam, slots in Q.slots(a).items():
+        lvl, shape, s = fams[fam]
+        for i, z in enumerate(A._z(len(slots))):
+            Y[f"{fam}_s{i}"] = lvl * math.exp(s * z) * shape
+    targets = {"band": pre["dnll_core32"], **{f"em_s{s}": pre["E_over_C"] * pre["dnll_core32"] for s in Q.GB3_EM}}
+    for arm, t in targets.items():
+        Y[arm][:64] = (98 * t - Y[arm][64:98].sum()) / 64
+    return Y
+
+
+def _q14_scores(y, nll_none, corpus):
+    """N7's per-window scores (score_row's keys) for one arm: NLL_sum = NLL_sum(none) + ntok·Y; top-1 right at even
+    positions and wrong at odd ones."""
+    out = {}
+    for w in range(len(y)):
+        tgt = corpus[w][1:]
+        out[w] = {"nll": float(nll_none[w] + (NT - 1) * y[w]), "ntok": NT - 1,
+                  "lp": -np.linspace(0.2, 2.0, NT - 1) - y[w], "top_id": np.where(np.arange(NT - 1) % 2, tgt + 1, tgt),
+                  "top_lp": np.log(np.linspace(0.3, 0.9, NT - 1))}
+    return out
+
+
+def _q14_run_dir(out):
+    """A full session-2 cell's out/ written by N7's own writers (Sink, Recorder, record_arm, g14pre_gate,
+    family_records, verify_rows, gen_rows, metrics_doc) on planted per-window costs, with job.log beside it."""
+    a, sl, pre = Q.cell_args(FULL), Q.slots(Q.cell_args(FULL)), R.family_params("q14")["preflight"]
+    sp, arms = P.splits(196, 64), Q.roster(Q.cell_args(FULL))
+    corpus = (np.arange(196 * NT, dtype=np.int64).reshape(196, NT) * 7) % 1000
+    Y = _q14_Y(a, pre)
+    nll_none = (NT - 1) * (math.log(6.0) + 0.05 * np.cos(np.arange(196)))
+    sink = P.Sink(out, "discovery", now=lambda: T0)
+    env = {"transformers": "4.51.3", "torch": "2.6.0", "numpy": "2.2.4", "scipy": "1.17.1",
+           "scipy_installed_at_start": False, "cuda": "12.4", "gpu_name": "NVIDIA RTX A6000",
+           "instance_type": "vast.ai",
+           "_attn_implementation": "sdpa", "mask": "native", "forced_masks": "off", "args": a, "cell": FULL["id"],
+           "provenance": {"program": "realizednull", "commit_sha": "0" * 40}, "family": "q14",
+           "model_dir": FULL["model_dir"], "n_layers": 48, "d_model": 5120}
+    sink.json("env.json", env)
+    probe = {"d_before": 0.0, "d_after": 1.5, "edit_start": NT - 4, **Q.NO_IMAGE_BLOCK}
+    probe["mode"] = Q.probe_mode(probe)
+    sink.json("mask_probe.json", {"native": probe, "forced_masks": "off", "image_probe": "none: text-only model"})
+    jm = {"env": {k: env[k] for k in R.ENV_KEYS + ("_attn_implementation",)}, "mask": "native",
+          "mask_probe": {"native": {k: probe[k] for k in P.PROBE_KEYS}, "forced_masks": "off", "forced": {}}}
+    gates = {"G-ENV": Q.env_gate(env), "G-MASK": {"native_mode": probe["mode"], "pass": True}}
+    rec = P.Recorder(sink, sp, ["none"] + [x[0] for x in arms])
+    sink.json("sealed/corpus_f.json", {"array_sha256": Q.array_sha256(corpus[98:])})
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        for arm, op, basis, _ in [("none", "none", None, None)] + arms:
+            sc = _q14_scores(Y[arm], nll_none, corpus)
+            Q.record_arm(rec, arm, op, sc, {"arm": arm, "op": op, "basis": basis}, corpus, _Tok())
+    Rw = sp["R"]
+    ref = {"ppl": {g: rec.summary[x][P.wkey("ppl", Rw)] * (1 + 2e-4) for x, g in Q.G14_ARMS.items()},
+           "dnll_core32": Q.GB3_DNLL_CORE, "E_over_C": Q.GB3_E_OVER_C, "source": "synthetic v1abl_rows.json"}
+    gates["G14-PRE"] = Q.g14pre_gate({x: rec.summary[x][P.wkey("ppl", Rw)] for x in Q.G14_ARMS},
+                                     rec.summary["band"][P.wkey("dnll", Rw)], Q.run_e_over_c(rec.nll_open, Rw), ref, Rw)
+    sink.json("g14pre.json", gates["G14-PRE"])
+    jm["ematch"] = [None if s in Q.GB3_EM else [{"e_target": 0.02, "e_realized": 0.0205}] * 48 for s in sl["em"]]
+    gates["G-EMATCH"] = {"n": len(sl["em"]) - 3, "n_pass": len(sl["em"]) - 3}
+    fam_draws = {f: [f"{f}_s{s}" for s in sl[f]] for f in Q.FAMS}
+    cons = {n: _rec_q14(family_name=f, slot=i, base_seed=P.FAMILIES[f]["seed"] + 1000 * i, fail_reason=None)
+            for f, names in fam_draws.items() for i, n in enumerate(names)}
+    jm["construction"] = {f: [cons[n] for n in names] for f, names in fam_draws.items()}
+    Q.family_records(cons, fam_draws, gates)
+    prof = np.concatenate([[1e-4], np.linspace(1.0, 3.0, 47)])
+    band_q = {"N_T": prof, "N_all": prof, "E_T": 0.3 * prof}
+    hookq = {**{f"band|{k}": v for k, v in band_q.items()},
+             **{n: P.FAMILIES[cons[n]["family_name"]]["dose"] * band_q[P.FAMILIES[cons[n]["family_name"]]["q"]]
+                for n in cons}}
+    gen = {"band|N_T": list(1.01 * prof), "band|E_T": list(0.303 * prof),
+           **{n: list(1.01 * hookq[n]) for n in cons}}
+    for key in ("G-MATCH", "G-GEN"):
+        gates[key] = {}
+    jm["verify_C"], jm["gen_D"] = {}, {}
+    for f, names in fam_draws.items():
+        jm["verify_C"][f] = P.verify_rows(hookq, names, f)
+        jm["gen_D"][f] = Q.gen_rows(names, f, gen)
+        n_m = sum(P.match_gate(r["N"], r["targets"], sp["C"])["pass"] for r in jm["verify_C"][f])
+        gates["G-MATCH"][f] = {"n": len(names), "n_pass": n_m}
+        gates["G-GEN"][f] = {"n": len(names), "n_pass": sum(abs(r["N_sum"] / r["target_sum"] - 1) <= R.GEN_TOL
+                                                            for r in jm["gen_D"][f])}
+    level = {"band": 1.0, "em": 2.6, "emt": 1.8, "rt": 1.0, "rthalf": 0.5, "rt2x": 2.0, "haar": 0.05, "spec": 2.4}
+    used = sorted({b for _, _, b, _ in arms if b != "ident" and b.rsplit("_s", 1)[0] in level})
+    N = {b: level[b.rsplit("_s", 1)[0]] * prof for b in used}
+    ast = {"per_basis": {P.wkey("C", sp["C"]): {b: {"N_T": N[b], "N_T_sum": float(N[b].sum())} for b in used},
+                         P.wkey("D", sp["D"]): {b: {"N_T_sum": 1.01 * float(N[b].sum())} for b in used}},
+           "construction": cons}
+    sink.json("arm_stats.json", ast)
+    info = {"smoke": False, "cell": FULL["id"], "session": 2, "mask": "native", "forced_masks": "off",
+            "topup_families": "", "slot_offset": 0, "n_windows": 196, "n_construct": 64,
+            "provenance": env["provenance"], "stopped": None}
+    sink.json("metrics.json", Q.metrics_doc(rec, gates, info, jm))
+    (out / "job.log").write_text(log.getvalue() + "[q14] G14-PRE pass on windows 0-97\nREALIZEDNULL_Q14_OK\n")
+    return Y
+
+
+def test_analysis_reads_a_q14_run_directory(tmp_path):
+    """N5 on a session-2 cell directory written by N7's writers: discovery runs end to end with the q14 parameter set
+    (no RT_all, 48 layers, D = 64-97), G14-PRE is read from g14pre.json and passes, and G-SCALE is c_D(band) over the
+    largest Haar c_D on D. The unblind phase refuses an uncommitted thresholds sha256 before reading sealed/, and with
+    it committed reaches the planted label."""
+    d = tmp_path / "q14_full"
+    Y = _q14_run_dir(d)
+    sha, disc = A.discovery(d, quiet=True)
+    assert disc["windows"] == {"C": "0-63", "D": "64-97", "G-ID1/3": "0-97"}
+    g = disc["gates"]
+    assert [k for k, v in g.items() if not v["pass"]] == []
+    assert "G14-PRE" in g and not [k for k in g if k.startswith("G-PRE") or "rtall" in k]
+    assert "rtall" not in disc["families"] and len(disc["N"]["bases"]["band"]["C_layers"]) == 48
+    rec = json.loads((d / "g14pre.json").read_text())
+    assert g["G14-PRE"]["value"]["band_dnll"]["dnll"] == pytest.approx(rec["band_dnll"]["dnll_w0_97"], rel=1e-9)
+    assert g["G14-PRE"]["value"]["rows"]["topsigma32"]["gb3_ppl"] == rec["rows"]["topsigma32"]["gb3_ppl"]
+    assert disc["preflight"]["G14-PRE"]["pass"] and disc["preflight"]["text_only"]
+    scale = Y["band"][64:98].mean() / max(Y[f"haar_s{s}"][64:98].mean() for s in range(5))
+    assert g["G-SCALE"]["value"] == pytest.approx(scale, rel=1e-9) and 5 <= scale <= 500
+    assert g["G-EMATCH"]["pass"] and g["G-DRAWS:E"]["value"] == {"valid": 40, "planned": 40}
+    journal = A._journal_repo(tmp_path)
+    sealed = d / "sealed" / "window_nll_confirm.jsonl"
+    kept = sealed.read_bytes()
+    sealed.unlink()                                          # a read of sealed/ would fail differently
+    with pytest.raises(RuntimeError, match="G-SEAL: .* is on no line a commit added"):
+        A.unblind(d, sha, journal=journal, quiet=True)
+    sealed.write_bytes(kept)
+    A.commit_sha(journal, "q14_full", sha)
+    v = A.unblind(d, sha, journal=journal, quiet=True)
+    assert (v["label"], v["notes"]) == ("CONTROL-RULE", ["T-QUANTITY"])
+    assert v["numbers"]["stats"]["E"]["theta"] == pytest.approx(5.5, rel=0.02)
+    assert "G14-PRE" in v["figures"]["F5"]["claim"] and "RT_all" not in v["figures"]["F1"]["caption"]

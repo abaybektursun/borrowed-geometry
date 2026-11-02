@@ -3,7 +3,8 @@
 Spec: studies/realizednull/SPEC.md at tag realizednull-freeze-v1.0 (commit 0f0384c8). The "§x.y" in each
 docstring points there. The job (infra/aws_pg/jobs/realizednull_pg1.py) and the analysis
 (scripts/realizednull_analyze.py) orchestrate; the rules live here and are tested on tiny tensors in
-infra/pg/test_realizednull_core.py. No S3, no model, and no filesystem access other than provenance().
+infra/pg/test_realizednull_core.py. No S3, no model, and no filesystem access other than provenance() and
+family_params("q14"), which reads GB-3's verdict JSON (the session-2 reference numbers, §3.8, §6.1 G14-PRE).
 
 Fail loud: every public function raises on a bad shape or a non-finite input, and nothing here catches an
 error. One place reads non-finite numbers on purpose: gates(), because §6.1 registers a NaN or infinite
@@ -12,12 +13,13 @@ positive-control cost (G-POS, G-MEANPOS) as a failing input whose result is a la
 import json
 import math
 import pathlib
+import re
 import time
 
 import numpy as np
 from scipy import stats as sps
 
-from infra.aws_pg.jobs.gutenberg_gb1 import K, N_IN, PPL_NONE_BAND, TOPE_MIN_RATIO
+from infra.aws_pg.jobs.gutenberg_gb1 import K, N_IN, N_LAYERS, PPL_NONE_BAND, TOPE_MIN_RATIO
 from infra.pg import copernicus_core as C
 from infra.pg import gutenberg_core as G
 
@@ -106,6 +108,77 @@ REACH_LABEL = {"rt": "RT-DOES-NOT-COUNT", "emt": "T-DOES-NOT-COUNT", "rthalf": "
 EXPLORATORY_OP = {"spec": "zero", "rtall": "zero", "rthalf": "zero", "rt2x": "zero", "em_zt": "zero",
                   "rt_zt": "zero", "rt_mean": "mean", "spec_mean": "mean"}
 ENV_KEYS = ("transformers", "torch", "numpy", "cuda", "gpu_name", "instance_type")
+
+# ---------------------------------------------------------------------------
+# Family parameter sets (§3.8): which reference numbers and shapes a run is read with. §6's rules are the same
+# for both. pg1: session 1 (PaliGemma-1, the job N3). q14: session 2 (the Qwen2.5-14B census core O3, the cell N7).
+# ---------------------------------------------------------------------------
+PG1_BASE = "google/paligemma-3b-pt-224"          # N3's env.json → base, before the "@" (§0.3)
+GB3_VERDICT = (pathlib.Path(__file__).resolve().parents[2]
+               / "studies/lineage/paligemma1-pi0/research/gutenberg_gb3_verdict.json")
+# G14-PRE's reference numbers in GB-3's verdict JSON (§6.1 "Session 2 preflight"), by key path
+GB3_KEYS = {"ppl_rel": "reproduction_gate.tol", "checked": "reproduction_gate.checked",
+            "dnll_core32": "dnll.core32[0]", "E_over_C": "E_over_C[0]", "em_arms": "fresh_draw_arms.ematch",
+            "n_windows": "n_windows"}
+G14_DNLL_TOL = (0.002, 0.02)                     # §6.1 G14-PRE: band ΔNLL within max(0.002, 2%) of dnll.core32[0]
+G14_EC_TOL = 0.05                                # §6.1 G14-PRE: E/C within 5% of E_over_C[0]
+D_Q14, LAYERS_Q14 = 5120, 48                     # §3.8: Qwen2.5-14B q_proj input width and layer count
+# The families a run must contain, each with the env.json → args key that sets its draw count: N3's names
+# (draws_*) and N7's (realizednull_q14.py cell_args); session 2 has no RT_all (§3.8).
+PG1_ARGS = {"em": "draws_em", "em_mean": "draws_em", "rt": "draws_rt", "emt": "draws_emt", "spec": "draws_spec",
+            "rtall": "draws_rtall", "rthalf": "draws_dose", "rt2x": "draws_dose", "haar": "draws_haar",
+            "em_zt": "draws_zt", "rt_zt": "draws_zt", "rt_mean": "draws_mean_rt", "spec_mean": "draws_mean_spec",
+            "haar_mean": "draws_mean_haar"}
+Q14_ARGS = {"em": "em", "em_mean": "em", "rt": "rt", "emt": "emt", "spec": "spec", "rthalf": "dose", "rt2x": "dose",
+            "haar": "haar", "em_zt": "zt", "rt_zt": "zt", "rt_mean": "mean_rt", "spec_mean": "mean_spec",
+            "haar_mean": "mean_haar"}
+RUN_GATES = ("G-ENV", "G-PRE1", "G-PRE2", "G-PRE3", "G-PRE4", "G-ID1", "G-ID3", "G-ID2", "G-SCALE", "G-POS")
+PG1 = {"name": "pg1", "attn": "eager", "d_model": N_IN, "n_layers": N_LAYERS, "ematch_floor": K / N_IN,
+       "args": PG1_ARGS, "constructed": CONSTRUCTED, "scale_range": SCALE_RANGE, "run_gates": RUN_GATES,
+       "preflight": {"ppl": GB1_PPL_Q, "ppl_none_band": PPL_NONE_BAND, "rel": REL_PRE,
+                     "source": "research/gutenberg_gb1_verdict.json → sites.q.ppl, gates.ppl_none; "
+                               "gutenberg_gb1.py:36 → PPL_NONE_BAND"}}
+
+
+def key_path(doc, path):
+    """The value at a key path such as "dnll.core32[0]": keys joined by '.', list items as [i]."""
+    x = doc
+    for key, idx in re.findall(r"([^.\[\]]+)|\[(\d+)\]", path):
+        x = x[key] if key else x[int(idx)]
+    return x
+
+
+def family_params(name):
+    """A family's parameter set by name. q14's G14-PRE references are read from GB-3's verdict JSON by the key
+    paths in GB3_KEYS, here and not at import: the vast box ships infra/, configs/ and scripts/ only, and the
+    cell imports this module."""
+    if name == "pg1":
+        return PG1
+    if name != "q14":
+        raise ValueError(f"no parameter set for family {name!r}")
+    v = json.loads(GB3_VERDICT.read_text())
+    pre = {k: key_path(v, p) for k, p in GB3_KEYS.items()}
+    pre.update(dnll_tol=G14_DNLL_TOL, ec_tol=G14_EC_TOL,
+               source={k: f"research/gutenberg_gb3_verdict.json → {p}" for k, p in GB3_KEYS.items()})
+    return {"name": "q14", "attn": "sdpa", "d_model": D_Q14, "n_layers": LAYERS_Q14, "ematch_floor": K / D_Q14,
+            "args": Q14_ARGS, "constructed": tuple(f for f in CONSTRUCTED if f != "rtall"),
+            "scale_range": SCALE_RANGE,
+            "run_gates": ("G-ENV", "G14-PRE", "G-ID1", "G-ID3", "G-ID2", "G-SCALE", "G-POS"), "preflight": pre}
+
+
+def family_of(env):
+    """A run's parameter set, from its env.json: the cell N7 writes family "q14" with d_model and n_layers (checked
+    here); the job N3 writes no family and base "google/paligemma-3b-pt-224@<sha>"."""
+    if "family" in env:
+        fam = family_params(env["family"])
+        if (env["d_model"], env["n_layers"]) != (fam["d_model"], fam["n_layers"]):
+            raise ValueError(f"env.json: d_model {env['d_model']}, n_layers {env['n_layers']}; family "
+                             f"{fam['name']} is {fam['d_model']}, {fam['n_layers']}")
+        return fam
+    if env["base"].split("@")[0] != PG1_BASE:
+        raise ValueError(f"env.json has no family and base {env['base']!r} is not {PG1_BASE}")
+    return PG1
+
 
 PROVENANCE_FILE = pathlib.Path(__file__).resolve().parent / "realizednull_provenance.json"
 
@@ -824,11 +897,101 @@ def _gen_ok(g):
     return abs(_num(g["N_sum"], "gen_D.N_sum") / _num(g["target_sum"], "gen_D.target_sum") - 1) <= GEN_TOL
 
 
-def gates(job_metrics, discovery):
+def _pre_gb1(jm, ppl, pre, is_r3):
+    """§6.1 G-PRE0 (smoke only) and G-PRE1–4 (session 1) against GB-1's numbers in the pg1 parameter set."""
+    out = {}
+    # G-PRE0 (smoke only)
+    if "pre0" in jm:
+        pairs = (("none", "none"), ("band", "core32"), ("em_s0", "energymatched32_s0"))
+        rel = {}
+        for arm, gb1_arm in pairs:
+            a = _arr(jm["pre0"]["run"][arm], 1, f"pre0.run.{arm}")
+            b = _arr(jm["pre0"]["gb1"][gb1_arm], 1, f"pre0.gb1.{gb1_arm}")
+            if a.shape != b.shape:
+                raise ValueError(f"pre0 {arm}: {a.shape} vs {b.shape}")
+            rel[arm] = float(np.max(np.abs(a / b - 1)))
+        out["G-PRE0"] = _gate(rel, all(v <= pre["rel"] for v in rel.values()), "pivot P1-smoke")
+
+    # G-PRE1
+    gb1, band = pre["ppl"], pre["ppl_none_band"]
+    ppl_none = _num(ppl["none"], "ppl_R.none")
+    ref = jm["pre1_reference"]
+    if is_r3 != (ref is not None):
+        raise ValueError("pre1_reference is R2's none_causal ppl for R3, and None for every other run")
+    if ref is None:
+        ok = band[0] <= ppl_none <= band[1] and abs(ppl_none / gb1["none"] - 1) <= pre["rel"]
+    else:
+        ok = abs(ppl_none / _num(ref, "pre1_reference") - 1) <= pre["rel"]
+    out["G-PRE1"] = _gate({"ppl_none": ppl_none, "reference": gb1["none"] if ref is None else ref},
+                          ok, "pivot P1")
+
+    # G-PRE2–4: |ΔNLL_run − ΔNLL_GB1| ≤ max(0.002, 0.02·ΔNLL_GB1), ΔNLL = ln(ppl(arm)/ppl(none))
+    def one(arm):
+        d_run = math.log(_num(ppl[arm], f"ppl_R.{arm}") / ppl_none)
+        d_gb1 = math.log(gb1[PRE_ARMS[arm]] / gb1["none"])
+        tol = max(0.002, 0.02 * d_gb1)
+        return {"dnll": d_run, "dnll_gb1": d_gb1, "tol": tol, "pass": abs(d_run - d_gb1) <= tol}
+
+    for gid, arms in (("G-PRE2", ("band",)), ("G-PRE3", ("em_s0",)), ("G-PRE4", PRE4_GATING)):
+        rows = {arm: one(arm) for arm in arms}
+        if gid == "G-PRE4":
+            rows.update({arm: {**one(arm), "recorded_only": True} for arm in PRE4_RECORDED})
+        bad = [arm for arm in arms if not rows[arm]["pass"]]
+        out[gid] = _gate(rows, not bad, f"RUN-DOES-NOT-COUNT ({gid}: {', '.join(bad)})", gating=not is_r3)
+    return out
+
+
+def _g14pre(rec, ppl, pre):
+    """§6.1 G14-PRE (session 2, the vast path), read again from the cell's g14pre.json with GB-3's numbers from
+    the q14 parameter set: every reproduction arm's ppl on windows 0–97 within rel reproduction_gate.tol of GB-3's
+    row (the row the cell read from v1abl_rows.json and recorded as gb3_ppl), the band's ΔNLL within
+    max(0.002, 2%) of dnll.core32[0], and E/C over the fresh_draw_arms.ematch slots within 5% of E_over_C[0]. The
+    run's numbers are ppl_R's: with ntok equal in every window, mean per-window ΔNLL = ln(ppl(arm)/ppl(none)).
+    The record must name GB-3's checked arms and hold the same run numbers, references and outcome, else this
+    raises. §6.6 registers no response to a miss; it is read as a run gate, like G-PRE2–4."""
+    w = f"_w0_{pre['n_windows'] - 1}"
+    rows_in = rec["rows"]
+    if sorted(r["gb3_arm"] for r in rows_in.values()) != sorted(pre["checked"]):
+        raise ValueError(f"g14pre.json checks {sorted(r['gb3_arm'] for r in rows_in.values())}, GB-3 checked "
+                         f"{sorted(pre['checked'])}")
+    none = _num(ppl["none"], "ppl_R.none")
+    rows, recorded = {}, []
+    for arm, r in rows_in.items():
+        p = _num(ppl[arm], f"ppl_R.{arm}")
+        recorded.append((f"rows.{arm}.ppl{w}", r[f"ppl{w}"], p))
+        rel = abs(p / _num(r["gb3_ppl"], f"g14pre.rows.{arm}.gb3_ppl") - 1)
+        rows[arm] = {"ppl": p, "gb3_arm": r["gb3_arm"], "gb3_ppl": r["gb3_ppl"], "rel": rel,
+                     "pass": rel <= pre["ppl_rel"]}
+    d_band = math.log(_num(ppl["band"], "ppl_R.band") / none)
+    tol = max(pre["dnll_tol"][0], pre["dnll_tol"][1] * pre["dnll_core32"])
+    band = {"dnll": d_band, "gb3": pre["dnll_core32"], "tol": tol, "pass": abs(d_band - pre["dnll_core32"]) <= tol}
+    em = [f"em_s{int(a.rsplit('_s', 1)[1])}" for a in pre["em_arms"]]
+    ec = float(np.mean([math.log(_num(ppl[a], f"ppl_R.{a}") / none) for a in em])) / d_band
+    ec_rel = abs(ec / pre["E_over_C"] - 1)
+    e_c = {"E_over_C": ec, "em_arms": em, "gb3": pre["E_over_C"], "rel": ec_rel, "pass": ec_rel <= pre["ec_tol"]}
+    bad = ([a for a, r in rows.items() if not r["pass"]]
+           + [k for k, x in (("band ΔNLL", band), ("E/C", e_c)) if not x["pass"]])
+    recorded += [(f"band_dnll.dnll{w}", rec["band_dnll"][f"dnll{w}"], d_band),
+                 ("band_dnll.gb3", rec["band_dnll"]["gb3"], pre["dnll_core32"]),
+                 (f"E_over_C.E_over_C{w}", rec["E_over_C"][f"E_over_C{w}"], ec),
+                 ("E_over_C.gb3", rec["E_over_C"]["gb3"], pre["E_over_C"]),
+                 ("ppl_rel_tol", rec["ppl_rel_tol"], pre["ppl_rel"])]
+    differ = [k for k, a, b in recorded if not math.isclose(_num(a, k), b, rel_tol=1e-9)]
+    if differ or bool(rec["pass"]) != (not bad):
+        raise ValueError(f"g14pre.json differs from G14-PRE read again: {differ or 'pass'}")
+    return _gate({"rows": rows, "band_dnll": band, "E_over_C": e_c, "ppl_rel_tol": pre["ppl_rel"],
+                  "source": pre["source"]}, not bad, f"RUN-DOES-NOT-COUNT (G14-PRE: {', '.join(bad)})")
+
+
+def gates(job_metrics, discovery, params=PG1):
     """§6.1: every gate as {value, pass, label, gating}. label is None when the gate passes; gating False
     marks a record the verdict does not stop on (G-MASK, per-draw exclusions, exploratory families, and
     G-PRE2–4 in R3). The verdict (§6.4) reads gates by id; family gates carry the family or statistic after
     a colon (G-REACH:rt, G-DRAWS:R, G-BRACKET:E, …).
+
+    params: the run's family parameter set (family_of(env.json)); PG1 is session 1's. It sets G-ENV's attention,
+    the preflight (G-PRE0–4 against GB-1, or G14-PRE against GB-3 from job_metrics → g14pre), G-EMATCH's k/d
+    floor, the constructed families and G-SCALE's range; every rule is §6.1's for both (§3.8).
 
     job_metrics (job side, never F): env; run ("R1"…"R5"); mask (the --mask flag); mask_probe {native:
     probe numbers, forced_masks: "on"|"off", forced: {mode: probe numbers}}; pre0 (smoke only) {run: {none,
@@ -836,7 +999,7 @@ def gates(job_metrics, discovery):
     pre1_reference (R3: R2's none_causal ppl; otherwise None); ematch (list per EM slot: None for a banked
     GB-1 basis, else per-layer {e_target, e_realized}); construction {family: [construct_draw record]};
     verify_C {family: [{N, targets} or None]}; gen_D {family: [{N_sum, target_sum} or None]};
-    readout_validity {stat: {fit, positive_control, identity}}.
+    readout_validity {stat: {fit, positive_control, identity}}; g14pre (q14 only: the cell's g14pre.json).
     discovery (analysis side, on the phase's windows): c_D {band, band_dup, ident_mean, topenergy32,
     topsigma32_mean}; c_D_draws {family: [c_D per draw index, None where the arm was not run]} with haar,
     haar_mean, em, em_mean, rt, emt, rthalf, rt2x and any exploratory family; Y_band_mean_D (per-window Y of
@@ -852,7 +1015,7 @@ def gates(job_metrics, discovery):
     missing = [k for k in ENV_KEYS if not env.get(k)]
     attn = env.get("_attn_implementation")
     out["G-ENV"] = _gate({"missing": missing, "_attn_implementation": attn},
-                         not missing and attn == "eager", "RUN-DOES-NOT-COUNT")
+                         not missing and attn == params["attn"], "RUN-DOES-NOT-COUNT")
 
     # G-MASK (§2.4)
     mp = jm["mask_probe"]
@@ -872,44 +1035,11 @@ def gates(job_metrics, discovery):
                            "selftest": selftest}, native in MODES, "MASK-DOES-NOT-COUNT", gating=False,
                           r3_required=r3_required, mask_unknown=mask_unknown)
 
-    # G-PRE0 (smoke only)
-    if "pre0" in jm:
-        pairs = (("none", "none"), ("band", "core32"), ("em_s0", "energymatched32_s0"))
-        rel = {}
-        for arm, gb1_arm in pairs:
-            a = _arr(jm["pre0"]["run"][arm], 1, f"pre0.run.{arm}")
-            b = _arr(jm["pre0"]["gb1"][gb1_arm], 1, f"pre0.gb1.{gb1_arm}")
-            if a.shape != b.shape:
-                raise ValueError(f"pre0 {arm}: {a.shape} vs {b.shape}")
-            rel[arm] = float(np.max(np.abs(a / b - 1)))
-        out["G-PRE0"] = _gate(rel, all(v <= REL_PRE for v in rel.values()), "pivot P1-smoke")
-
-    # G-PRE1
     ppl = jm["ppl_R"]
-    ppl_none = _num(ppl["none"], "ppl_R.none")
-    ref = jm["pre1_reference"]
-    if is_r3 != (ref is not None):
-        raise ValueError("pre1_reference is R2's none_causal ppl for R3, and None for every other run")
-    if ref is None:
-        ok = PPL_NONE_BAND[0] <= ppl_none <= PPL_NONE_BAND[1] and abs(ppl_none / GB1_PPL_Q["none"] - 1) <= REL_PRE
+    if params["name"] == "q14":
+        out["G14-PRE"] = _g14pre(jm["g14pre"], ppl, params["preflight"])
     else:
-        ok = abs(ppl_none / _num(ref, "pre1_reference") - 1) <= REL_PRE
-    out["G-PRE1"] = _gate({"ppl_none": ppl_none, "reference": GB1_PPL_Q["none"] if ref is None else ref},
-                          ok, "pivot P1")
-
-    # G-PRE2–4: |ΔNLL_run − ΔNLL_GB1| ≤ max(0.002, 0.02·ΔNLL_GB1), ΔNLL = ln(ppl(arm)/ppl(none))
-    def pre(arm):
-        d_run = math.log(_num(ppl[arm], f"ppl_R.{arm}") / ppl_none)
-        d_gb1 = _gb1_dnll(PRE_ARMS[arm])
-        tol = max(0.002, 0.02 * d_gb1)
-        return {"dnll": d_run, "dnll_gb1": d_gb1, "tol": tol, "pass": abs(d_run - d_gb1) <= tol}
-
-    for gid, arms in (("G-PRE2", ("band",)), ("G-PRE3", ("em_s0",)), ("G-PRE4", PRE4_GATING)):
-        rows = {arm: pre(arm) for arm in arms}
-        if gid == "G-PRE4":
-            rows.update({arm: {**pre(arm), "recorded_only": True} for arm in PRE4_RECORDED})
-        bad = [arm for arm in arms if not rows[arm]["pass"]]
-        out[gid] = _gate(rows, not bad, f"RUN-DOES-NOT-COUNT ({gid}: {', '.join(bad)})", gating=not is_r3)
+        out.update(_pre_gb1(jm, ppl, params["preflight"], is_r3))
 
     # G-ID1 / G-ID3, G-ID2
     if dc["id_windows"] not in ("0-97", "98-195"):
@@ -927,8 +1057,8 @@ def gates(job_metrics, discovery):
     haar = [_num(x, "c_D_draws.haar") for x in draws["haar"]]
     haar_max = max(haar)
     scale = band / haar_max if haar_max > 0 else None
-    out["G-SCALE"] = _gate(scale, scale is not None and SCALE_RANGE[0] <= scale <= SCALE_RANGE[1],
-                           "RUN-DOES-NOT-COUNT")
+    lo, hi = params["scale_range"]
+    out["G-SCALE"] = _gate(scale, scale is not None and lo <= scale <= hi, "RUN-DOES-NOT-COUNT")
     te = _cost(cD["topenergy32"])
     out["G-POS"] = _gate({"c_topenergy32": te, "haar_max": haar_max},
                          math.isfinite(te) and te >= TOPE_MIN_RATIO * haar_max and te <= COST_CEILING,
@@ -940,7 +1070,7 @@ def gates(job_metrics, discovery):
         if rows is None:
             continue
         bad = [L for L, r in enumerate(rows)
-               if _num(r["e_target"], "e_target") >= K / N_IN
+               if _num(r["e_target"], "e_target") >= params["ematch_floor"]
                and abs(_num(r["e_realized"], "e_realized") - r["e_target"]) > EMATCH_TOL * r["e_target"]]
         if bad:
             rejected.append({"slot": s, "layers": bad})
@@ -950,7 +1080,7 @@ def gates(job_metrics, discovery):
         em_valid[r["slot"]] = False
     valid["em"] = valid["em_mean"] = em_valid
 
-    for fam in CONSTRUCTED:
+    for fam in params["constructed"]:
         recs, ver, gen = jm["construction"][fam], jm["verify_C"][fam], jm["gen_D"][fam]
         if not len(recs) == len(ver) == len(gen) or not recs:
             raise ValueError(f"{fam}: {len(recs)} records, {len(ver)} verifications, {len(gen)} D checks")
@@ -1076,7 +1206,6 @@ def gates(job_metrics, discovery):
 # ---------------------------------------------------------------------------
 # §6.4 — the verdict
 # ---------------------------------------------------------------------------
-RUN_GATES = ("G-ENV", "G-PRE1", "G-PRE2", "G-PRE3", "G-PRE4", "G-ID1", "G-ID3", "G-ID2", "G-SCALE", "G-POS")
 E_GATES = ("G-DRAWS:E", "G-BRACKET:E", "G-BOOT:E", "G-READOUT:E")
 M_GATES = ("G-MEANPOS", "G-DRAWS:M", "G-BRACKET:M", "G-BOOT:M", "G-READOUT:M")
 R_GATES = ("G-REACH:rt", "G-PIVOT:rt", "G-EXHAUST:rt", "G-DRAWS:R", "G-DOSE", "G-BRACKET:R", "G-BOOT:R",
@@ -1094,8 +1223,9 @@ def _interval(stats, key):
     return _num(d["lo"], f"{key}.lo"), _num(d["hi"], f"{key}.hi")
 
 
-def verdict(stats, gates, thresholds):
-    """§6.4, as a script runs it, on F after the gates; fixed sequence E → M → R → T.
+def verdict(stats, gates, thresholds, params=PG1):
+    """§6.4, as a script runs it, on F after the gates; fixed sequence E → M → R → T. params: the run's family
+    parameter set, whose run_gates are the run gates read first (session 2: G14-PRE in place of G-PRE1–4).
 
     stats: E, R, T (and M when θ_M is formed) as {theta, lo, hi} from decision_interval; Delta_M as
     {mean, lo, hi} from difference_interval when G-MDENOM fires; x_band = ln c_F(band); x_rt = ln c_F(rt_d)
@@ -1118,7 +1248,7 @@ def verdict(stats, gates, thresholds):
         return {"label": label, "notes": notes + (["SEAL-BROKEN"] if seal else []),
                 "numbers": {**numbers, "stopped_at": step}}
 
-    fail = _failing(gates, RUN_GATES)
+    fail = _failing(gates, params["run_gates"])
     if fail:
         return done(f"RUN-DOES-NOT-COUNT ({', '.join(fail)})", "RUN")
     if gates["G-MASK"]["mask_unknown"]:
