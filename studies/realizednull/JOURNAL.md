@@ -1860,3 +1860,20 @@ inside the 196. `python3 scripts/realizednull_analyze.py --synthetic all` (N5, u
 **Files changed.** `infra/vast/cells/realizednull_q14.py`, `infra/vast/cells/test_realizednull_q14.py`,
 `infra/vast/manifests/realizednull_q14.json`, `infra/vast/budget.json`, `.gitignore`, `studies/realizednull/SPEC.md`,
 this journal, and new `studies/realizednull/results/q14_construct_timing/` (two scripts, four JSON files).
+
+## 2026-11-02 · S5a: preflight at `5ab61f08e` (times UTC)
+
+- Five-file gate, second run (same command as the S5a entry): **196 passed**, 1 warning, exit 0, 255.4 s
+  (16:54:51Z → 16:59:09Z).
+- Commit `5ab61f08e` holds U5; `HEAD:infra` = `08fa28e582323ff8697c574052250933b55225db`.
+  `git status --porcelain -- infra` printed nothing. The N4 stamp `infra/pg/realizednull_provenance.json` is ignored
+  now, so it stayed in place (S4c had to move it aside).
+- 17:02:25Z: `bash infra/vast/launch_preflight.sh` launched **`i-0e38ca2fdccc288ca`** (g6e.2xlarge, tier 3) at
+  `5ab61f08e`. 17:10:26Z: `[preflight] PASS stamp 5ab61f08e pulled to the local gate`, exit 0 (8.0 min).
+- `5ab61f08e_pass.log`: `OK: 26/26 scenarios + invariants`, `T1 PASS: layers<=40, manifests sane, no bare destroys`,
+  `DRYRUN-V1 PASS: hooks, sums, offline share math, energy conservation (qwen2+gemma)`, `AMUNDSEN DRYRUN PASS`,
+  `T2b PASS: env contract`, `PREFLIGHT PASS (T3) 5ab61f08e`.
+- `infra/vast/.preflight_pass` reads `5ab61f08e`, sha256
+  `23b7d8b836080f446de6619751a5ca0adf7289ef045875d0dd5a983352841f6d`. `5ab61f08e:infra` equals `HEAD:infra`
+  (`08fa28e5…`), so the stamp covers `HEAD:infra`.
+- 17:10:45Z: `aws ec2 describe-instances` read the preflight instance as `shutting-down`.
