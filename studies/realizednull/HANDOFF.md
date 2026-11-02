@@ -1,194 +1,167 @@
-# REALIZEDNULL — handoff (end of S1c, 2026-11-01)
+# REALIZEDNULL — handoff (end of S1, session S1e, 2026-11-01; times UTC)
 
-roster 12: run 0 · unrun 12 · parked 0
+roster 12: run 1 · unrun 11 · parked 0
+
+R1 (smoke) ran once and finished with `exit=0`. R2 is next. Nothing of this study is running.
 
 ## State
 
 - **Branch:** `science/realizednull` in the worktree `/Users/abaybektursun/projects/interp_research-realizednull`.
-- **Freeze:** tag `realizednull-freeze-v1.0` = `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`, 2026-11-02T01:37:28Z. SPEC's title,
-  §0 status row and freeze row now say so.
-- **Code commit (S1c):** `1d843e236fa8cbe79239975d8dd6b843e9a8a273`. It contains:
-  - N5 `scripts/realizednull_analyze.py`;
-  - N6 `scripts/realizednull_figures.py`;
-  - `scripts/test_realizednull_scripts.py`;
-  - SPEC §0 freeze cells and §0.4 P4–P6;
-  - the S1c journal entry.
+- **Freeze:** tag `realizednull-freeze-v1.0` = `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`.
+- **Code tag:** `realizednull-code-v1.0` (annotated) → commit `aeb1c8732453a90923aeb9d717c1f5c288f0268a`, the
+  commit stamped and launched for R1. Later commits change only `studies/realizednull/` (journal, handoff,
+  smoke results). So R2's stamp will name a later commit with the same `infra_tree`
+  (`8286415a97a30008c2ef5ad5a91ee22ae703323c`).
+- **S1e commits:**
+  - `632c73697`: merge of `science/realizednull-job` (N3), no conflicts.
+  - `aeb1c8732`: the two N5 changes with tests, SPEC §0.4 P6 item 6, and the journal.
+  - The commit holding this handoff, the smoke journal entries and `results/pg1_smoke_a1/`.
+- **Gate (§9.3 step 5) on the merged tree:** `python3 -m pytest infra/aws_pg/jobs/test_realizednull_pg1.py
+  infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q` gives
+  **162 passed** (20 job, 111 core, 23 gutenberg, 8 scripts; 161 before the new hash-set test). `--synthetic all`
+  gives 65 of 65 `ok`. The try/except grep over N1, N3, N5 and N6 prints nothing. There are 13 `# N1:` lines.
+- **Open jobs:** none of this study. `pg ack` removed R1 from `registry/active/`. Other studies' instances
+  (`reuse`) were running at session end; see the journal.
 
-  The S1a code commit is `09f02c4b5` (N1, N2, N4).
-- **Job branch:** N3 is on `science/realizednull-job` (worktree `../interp_research-realizednull-job`, head `ca1a7d60b`,
-  code `1c213743f`). It is **not merged** into this branch yet. That merge is the closing session's first step.
-- **Open jobs:** none. No instance was launched and nothing was downloaded in S1c.
-- **Tests** (system `python3`, pytest 9.0.3):
-  `python3 -m pytest infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q`
-  gives **141 passed in 256 s**:
-  - 111 core;
-  - 23 gutenberg;
-  - 7 scripts.
+## Smoke R1
 
-  `test_synthetic_all_reaches_every_label` alone runs every synthetic case and takes about 4.5 minutes.
-- **Dry run:** `python3 scripts/realizednull_analyze.py --synthetic all` (about 4.5 minutes) has 63 of 63 cases `ok`.
-  Its table is below.
-- **Done in §9.3:** steps 1–3, and items N1, N2, N4, N5, N6 of step 4. N3 is written on the job branch.
-- **Not started:** step 5 with N3 merged, then step 6 (stamp and smoke R1).
-
-## Exact next command (closing session)
-
-```
-cd /Users/abaybektursun/projects/interp_research-realizednull && \
-  git merge --no-ff science/realizednull-job -m "realizednull: merge N3 job (S1d)" && \
-  python3 -m pytest infra/aws_pg/jobs/test_realizednull_pg1.py infra/pg/test_realizednull_core.py \
-    infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q && \
-  python3 scripts/realizednull_analyze.py --synthetic all && \
-  grep -n "# N1:" infra/aws_pg/jobs/realizednull_pg1.py && \
-  grep -n "try:\|except" infra/aws_pg/jobs/realizednull_pg1.py scripts/realizednull_analyze.py \
-    scripts/realizednull_figures.py; echo "grep exit $? (1 = no try/except)"
-```
-
-Expected results:
-- 161 passed: 20 job, 111 core, 23 gutenberg and 7 scripts.
-- Every synthetic row `ok`.
-- 13 `# N1:` lines.
-- grep exit 1.
-
-The job branch changed only `infra/aws_pg/jobs/*` and `HANDOFF_job.md` after its N1 merge. This branch changed
-`scripts/*`, `SPEC.md`, `JOURNAL.md` and `HANDOFF.md`. No conflict is expected.
-
-That command is §9.3 step 5's gate. Its parts:
-- every §6.4 branch is reached;
-- every §6.1 failing input fails;
-- synthetic samples hold a right and a wrong token;
-- N3's `test_no_confirm_stat_in_job_outputs` passes.
-
-Then §9.3 step 6: stamp and launch the smoke R1.
-
-## Synthetic branch table (`--synthetic all`, S1c)
-
-| case | gate | gate is | label reached | notes |
+| attempt | prefix | type | instance | outcome |
 |---|---|---|---|---|
-| RUN-DOES-NOT-COUNT | G-ENV | fails | RUN-DOES-NOT-COUNT (G-ENV) | — |
-| E-DOES-NOT-COUNT | G-DRAWS:E | fails | E-DOES-NOT-COUNT (G-DRAWS:E) | — |
-| H0-WINDOWS | — | — | H0-WINDOWS | — |
-| INCONCLUSIVE-E | — | — | INCONCLUSIVE-E | — |
-| UNDERPOWERED-E | — | — | UNDERPOWERED-E | — |
-| M-DOES-NOT-COUNT | G-MEANPOS | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-MEANPOS), T-QUANTITY |
-| H0-MEAN (θ_M) | — | — | H0-MEAN | — |
-| H0-MEAN (Δ_M) | G-MDENOM | fires | H0-MEAN | — |
-| INCONCLUSIVE-M (Δ_M) | G-MDENOM | fires | CONTROL-RULE | INCONCLUSIVE-M, T-QUANTITY |
-| INCONCLUSIVE-M (θ_M) | — | — | CONTROL-RULE | INCONCLUSIVE-M, T-QUANTITY |
-| UNDERPOWERED-M | — | — | CONTROL-RULE | UNDERPOWERED-M, T-QUANTITY |
-| RT-DOES-NOT-COUNT | G-REACH:rt | fails | RT-DOES-NOT-COUNT (G-REACH:rt, G-DRAWS:R) | — |
-| DOSE-DOES-NOT-COUNT | G-REACH:rthalf, rt2x | fail | CONTROL-RULE | DOSE-DOES-NOT-COUNT, T-QUANTITY |
-| CONTROL-RULE | — | — | CONTROL-RULE | T-QUANTITY |
-| LOW-POWER | — | — | CONTROL-RULE | LOW-POWER, T-QUANTITY |
-| INCONCLUSIVE-R (RULE-MISCALIBRATED) | G-PSEUDO | fails | INCONCLUSIVE-R (RULE-MISCALIBRATED) | — |
-| BEYOND-CHEAPER | — | — | BEYOND-CHEAPER | — |
-| BEYOND-COSTLIER | — | — | BEYOND-COSTLIER | — |
-| UNDERPOWERED-R (H2-UNREACHABLE) | — | — | UNDERPOWERED-R (H2-UNREACHABLE) | — |
-| BEYOND-WITHIN-SPREAD | — | — | BEYOND-WITHIN-SPREAD | — |
-| UNDERPOWERED-R (H1-POWER) | — | — | UNDERPOWERED-R (H1-POWER) | — |
-| INCONCLUSIVE-R | — | — | INCONCLUSIVE-R | — |
-| T-DOES-NOT-COUNT | G-REACH:emt | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-REACH:emt, G-DRAWS:T) |
-| T-QUANTITY | — | — | CONTROL-RULE | T-QUANTITY |
-| T-CHEAPER | — | — | CONTROL-RULE | T-CHEAPER |
-| T-POSITIONS-OR-SCHEME | — | — | CONTROL-RULE | T-POSITIONS-OR-SCHEME |
-| T-INCONCLUSIVE | — | — | CONTROL-RULE | T-INCONCLUSIVE |
-| T-UNDERPOWERED | — | — | CONTROL-RULE | T-UNDERPOWERED |
-| MASK-UNKNOWN | G-MASK | mask_unknown | CONTROL-RULE | MASK-UNKNOWN, T-QUANTITY |
-| SEAL-BROKEN | G-NOLEAK | fails | CONTROL-RULE | T-QUANTITY, SEAL-BROKEN |
-| G-ENV missing version | G-ENV | fails | RUN-DOES-NOT-COUNT (G-ENV) | — |
-| G-MASK unresolved probe | G-MASK | fails | CONTROL-RULE | T-QUANTITY |
-| G-PRE1 (ppl 22.10) | G-PRE1 | fails | RUN-DOES-NOT-COUNT (G-PRE1) | — |
-| G-PRE2 | G-PRE2 | fails | RUN-DOES-NOT-COUNT (G-PRE2) | — |
-| G-PRE3 | G-PRE3 | fails | RUN-DOES-NOT-COUNT (G-PRE3) | — |
-| G-PRE4 | G-PRE4 | fails | RUN-DOES-NOT-COUNT (G-PRE4) | — |
-| G-ID1 on 0-97 | G-ID1 | fails | RUN-DOES-NOT-COUNT (G-ID1) | — |
-| G-ID1 on 98-195 | G-ID1 | fails | RUN-DOES-NOT-COUNT (G-ID1) | — |
-| G-ID3 on 0-97 | G-ID3 | fails | RUN-DOES-NOT-COUNT (G-ID3) | — |
-| G-ID3 on 98-195 | G-ID3 | fails | RUN-DOES-NOT-COUNT (G-ID3) | — |
-| G-ID2 | G-ID2 | fails | RUN-DOES-NOT-COUNT (G-ID2) | — |
-| G-SCALE | G-SCALE | fails | RUN-DOES-NOT-COUNT (G-SCALE) | — |
-| G-POS | G-POS | fails | RUN-DOES-NOT-COUNT (G-POS) | — |
-| G-BRACKET:E | G-BRACKET:E | fails | E-DOES-NOT-COUNT (G-BRACKET:E) | — |
-| G-BRACKET:M | G-BRACKET:M | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-BRACKET:M), T-QUANTITY |
-| G-BRACKET:R | G-BRACKET:R | fails | RT-DOES-NOT-COUNT (G-BRACKET:R) | — |
-| G-BRACKET:T | G-BRACKET:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-BRACKET:T) |
-| G-BRACKET:spec (exploratory) | G-BRACKET:spec | fails (marked) | CONTROL-RULE | T-QUANTITY |
-| G-EMATCH one draw | G-EMATCH | fails | CONTROL-RULE | T-QUANTITY |
-| G-REACH:rthalf | G-REACH:rthalf | fails | CONTROL-RULE | T-QUANTITY |
-| G-REACH:rtall | G-REACH:rtall | fails (marked) | CONTROL-RULE | T-QUANTITY |
-| G-MATCH one draw | G-MATCH:rt | fails | CONTROL-RULE | T-QUANTITY |
-| G-DRAWS:R | G-DRAWS:R | fails | RT-DOES-NOT-COUNT (G-DRAWS:R) | — |
-| G-DRAWS:T | G-DRAWS:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-DRAWS:T) |
-| G-GEN one draw | G-GEN:rt | fails | CONTROL-RULE | T-QUANTITY |
-| G-PIVOT:rt | G-PIVOT:rt | fails | RT-DOES-NOT-COUNT (G-PIVOT:rt) | — |
-| G-PIVOT:emt | G-PIVOT:emt | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-PIVOT:emt) |
-| G-EXHAUST:rt | G-EXHAUST:rt | fails | RT-DOES-NOT-COUNT (G-EXHAUST:rt, G-DRAWS:R) | — |
-| G-DOSE flat | G-DOSE | fails | RT-DOES-NOT-COUNT (G-DOSE) | — |
-| G-BOOT:E on 98-195 | G-BOOT:E | fails | E-DOES-NOT-COUNT (G-BOOT:E) | — |
-| G-BOOT:M on 98-195 | G-BOOT:M | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-BOOT:M), T-QUANTITY |
-| G-BOOT:R on 98-195 | G-BOOT:R | fails | RT-DOES-NOT-COUNT (G-BOOT:R) | — |
-| G-BOOT:T on 98-195 | G-BOOT:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-BOOT:T) |
-| G-READOUT:R | G-READOUT:R | fails | RT-DOES-NOT-COUNT (G-READOUT:R) | — |
-| G-SEAL | G-SEAL | refuses | refused before reading sealed/ (sealed NLL deleted first) | — |
+| a1 | `results/realizednull_pg1_smoke_a1` | `g6.xlarge` (us-east-1d) | `i-04e129b4680bda2b0`, launched 03:19:27Z | STATUS `exit=0` after 733 s of watch; 44 arms, 1 skipped (`rt2x_s0`) |
 
-Every unblinded case banked one right and one wrong top-1 example per sampled arm. That is 7 arms, or 6 when RT or
-EM_T has no counted draw.
+- Local copy: `studies/realizednull/results/pg1_smoke_a1/`, which holds `out/` without `banks.npz` and
+  `grams_c.npz`, plus `job.log`, `STATUS` and `heartbeat.jsonl`.
+- Gates:
+  - G-ENV passes.
+  - G-MASK passes: native `causal`, r_prior 0.0, r_self 0.371, all three forced self-tests pass, `forced_masks: on`.
+  - G-PRE0 passes. Max rel. error is 0.00120 (`none`), 0.00124 (`band`) and 0.00170 (`em_s0`), against 0.002.
+    So P1-smoke does not fire.
+  - G-ID1/3: max |Y| = 0.0.
+  - G-REACH, G-EXHAUST and G-PIVOT pass for rt, rtall, rthalf and emt. **rt2x is unreachable at layer 17**.
+  - G-MATCH passes for 6 of 6 draws.
+  - N5's leak scan finds 0 leaks.
+- `compute.json`:
+  - s_fwd 0.1396 s;
+  - t_con 0.0196 s;
+  - peak host RSS 11.998 GiB;
+  - peak GPU memory 7.43 GiB.
+- R2 budget: ceil(1.5 × (0.13960 × 42,600 + 0.01961 × 1,638 + 900) / 60) = **172 min**.
+- R2 type: **`g6.xlarge`**. The extrapolated peak host RSS is 11.998 GiB. It comes from the model load, which
+  does not grow with run size. The data stages extrapolate to at most 9.5 GiB. This does not exceed 12 GiB, so
+  no amendment was written. The journal has the arithmetic.
+- **The sample check, gate table and memory analysis** are in `JOURNAL.md`, under "S1e: smoke R1 finished".
 
-Not reached by a case:
-- G-PRE0 is smoke-only, and N5 refuses the smoke.
-- G-DRAWS:M shares G-DRAWS:E's G-EMATCH validity, so it fails only together with G-DRAWS:E.
-- G-CROSSJOB is reached, passing and failing, in `test_topup_pools_draws`.
+## Exact next command (S2, §9.4 step 1)
+
+From the worktree root. P1-smoke did not fire, so the mask is `native`. The forced self-tests passed, so
+`--forced-masks` stays at its default `on`. The OOM pivot did not fire, so the type list is §9.4's.
+
+```
+cd /Users/abaybektursun/projects/interp_research-realizednull
+python3 scripts/realizednull_stamp.py
+./infra/aws_pg/pg run infra.aws_pg.jobs.realizednull_pg1 --args " --mask native" \
+    --type g6.xlarge,g6e.xlarge --weights models--google--paligemma-3b-pt-224 \
+    --s3-prefix results/realizednull_pg1_full_a1 --budget-min 172 --detach
+./infra/aws_pg/pg watch results/realizednull_pg1_full_a1
+```
+
+- `--args " --mask native"` keeps the leading space.
+- `g6e.xlarge` is the capacity fallback only. R3, R4 and R5 run on the type R2 lands on, passed alone to `--type`.
+- Watch with `pg watch` (re-run it if the shell ends it) and `pg liveness results/realizednull_pg1_full_a1`.
+  Poll `out/progress.json`, never `job.log`.
+- If R2 dies with `exit=137` while `model_load` has no `model_loaded`, and before start + budget − 60 s, apply
+  §6.6: relaunch on `--type g6.2xlarge` with prefix `results/realizednull_pg1_full_a2`.
+
+## Syncs (exact; from the worktree root)
+
+`banks.npz` (smoke: 104 MB; R2: about 0.7 GB) and `grams_c.npz` (604 MB) are excluded at both phases.
+
+- N5 reads neither file.
+- Its run-file hash set ignores both names (`NOT_SYNCED` in `scripts/realizednull_analyze.py`), so discovery
+  and unblind check the same set either way.
+- `job.log` lands beside `out/` on S3. N5 reads it inside the run directory (G-NOLEAK) and raises without it.
+  It is copied there once, at discovery.
+
+§9.4 step 2 (discovery). R2 is shown. R3, R4 and R5 are the same with their own prefix and directory.
+```
+aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/out/ \
+    studies/realizednull/results/pg1_full_a1/ \
+    --exclude "sealed/*" --exclude "banks.npz" --exclude "grams_c.npz" --profile fuelos --region us-east-1
+aws s3 cp s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/job.log \
+    studies/realizednull/results/pg1_full_a1/job.log --profile fuelos --region us-east-1
+```
+
+§9.5 step 1 (unblind, after the thresholds-sha256 commit of §9.4 step 8):
+```
+aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/out/ \
+    studies/realizednull/results/pg1_full_a1/ \
+    --exclude "*" --include "sealed/*" --exclude "banks.npz" --exclude "grams_c.npz" \
+    --profile fuelos --region us-east-1
+```
 
 ## How S2 and S3 run N5 and N6
 
-1. Collect R2 without F. This is §9.4 step 2's sync, plus `job.log`, which `run_job.sh` uploads beside `out/`. N5
-   raises without it.
-   ```
-   aws s3 cp s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/job.log \
-       studies/realizednull/results/pg1_full_a1/job.log --profile fuelos --region us-east-1
-   ```
+1. Collect R2 with the discovery sync above. Then run the D-sample check of §9.4 step 3.
 2. Discovery: `python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/pg1_full_a1 --phase discovery`.
-   - R3: add `--r2-run-dir <R2 dir>` with R3 as `--run-dir`.
+   - R3: add `--r2-run-dir <R2 dir>`, with R3 as `--run-dir`.
    - R4: add `--topup-run-dir <R4 dir>` to R2's command. A top-up directory given alone is refused.
    - Pass the same flags to both phases.
-3. Unblind: `… --phase unblind --thresholds-sha256 <sha committed in JOURNAL.md>`, with the same `--topup-run-dir` list.
+3. Unblind: `… --phase unblind --thresholds-sha256 <sha committed in JOURNAL.md>`, with the same
+   `--topup-run-dir` list.
 4. Figures: `python3 scripts/realizednull_figures.py --verdict studies/realizednull/results/pg1_full_a1/verdict.json`.
-   They are written to `figures/` beside `verdict.json`.
 
-## What N5 reads from N3 (as of job branch `1c213743f`)
+Since S1e, a pooled R4 draw's ratio is taken against its own run's `band` (or `band_mean` for `em_mean`)
+(§6.5; SPEC P6 item 6 rewritten). The S1c handoff's sections "Synthetic branch table" and "What N5 reads from N3"
+still hold: `git show a87386ae6:studies/realizednull/HANDOFF.md`.
 
-- `env.json`: `args` (`n_construct`, `n_windows`, `draws_*`, `slot_offset`), `mask`, `forced_masks`, `instance_type`,
-  `provenance.commit_sha`.
-- `mask_probe.json`: `native` and `forced.<mode>`, each with the four probe numbers and `image_sees_text`.
-- `metrics.json`: `smoke`, `stopped`, `topup_families`, `arms.<arm>.{ppl_w0_97, c_w32_97}` (checked against the
-  per-window NLL to 1e-9), and `job_metrics`, used as N1's `gates()` job side.
-- `arm_stats.json → per_basis.{C_w0_31, D_w32_97}.<basis>.{N_T, N_T_sum}`.
-- `window_nll_rd.jsonl`, and at unblind `sealed/window_nll_confirm.jsonl`.
-- `samples/discovery/<arm>.json`, and at unblind `sealed/samples/<arm>.json`: `op`, `examples`, and
-  `windows[*].{role, index, text_seen, n_text, ntok, Y, n_right}`.
-- `progress.json`, `job.log`, and every other unsealed file, for G-NOLEAK.
+## Risks for R2 found in the smoke
 
-## Not settled here
+1. **G-GEN failed for 5 of 6 constructed draws.** On D (windows 4–5), the summed ratio was:
 
-1. **R4 pooled ratios** (SPEC P6 item 6). §6.5 says ratios are computed within each run. A pooled R4 draw's ratio
-   here uses R2's band. The difference is the band-cost ratio, which G-CROSSJOB bounds at 0.005 in ln.
-   Making the ratios exactly within-run means rescaling each top-up draw's Y by c(band, R2)/c(band, R4). The
-   coordinator asked for plain appending.
-2. **R3 path** (`--r2-run-dir`). Written, but no test covers it.
-3. **Commit trailer.** The brief asked for `Co-Authored-By: Claude Fable 5.1`. The commits carry `Claude Opus 5.5`, the
-   model that wrote the code, under the user's rule that workers are Opus. S1b and S1d did the same.
-4. **Local sync size.** `banks.npz` (about 0.7 GB) and `grams_c.npz` (about 0.6 GB) sit in `out/`. N5 does not read
-   them. It does hash every run file at discovery, and checks the same set at unblind. Either always sync them or
-   always exclude them (`--exclude "*.npz"`).
-5. **Spec amendments in this session:**
-   - P4: N1's 13 resolutions;
-   - P5: G-PSEUDO's failing input at D = 40;
-   - P6: N5's 10 resolutions, added in the same form as P4.
+   | draw | ratio |
+   |---|---|
+   | rt_s0 | 0.911 |
+   | rt_s1 | 0.910 |
+   | rthalf_s0 | 0.943 |
+   | emt_s0 | 0.907 |
+   | emt_s1 | 0.935 |
+   | rtall_s0 | 0.956 (the one pass) |
 
-   The coordinator asked for P4 and P5 only, so P6 should be reviewed.
+   The bound is ±5%. Every draw matched within 0.5% on C. The smoke's C is 4 windows, about 2,000 text
+   positions in 2,048 dimensions, so the construction overfits C. R2's C has 32 windows. If R2's ratios stay
+   below 0.95, G-DRAWS:R and G-DRAWS:T fail (RT-DOES-NOT-COUNT and the T note). This is not a smoke gate,
+   and nothing here changes the frozen rule.
+
+   It could be checked offline before R2, on the banked smoke Grams: `grams_c.npz` on S3 and `arm_stats.json`.
+   That check was not run.
+2. **rt2x is unreachable at layer 17.** If all three of R2's rt2x draws fail the same way, G-REACH:rt2x
+   fails. It is non-gating, so the result is the DOSE-DOES-NOT-COUNT note.
+3. **G-PRE0's `em_s0` error was 0.00170** of the 0.002 bound. G-PRE3 in R2 uses a ppl-ratio test with its own
+   tolerance, not this one.
+4. **Host memory sits 2 MiB under the 12 GiB line.** The peak is attributed to the model load from 30-s RSS
+   samples, not measured per stage. A host OOM at load is covered by §6.6's automatic pivot. A death after
+   `model_loaded` is not a registered pivot.
+
+## Not settled
+
+1. **x_rt and Δ_M under pooling.** Only the ratios were made within-run. x_rt (the step-R prediction interval,
+   ln c_F(rt_d)) and Δ_M (c(em_mean_d) − c(band_mean)) still use a pooled draw's own cost against the decision
+   run's band. The gap is at most G-CROSSJOB's 0.005 in ln for the band. For `band_mean` under G-MDENOM it is not
+   bounded. This matters only if R4 runs.
+2. **The decision interval's bootstrap** still resamples the decision run's comparator for pooled draws. N1's
+   `decision_interval` takes one comparator. The point estimate and the log-t interval are exactly within-run.
+3. **The R3 path** (`--r2-run-dir`) still has no test.
+4. **Commit trailer.** The brief asked for `Co-Authored-By: Claude Fable 5.1`. The S1e commits carry
+   `Claude Opus 5.5`, the model that wrote them, as S1a–S1d did.
+5. **`progress.json → arms_done`** lists a skipped arm (`rt2x_s0`) beside `skipped`. This is bookkeeping only.
+   N5 reads `metrics.json → arms`, which omits it.
+6. **The S1c journal's "63 of 63"** synthetic cases is 65 of 65. `CASES` has 65 entries.
 
 ## Resume steps
 
-1. Run the next command above. Confirm every expected result.
-2. Read SPEC §9.3 steps 6–10. Stamp with `python3 scripts/realizednull_stamp.py` and launch the smoke R1 (§9.3 step 6).
-3. Write `HANDOFF.md` at the end of S1, with the roster line, open jobs from `./infra/aws_pg/pg ps`, and the next command.
+1. `git -C /Users/abaybektursun/projects/interp_research-realizednull log --oneline -4` and
+   `git tag -l "realizednull-*"`. Expect both tags. Check that `./infra/aws_pg/pg ps` shows no
+   `realizednull` instance.
+2. Read SPEC §9.4. Decide on risk 1 above, and optionally run the offline G-GEN check. Then run the next command.
+3. When STATUS lands, use the discovery sync and `job.log` copy above. Then follow §9.4 steps 3–9 in order:
+   sample check first, then the preflight values, then N5's discovery phase.

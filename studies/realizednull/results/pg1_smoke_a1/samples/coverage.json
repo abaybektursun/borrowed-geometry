@@ -1,0 +1,183 @@
+{
+ "arms": {
+  "none": {
+   "open": "samples/smoke/none.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "none_causal": {
+   "open": "samples/smoke/none_causal.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "none_bidir": {
+   "open": "samples/smoke/none_bidir.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "none_prefixlm": {
+   "open": "samples/smoke/none_prefixlm.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "band": {
+   "open": "samples/smoke/band.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_s0": {
+   "open": "samples/smoke/em_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_s1": {
+   "open": "samples/smoke/em_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_s2": {
+   "open": "samples/smoke/em_s2.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "spec_s0": {
+   "open": "samples/smoke/spec_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "spec_s1": {
+   "open": "samples/smoke/spec_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "spec_s2": {
+   "open": "samples/smoke/spec_s2.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "topenergy32": {
+   "open": "samples/smoke/topenergy32.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "topsigma32": {
+   "open": "samples/smoke/topsigma32.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "bottomsigma32": {
+   "open": "samples/smoke/bottomsigma32.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "anti32": {
+   "open": "samples/smoke/anti32.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "haar_s0": {
+   "open": "samples/smoke/haar_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "haar_s1": {
+   "open": "samples/smoke/haar_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "haar_s2": {
+   "open": "samples/smoke/haar_s2.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "ident_zero": {
+   "open": "samples/smoke/ident_zero.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "band_dup": {
+   "open": "samples/smoke/band_dup.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "haar_s3": {
+   "open": "samples/smoke/haar_s3.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_s3": {
+   "open": "samples/smoke/em_s3.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "spec_s3": {
+   "open": "samples/smoke/spec_s3.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rt_s0": {
+   "open": "samples/smoke/rt_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rt_s1": {
+   "open": "samples/smoke/rt_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rtall_s0": {
+   "open": "samples/smoke/rtall_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rthalf_s0": {
+   "open": "samples/smoke/rthalf_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rt2x_s0": {
+   "open": "PENDING",
+   "sealed": "no confirmation windows in this run"
+  },
+  "emt_s0": {
+   "open": "samples/smoke/emt_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "emt_s1": {
+   "open": "samples/smoke/emt_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "band_zt": {
+   "open": "samples/smoke/band_zt.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_zt_s0": {
+   "open": "samples/smoke/em_zt_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rt_zt_s0": {
+   "open": "samples/smoke/rt_zt_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "ident_mean": {
+   "open": "samples/smoke/ident_mean.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "band_mean": {
+   "open": "samples/smoke/band_mean.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_mean_s0": {
+   "open": "samples/smoke/em_mean_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_mean_s1": {
+   "open": "samples/smoke/em_mean_s1.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_mean_s2": {
+   "open": "samples/smoke/em_mean_s2.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "em_mean_s3": {
+   "open": "samples/smoke/em_mean_s3.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "rt_mean_s0": {
+   "open": "samples/smoke/rt_mean_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "spec_mean_s0": {
+   "open": "samples/smoke/spec_mean_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "haar_mean_s0": {
+   "open": "samples/smoke/haar_mean_s0.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "topenergy32_mean": {
+   "open": "samples/smoke/topenergy32_mean.json",
+   "sealed": "no confirmation windows in this run"
+  },
+  "topsigma32_mean": {
+   "open": "samples/smoke/topsigma32_mean.json",
+   "sealed": "no confirmation windows in this run"
+  }
+ },
+ "skipped": {
+  "rt2x_s0": "basis rt2x_s0 not constructed: {\"matched\": false, \"reachable\": false, \"exhausted\": true, \"fail_reason\": \"unreachable: [17]\"}"
+ }
+}

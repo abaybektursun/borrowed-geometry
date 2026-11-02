@@ -277,3 +277,135 @@ the 162nd). `--synthetic all` again gives 65 of 65 `ok`, its table identical row
 The try/except grep still prints nothing.
 SPEC §0.4 P6 item 6, which described the old cross-run ratio, is rewritten to the within-run rule, marked as
 changed in S1e.
+
+## 2026-11-01 · S1e: smoke R1 launched (§9.3 step 6; times UTC, 2026-11-02)
+
+- Stamp: `python3 scripts/realizednull_stamp.py` at 2026-11-02T03:19:18Z → `commit_sha`
+  `aeb1c8732453a90923aeb9d717c1f5c288f0268a`, `dirty: false`, `infra_tree` `8286415a97a3…`,
+  `infra_worktree_sha256` `1129ede3060f…`.
+- Launch, from the worktree root, at 2026-11-02T03:19:22Z: the §9.3 step 6 command, unchanged
+  (`--args " --smoke" --type g6.xlarge,g6e.xlarge --weights models--google--paligemma-3b-pt-224
+  --s3-prefix results/realizednull_pg1_smoke_a1 --budget-min 40 --detach`).
+- Result: **`i-04e129b4680bda2b0`, `g6.xlarge`, us-east-1d, LaunchTime 2026-11-02T03:19:27Z**; reaper at
+  2026-11-02T04:09:27Z (budget 2400 s + 600 s). First type tried, so no capacity fallback.
+- Before launch, `pg ps` showed one other instance, `i-0a7f1e6100a22d960` (`g6e.2xlarge`, `s3prefix`
+  `results/reuse/ab_sniper/1`, launched 03:18:43Z): another study's job, not this one. 4 + 8 vCPU is within the
+  32-vCPU quota.
+
+## 2026-11-01 · S1e: smoke R1 finished; sample check, smoke gates, compute, R2 budget and type
+
+**Outcome.** `pg watch` returned 0 at 733 s: STATUS `exit=0`. `out/events.jsonl`: `start` 03:22:57Z
+(`budget_s` 2400), `model_load` 03:23:57Z, `model_loaded` 03:24:40Z, `done` 03:31:09Z. `job.log` ends with
+`REALIZEDNULL_PG1_OK arms=44 skipped=1`. Neither registered pivot applies: `model_loaded` is present and the
+exit is 0; `forced_mask_selftest_done` follows `forced_mask_selftest`. One launch in this session.
+Collected to `studies/realizednull/results/pg1_smoke_a1/`:
+`aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_smoke_a1/out/ studies/realizednull/results/pg1_smoke_a1/ --exclude "banks.npz" --exclude "grams_c.npz" --profile fuelos --region us-east-1`,
+then `job.log`, `STATUS` and `heartbeat.jsonl` copied beside it with `aws s3 cp` (the job had ended).
+
+**First-batch sample check (§9.3 step 8), answered before any smoke number.** Files
+`samples/smoke/{none,band,em_s0,rt_s0,emt_s0,band_mean}.json`, three windows each (max-Y, min-Y and the
+common window; the smoke's D is windows 4–5, so the roles fall on windows 4 and 5). Checked by a scratch
+script over every position of every window.
+
+1. **Input.** Yes. Every `text_seen` starts `<image>×256 <bos>` and ends with `"\n"`; window 4 reads
+   `<image>×256 <bos> . He failed , to his surprise and that of centuries … Although this was a minor post\n`.
+   The `<image>×256` is N3's label; the ids behind it are asserted in the job (`realizednull_pg1.py:1182-1184`:
+   positions 0–255 are `<image>`, position 256 is `<bos>`), and the decoded tail starts with `<bos>`.
+2. **Scored positions and targets.** Yes. Every window has n_text = 512 and 511 = n_text − 1 positions. The
+   511 target strings, joined, equal the window text after its first token (`▁.`), ending at `▁post`; the
+   trailing `"\n"` is input, not a target. Example: position 257 (the first text token) scores target `▁He`.
+3. **Logged value.** Yes, the model's log-softmax at the target. Every log p ≤ 0; at every position
+   p(top-1) ≥ p(target); where the top-1 token is the target, ln p(top-1) equals the logged log p to at most
+   1.4e-7 (same distribution). The per-position sums reproduce `window_nll_rd.jsonl` (window 4, `none`:
+   1544.3566 from positions, 1544.3564 in the file; the difference is fp32 summation).
+4. **A right and a wrong target per file.** Yes. Window 4 under `none`: 211 of 511 top-1 right. Right:
+   position 265, target `▁of`, log p −0.0279, top-1 `▁of` p 0.9725. Wrong: position 257, target `▁He`,
+   log p −8.6119, top-1 `<eos>` p 0.5175. Under `band` the same wrong position has log p −13.5243 and top-1
+   `gif` (p 0.2178); `band`'s right example is position 261, target `▁his`, log p −1.7129 (−2.9813 under
+   `none`). `em_s0`, `rt_s0`, `emt_s0` and `band_mean` each hold one right and one wrong example under the arm
+   and under `none`.
+
+**Smoke gates (§9.3 step 7).** N1's `gates()` was run on `metrics.json → job_metrics` (with `run` R1 and no
+G-PRE1 reference), with the discovery side built from the smoke's per-window NLL (R = windows 0–5, D = 4–5).
+The values below are the job-side records in `metrics.json → gates` and N1's, which agree.
+
+| gate | value | pass |
+|---|---|---|
+| G-ENV | no key missing; `_attn_implementation` eager; transformers 5.9.0, torch 2.12.0+cu130, numpy 2.4.6, CUDA 13.0, NVIDIA L4, `g6.xlarge` | yes |
+| G-MASK | native mode `causal`: d_before 0.0, d_after 29.80, r_prior 0.0, r_self 0.371, `image_sees_text` false. Forced self-tests: causal (0.0, 29.80, 0.0, 0.371) → causal; bidir (7.25, 26.78, 0.051, 0.357) → bidir; prefixlm (0.0, 29.31, 0.117, 0.388) → prefixlm; all three pass, `forced_masks: on` | yes |
+| G-PRE0 | max rel. error over windows 0–5 against `gb1_window_nll.json`: `none` 0.00120, `band` 0.00124, `em_s0` 0.00170 (bound 0.002) | yes |
+| P1-smoke rows | `none_causal` matches GB-1's `none` on 0–5 (ppl 22.3737, the same as native); `none_bidir` (39.538) and `none_prefixlm` (28.954) do not. G-PRE0 passed, so the pivot does not fire | — |
+| G-ID1 / G-ID3 | max \|Y\| over windows 0–5: `ident_zero` 0.0, `ident_mean` 0.0 (bound 1e-3) | yes |
+| G-REACH | rt, rtall, rthalf, emt reachable; **rt2x unreachable at layer 17** (draw 0) | rt, rtall, rthalf, emt yes; rt2x no |
+| G-EXHAUST | share 0.0 for rt, rtall, rthalf, emt; **rt2x 1.0** | rt2x no |
+| G-PIVOT | share 0.0 in every family | yes |
+| G-MATCH (on C, 0–3) | summed ratio rt_s0 0.9994, rt_s1 0.9991, rtall_s0 1.0000, rthalf_s0 0.9991, emt_s0 1.0047, emt_s1 0.9962; no heavy layer outside 5.5% | yes (6 of 6) |
+| G-EMATCH | em_s3 within 10% at every layer | yes |
+| G-GEN (on D, 4–5; not a step 7 gate, recorded) | summed ratio rt_s0 0.911, rt_s1 0.910, rtall_s0 0.956, rthalf_s0 0.943, emt_s0 0.907, emt_s1 0.935 (bound ±5%) | **rt 0 of 2, rthalf 0 of 1, emt 0 of 2, rtall 1 of 1** |
+
+- Stage markers in `events.jsonl`: `start`, `model_load`, `model_loaded`, `probes`, `forced_mask_selftest`,
+  `forced_mask_selftest_done`, `corpus`, `gram_c`, `construct`, `verify_c`, `gram_d`, `arm_stats`, one `arm`
+  per arm, `done`. All present.
+- Arms: 44 in the roster. 43 wrote a line to `window_nll_rd.jsonl` (windows 0–5) and a file under
+  `samples/smoke/`. `rt2x_s0` was not constructed (`fail_reason` "unreachable: [17]", `exhausted` true after
+  three redraws); `samples/coverage.json` lists it `PENDING` with that reason. `progress.json → arms_done`
+  also lists it, beside `skipped`.
+- N5's leak scan (`noleak_scan`, called directly; N5 refuses the smoke as a phase) on
+  `studies/realizednull/results/pg1_smoke_a1/`, with `job.log` inside: **0 leaks**. The smoke has no window ≥ 98
+  and no `sealed/` directory.
+
+Two findings for R2, neither a smoke gate:
+1. **rt2x cannot reach 2 × the band's N at layer 17** in the smoke. If the same holds for R2's three rt2x
+   draws, G-REACH:rt2x fails (non-gating; the DOSE-DOES-NOT-COUNT note), as §6.6 provides.
+2. **G-GEN failed for 5 of 6 constructed draws**: on D every draw realized 4–9% less of its quantity than
+   the band, though it matched the band within 0.5% on C. The smoke's C is 4 windows (about 2,000 text
+   positions in 2,048 dimensions), so a construction fit to C's Gram is expected to lose on held-out windows;
+   R2's C is 32 windows (about 16,000 positions). Whether the loss stays under 5% at that size is not known
+   from this run. If it does not, G-DRAWS:R and G-DRAWS:T fail in R2 (RT-DOES-NOT-COUNT, and the T note).
+
+**Compute (`compute.json`).** s_fwd **0.1396 s** per scored window forward (258 forwards); t_con **0.0196 s**
+per layer-draw (126 layer-draws; the grid scan is outside it and took 261 s); peak host RSS
+**11.998 GiB** (`ru_maxrss`); peak GPU memory **7.43 GiB** (`max_memory_allocated`). Stage seconds: banks 60,
+model 45, probes 39, corpus 1, none + K1 4, Gram on C 1.5, eigencoords + grids 261, construction 17,
+verification 0.5, Gram on D 6.6, arm_stats 21, arms 34.
+
+**R2 budget (§9.3 step 9).** budget_min = ceil(1.5 × (0.13960 × 42,600 + 0.01961 × 1,638 + 900) / 60)
+= ceil(1.5 × (5,947.1 + 32.1 + 900) / 60) = ceil(171.98) = **172 minutes** (2.9 h), under the 360-minute stop.
+The formula leaves out the fresh-EM construction, which sits in the 17 s construction stage beside t_con's
+2.5 s; at 37 fresh EM draws that is at most about 9 minutes, inside the 1.5 factor.
+
+**Host memory extrapolation (R2 type).** The smoke's peak, 11.998 GiB, is 2 MiB under the 12 GiB line. Where
+it occurred is inferred from `heartbeat.jsonl` (RSS sampled every 30–35 s), since `ru_maxrss` keeps only
+the maximum:
+- Model load (03:23:57–03:24:40): 0.66 GB before, 5.26 GB three seconds in, no further sample until 03:24:59
+  (1.61 GB, after the load). The shards are an 11.7 GB fp32 checkpoint read through safetensors. This is the
+  only stage whose arrays reach 12 GiB, and none of them depends on the run's size: before the load the job
+  holds only the fetched banks, the same in the smoke and R2.
+- Eigencoordinates, grid scan and construction: a flat 6.51 GiB in five samples (03:26:42–03:29:33).
+- arm_stats: not sampled (21 s between samples). 3.83 GiB before the D Gram plus the handoff's 4.8 GB of fp64
+  Grams, V, M and W gives at most 8.3 GiB.
+
+The arrays that grow from the smoke to R2 are the bases in host memory: 146 bases against the smoke's 23,
+at 9.0 MiB each in fp64 (18 × 2048 × 32), so +1.08 GiB. The processor units grow by 0.11 GiB (190 more windows).
+Neither is alive at model load. R2's estimates are therefore: model load 12.0 GiB (unchanged), construction
+6.51 + 1.19 = 7.7 GiB, arm_stats at most 8.3 + 1.19 = 9.5 GiB. The extrapolated peak is 11.998 GiB. It does
+not exceed 12 GiB, so **R2 stays on `g6.xlarge`**, the type the smoke landed on, and no §0.4 amendment is
+written. If R2 does hit a host OOM at model load, §6.6's automatic `g6.2xlarge` relaunch applies. GPU: 7.43 GiB
+plus about 0.9 GB of constructed bases during verification is about 8.3 GiB of the L4's 22.4 GiB.
+
+**End of S1 (§9.3 step 10).**
+- Code tag: `realizednull-code-v1.0` (annotated, tag object `d886de76b2bb`) → commit `aeb1c8732453a90923aeb9d717c1f5c288f0268a`,
+  the commit stamped and launched for R1.
+- `pg ack results/realizednull_pg1_smoke_a1` removed R1 from `registry/active/`.
+- At 03:39:00Z, `i-04e129b4680bda2b0` was `terminated`. `pg ps` listed only `i-097a247b244d8944b`
+  (`g6e.2xlarge`, `results/reuse/ab_primary/1`), another study's job.
+- `pg audit` listed R1's reaper schedule `pg-reap-i-04e129b4680bda2b0` as an orphan. It fires at 04:09:27Z
+  against the terminated instance and then deletes itself (`ActionAfterCompletion=DELETE`). It was left alone.
+- `HANDOFF.md` was rewritten with the roster line, the R2 command (`--args " --mask native"`,
+  `--type g6.xlarge,g6e.xlarge`, `--budget-min 172`), the syncs and the R2 risks.
+
+**Open.**
+- The G-GEN shortfall on the smoke's 4-window C (risk 1 in `HANDOFF.md`).
+- rt2x reach at layer 17.
+- x_rt and Δ_M under pooling.
+- The R3 path test.
