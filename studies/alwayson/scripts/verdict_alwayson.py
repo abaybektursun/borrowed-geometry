@@ -7,8 +7,9 @@
 Bank: metrics.json with status done, the items' sha256, the five gates and the results; abar.npz with the arrays the job banks. Anything missing:
 exit 4 and nothing is written. Recomputed from abar.npz and items.json and asserted equal to metrics.json: T1, T2, A1, A2, C_norm, C_rand,
 the ranks, Spearman and the split-half, identity and range gates. The known-weights hashes are read from metrics.json (the verdict has no
-model) and compared with the items' manifest; the loop set is checked against items.json and, when the manifest file named there exists,
-against that file (its sha256 must equal the items').
+model) and compared with base_sha256 in the items (from the released edit manifest); the loop set is checked against items.json. Each source
+file named in the items that exists here must have the recorded sha256, and its content must equal the items': the frozen manifest's
+selected_neurons (else the loop-set gate fails), the edit manifest's base_sha256 (else the known-weights gate fails).
 
 Gates: a counted gate (known weights, loop set, split-half, identity) is ok when its value passes and its failing input fails. Range is
 reported; it decides whether B1 is read. Rules (§6) are read only when every counted gate is ok:
@@ -174,30 +175,38 @@ def main():
     # ---------------------------------------------------------------------------------------- gates
     G = m["gates"]
     gates = {}
+    # source files: recorded sha256 and content, when present here (None: absent)
+    src, check = {}, {}
+    for k, v in items["sources"].items():
+        p = pathlib.Path(v["path"])
+        p = p if p.is_absolute() else REPO / p
+        src[k] = p if p.exists() else None
+        check[k] = None if src[k] is None else sha256_file(p) == v["sha256"]
+    MB = items["manifest"]["blocks"]
+    if src["frozen_weights_manifest"] is not None:
+        fm = json.loads(src["frozen_weights_manifest"].read_text())
+        check["frozen_weights_manifest"] &= all(fm[str(b)]["selected_neurons"] == MB[str(b)]["selected_neurons"] for b in blocks)
+    if src["edit_manifest"] is not None:
+        em = {t["name"]: t for t in json.loads(src["edit_manifest"].read_text())["tensors"]}
+        check["edit_manifest"] &= all(em[MB[str(b)]["name"]]["base_sha256"] == MB[str(b)]["base_sha256"] for b in blocks)
     # known weights: hashes from the bank, reference from the items
-    ref = {str(b): items["manifest"]["blocks"][str(b)]["sha256"] for b in blocks}
+    ref = {str(b): MB[str(b)]["base_sha256"] for b in blocks}
     kv = G["known_weights"]["value"]
     diffs += same(kv["reference"], ref, "gates.known_weights.reference")
     kf = A.known_gate(G["known_weights"]["failing_input"]["value"], ref)
     kg = A.known_gate(G["known_weights"]["failing_input"]["value"] if mode == "known_shifted" else kv["hashes"], ref)
-    gates["known_weights"] = {"value": kg["matched_convention"], "pass": kg["pass"] and kv["shapes_ok"], "failing_input_value": kf["matched_convention"],
+    gates["known_weights"] = {"value": kg["per_block"], "pass": kg["pass"] and kv["shapes_ok"] and kv["dtype_ok"] and check["edit_manifest"] is not False,
+                              "edit_manifest_file_check": check["edit_manifest"], "failing_input_value": kf["per_block"],
                               "failing_input_failed": not kf["pass"], "identity": G["known_weights"]["identity"]["pass"],
-                              "reading": "the convention that reproduces the manifest's sha256 (None: no convention does)"}
-    # loop set: items, and the manifest file when present
-    mb = {b: {"selected_neurons": items["manifest"]["blocks"][str(b)]["selected_neurons"],
-              "changed_values": items["manifest"]["blocks"][str(b)]["changed_values"]} for b in blocks}
-    mpath = pathlib.Path(items["manifest"]["path"])
-    mpath = mpath if mpath.is_absolute() else REPO / mpath
-    file_check = None
-    if mpath.exists():
-        mf = json.loads(mpath.read_text())
-        file_check = sha256_file(mpath) == items["manifest"]["sha256"] and all(mf[str(b)]["selected_neurons"] == mb[b]["selected_neurons"] for b in blocks)
+                              "reading": "per block: the bfloat16 hash of the base down_proj equals base_sha256"}
+    # loop set: items, and the frozen manifest file when present
+    mb = {b: {"selected_neurons": MB[str(b)]["selected_neurons"], "changed_values": MB[str(b)]["changed_values"]} for b in blocks}
     lf = A.loop_gate(A.shifted(loop, W), mb, n_per, W, H)
     lg = A.loop_gate(A.shifted(loop, W) if mode == "loop_shifted" else loop, mb, n_per, W, H)
     if mode is None:
         diffs += same(lg["per_block"], G["loop_set"]["value"], "gates.loop_set.value")
-    gates["loop_set"] = {"value": {b: v["pass"] for b, v in lg["per_block"].items()}, "pass": lg["pass"] and file_check is not False,
-                         "manifest_file_check": file_check, "failing_input_value": {b: v["pass"] for b, v in lf["per_block"].items()},
+    gates["loop_set"] = {"value": {b: v["pass"] for b, v in lg["per_block"].items()}, "pass": lg["pass"] and check["frozen_weights_manifest"] is not False,
+                         "manifest_file_check": check["frozen_weights_manifest"], "failing_input_value": {b: v["pass"] for b, v in lf["per_block"].items()},
                          "failing_input_failed": not lf["pass"], "identity": G["loop_set"]["identity"]["value"]}
     # split-half
     t1a, t1b = A.sets(z["abar_half1"], R["frac"])["T1"], A.sets(z["abar_half2"], R["frac"])["T1"]
@@ -273,7 +282,7 @@ def main():
     verdict = {"mode": mode or "normal", "run": str(run), "items": a.items, "items_sha256": m["items_sha256"], "gates": gates, "rules": rules,
                "predictions": preds, "counts": {"A1": A1, "A2": A2, "C_norm_T1": cN, "C_norm_T2": re["C_norm"]["T2"], "C_rand_T1_mean": crand,
                                                  "C_rand_T2_mean": re["C_rand"]["T2"]["mean"], "including_pos0": re["including_pos0"]},
-               "T2_per_block": re["T2_per_block"], "gpu_hours": hours, "usd_per_hour": a.usd_per_hour, "recomputed_equal_to_metrics": True}
+               "T2_per_block": re["T2_per_block"], "sources_check": check, "gpu_hours": hours, "usd_per_hour": a.usd_per_hour, "recomputed_equal_to_metrics": True}
     (out / "verdict.json").write_text(json.dumps(jsonable(verdict), indent=1))
     (out / "GRID.md").write_text("\n".join(["# ALWAYSON grid" + (f" (failing input {mode})" if mode else ""), "",
                                             f"Bank `{run}`; verdict `{out / 'verdict.json'}`.", "", "## §7 point predictions", ""] + t7 +

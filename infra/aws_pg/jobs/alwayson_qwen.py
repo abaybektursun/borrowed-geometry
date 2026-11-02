@@ -5,10 +5,11 @@ block's down_proj input, the sets computed from the banked ā and the weights.
         [--windows 2000 --length 512 --batch 16]
 
 Stages, metrics.json rewritten after each:
-  1. Known weights: sha256 of the stored base down_proj tensors of the loop blocks (read from the checkpoint's safetensors) under each
-     convention of alwayson.CONVENTIONS, against the items' manifest; failing input the blocks one below; identity the loaded parameter's
-     stored-dtype hash against the checkpoint's. Written and NOT asserted here: a mismatch is reported and the measurement goes on; the
-     job asserts it after the whole bank is written (so the job then exits non-zero with a complete bank, and the verdict reads the gate).
+  1. Known weights: sha256 of the bfloat16 bytes (row-major) of the stored base down_proj tensors of the loop blocks (read from the
+     checkpoint's safetensors) against base_sha256 of the released edit manifest (in the items); the stored dtype and shape must equal the
+     manifest's; failing input the blocks one below; identity the loaded parameter's hash against the checkpoint's. Written and NOT
+     asserted here: a mismatch is reported and the measurement goes on; the job asserts it after the whole bank is written (so the job then
+     exits non-zero with a complete bank, and the verdict reads the gate).
   2. Loop set: written, then asserted at once (§8: stop before the forward if L is wrong).
   3. Windows (alwayson.windows), then the forward in three reads: windows [0, n_id), [n_id, n/2), [n/2, n). Half 1 = the first two reads,
      half 2 the third, the whole all three. The identity re-forward of [0, n_id) and its failing input (the hook on up_proj's output); the
@@ -103,22 +104,23 @@ def run(model, tok, items: dict, items_path, docs, model_dir, out, *, windows: i
     tmpl, man = items["name_template"], items["manifest"]["blocks"]
     names, fail_names = {b: tmpl.format(b) for b in blocks}, {b: tmpl.format(b - 1) for b in blocks}
     stored = A.stored_tensors(model_dir, list(names.values()) + list(fail_names.values()))
-    ref = {str(b): man[str(b)]["sha256"] for b in blocks}
-    hashes = {str(b): {c: A.sha256_tensor(stored[names[b]], c) for c in A.CONVENTIONS} for b in blocks}
-    fail_hashes = {str(b): {c: A.sha256_tensor(stored[fail_names[b]], c) for c in A.CONVENTIONS} for b in blocks}
+    ref = {str(b): man[str(b)]["base_sha256"] for b in blocks}
+    hashes = {str(b): A.sha256_tensor(stored[names[b]]) for b in blocks}
+    fail_hashes = {str(b): A.sha256_tensor(stored[fail_names[b]]) for b in blocks}
     kg, kf = A.known_gate(hashes, ref), A.known_gate(fail_hashes, ref)
     shapes = {str(b): list(stored[names[b]].shape) for b in blocks}
     shapes_ok = all(shapes[str(b)] == man[str(b)]["shape"] for b in blocks)
-    loaded = {str(b): A.sha256_tensor(layers[b].mlp.down_proj.weight, "stored") for b in blocks}
+    dtypes = {str(b): str(stored[names[b]].dtype) for b in blocks}
+    dtype_ok = all(dtypes[str(b)] == "torch." + man[str(b)]["dtype"] for b in blocks)
+    loaded = {str(b): A.sha256_tensor(layers[b].mlp.down_proj.weight) for b in blocks}
     m["gates"]["known_weights"] = gate(
-        {"hashes": hashes, "reference": ref, "matched_convention": kg["matched_convention"], "shapes": shapes, "shapes_ok": shapes_ok,
-         "stored_dtype": {str(b): str(stored[names[b]].dtype) for b in blocks}, "names": {str(b): names[b] for b in blocks}},
-        kg["pass"] and shapes_ok,
+        {"hashes": hashes, "reference": ref, "per_block": kg["per_block"], "shapes": shapes, "shapes_ok": shapes_ok, "stored_dtype": dtypes,
+         "dtype_ok": dtype_ok, "names": {str(b): names[b] for b in blocks}},
+        kg["pass"] and shapes_ok and dtype_ok,
         {"what": "the stored tensors of the blocks one below", "names": {str(b): fail_names[b] for b in blocks}, "value": fail_hashes,
-         "matched_convention": kf["matched_convention"], "failed": not kf["pass"]},
-        {"what": "stored-dtype hash of the loaded parameter against the checkpoint's", "value": loaded,
-         "pass": all(loaded[k] == hashes[k]["stored"] for k in loaded)},
-        conventions={"stored": "sha256 of the tensor's bytes in its stored dtype, row-major", "fp32": "sha256 of the float32 cast's bytes, row-major"})
+         "per_block": kf["per_block"], "failed": not kf["pass"]},
+        {"what": "hash of the loaded parameter against the checkpoint's", "value": loaded, "pass": all(loaded[k] == hashes[k] for k in loaded)},
+        convention="sha256 of the tensor's bytes in its stored dtype (bfloat16), row-major; base_sha256 of the released edit/manifest.json")
     m["timing_s"]["known_weights"] = round(time.time() - t0, 1)
     write()
 

@@ -27,7 +27,6 @@ import json
 
 import numpy as np
 
-CONVENTIONS = ("stored", "fp32")   # sha256 of the tensor's bytes in row-major order: in its stored dtype; cast to float32
 SITES = ("down_proj_input", "up_proj_output")
 
 
@@ -106,13 +105,10 @@ def text_layers(model, n_blocks: int | None = None, width: int | None = None) ->
     return layers
 
 
-def sha256_tensor(t, convention: str) -> str:
+def sha256_tensor(t) -> str:
+    """sha256 of the tensor's bytes in its own dtype, row-major (for bfloat16: the convention of the logs' apply_edit.py)."""
     import torch
-    t = t.detach().contiguous().cpu()
-    if convention == "stored":
-        return sha256_bytes(t.view(torch.uint8).numpy().tobytes())
-    assert convention == "fp32", convention
-    return sha256_bytes(t.float().numpy().tobytes())
+    return sha256_bytes(t.detach().contiguous().cpu().view(torch.uint8).numpy().tobytes())
 
 
 def stored_tensors(model_dir, names: list) -> dict:
@@ -277,9 +273,10 @@ def spearman_blocks(abar: np.ndarray, cn: np.ndarray, n_boot: int, seed: int) ->
 
 # ------------------------------------------------------------------------------------------ (f) gates
 def known_gate(hashes: dict, reference: dict) -> dict:
-    """hashes {block: {convention: sha256}}; passes when one convention reproduces every reference hash."""
-    matched = [c for c in CONVENTIONS if all(hashes[b][c] == reference[b] for b in reference)]
-    return {"pass": bool(matched), "matched_convention": matched[0] if matched else None, "hashes": hashes, "reference": reference}
+    """hashes, reference {block: sha256}; passes when every block's hash equals its reference."""
+    assert set(hashes) == set(reference), (sorted(hashes), sorted(reference))
+    per = {b: hashes[b] == reference[b] for b in sorted(reference)}
+    return {"pass": all(per.values()), "per_block": per, "hashes": hashes, "reference": reference}
 
 
 def loop_gate(loop: dict, manifest: dict, per_block: int, width: int, hidden: int) -> dict:
@@ -363,8 +360,7 @@ def selfcheck() -> dict:
     man = {b: {"selected_neurons": list(v), "changed_values": 64 * 1024} for b, v in loop.items()}
     assert loop_gate(loop, man, 64, W, 1024)["pass"] and not loop_gate(shifted(loop, W), man, 64, W, 1024)["pass"]
     ref = {15: "h15", 19: "h19"}
-    assert known_gate({15: {"stored": "x", "fp32": "h15"}, 19: {"stored": "y", "fp32": "h19"}}, ref)["matched_convention"] == "fp32"
-    assert not known_gate({15: {"stored": "h15", "fp32": "a"}, 19: {"stored": "b", "fp32": "h19"}}, ref)["pass"], "mixed conventions passed"
+    assert known_gate({15: "h15", 19: "h19"}, ref)["pass"] and not known_gate({15: "h15", 19: "x"}, ref)["pass"]
     return {"k1": st["k1"], "k2": st["k2"], "c_rand_T1_mean_per_block": cr["T1"]["mean_per_block"], "chance_per_block": chance,
             "permuted_jaccard_min": j_perm["min"]}
 
