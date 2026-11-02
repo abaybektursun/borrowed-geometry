@@ -14,3 +14,5 @@ Lane: `infra/vast` (controller, watchdog under a session Monitor, Lambda reaper 
 Budget: vast credit $30.56 at launch; cap for this run $3.00; `budget.json` ceiling $36 unchanged. Estimate 0.8 h billed, about $0.5.
 
 Incidents and the close-out are appended below as they happen.
+
+**17:45Z, watch bound raised.** Five of ten loads done at 17:41Z after 90 minutes; the host's checkpoint downloads took 368 to 929 s each (T_5 929 s, T_6 552, T_7 700, T_8 368; T_15 341), so the projected end was 18:40 to 19:30Z against a 3-hour kill at 19:11Z. `watch.max_billed_h` raised from 3 to 3.9 in the banked manifest (`results/mdl/mendeleev_reuse_birth/manifest.json`, original kept in the session scratchpad) and in the repo's manifest; 3.9 h × $0.756/h = $2.95, inside SPEC4 §9's $3.00 cap. No other field changed; the reaper's margin follows the banked value.
