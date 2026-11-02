@@ -71,14 +71,17 @@ H2 cell failed: h2_reachable_at_1.30 is false, because s_D = 0.1798 makes the pr
 0.3685 in ln against ln 1.30 = 0.2624 (DISCOVERY; C7). θ_T = 3.1947 [2.9779, 3.4302] over 39 draws was computed
 and not entered: step T follows `CONTROL-RULE` only (C9).
 
-**R7.** Session 2 (Qwen2.5-14B, object O3) was not run, for two reasons. First, the frozen action for this label
-(§1.1: write the result as a finding about fine-tuning geometry, then run session 2) is unsupported by these
-artifacts (R4). Second, on GB-3's banked numbers the 14B object reads c(band)/max c(Haar) = 4.13 on D against
-G-SCALE's floor of 5, so the run would return `RUN-DOES-NOT-COUNT` (`HANDOFF_q14.md`, "Not settled" item 1, from
-`gutenberg_gb3_am1b_harden/cells/gb3_full/v1abl_window_nll.json`, sha256 `77df383b…180b`; not recomputed in this
-closeout). The second family therefore remains untested here. Not running it departs from §3.8, which made session
-2 due after `BEYOND-COSTLIER`; the coordinator decided it after the critic. The session-2 code (N7, N8, N9) is merged
-and was never rented or launched.
+**R7.** Session 2 (Qwen2.5-14B, object O3) was attempted on vast.ai on 2026-11-02 and stopped at its smoke cell, so
+it has no verdict and §11 row 15 stays unfilled. Two RTX A6000 rentals cost $1.165 of vast credit (GPU-billed
+2.055 h; `infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`): the first failed its network probe, and
+the second ran the smoke (`results/q14_smoke_a1/`) for 2 h without finishing, its CPU construction step unfinished
+after 1.86 h. The smoke's timing projected the full cell above `max_billed_h` 4, so the box was destroyed under
+§6.6's R2 timing row applied by analogy, a row that registers no label (amendment U4). On GB-3's banked per-window
+NLL for the same windows, band and Haar s0–s2, G-SCALE reads 4.129 on D = 64–97 against its frozen floor of 5
+(`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted to return `RUN-DOES-NOT-COUNT`, with
+θ_R on O3 only an exploratory number. Session 1's verdict stands alone with one family (§3.8's standing rule), which
+departs from §3.8's plan to run session 2 after `BEYOND-COSTLIER`. Whether to relaunch is the user's decision; the
+costed option is in `HANDOFF.md`.
 
 ## Predictive, novel, practical
 
@@ -129,7 +132,7 @@ Every row with its intervals, Table 1 and every per-draw ratio are in [`GRID.md`
 | T11 | band selected at q_proj | Stands as a limitation. |
 | T12 | executor sees F before thresholds | G-SEAL held: the thresholds sha256 was committed at 06:43:24Z (`bdc0f4b85`), before the sealed sync at 06:46:56Z and the unblinding at 06:47:08Z; G-NOLEAK found 0 leaks (journal S3 entry; critic §0). Not realized. |
 | T13 | power depends on the RT spread | s_D 0.1798 > 0.13, so h2_reachable_at_1.30 is false and `LOW-POWER` attached (R6; amendment U2). Realized as registered. |
-| T14, T15 | session-2 environment and weights | Session 2 not run (R7). Not exercised. |
+| T14, T15 | session-2 environment and weights | Session 2 stopped at its smoke (R7). The smoke's G-ENV passed, and on windows 0–3 its NLL equals GB-3's for all 13 G14-PRE arms (maximum difference 0.0 nats per window); the registered G14-PRE on windows 0–97 was not observed. Not exercised as registered. |
 | T16 | RT is one family | Realized, and it decided the reading: the label belongs to this family (R4; amendment U3). |
 | T17 | φ pivots and redraws | 0 pivots and 0 redraws in RT, EM_T, RT_all and RT_half (`closeout → results.spectral`). Not realized. |
 
@@ -188,7 +191,8 @@ Three launches, all AWS `g6.xlarge` (L4), on-demand, one instance each. Times ar
 | **total** | | | **about 2.6** | 8,134 s (2.26 h) |
 
 At $0.8048/h (`gpu_selection_2026-11-01.md`) that is about $2.1, under $3. The plan was 2 runs and 2.05 GPU-h, the
-ceiling 9.1 GPU-h. Session 2 spent nothing: no rental, no launch, no copy.
+ceiling 9.1 GPU-h. Session 2 spent $1.165 of vast credit on two RTX A6000 rentals (GPU-billed 2.055 h, bandwidth
+$0.002; R7).
 
 ## Process notes
 
@@ -202,7 +206,7 @@ ceiling 9.1 GPU-h. Session 2 spent nothing: no rental, no launch, no copy.
 
 ## Files
 
-- Spec and amendments: [`SPEC.md`](SPEC.md) (§0.4, U1–U3 filed after unblinding).
+- Spec and amendments: [`SPEC.md`](SPEC.md) (§0.4, U1–U4 filed after unblinding).
 - Run artifacts: `results/pg1_full_a1/` (`verdict.json`, `registry.json`, `exploratory.json`, `thresholds.json`,
   `arm_stats.json`, `metrics.json`, `closeout_2026-11-02.json`); `results/pg1_gencal_a1/`; `results/pg1_smoke_a1/`.
 - Figures: `figures/F1`–`F5` (PNG and PDF), regenerated 2026-11-02 with `python3 scripts/realizednull_figures.py

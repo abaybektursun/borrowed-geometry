@@ -30,7 +30,8 @@ the 98 windows baked into the image.
 
 Sealing (G-NOLEAK): N3's Sink and Recorder route windows >= 98 to sealed/ only, and nothing over them is printed.
 G14-PRE (§6.1) reproduces GB-3's banked rows before any new number. In the full cell a miss writes metrics.json with
-`stopped` and returns. Fail loud: nothing here catches an error.
+`stopped` and returns. env.json carries family "q14", from which N1's family_of picks the session-2 parameter set for
+the analysis (scripts/realizednull_analyze.py). Fail loud: nothing here catches an error.
 """
 import hashlib
 import importlib.util
@@ -838,7 +839,7 @@ def run(cell, out_dir):
            "vast_container": os.environ.get("CONTAINER_ID") or os.environ.get("VAST_CONTAINERLABEL"),
            "rental": os.environ.get("RENTAL"), "_attn_implementation": model.config._attn_implementation,
            "mask": "native", "forced_masks": "off", "args": a, "cell": cid, "provenance": prov,
-           "model_dir": str(model_dir), "n_layers": NL, "d_model": d,
+           "family": "q14", "model_dir": str(model_dir), "n_layers": NL, "d_model": d,
            "config_sha256": P.sha256_file(model_dir / "config.json"),
            "image_pip_freeze_sha256": P.sha256_file(PIP_FREEZE), "inputs_sha256": inputs, "corpus": cinfo,
            "inputs_base": INPUTS, "wikitext_rev": WIKITEXT_REV, "host_ram_gib": ram}

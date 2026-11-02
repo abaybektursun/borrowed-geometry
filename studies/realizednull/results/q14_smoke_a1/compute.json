@@ -1,0 +1,21 @@
+{
+ "seconds_per_stage": {
+  "inputs": 16.396780729293823,
+  "corpus": 0.004956722259521484,
+  "model": 12.418355226516724,
+  "bases": 268.0341565608978,
+  "probes": 0.6540796756744385,
+  "g14pre": 20.743798971176147,
+  "gram_c": 0.8497874736785889,
+  "eigen": 124.76868844032288,
+  "em_spec": 91.61351156234741
+ },
+ "s_fwd": 0.5150607019140009,
+ "n_window_forwards_scored": 228,
+ "t_con": null,
+ "t_grid_per_layer": null,
+ "stats_thread_s": null,
+ "host_ram_gib": 513.10546875,
+ "peak_host_rss_gib": 35.8365364074707,
+ "peak_gpu_mem_gib": 38.653075218200684
+}

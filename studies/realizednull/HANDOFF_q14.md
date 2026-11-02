@@ -336,16 +336,20 @@ N9 pins the tokenizer to `Qwen/Qwen2.5-14B@97e1e76335b7017d8f67c08a19d103c050429
 2. **G-GEN overfit risk at 14B.** C = 0–63 gives 32,768 positions in 5,120 dimensions (6.4 per dimension). PG1 at
    C = 0–31 had about 8 per dimension, and only 9 of 40 rt draws passed G-GEN (gencal_a1). No 14B G-GEN calibration
    exists. If one is wanted before the full run, it needs its own cell (not written).
-3. **N5 and N1's `gates()` do not read this run as it is.**
-   - G-ENV requires `eager`.
-   - G-PRE1–4 compare against GB-1's PG1 numbers.
-   - G-EMATCH's floor is K/2048 (N1 imports `N_IN` from GB-1).
-   - `CONSTRUCTED` includes `rtall`, which this run has no records for, so `gates()` raises KeyError on
-     `construction["rtall"]`.
-   - `read_run` reads PG1's mask and K1 records.
-   - A session-2 mode of N5 is needed before §9.4 steps 2–8 can run on `results/mdl/mendeleev_realizednull_q14/`. It
-     is not in this lane.
-   - The job-side records keep N1's key names, and N7 writes its own G-EMATCH (K/5120), G-ENV (sdpa) and G14-PRE.
+3. **Resolved at `9ad20cfa8559e799d464b0dc3a04f8925783de11` (S4a, 2026-11-02; `JOURNAL.md` entry "S4a").** N5 and
+   N1's `gates()` now read this run. N1's `family_of` picks the q14 parameter set from env.json → `family`; N7 now
+   writes `"family": "q14"`.
+   - G-ENV requires `sdpa` (was `eager`).
+   - G14-PRE takes the place of G-PRE1–4 in `gates()` and in the verdict's run gates (was: GB-1's PG1 numbers).
+     - N1 evaluates it again from the cell's `g14pre.json`.
+     - GB-3's numbers come from `gutenberg_gb3_verdict.json` by key path.
+     - N1 raises if the cell's record holds different numbers, references or outcome.
+   - G-EMATCH's floor is K/5120 (was K/2048).
+   - The constructed families are `rt`, `rthalf`, `rt2x` and `emt`. There is no `rtall`; before, `gates()` raised
+     KeyError on `construction["rtall"]`.
+   - N5's `read_run` and `load_run` now read N7's args keys, its text-only mask probe and its 48-layer arm_stats
+     (before: PG1's mask and K1 records).
+   - Still open: N6's F5 draws GB-1's band, so it raises on a q14 verdict.json.
 4. **No decision point between the smoke and the full cell.** One rental runs both (§9.6 step 6). Only the full cell's
    own G14-PRE can stop it. The smoke's timing and memory can only be read afterwards. A smoke-only manifest would
    give a decision point (not written).

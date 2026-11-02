@@ -9,6 +9,10 @@ A run directory is the job's out/ (infra/aws_pg/jobs/realizednull_pg1.py, N3) sy
 until the unblind step, with job.log copied beside it (G-NOLEAK reads it). N3 writes N1's job-side gate
 input as metrics.json → job_metrics; N5 adds `run` and `pre1_reference`, which the job cannot know. Every rule
 lives in N1 (infra/pg/realizednull_core.py).
+Session 2 (SPEC §3.8): a cell directory of infra/vast/cells/realizednull_q14.py (N7) is read the same way. N1's
+family_of(env.json) picks the parameter set (pg1 or q14): the families the run must contain and their draw-count
+keys, G-ENV's attention, G-EMATCH's k/d floor, the layer count, and the preflight; for q14, N5 adds the cell's
+g14pre.json to job_metrics and N1 reads G14-PRE again against GB-3's verdict JSON.
 
 Discovery (§9.4 step 5): every gate on D (windows n_construct–97, n_construct from env.json → args; 64 under SPEC
 §0.4 P7, so D = 64–97; G-ID1/3 on 0–97), the G-NOLEAK scan, thresholds.json
@@ -62,16 +66,17 @@ NOT_SYNCED = {"banks.npz", "grams_c.npz"}         # excluded by the §9.4 step 2
 N_PERM = 10_000                                   # §7 sign-flip permutations
 
 # family → (operation, comparator arm, family whose validity rule applies (None: every draw that ran
-# counts), the env.json → args key that sets its draw count). Draw s of family f is the arm f"{f}_s{s}".
+# counts)). Draw s of family f is the arm f"{f}_s{s}". Which families a run holds, and the env.json → args key
+# of each draw count, are the run's parameter set's (N1 family_of: PG1_ARGS, Q14_ARGS).
 FAMILIES = {
-    "em": ("zero", "band", "em", "draws_em"), "em_mean": ("mean", "band_mean", "em", "draws_em"),
-    "rt": ("zero", "band", "rt", "draws_rt"), "emt": ("zero", "band", "emt", "draws_emt"),
-    "spec": ("zero", "band", None, "draws_spec"), "rtall": ("zero", "band", "rtall", "draws_rtall"),
-    "rthalf": ("zero", "band", "rthalf", "draws_dose"), "rt2x": ("zero", "band", "rt2x", "draws_dose"),
-    "haar": ("zero", "band", None, "draws_haar"), "em_zt": ("zero_text", "band_zt", "em", "draws_zt"),
-    "rt_zt": ("zero_text", "band_zt", "rt", "draws_zt"), "rt_mean": ("mean", "band_mean", "rt", "draws_mean_rt"),
-    "spec_mean": ("mean", "band_mean", None, "draws_mean_spec"),
-    "haar_mean": ("mean", "band_mean", None, "draws_mean_haar"),
+    "em": ("zero", "band", "em"), "em_mean": ("mean", "band_mean", "em"),
+    "rt": ("zero", "band", "rt"), "emt": ("zero", "band", "emt"),
+    "spec": ("zero", "band", None), "rtall": ("zero", "band", "rtall"),
+    "rthalf": ("zero", "band", "rthalf"), "rt2x": ("zero", "band", "rt2x"),
+    "haar": ("zero", "band", None), "em_zt": ("zero_text", "band_zt", "em"),
+    "rt_zt": ("zero_text", "band_zt", "rt"), "rt_mean": ("mean", "band_mean", "rt"),
+    "spec_mean": ("mean", "band_mean", None),
+    "haar_mean": ("mean", "band_mean", None),
 }
 TOPUP_FAMS = {"em": ("em", "em_mean"), "em_mean": ("em", "em_mean"), "rt": ("rt",), "emt": ("emt",)}  # N3 draw_slots
 SINGLES = ("band", "band_dup", "band_zt", "band_mean", "ident_zero", "ident_mean", "topenergy32", "topsigma32",
@@ -305,11 +310,12 @@ def _probe(p):
 
 
 def read_run(run_dir):
-    """One run directory as N3 writes it. Refuses the smoke and a stopped job, and cross-checks the job's
-    per-arm summaries (metrics.json → arms) against the per-window NLL."""
+    """One run directory as N3 (or N7) writes it, with its parameter set from env.json. Refuses the smoke and a
+    stopped job, and cross-checks the job's per-arm summaries (metrics.json → arms) against the per-window NLL."""
     d = pathlib.Path(run_dir)
     env, probes, metrics, ast = (read_json(d / f) for f in ("env.json", "mask_probe.json", "metrics.json",
                                                              "arm_stats.json"))
+    params = R.family_of(env)
     if metrics["smoke"]:
         raise ValueError(f"{d} is the smoke (R1): N5 analyses R2–R5; read the smoke gates in metrics.json "
                          "(§9.3 step 7)")
@@ -329,31 +335,32 @@ def read_run(run_dir):
                          (wkey("c", D), float(Y_R[arm][len(C):].mean()))):
             if not math.isclose(s[key], val, rel_tol=1e-9, abs_tol=1e-12):
                 raise ValueError(f"{d}: metrics.json arms.{arm}.{key} = {s[key]}, the per-window NLL gives {val}")
-    return {"dir": d, "env": env, "probes": probes, "metrics": metrics, "arm_stats": ast, "rows": rows,
-            "Y_R": Y_R, "C": C, "D": D, "topup": [f for f in metrics["topup_families"].split(",") if f]}
+    return {"dir": d, "env": env, "params": params, "probes": probes, "metrics": metrics, "arm_stats": ast,
+            "rows": rows, "Y_R": Y_R, "C": C, "D": D,
+            "topup": [f for f in metrics["topup_families"].split(",") if f]}
 
 
-def validity(jm, n):
-    """Which draw indices count (§6.1): G-EMATCH for EM; construction, G-MATCH and G-GEN for the RT family
-    and EM_T; derived families (em_zt, em_mean, rt_zt, rt_mean) follow their basis; spec and Haar always
-    count. The same rules as N1's gates(); the analysis checks them against its G-DRAWS counts."""
-    em = [rows is None or not any(r["e_target"] >= R.K / R.N_IN
+def validity(jm, n, params):
+    """Which draw indices count (§6.1): G-EMATCH (at the parameter set's k/d floor) for EM; construction,
+    G-MATCH and G-GEN for the RT family and EM_T; derived families (em_zt, em_mean, rt_zt, rt_mean) follow their
+    basis; spec and Haar always count. The same rules as N1's gates(); the analysis checks them against its
+    G-DRAWS counts. n: the run's families and their draw counts."""
+    em = [rows is None or not any(r["e_target"] >= params["ematch_floor"]
                                   and abs(r["e_realized"] - r["e_target"]) > R.EMATCH_TOL * r["e_target"]
                                   for r in rows) for rows in jm["ematch"]]
     base = {"em": em}
-    for fam in R.CONSTRUCTED:
+    for fam in params["constructed"]:
         base[fam] = [bool(r["matched"]) and R._match_ok(v) and R._gen_ok(g)
                      for r, v, g in zip(jm["construction"][fam], jm["verify_C"][fam], jm["gen_D"][fam])]
-    return {fam: [True] * n[fam] if rule is None else base[rule][:n[fam]]
-            for fam, (_, _, rule, _) in FAMILIES.items()}
+    return {fam: [True] * n[fam] if FAMILIES[fam][2] is None else base[FAMILIES[fam][2]][:n[fam]] for fam in n}
 
 
-def pivots(jm, n):
+def pivots(jm, n, params):
     src = {"rt_zt": "rt", "rt_mean": "rt"}
     out = {}
-    for fam in FAMILIES:
+    for fam in n:
         b = src.get(fam, fam)
-        out[fam] = ([bool(r["pivot"]) for r in jm["construction"][b]][:n[fam]] if b in R.CONSTRUCTED
+        out[fam] = ([bool(r["pivot"]) for r in jm["construction"][b]][:n[fam]] if b in params["constructed"]
                     else [False] * n[fam])
     return out
 
@@ -369,12 +376,21 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
                          f"slot_offset {run['env']['args']['slot_offset']}). Alone it has no preflight arms, no "
                          "positive controls and no other families: pass it as --topup-run-dir beside its decision "
                          "run's --run-dir (§6.5, §9.4 step 7)")
-    env = run["env"]
-    n = {fam: env["args"][key] for fam, (_, _, _, key) in FAMILIES.items()}
+    env, params = run["env"], run["params"]
+    n = {fam: env["args"][key] for fam, key in params["args"].items()}
+    ran = set(run["metrics"]["arms"]) | set(run["metrics"]["skipped"])
+    missing = [f"{f}_s{i}" for f in n for i in range(n[f]) if f"{f}_s{i}" not in ran]
+    extra = sorted(a for a in ran if a.rsplit("_s", 1)[0] in FAMILIES and a.rsplit("_s", 1)[0] not in n)
+    if missing or extra:
+        raise ValueError(f"{run['dir']}: family {params['name']} needs draws it did not run or skip "
+                         f"{missing[:5]}, and has draws of families outside it {extra[:5]}")
     jm = copy.deepcopy(run["metrics"]["job_metrics"])
     if len(jm["ematch"]) != n["em"]:
-        raise ValueError(f"job_metrics → ematch has {len(jm['ematch'])} slots, args draws_em is {n['em']}")
+        raise ValueError(f"job_metrics → ematch has {len(jm['ematch'])} slots, args {params['args']['em']} is "
+                         f"{n['em']}")
     jm["run"], jm["pre1_reference"] = "R2", None
+    if params["name"] == "q14":
+        jm["g14pre"] = read_json(run["dir"] / "g14pre.json")
     if r2_run_dir is not None:
         if env["mask"] != "causal":
             raise ValueError(f"R3 is R2 with --mask causal (§2.4); this run has --mask {env['mask']}")
@@ -399,7 +415,7 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
         ujm = up["metrics"]["job_metrics"]
         if [f for f in fams if n[f] != off]:
             raise ValueError(f"{up['dir']}: its slots start at {off}, but {fams} hold {[n[f] for f in fams]} draws")
-        extra = [f for f in R.CONSTRUCTED if f not in fams and ujm["construction"][f]]
+        extra = [f for f in params["constructed"] if f not in fams and ujm["construction"][f]]
         if extra or ("em" not in fams and ujm["ematch"]):
             raise ValueError(f"{up['dir']}: draws for families outside topup_families: {extra or ['em']}")
         k = {f: len(ujm["ematch"]) if f in ("em", "em_mean") else len(ujm["construction"][f]) for f in fams}
@@ -413,7 +429,7 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
             if "em" in fams:
                 jm["ematch"] += ujm["ematch"]
             for f in fams:
-                if f in R.CONSTRUCTED:
+                if f in params["constructed"]:
                     for key in ("construction", "verify_C", "gen_D"):
                         jm[key][f] += ujm[key][f]
             for split in (wkey("C", run["C"]), wkey("D", run["D"])):
@@ -421,8 +437,8 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
                                                 if b in arms})
         ups.append({"dir": up["dir"], "rows": up["rows"], "families": fams, "slot_offset": off,
                     "arms": arms if counts else [], "c_D_band": c_up, "crossjob": x, "counts": counts})
-    return {**run, "jm": jm, "n": n, "valid": validity(jm, n), "pivot": pivots(jm, n), "arm_stats": ast,
-            "ups": ups}
+    return {**run, "jm": jm, "n": n, "valid": validity(jm, n, params), "pivot": pivots(jm, n, params),
+            "arm_stats": ast, "ups": ups}
 
 
 def topup_record(run):
@@ -474,7 +490,7 @@ def family_split(fam, Y, rows, windows, valid, n, idx, pivot, own):
     θ and the log-t interval, are its within-run ratio; the bootstrap resamples the decision run's comparator.
     c_own (each draw's own run's comparator cost) and scale are what stats_of reads; a decision-run draw has
     c_own = c(comparator) and scale 1.0."""
-    op, comp, _, _ = FAMILIES[fam]
+    op, comp, _ = FAMILIES[fam]
     arms = [f"{fam}_s{i}" for i in range(n)]
     yb = Y[comp]
     cb, rep_b = float(yb.mean()), yb[idx].mean(axis=1)
@@ -570,10 +586,13 @@ def flag_brackets(fams, g):
         f["bracket_flagged"] = g[gid]["value"]["flagged"] if gid in g else []
 
 
-def N_section(ast, C, D):
-    """The realized perturbation N on T (summed over layers and per layer) on C, and summed on D (§3.6)."""
+def N_section(ast, C, D, n_layers):
+    """The realized perturbation N on T (summed over layers and per layer) on C, and summed on D (§3.6); the band
+    carries one N per layer of the family."""
     Cb, Db = ast["per_basis"][wkey("C", C)], ast["per_basis"][wkey("D", D)]
     band = np.asarray(Cb["band"]["N_T"], dtype=np.float64)
+    if band.shape != (n_layers,):
+        raise ValueError(f"arm_stats.json: the band's N_T has shape {band.shape}, the family has {n_layers} layers")
     keep = [b for b in sorted(Cb) if b == "band" or b.rsplit("_s", 1)[0] in N_FAMS]
     return {"heavy_layers": [int(L) for L in np.flatnonzero(band >= R.HEAVY_FRAC * band.sum())],
             "bases": {b: {"C_layers": list(Cb[b]["N_T"]), "C_sum": Cb[b]["N_T_sum"], "D_sum": Db[b]["N_T_sum"]}
@@ -581,7 +600,15 @@ def N_section(ast, C, D):
 
 
 def preflight(run, g):
+    """The preflight record: G-PRE1 against GB-1 with the native and forced-mask ppl(none) for pg1; for q14
+    (text-only, no image block, forced masks off, §3.8) G14-PRE against GB-3 and the text probe."""
     probes, rows = run["probes"], run["rows"]
+    if run["params"]["name"] == "q14":
+        return {"ppl_w0_97": {"none": ppl_of(rows, "none", R_WIN)}, "text_only": True,
+                "probes": {"native": _probe(probes["native"]), "forced": {}},
+                "native_mode": g["G-MASK"]["value"]["native"], "decision_mode": g["G-MASK"]["value"]["decision_mode"],
+                "forced_masks": g["G-MASK"]["value"]["forced_masks"], "selftest": g["G-MASK"]["value"]["selftest"],
+                "G14-PRE": g["G14-PRE"]}
     return {"ppl_w0_97": {a: ppl_of(rows, a, R_WIN) for a in ("none",) + K1 if a in rows},
             "gb1_ppl_none": R.GB1_PPL_Q["none"],
             "pre1_band": [R.GB1_PPL_Q["none"] * (1 - R.REL_PRE), R.GB1_PPL_Q["none"] * (1 + R.REL_PRE)],
@@ -652,7 +679,7 @@ def p_table(fams, arms, Y):
     paired sign flip on Y(arm, w) − Y(band, w) for single arms; Benjamini–Hochberg at q = 0.10."""
     cb = arms["band"]["c"]
     rows = []
-    for fam in P_FAMS:
+    for fam in [x for x in P_FAMS if x in fams]:
         f = fams[fam]
         c = np.array([f["c"][i] for i in f["used"]])
         ok = c.size >= 2 and cb > 0 and bool(np.all(c > 0))
@@ -700,7 +727,8 @@ def exploratory(fams, arms, Y, N):
                           "pooling": "median over counted EM draws (GB-2c pooled by median)"},
             "zero_vs_mean": decomp,
             "position_sets": {k: fams[f]["interval"] for k, f in (("theta_R", "rt"), ("theta_rtall", "rtall"),
-                                                                  ("theta_E", "em"), ("theta_T", "emt"))},
+                                                                  ("theta_E", "em"), ("theta_T", "emt"))
+                              if f in fams},
             "table": p_table(fams, arms, Y)}
 
 
@@ -714,20 +742,20 @@ def discovery_side(run_dir, topup_dirs=(), r2_run_dir=None):
     D = run["D"]
     Y, rows, _, own = split_Y(run, D)
     idx = boot_index(len(D))
-    fams = {f: family_split(f, Y, rows, D, valid[f], n[f], idx, run["pivot"][f], own) for f in FAMILIES}
+    fams = {f: family_split(f, Y, rows, D, valid[f], n[f], idx, run["pivot"][f], own) for f in n}
     arms = arm_split(Y, rows, D, idx)
     leaks = noleak_scan(run["dir"]) + [f"{_rel(u['dir'])}: {x}" for u in run["ups"] for x in noleak_scan(u["dir"])]
     pb = {f: pseudo(fams[f], Y) for f in ("rt", "emt")}
     boot, boot_formed = boot_of(fams)
     dc = {"c_D": {a: arms[a]["c"] for a in ("band", "band_dup", "ident_mean", "topenergy32", "topsigma32_mean")},
-          "c_D_draws": {f: fams[f]["c"] for f in FAMILIES},
+          "c_D_draws": {f: fams[f]["c"] for f in fams},
           "Y_band_mean_D": [float(x) for x in Y["band_mean"]],
           "id_max": id_max(run["Y_R"]), "id_windows": "0-97", "boot": boot, "f_H2": pb["rt"]["f_H2"],
           "noleak": {"leaks": leaks}, "planned_draws": {s: n[f] for s, f in R.STAT_FAMILY.items()},
           "families": {s: {"s": fams[f]["s"], "D": len(fams[f]["used"])} for s, f in R.STAT_FAMILY.items()}}
     if run["ups"]:
         dc["c_D_band_R4"] = max(run["ups"], key=lambda u: u["crossjob"])["c_D_band"]
-    g = R.gates(jm, dc)
+    g = R.gates(jm, dc, run["params"])
     for s, f in R.STAT_FAMILY.items():
         if g[f"G-DRAWS:{s}"]["value"]["valid"] != sum(valid[f]):
             raise RuntimeError(f"N5's draw validity for {f} ({sum(valid[f])}) differs from N1's G-DRAWS:{s} "
@@ -746,7 +774,7 @@ def discovery(run_dir, topup_dirs=(), r2_run_dir=None, quiet=False):
     inputs = input_hashes(d)
     run, Y, fams, arms, dc, g, th, pb, formed = discovery_side(d, topup_dirs, r2_run_dir)
     sha = write_json(d / "thresholds.json", th)
-    N = N_section(run["arm_stats"], run["C"], run["D"])
+    N = N_section(run["arm_stats"], run["C"], run["D"], run["params"]["n_layers"])
     doc = {"label": "DISCOVERY", "phase": "discovery", "run": run["jm"]["run"], "run_dir": _rel(d),
            "windows": {"C": span(run["C"]), "D": span(run["D"]), "G-ID1/3": span(R_WIN)}, "inputs": inputs,
            "topup_inputs": {_rel(u["dir"]): input_hashes(u["dir"]) for u in run["ups"]},
@@ -806,11 +834,14 @@ def figure_blocks(doc):
     st, delta, label = num["stats"], num["delta"], doc["label"]
     cF = lambda a: arm[a]["F"]["c"]
     nF = doc["provenance"]["n_windows_F"]
+    n_layers = len(doc["N"]["bases"]["band"]["C_layers"])
+    gms = [f"{name} {_f(_gm(fam[f]), spec)}" for name, f, spec in (
+        ("EM", "em", ".4f"), ("RT", "rt", ".4f"), ("EM_T", "emt", ".4f"), ("spec", "spec", ".4f"),
+        ("RT_all", "rtall", ".4f"), ("Haar", "haar", ".5f")) if f in fam]
     raw = (f"Windows {doc['provenance']['windows_F']} ({nF} windows); costs c in nats/token, ppl in brackets: "
            f"none ppl {arm['none']['F']['ppl']:.3f}; band {cF('band'):.4f} ({arm['band']['F']['ppl']:.3f}); "
            f"band_mean {cF('band_mean'):.4f}; band_zt {cF('band_zt'):.4f}; geometric mean over counted draws: "
-           f"EM {_f(_gm(fam['em']))}, RT {_f(_gm(fam['rt']))}, EM_T {_f(_gm(fam['emt']))}, "
-           f"spec {_f(_gm(fam['spec']))}, RT_all {_f(_gm(fam['rtall']))}, Haar {_f(_gm(fam['haar']), '.5f')}.")
+           f"{', '.join(gms)}.")
     out = {}
     r_ = _iv(st["R"])
     pi, xb = num["PI"], num["x_band"]
@@ -853,9 +884,10 @@ def figure_blocks(doc):
                      f"ln N over {dose['n_fit']} RT-family draws; band N_eq/N = {_f(dose['N_eq_over_N_band'], '.3f')}"),
                  "number": dose["b"], "interval": dose["b_ci"],
                  "null": {"slope": 0.0, "haar": [p for p in dose["placed"] if p["family"] == "haar"]},
-                 "caption": raw + " N: realized query perturbation summed over the 18 layers, on T, on windows "
-                                  f"{doc['provenance']['windows_C']} (squared query units). Line: least-squares fit "
-                                  "over the RT, RT_half and RT2x draws whose cost interval excludes 0."}
+                 "caption": raw + f" N: realized query perturbation summed over the {n_layers} layers, on T, on "
+                                  f"windows {doc['provenance']['windows_C']} (squared query units). Line: "
+                                  "least-squares fit over the RT, RT_half and RT2x draws whose cost interval "
+                                  "excludes 0."}
     Nb = doc["N"]["bases"]
     nb_c, nb_d = Nb["band"]["C_sum"], Nb["band"]["D_sum"]
     rt_used = [a for i, a in enumerate(fam["rt"]["F"]["arms"]) if i in fam["rt"]["F"]["used"]]
@@ -875,6 +907,21 @@ def figure_blocks(doc):
                             "on text input energy, not on N."}
     pf = doc["preflight"]
     p_none = pf["ppl_w0_97"]["none"]
+    if "G14-PRE" in pf:                                  # session 2 (§3.8, §6.1 G14-PRE)
+        g14 = pf["G14-PRE"]
+        gv, gb3 = g14["value"], g14["value"]["rows"]["none"]["gb3_ppl"]
+        tol = gv["ppl_rel_tol"]
+        out["F5"] = {"label": "DISCOVERY",
+                     "claim": (f"ppl(none) on windows 0–97 = {p_none:.4f} against GB-3's {gb3:.4f}; band ΔNLL "
+                               f"{gv['band_dnll']['dnll']:.5f} against {gv['band_dnll']['gb3']:.5f}; E/C "
+                               f"{gv['E_over_C']['E_over_C']:.3f} against {gv['E_over_C']['gb3']:.3f} (G14-PRE "
+                               f"{'passes' if g14['pass'] else 'fails'}); native mask mode {pf['native_mode']}"),
+                     "number": p_none, "interval": [gb3 * (1 - tol), gb3 * (1 + tol)],
+                     "null": {"gb3_ppl_none": gb3, "rel_by_arm": {a: r["rel"] for a, r in gv["rows"].items()}},
+                     "caption": ("Text probe: d_before {d_before:.3g}, d_after {d_after:.3g}; ").format(
+                         **pf["probes"]["native"]) + "text-only model, no image block (§3.8); forced masks "
+                                                     f"{pf['forced_masks']}."}
+        return out
     out["F5"] = {"label": "DISCOVERY",
                  "claim": (f"ppl(none) on windows 0–97 = {p_none:.4f} against GB-1's {pf['gb1_ppl_none']:.4f} "
                            f"(G-PRE1 {'passes' if pf['G-PRE1']['pass'] else 'fails'}); native mask mode "
@@ -949,18 +996,18 @@ def unblind(run_dir, sha, topup_dirs=(), r2_run_dir=None, journal=JOURNAL, quiet
     Y, rows, wf, own = split_Y(run, sealed=True)
     idx = boot_index(len(wf))
     fams = {f: family_split(f, Y, rows, wf, run["valid"][f], run["n"][f], idx, run["pivot"][f], own)
-            for f in FAMILIES}
+            for f in run["n"]}
     for f in fams:
         fams[f]["bracket_flagged"] = disc["families"][f]["bracket_flagged"]        # G-BRACKET reads D
     arms = arm_split(Y, rows, wf, idx)
     boot, boot_formed = boot_of(fams)
     dc = {**disc["gates_input"], "id_max": id_max(Y), "id_windows": "98-195", "boot": boot}
-    g = R.gates(run["jm"], dc)
+    g = R.gates(run["jm"], dc, run["params"])
     for gid in ("G-ID1", "G-ID3"):                     # a failure on 0–97 stands: the hook is not an identity
         if not disc["gates"][gid]["pass"]:
             g[gid] = disc["gates"][gid]
     st = stats_of(fams, arms, g["G-MDENOM"]["fires"])
-    v = R.verdict(st, g, th)
+    v = R.verdict(st, g, th, run["params"])
     expl_F = exploratory(fams, arms, Y, disc["N"])
     sdir = d / "sealed" / "samples"
     samples = bank_samples(sdir, fams)
@@ -971,7 +1018,7 @@ def unblind(run_dir, sha, topup_dirs=(), r2_run_dir=None, journal=JOURNAL, quiet
         sysm[stat] = None if a is None or b is None else abs(math.log(a["theta"]) - math.log(b["theta"]))
     doc = {"phase": "unblind", "label": v["label"], "notes": v["notes"], "numbers": v["numbers"], "gates": g,
            "formed": {"boot": boot_formed, "f_H2": disc["formed"]["f_H2"]}, "topups": disc["topups"],
-           "families": {f: {"D": disc["families"][f], "F": fams[f]} for f in FAMILIES},
+           "families": {f: {"D": disc["families"][f], "F": fams[f]} for f in fams},
            "arms": {a: {"D": disc["arms"][a], "F": arms.get(a)} for a in disc["arms"]},
            "discovery_statistics": disc["statistics"], "systematic": sysm, "N": disc["N"],
            "preflight": disc["preflight"], "exploratory": {"D": disc["exploratory"], "F": expl_F},
@@ -1074,7 +1121,8 @@ def _syn_state(plant):
             match[name] = gen[name] = 1.0
     env = {"transformers": "5.9.0", "torch": "2.12.0", "numpy": "2.4.6", "cuda": "12.8", "gpu_name": "NVIDIA L4",
            "instance_type": "g6.xlarge", "_attn_implementation": "eager", "mask": "native", "forced_masks": "on",
-           "args": dict(SYN_ARGS), "provenance": {"program": "realizednull", "commit_sha": "synthetic"}}
+           "args": dict(SYN_ARGS), "provenance": {"program": "realizednull", "commit_sha": "synthetic"},
+           "base": f"{R.PG1_BASE}@synthetic"}
     return {"Y": Y, "ppl_none": plant.get("ppl_none", R.GB1_PPL_Q["none"]), "pre": dict(plant.get("pre", {})),
             "env": env, "native": "causal", "cons": cons, "match": match, "gen": gen,
             "ematch": {s: [0.0205] * 18 if s >= 3 else None for s in range(40)}, "prof": prof,
