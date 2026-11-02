@@ -209,13 +209,14 @@ def run(model, tok, items: dict, items_path, docs, edit_path, model_dir, out, *,
     st = A.sets(abar, R["frac"])
     assert (st["k1"], st["k2"]) == (R["k1"], R["k2"]), (st["k1"], st["k2"], R)
     st1, st2 = A.sets(h1["abar"], R["frac"]), A.sets(h2["abar"], R["frac"])
-    sg = A.split_gate(st1["T1"], st2["T1"], R["jaccard_min"])
-    sgf = A.split_gate(st1["T1"], A.permuted_within_block(st2["T1"], W, R["split_permutation_seed"]), R["jaccard_min"])
-    sgi = A.split_gate(st1["T1"], st1["T1"], R["jaccard_min"])
+    sg = A.split_gate(st1["T1"], st2["T1"], R["jaccard_min"], blocks)
+    sgf = A.split_gate(st1["T1"], A.permuted_within_block(st2["T1"], W, R["split_permutation_seed"]), R["jaccard_min"], blocks)
+    sgi = A.split_gate(st1["T1"], st1["T1"], R["jaccard_min"], blocks)
     m["gates"]["split_half"] = gate(sg["jaccard"], sg["pass"],
                                     {"what": "half 2's T1 with neuron indices permuted within block", "value": sgf["jaccard"], "min": sgf["min"], "failed": not sgf["pass"]},
-                                    {"what": "half 1's T1 against itself", "value": sgi["min"]}, min=sg["min"], threshold=R["jaccard_min"],
-                                    halves=[[0, half], [half, windows]])
+                                    {"what": "half 1's T1 against itself", "value": sgi["min"]}, min=sg["min"], blocks=blocks, min_all_blocks=sg["min_all_blocks"],
+                                    threshold=R["jaccard_min"], halves=[[0, half], [half, windows]],
+                                    rule="Jaccard of the halves' T1 in every block (reported); the gate reads the minimum over the loop blocks")
     rg = A.range_gate(st, blocks, R["range_ratio"])
     m["gates"]["range"] = gate(rg["cut_over_median"], rg["pass"], {"what": "none: a reported gate", "value": None, "failed": None},
                                {"value": None, "reason": "reported gate; it decides whether H_size is read"}, cut=rg["cut"],
@@ -224,11 +225,9 @@ def run(model, tok, items: dict, items_path, docs, edit_path, model_dir, out, *,
     cn = A.colnorms(model)
     cnorm = A.c_norm(cn, sizes)
     st_p0 = A.sets(whole["abar_with_pos0"], R["frac"])
-    room = int(sum(st["T2_per_block"][b] for b in blocks))
     m["results"] = {
         "A1": cl["T1"], "A2": cl["T2"], "loop": cl,
-        "A2_room": {"T2_in_loop_blocks": room, "no_room_below": R["a2_no_room_below"], "no_room": room < R["a2_no_room_below"],
-                    "max_reachable": int(sum(min(sizes[b], int(st["T2_per_block"][b])) for b in blocks))},
+        "A2_room": A.a2_room(st, sizes, R["a_line"]),
         "C_norm": {"set": {str(b): v for b, v in cnorm.items()}, **A.count_in(cnorm, st)},
         "C_dir": {"set": {str(b): v for b, v in cdir.items()}, **A.count_in(cdir, st)},
         "C_rand": A.c_rand_counts(st, sizes, R["n_rand"], at_least=cl["T1"]),

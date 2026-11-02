@@ -32,9 +32,9 @@ LOGS = {"repo": "github.com/RikiyaT/lm_understand-logs", "commit": "4d09ba6d6a7e
                   "edit_manifest": "exp8_math/runs/p50c/edit/manifest.json", "edit_npz": "exp8_math/runs/p50c/edit/edit.npz"}}
 SHAPE = {"n_blocks": 24, "width": 3584, "hidden": 1024}
 NAME = "model.language_model.layers.{}.mlp.down_proj.weight"
-# §2, §5, §6. a_line: A1 and A2 lines; a2_no_room_below: the "no room" stamp when the loop blocks hold fewer T2 members; b1_margin: B1's
-# "A1 - 16"; identity_windows: the first 20 windows read twice.
-RULES = {"frac": 0.01, "k1": 36, "k2": 860, "a_line": 32, "a2_no_room_below": 64, "b1_margin": 16, "b2_band": [-0.1, 0.1],
+# §2, §5, §6. a_line: A1 and A2 lines (A2 is stamped "no room" when its bound, the sum over the loop blocks of min(64, the block's T2
+# members), is under a_line); b1_margin: B1's "A1 - 16"; identity_windows: the first 20 windows read twice.
+RULES = {"frac": 0.01, "k1": 36, "k2": 860, "a_line": 32, "b1_margin": 16, "b2_band": [-0.1, 0.1],
          "jaccard_min": 0.6, "identity_tol": 1e-5, "identity_windows": 20, "range_ratio": 10.0, "n_rand": 100, "n_boot": 2000,
          "boot_seed": 0, "window_seed": 0, "split_permutation_seed": 0}
 PER_BLOCK, LOW_MAX, N_LOW = 64, 100, 19

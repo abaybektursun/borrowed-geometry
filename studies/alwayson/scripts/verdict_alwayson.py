@@ -14,12 +14,15 @@ selected_neurons (else the loop-set gate fails), the edit manifest's base_sha256
 Gates: a counted gate (known weights, loop set, split-half, identity) is ok when its value passes and its failing input fails. Range is
 reported; it decides whether B1 is read. Rules (§6) are read only when every counted gate is ok:
   A1   A1 >= a_line: H_on not refuted; else refuted.
-  A2   A2 >= a_line: H_on-global not refuted; else refuted; stamped "no room" when the loop blocks hold fewer than a2_no_room_below members of T2.
-  B1   (range must pass) C_norm in T1 >= A1: H_size not refuted; C_norm in T1 < A1 - b1_margin: refuted; between: neither (§6 names no outcome).
+  A2   A2 >= a_line: H_on-global not refuted; else refuted; stamped "no room" when the sum over the loop blocks of min(n_b, the block's members
+       of T2) is under a_line, with that bound reported.
+  B1   (range must pass) C_norm in T1 >= A1: H_size not refuted; C_norm in T1 < A1 - b1_margin: refuted; between: neither, reported.
        C_dir's and C_rand's counts are reported beside it, no rule; so are the rank-1 check (sigma_1 / sigma_2 of D per block) and whether the
        rebuilt edited tensors reproduce edited_sha256 (a check, not a stop).
   B2   over the loop blocks, Spearman(index, column norm) and Spearman(index, |ā|) with their 95% intervals: any interval entirely outside
-       b2_band: H_index not refuted (signs reported); else every interval inside b2_band: refuted; else neither (§6 names no outcome).
+       b2_band: H_index not refuted (signs reported); else every interval inside b2_band: refuted; else (an interval straddles an edge of
+       b2_band) neither, reported.
+Split-half reads the loop blocks (§5); every block's Jaccard is reported.
 The §7 table and the §10 grid are read from the spec, asserted equal to the rows below, and filled into GRID.md.
 
 Exit 0 every counted gate ok; 1 a counted gate not ok, or under --failing-input the target gate failed as it must; 3 under --failing-input the
@@ -165,10 +168,8 @@ def main():
     cnorm = A.c_norm(z["colnorm"], sizes)
     cdir = A.c_dir({b: z["u_proj"][i] for i, b in enumerate(blocks)}, sizes)
     st_p0 = A.sets(z["abar_with_pos0"], R["frac"])
-    room = int(sum(st["T2_per_block"][b] for b in blocks))
     re = {"A1": cl["T1"], "A2": cl["T2"], "loop": cl,
-          "A2_room": {"T2_in_loop_blocks": room, "no_room_below": R["a2_no_room_below"], "no_room": room < R["a2_no_room_below"],
-                      "max_reachable": int(sum(min(sizes[b], int(st["T2_per_block"][b])) for b in blocks))},
+          "A2_room": A.a2_room(st, sizes, R["a_line"]),
           "C_norm": {"set": {str(b): v for b, v in cnorm.items()}, **A.count_in(cnorm, st)},
           "C_dir": {"set": {str(b): v for b, v in cdir.items()}, **A.count_in(cdir, st)},
           "C_rand": A.c_rand_counts(st, sizes, R["n_rand"], at_least=cl["T1"]), "ranks": A.member_ranks(abar, mabs, loop),
@@ -223,13 +224,14 @@ def main():
     # split-half
     t1a, t1b = A.sets(z["abar_half1"], R["frac"])["T1"], A.sets(z["abar_half2"], R["frac"])["T1"]
     t1p = A.permuted_within_block(t1b, W, R["split_permutation_seed"])
-    sf = A.split_gate(t1a, t1p, R["jaccard_min"])
-    sg = A.split_gate(t1a, t1p if mode == "split_permuted" else t1b, R["jaccard_min"])
+    sf = A.split_gate(t1a, t1p, R["jaccard_min"], blocks)
+    sg = A.split_gate(t1a, t1p if mode == "split_permuted" else t1b, R["jaccard_min"], blocks)
     if mode is None:
         diffs += same(sg["jaccard"], G["split_half"]["value"], "gates.split_half.value")
     diffs += same(sf["jaccard"], G["split_half"]["failing_input"]["value"], "gates.split_half.failing_input")
-    gates["split_half"] = {"value": sg["min"], "pass": sg["pass"], "jaccard": sg["jaccard"], "failing_input_value": sf["min"],
-                           "failing_input_failed": not sf["pass"], "identity": A.split_gate(t1a, t1a, R["jaccard_min"])["min"], "threshold": R["jaccard_min"]}
+    gates["split_half"] = {"value": sg["min"], "pass": sg["pass"], "blocks": blocks, "jaccard": sg["jaccard"], "min_all_blocks": sg["min_all_blocks"],
+                           "failing_input_value": sf["min"], "failing_input_failed": not sf["pass"],
+                           "identity": A.split_gate(t1a, t1a, R["jaccard_min"], blocks)["min"], "threshold": R["jaccard_min"]}
     # identity
     idf = A.identity_gate(z["abar_id_first"], z["abar_id_upproj"], R["identity_tol"])
     idg = A.identity_gate(z["abar_id_first"], z["abar_id_upproj"] if mode == "hook_up_proj" else z["abar_id_second"], R["identity_tol"])
@@ -256,20 +258,21 @@ def main():
         rules = {r: {"verdict": "not read", "gates_failed": failed} for r in ("A1", "A2", "B1", "B2")}
     else:
         rules["A1"] = {"verdict": "H_on not refuted" if A1 >= line else "H_on refuted", "A1": A1, "line": line}
-        rules["A2"] = {"verdict": ("H_on-global not refuted" if A2 >= line else "H_on-global refuted") + (" (no room)" if re["A2_room"]["no_room"] else ""),
+        rules["A2"] = {"verdict": ("H_on-global not refuted" if A2 >= line else "H_on-global refuted") +
+                       (f" (no room: at most {re['A2_room']['bound']} reachable)" if re["A2_room"]["no_room"] else ""),
                        "A2": A2, "line": line, "room": re["A2_room"]}
         if not gates["range"]["pass"]:
             rules["B1"] = {"verdict": "not read", "reason": "the range gate failed (§5: A1 is read but H_size is not)", "C_norm_T1": cN,
                            "reported": {"C_dir_T1": cD, "C_rand_T1_mean": crand}}
         else:
             rules["B1"] = {"verdict": "H_size not refuted" if cN >= A1 else "H_size refuted" if cN < A1 - margin else
-                           f"neither: C_norm in T1 is between A1 - {margin} and A1 (§6 names no outcome there)", "C_norm_T1": cN, "A1": A1, "margin": margin,
+                           f"neither: C_norm in T1 is between A1 - {margin} and A1 (§6)", "C_norm_T1": cN, "A1": A1, "margin": margin,
                            "reported": {"C_dir_T1": cD, "C_rand_T1_mean": crand}}
         iv = {f"{b}/{q}": re["spearman"][str(b)][q] for b in blocks for q in ("colnorm", "abs_abar")}
         outside = {k: ("+" if v["lo"] > band[1] else "-") for k, v in iv.items() if v["lo"] > band[1] or v["hi"] < band[0]}
         inside = all(band[0] <= v["lo"] and v["hi"] <= band[1] for v in iv.values())
         rules["B2"] = {"verdict": f"H_index not refuted (signs {outside})" if outside else "H_index refuted" if inside else
-                       f"neither: an interval straddles the edge of {band} (§6 names no outcome there)",
+                       f"neither: an interval straddles an edge of {band} (§6)",
                        "intervals": {k: [v["point"], v["lo"], v["hi"]] for k, v in iv.items()}, "band": band}
 
     # ---------------------------------------------------------------------------------------- §7 and §10

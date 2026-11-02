@@ -337,9 +337,17 @@ def permuted_within_block(T1: np.ndarray, width: int, seed: int = 0) -> np.ndarr
     return np.stack([np.sort(rng.permutation(width)[row]) for row in T1])
 
 
-def split_gate(T1a: np.ndarray, T1b: np.ndarray, jmin: float) -> dict:
+def split_gate(T1a: np.ndarray, T1b: np.ndarray, jmin: float, blocks: list) -> dict:
+    """Jaccard of the two halves' T1 in every block (all reported); passes when the minimum over `blocks` (the loop blocks) is >= jmin."""
     j = [jaccard(a, b) for a, b in zip(T1a, T1b)]
-    return {"pass": bool(min(j) >= jmin), "min": float(min(j)), "jaccard": j, "threshold": jmin}
+    g = min(j[b] for b in blocks)
+    return {"pass": bool(g >= jmin), "min": float(g), "blocks": list(blocks), "jaccard": j, "min_all_blocks": float(min(j)), "threshold": jmin}
+
+
+def a2_room(st: dict, sizes: dict, line: int) -> dict:
+    """A2's upper bound: the sum over the loop blocks of min(n_b, the block's members of T2); "no room" when it is under the line (§6)."""
+    bound = int(sum(min(n, int(st["T2_per_block"][b])) for b, n in sorted(sizes.items())))
+    return {"T2_in_loop_blocks": int(sum(st["T2_per_block"][b] for b in sizes)), "bound": bound, "line": line, "no_room": bound < line}
 
 
 def identity_gate(first: np.ndarray, second: np.ndarray, tol: float) -> dict:
@@ -384,8 +392,13 @@ def selfcheck() -> dict:
     assert abs(spearman(x, rng.random(W))) < 0.1
     bm = boot_spearman(x, np.exp(x / W), 200, 0)
     assert bm["point"] == 1.0 and bm["lo"] == 1.0 and bm["hi"] == 1.0, bm
-    j_perm = split_gate(st["T1"], permuted_within_block(st["T1"], W), 0.6)
-    assert split_gate(st["T1"], st["T1"], 0.6)["min"] == 1.0 and not j_perm["pass"] and j_perm["min"] < 0.1, j_perm["min"]
+    j_perm = split_gate(st["T1"], permuted_within_block(st["T1"], W), 0.6, [15, 19])
+    assert split_gate(st["T1"], st["T1"], 0.6, [15, 19])["min"] == 1.0 and not j_perm["pass"] and j_perm["min"] < 0.1, j_perm["min"]
+    t1_other = st["T1"].copy()
+    t1_other[0] = permuted_within_block(st["T1"][:1], W)[0]
+    assert split_gate(st["T1"], t1_other, 0.6, [15, 19])["pass"] and not split_gate(st["T1"], t1_other, 0.6, [0, 19])["pass"], "split gate reads other blocks"
+    room = a2_room({"T2_per_block": np.array([0] * 15 + [100, 0, 0, 0, 10] + [0] * 4)}, sizes, 32)
+    assert (room["bound"], room["no_room"]) == (74, False) and a2_room({"T2_per_block": np.array([0] * 15 + [20, 0, 0, 0, 11] + [0] * 4)}, sizes, 32)["no_room"]
     loop = {15: S[15], 19: S[19]}
     man = {b: {"selected_neurons": list(v), "changed_values": 64 * 1024} for b, v in loop.items()}
     assert loop_gate(loop, man, 64, W, 1024)["pass"] and not loop_gate(shifted(loop, W), man, 64, W, 1024)["pass"]
