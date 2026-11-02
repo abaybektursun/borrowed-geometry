@@ -1,0 +1,122 @@
+# REALIZEDNULL — journal
+
+One entry per milestone: date · what changed · why · what is open. Never backfilled.
+
+## 2026-11-01 · S1a start: worktree, freeze identity, banked-input checks
+
+**Freeze.** Tag `realizednull-freeze-v1.0` → commit `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`, committed
+2026-11-02T01:37:28Z (2026-11-01 17:37:28 −0800). Worktree `../interp_research-realizednull`, branch
+`science/realizednull`, created from the tag; `.pgvenv` symlinked to the main worktree's venv.
+
+**AMI transformers version (§9.3 step 2).**
+`aws s3 cp s3://pg-lineage-769063704696/bake/pip-freeze.txt - --profile fuelos --region us-east-1`
+(object dated 2026-05-28 16:59:13, 2,293 bytes) reads `transformers==5.9.0`, `torch==2.12.0`,
+`numpy==2.4.6`, `scipy==1.17.1`, `torchvision==0.27.0`. This matches the repo's record
+(`infra/pg/MATRIX_CONTRACT.md:14`, transformers 5.9.0).
+
+**GB-1 banked inputs (§9.3 step 3).** `aws s3 ls s3://pg-lineage-769063704696/results/gutenberg_gb1_v2/out/`:
+
+| file | bytes | S3 date | sha256 (streamed, not stored in the repo) |
+|---|---|---|---|
+| `gb1_window_nll.json` | 99,519 | 2026-08-19 15:49:06 | `34725f0c369ae70f0416eee29705b53e3e0b303e57c7bfbc73169e4e71b0d5bc` |
+| `gb1_banks.npz` | 26,348,364 | 2026-08-19 15:49:06 | `93f9885d07307fe3738c62319036d2e0d42e53dfd04205f7e307bc3576d3720f` |
+
+`gb1_window_nll.json` was copied to the session scratchpad (`realizednull_inputs/`, outside the repo) and
+read with a `python3 -I` script from another directory. Its sha256 there equals the streamed one. Keys:
+top level `alignment_key`, `n_abl_windows`, `per_window_by_site`; `per_window_by_site.q` holds 15 arms
+(`anti32, bottomsigma32, core32, energymatched32_s{0,1,2}, haar32_s{0,1,2}, none, specmatched32_s{0,1,2},
+topenergy32, topsigma32`). `per_window_by_site.q.{none,core32,energymatched32_s0}.{nll,ntok}` all exist with
+98 entries each; every `ntok` of `none` is 511. First two `nll` values: `none` 1322.7614, 1644.1042;
+`core32` 1387.1106, 1719.0343; `energymatched32_s0` 1523.3569, 1880.4741.
+
+**Test runner.** `pytest` is not in `.pgvenv`. The system interpreter `/opt/homebrew/bin/python3`
+(Python 3.14.2, numpy 2.4.3, scipy 1.17.1) has `pytest 9.0.3`, so every test command in this study uses
+`python3 -m pytest` with the system interpreter; nothing was installed. The existing suite
+`python3 -m pytest infra/pg/test_gutenberg_core.py -q` gives **23 passed**, as the spec expects.
+
+**Open.** N1, N2, N4 in this session (S1a). N3, N5, N6 next; then the dry run (§9.3 step 5) and the smoke.
+
+## 2026-11-01 · S1a: N1, N2, N4 written; §9.2 checked against the tree
+
+**What changed.** Three new files:
+
+- N1 `infra/pg/realizednull_core.py`: every function in the §9.2 signature table.
+- N2 `infra/pg/test_realizednull_core.py`.
+- N4 `scripts/realizednull_stamp.py`: a copy of `scripts/gutenberg_stamp.py` with program `realizednull` and output
+  `infra/pg/realizednull_provenance.json`.
+
+N1 imports its REUSED functions and does not copy them:
+
+- `G.haar_frame`, `G.reader_gain`, `G.boot_mean_ci`;
+- `C.orthonormal_or_die`;
+- `K, N_IN, PPL_NONE_BAND, TOPE_MIN_RATIO` from `gutenberg_gb1.py`.
+
+Its GB-1 reference numbers are `research/gutenberg_gb1_verdict.json → sites.q.ppl`. The G-PRE2–4 bands computed from
+them equal §6.1's printed intervals to 1e-6 (`test_pre2_rejects_off_band`). The stamp was not written into `infra/pg/`;
+a dry run to the scratchpad wrote `program: realizednull`.
+
+**Tests.**
+
+- `python3 -m pytest infra/pg/test_realizednull_core.py -q`: **111 passed** (8.4 s).
+- `python3 -m pytest infra/pg/test_gutenberg_core.py -q`: **23 passed**.
+
+**Mutation check of the tests.** I made 15 deliberate one-line defects in N1, one at a time, and ran the suite on
+each.
+
+- The first version of the suite missed 6 of them:
+  - the residual sign in the closing step;
+  - G-MDENOM's "lies below" read as the lower bound;
+  - `≤` changed to `<` in H0-MEAN;
+  - the (BIDIRECTIONAL, IMAGE-CAUSAL) mapping;
+  - the grid-neighbour fallback removed;
+  - power_T built at 1.30 instead of 2.842.
+- I added tests for the first five, and the suite now catches 14 of 15.
+- The power_T defect does not change behaviour, so no test can catch it. P(I ⊂ [1/δ, δ] | θ = 1) is always the
+  smaller term of both mins (power_E's and power_T's), so the second term never binds.
+
+**§9.2 against the tree.** Every REUSED file:line was checked at the tag. Two discrepancies went into SPEC §0.4 as
+P1–P2:
+
+- P1: `infra/vast/controller.py` line numbers moved (session 2 only).
+- P2: GB-1's trailing-token trim catches an `AssertionError`, which N3 must not copy.
+
+P3 records N1's signatures as built. Everything else in §9.2 holds, including `gutenberg_core.py:99-104, 112-117,
+120-122, 169-214, 317-362`, `conserved_core_probes.py:237-265, 288-298` and `copernicus_core.py:221, 626, 632`.
+
+**Finding: G-PSEUDO's registered failing input does not fail the gate at D = 40.** §6.1 registers "Cauchy log-costs"
+as the input that makes G-PSEUDO fail (f_H2 > 0.10). With 12 windows and 10,000 bootstrap replicates per pseudo-band:
+
+| input | D | f_H2 | fails the gate? |
+|---|---|---|---|
+| Cauchy, 60 random seeds | 40 | mean 0.049, max 0.10 | none of the 60 |
+| Cauchy, evenly spaced quantiles | 40 | 0.05 | no |
+| Cauchy, evenly spaced quantiles | 10 | 0.20 | yes |
+| contaminated sample (tight core, 15% of draws at ±1) | 40 | 0.15 | yes |
+
+The Cauchy outliers inflate s, so only the two extremes fall outside the leave-one-out PI. The gate can still fire:
+the contaminated sample shows it. `test_pseudo_heavy_tails` records all four rows and feeds the contaminated sample to
+the verdict (`INCONCLUSIVE-R (RULE-MISCALIBRATED)`). The rule (§6.1) is unchanged. The registered input's description
+is wrong at the registered draw count.
+
+**Readings N1 encodes where the spec is silent or loose** (listed in `HANDOFF.md` for the coordinator):
+
+- §2.2:
+  - A light layer with no bracketing grid point takes the closest median.
+  - The heaviest layer's residual target is N* − Σ_{L≠hl} N_L.
+  - Each grid neighbour gets max_resample draws, in the order −1, +1, −2, +2.
+  - A closing round keeps the first frame within 0.002·N* of its goal that also keeps a heavy layer within 5%.
+  - Pivot candidates are every frame drawn at the heaviest layer in the attempt.
+  - Acceptance re-checks every heavy layer at 5% after the pivot.
+- §2.4: BIDIRECTIONAL maps to bidir whatever the image label says.
+- §6.1:
+  - G-MDENOM's "lies below" means the whole interval is below max haar_mean.
+  - The G-BRACKET share is taken over valid draws, and exactly 10% passes.
+
+**Open.** N5, N6, N3 (§9.3 step 4 order), then the dry run (step 5). Four registered tests belong to N3 and N5:
+
+- `test_probe_hooks_out_of_place` (N3);
+- `test_no_confirm_stat_in_job_outputs` (N3, N5);
+- `test_noleak_script_flags_range` (N5);
+- `test_unblind_refuses_without_committed_sha` (N5).
+
+The coordinator should decide whether the G-PSEUDO finding needs a note beside §6.1.
