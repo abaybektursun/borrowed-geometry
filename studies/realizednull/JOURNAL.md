@@ -2179,3 +2179,12 @@ G-DRAWS:R (0 of 40) also means θ_R is not formed on F. Row 15's observed cell c
 - **R4 does not run.** §6.5 fires iff sd(ln r_d) on D exceeds 0.22 for a confirmatory family: E 0.0607, M 0.0642;
   R and T have no counted draws. `thresholds.json → topup.fires` is false.
 - So `thresholds.json` from this discovery phase is final.
+
+## 2026-11-02 · S5b: session-2 thresholds sha256 before unblinding (§9.4 step 8; G-SEAL's timestamp; times UTC)
+
+sha256(studies/realizednull/results/q14_full_a1/thresholds.json) = 125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380
+
+- Final: R3 and R4 are not due. This is the discovery phase's `thresholds.json`, committed in `da55dae2d`.
+  `discovery.json → thresholds_sha256` carries the same value.
+- Nothing under `sealed/` has been synced, listed by name, read or summarized. The unblinding belongs to a separate
+  executor (coordinator's instruction); the command is in `HANDOFF.md`.
