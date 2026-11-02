@@ -6,7 +6,7 @@
 
 ## What was measured
 
-OLMo 3 (7B) at checkpoints of its first training stage, the last being the final one. A task is a cluster among the 50 passages where a neuron's output, read with one sign, is largest. An older task is present at an earlier checkpoint; a newer task first appears later, at its birth checkpoint. A case is one older and one newer task of the same neuron and sign: 150 cases on 104 neurons. A neuron read with one sign is called a pole below.
+OLMo 3 (7B) at checkpoints of its first training stage, the last being the final one. A task is a cluster among the 50 passages where a neuron's output, read with one sign, is largest. An older task is present at an earlier checkpoint; a newer task first appears later, at its birth checkpoint. A case is one older and one newer task of the same neuron and sign: 150 cases on 104 neurons. A neuron read with one sign is a pole.
 
 A task's drivers are the 50 earlier-layer neurons with the largest summed direct contribution to the neuron's output on the task's passages. The response is that output at one marked token per passage.
 
@@ -18,13 +18,13 @@ The null is one neuron's output plus a weighted output of a second, unrelated ne
 
 At the final checkpoint the sum gives 0.174 [0.117, 0.221], overlapping the cases' interval: the first rule read no reuse. The second pre-registration, written before the null existed at the birth checkpoints, compares there if the null's 95th percentile is at least 0.20 below the ceiling. At the birth checkpoints the sum gives 0.031 [0.021, 0.051], 95th percentile 0.288, 0.37 below the ceiling. The cases' interval lies above the null's: not refuted.
 
-Holding the older task's drivers lowers the response by a median 11%; the newer task's own drivers lower it by 53%. Three control sets of 50 earlier-layer neurons lower it by under 1%: neurons matched by average output, another neuron's drivers, and neurons matched by activity on the newer task's passages. The older drivers' drop exceeds the second control's by 0.084 [0.060, 0.122] and the third's by 0.126 [0.100, 0.141]; the rules call that specific.
+Holding the older task's drivers lowers the response by a median 11%; the newer task's own drivers lower it by 53%. Three control sets of 50 earlier-layer neurons lower it by under 1%: neurons matched by average output, another neuron's drivers, and neurons matched by activity on the newer task. The older drivers' drop exceeds the second control's by 0.084 [0.060, 0.122] and the third's by 0.126 [0.100, 0.141]; the rules call that specific.
 
 The relatedness labels come from a Sonnet 5.5 clustering step. Related cases (56) give a median ratio of 0.38, unrelated (92) 0.155 [0.121, 0.209]; the difference is 0.227 [0.133, 0.297]. A pre-stated test of whether the related cases form two groups read "neither". The high group shares 0.34 [0.28, 0.38] of its drivers with the older task, a same-task split 0.41 [0.34, 0.46], the low group 0.14 [0.12, 0.18], unrelated cases 0.10. The rule's sentence: related cases reuse at half strength.
 
 Three Sonnet 5.5 reader runs were tried; two failed their control and the third called 109 of 129 older tasks mixed. No reader label set was used; the gap is a claim under the clustering labels only.
 
-Without labels (and with the next section's high-background neurons set aside), a neuron's two tasks share 0.12 [0.08, 0.16] of their 50 drivers on 91 fresh cases. Two unrelated neurons give 0.06 at the 95th percentile, two halves of one task 0.38. Pre-registered; it held.
+Without labels (and with the next section's high-background neurons set aside), a neuron's two tasks share 0.12 [0.08, 0.16] of their 50 drivers on 91 fresh cases. Two unrelated neurons give 0.06 at the 95th percentile, two halves of one task 0.38. Pre-registered, and it held.
 
 ## Over training
 
