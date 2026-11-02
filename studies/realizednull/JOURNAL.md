@@ -588,3 +588,56 @@ Gram on 32–97 is one `gram_pass` where this run sums two. They differ only by 
    not changed here.
 
 R2 was not launched. No spec text was changed.
+
+## 2026-11-01 · S2: amendments P7 and P8, N5 windows from `n_construct`, R2 budget (times UTC, 2026-11-02)
+
+**What changed.** SPEC §0.4 gained "Phase 2 amendments, 2026-11-01 (post-freeze, S2)". §1 and §6 unchanged.
+- **P7.** C = windows 0–63 (`--n-construct 64`), D = windows 64–97 (34 windows). The coordinator decided it from
+  the Phase-2 calibration `results/pg1_gencal_a1/gencal.json → by_C`:
+
+  | C | G-GEN window set | rt pass | emt pass | G-DRAWS (≥ 32 of 40) |
+  |---|---|---|---|---|
+  | 0–31 (frozen) | 32–97 | 9 of 40 | 2 of 40 | fails for R and T |
+  | 0–63 | 64–97 | 39 of 40 | 39 of 40 | passes for R and T |
+
+  Unchanged: G-GEN's 5% bound, G-DRAWS and every other §6 rule; F = 98–195; R = 0–97; G-ID1/3 on 0–97 at
+  discovery. The common open sample window becomes 64. Every R2–R5 launch carries `--n-construct 64`.
+  No ablation cost on any window ≥ 6 had been read in this study when P7 was written.
+- **P8.** Pooled top-up draws' x_rt and Δ_M are within-run (commit `78ce2cb86`). This replaces P6 item 6's
+  sentence that they use costs.
+- **HANDOFF risk 1** now says the G-GEN check was run (gencal_a1) and points to P7.
+
+**Where C and D come from.**
+- The job (`infra/aws_pg/jobs/realizednull_pg1.py`): `splits(n_windows, n_construct)` (line 158) builds C, R, D, F
+  and the common sample windows from `--n-construct`. Every later use reads `sp`; the only literal 32/64 window
+  blocks are `GRAM_BLOCKS`/`GRAM_C`, used by `--gram-only` alone. `env.json → args.n_construct` records the flag.
+  No change.
+- N5 (`scripts/realizednull_analyze.py`) hard-coded `C_WIN = 0–31`, `D_WIN = 32–97`. `read_run` refused any
+  `n_construct` other than 32. **Changed:** a new `splits(n_construct)` reads `env.json → args.n_construct`. The
+  run carries `C` and `D`. Discovery, the per-arm cross-check, the top-up band costs, `N_section`, the
+  `discovery.json → windows` record (now `C`, `D`, `G-ID1/3`), the figure captions and the synthetic writer use
+  them. A top-up built on a different C is refused.
+- Test `test_windows_follow_n_construct` (scripts/test_realizednull_scripts.py). It builds a synthetic run at
+  `n_construct` 64 and checks three things: `windows` reads C 0-63, D 64-97; the band's c_D equals its mean Y
+  over 64–97 and differs from the 32–97 mean; a 32-window top-up is refused. On the old N5 it fails with
+  `ValueError: … n_construct 64, n_windows 196 (§4.2)`.
+
+**Gate.**
+- The four-file pytest gate gave **165 passed** (164 + 1) and 1 warning.
+- `--synthetic all` gave 65 of 65 `ok`, exit 0.
+- The try/except grep over N1, N2, N3, N5, N6, the stamp script and the three test files printed nothing (exit 1).
+- There are 14 `# N1:` lines.
+
+**R2 budget.**
+- The frozen formula (§9.3 step 9) on the smoke's numbers is ceil(1.5 × (0.13960 × 42,600 + 0.01961 × 1,638 +
+  900) / 60) = ceil(1.5 × 6,879.1 / 60) = ceil(171.98) = 172 min. Its t_con term (32 s) covers the draws only.
+- The calibration measured the grid scan per construction set at 264 s (C = 0–31) and 262 s (C = 0–63)
+  (`compute.json → seconds_per_stage.grid_*`).
+- With the 262 s scan inside the formula: ceil(1.5 × (6,879.1 + 262) / 60) = ceil(178.53) = 179 min.
+- R2 gets **`--budget-min 180`**: 3.0 h, under the 360-minute stop.
+- The smoke's own compute shows a 261 s grid stage too. So the scan was already inside the smoke's wall-clock,
+  but not inside the formula's terms.
+- The larger C costs little: verification on C was 11.3 s at 64 windows against 5.8 s at 32. The Gram on C
+  grows while the Gram on D shrinks.
+
+**Open.** R2 is next: stamp, tag `realizednull-code-v1.1`, launch.

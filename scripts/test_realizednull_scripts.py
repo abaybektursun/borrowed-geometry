@@ -162,6 +162,22 @@ def test_hash_set_ignores_unsynced_arrays(tmp_path):
     assert set(A.input_hashes(d)) - set(before) == {"other.npz"}
 
 
+def test_windows_follow_n_construct(tmp_path):
+    """SPEC §0.4 P7: C and D come from env.json → args.n_construct, never a fixed 32. At 64, D is windows 64–97:
+    the band's c_D is its mean Y over 64–97, not over 32–97; a top-up built on a different C is refused."""
+    d = tmp_path / "c64"
+    A.build_synthetic(d, {"edits": [lambda st: st["env"]["args"].update(n_construct=64)]})
+    _, disc = A.discovery(d, quiet=True)
+    assert disc["windows"] == {"C": "0-63", "D": "64-97", "G-ID1/3": "0-97"}
+    y = np.asarray(A.Y_of(A.read_nll(d / "window_nll_rd.jsonl"), A.R_WIN)["band"])
+    assert disc["arms"]["band"]["c"] == pytest.approx(float(y[64:].mean()), rel=1e-12)
+    assert abs(disc["arms"]["band"]["c"] / float(y[32:].mean()) - 1) > 1e-3
+    r4 = tmp_path / "r4"
+    A.build_topup(r4, "rt", offset=40)
+    with pytest.raises(ValueError, match="n_construct 32 differs from the decision run's 64"):
+        A.discovery(d, [r4], quiet=True)
+
+
 def test_topup_run_alone_is_refused(tmp_path):
     """A top-up directory has no preflight arms, positive controls or other families: as --run-dir it is refused."""
     r4 = tmp_path / "r4"

@@ -298,6 +298,30 @@ file:line holds as described. Nothing here changes §1 or §6.
   10. `registry.json` labels numbers DISCOVERY, CONFIRMATORY or EXPLORATORY: §10.4 names two, and an F-window number
       of a non-confirmatory arm is neither.
 
+**Phase 2 amendments, 2026-11-01 (post-freeze, S2; UTC 2026-11-02, before R2 is launched).** §1 and §6 unchanged.
+
+- **P7 (construction and discovery windows).** C = windows 0–63 (`--n-construct 64`) and D = windows 64–97
+  (34 windows), replacing §4.2's C = 0–31 and D = 32–97. Decided by the coordinator from the Phase-2 G-GEN
+  calibration `results/pg1_gencal_a1/gencal.json` (`--gram-only`: Grams only, no ablation cost, no window ≥ 98).
+  With the frozen 32 construction windows, 9 of 40 rt draws and 2 of 40 emt draws pass G-GEN on windows 32–97,
+  so G-DRAWS:R and G-DRAWS:T (≥ 32 of 40) would fail on construction overfit alone. With 64 construction windows,
+  39 of 40 rt draws and 39 of 40 emt draws pass G-GEN on windows 64–97. No ablation cost on any window ≥ 6 has
+  been read in this study.
+  1. Unchanged: G-GEN's 5% bound, G-DRAWS (≥ 32 of 40; ≥ 48 of 60 after R4) and every other §6 rule;
+     F = windows 98–195 and its sealing; R = windows 0–97; G-ID1/3 at discovery on 0–97.
+  2. Moves with C and D: every gate, threshold, power figure, the top-up decision and every DISCOVERY statistic
+     read D = 64–97; Grams, means, constructions and G-MATCH use C = 0–63; the common open sample window (§10.1)
+     is 64, the first D window (the job's `splits()` sets it to `n_construct`).
+  3. Every launch of R2–R5 carries `--n-construct 64`; the job's default stays 32. N5 derives C and D from
+     `env.json → args.n_construct` (it refused any value but 32 before) and refuses a top-up run built on a
+     different C. Test `test_windows_follow_n_construct`.
+- **P8 (pooled top-up draws in x_rt and Δ_M).** Since commit `78ce2cb86` (2026-11-01, before any R2 data), a
+  pooled top-up draw enters x_rt as ln(c_d · c(band) / c_own(band)) = x_band + ln r_d, and its Δ_M term as
+  c_d − c_own(band_mean): both within the draw's own run, as its ratio already was (§6.5). c_own is the draw's own
+  run's comparator cost on the same windows. This replaces P6 item 6's sentence "x_rt, Δ_M and the cost tables
+  still use costs": x_rt and Δ_M are within-run, and only the cost tables still use costs. The decision run's own
+  draws enter unchanged. Test `test_pooled_x_rt_and_delta_m_are_within_run`.
+
 ---
 
 ## 1. Question, hypotheses, refutation table

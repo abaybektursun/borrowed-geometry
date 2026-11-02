@@ -10,7 +10,8 @@ until the unblind step, with job.log copied beside it (G-NOLEAK reads it). N3 wr
 input as metrics.json → job_metrics; N5 adds `run` and `pre1_reference`, which the job cannot know. Every rule
 lives in N1 (infra/pg/realizednull_core.py).
 
-Discovery (§9.4 step 5): every gate on D (windows 32–97; G-ID1/3 on 0–97), the G-NOLEAK scan, thresholds.json
+Discovery (§9.4 step 5): every gate on D (windows n_construct–97, n_construct from env.json → args; 64 under SPEC
+§0.4 P7, so D = 64–97; G-ID1/3 on 0–97), the G-NOLEAK scan, thresholds.json
 (δ, ε_M, f_H2, the power figures, h2_reachable_at_1.30, the top-up rule), discovery.json (the D-window θ_E,
 θ_M or Δ_M, θ_R, θ_T, labelled DISCOVERY) and controls.json. Nothing under sealed/ is opened.
 Top-up (§6.5, §9.4 step 7): each --topup-run-dir (an R4 directory) is merged into the decision run before any
@@ -52,7 +53,7 @@ SCRIPT = "scripts/realizednull_analyze.py"
 FIG_SCRIPT = "scripts/realizednull_figures.py"
 JOURNAL = ROOT / "studies" / "realizednull" / "JOURNAL.md"
 F0 = 98                                           # first confirmation window (§4.2)
-C_WIN, D_WIN, R_WIN = list(range(0, 32)), list(range(32, F0)), list(range(0, F0))
+R_WIN = list(range(0, F0))
 WKEY = re.compile(r"_w(\d+)_(\d+)")
 OUTPUTS = {"thresholds.json", "discovery.json", "controls.json", "verdict.json", "registry.json",
            "exploratory.json"}
@@ -82,7 +83,8 @@ N_FAMS = ("em", "emt", "rt", "rthalf", "rt2x", "rtall", "haar")      # bases who
 P_FAMS = ("spec", "rtall", "rthalf", "rt2x", "haar", "em_zt", "rt_zt", "rt_mean", "spec_mean", "haar_mean")
 P_SINGLES = ("band_zt", "band_mean", "topenergy32", "topsigma32", "bottomsigma32", "anti32", "topenergy32_mean",
              "topsigma32_mean")
-LABELS = {"DISCOVERY": "computed on windows 0–97 (D = 32–97, C = 0–31) or frozen before unblinding",
+LABELS = {"DISCOVERY": "computed on windows 0–97 (C and D as discovery.json → windows records them) or frozen "
+                       "before unblinding",
           "CONFIRMATORY": "a confirmatory statistic (θ_E, θ_M or Δ_M, θ_R, θ_T), its inputs or its gates on "
                           "windows 98–195",
           "EXPLORATORY": "any other number over windows 98–195 (§3.7, §7)"}
@@ -94,6 +96,18 @@ LABELS = {"DISCOVERY": "computed on windows 0–97 (D = 32–97, C = 0–31) or 
 
 def wkey(name, windows):
     return f"{name}_w{windows[0]}_{windows[-1]}"
+
+
+def splits(n_construct):
+    """C = windows 0 … n_construct − 1 and D = n_construct … 97 (§4.2), n_construct from env.json → args, as the
+    job's splits() takes it from --n-construct (SPEC §0.4 P7: 64)."""
+    if not 0 < n_construct < F0:
+        raise ValueError(f"n_construct {n_construct}: C and D must both be non-empty below window {F0} (§4.2)")
+    return list(range(n_construct)), list(range(n_construct, F0))
+
+
+def span(windows):
+    return f"{windows[0]}-{windows[-1]}"
 
 
 def sha256_file(path):
@@ -302,8 +316,9 @@ def read_run(run_dir):
     if metrics["stopped"] is not None:
         raise ValueError(f"{d}: the job stopped at {metrics['stopped']}; §6.6 decides; nothing to analyse")
     a = env["args"]
-    if a["n_construct"] != len(C_WIN) or a["n_windows"] < F0 + 49:
-        raise ValueError(f"{d}: n_construct {a['n_construct']}, n_windows {a['n_windows']} (§4.2)")
+    if a["n_windows"] < F0 + 49:
+        raise ValueError(f"{d}: n_windows {a['n_windows']} (§4.2)")
+    C, D = splits(a["n_construct"])
     rows = read_nll(d / "window_nll_rd.jsonl")
     if set(metrics["arms"]) != set(rows):
         raise ValueError(f"{d}: metrics.json and window_nll_rd.jsonl list different arms: "
@@ -311,11 +326,11 @@ def read_run(run_dir):
     Y_R = Y_of(rows, R_WIN)
     for arm, s in metrics["arms"].items():
         for key, val in ((wkey("ppl", R_WIN), ppl_of(rows, arm, R_WIN)),
-                         (wkey("c", D_WIN), float(Y_R[arm][len(C_WIN):].mean()))):
+                         (wkey("c", D), float(Y_R[arm][len(C):].mean()))):
             if not math.isclose(s[key], val, rel_tol=1e-9, abs_tol=1e-12):
                 raise ValueError(f"{d}: metrics.json arms.{arm}.{key} = {s[key]}, the per-window NLL gives {val}")
     return {"dir": d, "env": env, "probes": probes, "metrics": metrics, "arm_stats": ast, "rows": rows,
-            "Y_R": Y_R, "topup": [f for f in metrics["topup_families"].split(",") if f]}
+            "Y_R": Y_R, "C": C, "D": D, "topup": [f for f in metrics["topup_families"].split(",") if f]}
 
 
 def validity(jm, n):
@@ -367,7 +382,7 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
         jm["pre1_reference"] = read_json(pathlib.Path(r2_run_dir) / "metrics.json")["arms"]["none_causal"][
             wkey("ppl", R_WIN)]
     ast = copy.deepcopy(run["arm_stats"])
-    c_band = run["metrics"]["arms"]["band"][wkey("c", D_WIN)]
+    c_band = run["metrics"]["arms"]["band"][wkey("c", run["D"])]
     ups = []
     for t in topup_dirs:
         up = read_run(t)
@@ -376,6 +391,9 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
         for k in ("instance_type", "mask", "forced_masks"):
             if up["env"][k] != env[k]:
                 raise ValueError(f"{up['dir']}: {k} {up['env'][k]!r} differs from the decision run's {env[k]!r} (§6.5)")
+        if up["C"] != run["C"]:
+            raise ValueError(f"{up['dir']}: n_construct {len(up['C'])} differs from the decision run's {len(run['C'])} "
+                             "(§6.5: the same C)")
         fams = sorted({f for x in up["topup"] for f in TOPUP_FAMS[x]})
         off = up["env"]["args"]["slot_offset"]
         ujm = up["metrics"]["job_metrics"]
@@ -385,7 +403,7 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
         if extra or ("em" not in fams and ujm["ematch"]):
             raise ValueError(f"{up['dir']}: draws for families outside topup_families: {extra or ['em']}")
         k = {f: len(ujm["ematch"]) if f in ("em", "em_mean") else len(ujm["construction"][f]) for f in fams}
-        c_up = up["metrics"]["arms"]["band"][wkey("c", D_WIN)]
+        c_up = up["metrics"]["arms"]["band"][wkey("c", run["D"])]
         x = abs(math.log(c_up / c_band))
         counts = x <= R.CROSSJOB_MAX
         arms = [f"{f}_s{s}" for f in fams for s in range(off, off + k[f])]
@@ -398,7 +416,7 @@ def load_run(run_dir, topup_dirs=(), r2_run_dir=None):
                 if f in R.CONSTRUCTED:
                     for key in ("construction", "verify_C", "gen_D"):
                         jm[key][f] += ujm[key][f]
-            for split in (wkey("C", C_WIN), wkey("D", D_WIN)):
+            for split in (wkey("C", run["C"]), wkey("D", run["D"])):
                 ast["per_basis"][split].update({b: v for b, v in up["arm_stats"]["per_basis"][split].items()
                                                 if b in arms})
         ups.append({"dir": up["dir"], "rows": up["rows"], "families": fams, "slot_offset": off,
@@ -552,9 +570,9 @@ def flag_brackets(fams, g):
         f["bracket_flagged"] = g[gid]["value"]["flagged"] if gid in g else []
 
 
-def N_section(ast):
+def N_section(ast, C, D):
     """The realized perturbation N on T (summed over layers and per layer) on C, and summed on D (§3.6)."""
-    Cb, Db = ast["per_basis"][wkey("C", C_WIN)], ast["per_basis"][wkey("D", D_WIN)]
+    Cb, Db = ast["per_basis"][wkey("C", C)], ast["per_basis"][wkey("D", D)]
     band = np.asarray(Cb["band"]["N_T"], dtype=np.float64)
     keep = [b for b in sorted(Cb) if b == "band" or b.rsplit("_s", 1)[0] in N_FAMS]
     return {"heavy_layers": [int(L) for L in np.flatnonzero(band >= R.HEAVY_FRAC * band.sum())],
@@ -693,10 +711,11 @@ def exploratory(fams, arms, Y, N):
 def discovery_side(run_dir, topup_dirs=(), r2_run_dir=None):
     run = load_run(run_dir, topup_dirs, r2_run_dir)
     jm, n, valid = run["jm"], run["n"], run["valid"]
-    Y, rows, _, own = split_Y(run, D_WIN)
-    idx = boot_index(len(D_WIN))
-    fams = {f: family_split(f, Y, rows, D_WIN, valid[f], n[f], idx, run["pivot"][f], own) for f in FAMILIES}
-    arms = arm_split(Y, rows, D_WIN, idx)
+    D = run["D"]
+    Y, rows, _, own = split_Y(run, D)
+    idx = boot_index(len(D))
+    fams = {f: family_split(f, Y, rows, D, valid[f], n[f], idx, run["pivot"][f], own) for f in FAMILIES}
+    arms = arm_split(Y, rows, D, idx)
     leaks = noleak_scan(run["dir"]) + [f"{_rel(u['dir'])}: {x}" for u in run["ups"] for x in noleak_scan(u["dir"])]
     pb = {f: pseudo(fams[f], Y) for f in ("rt", "emt")}
     boot, boot_formed = boot_of(fams)
@@ -727,9 +746,9 @@ def discovery(run_dir, topup_dirs=(), r2_run_dir=None, quiet=False):
     inputs = input_hashes(d)
     run, Y, fams, arms, dc, g, th, pb, formed = discovery_side(d, topup_dirs, r2_run_dir)
     sha = write_json(d / "thresholds.json", th)
-    N = N_section(run["arm_stats"])
+    N = N_section(run["arm_stats"], run["C"], run["D"])
     doc = {"label": "DISCOVERY", "phase": "discovery", "run": run["jm"]["run"], "run_dir": _rel(d),
-           "windows": {"D": "32-97", "G-ID1/3": "0-97"}, "inputs": inputs,
+           "windows": {"C": span(run["C"]), "D": span(run["D"]), "G-ID1/3": span(R_WIN)}, "inputs": inputs,
            "topup_inputs": {_rel(u["dir"]): input_hashes(u["dir"]) for u in run["ups"]},
            "topups": topup_record(run), "analysis": analysis_commit(), "thresholds_sha256": sha,
            "gates_input": dc, "gates": g, "valid": run["valid"], "n": run["n"], "formed": formed,
@@ -745,7 +764,8 @@ def discovery(run_dir, topup_dirs=(), r2_run_dir=None, quiet=False):
 
 
 def _print_discovery(doc, th, sha):
-    print("REALIZEDNULL discovery (DISCOVERY, windows 32-97; G-ID1/3 on 0-97)")
+    w = doc["windows"]
+    print(f"REALIZEDNULL discovery (DISCOVERY, D = windows {w['D']}, C = {w['C']}; G-ID1/3 on {w['G-ID1/3']})")
     for u in doc["topups"]:
         print(f"  top-up {u['dir']}: families {u['families']} from slot {u['slot_offset']}, "
               f"|ln band ratio| {u['crossjob']:.5f}, {'pooled' if u['counts'] else 'NOT pooled (G-CROSSJOB)'}")
@@ -834,8 +854,8 @@ def figure_blocks(doc):
                  "number": dose["b"], "interval": dose["b_ci"],
                  "null": {"slope": 0.0, "haar": [p for p in dose["placed"] if p["family"] == "haar"]},
                  "caption": raw + " N: realized query perturbation summed over the 18 layers, on T, on windows "
-                                  "0–31 (squared query units). Line: least-squares fit over the RT, RT_half and "
-                                  "RT2x draws whose cost interval excludes 0."}
+                                  f"{doc['provenance']['windows_C']} (squared query units). Line: least-squares fit "
+                                  "over the RT, RT_half and RT2x draws whose cost interval excludes 0."}
     Nb = doc["N"]["bases"]
     nb_c, nb_d = Nb["band"]["C_sum"], Nb["band"]["D_sum"]
     rt_used = [a for i, a in enumerate(fam["rt"]["F"]["arms"]) if i in fam["rt"]["F"]["used"]]
@@ -849,8 +869,9 @@ def figure_blocks(doc):
                  "number": float(np.median(rtC)) if rtC else None,
                  "interval": [min(rtC), max(rtC)] if rtC else None,
                  "null": {"emt_ratio_C": emtC, "tolerance": {"construct": 0.005, "G-MATCH": 0.01, "G-GEN": 0.05}},
-                 "caption": f"N(band) summed over layers on T: {nb_c:.4g} on C (windows 0–31), {nb_d:.4g} on D "
-                            f"(32–97); heavy layers (≥ 1% of N*): {doc['N']['heavy_layers']}. EM_T draws are matched "
+                 "caption": f"N(band) summed over layers on T: {nb_c:.4g} on C (windows "
+                            f"{doc['provenance']['windows_C']}), {nb_d:.4g} on D ({doc['provenance']['windows_D']}); "
+                            f"heavy layers (≥ 1% of N*): {doc['N']['heavy_layers']}. EM_T draws are matched "
                             "on text input energy, not on N."}
     pf = doc["preflight"]
     p_none = pf["ppl_w0_97"]["none"]
@@ -957,7 +978,8 @@ def unblind(run_dir, sha, topup_dirs=(), r2_run_dir=None, journal=JOURNAL, quiet
            "samples": samples,
            "provenance": {"run": run["jm"]["run"], "run_dir": _rel(d),
                           "job_commit": run["env"]["provenance"]["commit_sha"], "analysis": analysis_commit(),
-                          "thresholds_sha256": sha, "windows_F": f"{wf[0]}-{wf[-1]}", "n_windows_F": len(wf)}}
+                          "thresholds_sha256": sha, "windows_C": disc["windows"]["C"],
+                          "windows_D": disc["windows"]["D"], "windows_F": f"{wf[0]}-{wf[-1]}", "n_windows_F": len(wf)}}
     doc["figures"] = figure_blocks(doc)
     vsha = write_json(d / "verdict.json", doc)
     write_json(d / "exploratory.json", {"label": "EXPLORATORY", "D": disc["exploratory"], "F": expl_F})
@@ -1006,7 +1028,8 @@ def _syn_record(fam, s, z, prof):
 def _syn_state(plant):
     """Planted per-window Y for every arm (draw d of a planted family costs θ·exp(s·z_d) times the band in every
     window, z_d standardized normal quantiles, so θ and sd(ln r) are exact on each split) and the job-side
-    records. Windows 0–31 of the banked-basis arms are set so their ΔNLL on 0–97 equals GB-1's (G-PRE2–4)."""
+    records. _syn_write sets the C windows of the banked-basis arms so their ΔNLL on 0–97 equals GB-1's
+    (G-PRE2–4)."""
     w = np.arange(NW)
     sb, sm = 1 + 0.2 * np.sin(w), 1 + 0.2 * np.cos(w)
     Y = {}
@@ -1088,18 +1111,18 @@ def _syn_sample(arm, op, wins):
             "examples": {"arm": {"right": ex(0), "wrong": ex(1)}, "none": {"right": ex(0), "wrong": ex(1)}}}
 
 
-def _rv(summ, gm, gg, gem):
+def _rv(summ, gm, gg, gem, D):
     """N3's readout_validity: a part with any missing number is None (G-READOUT)."""
     def present(x):
         return x if all(v is not None for _, v in leaves(x)) and x != {} else None
-    c = lambda a: summ.get(a, {}).get(wkey("c", D_WIN))
+    c = lambda a: summ.get(a, {}).get(wkey("c", D))
     y = lambda a: summ.get(a, {}).get(wkey("max_abs_Y", R_WIN))
     identity = {wkey("max_abs_Y_ident_zero", R_WIN): y("ident_zero"), wkey("max_abs_Y_ident_mean", R_WIN):
-                y("ident_mean"), wkey("c_band", D_WIN): c("band"), wkey("c_band_dup", D_WIN): c("band_dup")}
-    pz = {wkey("c_topenergy32", D_WIN): c("topenergy32"),
-          wkey("c_haar", D_WIN): {a: c(a) for a in summ if re.fullmatch(r"haar_s\d+", a)} or None}
-    pm = {wkey("c_topsigma32_mean", D_WIN): c("topsigma32_mean"),
-          wkey("c_haar_mean", D_WIN): {a: c(a) for a in summ if re.fullmatch(r"haar_mean_s\d+", a)} or None}
+                y("ident_mean"), wkey("c_band", D): c("band"), wkey("c_band_dup", D): c("band_dup")}
+    pz = {wkey("c_topenergy32", D): c("topenergy32"),
+          wkey("c_haar", D): {a: c(a) for a in summ if re.fullmatch(r"haar_s\d+", a)} or None}
+    pm = {wkey("c_topsigma32_mean", D): c("topsigma32_mean"),
+          wkey("c_haar_mean", D): {a: c(a) for a in summ if re.fullmatch(r"haar_mean_s\d+", a)} or None}
     part = lambda fit, pos: {"fit": present(fit), "positive_control": present(pos), "identity": present(identity)}
     return {"E": part({"G-EMATCH": gem}, pz), "M": part({"G-EMATCH": gem}, pm),
             "R": part({"G-MATCH": gm["rt"], "G-GEN": gg["rt"]}, pz),
@@ -1113,10 +1136,12 @@ def _syn_write(d, st):
     w = np.arange(NW)
     nll_none = NTOK * (math.log(st["ppl_none"]) + 0.05 * (np.cos(w) - np.cos(w[:F0]).mean()))
     Y = st["Y"]
+    C, D = splits(st["env"]["args"]["n_construct"])
+    nc = len(C)
     for arm, gb1 in R.PRE_ARMS.items():
         if arm in Y:
             t = st["pre"].get(arm, math.log(R.GB1_PPL_Q[gb1] / R.GB1_PPL_Q["none"]))
-            Y[arm][:32] = (F0 * t - Y[arm][32:F0].sum()) / 32
+            Y[arm][:nc] = (F0 * t - Y[arm][nc:F0].sum()) / nc
     ok = {n: r["matched"] and not r["exhausted"] for n, r in st["cons"].items()}
     skip = {n for n, good in ok.items() if not good}
     skip |= {f"rt_{k}_s{n.split('_s')[1]}" for n in skip if n.startswith("rt_s") for k in ("zt", "mean")}
@@ -1139,7 +1164,7 @@ def _syn_write(d, st):
             y = G.dnll_per_window(x[:F0], nll_none[:F0], [NTOK] * F0)
             summ[a] = {wkey("ppl", R_WIN): math.exp(x[:F0].sum() / (NTOK * F0)),
                        wkey("dnll", R_WIN): (x[:F0].sum() - nll_none[:F0].sum()) / (NTOK * F0),
-                       wkey("max_abs_Y", R_WIN): float(np.max(np.abs(y))), wkey("c", D_WIN): float(y[32:].mean())}
+                       wkey("max_abs_Y", R_WIN): float(np.max(np.abs(y))), wkey("c", D): float(y[nc:].mean())}
     for a, extra in st["plant_metrics"].items():
         summ[a].update(extra)
     slots = sorted(st["ematch"])
@@ -1156,7 +1181,7 @@ def _syn_write(d, st):
         jm_g[fam] = [{"N_sum": 100.0 * st["gen"][n], "target_sum": 100.0} if ok[n] else None for n in names]
         gm[fam] = {"n": len(names) or None, "n_pass": sum(ok[n] and abs(st["match"][n] - 1) <= 0.01 for n in names)}
         gg[fam] = {"n": len(names) or None, "n_pass": sum(ok[n] and abs(st["gen"][n] - 1) <= 0.05 for n in names)}
-    rv = _rv(summ, gm, gg, gem)
+    rv = _rv(summ, gm, gg, gem, D)
     if st["readout_missing"]:
         stat, key = st["readout_missing"]
         rv[stat][key] = None
@@ -1186,12 +1211,12 @@ def _syn_write(d, st):
         N = list(st["cons"][b]["N"]) if b in st["cons"] else list(SYN_N[fam] * st["prof"] * (1 + 0.002 * (s % 7)))
         perC[b] = {"N_T": N, "N_T_sum": float(np.sum(N)), "E_T_sum": 0.3 * float(np.sum(N))}
         perD[b] = {"N_T_sum": 1.01 * float(np.sum(N))}
-    write_json(d / "arm_stats.json", {"per_basis": {wkey("C", C_WIN): perC, wkey("D", D_WIN): perD},
+    write_json(d / "arm_stats.json", {"per_basis": {wkey("C", C): perC, wkey("D", D): perD},
                                       "construction": st["cons"],
-                                      wkey("band_hook", C_WIN): {k: list(v) for k, v in st["band_q"].items()}})
+                                      wkey("band_hook", C): {k: list(v) for k, v in st["band_q"].items()}})
     cover = {}
     for x in order:
-        write_json(d / "samples" / "discovery" / f"{x}.json", _syn_sample(x, op[x], [33, 34, 32]))
+        write_json(d / "samples" / "discovery" / f"{x}.json", _syn_sample(x, op[x], [nc + 1, nc + 2, nc]))
         cover[x] = {"open": f"samples/discovery/{x}.json"}
         if nll[x].size > F0:
             write_json(d / "sealed" / "samples" / f"{x}.json", _syn_sample(x, op[x], [99, 100, 98]))
@@ -1221,7 +1246,7 @@ def build_topup(d, family, offset=40, n=20, theta=1.0, s=0.30, band_scale=1.0):
     w = np.arange(NW)
     sb, sm = 1 + 0.2 * np.sin(w), 1 + 0.2 * np.cos(w)
     Y = {a: st["Y"][a] for a in keep}
-    Y["band"][32:F0] *= band_scale
+    Y["band"][st["env"]["args"]["n_construct"]:F0] *= band_scale
     level = {"em": (0.435, sb), "em_mean": (0.29, sm), "rt": (0.15, sb), "emt": (0.435, sb)}
     for fam in TOPUP_FAMS[family]:
         lvl, shape = level[fam]

@@ -132,8 +132,10 @@ still hold: `git show a87386ae6:studies/realizednull/HANDOFF.md`.
    below 0.95, G-DRAWS:R and G-DRAWS:T fail (RT-DOES-NOT-COUNT and the T note). This is not a smoke gate,
    and nothing here changes the frozen rule.
 
-   It could be checked offline before R2, on the banked smoke Grams: `grams_c.npz` on S3 and `arm_stats.json`.
-   That check was not run.
+   **Checked in S1f** with the GPU `--gram-only` calibration `results/pg1_gencal_a1/` (journal, "S1f: G-GEN
+   calibration finished"). At 32 construction windows, 9 of 40 rt and 2 of 40 emt draws pass G-GEN on windows
+   32–97, so G-DRAWS:R and G-DRAWS:T would fail. At 64 construction windows, 39 of 40 pass in both families on
+   windows 64–97. SPEC §0.4 P7 (S2) sets C = 0–63 and D = 64–97 (`--n-construct 64`); the 5% bound is unchanged.
 2. **rt2x is unreachable at layer 17.** If all three of R2's rt2x draws fail the same way, G-REACH:rt2x
    fails. It is non-gating, so the result is the DOSE-DOES-NOT-COUNT note.
 3. **G-PRE0's `em_s0` error was 0.00170** of the 0.002 bound. G-PRE3 in R2 uses a ppl-ratio test with its own
