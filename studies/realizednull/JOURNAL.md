@@ -768,3 +768,144 @@ Construction gates per family (job side; G-MATCH on C = 0–63, G-GEN on D = 64�
 - No preflight gate failed, so §6.6 does not apply.
 - `compute.json`: s_fwd 0.1388 s over 41,846 scored window forwards; t_con 0.0201 s; peak host RSS 12.015 GiB;
   peak GPU memory 7.43 GiB; the arm loop took 5,776 s.
+
+## 2026-11-01 · S2: discovery phase on R2 — gate values and DISCOVERY statistics (§9.4 step 5; times UTC, 2026-11-02)
+
+Command, from the worktree root:
+`python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/pg1_full_a1 --phase discovery`.
+It wrote `thresholds.json`, `discovery.json` and `controls.json` into the run directory. D = windows 64–97,
+C = 0–63, G-ID1/3 on 0–97. Analysis commit `a72ac68ef` (dirty only by untracked files: the stamp and this run's
+directory). Every number below is labelled **DISCOVERY** (windows 64–97 unless stated). Nothing under `sealed/`
+was read.
+
+**Every gate** (`controls.json → gates`):
+
+| gate | value | rule | pass |
+|---|---|---|---|
+| G-ENV | nothing missing, eager | §6.1 | yes |
+| G-MASK (not gating) | native `causal`, decision mode `causal`, forced masks on, self-tests 3/3; `r3_required` false, `mask_unknown` false | §2.4 | yes |
+| G-PRE1 | ppl 22.02891 against 22.02971 | rel 2e-3 and [18, 28] | yes |
+| G-PRE2 | band 0.152493 (tol 0.003044 around 0.152205) | §6.1 | yes |
+| G-PRE3 | em_s0 0.452823 (tol 0.009078 around 0.453897) | §6.1 | yes |
+| G-PRE4 | 8 of 8 arms inside their bands (values in the preflight entry) | §6.1 | yes |
+| G-ID1 | max \|Y(ident_zero)\| on 0–97 = 0.0 | ≤ 1e-3 | yes |
+| G-ID3 | max \|Y(ident_mean)\| on 0–97 = 0.0 | ≤ 1e-3 | yes |
+| G-ID2 | \|ln(c_D(band_dup)/c_D(band))\| = 0.0 | ≤ 0.02 | yes |
+| G-SCALE | c_D(band)/max c_D(haar_s) = 0.171710 / 0.009863 = 17.41 | [5, 500] | yes |
+| G-POS | c_D(topenergy32) = 6.5944; 10 × haar max = 0.0986 | ≥ 10 × haar max, finite, ≤ 20 | yes |
+| G-EMATCH (per draw) | 0 draws rejected of 37 | within 10% | yes |
+| G-REACH:rt / G-PIVOT:rt / G-EXHAUST:rt | reachable; 0.0; 0.0 | §6.1 | yes / yes / yes |
+| G-MATCH:rt (per draw) | 0 rejected of 40 | §6.1 | yes |
+| G-GEN:rt (per draw, not gating) | draw 6 rejected (0.9479) | within 5% | 39 of 40 |
+| G-REACH / PIVOT / EXHAUST / MATCH / GEN: rtall (not gating) | reachable; 0.0; 0.0; 0 rejected; 0 rejected | §6.1 | yes |
+| same: rthalf (not gating) | reachable; 0.0; 0.0; 0 rejected; 0 rejected | §6.1 | yes |
+| G-REACH:rt2x (not gating) | unreachable at layer 17, draws 0–2 | §6.1 | **no** → excluded from G-DOSE |
+| G-PIVOT:rt2x / G-EXHAUST:rt2x (not gating) | 0.0 / **1.0** | ≤ 25% | yes / **no** → excluded from G-DOSE |
+| G-REACH:emt / G-PIVOT:emt / G-EXHAUST:emt | reachable; 0.0; 0.0 | §6.1 | yes / yes / yes |
+| G-MATCH:emt (per draw) | 0 rejected of 40 | §6.1 | yes |
+| G-GEN:emt (per draw, not gating) | draw 6 rejected (0.9447) | within 5% | 39 of 40 |
+| G-DRAWS:E | 40 of 40 | ≥ 32 | yes |
+| G-DRAWS:M | 40 of 40 | ≥ 32 | yes |
+| G-DRAWS:R | 39 of 40 | ≥ 32 | yes |
+| G-DRAWS:T | 39 of 40 | ≥ 32 | yes |
+| G-MDENOM (not a failure) | c_D(band_mean) 0.005255, 95% interval [0.001545, 0.009017]; haar_mean max 0.007720 | fires iff the interval contains 0 or lies wholly below the haar_mean max | **does not fire**: θ_M is formed, Δ_M is not |
+| G-BRACKET:E / M / R / T | share 0.0 each (references: zero (0.009863, 6.5944); mean (0.007720, 0.4014)) | ≤ 10% | yes ×4 |
+| G-BRACKET exploratory (spec, rtall, rthalf, rt2x, em_zt, rt_zt, rt_mean, spec_mean) | share 0.0 each | marked only | — |
+| G-DOSE | one computable step: c_D(rt)/c_D(rthalf) = 2.1067; rt2x not reachable, so no max-rt2x check | [1.41, 4] | yes (n_steps 1) |
+| G-MEANPOS | c_D(topsigma32_mean) = 0.4014; floor max(0.1, 0.0772) = 0.1 | ≥ floor, finite, ≤ 20 | yes |
+| G-PSEUDO (not gating) | f_H2 = 1/39 = 0.0256 | ≤ 0.10 | yes |
+| G-BOOT:E / M / R / T | 0.0 / 0.0026 / 0.0 / 0.0 (M: 26 of 10,000 replicates degenerate) | ≤ 0.01 | yes ×4 |
+| G-READOUT:E / M / R / T | nothing missing | all three present | yes ×4 |
+| G-NOLEAK (script) | 0 leaks over every run file outside `sealed/`, `job.log` included | none | yes |
+
+The only failing records are the per-draw G-GEN exclusions (rt draw 6, emt draw 6) and rt2x's G-REACH and
+G-EXHAUST. None of them gates a statistic. G-SEAL and G-CROSSJOB are not discovery gates (no R4).
+
+**DISCOVERY statistics on D** (θ = geometric mean of per-draw r_d against the comparator; interval = N1's
+decision interval, 10,000 window-bootstrap replicates):
+
+| stat | family / comparator | draws | c_D comparator (nats/token) | geo. mean c_D draws | θ on D [95% interval] | sd(ln r_d) | leave-one-out θ range |
+|---|---|---|---|---|---|---|---|
+| θ_E | em / band (zero) | 40 | 0.171710 | 0.390234 | **2.2726 [2.0670, 2.4905]** | 0.1751 | 2.2483–2.2932 |
+| θ_M | em_mean / band_mean (mean) | 40 | 0.005255 | 0.134953 | **25.6786 [15.0806, 77.8571]** | 0.0927 | 25.5481–25.8161 |
+| θ_R | rt / band (zero) | 39 | 0.171710 | 0.073069 | **0.4255 [0.3804, 0.4724]** | 0.1798 | 0.4218–0.4306 |
+| θ_T | emt / band (zero) | 39 | 0.171710 | 0.556953 | **3.2436 [2.9648, 3.5449]** | 0.1721 | 3.2054–3.2681 |
+
+- Δ_M is not formed: G-MDENOM does not fire.
+- RT prediction interval on D (DISCOVERY; §6.4's formula on D costs): x_band = ln 0.171710 = −1.7619; over the
+  39 counted RT draws m = −2.6164, s = 0.1798, PI = [−2.9849, −2.2478], i.e. costs [0.0505, 0.1056]
+  nats/token. On D the band's cost lies above the RT prediction interval.
+- Thin denominator in θ_M. c_D(band_mean) is 0.0053 nats/token, and its interval is [0.0015, 0.0090]. So θ_M's
+  upper end is 77.9, and 26 bootstrap replicates are degenerate. The interval's upper end, 0.0090, is above
+  max c_D(haar_mean) = 0.0077. So G-MDENOM does not fire, by the frozen rule, and θ_M decides step M. This is
+  recorded, not re-ruled. The absolute costs: em_mean geometric mean 0.1350 nats/token; band_mean 0.0053.
+- Other D costs (nats/token): band_zt 0.170882; band_mean 0.005255; topenergy32 6.5944; topsigma32 4.1328;
+  anti32 4.1017; bottomsigma32 0.000124; topenergy32_mean 0.1933; topsigma32_mean 0.4014; none_bidir 0.5125;
+  none_prefixlm 0.1988; none_causal 0.0.
+- Exploratory families on D (θ against their own operation's band; EXPLORATORY): rtall 0.372 (5 draws); rthalf
+  0.202 (3); spec 2.337 (5); haar 0.0330 (5); em_zt 2.373 (5, against band_zt); rt_zt 0.441 (5, against band_zt);
+  rt_mean 7.51 (5, against band_mean); spec_mean 5.87 (3); haar_mean 1.34 (3).
+- Realized perturbation N on T, summed over layers (`discovery.json → N`): band 1.6978e8 on C and 8.985e7 on D;
+  heavy layers 1–17. Median draw/band on C (on D): rt 1.0002 (0.9773); rthalf 0.4997 (0.4894); rtall 0.8992
+  (0.8867); em 2.3297 (2.2943); emt 2.8644 (2.8086).
+- §3.7 (EXPLORATORY, D): N(EM)/N(band) on C = 2.3297 (median over 40 draws; per-draw range 2.181–2.450), inside
+  θ_E's D interval, so the GB-2c rule with realized perturbation reads MECHANISM-EXPLAINS on D. The dose fit of
+  ln c on ln N over 42 counted RT and RT_half draws gives slope b = 1.073, with draw-bootstrap interval [−3.58,
+  1.48]. The band's N_eq / N(band) is 2.219.
+
+**Thresholds and power** (`thresholds.json`, from the D spreads; δ = 1.140390, 1/δ = 0.876893, α = 0.05, s* = 0.22):
+
+| figure | value |
+|---|---|
+| power_E (s 0.1751, D 40, t 2.0227) | 0.99677 |
+| power_M (s 0.0927, D 40) | 1.00000 (0.999999999998) |
+| p_control_rule_at_1 (R: s 0.1798, D 39, t 2.0244) | 0.98890 |
+| p_lo_at_1.30 | 0.99424 |
+| p_beyond_at_1.30 | 0.00011 |
+| h2_reachable_at_1.30 | **false**: ln 1.30 = 0.2624 < t · s · √(1 + 1/D) = 0.3685 |
+| power_T (s 0.1721, D 39) | 0.99390 |
+| f_H2 (G-PSEUDO; formed) | 0.02564 (1 of 39 counted RT draws, `rt_s18`, returns BEYOND-* as a pseudo-band) |
+| ε_M | 0.002 (both identity pairs read 0.0 on D) |
+| top-up | `fires: false`; the largest sd(ln r_d) is 0.1798 (R), below 0.22 |
+
+A frozen-tree consequence, stated now: p_beyond_at_1.30 is 0.0001, below 0.8. So any `BEYOND-CHEAPER` or
+`BEYOND-COSTLIER` verdict on F carries the note `LOW-POWER` (§6.4).
+
+## 2026-11-01 · S2: predictions before unblinding (§9.4 step 6; SPEC §11 restated unchanged)
+
+Predicted cells per hypothesis; "—" means the hypothesis makes no prediction. Observed and verdict columns
+stay empty until §9.5.
+
+| row | quantity (F unless noted) | H0-WINDOWS | H0-MEAN | H1 CONTROL-RULE | H2a BEYOND-CHEAPER | H2b BEYOND-COSTLIER | observed | verdict |
+|---|---|---|---|---|---|---|---|---|
+| 1 | θ_E (EM/band, zero) | hi < δ | lo > δ (GB-1 per-draw 2.16–3.57) | lo > δ | lo > δ | lo > δ | | |
+| 2 | θ_M (EM/band, mean), or Δ_M if G-MDENOM fires | — | hi < δ (Δ_M: hi ≤ ε_M) | lo > δ (Δ_M: lo > ε_M) | lo > δ (Δ_M: lo > ε_M) | lo > δ (Δ_M: lo > ε_M) | | |
+| 3 | θ_R (RT/band, zero) | — | — | inside [0.877, 1.140] | lo > 1.140 (≈ 1.30 if the GB-2c residual transfers) | hi < 0.877 | | |
+| 4 | band vs RT prediction interval | — | — | inside or outside | below | above | | |
+| 5 | θ_T (EM_T/band, zero), read after CONTROL-RULE: EM_T costlier | — | — | lo > δ (`T-QUANTITY`) if the read weight is what matters and EM_T inherits EM's mispricing | — | — | | |
+| 5b | θ_T, EM_T cheaper than the band | — | — | hi < 1/δ (`T-CHEAPER`) if the read weight matters and the move to text-position, summed matching over-corrects | — | — | | |
+| 5c | θ_T, EM_T prices the band | — | — | inside [0.877, 1.140] (`T-POSITIONS-OR-SCHEME`) if the position set or scheme, not the read weight, separates RT from GB-1's EM | — | — | | |
+| 6 | power on D: `p_control_rule_at_1`, `h2_reachable_at_1.30` | — | — | ≥ 0.8 | `h2_reachable_at_1.30` true needs s < 0.13 | same | | |
+| 7 | N(EM)/N(band) on C (summed over layers) | — | — | ≈ θ_E (realized perturbation explains the EM gap) | < θ_E | > θ_E | | |
+| 8 | dose slope b of ln c on ln N | — | — | > 0 | > 0 | > 0 | | |
+| 9 | band's N_eq / N(band) (F3) | — | — | ≈ 1 | < 1 | > 1 | | |
+| 10 | θ for RT_all (exploratory) | — | — | ≈ θ_R | ≈ θ_R | ≈ θ_R | | |
+| 11 | θ for spec (exploratory) | — | — | > 1 | > 1 | > 1 | | |
+| 12 | Haar/band (D) | 0.01–0.07 (GB-1 per-draw 0.012–0.061) | same | same | same | same | | |
+| 13 | topenergy32_mean vs topenergy32 (exploratory) | — | mean ≪ zero | — | — | — | | |
+| 14 | native mask mode (text label, image label, r_prior, r_self) and which run is the decision run | — | — | — | — | — | | |
+| 15 | session 2: θ_R on O3 | — | — | inside [0.877, 1.140] (weight-only residual 1.080) | — | — | | |
+
+Copied byte for byte from `SPEC.md` lines 1523–1544 at commit `a72ac68ef`. Nothing in the grid was changed.
+
+## 2026-11-01 · S2: R3 and R4 decisions (§9.4 step 7; frozen rules, decided before unblinding)
+
+- **R3 does not run.** Its rule: run R3 iff the decision run's mode is not `causal` or G-MASK returned
+  `MASK-DOES-NOT-COUNT`. R2's native mode is `causal` (text label CAUSAL, d_before 0.0; image label
+  IMAGE-CAUSAL, r_prior 0.0; both positive controls fired, d_after 29.80 and r_self 0.3706). G-MASK passes,
+  with `r3_required` false and `mask_unknown` false. R2 is the decision run. No `MASK-UNKNOWN` note.
+- **R4 does not run.** Its rule (§6.5): run R4 iff sd(ln r_d) on D exceeds 0.22 for any of the four confirmatory
+  families. The values are E 0.1751, M 0.0927, R 0.1798 and T 0.1721, all at or below 0.22.
+  `thresholds.json → topup.fires` is false. No draws are added, and the power figures stay at D = 40 (E, M) and
+  39 (R, T).
+- So `thresholds.json` from the R2 discovery phase above is final. No second launch was needed in this session.
