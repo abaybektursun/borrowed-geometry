@@ -679,7 +679,24 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-11-02T16:09:54Z",
-    "status": "open",
-    "realized_usd": null
+    "status": "done",
+    "realized_usd": 2.397,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 2.322,
+        "hours": 3.166
+      },
+      "storage": {
+        "usd": 0.071,
+        "hours": 3.186
+      },
+      "other": {
+        "usd": 0.004,
+        "hours": 149.0
+      }
+    },
+    "unbilled_loading_hours": 0.02
   }
 ]

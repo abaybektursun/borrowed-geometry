@@ -1,0 +1,209 @@
+{
+ "stage": "birth",
+ "arms": "prebirth_load",
+ "t": "T_5",
+ "revision": "stage1-step8000",
+ "items_sha256": "918c94abe22c0a783d830705ac274bb7054c483ac522aaba216df187b28d0fd6",
+ "harvest_window": 2048,
+ "window": 256,
+ "started_utc": "2026-11-02T16:51:08Z",
+ "pg_git_sha": "a4031bebc",
+ "n_layers": 32,
+ "width": 11008,
+ "dtype": "torch.bfloat16",
+ "replacement": "mean over UNITE's e1 positions at this checkpoint; BOS left as it is",
+ "exclusion_rule": "B_t (high_background.json) removed before top_m ranks every set and before random_matched matches R and R_J",
+ "job_fall_rule": "mean over contexts with a_P > 0",
+ "m": 50,
+ "cap": 12,
+ "timing_s": {
+  "known": 8.6,
+  "background": 12.8,
+  "units": 4.4,
+  "wall_after_load": 32.1
+ },
+ "tokens_forwarded": 113090,
+ "forwards": 0,
+ "captures": 330,
+ "primary_foreign_sha256": null,
+ "jobs": {},
+ "fresh": {},
+ "planted": {},
+ "ceiling": {},
+ "fresh_ceiling": {},
+ "part_a": {
+  "L15N474-:c2": {
+   "read": "prebirth",
+   "set": "primary",
+   "birth": 6,
+   "J": "prebirth/L15N474-__c2__J.npz",
+   "O": "prebirth/L15N474-__c2__O.npz"
+  },
+  "L27N7794+:c2": {
+   "read": "prebirth",
+   "set": "primary",
+   "birth": 6,
+   "J": "prebirth/L27N7794+__c2__J.npz",
+   "O": "prebirth/L27N7794+__c2__O.npz"
+  },
+  "L18N2993-:c1": {
+   "read": "prebirth",
+   "set": "fresh",
+   "birth": 6,
+   "J": "prebirth/L18N2993-__c1__J.npz",
+   "O": "prebirth/L18N2993-__c1__O.npz"
+  },
+  "L21N7401+:c0": {
+   "read": "prebirth",
+   "set": "fresh",
+   "birth": 6,
+   "J": "prebirth/L21N7401+__c0__J.npz",
+   "O": "prebirth/L21N7401+__c0__O.npz"
+  }
+ },
+ "updated_utc": "2026-11-02T16:51:33Z",
+ "download": {
+  "repo": "allenai/Olmo-3-1025-7B",
+  "branch": "stage1-step8000",
+  "sha": "ebfe7b62b31bfadff464a8926a48a256c9431db7",
+  "bytes": 14605764269,
+  "seconds": 925.3,
+  "MB_per_s": 15.8,
+  "xet_disabled": "1"
+ },
+ "download_and_corpus_s": 928.6,
+ "load_s": 6.3,
+ "sha": "ebfe7b62b31bfadff464a8926a48a256c9431db7",
+ "device_name": "NVIDIA RTX PRO 5000 Blackwell",
+ "transformers": "5.9.0",
+ "torch": "2.12.0+cu130",
+ "cuda": "13.0",
+ "gpu_memory_total_gb": 50.75238912,
+ "driver": "580.196.07",
+ "known_number": {
+  "ratio": 0.0006347999899440761,
+  "wrong_ratio": 0.049414852234093115,
+  "tol": 0.01,
+  "pass": true,
+  "failing_input_failed": true,
+  "per_pole": {
+   "L05N4410+": {
+    "known_ratio": 0.00021403644175783918,
+    "wrong_ratio": 0.02173129160600441,
+    "err_g_median": 0.0008905410650186241,
+    "err_u_median": 0.0007278749835677445,
+    "wrong_layer_err_g_median": 0.12350232899188995,
+    "wrong_layer_err_u_median": 0.2872926592826843
+   },
+   "L15N9012+": {
+    "known_ratio": 0.0006347999899440761,
+    "wrong_ratio": 0.049414852234093115,
+    "err_g_median": 0.0008979951380752027,
+    "err_u_median": 0.00192288588732481,
+    "wrong_layer_err_g_median": 0.2905218303203583,
+    "wrong_layer_err_u_median": 0.22129744291305542
+   },
+   "L25N475+": {
+    "known_ratio": 0.001094560785767235,
+    "wrong_ratio": 0.09576344086021506,
+    "err_g_median": 0.0012992267729714513,
+    "err_u_median": 0.0016677563544362783,
+    "wrong_layer_err_g_median": 0.07092612981796265,
+    "wrong_layer_err_u_median": 0.23917284607887268
+   }
+  },
+  "n_ctx": 16,
+  "wrong_rule": "the previous grid checkpoint's exemplar_a",
+  "failing_input": "a_wrong at T_5: the previous grid checkpoint's exemplar_a"
+ },
+ "completeness": {
+  "median_err_over_pole_max": 0.001098610955523327,
+  "wrong_layer": 0.23023514449596405,
+  "tol": 0.01,
+  "pass": true,
+  "failing_input_failed": true
+ },
+ "background": {
+  "n_positions": 200,
+  "n_layers": 31,
+  "finite": true,
+  "abar_abs_median": 1.4787869453430176
+ },
+ "high_background": {
+  "cut": 25.62352180480957,
+  "count": 3412,
+  "n_entries": 341248,
+  "n_up": 31,
+  "frac": 0.01,
+  "per_layer": [
+   21,
+   9,
+   8,
+   4,
+   2,
+   1,
+   3,
+   2,
+   2,
+   1,
+   0,
+   3,
+   0,
+   1,
+   1,
+   5,
+   2,
+   7,
+   4,
+   11,
+   14,
+   36,
+   40,
+   61,
+   123,
+   189,
+   310,
+   428,
+   604,
+   669,
+   851
+  ],
+  "cut_over_median_abs_abar": 17.327392485782305
+ },
+ "n_to_read": {
+  "primary": 0,
+  "fresh": 0,
+  "primary_splits": 0,
+  "fresh_splits": 0,
+  "planted": 0,
+  "part_a_birth": 0,
+  "part_a_prebirth": 4
+ },
+ "n_done": {
+  "primary": 0,
+  "fresh": 0,
+  "primary_splits": 0,
+  "fresh_splits": 0,
+  "planted": 0,
+  "part_a_birth": 0,
+  "part_a_prebirth": 4
+ },
+ "units_tokens_per_second": 4376.3967384876605,
+ "exclusion": {
+  "n_sets": 8,
+  "n_members": 400,
+  "n_in_B": 0,
+  "pass": true,
+  "rule": "every member of every ranked, matched and foreign set is outside B_t"
+ },
+ "memory_max_allocated_gb": 20.52742656,
+ "identity": {
+  "read": false,
+  "pass": null,
+  "reason": "no arm is read at a pre-birth load; the identity gate has nothing to read"
+ },
+ "summary": {
+  "part_a_prebirth": 4
+ },
+ "status": "done"
+}
