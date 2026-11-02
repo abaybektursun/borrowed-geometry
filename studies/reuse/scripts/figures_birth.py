@@ -64,9 +64,9 @@ def fig_part_a(V, out):
             a, w = r["medians"]["r_a"], r["medians"]["r_w"]
             ax.errorbar([min(a["value"], lim)], [min(w["value"], lim)], xerr=[[a["value"] - a["lo"]], [a["hi"] - a["value"]]], yerr=[[w["value"] - w["lo"]], [w["hi"] - w["value"]]],
                         fmt=mk, color=REAL, mfc=REAL if mk == "o" else "white", ms=9, capsize=4, lw=1.6, zorder=6)
-            ax.text(min(a["value"], lim) + 0.04, min(w["value"], lim) + 0.04, f"{tag}: r_a {iv(a)}, r_ω {iv(w)}\n{r['verdict']} ({r['n_cases']} live)", color=REAL, fontsize=8, bbox=BOX, zorder=7)
+            ax.text(0.03, 1.72 - (0.0 if tag == "primary" else 0.16), f"{tag}: r_a {iv(a)}, r_ω {iv(w)}\n{r['verdict']} ({r['n_cases']} live)", color=REAL, fontsize=8, bbox=BOX, zorder=7, va="top")
     for (x, y, s, ha, va) in ((lim - 0.02, 0.02, "H_read: drivers active, reading not yet", "right", "bottom"), (0.02, lim - 0.02, "H_arrive: reading set, drivers not yet", "left", "top"),
-                              (lim - 0.02, lim - 0.02, "both present (H_gate if the gate is down)", "right", "top"), (0.02, 0.02, "H_both: neither", "left", "bottom")):
+                              (lim - 0.02, lim - 0.02, "both present (H_gate if the gate is down)", "right", "top"), (0.02, 0.28, "H_both: neither", "left", "bottom")):
         ax.text(x, y, s, color=MUTED, fontsize=8, ha=ha, va=va, style="italic")
     ax.set_xlim(0, lim); ax.set_ylim(0, lim)
     ax.set_xlabel("r_a: J's drivers' activity at t_b−1 over t_b, relative to O*'s", color=INK)
@@ -74,7 +74,7 @@ def fig_part_a(V, out):
     style(ax)
     h = [plt.Line2D([], [], marker="o", color=TER[t], ls="none", ms=5, label=TER_NAME[t]) for t in (0, 1, 2)]
     h += [plt.Line2D([], [], marker="o", color=MUTED, ls="none", ms=5, label="primary case (re-analysis)"), plt.Line2D([], [], marker="^", color=MUTED, mfc="white", ls="none", ms=6, label="fresh case (confirmatory)")]
-    ax.legend(handles=h, fontsize=8, loc="center right", frameon=False)
+    ax.legend(handles=h, fontsize=8, loc="lower center", frameon=False, ncol=2)
     ax.set_title(f"Part A: what is in place the checkpoint before a birth ({len(rows)} live cases; {out_of} clipped at {lim:.0f} or undefined)", color=INK, fontsize=10)
     fig.tight_layout()
     for ext in ("png", "svg"):
@@ -109,19 +109,19 @@ def fig_hub(V, out):
         ax.hlines(ce, x - 0.32, x + 0.32, color=CEIL, lw=1.4, ls="--", zorder=2)
         ax.text(x + 0.34, ce, "ceiling", color=CEIL, fontsize=7, va="center")
         ax.errorbar([x], [I["value"]], yerr=[[I["value"] - I["lo"]], [I["hi"] - I["value"]]], fmt="o", color=REAL, ms=7, capsize=4, lw=1.6, zorder=5)
-        ax.text(x, I["hi"] + 0.02, iv(I), color=REAL, fontsize=8, ha="center", va="bottom")
+        ax.text(x - 0.36, I["value"], iv(I), color=REAL, fontsize=8, ha="right", va="center", bbox=BOX)
         ax.text(x, -0.1, f"{name}\nnull {nl['value']:.3f}, p95 {nl['p95']:.2f}\nroom {ce - nl['p95']:.2f}", color=MUTED, fontsize=7.5, ha="center", va="top")
     ax.set_xticks([0, 1, 2.25, 3.25]); ax.set_xticklabels(["birth", "birth", "T_15", "T_15"], color=INK)
-    ax.set_xlim(-0.6, 3.9)
+    ax.set_xlim(-1.0, 3.9)
     lo = min(0.0, min(c[3]["lo"] for c in cols)) - 0.05
     hi = max(max(c[4] for c in cols), max(c[2]["hi"] for c in cols)) + 0.1
     ax.set_ylim(lo - 0.25, hi)
-    ax.set_ylabel("reuse ratio: fall under the old region's drivers over fall under the new region's", color=INK)
+    ax.set_ylabel("reuse ratio I (old-region drivers' fall / own drivers' fall)", color=INK)
     style(ax)
     h = [plt.Line2D([], [], marker="o", color=REAL, ls="none", label="median over live primary cases, 95% interval"), plt.Rectangle((0, 0), 1, 1, color=NULL, alpha=0.4, label="two-neuron null: median, interval, 95th percentile"),
          plt.Line2D([], [], color=CEIL, ls="--", label="same-cluster ceiling, median")]
     ax.legend(handles=h, fontsize=8, loc="upper left", frameon=False)
-    ax.set_title("The high-background term: the same cases and null before and after excluding the top 1% of upstream neurons by background activation", color=INK, fontsize=9)
+    ax.set_title("The high-background term: I before and I′ after excluding the top 1% of upstream neurons\nby background activation, same cases, each against its own null and ceiling", color=INK, fontsize=9)
     fig.tight_layout()
     for ext in ("png", "svg"):
         fig.savefig(out / f"fig2_hub.{ext}")
