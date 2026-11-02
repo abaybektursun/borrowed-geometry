@@ -1,0 +1,16 @@
+primary: live 149 | D1 share with a doubling pair 0.570 [0.497, 0.643] (n 149) | D2 r_J(t_b)/r_J(t_b-2) 1.122 [1.063, 1.162] (n 142), r_O 0.820 [0.775, 0.892] (n 148), cases without t_b-2 7 | D3 share within one step 0.060 [0.025, 0.099] (n 149) | largest adjacent ratio median 2.216 [1.998, 2.407] (n 149) | doubling pairs at t_b 12 of 117
+   r_J medians by t: {0: 15.802, 1: 0.926, 2: 1.008, 3: 0.977, 4: 1.139, 5: 1.034, 6: 0.99, 7: 0.952, 8: 0.909, 9: 0.923, 10: 0.9, 11: 0.964, 12: 0.956, 13: 0.969, 14: 0.976, 15: 1.013}
+   r_O medians by t: {0: 19.392, 1: 2.001, 2: 2.232, 3: 2.846, 4: 2.587, 5: 2.233, 6: 1.902, 7: 1.51, 8: 1.606, 9: 1.534, 10: 1.447, 11: 1.382, 12: 1.275, 13: 1.156, 14: 1.099, 15: 1.055}
+   valid share by t: {0: 0.195, 1: 0.517, 2: 0.611, 3: 0.732, 4: 0.819, 5: 0.792, 6: 0.893, 7: 0.886, 8: 0.94, 9: 0.966, 10: 0.987, 11: 1.0, 12: 1.0, 13: 1.0, 14: 1.0, 15: 1.0}
+fresh: live 91 | D1 share with a doubling pair 0.560 [0.462, 0.655] (n 91) | D2 r_J(t_b)/r_J(t_b-2) 1.005 [0.932, 1.098] (n 85), r_O 0.844 [0.739, 0.949] (n 91), cases without t_b-2 6 | D3 share within one step 0.066 [0.013, 0.133] (n 91) | largest adjacent ratio median 2.246 [1.829, 2.918] (n 91) | doubling pairs at t_b 9 of 76
+   r_J medians by t: {0: 2.51, 1: 1.371, 2: 1.755, 3: 1.195, 4: 1.17, 5: 1.141, 6: 1.029, 7: 0.915, 8: 0.848, 9: 0.897, 10: 0.928, 11: 0.872, 12: 0.902, 13: 0.946, 14: 0.983, 15: 1.027}
+   r_O medians by t: {0: 5.348, 1: 1.79, 2: 3.069, 3: 1.956, 4: 1.999, 5: 1.847, 6: 1.67, 7: 1.713, 8: 1.607, 9: 1.543, 10: 1.431, 11: 1.311, 12: 1.264, 13: 1.107, 14: 1.068, 15: 1.088}
+   valid share by t: {0: 0.286, 1: 0.549, 2: 0.604, 3: 0.637, 4: 0.758, 5: 0.758, 6: 0.791, 7: 0.846, 8: 0.901, 9: 0.934, 10: 1.0, 11: 1.0, 12: 1.0, 13: 1.0, 14: 1.0, 15: 1.0}
+anchor: 240 cases, median |dev| 2.60e-03, max 2.76e-02
+VERDICT rules: {'D1 primary': 'not read', 'D2 primary': 'not read', 'D3 primary': 'not read', 'D1 fresh': 'not read', 'D2 fresh': 'not read', 'D3 fresh': 'not read', 'D1 decision': 'not read'}
+  verdict D1 primary: {'verdict': 'not read'}
+  verdict D2 primary: {'verdict': 'not read'}
+  verdict D3 primary: {'verdict': 'not read'}
+  verdict D1 fresh: {'verdict': 'not read'}
+  verdict D2 fresh: {'verdict': 'not read'}
+  verdict D3 fresh: {'verdict': 'not read'}
