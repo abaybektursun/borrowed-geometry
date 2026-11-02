@@ -1,5 +1,8 @@
-"""REALIZEDNULL N3 job: pure-logic tests on tiny tensors, no model, no N1.
+"""REALIZEDNULL N3 job: pure-logic tests on tiny tensors, and its integration with N1, with no model.
 
+The integration tests at the end call every `# N1:` call site's real N1 function (infra/pg/realizednull_core.py)
+on inputs built by N3's own helpers, from Gram and probe passes over a toy 18-layer attention model with
+PaliGemma's call signature, and feed N3's job_metrics to N1's gates().
 Run: python3 -m pytest infra/aws_pg/jobs/test_realizednull_pg1.py -q
 """
 import inspect
@@ -13,6 +16,8 @@ import torch
 
 from infra.aws_pg.jobs import gutenberg_gb1, invariant_core_func
 from infra.aws_pg.jobs import realizednull_pg1 as rn
+from infra.pg import gutenberg_core as G
+from infra.pg import realizednull_core as R
 
 T0 = "2026-11-01T00:00:00Z"
 
@@ -72,8 +77,11 @@ class _Tok:
                 i += 1
         return SimpleNamespace(input_ids=torch.tensor([ids]))
 
-    def decode(self, ids):
+    def decode(self, ids, skip_special_tokens=False):
         return "".join("x\n" if t == self.MERGE else chr(t) for t in ids)
+
+    def convert_ids_to_tokens(self, ids):
+        return self.decode([ids]) if isinstance(ids, int) else [self.decode([t]) for t in ids]
 
 
 class _Proc:
@@ -193,7 +201,7 @@ def _run_writers(out, f_shift):
         rec.write_samples(arm, payload(sel["open"]), payload(sel["sealed"]))
         rec.done(arm)
     sink.json("metrics.json", rn.metrics_doc(rec, {"G-PRE1": rn.pre1_gate(
-        rec.summary["none"][rn.wkey("ppl", sp["R"])], sp["R"])}, {"smoke": False}))
+        rec.summary["none"][rn.wkey("ppl", sp["R"])], sp["R"])}, {"smoke": False}, {"mask": "native"}))
 
 
 def _open_files(root):
@@ -332,6 +340,19 @@ def test_smoke_sets_windows_and_draws():
     assert len(top) == 65 and "em_mean_s59" in top and "rt_s40" in top and "emt_s40" not in top
 
 
+def test_family_gates_count_as_n1_does():
+    """G-PIVOT counts every record with pivot = True, matched or not (N1's gates, §6.1 "share of a family's
+    draws with pivot = True"); an unreachable summed target is reported as "sum", not cast to a layer."""
+    base = {"pivot": False, "matched": True, "reachable": True, "exhausted": False, "unreachable_layers": []}
+    cons = {"rt_s0": {**base, "pivot": True, "matched": False, "exhausted": True},
+            "rt_s1": {**base, "matched": False, "reachable": False, "exhausted": True, "unreachable_layers": [3, "sum"]},
+            "rt_s2": {**base, "pivot": True}, "rt_s3": base}
+    fg = rn.family_gates(cons, list(cons))
+    assert fg["G-PIVOT"]["share"] == 0.5 and fg["G-EXHAUST"]["share"] == 0.5
+    assert not fg["G-REACH"]["pass"] and fg["G-REACH"]["unreachable_layers"] == [3, "sum"]
+    assert fg["G-REACH"]["unreachable_draws"] == [1]
+
+
 def test_budget_from_parent_cmdline():
     raw = b"timeout\x00--signal=KILL\x002400s\x00/opt/pg/venv/bin/python\x00-m\x00" \
           b"infra.aws_pg.jobs.realizednull_pg1\x00--smoke\x00--out\x00/work/out\x00"
@@ -357,3 +378,342 @@ def test_preflight_bands_match_spec():
     assert rn.pre1_gate(22.03, R)["pass"]
     for bad in (36.8, 22.08, 21.98):                      # 36.8: the sdpa failure mode
         assert not rn.pre1_gate(bad, R)["pass"]
+
+
+# ---------------- integration with N1: every `# N1:` call site on inputs N3 builds ----------------
+
+N_TOY, VOCAB_TOY, K_TOY = 16, 1000, 2
+KW_TOY = {"k": K_TOY, "n_grid": 8, "n_probe": 8, "tol_sum": 0.005, "tol_layer": 0.05, "heavy_frac": 0.01,
+          "max_resample": 2000, "max_closing": 50, "max_redraws": 3}
+THE, A = ord("e"), ord("a")                              # the text probe's "▁the" / "▁a" stand-ins
+
+
+class _Attn(torch.nn.Module):
+    def __init__(self, n):
+        super().__init__()
+        self.q_proj, self.k_proj, self.v_proj, self.o_proj = (torch.nn.Linear(n, n, bias=False) for _ in range(4))
+
+
+class _Layer(torch.nn.Module):
+    def __init__(self, n):
+        super().__init__()
+        self.self_attn = _Attn(n)
+
+
+class _Toy(torch.nn.Module):
+    """18 one-head attention layers of width N_TOY on a token embedding, called as PaliGemma is. A 2-D
+    attention_mask (the processor's) is read as causal; a 4-D float mask (forced_mask) is added to the
+    scores as given. Token id+1 gets +8 on the logits, so top-1 is right where the next character is the
+    successor (the "abcdefgh" run) and wrong elsewhere."""
+
+    def __init__(self):
+        super().__init__()
+        torch.manual_seed(0)
+        self.emb = torch.nn.Embedding(VOCAB_TOY, N_TOY)
+        self.layers = torch.nn.ModuleList(_Layer(N_TOY) for _ in range(rn.N_LAYERS))
+        self.out = torch.nn.Linear(N_TOY, VOCAB_TOY, bias=False)
+
+    def forward(self, input_ids, attention_mask, pixel_values):
+        h = self.emb(input_ids)
+        S = h.shape[1]
+        add = (torch.full((S, S), float("-inf")).triu(1) if attention_mask.dim() == 2
+               else attention_mask[0, 0].float())
+        for layer in self.layers:
+            a = layer.self_attn
+            w = torch.softmax(a.q_proj(h) @ a.k_proj(h).transpose(-1, -2) / N_TOY ** 0.5 + add, dim=-1)
+            h = h + a.o_proj(w @ a.v_proj(h))
+        succ = torch.nn.functional.one_hot((input_ids + 1) % VOCAB_TOY, VOCAB_TOY)
+        return SimpleNamespace(logits=self.out(h) + 8.0 * succ)
+
+
+def _toy_texts(n):
+    rng = np.random.default_rng(5)
+    letters = list("bcdfghjklmnpqrstvwz")
+    return ["".join(rng.choice(letters, 40 + 4 * w)) + "abcdefgh" + "".join(rng.choice(list("eiouy "), 40)) + "q"
+            for w in range(n)]
+
+
+@pytest.fixture(scope="module")
+def toy():
+    """main()'s pipeline from the probes to verification and the D Gram, on the toy model: 6 windows
+    (C = 0-3, D = 4-5, the smoke's split), a k = 2 band drawn inside the top-6 eigenvectors of Σ_all, two
+    draws of every constructed family. In this toy the rtall and emt draws match and the other families are
+    unreachable at some heavy layer, so both paths run."""
+    tok = _Tok()
+    model = _Toy().eval()
+    pg = rn.PG1(model, model.layers, "cpu")
+    units, trimmed = rn.make_units(_toy_texts(6), tok, _Proc(tok), image=None)
+    assert trimmed == [] and all(u["pos"] == rn.N_PREFIX for u in units)
+    sp = rn.splits(6, 4)
+    uvec = torch.as_tensor(rn.probe_vector(N_TOY), dtype=torch.float32)
+    rec_probe = {"native": rn.probe_mode(pg, units[0], "native", THE, A, uvec),
+                 "forced": {m: rn.probe_mode(pg, units[0], m, THE, A, uvec) for m in rn.FORCED}}
+    gC, nC = rn.gram_pass(pg, units, sp["C"], "native", class_sums=True)
+    gD, _ = rn.gram_pass(pg, units, sp["D"], "native", class_sums=False)
+    W64 = [layer.self_attn.q_proj.weight.detach().double().numpy() for layer in model.layers]
+    Ms = [W.T @ W for W in W64]
+    ecT, ecA = rn.eigen_sets(gC, iter(W64))
+    rng = np.random.default_rng(7)
+    band = [e["V"][:, :6] @ G.haar_frame(6, K_TOY, rng) for e in ecT]
+    fam_in = rn.quantity_inputs(ecT, ecA)
+    tgt = rn.band_targets(fam_in, band)
+    grids = rn.quantity_grids(fam_in, sorted(tgt), KW_TOY)
+    cons, bases, names = {}, {}, {}
+    for fam in rn.FAMILIES:
+        recs, b, _ = rn.construct_family(fam, [0, 1], fam_in, tgt, grids, KW_TOY)
+        cons.update(recs)
+        bases.update(b)
+        names[fam] = list(recs)
+    hookq = rn.verify_pass(pg, units, sp["C"], "native", rn.verify_entries(band, bases, cons))
+    return SimpleNamespace(tok=tok, model=model, pg=pg, units=units, sp=sp, rec_probe=rec_probe, gC=gC, nC=nC,
+                           gD=gD, W64=W64, Ms=Ms, ecT=ecT, ecA=ecA, VT=[e["V"] for e in ecT], band=band,
+                           fam_in=fam_in, tgt=tgt, grids=grids, cons=cons, bases=bases, names=names, hookq=hookq)
+
+
+def test_n1_mask_probe_verdict_on_the_toy_masks(toy):
+    """mask_probe_verdict on probe_mode's numbers: the toy's native mask reads causal, and each forced mask
+    passes its own self-test, as main() records it; probe_numbers carries exactly N1's four arguments."""
+    rp = toy.rec_probe
+    assert rp["native"]["mode"] == "causal" and not rp["native"]["image_sees_text"]
+    assert {m: r["mode"] for m, r in rp["forced"].items()} == {m: m for m in rn.FORCED}
+    assert rp["forced"]["bidir"]["image_sees_text"] and rp["forced"]["prefixlm"]["r_prior"] >= 1e-3
+    mp = rn.probe_numbers(rp, "on")
+    assert R.mask_probe_verdict(**mp["native"]) == "causal"
+    assert {m: R.mask_probe_verdict(**v) for m, v in mp["forced"].items()} == {m: m for m in R.MODES}
+
+
+def _capture(toy, L, windows):
+    """Every q_proj input row at layer L over the windows, with its class (prefix position, or the text
+    block) and whether it is a scored text position."""
+    H, cls, inT = [], [], []
+    hk = toy.model.layers[L].self_attn.q_proj.register_forward_pre_hook(
+        lambda _m, a: H.append(a[0][0].double().clone()))
+    with torch.inference_mode():
+        for w in windows:
+            u = toy.units[w]
+            toy.pg.forward(u, "native")
+            S, p = u["input_ids"].shape[1], u["pos"]
+            cls += [min(t, p) for t in range(S)]
+            inT += [p <= t < p + u["n_text"] - 1 for t in range(S)]
+    hk.remove()
+    return torch.cat(H).numpy(), np.array(cls), np.array(inT)
+
+
+def test_n1_class_means_eigencoords_and_arm_stats_call_sites(toy):
+    """class_means on class_inputs, eigencoords on eigen_sets' inputs, arm_stats on arm_stats_grams and
+    arm_stats_means: the returned keys N3 reads exist, and the numbers equal direct sums over the hook's
+    rows at one layer (class means, centered energy share, realized perturbation, denominators)."""
+    sums, counts = rn.class_inputs(toy.gC, len(toy.sp["C"]), toy.nC["text"])
+    means = [R.class_means(sums[L], counts) for L in range(rn.N_LAYERS)]
+    mu = [rn.class_rows(m) for m in means]
+    assert mu[0].shape == (rn.N_PREFIX + 1, N_TOY)
+    assert {"V", "mu", "Mp", "Sp", "denom"} <= set(toy.ecT[0]) and {"V", "Mp", "Sp"} <= set(toy.ecA[0])
+    gramsC = rn.arm_stats_grams(toy.gC, toy.VT, toy.Ms)
+    gramsD = rn.arm_stats_grams(toy.gD, toy.VT, toy.Ms)
+    assert gramsC["denom_T"] == pytest.approx([e["denom"] for e in toy.ecT], rel=1e-12)
+    assert gramsC["denom_all"] == pytest.approx([e["denom"] for e in toy.ecA], rel=1e-12)
+    meansC = rn.arm_stats_means(mu, counts, toy.gC, toy.nC["T"])
+    stC = R.arm_stats(toy.band, gramsC, toy.W64, meansC)
+    stD = R.arm_stats(toy.band, gramsD, toy.W64, None)
+    cols = {"e_all", "e_T", "E_T", "N_T", "rho_T", "N_all", "rho_all", "w_top1", "w_top5", "leverage_max", "gain"}
+    assert cols | {"e_all_centered", "N_T_centered"} <= set(stC) and cols <= set(stD)
+    assert "e_all_centered" not in stD
+    with pytest.raises(ValueError):                       # main() never calls it for ident_*
+        R.arm_stats([np.zeros((N_TOY, 0))] * rn.N_LAYERS, gramsC, toy.W64, None)
+    L = 5
+    H, cls, inT = _capture(toy, L, toy.sp["C"])
+    mu_true = np.stack([H[cls == c].mean(axis=0) for c in range(rn.N_PREFIX + 1)])
+    assert np.allclose(mu[L], mu_true, rtol=1e-4, atol=1e-5)
+    U, W = toy.band[L], toy.W64[L]
+    Hc = H - mu_true[cls]
+    assert stC["e_all_centered"][L] == pytest.approx(((Hc @ U) ** 2).sum() / (Hc ** 2).sum(), rel=1e-4)
+    HT = H[inT]
+    assert stC["N_T"][L] == pytest.approx(((HT @ U @ U.T @ W.T) ** 2).sum(), rel=1e-4)
+    assert stC["N_T_centered"][L] == pytest.approx((((HT - mu_true[-1]) @ U @ U.T @ W.T) ** 2).sum(), rel=1e-4)
+    assert stC["rho_T"][L] == pytest.approx(stC["N_T"][L] / ((HT @ W.T) ** 2).sum(), rel=1e-4)
+    HD, _, inTD = _capture(toy, L, toy.sp["D"])
+    assert stD["rho_all"][L] == pytest.approx(((HD @ U @ U.T @ W.T) ** 2).sum() / ((HD @ W.T) ** 2).sum(),
+                                              rel=1e-4)
+
+
+def test_n1_realized_quantity_reach_grid_construct_draw_call_sites(toy):
+    """band_targets, quantity_grids and construct_family call N1 as main() does: grids per quantity, seeds
+    190_000 + L and the §3.2 base seeds; each record keeps every construct_draw key but Ue; a matched
+    draw's basis, mapped to model coordinates, reproduces its constructed N through the hooks (G-MATCH)."""
+    for q, t in toy.tgt.items():
+        assert t.shape == (rn.N_LAYERS,) and np.all(t > 0)
+        assert toy.hookq[f"band|{q}"] == pytest.approx(t, rel=1e-4)          # Gram == hooks for the band
+    for q, g in toy.grids.items():
+        assert len(g) == rn.N_LAYERS and {"m", "median_top", "median_bottom"} <= set(g[0])
+        Mp, Sp, _ = toy.fam_in[q]
+        again = R.reach_grid(Mp[3], Sp[3], k=K_TOY, n_grid=8, n_probe=8, seed=R.GRID_SEED_BASE + 3)
+        assert all(np.array_equal(again[key], g[3][key]) for key in again)
+    want = {"N", "N_sum", "family", "m", "draws", "pivot", "matched", "reachable", "unreachable_layers",
+            "redraw", "exhausted", "seconds", "fail_reason", "family_name", "slot", "base_seed", "wall_seconds"}
+    for fam, names in toy.names.items():
+        assert names == [f"{fam}_s0", f"{fam}_s1"]
+        assert [toy.cons[n]["base_seed"] for n in names] == [rn.FAMILIES[fam]["seed"] + 1000 * s for s in (0, 1)]
+        for n in names:
+            assert set(toy.cons[n]) == want
+        rows = rn.verify_rows(toy.hookq, names, fam)
+        for n, r in zip(names, rows):
+            assert (r is None) == (n not in toy.bases) == (not toy.cons[n]["matched"])
+            if r is not None:
+                assert r["N"] == pytest.approx(toy.cons[n]["N"], rel=1e-4)
+                assert rn.match_gate(r["N"], r["targets"], toy.sp["C"])["pass"]
+    matched = sorted(n for n, r in toy.cons.items() if r["matched"])
+    assert 0 < len(matched) < len(toy.cons), matched                     # both paths ran
+    for r in toy.cons.values():
+        assert r["matched"] or (r["exhausted"] and r["fail_reason"] and r["N"] is None)
+
+
+def test_n1_sample_record_call_site(toy, tmp_path, monkeypatch):
+    """sample_payload hands N1 sample_record a window built by sample_window and per-position arrays from
+    PG1.scores: each window record has its role, the input as seen, N1's NLL sums equal N3's readout, and
+    the file has a right and a wrong example."""
+    monkeypatch.setattr(rn, "VOCAB", VOCAB_TOY)
+    sp, units, tok = toy.sp, toy.units, toy.tok
+    none = toy.pg.scores(units, range(6), "native")
+    state = {}
+    U = [torch.as_tensor(b, dtype=torch.float32) for b in toy.band]
+    hooks = [(layer.self_attn.q_proj, rn.ablation_hook(U[L], "zero", None, state))
+             for L, layer in enumerate(toy.model.layers)]
+    arm = toy.pg.scores(units, range(6), "native", hooks, state, set())
+    sink = rn.Sink(tmp_path, "smoke", now=lambda: T0)
+    rec = rn.Recorder(sink, sp, ["none", "band"])
+    rec.nll("none", "none", none)
+    rec.nll("band", "zero", arm)
+    sel, Y = rec.select(arm)
+    targets = [u["win_ids"][1:].numpy() for u in units]
+    pay = rn.sample_payload({"arm": "band"}, sel["open"], arm, rec.none, units, targets, tok)
+    assert [w["role"] for w in pay["windows"]] == ["max", "min", "common"]
+    for w in pay["windows"]:
+        i = w["index"]
+        assert w["text_seen"] == f"<image>×{rn.N_IMAGE} " + chr(2) + units[i]["text"] + "\n"
+        assert w["ntok"] == units[i]["n_text"] - 1 == len(w["positions"])
+        assert w["nll_sum_none"] == pytest.approx(none[i]["nll"], rel=1e-5)
+        assert w["nll_sum_arm"] == pytest.approx(arm[i]["nll"], rel=1e-5)
+        assert w["Y"] == pytest.approx(Y[i], rel=1e-4, abs=1e-6)
+        assert w["right_example"]["top1_arm_is_target"] and not w["wrong_example"]["top1_arm_is_target"]
+    assert pay["examples"]["none"]["right"]["right_none"] and not pay["examples"]["none"]["wrong"]["right_none"]
+    rec.write_samples("band", pay, None)
+    assert json.loads((tmp_path / "samples/smoke/band.json").read_text())["windows"][2]["index"] == sp["common_open"]
+
+
+def test_n1_provenance_and_env_keys(tmp_path, monkeypatch):
+    """main() reads provenance() through _n1() and stamps env.json with N1's key names, which G-ENV reads."""
+    p = tmp_path / "realizednull_provenance.json"
+    p.write_text(json.dumps({"program": "realizednull", "commit_sha": "c" * 40}))
+    monkeypatch.setattr(R, "PROVENANCE_FILE", p)
+    assert rn._n1() is R and rn._n1().provenance()["commit_sha"] == "c" * 40
+    env = {"transformers": "5.9.0", "torch": "2.12.0", "numpy": "2.4.6", "cuda": "13.0", "gpu_name": "NVIDIA L4",
+           "instance_type": "g6.xlarge", "_attn_implementation": "eager", "mask": "native"}
+    assert rn.env_gate(env)["pass"] and set(rn.env_gate(env)) >= {"missing", "_attn_implementation"}
+    assert not rn.env_gate({**env, "_attn_implementation": "sdpa"})["pass"]
+    assert rn.env_gate({**env, "gpu_name": None})["missing"] == ["gpu_name"]
+    src = inspect.getsource(rn.main)
+    assert '"gpu_name":' in src and '"_attn_implementation":' in src and "R.ENV_KEYS" in src
+
+
+def _recorder(sink, sp):
+    """A Recorder whose arms (none, every G-PRE2-4 arm, the identity pair, the positive controls) carry
+    synthetic per-window NLL on the smoke's windows."""
+    arms = ["none", *R.PRE_ARMS, "ident_zero", "band_dup", "ident_mean", "topsigma32_mean", "haar_mean_s0"]
+    rec = rn.Recorder(sink, sp, arms)
+    for k, arm in enumerate(arms):
+        rec.nll(arm, "zero", {w: {"nll": 1500.0 + 7.0 * k + w, "ntok": 511} for w in sp["R"]})
+    return rec
+
+
+def test_job_metrics_is_n1_gates_input(toy, tmp_path):
+    """metrics.json → job_metrics, assembled as main() assembles it and read back from the file, is accepted
+    by N1's gates(); N1's G-ENV, G-MASK, G-PRE0, G-PRE2, G-REACH, G-PIVOT, G-EXHAUST, G-MATCH and G-GEN agree
+    with N3's own records; a missing identity arm makes N1's G-READOUT fire."""
+    sp, C_ = toy.sp, toy.sp["C"]
+    sink = rn.Sink(tmp_path, "smoke", now=lambda: T0)
+    rec = _recorder(sink, sp)
+    gramsD = rn.arm_stats_grams(toy.gD, toy.VT, toy.Ms)
+    opD = {"N_T": (toy.Ms, gramsD["T"]), "N_all": (toy.Ms, gramsD["all"]),
+           "E_T": ([np.eye(N_TOY)] * rn.N_LAYERS, gramsD["T"])}
+    bandD = {q: rn.summed_quantity(toy.band, *opD[q]) for q in opD}
+    env = {"transformers": "5.9.0", "torch": "2.12.0", "numpy": "2.4.6", "cuda": "13.0", "gpu_name": "NVIDIA L4",
+           "instance_type": "g6.xlarge", "_attn_implementation": "eager", "mask": "native", "args": {"smoke": True}}
+    gates = {"G-ENV": rn.env_gate(env), "G-EMATCH": {"draws": {}, "n": 1, "n_pass": 1},
+             "G-MATCH": {}, "G-GEN": {}, "G-REACH": {}, "G-PIVOT": {}, "G-EXHAUST": {}}
+    jm = {"env": {k: env[k] for k in R.ENV_KEYS + ("_attn_implementation",)}, "mask": "native",
+          "mask_probe": rn.probe_numbers(toy.rec_probe, "on"),
+          "ematch": [None] * 3 + [[{"e_target": 0.02, "e_realized": 0.0205}] * rn.N_LAYERS],
+          "construction": {f: [toy.cons[n] for n in names] for f, names in toy.names.items()},
+          "verify_C": {}, "gen_D": {}}
+    for fam, names in toy.names.items():
+        for gid, v in rn.family_gates(toy.cons, names).items():
+            gates[gid][fam] = v
+        vrows = jm["verify_C"][fam] = rn.verify_rows(toy.hookq, names, fam)
+        grows = jm["gen_D"][fam] = rn.gen_rows(names, toy.bases, fam, opD, bandD)
+        gates["G-MATCH"][fam] = {"draws": {n: rn.match_gate(r["N"], r["targets"], C_)
+                                           for n, r in zip(names, vrows) if r is not None}, "n": len(names)}
+        gates["G-GEN"][fam] = {"draws": {n: {"pass": abs(r["N_sum"] / r["target_sum"] - 1) <= 0.05}
+                                         for n, r in zip(names, grows) if r is not None}, "n": len(names)}
+        for gid in ("G-MATCH", "G-GEN"):
+            gates[gid][fam]["n_pass"] = sum(d["pass"] for d in gates[gid][fam]["draws"].values())
+    gb1_nll = {"per_window_by_site": {"q": {rn.GB1_ARM[arm]: {"nll": [rec.nll_open[arm][w] for w in sp["R"]]}
+                                            for arm in rn.PRE0_ARMS}}}
+    jm["pre0"] = rn.pre0_input(rec.nll_open, gb1_nll, sp["R"])
+    gates["G-PRE0"] = rn.pre0_rows(rec.nll_open, gb1_nll, sp["R"])
+    gates["G-PRE2"] = rn.pre_gate(rec.summary, ["band"], sp["R"])
+    dc = {"c_D": {"band": 0.15, "band_dup": 0.15, "ident_mean": 0.0, "topenergy32": 6.2, "topsigma32_mean": 2.0},
+          "c_D_draws": {"haar": [0.006, 0.009], "haar_mean": [0.004, 0.005], "em": [0.45] * 4,
+                        "em_mean": [0.30] * 4, **{f: [0.15] * 2 for f in R.CONSTRUCTED}},
+          "Y_band_mean_D": [0.10, 0.11, 0.09, 0.10], "id_max": {"ident_zero": 0.0, "ident_mean": 0.0},
+          "id_windows": "0-97", "boot": {s: {"n_degenerate": 0, "n_boot": 10000} for s in "EMRT"},
+          "f_H2": 0.05, "noleak": {"leaks": []}, "planned_draws": {s: 2 for s in "EMRT"}}
+
+    def n1_gates():
+        sink.json("metrics.json", rn.metrics_doc(rec, gates, {"smoke": True}, jm))     # the job's writer
+        got = json.loads((tmp_path / "metrics.json").read_text())["job_metrics"]
+        assert "run" not in got and "pre1_reference" not in got
+        return R.gates({**got, "run": "R1", "pre1_reference": None}, dc)
+
+    g = n1_gates()
+    assert g["G-ENV"]["pass"] and gates["G-ENV"]["pass"]
+    assert g["G-MASK"]["value"]["native"] == toy.rec_probe["native"]["mode"] == "causal"
+    assert all(g["G-MASK"]["value"]["selftest"].values()) and not g["G-MASK"]["mask_unknown"]
+    assert g["G-PRE0"]["pass"] and gates["G-PRE0"]["pass"]
+    assert g["G-PRE2"]["value"]["band"]["dnll"] == pytest.approx(gates["G-PRE2"]["arms"]["band"]["dnll_w0_5"])
+    assert g["G-EMATCH"]["pass"]
+    for fam, names in toy.names.items():
+        assert g[f"G-REACH:{fam}"]["pass"] == gates["G-REACH"][fam]["pass"]
+        assert g[f"G-REACH:{fam}"]["value"]["unreachable_layers"] == gates["G-REACH"][fam]["unreachable_layers"]
+        assert g[f"G-PIVOT:{fam}"]["value"] == gates["G-PIVOT"][fam]["share"]
+        assert g[f"G-EXHAUST:{fam}"]["value"] == gates["G-EXHAUST"][fam]["share"]
+        for gid in ("G-MATCH", "G-GEN"):
+            fails = [i for i, n in enumerate(names) if n in gates[gid][fam]["draws"]
+                     and not gates[gid][fam]["draws"][n]["pass"]]
+            assert g[f"{gid}:{fam}"]["value"] == fails, (gid, fam)
+    assert all(g[f"G-READOUT:{s}"]["pass"] for s in "EMRT")
+    rec.summary.pop("ident_mean")                         # the identity pair is now missing a number
+    g = n1_gates()
+    assert not any(g[f"G-READOUT:{s}"]["pass"] for s in "EMRT")
+
+
+class _BeforeModel(Exception):
+    """Raised in place of hf_setup(), main()'s first step that needs the box."""
+
+
+def test_smoke_main_parses_and_writes_start_marker_without_a_model(tmp_path, monkeypatch):
+    """main() with --smoke as run_job.sh launches it: the budget from the parent `timeout` command line,
+    the smoke's sample directory, and `start` as the first event, before any model step."""
+    raw = (b"timeout\x00--signal=KILL\x002400s\x00/opt/pg/venv/bin/python\x00-m\x00"
+           b"infra.aws_pg.jobs.realizednull_pg1\x00--smoke\x00--out\x00" + str(tmp_path).encode() + b"\x00")
+    monkeypatch.setattr(rn, "parent_cmdline", lambda: raw)
+
+    def before_model():
+        raise _BeforeModel
+    monkeypatch.setattr(rn, "hf_setup", before_model)
+    argv = [x.decode() for x in raw.split(b"\x00")[6:-1]]                # --smoke --out <dir>
+    with pytest.raises(_BeforeModel):
+        rn.main(argv)
+    rows = [json.loads(x) for x in (tmp_path / "events.jsonl").read_text().splitlines()]
+    assert [r["stage"] for r in rows] == ["start"] and rows[0]["budget_s"] == 2400
+    assert (tmp_path / "samples/smoke").is_dir() and (tmp_path / "sealed/samples").is_dir()
+    assert not (tmp_path / "samples/discovery").exists()

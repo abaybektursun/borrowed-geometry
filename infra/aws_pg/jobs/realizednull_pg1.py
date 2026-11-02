@@ -9,8 +9,12 @@ is marked `# N1: <function>`. GB-1's instrument (gutenberg_gb1.py) and FUNC's fo
 Sealing (G-NOLEAK): windows >= 98 are written only under out/sealed/. Nothing over them is printed,
 logged or summarized anywhere else, and `Sink` asserts this on every unsealed write.
 
-Fail loud: no try/except anywhere. A registered preflight stop (§9.4: G-PRE1, G-PRE2-4 under the native
-mask) writes metrics.json with `stopped` and returns.
+Fail loud: nothing in the job catches an error. A registered preflight stop (§9.4: G-PRE1, G-PRE2-4 under
+the native mask) writes metrics.json with `stopped` and returns.
+
+`metrics.json → job_metrics` is the job side of N1's `gates(job_metrics, discovery)` input, with N1's key
+names (env, mask, mask_probe, pre0, ppl_R, ematch, construction, verify_C, gen_D, readout_validity). The
+analysis adds `run` and `pre1_reference`, which the job cannot know. Every number in it is on windows < 98.
 
     python3 scripts/realizednull_stamp.py
     ./infra/aws_pg/pg run infra.aws_pg.jobs.realizednull_pg1 --args " --smoke" \
@@ -209,6 +213,11 @@ def budget_s_from_cmdline(raw):
     secs = [x for x in argv[1:] if re.fullmatch(r"\d+s", x)]
     assert secs, argv
     return int(secs[0][:-1])
+
+
+def parent_cmdline():
+    """The job's parent's command line (run_job.sh's `timeout`), from /proc."""
+    return pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes()
 
 
 def instance_type():
@@ -526,9 +535,20 @@ class Recorder:
                                          "skipped": self.skipped, "utc": self.sink.now()})
 
 
+def present(d):
+    """d when every number in it exists, else None. N1's G-READOUT reads None as a missing number (§6.1);
+    an empty family counts as missing."""
+    def full(x):
+        if isinstance(x, dict):
+            return bool(x) and all(full(v) for v in x.values())
+        return x is not None
+    return d if full(d) else None
+
+
 def readout_validity(summary, gates, sp):
     """The three numbers G-READOUT reads per confirmatory statistic (§6.1): fit on both sides, the
-    positive control, the identity pair, on R/D windows. A number that does not exist is None."""
+    positive control, the identity pair, on R/D windows. A part with any number missing (an arm that did
+    not run, a gate with no draws) is None, so N1's G-READOUT fires on it."""
     R, D = sp["R"], sp["D"]
     c = lambda arm: summary.get(arm, {}).get(wkey("c", D))
     y = lambda arm: summary.get(arm, {}).get(wkey("max_abs_Y", R))
@@ -543,20 +563,24 @@ def readout_validity(summary, gates, sp):
     def counts(gate, family=None):
         g = gates.get(gate, {})
         g = g.get(family, {}) if family else g
-        return {"n_pass": g.get("n_pass"), "n": g.get("n")}
+        return {"n_pass": g.get("n_pass"), "n": g.get("n") or None}        # n = 0: no draw to fit
+
+    def part(fit, pos):
+        return {"fit": present(fit), "positive_control": present(pos), "identity": present(identity)}
     fit_em = {"G-EMATCH": counts("G-EMATCH")}
-    return {"E": {"fit": fit_em, "positive_control": pos_zero, "identity": identity},
-            "M": {"fit": fit_em, "positive_control": pos_mean, "identity": identity},
-            "R": {"fit": {g: counts(g, "rt") for g in ("G-MATCH", "G-GEN")},
-                  "positive_control": pos_zero, "identity": identity},
-            "T": {"fit": {g: counts(g, "emt") for g in ("G-MATCH", "G-GEN")},
-                  "positive_control": pos_zero, "identity": identity}}
+    return {"E": part(fit_em, pos_zero), "M": part(fit_em, pos_mean),
+            "R": part({g: counts(g, "rt") for g in ("G-MATCH", "G-GEN")}, pos_zero),
+            "T": part({g: counts(g, "emt") for g in ("G-MATCH", "G-GEN")}, pos_zero)}
 
 
-def metrics_doc(rec, gates, info):
+def metrics_doc(rec, gates, info, jm):
+    """metrics.json: the job-side gate records, every arm's R/D summary, readout_validity, and job_metrics
+    (jm plus ppl_R and readout_validity), the job side of N1's gates() input."""
+    rv = readout_validity(rec.summary, gates, rec.sp)
+    ppl_R = {arm: s[wkey("ppl", rec.sp["R"])] for arm, s in rec.summary.items()}
     return {"program": "realizednull", "job": "realizednull_pg1", **info, "gates": gates,
             "arms": rec.summary, "arms_done": rec.done_arms, "skipped": rec.skipped,
-            "readout_validity": readout_validity(rec.summary, gates, rec.sp)}
+            "readout_validity": rv, "job_metrics": {**jm, "ppl_R": ppl_R, "readout_validity": rv}}
 
 
 # ===========================================================================
@@ -564,10 +588,10 @@ def metrics_doc(rec, gates, info):
 # ===========================================================================
 
 def env_gate(env):
-    need = ("transformers", "torch", "numpy", "cuda", "gpu", "instance_type")
-    missing = [k for k in need if not env.get(k)]
-    return {"missing": missing, "attn_implementation": env.get("attn_implementation"),
-            "pass": not missing and env.get("attn_implementation") == "eager"}
+    """G-ENV on env.json with N1's key names: every N1 ENV_KEYS entry, and _attn_implementation == "eager"."""
+    missing = [k for k in _n1().ENV_KEYS if not env.get(k)]
+    return {"missing": missing, "_attn_implementation": env.get("_attn_implementation"),
+            "pass": not missing and env.get("_attn_implementation") == "eager"}
 
 
 def pre1_gate(ppl_none, R):
@@ -604,6 +628,14 @@ def pre0_rows(nll_open, gb1_nll, windows):
     return {"arms": out, "pass": all(v["pass"] for v in out.values())}
 
 
+def pre0_input(nll_open, gb1_nll, windows):
+    """job_metrics → pre0 (smoke) as N1's gates() reads it: per-window NLL of none, band, em_s0 under this
+    run and under GB-1 (its arm names)."""
+    q = gb1_nll["per_window_by_site"]["q"]
+    return {"run": {arm: [nll_open[arm][w] for w in windows] for arm in PRE0_ARMS},
+            "gb1": {GB1_ARM[arm]: [q[GB1_ARM[arm]]["nll"][w] for w in windows] for arm in PRE0_ARMS}}
+
+
 def p1_rows(nll_open, ppl_by_mode, gb1_nll, R, smoke):
     """P1 / P1-smoke inputs (§6.6): which forced mode reproduces GB-1's `none`. Smoke: per-window NLL on
     windows 0-5 within rel 2e-3; full: ppl on 0-97 within rel 2e-3 of 22.0297."""
@@ -625,13 +657,14 @@ def ematch_gate(e_target, e_real):
     return {"failing_layers": bad, "pass": not bad}
 
 
-def match_gate(hook_q, band_q, dose, targets, windows):
-    """G-MATCH: hook-verified summed quantity within 1% of dose × the band's, heavy layers (>= 1% of the
-    summed construction target) within 5.5%."""
-    ref = dose * np.asarray(band_q)
-    per = np.asarray(hook_q) / ref
-    heavy = np.asarray(targets) >= 0.01 * np.sum(targets)
-    ratio = float(np.sum(hook_q) / np.sum(ref))
+def match_gate(N, targets, windows):
+    """G-MATCH as N1 reads a verify_C row: hook-verified summed quantity N within 1% of the summed target
+    (dose × the hook-verified band quantity, verify_rows), heavy layers (target >= 1% of the summed target)
+    within 5.5%."""
+    ref = np.asarray(targets)
+    per = np.asarray(N) / ref
+    heavy = ref >= 0.01 * np.sum(ref)
+    ratio = float(np.sum(N) / np.sum(ref))
     bad = [int(L) for L in np.flatnonzero(heavy & (np.abs(per - 1) > 0.055))]
     return {wkey("ratio_sum", windows): ratio, wkey("ratio_per_layer", windows): per,
             "heavy_layers": np.flatnonzero(heavy), "failing_heavy_layers": bad,
@@ -639,15 +672,180 @@ def match_gate(hook_q, band_q, dose, targets, windows):
 
 
 def family_gates(cons, names):
-    """G-REACH, G-PIVOT, G-EXHAUST for one family's draw indices (§6.1)."""
+    """G-REACH, G-PIVOT, G-EXHAUST for one family's draw indices (§6.1), as N1's gates() computes them:
+    the pivot share counts every record with pivot = True; unreachable_layers is the first unreachable
+    draw's list (layer indices, and "sum" when the summed target is out of range)."""
     recs = [cons[n] for n in names]
     n = len(recs)
-    unreach = sorted({int(L) for r in recs for L in r["unreachable_layers"]})
-    pivot = sum(bool(r["pivot"]) and bool(r["matched"]) for r in recs) / n
+    unreach = [i for i, r in enumerate(recs) if not r["reachable"]]
+    layers = recs[unreach[0]]["unreachable_layers"] if unreach else []
+    pivot = sum(bool(r["pivot"]) for r in recs) / n
     exhausted = sum(bool(r["exhausted"]) for r in recs) / n
-    return {"G-REACH": {"pass": all(bool(r["reachable"]) for r in recs), "unreachable_layers": unreach},
+    return {"G-REACH": {"pass": not unreach, "unreachable_draws": unreach, "unreachable_layers": layers},
             "G-PIVOT": {"share": pivot, "pass": pivot <= 0.25},
             "G-EXHAUST": {"share": exhausted, "pass": exhausted <= 0.25}}
+
+
+# ===========================================================================
+# N1 inputs: each dict N3 hands to realizednull_core is built here, in one place
+# ===========================================================================
+
+PROBE_KEYS = ("d_before", "d_after", "r_prior", "r_self")       # mask_probe_verdict's arguments
+
+
+def probe_numbers(rec_probe, forced_masks):
+    """job_metrics → mask_probe as N1's gates() reads it: the four §2.4 probe numbers per mode."""
+    pick = lambda r: {k: r[k] for k in PROBE_KEYS}
+    return {"native": pick(rec_probe["native"]), "forced_masks": forced_masks,
+            "forced": {m: pick(r) for m, r in rec_probe.get("forced", {}).items()}}
+
+
+def class_inputs(g, n_construct, n_text_positions):
+    """class_means' sums and counts per layer (§2.3) from gram_pass: one class per prefix position (row i
+    of g["prefix"][L], one position per window, so n_construct positions) and one text-block class
+    (positions pos..end of every window, n_text_positions in all)."""
+    n_prefix = g["prefix"][0].shape[0]
+    sums = [{**{i: P[i].astype(np.float64) for i in range(n_prefix)}, "text": t.astype(np.float64)}
+            for P, t in zip(g["prefix"], g["text"])]
+    counts = {**{i: n_construct for i in range(n_prefix)}, "text": n_text_positions}
+    return sums, counts
+
+
+def class_rows(means):
+    """class_means' result as an (n_prefix + 1, n) array: prefix positions 0..pos-1, the text class last
+    (row pos), the layout ablation_hook's "mean" and arm_stats' means["mu"] read."""
+    n_prefix = len(means) - 1
+    return np.stack([means[i] for i in range(n_prefix)] + [means["text"]])
+
+
+def eigen_sets(g, Ws):
+    """eigencoords per layer on C (§2.2), M = W_qᵀW_q in fp64 from each fp64 W_q that Ws yields: sigma_S =
+    Σ_T (for N_T and E_T) and, in its own call with its own V, Σ_all (for N_all)."""
+    R = _n1()
+    ecT, ecA = [], []
+    for L, W in enumerate(Ws):
+        M = W.T @ W
+        SA = g["all"][L].astype(np.float64)
+        ecT.append(R.eigencoords(SA, M, g["T"][L].astype(np.float64)))  # N1: eigencoords
+        ecA.append(R.eigencoords(SA, M, SA))  # N1: eigencoords
+    return ecT, ecA
+
+
+def quantity_inputs(ecT, ecA):
+    """(Mp, Sp, V) per matched quantity: N on T, N on all positions, E on T (W_q replaced by I)."""
+    eye = np.eye(ecT[0]["V"].shape[0])
+    get = lambda ec, key: [e[key] for e in ec]
+    return {"N_T": (get(ecT, "Mp"), get(ecT, "Sp"), get(ecT, "V")),
+            "N_all": (get(ecA, "Mp"), get(ecA, "Sp"), get(ecA, "V")),
+            "E_T": ([eye] * len(ecT), get(ecT, "Sp"), get(ecT, "V"))}
+
+
+def band_targets(fam_in, band):
+    """The band's per-layer quantity in eigen-coordinates, per matched quantity (§2.2 targets)."""
+    R = _n1()
+    out = {}
+    for q, (Mp, Sp, V) in fam_in.items():
+        out[q] = np.array([R.realized_quantity(V[L].T @ band[L], Mp[L], Sp[L])  # N1: realized_quantity
+                           for L in range(len(band))])
+    return out
+
+
+def quantity_grids(fam_in, qs, kw):
+    """reach_grid per layer for each matched quantity in qs, seed 190_000 + L (§2.2, §3.2); every family on
+    that quantity, and every attempt, reuses them (construct_draw's grids=)."""
+    R = _n1()
+    out = {}
+    for q in qs:
+        Mp, Sp, _ = fam_in[q]
+        out[q] = [R.reach_grid(Mp[L], Sp[L], k=kw["k"], n_grid=kw["n_grid"],  # N1: reach_grid
+                               n_probe=kw["n_probe"], seed=R.GRID_SEED_BASE + L) for L in range(len(Mp))]
+    return out
+
+
+def construct_family(fam, slots, fam_in, tgt, grids, kw):
+    """Every draw index s of one RT-family or EM_T family (§2.2, §3.2): construct_draw at base seed
+    FAMILIES[fam]["seed"] + 1000·s on the family's quantity × dose, with that quantity's grids. Returns
+    {name: record} (construct_draw's result without Ue, plus family_name, slot, base_seed, wall_seconds),
+    {name: per-layer model-space basis V @ Ue} for the matched draws, and the construction seconds."""
+    R = _n1()
+    f = FAMILIES[fam]
+    Mp, Sp, V = fam_in[f["q"]]
+    recs, bases, t_con = {}, {}, 0.0
+    for s in slots:
+        name, base_seed = f"{fam}_s{s}", f["seed"] + 1000 * s
+        t0 = time.time()
+        res = R.construct_draw(Mp, Sp, f["dose"] * tgt[f["q"]], base_seed,  # N1: construct_draw
+                               grids=grids[f["q"]], **kw)
+        dt = time.time() - t0
+        t_con += dt
+        recs[name] = {**{k: v for k, v in res.items() if k != "Ue"}, "family_name": fam, "slot": s,
+                      "base_seed": base_seed, "wall_seconds": dt}
+        if res["matched"]:
+            bases[name] = [V[L] @ res["Ue"][L] for L in range(len(V))]
+            for L, U in enumerate(bases[name]):
+                C.orthonormal_or_die(U, f"{name} L{L}")
+    return recs, bases, t_con
+
+
+def verify_entries(band, bases, cons):
+    """verify_pass entries (§2.2): the band under each matched quantity, then every constructed basis under
+    its family's quantity: N on T or on all positions (through W_q), E on T (identity)."""
+    how = {"N_T": ("T", True), "N_all": ("all", True), "E_T": ("T", False)}
+    return ([(f"band|{q}", band, *how[q]) for q in how]
+            + [(n, U, *how[FAMILIES[cons[n]["family_name"]]["q"]]) for n, U in bases.items()])
+
+
+def verify_rows(hookq, names, fam):
+    """job_metrics → verify_C[fam] as N1's gates() reads it (G-MATCH): per draw index, the hook-measured
+    per-layer quantity N on C and its targets, dose × the hook-measured band quantity (heavy layers come
+    from the same targets); None for a draw with no basis."""
+    f = FAMILIES[fam]
+    ref = f["dose"] * np.asarray(hookq["band|" + f["q"]])
+    return [{"N": hookq[n], "targets": ref} if n in hookq else None for n in names]
+
+
+def summed_quantity(U, Mq, Sq):
+    """Σ_L N_L(U) in model coordinates (the trace is basis-invariant), for G-GEN on D."""
+    R = _n1()
+    return float(sum(R.realized_quantity(U[L], Mq[L], Sq[L])  # N1: realized_quantity
+                     for L in range(len(U))))
+
+
+def gen_rows(names, bases, fam, opD, bandD):
+    """job_metrics → gen_D[fam] as N1's gates() reads it (G-GEN): per draw index, the summed quantity on D
+    and dose × the band's; None for a draw with no basis."""
+    f = FAMILIES[fam]
+    return [{"N_sum": summed_quantity(bases[n], *opD[f["q"]]), "target_sum": f["dose"] * bandD[f["q"]]}
+            if n in bases else None for n in names]
+
+
+def arm_stats_grams(g, V, Ms):
+    """arm_stats' grams on one split (N1): Σ_all and Σ_T in fp64, C's eigenbasis V, and this split's
+    realized-share denominators tr(M Σ), the sum eigencoords returns as denom."""
+    S_all = [x.astype(np.float64) for x in g["all"]]
+    S_T = [x.astype(np.float64) for x in g["T"]]
+    return {"all": S_all, "T": S_T, "V": V,
+            "denom_all": [float((M * S).sum()) for M, S in zip(Ms, S_all)],
+            "denom_T": [float((M * S).sum()) for M, S in zip(Ms, S_T)]}
+
+
+def arm_stats_means(mu, counts, g, n_T):
+    """arm_stats' means on C (N1): class means as rows (class_rows), positions per class in the
+    all-position Gram in the same order (class_inputs' counts), the text row, Σ_{t∈T} h_t and |T|. D gets
+    None: its Gram does not hold the positions these means were taken over."""
+    n_prefix = len(counts) - 1
+    cnt = np.array([counts[i] for i in range(n_prefix)] + [counts["text"]], dtype=np.float64)
+    return {"mu": mu, "counts": [cnt] * len(mu), "text": [n_prefix] * len(mu),
+            "T_sum": [x.astype(np.float64) for x in g["sT"]], "T_count": [n_T] * len(mu)}
+
+
+def sample_window(w, u, target, tok):
+    """sample_record's window (N1, §10.1): the processor input as the model saw it, the 256 <image> tokens
+    shown as a count, then <bos>, the window text and the "\n" decoded; the scored targets win_ids[1:]."""
+    ids = u["input_ids"][0]
+    return {"index": w, "n_text": u["n_text"], "target_ids": target,
+            "target_strs": tok.convert_ids_to_tokens(target.tolist()),
+            "text_seen": f"<image>×{N_IMAGE} " + tok.decode(ids[N_IMAGE:].tolist(), skip_special_tokens=False)}
 
 
 # ===========================================================================
@@ -774,11 +972,12 @@ def probe_mode(pg, u, mode, the_id, a_id, uvec):
 def gram_pass(pg, units, windows, mode, class_sums):
     """Σ_all and Σ_T (scored text positions) per layer in fp32 on device (gutenberg_gb1.py:164-165), and
     with class_sums the per-class sums for the mean-ablation means (§2.3) and the T-position sum."""
-    dev = pg.dev
-    z = lambda *s: [torch.zeros(*s, dtype=torch.float32, device=dev) for _ in range(N_LAYERS)]
-    G_ = {"all": z(N_IN, N_IN), "T": z(N_IN, N_IN)}
+    dev, n_layers = pg.dev, len(pg.layers)
+    d = pg.layers[0].self_attn.q_proj.in_features
+    z = lambda *s: [torch.zeros(*s, dtype=torch.float32, device=dev) for _ in range(n_layers)]
+    G_ = {"all": z(d, d), "T": z(d, d)}
     if class_sums:
-        G_.update(prefix=z(N_PREFIX, N_IN), text=z(N_IN), sT=z(N_IN))
+        G_.update(prefix=z(N_PREFIX, d), text=z(d), sT=z(d))
     n = {"text": 0, "T": 0}
     state = {}
 
@@ -794,7 +993,7 @@ def gram_pass(pg, units, windows, mode, class_sums):
                 G_["text"][L] += h[p:].sum(dim=0)
                 G_["sT"][L] += hT.sum(dim=0)
         return hook
-    pg.plain(units, windows, mode, [(pg.layers[L].self_attn.q_proj, mk(L)) for L in range(N_LAYERS)],
+    pg.plain(units, windows, mode, [(pg.layers[L].self_attn.q_proj, mk(L)) for L in range(n_layers)],
              state)
     for w in windows:
         n["text"] += units[w]["input_ids"].shape[1] - units[w]["pos"]
@@ -807,14 +1006,14 @@ def verify_pass(pg, units, windows, mode, entries):
     """§2.2 verification through the hooks, independent of the Gram: per layer Σ_t ||W_q U Uᵀ h_t||² (or
     Σ_t ||Uᵀ h_t||² for the identity) over the entry's positions ("T" or "all"), fp32 per window, summed
     in fp64. entries: [(key, U_by_layer, positions, use_W)] → {key: ndarray[18]}."""
-    dev = pg.dev
-    W = [pg.layers[L].self_attn.q_proj.weight.detach().to(torch.float32) for L in range(N_LAYERS)]
-    per_layer = [[] for _ in range(N_LAYERS)]
+    dev, n_layers = pg.dev, len(pg.layers)
+    W = [pg.layers[L].self_attn.q_proj.weight.detach().to(torch.float32) for L in range(n_layers)]
+    per_layer = [[] for _ in range(n_layers)]
     for key, U, positions, use_W in entries:
-        for L in range(N_LAYERS):
+        for L in range(n_layers):
             Ud = torch.as_tensor(np.ascontiguousarray(U[L]), dtype=torch.float32, device=dev)
             per_layer[L].append((key, Ud, (W[L] @ Ud) if use_W else None, positions))
-    acc = {key: [0.0] * N_LAYERS for key, *_ in entries}
+    acc = {key: [0.0] * n_layers for key, *_ in entries}
     state = {}
 
     def mk(L):
@@ -827,7 +1026,7 @@ def verify_pass(pg, units, windows, mode, entries):
                 v = c @ WU.T if WU is not None else c
                 acc[key][L] = acc[key][L] + v.pow(2).sum().double()
         return hook
-    pg.plain(units, windows, mode, [(pg.layers[L].self_attn.q_proj, mk(L)) for L in range(N_LAYERS)],
+    pg.plain(units, windows, mode, [(pg.layers[L].self_attn.q_proj, mk(L)) for L in range(n_layers)],
              state)
     return {key: np.array([float(x) for x in v]) for key, v in acc.items()}
 
@@ -836,27 +1035,19 @@ def sha256_file(p):
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
 
-def sample_payload(header, sel, Y, scores, none, units, targets, tok):
-    """One §10.1 sample file: the header, the max-Y, min-Y and common windows (N1 sample_record each),
-    and one right and one wrong example."""
+def sample_payload(header, sel, scores, none, units, targets, tok):
+    """One §10.1 sample file: the header, the max-Y, min-Y and common windows (N1 sample_record each, with
+    its role), and one right and one wrong example."""
     R = _n1()
-
-    def seen(u):
-        ids = u["input_ids"][0]
-        return {"n_image_tokens": int(N_IMAGE),
-                "after_image": tok.decode(ids[N_IMAGE:].tolist(), skip_special_tokens=False)}
 
     def top(s):
         return (s["top_id"], tok.convert_ids_to_tokens(s["top_id"].tolist()), np.exp(s["top_lp"]))
     recs = []
     for role in ("max", "min", "common"):
         w = sel[role]
-        window = {"index": w, "role": role, "input_as_seen": seen(units[w]),
-                  "n_text": units[w]["n_text"], "ntok": scores[w]["ntok"],
-                  "nll_sum_none": none[w]["nll"], "nll_sum_arm": scores[w]["nll"], "Y": Y[w],
-                  "target_ids": targets[w], "target_strs": tok.convert_ids_to_tokens(targets[w].tolist())}
-        recs.append(R.sample_record(window, none[w]["lp"], scores[w]["lp"],  # N1: sample_record
-                                    top(none[w]), top(scores[w])))
+        rec = R.sample_record(sample_window(w, units[w], targets[w], tok),  # N1: sample_record
+                              none[w]["lp"], scores[w]["lp"], top(none[w]), top(scores[w]))
+        recs.append({"role": role, **rec})
     order = [sel["common"], sel["max"], sel["min"]]
     ex = sample_examples(order, targets, none, scores, N_PREFIX,
                          lambda i: tok.convert_ids_to_tokens(int(i)))
@@ -867,7 +1058,7 @@ def main(argv=None):
     a = parse_args(argv)
     sp = splits(a.n_windows, a.n_construct)
     sink = Sink(a.out, "smoke" if a.smoke else "discovery")
-    budget_s = budget_s_from_cmdline(pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes())
+    budget_s = budget_s_from_cmdline(parent_cmdline())
     sink.event("start", budget_s=budget_s)
     t_stage, stages = time.time(), {}
 
@@ -939,14 +1130,15 @@ def main(argv=None):
     assert cfg_sha == json.loads(REPO_FACTS.read_text())[BASE_REPO]["config_sha256"], cfg_sha
     env = {"transformers": transformers.__version__, "torch": torch.__version__,
            "numpy": np.__version__, "cuda": torch.version.cuda,
-           "gpu": torch.cuda.get_device_name(0), "instance_type": instance_type(),
-           "attn_implementation": model.config._attn_implementation, "mask": a.mask,
+           "gpu_name": torch.cuda.get_device_name(0), "instance_type": instance_type(),
+           "_attn_implementation": model.config._attn_implementation, "mask": a.mask,
            "forced_masks": a.forced_masks, "args": vars(a), "budget_s": budget_s,
            "pg_git_sha": os.environ.get("PG_GIT_SHA"), "provenance": prov,
            "base": f"{BASE_REPO}@{BASE_SHA}", "snapshot_config": cfg, "config_sha256": cfg_sha,
            "a1_manifest_sha256": man["manifest_sha256"], "gb1_banks_sha256": sha256_file(gb1_path),
            "gb1_window_nll_sha256": gb1_nll_sha, "wikitext_rev": WIKITEXT_REV}
     gates = {"G-ENV": env_gate(env)}
+    jm = {"env": {k: env[k] for k in R.ENV_KEYS + ("_attn_implementation",)}, "mask": a.mask}
     sink.json("env.json", env)
     lap("model")
 
@@ -970,6 +1162,7 @@ def main(argv=None):
         sink.event("forced_mask_selftest_done")
         passed = [m for m in FORCED if rec_probe["forced"][m]["pass"]]
     sink.json("mask_probe.json", rec_probe)
+    jm["mask_probe"] = probe_numbers(rec_probe, a.forced_masks)
     gates["G-MASK"] = {"native_mode": native["mode"], "pass": native["mode"] in FORCED,
                        "image_sees_text": native["image_sees_text"], "forced_masks": a.forced_masks,
                        "forced_selftest_passed": passed}
@@ -1020,9 +1213,8 @@ def main(argv=None):
                 "after_model": after}
 
     def samples(arm, hdr, scores):
-        sel, Y = rec.select(scores)
-        pay = lambda s: None if s is None else sample_payload(hdr, s, Y, scores, rec.none, units,
-                                                              targets, tok)
+        sel, _ = rec.select(scores)
+        pay = lambda s: None if s is None else sample_payload(hdr, s, scores, rec.none, units, targets, tok)
         rec.write_samples(arm, pay(sel["open"]), pay(sel["sealed"]))
 
     def write_compute(t_con):
@@ -1034,7 +1226,7 @@ def main(argv=None):
 
     def stop(gate, after):
         info["stopped"] = {"gate": gate, "after": after}
-        sink.json("metrics.json", metrics_doc(rec, gates, info))
+        sink.json("metrics.json", metrics_doc(rec, gates, info, jm))
         write_compute(None)
         sink.event("stop", gate=gate)
         print(f"REALIZEDNULL_PG1_STOP gate={gate} after={after}", flush=True)
@@ -1063,11 +1255,10 @@ def main(argv=None):
     # ---- Grams on C (all, text), class means (§2.2, §2.3) ----
     rec.stage("gram_c")
     gC, nC = gram_pass(pg, units, sp["C"], a.mask, class_sums=True)
-    sums = [{**{i: gC["prefix"][L][i].astype(np.float64) for i in range(N_PREFIX)},
-             "text": gC["text"][L].astype(np.float64)} for L in range(N_LAYERS)]
-    counts = {**{i: len(sp["C"]) for i in range(N_PREFIX)}, "text": nC["text"]}
-    means = {L: R.class_means(sums[L], counts) for L in range(N_LAYERS)}  # N1: class_means
-    mu = [np.stack([means[L][i] for i in range(N_PREFIX)] + [means[L]["text"]]) for L in range(N_LAYERS)]
+    sums, counts = class_inputs(gC, len(sp["C"]), nC["text"])
+    mu = [class_rows(R.class_means(sums[L], counts)) for L in range(N_LAYERS)]  # N1: class_means
+    assert all(m.shape == (N_PREFIX + 1, N_IN) for m in mu), mu[0].shape
+    del sums
     tope = {}
     for L in range(N_LAYERS):                         # recompute-and-compare only (§9.2)
         idx = np.argsort(np.diag(gC["all"][L]))[::-1][:K]
@@ -1079,34 +1270,18 @@ def main(argv=None):
     # ---- grid scan and every construction (§2.2, §3.2) ----
     rec.stage("construct")
     sl = draw_slots(a)
-    ecT, ecA = [], []
-    for L in range(N_LAYERS):
-        Wq = layers[L].self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
-        M = Wq.T @ Wq
-        SA = gC["all"][L].astype(np.float64)
-        ecT.append(R.eigencoords(SA, M, gC["T"][L].astype(np.float64)))  # N1: eigencoords
-        ecA.append(R.eigencoords(SA, M, SA))  # N1: eigencoords
-    eye = np.eye(N_IN)
+    ecT, ecA = eigen_sets(gC, (layers[L].self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
+                               for L in range(N_LAYERS)))
+    VT = [e["V"] for e in ecT]                        # C's eigenbasis, kept for arm_stats
     band = B["band"]
-    # (Mp, Sp, V) per matched quantity: N on T, N on all positions, E on T (W_q replaced by I)
-    fam_in = {"N_T": ([e["Mp"] for e in ecT], [e["Sp"] for e in ecT], [e["V"] for e in ecT]),
-              "N_all": ([e["Mp"] for e in ecA], [e["Sp"] for e in ecA], [e["V"] for e in ecA]),
-              "E_T": ([eye] * N_LAYERS, [e["Sp"] for e in ecT], [e["V"] for e in ecT])}
-    tgt = {}                                          # the band's per-layer quantity (§2.2 targets)
-    for q, (Mp, Sp, V) in fam_in.items():
-        tgt[q] = np.array([R.realized_quantity(V[L].T @ band[L], Mp[L], Sp[L])  # N1: realized_quantity
-                           for L in range(N_LAYERS)])
+    fam_in = quantity_inputs(ecT, ecA)
+    tgt = band_targets(fam_in, band)                  # the band's per-layer quantity (§2.2 targets)
     used_q = sorted({FAMILIES[f]["q"] for f in FAMILIES if sl[f]})
-    grids = {}
-    for q in used_q:
-        Mp, Sp, _ = fam_in[q]
-        grids[q] = [R.reach_grid(Mp[L], Sp[L], k=K, n_grid=64, n_probe=16, seed=190_000 + L)  # N1: reach_grid
-                    for L in range(N_LAYERS)]
+    grids = quantity_grids(fam_in, used_q, CONSTRUCT_KW)
     lap("grid")
-    VT = [e["V"] for e in ecT]
     e_tgt = [float(np.sum((gC["all"][L] @ band[L]) * band[L]) / np.trace(gC["all"][L]))
              for L in range(N_LAYERS)]
-    gates["G-EMATCH"] = {"draws": {}}
+    gates["G-EMATCH"], ematch = {"draws": {}}, {}
     for s in [s for s in sl["em"] if s >= 3]:
         Qs, er = [], []
         for L in range(N_LAYERS):
@@ -1119,6 +1294,8 @@ def main(argv=None):
         gates["G-EMATCH"]["draws"][f"em_s{s}"] = {**ematch_gate(e_tgt, er),
                                                   wkey("e_target", sp["C"]): e_tgt,
                                                   wkey("e_real", sp["C"]): er}
+        ematch[s] = [{"e_target": t, "e_realized": e} for t, e in zip(e_tgt, er)]
+    jm["ematch"] = [ematch.get(s) for s in sl["em"]]       # None for the banked s0-s2
     gm = gates["G-EMATCH"]["draws"].values()
     gates["G-EMATCH"].update(n=len(gm), n_pass=sum(g["pass"] for g in gm))
     for s in [s for s in sl["spec"] if s >= 3]:
@@ -1145,26 +1322,15 @@ def main(argv=None):
                 "bottomsigma32": ("bottom-32 right singular vectors of W_q", None)})
     cons, fam_draws, t_con = {}, {}, 0.0
     for fam, f in FAMILIES.items():
-        Mp, Sp, V = fam_in[f["q"]]
-        targets_f = f["dose"] * tgt[f["q"]]
-        fam_draws[fam] = []
-        for s in sl[fam]:
-            name, base_seed = f"{fam}_s{s}", f["seed"] + 1000 * s
-            t0 = time.time()
-            res = R.construct_draw(Mp, Sp, targets_f, base_seed,  # N1: construct_draw
-                                   max_redraws=3, **CONSTRUCT_KW)
-            t_con += time.time() - t0
-            cons[name] = {k: res[k] for k in ("N", "N_sum", "family", "m", "draws", "pivot", "matched",
-                                               "reachable", "unreachable_layers", "redraw", "exhausted",
-                                               "seconds")}
-            cons[name].update(family_name=fam, slot=s, base_seed=base_seed, wall_seconds=time.time() - t0)
-            fam_draws[fam].append(name)
-            if res["matched"] and not res["exhausted"]:
-                B[name] = [V[L] @ res["Ue"][L] for L in range(N_LAYERS)]
-                for L in range(N_LAYERS):
-                    C.orthonormal_or_die(B[name][L], f"{name} L{L}")
-                src[name] = (f"construct_draw on the {f['q']} quantity × {f['dose']}, "
-                             f"base seed {f['seed']} + 1000*s (+ 10_000_000*r per redraw)", base_seed)
+        recs, bases, t = construct_family(fam, sl[fam], fam_in, tgt, grids, {**CONSTRUCT_KW, "max_redraws": 3})
+        cons.update(recs)
+        fam_draws[fam] = list(recs)
+        t_con += t
+        for name, U in bases.items():
+            B[name] = U
+            src[name] = (f"construct_draw on the {f['q']} quantity × {f['dose']}, "
+                         f"base seed {f['seed']} + 1000*s (+ 10_000_000*r per redraw)", recs[name]["base_seed"])
+    jm["construction"] = {fam: [cons[n] for n in names] for fam, names in fam_draws.items()}
     n_ld = sum(len(v) for v in fam_draws.values()) * N_LAYERS
     t_con = t_con / n_ld if n_ld else None
     for g in ("G-REACH", "G-PIVOT", "G-EXHAUST"):
@@ -1173,26 +1339,21 @@ def main(argv=None):
         if names:
             for g, v in family_gates(cons, names).items():
                 gates[g][fam] = v
-    del ecT, ecA, fam_in, VT
+    del ecT, ecA, fam_in
     lap("construct")
 
     # ---- verification pass on C (G-MATCH) ----
     rec.stage("verify_c")
-    usable = [n for names in fam_draws.values() for n in names if n in B]
-    entries = [("band|N_T", band, "T", True), ("band|N_all", band, "all", True),
-               ("band|E_T", band, "T", False)]
-    entries += [(n, B[n], "all" if FAMILIES[cons[n]["family_name"]]["q"] == "N_all" else "T",
-                 FAMILIES[cons[n]["family_name"]]["q"] != "E_T") for n in usable]
-    hookq = verify_pass(pg, units, sp["C"], a.mask, entries)
-    gates["G-MATCH"] = {}
+    built = {n: B[n] for names in fam_draws.values() for n in names if n in B}
+    hookq = verify_pass(pg, units, sp["C"], a.mask, verify_entries(band, built, cons))
+    gates["G-MATCH"], jm["verify_C"] = {}, {}
     for fam, names in fam_draws.items():
-        if not names:
-            continue
-        f = FAMILIES[fam]
-        draws = {n: match_gate(hookq[n], hookq["band|" + f["q"]], f["dose"], f["dose"] * tgt[f["q"]],
-                               sp["C"]) for n in names if n in B}
-        gates["G-MATCH"][fam] = {"draws": draws, "n": len(names),
-                                 "n_pass": sum(d["pass"] for d in draws.values())}
+        rows = verify_rows(hookq, names, fam)
+        jm["verify_C"][fam] = rows
+        if names:
+            draws = {n: match_gate(r["N"], r["targets"], sp["C"]) for n, r in zip(names, rows) if r is not None}
+            gates["G-MATCH"][fam] = {"draws": draws, "n": len(names),
+                                     "n_pass": sum(d["pass"] for d in draws.values())}
     lap("verify_c")
 
     # ---- bank every constructed basis and μ (§10.2) ----
@@ -1211,26 +1372,21 @@ def main(argv=None):
     W64 = [layers[L].self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
            for L in range(N_LAYERS)]
     Ms = [W.T @ W for W in W64]
-    gramsD = {"all": [x.astype(np.float64) for x in gD["all"]], "T": [x.astype(np.float64) for x in gD["T"]]}
-    opD = {"N_T": (Ms, gramsD["T"]), "N_all": (Ms, gramsD["all"]), "E_T": ([eye] * N_LAYERS, gramsD["T"])}
-
-    def qD(U, Mq, Sq):
-        """The summed quantity on D, in original coordinates (the trace is basis-invariant)."""
-        return float(sum(R.realized_quantity(U[L], Mq[L], Sq[L])  # N1: realized_quantity
-                         for L in range(N_LAYERS)))
-    bandD = {q: qD(band, *opD[q]) for q in used_q}
-    gates["G-GEN"] = {}
+    gramsD = arm_stats_grams(gD, VT, Ms)
+    del gD
+    opD = {"N_T": (Ms, gramsD["T"]), "N_all": (Ms, gramsD["all"]),
+           "E_T": ([np.eye(N_IN)] * N_LAYERS, gramsD["T"])}
+    bandD = {q: summed_quantity(band, *opD[q]) for q in used_q}
+    gates["G-GEN"], jm["gen_D"] = {}, {}
     for fam, names in fam_draws.items():
-        if not names:
-            continue
-        f = FAMILIES[fam]
-        draws = {}
-        for n in names:
-            if n in B:
-                ratio = qD(B[n], *opD[f["q"]]) / (f["dose"] * bandD[f["q"]])
-                draws[n] = {wkey("ratio_sum", sp["D"]): ratio, "pass": abs(ratio - 1) <= 0.05}
-        gates["G-GEN"][fam] = {"draws": draws, "n": len(names),
-                               "n_pass": sum(d["pass"] for d in draws.values())}
+        rows = gen_rows(names, built, fam, opD, bandD)
+        jm["gen_D"][fam] = rows
+        if names:
+            draws = {n: {wkey("ratio_sum", sp["D"]): r["N_sum"] / r["target_sum"],
+                         "pass": abs(r["N_sum"] / r["target_sum"] - 1) <= 0.05}
+                     for n, r in zip(names, rows) if r is not None}
+            gates["G-GEN"][fam] = {"draws": draws, "n": len(names),
+                                   "n_pass": sum(d["pass"] for d in draws.values())}
     gates["family_marks"] = {fam: [g for g in ("G-REACH", "G-PIVOT", "G-EXHAUST")
                                    if fam in gates[g] and not gates[g][fam]["pass"]]
                              for fam in fam_draws if fam_draws[fam]}
@@ -1238,24 +1394,20 @@ def main(argv=None):
 
     # ---- arm_stats (§3.6) on C and D for every basis an arm uses ----
     rec.stage("arm_stats")
-    gramsC = {"all": [x.astype(np.float64) for x in gC["all"]], "T": [x.astype(np.float64) for x in gC["T"]],
-              "all_centered": [], "T_centered": []}
-    for L in range(N_LAYERS):
-        gramsC["all_centered"].append(R.centered_gram(gramsC["all"][L], sums[L], counts))  # N1: centered_gram
-        sT = {"text": gC["sT"][L].astype(np.float64)}
-        gramsC["T_centered"].append(R.centered_gram(gramsC["T"][L], sT, {"text": nC["T"]}))  # N1: centered_gram
+    gramsC = arm_stats_grams(gC, VT, Ms)
+    meansC = arm_stats_means(mu, counts, gC, nC["T"])
     kC, kD = wkey("C", sp["C"]), wkey("D", sp["D"])
     stats = {kC: {}, kD: {}}
     for basis in sorted({b for _, _, b, _ in arms if b in B and b != "ident"}):
-        stats[kC][basis] = R.arm_stats(B[basis], gramsC, W64, means)  # N1: arm_stats
-        stats[kD][basis] = R.arm_stats(B[basis], gramsD, W64, means)  # N1: arm_stats
+        stats[kC][basis] = R.arm_stats(B[basis], gramsC, W64, meansC)  # N1: arm_stats
+        stats[kD][basis] = R.arm_stats(B[basis], gramsD, W64, None)  # N1: arm_stats
     arm_stats = {"per_basis": stats, "construction": cons, "grids": grids,
                  wkey("band_targets", sp["C"]): tgt, wkey("band_hook", sp["C"]): {
                      k.split("|")[1]: v for k, v in hookq.items() if k.startswith("band|")},
                  wkey("topenergy32_overlap_with_banked", sp["C"]): tope,
                  wkey("under_ablation", sp["D"]): {}}
     sink.json("arm_stats.json", arm_stats)
-    del gramsC, gramsD, Ms, opD, W64, gC, gD
+    del gramsC, gramsD, meansC, Ms, opD, W64, gC, VT
     lap("arm_stats")
 
     # ---- every ablation arm in §9.4 order; preflight checkpoint after the banked arms ----
@@ -1266,7 +1418,8 @@ def main(argv=None):
         sink.event("arm", arm=arm, i=i, n=len(arms), skipped=basis not in B)
         if basis not in B:
             rec.skip(arm, f"basis {basis} not constructed: " + json.dumps(
-                {k: bool(cons[basis][k]) for k in ("matched", "reachable", "exhausted")}))
+                {**{k: bool(cons[basis][k]) for k in ("matched", "reachable", "exhausted")},
+                 "fail_reason": cons[basis]["fail_reason"]}))
             continue
         U = [torch.as_tensor(np.ascontiguousarray(B[basis][L]), dtype=torch.float32, device=dev)
              for L in range(N_LAYERS)]
@@ -1285,6 +1438,7 @@ def main(argv=None):
         if i == last_pre:
             if a.smoke:
                 gates["G-PRE0"] = pre0_rows(rec.nll_open, gb1_nll, sp["R"])
+                jm["pre0"] = pre0_input(rec.nll_open, gb1_nll, sp["R"])
             else:
                 for g, names in PRE_GATING.items():
                     gates[g] = pre_gate(rec.summary, names, sp["R"])
@@ -1294,7 +1448,7 @@ def main(argv=None):
                     return stop(",".join(miss), arm)
     lap("arms")
 
-    sink.json("metrics.json", metrics_doc(rec, gates, info))
+    sink.json("metrics.json", metrics_doc(rec, gates, info, jm))
     write_compute(t_con)
     sink.event("done")
     print(f"REALIZEDNULL_PG1_OK arms={len(rec.done_arms)} skipped={len(rec.skipped)}", flush=True)
