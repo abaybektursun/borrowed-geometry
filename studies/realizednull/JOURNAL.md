@@ -731,8 +731,8 @@ checked every position of every window.
    | topenergy32 | 258, `▁=`, −0.4366, `▁=` 0.6462 | 257, `▁=`, −7.6305, `▁thing` 0.2762 |
    | topenergy32_mean | 264, `▁the`, −1.6432, `▁the` 0.1934 (none top-1 `▁`) | 257, `▁=`, −11.9377, `▁woman` 0.0353 |
 
-   Window 64 begins inside a heading (`… Yong` / `san = = =`), so `▁=` is hard at position 257 under every arm
-   and the `none` top-1 there is `<eos>`. Under `topenergy32` the top-1 hit count falls to 35–56 of 511 in its
+   Window 64 begins at the end of a heading (first token `yong`, then ` = = =`), so `▁=` is hard at position 257
+   under every arm and the `none` top-1 there is `<eos>`. Under `topenergy32` the top-1 hit count falls to 35–56 of 511 in its
    three windows (180–208 under `none`), which is what a dead-model positive control should look like.
 
 **Preflight (§9.4 step 4).** From `metrics.json → gates`, `env.json`, `mask_probe.json`.
