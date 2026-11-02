@@ -1,0 +1,18 @@
+{
+ "T15_full_side_unexcluded": {
+  "value": 0.16295522461738615,
+  "lo": 0.10969754545429437,
+  "hi": 0.22024164899536455,
+  "p95": 0.4680166134598332,
+  "n_pairs": 56,
+  "source": "results/sniper/2/t15/falls/PL*__planted.npz, full sides, cross D(side 2) / own D(side 1), tercile thirds, inverted-CDF weighted quantiles, bootstrap over pairs within tercile seed 1 (like for like with the SPEC4 null')",
+  "weights": "exact rational (Fraction) inverted CDF; a float cumulative sum ties at q = 0.5 with even pair counts per tercile and can pick the next order statistic (0.183)"
+ },
+ "birth_full_side_unexcluded": {
+  "value": 0.030532164485109183,
+  "lo": 0.020832529877754198,
+  "hi": 0.05132999862732924,
+  "p95": 0.2877308913577088,
+  "source": "results/amend2/verdict2.json reported.planted_birth"
+ }
+}

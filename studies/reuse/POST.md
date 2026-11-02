@@ -6,11 +6,11 @@
 
 ## What was measured
 
-OLMo 3 (7B) at checkpoints of its first training stage; the last is the final checkpoint. A task is a cluster among the 50 passages where a neuron's output, read with one sign, is largest. An older task is present at an earlier checkpoint; a newer task first appears later, at its birth checkpoint. A case is one older and one newer task of the same neuron and sign: 150 cases on 104 neurons.
+OLMo 3 (7B) at checkpoints of its first training stage, the last being the final one. A task is a cluster among the 50 passages where a neuron's output, read with one sign, is largest. An older task is present at an earlier checkpoint; a newer task first appears later, at its birth checkpoint. A case is one older and one newer task of the same neuron and sign: 150 cases on 104 neurons. A neuron read with one sign is called a pole below.
 
 A task's drivers are the 50 earlier-layer neurons with the largest summed direct contribution to the neuron's output on the task's passages. The response is that output at one marked token per passage.
 
-The test holds the older task's drivers at their average output and measures the drop in the response to the newer task's passages. That drop, divided by the drop when the newer task's own drivers are held, is the reuse ratio. It is 1 for equal dependence on both sets, 0 for none on the older. Cases whose own drivers barely move the response are set aside. Medians over the live cases, with 95% intervals from 2,000 bootstrap resamples.
+The test holds the older task's drivers at their average output and measures the drop in the response to the newer task's passages. That drop, divided by the drop when the newer task's own drivers are held, is the reuse ratio. It is 1 for equal dependence on both sets, 0 for none on the older. Cases whose own drivers barely move the response are set aside. Medians over the live cases (those not set aside), with 95% intervals from 2,000 resamples over neurons.
 
 The null is one neuron's output plus a weighted output of a second, unrelated neuron, read as one neuron with two tasks: 56 sums. The ceiling is one task split into two halves that share no document: 138 reads of 129 splits.
 
@@ -20,15 +20,15 @@ At the final checkpoint the sum gives 0.174 [0.117, 0.221], overlapping the case
 
 Holding the older task's drivers lowers the response by a median 11%; the newer task's own drivers lower it by 53%. Three control sets of 50 earlier-layer neurons lower it by under 1%: neurons matched by average output, another neuron's drivers, and neurons matched by activity on the newer task's passages. The older drivers' drop exceeds the second control's by 0.084 [0.060, 0.122] and the third's by 0.126 [0.100, 0.141]; the rules call that specific.
 
-The relatedness labels come from a Sonnet 5.5 clustering step on final-checkpoint passages. Related cases (56) give a median ratio of 0.38, unrelated (92) 0.155 [0.121, 0.209]; the difference is 0.227 [0.133, 0.297]. A pre-stated test of whether the related cases are two groups, same-task and separate-task, read "neither". The high group shares 0.34 [0.28, 0.38] of its drivers with the older task, a same-task split 0.41 [0.34, 0.46], the low group 0.14 [0.12, 0.18], unrelated cases 0.10. The rule's sentence: related cases reuse at half strength.
+The relatedness labels come from a Sonnet 5.5 clustering step. Related cases (56) give a median ratio of 0.38, unrelated (92) 0.155 [0.121, 0.209]; the difference is 0.227 [0.133, 0.297]. A pre-stated test of whether the related cases form two groups read "neither". The high group shares 0.34 [0.28, 0.38] of its drivers with the older task, a same-task split 0.41 [0.34, 0.46], the low group 0.14 [0.12, 0.18], unrelated cases 0.10. The rule's sentence: related cases reuse at half strength.
 
-Three Sonnet 5.5 reader runs were tried. Two failed their control (20 and 19 of 30 same-task splits called related, bar 0.85); the third called 109 of 129 older tasks mixed. No reader label set was used; the gap is a claim under the clustering labels only.
+Three Sonnet 5.5 reader runs were tried; two failed their control and the third called 109 of 129 older tasks mixed. No reader label set was used; the gap is a claim under the clustering labels only.
 
-Without labels: a neuron's two tasks share 0.12 [0.08, 0.16] of their 50 drivers, on 91 fresh cases on new neurons. Two unrelated neurons give 0.06 at the 95th percentile, two halves of one task 0.38. Pre-registered; it held.
+Without labels (and with the next section's high-background neurons set aside), a neuron's two tasks share 0.12 [0.08, 0.16] of their 50 drivers on 91 fresh cases. Two unrelated neurons give 0.06 at the 95th percentile, two halves of one task 0.38. Pre-registered; it held.
 
 ## Over training
 
-From birth to the final checkpoint the ratio rises by a paired median of 0.098 [0.068, 0.128] over 147 cases; the ceiling rises by 0.081 [0.052, 0.119] over 138 reads. The difference, 0.017 [−0.031, 0.053], includes zero: no difference from the rise between two halves of one task was detected. The two sets' common share of drivers does not converge (rule: "no change"). A later pre-registration found that the 1% of earlier-layer neurons with the largest average output lower almost any later neuron when held at their average. They sit in the control sets. With them excluded, the null at the final checkpoint falls from 0.174 to 0.065. The cases' ratio there is 0.294 [0.229, 0.345], clear of it; at birth, 0.207 against 0.012. A remainder of 0.05 stays in the null; the rise over training stays generic.
+From birth to the final checkpoint the ratio rises by a paired median of 0.098 [0.068, 0.128] over 147 cases; the ceiling by 0.081 [0.052, 0.119] over 138 reads. The difference, 0.017 [−0.031, 0.053], includes zero: no difference from the rise between two halves of one task was detected. The two sets' common share of drivers does not converge (rule: "no change"). An exploratory look suggested that the 1% of earlier-layer neurons with the largest average output raise every control holding them. A later pre-registration re-read the 150 cases with them excluded from every set. The final-checkpoint null falls from 0.163 to 0.065, with 0.053 [0.025, 0.085] of its rise since birth left. The cases' ratio there is 0.294 [0.229, 0.345], above it as 0.375 was above 0.163; at birth 0.207 against 0.012. The rise over training still equals the halves'.
 
 ## Predictions written before the new data
 
@@ -48,11 +48,11 @@ From birth to the final checkpoint the ratio rises by a paired median of 0.098 [
 
 ## Limits
 
-One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound its side effects. The birth-checkpoint null is read on full passage sets without the cases' set-aside rule.
+One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound the side effects. The birth-checkpoint null is read on full passage sets without the cases' set-aside rule.
 
 ## Where this sits
 
-Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is the first input-side test. Two later tests, attention heads as drivers and the neurons downstream of the pole, each failed a pre-registered check before a rule could be read. A fourth asked what is in place one checkpoint before a birth and found no event. The neuron's output on the new task is already 0.95 of its birth value one checkpoint earlier; a birth here is a change of rank among its passages. `results/RESULTS.md` Results 21–31 give the numbers.
+Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is the first test of this kind on a neuron's inputs. This study's two later tests, attention heads as drivers and the neurons downstream of the pole, each failed a pre-registered check before a rule could be read. Its fourth asked what is in place one checkpoint before a birth. Its gate failed: the neuron's output on the new task is already 0.95 of its birth value one checkpoint earlier. `results/RESULTS.md` Results 21–31 give the numbers.
 
 ![Reuse ratio per case at its birth checkpoint](results/primary/figures/fig1_I_per_job.png)
 

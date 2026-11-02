@@ -1,0 +1,48 @@
+# Anthropic API keys: what each one has left — read before any call that spends
+
+Two keys, two Console organizations, two separate $200 credits. Both live in `~/.config/interp_research/keys.env`
+(mode 600, outside every repo, not sourced by the login shell). Never copy a key into a repo file, a journal, a
+log or a command that is recorded. Load the file inside the command only:
+
+```bash
+set -a; . ~/.config/interp_research/keys.env; set +a          # inside the command, never in the login shell
+python -m infra.pg.neurons_llm run-batch ...                   # uses ANTHROPIC_API_KEY (key 1)
+ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY_2" python -m infra.pg.neurons_llm run-batch ...   # key 2
+```
+
+## Balance per key, as of 2026-11-01 14:50 CST
+
+| key (variable in keys.env) | Console org | credit | expires | spent | remaining | how the spend was read |
+|---|---|---|---|---|---|---|
+| key 1, `ANTHROPIC_API_KEY` | `fuelos`, id `98b07913-002d-4b19-a389-a9264f85c4c8` | $200.00 promotional, granted 2026-10-12; monthly spend limit $200 | 2026-11-15 UTC | **$10.60** | **$189.40** | usage logs at list prices, batch rows × 0.5: `infra/operations/anthropic-direct/2026-11-01_dollars.json` total 10.602 (worktree `../interp_research-anthropic-direct`, branch `research/integrate`); no usage log has been written since that record (checked 2026-11-01 14:48 CST); the Console's own figure has not been read |
+| key 2, `ANTHROPIC_API_KEY_2` | "Mandy's Individual Org", id `52ebd443-021d-4184-b1c7-fb483f272064` | $200 per the user's message of 2026-11-01; `WATCH.md` row of 2026-11-01: $200 added 2026-10-16, Ultra plan renewed 2026-11-01 | the 2026-10-16 grant expires 2026-11-04; the renewal's grant and expiry are unconfirmed | **$4.04** (REUSE judge batches: v1 $1.881, v2 $0.876, Phase 0 $1.022 + $0.263, 2026-11-01) | **$195.96** per the user's $200, unverified | usage log `studies/reuse/results/amend2/judge/explain/responses/reuse2-judge.usage.jsonl` at Batch list prices; the Console figure not read |
+
+**Total remaining across both keys: $385.36** (user, 2026-11-01 15:31 CST: "almost 400 total, spread across two API
+keys"; key 2 is the one in "Mandy's Individual Org"). Spend key 2 first if its expiry turns out to be 2026-11-04.
+
+Both keys were checked 2026-11-01 14:47 CST: `GET /v1/models` returns 200 with each, `GET /v1/organizations/me`
+returns the org above. **Neither key can read its balance or spend from the API**: `GET /v1/organizations/cost_report`
+returns 401 "The Admin API requires an Admin API key or an organization-scoped API key" for both. The Console billing
+page is the only authority for the balance; the usage logs are the repo's running count between reads of that page.
+
+## Rule for every agent that spends
+
+1. Read this file. Estimate the run's dollars before submitting (`cost_calc.py` unit costs; Batch × 0.5), and check that
+   the estimate fits the remaining amount and lands before the expiry of the key it will use.
+2. Spend goes through `infra/pg/neurons_llm.py` only, so every billed reply lands in `responses/<batch>.usage.jsonl`;
+   `analyze.py usage --explain ROOT --batches B1,B2` (in `infra/operations/anthropic-direct/`) turns those rows into
+   dollars.
+3. After the run, append one row to the spend log below and move the balance table above. The usage rows do not
+   record which key answered, so the row here is the only record of which key paid.
+
+## Spend log, one row per run
+
+| date (CST) | key | run / record | dollars | remaining on that key after |
+|---|---|---|---|---|
+| 2026-11-01 | key 1 | anthropic-direct stages B, C, C4 (`2026-11-01_RUN.md`, `2026-11-01_dollars.json`) | 10.602 | 189.40 |
+| 2026-11-01 | key 1, key 2 | REUSE study (`studies/reuse/`) | 0 | 189.40, 200 |
+| 2026-11-01 16:21 CST | key 2 | REUSE amendment 2 judge batch `msgbatch_01PcBSZxvCR6ifVzmY7rvqtR`, 210 requests, Sonnet 5.5 Batch effort high (`studies/reuse/results/amend2/judge/manifest.json`) | **1.881** (usage log at Batch list prices, `analyze.py usage`; estimate was 2.69) | 198.12 |
+| 2026-11-01 17:23 CST | key 2 | REUSE amendment 2 judge batch v2 (exploratory) `msgbatch_01Kwsibkz82Lk1K8hSwmy8ey`, 210 requests, 64/16 window, Sonnet 5.5 Batch effort high (`studies/reuse/results/amend2/judge_v2/manifest.json`) | **0.876** (usage log at Batch list prices; estimate was 0.77–1.52) | 197.24 |
+| 2026-11-01 19:41 CST | key 2 | SPEC3 Phase 0 Stage 1 coherence batch `reuse3-coherence`, 468 requests, Sonnet 5.5 Batch effort high (`studies/reuse/results/phase0/coherence/manifest.json`) | **1.022** (usage log at Batch list prices; estimate was 1.08) | 196.22 |
+| 2026-11-01 19:52 CST | key 2 | SPEC3 Phase 0 Stage 2 relatedness batch `reuse3-relatedness`, 62 requests (`studies/reuse/results/phase0/relatedness/manifest.json`) | **0.263** (usage log at Batch list prices; estimate was 0.25) | 195.96 |
+| 2026-11-02 | none | REUSE SPEC4 birth (`studies/reuse/SPEC4_birth.md`): no API call; the literature search and the reads ran on Claude Code subagents | 0 | 189.40, 195.96 |
