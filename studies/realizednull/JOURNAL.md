@@ -1111,3 +1111,13 @@ CONFIRMATORY; F3 EXPLORATORY; F4, F5 DISCOVERY. In F3 two of the three RT_half p
 
 **Open.** The verdict is read by the critic before anything is believed (§9.5 step 6). `RESULT.md` is not written.
 §9.5 step 7: `BEYOND-COSTLIER` with no M note meets §3.8's condition for session 2; that step follows the critic.
+
+## 2026-11-01 · S3: session-2 code merged; test gate; liveness (§9.5 step 8; times UTC, 2026-11-02)
+
+- `git merge --no-ff science/realizednull-q14` → `1aa1bb792` ("realizednull: merge session-2 code (N7, N8, N9)").
+  Six new files (N7, N8, N9, the input-hash table, 26 tests, `HANDOFF_q14.md`); no run file touched.
+- Five-file gate on the merged tree: **191 passed**, 1 warning (as in `HANDOFF_q14.md`), 244.6 s. `verdict.json` and
+  `thresholds.json` hash as before (`63663941…af97`, `abf25fbc…98e3`).
+- 07:00:24Z: `pg ps` printed "no pg-lineage instances running -> $0 GPU spend". `pg audit`: 0 running, 1 orphan
+  reaper, `pg-reap-i-008df0960e7fd78f2` (R2's terminated instance), left alone.
+- Session 2: code merged, not rented. §9.5 step 7 is decided after the critic. `HANDOFF.md` rewritten.

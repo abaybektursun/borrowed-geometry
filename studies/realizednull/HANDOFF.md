@@ -1,143 +1,103 @@
-# REALIZEDNULL — handoff (end of S2, 2026-11-01; times UTC, 2026-11-02)
+# REALIZEDNULL — handoff (end of S3, 2026-11-01; times UTC, 2026-11-02)
 
-roster 12: run 3 · unrun 6 · parked 3
+roster 12: run 4 · unrun 5 · parked 3
 
-- **Run:** R1, R2 and A-DISC.
-- **Parked:** R3c, R4c and R5c. Their frozen conditions did not fire: R2's mode is `causal` and G-MASK passed;
-  no sd(ln r_d) on D exceeds 0.22; no instance was lost.
-- **Unrun:** A-UNBLIND, CRIT, S2-R6a, S2-R6, S2-R7 and S2-A.
+- **Run:** R1, R2, A-DISC and A-UNBLIND.
+- **Parked:** R3c, R4c and R5c. Their frozen conditions did not fire (R2's mode is `causal` and G-MASK passed; no
+  sd(ln r_d) on D exceeds 0.22; no instance was lost).
+- **Unrun:** CRIT, S2-R6a, S2-R6, S2-R7 and S2-A.
 
-R2 finished with `exit=0`. The discovery phase ran and `thresholds.json` is sealed. Next is S3: unblind once
-(§9.5). Nothing of this study is running.
+The one unblinding ran at 06:47:08Z. **Verdict on R2 (the decision run): `BEYOND-COSTLIER`, notes `[LOW-POWER]`.**
+Next is the critic read, then `RESULT.md`. Nothing of this study is running.
+
+## Verdict (F = windows 98–195, 98 windows; `results/pg1_full_a1/verdict.json`)
+
+| stat | θ on F [95% decision interval] | draws | rule | step |
+|---|---|---|---|---|
+| θ_E (em / band, zero) | 2.2574 [2.1008, 2.4229] | 40 | lo > δ = 1.1404 | passes |
+| θ_M (em_mean / band_mean, mean) | 14.1560 [11.0043, 20.1917] | 40 | lo > δ (G-MDENOM did not fire) | passes |
+| θ_R (rt / band, zero) | 0.4455 [0.4122, 0.4801] | 39 | hi < 1/δ = 0.8769: COSTLIER side | decides |
+| θ_T (emt / band, zero) | 3.1947 [2.9779, 3.4302] | 39 | read only after `CONTROL-RULE` | not entered |
+
+- Band against the RT prediction interval: x_band −1.7823 (0.168254 nats/token) is above PI [−2.9151, −2.2667]
+  (costs [0.054197, 0.103657]). G-PSEUDO passed (f_H2 0.0256). So `BEYOND-COSTLIER`.
+- `LOW-POWER`: frozen p_beyond_at_1.30 = 0.000113 (s_D 0.1798, D 39; h2_reachable_at_1.30 false). At the observed
+  effect (2.2448 on the mirrored side) N1's `power_figures` gives 1.000000 (EXPLORATORY, dated 2026-11-02).
+- Gates on F: G-ID1 and G-ID3 max |Y| = 0.0 on 98–195; G-BOOT 0.0 for E, M, R, T. Every other gate reads D, C, 0–97
+  or the job side by rule and equals the discovery value. Every gating gate passes.
+- Absolute mean-ablation costs beside θ_M: c_F(band_mean) 0.008710 [0.006015, 0.011207]; EM_mean geometric mean
+  c_F 0.123293 (draws 0.104758–0.148984). On D: 0.005255 and 0.134953. θ_M's D-to-F systematic term is 0.5955.
+- The full map: `JOURNAL.md` (S3 entry), `GRID.md` (§11's grid, Table 1, every r_d), `CLAIMS.md` (C1–C17),
+  figures `studies/realizednull/figures/F1`–`F5` (PNG and PDF).
 
 ## State
 
 - **Branch:** `science/realizednull` in the worktree `/Users/abaybektursun/projects/interp_research-realizednull`.
-- **Tags:**
-  - `realizednull-freeze-v1.0` = `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`.
-  - `realizednull-code-v1.1` → `a86433439d4cc0a8da04a68cafe6ec536f86c5e6`, the commit R2 was stamped and launched
-    from. `realizednull-code-v1.2` was not needed (no crash, no relaunch).
-- **G-SEAL:** sha256(`results/pg1_full_a1/thresholds.json`) =
-  **`abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3`**, committed in `JOURNAL.md` by
-  **`bdc0f4b85ff0667d05bfab32e57e4ce5d446f981`** ("realizednull: thresholds sha256 before unblinding",
-  2026-11-02T06:43:24Z). `seal_check` accepts it.
-- **S2 commits:**
-  - `d37024de5`: resumption journal entry.
-  - `1aceca439`, `a72ac68ef`: the R2 outcome, the D sample check and the preflight.
-  - `512f89b8e`: R2 results without F, the discovery outputs, and the journal entries for the gates, DISCOVERY
-    statistics, predictions and the R3/R4 decisions.
-  - `bdc0f4b85`: the sha256.
+- **Tags:** unchanged. `realizednull-freeze-v1.0` = `0f0384c8`; `realizednull-code-v1.1` → `a8643343`, the commit R2
+  was launched from.
+- **G-SEAL:** sha256(`thresholds.json`) = `abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3`, committed
+  by `bdc0f4b85`. The unblind checked it, then the 229 run-file hashes, then `thresholds.json` against
+  `discovery.json`, before reading `sealed/`.
+- **S3 commits:**
+  - `7b064f079`: journal, `GRID.md`, `CLAIMS.md`, F1–F5, `verdict.json` (sha256 `63663941…af97`), `registry.json`
+    (`eda3a87c…a82a`), `exploratory.json` (`12d24707…efef5`), `sealed/window_nll_confirm.jsonl`, and 11 sealed
+    sample files (the 7 that `verdict.json → samples` banks, plus `em_s3`, `topenergy32`, `topenergy32_mean` and
+    `topsigma32_mean`, which the sample check opened).
+  - `1aa1bb792`: merge of `science/realizednull-q14` (session-2 code).
   - The commit holding this handoff.
-- **Pytest gate:** the four-file gate passed on this tree, 165 passed, before the discovery phase ran.
-- **Untracked:** `infra/pg/realizednull_provenance.json` (the stamp; leave it), plus 205 R2 sample files under
-  `results/pg1_full_a1/samples/discovery/`. Only `coverage.json` and the ten files the sample check opened are
-  committed; the rest total 118 MB. All 205 are still on disk and on S3.
-  - **Do not change, add or delete any file in `results/pg1_full_a1/` before the unblind.** The unblind
-    re-hashes the run files (229) and raises if any differs from `discovery.json → inputs`.
-  - If the directory is lost, re-run the §9.4 step 2 sync and the `job.log` copy below (identical bytes from S3),
-    then restore `thresholds.json`, `discovery.json` and `controls.json` from git (`512f89b8e`).
-  - Do not re-run `--phase discovery`: it rewrites `thresholds.json`.
+- **Pytest gate after the merge:** the five-file gate gives 191 passed.
+- **Untracked (leave):** `infra/pg/realizednull_provenance.json`; 205 discovery sample files; 201 sealed sample files
+  and `sealed/corpus_f.json`. All are on S3 under `results/realizednull_pg1_full_a1/out/`. The sample files are
+  not committed for size (about 115 MB each set), as in S2.
+- **Liveness, 07:00:24Z:** `pg ps` printed "no pg-lineage instances running -> $0 GPU spend". `pg audit`: 0 running,
+  1 orphan reaper, `pg-reap-i-008df0960e7fd78f2` (R2's terminated instance; it deletes itself after firing).
 
-## R2
+## Next step
 
-| attempt | prefix | type | instance | outcome |
-|---|---|---|---|---|
-| a1 | `results/realizednull_pg1_full_a1` | `g6.xlarge` (us-east-1d) | `i-008df0960e7fd78f2`, launched 04:45:04Z | STATUS `exit=0` at 06:36:34Z; 218 arms, 3 skipped (`rt2x_s0..s2`, unreachable at layer 17) |
+1. **Critic (§9.5 step 6).** A different model reads the artifacts: the coordinator runs `result-review` on
+   `studies/realizednull/results/`. The items under "Not settled" are the ones to put to it.
+2. **`RESULT.md`** is written after the critic's findings land, from `verdict.json`, `GRID.md` and `CLAIMS.md`. If the
+   critic changes anything, regenerate every figure and table from `verdict.json` (§9.9):
+   `python3 scripts/realizednull_figures.py --verdict studies/realizednull/results/pg1_full_a1/verdict.json --out studies/realizednull/figures`.
+3. **§9.5 step 7, after the critic.** `BEYOND-COSTLIER` with no M note meets §3.8's condition, so session 2 becomes
+   due unless the critic changes the label.
 
-- Launch flags: `--args " --mask native --n-construct 64" --budget-min 180`.
-- Job time 04:48:16–06:36:14Z (1 h 48 min). The instance ran about 1.88 h, about $1.52.
-- `pg ack` done. At 06:38Z `pg ps` showed nothing running. `pg audit` lists one orphan reaper,
-  `pg-reap-i-008df0960e7fd78f2`; it deletes itself after firing.
-- **Local copy:** `studies/realizednull/results/pg1_full_a1/`. It holds `out/` without `sealed/`, `banks.npz` and
-  `grams_c.npz`, plus `job.log`, `STATUS` and `heartbeat.jsonl`.
-- **Journal entries:** "S2: R2 finished; D sample check, then preflight", "S2: discovery phase on R2", "S2:
-  predictions before unblinding", "S2: R3 and R4 decisions" and "S2: thresholds sha256 before unblinding".
+## Session 2 standing
 
-### Discovery, in short (DISCOVERY, D = windows 64–97)
-
-- **Preflight:** every gate passes.
-  - G-PRE1: ppl 22.02891.
-  - G-PRE2: 0.152493.
-  - G-PRE3: 0.452823.
-  - G-PRE4: 8 of 8.
-  - Native mode `causal`; forced masks on, all three self-tests pass.
-- **Gates:** every gating gate passes, and G-NOLEAK finds 0 leaks. The only failing records gate nothing:
-  - G-GEN rejects rt draw 6 and emt draw 6.
-  - rt2x fails G-REACH and G-EXHAUST, so it is excluded from G-DOSE. G-DOSE checks one step, rt/rthalf = 2.107.
-- **Statistics:**
-
-  | stat | value [95% interval] |
-  |---|---|
-  | θ_E | 2.2726 [2.0670, 2.4905] |
-  | θ_M | 25.68 [15.08, 77.86] |
-  | θ_R | 0.4255 [0.3804, 0.4724] |
-  | θ_T | 3.2436 [2.9648, 3.5449] |
-
-  - θ_M is formed because G-MDENOM does not fire.
-  - On D the band's cost lies above the RT prediction interval.
-- **Power and thresholds:**
-  - p_control_rule_at_1 0.9889.
-  - h2_reachable_at_1.30 **false**.
-  - p_beyond_at_1.30 0.0001, so any BEYOND-* on F carries `LOW-POWER`.
-  - power_E 0.9968, power_M 1.0000, power_T 0.9939.
-  - f_H2 0.0256 and ε_M 0.002.
-  - The top-up does not fire: the largest s is 0.1798.
-
-## Exact next commands (S3, §9.5)
-
-From the worktree root. The only R2 sync that touches F:
-
-```
-cd /Users/abaybektursun/projects/interp_research-realizednull
-git log -p studies/realizednull/JOURNAL.md | grep abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3
-aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/out/ \
-    studies/realizednull/results/pg1_full_a1/ \
-    --exclude "*" --include "sealed/*" --exclude "banks.npz" --exclude "grams_c.npz" \
-    --profile fuelos --region us-east-1
-python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/pg1_full_a1 \
-    --phase unblind --thresholds-sha256 abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3
-python3 scripts/realizednull_figures.py --verdict studies/realizednull/results/pg1_full_a1/verdict.json
-```
-
-- No `--topup-run-dir` and no `--r2-run-dir`: R3 and R4 did not run.
-- Step order:
-  1. The unblind evaluates G-ID1/3 on windows 98–195, then the §6.4 tree. It writes `verdict.json` and
-     `registry.json`. This is the one unblinding.
-  2. Open `sealed/samples/*` for the band, one EM, one RT and one EM_T draw, and the mean rows. Answer the four
-     questions in the journal before writing any number (§9.5 step 3).
-  3. Fill §11's grid one to one in `RESULT.md`'s draft table. Write `CLAIMS.md`.
-  4. Run the figures (F1–F5).
-  5. A different model reads the artifacts (the coordinator runs `result-review` on `studies/realizednull/results/`)
-     before `RESULT.md` is written.
-  6. §9.5 step 7 decides whether session 2 is due.
-  7. Finish with `pg ps`, `pg audit` and `HANDOFF.md`.
+- Code merged: N7, N8, N9 and their tests (`a9836be56`, handoff `cc65a781e`, `studies/realizednull/HANDOFF_q14.md`)
+  are on `science/realizednull` at `1aa1bb792`.
+- Not rented. Nothing launched, copied or downloaded.
+- The only user decision is §9.6 step 1: grant `mendeleev-box` GetObject on the four input prefixes, or approve
+  the copy under `results/mdl/realizednull_q14_inputs/` (`HANDOFF_q14.md` has the copy commands).
 
 ## Not settled
 
-1. **θ_M sits on a thin denominator.** c_D(band_mean) is 0.0053 nats/token, with interval [0.0015, 0.0090].
-   - θ_M's upper end is 77.9, and 26 of 10,000 bootstrap replicates are degenerate (G-BOOT:M 0.0026 ≤ 0.01).
-   - G-MDENOM did not fire, because the interval's top (0.0090) is above max c(haar_mean) (0.0077). By the frozen
-     rule θ_M decides step M, not Δ_M.
-   - S3 should report the absolute costs beside θ_M: em_mean geometric mean 0.1350, band_mean 0.0053.
-2. **The exploratory dose fit's draw-bootstrap interval is [−3.58, 1.48] around b = 1.073.** It has 42 points:
-   39 RT draws near N(band) and 3 RT_half draws near 0.5 · N(band). A resample with few or no RT_half points has
-   almost no spread in ln N, which likely explains the interval. This is not checked, and it gates nothing.
-3. **The direction on D is the opposite of the GB-2c expectation.** θ_R is 0.43: RT draws matched to the band's
-   realized perturbation cost less than half the band. EM and EM_T cost more than the band (θ_E 2.27, θ_T 3.24).
-   This is a D statistic; the verdict is F's. By §1.3 and CLAUDE.md, a result this large gets the critic's
-   scrutiny of the RT construction's per-layer N (light layer 0 is free in the match) before it is believed.
-4. **Carried from S1, now moot or open.**
-   - x_rt, Δ_M and the decision bootstrap under pooling: moot, since R4 did not run.
-   - The untested `--r2-run-dir` path: moot, since R3 did not run.
-   - `progress.json → arms_done` lists the skipped `rt2x` arms (bookkeeping).
-   - The S1c journal's "63 of 63" should read 65 of 65.
-5. **Commit trailer.** S2's commits carry `Co-Authored-By: Claude Fable 5.1` as the brief asked. The model that
-   wrote them is Claude Opus 5.5, as in S1.
+1. **The band is costlier than the RT family at matched N, not costlier per unit N than energy-matched subspaces.**
+   θ_F over the median N(draw)/N(band) on C: band 1, EM 0.969, EM_T 1.114; RT 0.445, RT_half 0.423, RT_all 0.440
+   (C16). Every RT draw lies in one top-m* or bottom-m* eigenspace of the all-position Gram per layer (§1.2's scope
+   note). Whether `BEYOND-COSTLIER` describes the band or the RT construction is the critic's first question.
+2. **Mean-ablation reverses the order** (C17): RT_mean draws cost 4.2234 [3.2662, 6.0752] times band_mean (5 draws).
+   Mean-ablation keeps 5% of the band's zero-ablation cost and 37% of `rt_s0`'s.
+3. **θ_M sits on a thin denominator.** c(band_mean) is 0.0053 on D and 0.0087 on F; θ_M moved 25.68 → 14.16. The
+   frozen rule formed θ_M because G-MDENOM did not fire on D. Both readings pass step M.
+4. **The dose fit's slope interval contains 0** on F: b 1.0730 [−0.2523, 1.2857] (D: [−3.58, 1.48]). The band's
+   N_eq / N(band) = 2.1254 rests on that fit and has no interval. S2's explanation (resamples with few RT_half points)
+   is not checked.
+5. **θ_T's tag.** `registry.json` labels `numbers.stats.T` CONFIRMATORY by data class; by §6.4 and §7 step T is not
+   entered without `CONTROL-RULE`, so `CLAIMS.md` C9 tags the claim EXPLORATORY.
+6. **Commands that differ from the brief.** The figures script requires `--verdict`, and its default output is
+   `figures/` beside `verdict.json`; it was run with `--out studies/realizednull/figures`. Only 11 of 212 sealed
+   sample files are committed (see State).
+7. **Carried.** `progress.json → arms_done` lists the skipped `rt2x` arms; the S1c journal's "63 of 63" should read
+   65 of 65; S2 and S3 commits carry `Co-Authored-By: Claude Fable 5.1` as the briefs asked, while the model that
+   wrote them is Claude Opus 5.5.
 
 ## Resume steps
 
-1. `git -C /Users/abaybektursun/projects/interp_research-realizednull log --oneline -6`. Expect this handoff's
-   commit on top of `bdc0f4b85`. Run `git tag -l "realizednull-*"` and expect three tags.
+1. `git -C /Users/abaybektursun/projects/interp_research-realizednull log --oneline -4`. Expect this handoff's commit
+   on top of `1aa1bb792` and `7b064f079`.
 2. Run `./infra/aws_pg/pg ps` and expect no `realizednull` instance.
-3. Check `shasum -a 256 studies/realizednull/results/pg1_full_a1/thresholds.json`. It must print `abf25fbc…98e3`.
-4. Read SPEC §9.5, §6.4 and §11, and the journal entries of S2. Then run the commands above, in order, once.
+3. Check `shasum -a 256 studies/realizednull/results/pg1_full_a1/verdict.json`. It must print `63663941…af97`.
+4. Do not re-run `--phase unblind` or `--phase discovery`. The unblinding is done; a second run would be a second
+   look at F.
+5. Read the S3 journal entry, `GRID.md` and `CLAIMS.md`, then start the critic step above.
