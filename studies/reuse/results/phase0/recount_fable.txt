@@ -1,0 +1,10 @@
+stage 1 counts: {('J', 'coherent'): 43, ('J', 'mixed'): 107, ('ceiling_half', 'coherent'): 71, ('ceiling_half', 'mixed'): 187, ('mixed', 'mixed'): 30, ('same_token', 'coherent'): 27, ('same_token', 'mixed'): 3}
+O* splits 129: both halves coherent 20, one 31, none 78
+J sets coherent 43 of 150
+coherent pairs 12, live 12
+stage 2 counts: {('ceiling', 'related', 'related'): 13, ('ceiling', 'related', 'unrelated'): 7, ('planted', 'unrelated', 'related'): 4, ('planted', 'unrelated', 'unrelated'): 26, ('primary', 'related', 'related'): 3, ('primary', 'related', 'unrelated'): 6, ('primary', 'unrelated', 'unrelated'): 3}
+agreement with the clusterer on 12: 0.500
+R4 under clusterer labels on the coherent pairs (seed 1): 0.466 [0.098, 0.588], n {'related': 9, 'unrelated': 3}, medians {'related': 0.5654918721563751, 'unrelated': 0.099560451585923}, non-finite draws 39 of 2000
+v2 question repeated on identical sets, same label: {'planted': '26 of 30', 'primary': '7 of 12', 'ceiling': '4 of 7'}
+shared share s of the 20 coherent splits by reader label: {'unrelated': (7, 0.46), 'related': (13, 0.58)}
+example split L09N2031-__c2: I_ceil 0.207, s 0.08

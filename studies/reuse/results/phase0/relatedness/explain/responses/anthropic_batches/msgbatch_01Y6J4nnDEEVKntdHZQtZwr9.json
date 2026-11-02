@@ -1,0 +1,344 @@
+{
+ "message_batch_id": "msgbatch_01Y6J4nnDEEVKntdHZQtZwr9",
+ "batches": [
+  "reuse3-relatedness"
+ ],
+ "settings": {
+  "backend": "anthropic",
+  "effort": "high",
+  "models": {
+   "explainer": "claude-sonnet-5-5",
+   "second_reader": "claude-sonnet-5-5",
+   "writer": "claude-sonnet-5-5",
+   "writer_job": "claude-sonnet-5-5",
+   "clusterer": "claude-sonnet-5-5",
+   "judge": "claude-sonnet-5-5"
+  },
+  "temperature": 1.0,
+  "notes": "Direct Anthropic API, every role on Sonnet 5.5 (claude-sonnet-5-5, the bare Anthropic id). Key ANTHROPIC_API_KEY in ~/.config/interp_research/keys.env (Console org fuelos), sourced only inside the command that needs it; never in this file. Effort high with adaptive thinking (disabled thinking is a 400 on Sonnet 5.5). run-batch / collect-batch send it through the Message Batches API. No Opus id is ever sent (SPEC_D1 \u00a72.2 amendment 2026-10-20 17:15Z). Effort-high copy of anthropic_sonnet55.json for the C4 clusterer effort sweep (2026-11-01_RUN.md)."
+ },
+ "submitted_utc": "2026-11-02T01:40:10.278274Z",
+ "n": 62,
+ "bytes": 566734,
+ "requests": [
+  {
+   "custom_id": "q000000",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000024"
+  },
+  {
+   "custom_id": "q000001",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000038"
+  },
+  {
+   "custom_id": "q000002",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000057"
+  },
+  {
+   "custom_id": "q000003",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000052"
+  },
+  {
+   "custom_id": "q000004",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000021"
+  },
+  {
+   "custom_id": "q000005",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000006"
+  },
+  {
+   "custom_id": "q000006",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000010"
+  },
+  {
+   "custom_id": "q000007",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000032"
+  },
+  {
+   "custom_id": "q000008",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000008"
+  },
+  {
+   "custom_id": "q000009",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000022"
+  },
+  {
+   "custom_id": "q000010",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000037"
+  },
+  {
+   "custom_id": "q000011",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000059"
+  },
+  {
+   "custom_id": "q000012",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000015"
+  },
+  {
+   "custom_id": "q000013",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000045"
+  },
+  {
+   "custom_id": "q000014",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000061"
+  },
+  {
+   "custom_id": "q000015",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000036"
+  },
+  {
+   "custom_id": "q000016",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000047"
+  },
+  {
+   "custom_id": "q000017",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000058"
+  },
+  {
+   "custom_id": "q000018",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000050"
+  },
+  {
+   "custom_id": "q000019",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000003"
+  },
+  {
+   "custom_id": "q000020",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000025"
+  },
+  {
+   "custom_id": "q000021",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000001"
+  },
+  {
+   "custom_id": "q000022",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000033"
+  },
+  {
+   "custom_id": "q000023",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000053"
+  },
+  {
+   "custom_id": "q000024",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000007"
+  },
+  {
+   "custom_id": "q000025",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000041"
+  },
+  {
+   "custom_id": "q000026",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000056"
+  },
+  {
+   "custom_id": "q000027",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000031"
+  },
+  {
+   "custom_id": "q000028",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000005"
+  },
+  {
+   "custom_id": "q000029",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000035"
+  },
+  {
+   "custom_id": "q000030",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000026"
+  },
+  {
+   "custom_id": "q000031",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000046"
+  },
+  {
+   "custom_id": "q000032",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000009"
+  },
+  {
+   "custom_id": "q000033",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000017"
+  },
+  {
+   "custom_id": "q000034",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000030"
+  },
+  {
+   "custom_id": "q000035",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000019"
+  },
+  {
+   "custom_id": "q000036",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000000"
+  },
+  {
+   "custom_id": "q000037",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000011"
+  },
+  {
+   "custom_id": "q000038",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000004"
+  },
+  {
+   "custom_id": "q000039",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000049"
+  },
+  {
+   "custom_id": "q000040",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000048"
+  },
+  {
+   "custom_id": "q000041",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000043"
+  },
+  {
+   "custom_id": "q000042",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000023"
+  },
+  {
+   "custom_id": "q000043",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000002"
+  },
+  {
+   "custom_id": "q000044",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000028"
+  },
+  {
+   "custom_id": "q000045",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000039"
+  },
+  {
+   "custom_id": "q000046",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000034"
+  },
+  {
+   "custom_id": "q000047",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000029"
+  },
+  {
+   "custom_id": "q000048",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000013"
+  },
+  {
+   "custom_id": "q000049",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000027"
+  },
+  {
+   "custom_id": "q000050",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000020"
+  },
+  {
+   "custom_id": "q000051",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000018"
+  },
+  {
+   "custom_id": "q000052",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000055"
+  },
+  {
+   "custom_id": "q000053",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000040"
+  },
+  {
+   "custom_id": "q000054",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000051"
+  },
+  {
+   "custom_id": "q000055",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000012"
+  },
+  {
+   "custom_id": "q000056",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000042"
+  },
+  {
+   "custom_id": "q000057",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000060"
+  },
+  {
+   "custom_id": "q000058",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000044"
+  },
+  {
+   "custom_id": "q000059",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000016"
+  },
+  {
+   "custom_id": "q000060",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000014"
+  },
+  {
+   "custom_id": "q000061",
+   "batch": "reuse3-relatedness",
+   "id": "judge:reuse3r:000054"
+  }
+ ],
+ "collected_utc": "2026-11-02T01:46:13.692808Z",
+ "ended_at": "2026-11-02 01:45:46.667657+00:00",
+ "counts": {
+  "reuse3-relatedness": {
+   "answers": 62,
+   "failures": 0,
+   "declined": 0
+  }
+ }
+}
