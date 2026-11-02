@@ -1,6 +1,7 @@
 """Weight-free dry run of REUSE (studies/reuse/SPEC.md §9). Nothing is downloaded.
 
-    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir>
+    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir>              (parts 1-8)
+    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 8     (part 8 alone; it builds every bank it reads)
 
 1. Pure logic on random tensors (`reuse_ablate.selfcheck`): fall, random_matched, top_m, linfit, the freeze rule, the cancel rule.
 2. The sniper job end to end (`reuse_ablate.Job.run`) on a tiny random OLMo 3: S1 at "T_15" with every arm, planted pair and ceiling split, then
@@ -31,6 +32,17 @@
    output 0), runs the head hooks in bf16, and prints the head capture check in bf16. Then verdict_heads.py and verdict_output.py: --sniper freezes h
    and r and fails under --swap own random and --shuffle-planted; the primary verdict stops on the sniper bank (exit 4), is green on the primary bank,
    and fails under each failing input (exit 1).
+
+8. SPEC4 BIRTH (studies/reuse/SPEC4_birth.md §12 item 2): reuse_birth.selfcheck; the primary stage on part 5's items and models (the bank ranked
+   without exclusion); the birth stage per load (jobs.reuse_birth.Job.run) at "T_15" (birth_t15), "T_7" (prebirth_load: the T_5 code path, on the
+   "T_8" model with the T_8-born poles' gate and up rows scaled by 0.6), "T_8" (birth_load), "T_9" (prebirth_load), "T_10" (birth_load: fresh births
+   there plus the pre-birth banks of the T_11 births) and "T_11" (birth_load), on birth items holding part 5's primary jobs, six fresh cases on new
+   neurons (four with a ceiling, two sharing a split), part 5's four planted pairs and a known block per load. Each load: identity exactly 0, B_t the
+   top 1% of |ā|, no member of any set in B_t, every case, split, pair and Part A bank with every arm, memory recorded. The known answers of the
+   construction are checked in the verdict's Part A reading (rho_omega = rho_g = rho_u = 0.6, the rows' cosines 1, rho_P under 0.5, rho_a(O*)
+   about 1). Then verdict_birth.py: exit 4 on a bank without t09, green on the full bank, exit 1 under --shuffle-planted, --swap own random,
+   --failing-input exclusion (the primary bank's sets against B_t) and --failing-input gate_L, and exit 1 on items whose fresh case shares a primary
+   neuron (build_items_birth.disjoint_or_stop, also called directly).
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -903,6 +915,308 @@ def part_output(out: pathlib.Path, ctx: dict) -> dict:
     return {"loads": loads, "verdicts": v}
 
 
+# ------------------------------------------------------------------------------------------ SPEC4 BIRTH: the birth stage and verdict_birth (part 8)
+# Loads and models. "T_15", "T_8", "T_11" are parts 4 and 5's models (seeds 0, 1, 2). A pre-birth model is its birth model with the gate and up rows of
+# every pole born at that birth scaled by B8_SCALE: upstream neurons are unchanged, so rho_a(O*) reads about 1; omega is linear in the rows, so
+# rho_omega reads B8_SCALE for every driver; g and u scale by B8_SCALE, so rho_g = rho_u = B8_SCALE and a_P falls by about B8_SCALE^2 (rho_P under 0.5).
+# B8_SCALE is 0.6, not the 0.2 of the brief: at 0.2 rho_omega(O*) would read 0.2 and gate L, whose band is [0.5, 2.0], would fail on the green bank.
+# "T_7" = "T_8" scaled on the T_8 births (a prebirth_load, the T_5 code path); "T_10" = "T_11" scaled on the T_11 births, and a birth load of its own
+# for the fresh cases born at "T_10" (so one birth load also banks pre-birth captures); "T_9" = "T_10" scaled on the T_10 births (prebirth_load).
+B8_SCALE = 0.6
+B8_STEP = {"T_15": "t15", "T_7": "t07", "T_8": "t08", "T_9": "t09", "T_10": "t10", "T_11": "t11"}
+B8_ORDER = ("T_15", "T_7", "T_8", "T_9", "T_10", "T_11")
+B8_ARMS = {"T_15": "birth_t15", "T_7": "prebirth_load", "T_8": "birth_load", "T_9": "prebirth_load", "T_10": "birth_load", "T_11": "birth_load"}
+B8_WRONG = {"T_15": "T_8", "T_8": "T_11", "T_11": "T_15", "T_7": "T_15", "T_9": "T_15", "T_10": "T_15"}
+# fresh dry cases on neurons no primary dry case uses: (layer, neuron, sign, c, birth, label, ceiling); the two L05N15+ cases share a split
+B8_FRESH = [(3, 9, "+", 1, 8, "related", True), (4, 30, "-", 1, 8, "unrelated", False), (4, 40, "+", 1, 10, "related", True),
+            (5, 15, "+", 1, 11, "unrelated", True), (5, 15, "+", 2, 11, "related", True), (3, 20, "-", 1, 11, "unrelated", False)]
+# planted pairs (layer, a, b): a probe of 269 pairs on these models with B_t excluded (scratchpad probe8/probe.py, 31 passing) gave I' under 0.25 at
+# "T_15", "T_8", "T_10" and "T_11" and shuffled-label I' over 0.6 at each, so room-c and room-c15 can pass on the dry bank and fail on their failing
+# input. The choice says nothing about the real model.
+B8_PAIRS = [(3, 45, 81), (4, 45, 114), (4, 18, 59), (5, 9, 92)]
+B8_ARMSET = {"primary": {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50", "foreign_direct_m50", "rj_direct_m50"},
+             "fresh": {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50"}}
+
+
+def scaled(model, poles: list, factor: float):
+    """A copy of the model with the gate and up rows of each (layer, neuron) multiplied by factor."""
+    import copy
+    m = copy.deepcopy(model)
+    layers = NH.text_tower(m).layers
+    with torch.no_grad():
+        for L, n in sorted(set(poles)):
+            layers[L].mlp.gate_proj.weight[n] *= factor
+            layers[L].mlp.up_proj.weight[n] *= factor
+    return m.requires_grad_(False)
+
+
+def top_both(refs: dict, Ts: tuple, L: int, n: int, sign: float, k: int = 50) -> np.ndarray:
+    """top_tok on the smallest of the pole's signed activations over the models `Ts`: contexts the pole reads high at each of them."""
+    a = np.min([np.asarray(refs[T][L])[:, :, n].astype(np.float64) * sign for T in Ts], 0)
+    a[:, 0] = -np.inf
+    return np.argsort(-a.ravel())[:k].astype(np.int64)
+
+
+def b8_primary(refs: dict, known: dict) -> dict:
+    """Part 4's PRIMARY jobs in the primary format, with contexts the pole reads high at its birth load and at "T_15" (part 4 takes the birth model's
+    alone, so most T_15 reads of its items have a_P <= 0 and the T_15 room cannot be read), and every split's sides the first naming job's."""
+    jobs, sides = [], {}
+    for i, (L, n, s, c, birth, label) in enumerate(PRIMARY):
+        sg = 1.0 if s == "+" else -1.0
+        t = top_both(refs, (f"T_{birth}", "T_15"), L, n, sg)
+        k = sum(x[:3] == (L, n, s) and x[4] == birth for x in PRIMARY[:i])
+        others = [x for x in range(0, 40, 3) if x != n][:3]
+        foreign = [{"pole": f"L{L:02d}N{x}{s}", "c": 0, "ranks": list(range(12)), "tok": top_tok(refs["T_15"], L, x, sg)[:12].tolist()} for x in others]
+        ceil = sides.setdefault(f"L{L:02d}N{n}{s}__c0", {"c": 0, "sides_tok": [t[28:35].tolist(), t[35:42].tolist()]})
+        jobs.append({"job": f"L{L:02d}N{n}{s}:c{c}", "pole": f"L{L:02d}N{n}{s}", "layer": L, "neuron": n, "sign": s, "tercile": US.tercile(L), "c": c, "birth": birth,
+                     "label": label, "J_tok": t[8 * k:8 * k + 8].tolist(), "O_tok": t[16:28].tolist(), "ceiling": ceil, "foreign_candidates": foreign})
+    return {"jobs": jobs, "known": known, "job_counts": [[len(j["J_tok"]), len(j["O_tok"])] for j in jobs]}
+
+
+def b8_planted(refs: dict) -> list:
+    """The B8_PAIRS planted pairs, sides chosen as amend2_planted chooses them but over the four loads that read them ("T_15", "T_8", "T_10", "T_11")."""
+    out = []
+    tok_rest = (np.arange(N_WINDOWS)[:, None] * WINDOW + np.arange(1, WINDOW)[None]).reshape(-1)
+    for i, (L, x, y) in enumerate(B8_PAIRS):
+        rs = [np.asarray(refs[T][L])[:, 1:, :].reshape(-1, np.asarray(refs[T][L]).shape[-1]).astype(np.float64) for T in ("T_15", "T_8", "T_10", "T_11")]
+        sJ = np.min([r[:, x] - np.abs(r[:, y]) for r in rs], 0)
+        sO = np.min([r[:, y] - np.abs(r[:, x]) for r in rs], 0)
+        J, O = np.argsort(-sJ)[:12], np.argsort(-sO)[:12]
+        assert (sJ[J] > 0).all() and (sO[O] > 0).all(), (L, x, y, "a side is not driven by its own neuron on every model")
+        out.append({"unit": f"PL{L:02d}_{i:02d}", "layer": L, "a": x, "b": y, "lam": 1.0, "J_tok": tok_rest[J].tolist(), "O_tok": tok_rest[O].tolist()})
+    return out
+
+
+def b8_fresh(refs: dict) -> list:
+    """Fresh dry cases in the birth items' format, contexts from the model of each case's birth load (build_primary's layout)."""
+    out = []
+    for i, (L, n, s, c, birth, label, ceil) in enumerate(B8_FRESH):
+        sg = 1.0 if s == "+" else -1.0
+        t = top_tok(refs[f"T_{birth}"], L, n, sg)
+        k = sum(x[:3] == (L, n, s) and x[4] == birth for x in B8_FRESH[:i])
+        others = [x for x in range(41, 80, 3) if x != n][:3]
+        foreign = [{"pole": f"L{L:02d}N{x}{s}", "c": 0, "ranks": list(range(12)), "tok": top_tok(refs["T_15"], L, x, sg)[:12].tolist()} for x in others]
+        out.append({"job": f"L{L:02d}N{n}{s}:c{c}", "pole": f"L{L:02d}N{n}{s}", "layer": L, "neuron": n, "sign": s, "tercile": US.tercile(L), "c": c, "birth": birth,
+                    "t_before": birth - 1, "flagged": False, "o_star": 0, "label": label, "J_tok": t[8 * k:8 * k + 8].tolist(), "O_tok": t[16:28].tolist(),
+                    "ceiling": {"c": 0, "sides_tok": [t[28:35].tolist(), t[35:42].tolist()]} if ceil else None, "foreign_candidates": foreign})
+    return out
+
+
+def args_birth(out, arms: str, T: str, *extra, sha: str):
+    from infra.aws_pg.jobs import reuse_birth as JB
+    a = JB.parser().parse_args(["--out", str(out), "--stage", "birth", "--arms", arms, "--t", T, "--items", "x", "--harvest-window", str(WINDOW),
+                                "--scan-tokens", str(N_WINDOWS * WINDOW), "--batch", "8", "--full-batch", "4", *extra])
+    a.items_sha256 = sha
+    return a
+
+
+def check_birth(d: pathlib.Path, items: dict, T: str) -> dict:
+    """One birth-stage load: gates, B_t, every case, split, pair and Part A bank with every arm, no set member in B_t, identity exactly 0."""
+    from infra.pg import reuse_birth as RB
+    m = json.loads((d / "metrics.json").read_text())
+    n, arms = int(T[2:]), B8_ARMS[T]
+    assert m["status"] == "done" and (m["stage"], m["arms"], m["t"]) == ("birth", arms, T), (m.get("status"), m["arms"], m["t"])
+    assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"] and m["completeness"]["pass"] and m["completeness"]["failing_input_failed"], T
+    hb = json.loads((d / "high_background.json").read_text())
+    assert hb["count"] == round(0.01 * hb["n_entries"]) == len(hb["members"]) and hb["n_entries"] == (N_LAYERS - 1) * m["width"], (T, hb["count"], hb["n_entries"])
+    mask = RB.mask_of_members(hb["members"], hb["n_up"], m["width"])
+    ab = np.abs(np.load(d / "abar.npz")["abar"][:hb["n_up"]])
+    assert np.isclose(ab[mask].min(), hb["cut"]) and (ab[~mask] <= hb["cut"]).all(), (T, "B_t is not the top 1% of |ā|")
+    assert m["memory_max_allocated_gb"] == 0.0 and m["exclusion"]["n_in_B"] == 0 and m["exclusion"]["n_members"] > 0, (T, m.get("memory_max_allocated_gb"), m["exclusion"])
+    P, F = items["primary"], items["fresh"]
+    readP = P if T == "T_15" else [j for j in P if j["birth"] == n] if arms == "birth_load" else []
+    readF = [j for j in F if j["birth"] == n] if arms == "birth_load" else []
+    assert set(m["jobs"]) == {j["job"] for j in readP} and set(m["fresh"]) == {j["job"] for j in readF}, (T, sorted(m["jobs"]), sorted(m["fresh"]))
+    n_units, n_lines, n_sets = 0, 0, 0
+    for tag, cases, rec in (("primary", readP, m["jobs"]), ("fresh", readF, m["fresh"])):
+        for j in cases:
+            r = rec[j["job"]]
+            z = np.load(d / r["falls_path"])
+            assert set(z["arm"]) == B8_ARMSET[tag] == set(r["falls"]), (T, j["job"], sorted(z["arm"]))
+            assert (z["a_before"] == z["a_after"][list(z["arm"]).index("identity")]).all() and not z["set_in_B"].any(), (T, j["job"])
+            n_units += 1
+            n_lines += len(z["arm"]) - 1
+    want_sp = {f"{j['pole']}__c{j['ceiling']['c']}" for j in readP if j["ceiling"]}
+    want_sf = {f"{j['pole']}__c{j['ceiling']['c']}" for j in readF if j["ceiling"]}
+    assert set(m["ceiling"]) == want_sp and set(m["fresh_ceiling"]) == want_sf, (T, sorted(m["ceiling"]), sorted(m["fresh_ceiling"]))
+    for store in ("ceiling", "fresh_ceiling"):
+        for k, v in m[store].items():
+            assert set(v["side2"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50"}, (T, k)
+            n_units += 1
+            n_lines += 2
+    if arms != "prebirth_load":
+        assert set(m["planted"]) == {p["unit"] for p in items["planted"]}, (T, sorted(m["planted"]))
+        for u, v in m["planted"].items():
+            assert set(v["labels"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50", "random_direct_m50"} and set(v["shuffled"]["falls"]) == {"identity", "own_direct_m50", "cross_direct_m50"}, (T, u)
+            n_lines += 3 + 2
+        idn = m["identity"]
+        assert idn["max_abs_fall"] == 0.0 and idn["max_abs_change"] == 0.0 and idn["n_over_tol"] == 0, f"{T}: identity is not exactly 0: {idn}"
+        assert idn["failing_input"] == "own_direct_m50" and idn["failing_input_failed"], (T, idn)
+    else:
+        assert m["identity"]["read"] is False and not m["planted"] and not m["jobs"] and not m["fresh"], (T, m["identity"])
+    for p in sorted((d / "falls").glob("*.npz")):
+        z = np.load(p)
+        for i in range(len(z["arm"])):
+            S = [(int(l), int(k)) for l, k in zip(z["set_layer"][i], z["set_neuron"][i]) if l >= 0]
+            assert not any(mask[l, k] for l, k in S) and not z["set_in_B"][i].any(), (T, p.name, z["arm"][i], "a set member is in B_t")
+            n_sets += bool(S)
+    born = [j for j in P + F if j["birth"] == n and T != "T_15"]
+    pre = [j for j in P + F if j["t_before"] == n]
+    assert set(m["part_a"]) == {j["job"] for j in born + pre}, (T, sorted(m["part_a"]))
+    for read, cases in (("birth", born), ("prebirth", pre)):
+        for j in cases:
+            for side in ("J", "O"):
+                z = np.load(d / "prebirth" / f"{j['pole']}__c{j['c']}__{side}.npz")
+                L = j["layer"]
+                assert str(z["read"]) == read and str(z["t"]) == T and z["a_mean_abs"].shape == (L, m["width"]) and ("loadsG" in z.files) == (side == "J"), (T, j["job"], side)
+                assert not any(mask[l, k] for l, k in zip(z["D_layer"].tolist(), z["D_neuron"].tolist())) and len(z["D_layer"]) == 50, (T, j["job"], side)
+    lines = (d / "samples" / "arms.jsonl").read_text().splitlines() if (d / "samples" / "arms.jsonl").exists() else []
+    assert len(lines) == n_lines, (T, len(lines), n_lines)
+    for x in lines[:3]:
+        c0 = json.loads(x)["contexts"][0]
+        assert c0["prompt"] and c0["marked_token"] and "a_before" in c0 and "a_after" in c0 and all(not mask[t["layer"], t["neuron"]] for t in c0["top_ablated"]), T
+    return {"t": T, "arms": arms, "n_cases": len(readP) + len(readF), "n_splits": len(want_sp) + len(want_sf), "n_planted": len(m["planted"]), "n_part_a": len(m["part_a"]),
+            "n_sets": n_sets, "B_count": hb["count"], "B_cut": hb["cut"], "identity_n": m["identity"].get("n_contexts"), "forwards": m["forwards"], "captures": m["captures"]}
+
+
+def part_birth(out: pathlib.Path) -> dict:
+    from infra.aws_pg.jobs import reuse_birth as JB
+    from infra.pg import reuse_birth as RB
+    sc = RB.selfcheck()
+    print("PASS birth pure logic:", sc)
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    offsets = np.arange(0, tokens.size + 37, 37)
+    offsets[-1] = tokens.size
+    corpus = {"tokens": tokens, "doc_offsets": offsets}
+    db = out / "birth"
+    models = {T: tiny_model("olmo3", seed=s, n_layers=N_LAYERS).requires_grad_(False) for T, s in zip(A2_LOADS, (0, 1, 2))}
+    born = lambda b: [(L, n) for (L, n, s, c, birth, lab) in PRIMARY if birth == b] + [(L, n) for (L, n, s, c, birth, lab, ce) in B8_FRESH if birth == b]
+    models["T_7"] = scaled(models["T_8"], born(8), B8_SCALE)
+    models["T_10"] = scaled(models["T_11"], born(11), B8_SCALE)
+    models["T_9"] = scaled(models["T_10"], born(10), B8_SCALE)
+    refs = {T: reference_a(mdl, tok, tokens, list(range(N_WINDOWS))) for T, mdl in models.items()}
+    kp = ["L03N5+", "L04N11+", "L05N2+"]
+    ktok = [top_tok(refs["T_15"], NH.parse_pole(p)[0], NH.parse_pole(p)[1], 1.0).tolist() for p in kp]
+    val = lambda r, p, t: np.asarray(r[NH.parse_pole(p)[0]])[np.asarray(t) // WINDOW, np.asarray(t) % WINDOW, NH.parse_pole(p)[1]].tolist()
+    known = {"poles": kp, "tok": ktok, "wrong_rule": "another load's model",
+             "a_bank": {T: [val(refs[T], p, t) for p, t in zip(kp, ktok)] for T in B8_ORDER},
+             "a_wrong": {T: [val(refs[B8_WRONG[T]], p, t) for p, t in zip(kp, ktok)] for T in B8_ORDER}}
+    # the primary items and the primary stage on them: the bank ranked without exclusion that the exclusion gate's failing input reads
+    pitems = b8_primary(refs, known)
+    dp = db / "primary"
+    ip = dp / "primary_items.json"
+    NH.dump(ip, pitems)
+    psha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    for T in A2_LOADS:
+        d = dp / A2_STEP[T]
+        extra = [] if T == "T_15" else ["--from-step", str(dp / "t15")]
+        JR.Job(d, args_for(d, "--arms", "primary", "--t", T, *extra, stage="primary", sha=psha), pitems, models[T], tok, corpus, "cpu").run()
+        check_primary(d, pitems, T)
+    planted = b8_planted(refs)
+    fresh = b8_fresh(refs)
+    pn = {j["pole"][:-1] for j in pitems["jobs"]}
+    assert not {f["pole"][:-1] for f in fresh} & pn, "a dry fresh case is on a primary neuron"
+    primary = [{**j, "t_before": j["birth"] - 1} for j in pitems["jobs"]]
+    items = {"primary": primary, "fresh": fresh, "planted": planted, "known": known, "job_counts": pitems["job_counts"]}
+    bi = db / "birth_items.json"
+    NH.dump(bi, items)
+    bsha = hashlib.sha256(bi.read_bytes()).hexdigest()
+    run = db / "run"
+    res = {}
+    for T in B8_ORDER:
+        d = run / B8_STEP[T]
+        extra = {"birth_t15": ["--primary-foreign", str(dp / "t15" / "foreign.json")], "birth_load": ["--from-step", str(run / "t15")], "prebirth_load": []}[B8_ARMS[T]]
+        a = args_birth(d, B8_ARMS[T], T, *extra, sha=bsha)
+        JB.Job(d, a, items, models[T], tok, corpus, "cpu").run()
+        res[T] = check_birth(d, items, T)
+        print(f"birth {T} ({B8_ARMS[T]}): {res[T]}")
+    f15 = json.loads((run / "t15" / "foreign.json").read_text())
+    assert {k: f15[k] for k in json.loads((dp / "t15" / "foreign.json").read_text())} == json.loads((dp / "t15" / "foreign.json").read_text()), "T_15 did not keep the primary Q"
+    assert set(f15) == {j["job"] for j in primary + fresh}
+    for T in ("T_8", "T_10", "T_11"):
+        if (run / B8_STEP[T] / "foreign.json").exists():
+            assert json.loads((run / B8_STEP[T] / "foreign.json").read_text()) == f15, f"{T} did not read the T_15 foreign choice"
+    # the known-number gate stops a birth-stage load on its failing input
+    wrong = json.loads(json.dumps(items))
+    wrong["known"]["a_bank"]["T_7"] = wrong["known"]["a_wrong"]["T_7"]
+    raised = False
+    try:
+        JB.Job(db / "wrong_t07", args_birth(db / "wrong_t07", "prebirth_load", "T_7", sha=bsha), wrong, models["T_7"], tok, corpus, "cpu").run()
+    except AssertionError:
+        raised = True
+    assert raised and json.loads((db / "wrong_t07" / "metrics.json").read_text())["known_number"]["pass"] is False, "the wrong bank did not stop the pre-birth load"
+    shutil.rmtree(db / "wrong_t07")
+
+    # the builder's stop on a fresh case that shares a neuron with a primary case
+    sys.path.insert(0, str(SCRIPTS))
+    import build_items_birth as BIB
+    bad = json.loads(json.dumps(items))
+    bad["fresh"][0] = {**bad["fresh"][0], "pole": primary[0]["pole"], "job": primary[0]["pole"] + ":c9"}
+    stopped = False
+    try:
+        BIB.disjoint_or_stop(bad["primary"], bad["fresh"])
+    except SystemExit as e:
+        stopped = e.code == 1
+    assert stopped, "the builder did not stop on a fresh case on a primary neuron"
+    BIB.disjoint_or_stop(items["primary"], items["fresh"])
+    bad_path = db / "birth_items_shared_neuron.json"
+    NH.dump(bad_path, bad)
+
+    # verdict_birth: incomplete bank, green, each failing input, the shared-neuron items
+    vout = db / "verdict"
+    base = [sys.executable, str(SCRIPTS / "verdict_birth.py"), "--items", str(bi), "--primary-run", str(dp), "--primary-items", str(ip), "--out", str(vout)]
+    inc = db / "run_incomplete"
+    shutil.copytree(run, inc)
+    shutil.rmtree(inc / "t09")
+    r = subprocess.run(base + ["--run", str(inc)], capture_output=True, text=True)
+    assert r.returncode == 4 and "BIRTH_BANK_INCOMPLETE" in r.stderr and not vout.exists(), (r.returncode, r.stdout[-2000:], r.stderr[-3000:])
+    exits = {"incomplete": r.returncode}
+    print("verdict_birth on a bank without t09:", r.stderr.splitlines()[0], "exit", r.returncode)
+    shutil.rmtree(inc)
+    r = subprocess.run(base + ["--run", str(run)], capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT_BIRTH_OK" in r.stdout, r.stdout[-3000:] + r.stderr[-3000:]
+    exits["green"] = r.returncode
+    v = json.loads((vout / "verdict_birth.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values() if g.get("ok") is not None), {k: g.get("ok") for k, g in v["gates"].items()}
+    assert all(x["verdict"] != "not read" for x in v["rules"].values()), {k: x["verdict"] for k, x in v["rules"].items()}
+    assert (vout / "GRID4.md").read_text().startswith("Primary 8:"), "GRID4.md does not open with the count line"
+    # known answers of the pre-birth construction: rho_omega = rho_g = rho_u = B8_SCALE up to bf16 rounding, the rows' cosines 1, rho_a(O*) about 1
+    pa = v["part_a"]
+    assert len(pa) == len(primary) + len(fresh), (len(pa), "Part A was not read for every case")
+    for x, q in pa.items():
+        for k in ("rho_w_J", "rho_w_O", "rho_g", "rho_u"):
+            assert abs(q[k] - B8_SCALE) < 0.02, (x, k, q[k], f"the construction gives {B8_SCALE}")
+        assert q["cos_G"] > 0.999 and q["cos_U"] > 0.999 and q["rho_P"] < 0.5, (x, q["cos_G"], q["cos_U"], q["rho_P"])
+    rho_a_O = float(np.median([q["rho_a_O"] for q in pa.values()]))
+    assert abs(rho_a_O - 1.0) < 0.1, ("rho_a(O*) median is not about 1 on unchanged upstream neurons", rho_a_O)
+    fail = {}
+    for flag, mode in ((["--shuffle-planted"], "shuffle_planted"), (["--swap", "own", "random"], "swap_own_random"), (["--failing-input", "exclusion"], "exclusion"),
+                       (["--failing-input", "gate_L"], "gate_L")):
+        r = subprocess.run(base + ["--run", str(run)] + flag, capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout[-3000:] + r.stderr[-3000:])
+        f = json.loads((vout / f"failing_input_{mode}" / "verdict_birth.json").read_text())
+        hit = {"shuffle_planted": not f["gates"]["room_c"]["ok"] and not f["gates"]["room_c15"]["ok"],
+               "swap_own_random": not f["gates"]["positive_control primary"]["ok"] and not f["gates"]["positive_control fresh"]["ok"],
+               "exclusion": not f["gates"]["exclusion"]["ok"] and f["gates"]["exclusion"]["failing_input"]["value"] > 0,
+               "gate_L": not f["gates"]["gate_L primary"]["ok"] and not f["gates"]["gate_L fresh"]["ok"]}[mode]
+        assert hit, (mode, "the failing input did not make the verdict fail")
+        assert all(x["verdict"] == "not read" for k, x in f["rules"].items() if k.startswith("L1")) or mode != "gate_L", (mode, "L1 was read with gate L failed")
+        fail[mode] = line[0]
+        exits[mode] = r.returncode
+        print(line[0])
+    r = subprocess.run([sys.executable, str(SCRIPTS / "verdict_birth.py"), "--items", str(bad_path), "--primary-run", str(dp), "--primary-items", str(ip),
+                        "--out", str(db / "verdict_bad"), "--run", str(run)], capture_output=True, text=True)
+    assert r.returncode == 1 and "BUILD_ITEMS_STOP" in r.stderr and not (db / "verdict_bad").exists(), (r.returncode, r.stdout[-2000:], r.stderr[-2000:])
+    exits["fresh_on_a_primary_neuron"] = r.returncode
+    print("verdict_birth on items with a fresh case on a primary neuron:", r.stderr.strip().splitlines()[-1], "exit", r.returncode)
+    print("verdict_birth exit codes:", exits)
+    return {"selfcheck": sc, "loads": res, "exits": exits, "failing_inputs": fail, "gates_ok": {k: g.get("ok") for k, g in v["gates"].items()},
+            "rules": {k: x["verdict"] for k, x in v["rules"].items()}, "rho_a_O_median": rho_a_O, "known_answer_scale": B8_SCALE}
+
+
 # ------------------------------------------------------------------------------------------ the constructed sole driver
 def part_sole_driver(out: pathlib.Path) -> dict:
     tok = tiny_tokenizer(bos=True)
@@ -989,11 +1303,19 @@ def part_sole_driver(out: pathlib.Path) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--part", choices=["all", "8"], default="all", help="8: the SPEC4 BIRTH part alone")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     if out.exists():
         shutil.rmtree(out)
     (out / "samples").mkdir(parents=True)
+    if a.part == "8":
+        m = {"birth": part_birth(out)}
+        print("PASS birth: six loads, identity exactly 0, no set member in B_t, every case, split, pair and Part A bank banked; verdict_birth stops on an "
+              "incomplete bank, green, failing on each failing input and on a fresh case on a primary neuron")
+        NH.dump(out / "metrics.json", m)
+        print("REUSE_DRYRUN_OK")
+        return
     m = {"selfcheck": RA.selfcheck()}
     print("PASS pure logic:", m["selfcheck"])
     m["sole_driver"] = part_sole_driver(out)
@@ -1012,6 +1334,9 @@ def main():
     m["output"] = part_output(out, ctx)
     print("PASS output: sniper and two-load primary, identity exactly 0, reader capture check passing and failing on the wrong layer, R(J) recomputed, "
           "verdict_output freezes r, stops on an incomplete bank, green, and failing on each failing input")
+    m["birth"] = part_birth(out)
+    print("PASS birth: six loads, identity exactly 0, no set member in B_t, every case, split, pair and Part A bank banked; verdict_birth stops on an "
+          "incomplete bank, green, failing on each failing input and on a fresh case on a primary neuron")
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 
