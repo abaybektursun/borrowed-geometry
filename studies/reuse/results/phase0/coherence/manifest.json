@@ -1,0 +1,148 @@
+{
+ "batch": "reuse3-coherence",
+ "n_requests": 468,
+ "counts": {
+  "ceiling_half": 258,
+  "J": 150,
+  "same_token": 30,
+  "mixed": 30
+ },
+ "counts_by_tercile": {
+  "ceiling_half": {
+   "0": 82,
+   "1": 90,
+   "2": 86
+  },
+  "J": {
+   "0": 50,
+   "1": 50,
+   "2": 50
+  },
+  "same_token": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  },
+  "mixed": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  }
+ },
+ "question_version": "coherence",
+ "question": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.",
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "system": "You read one set of text passages and answer one question about it.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "coherent",
+     "mixed"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 0,
+ "rules": {
+  "ceiling_half": "both sides of each of the primary jobs' 129 distinct own ceiling splits, each side capped at 12 by rank, one set per request",
+  "J": "each primary job's J contexts, capped at 12 by rank",
+  "same_token": "a job (the primary items' J and O* jobs, 264 distinct, contexts as listed, capped at 12 by rank) whose marked token is one token id in at least 6 passages gives one set of those passages (cap 12, rank order; the most frequent id); per-tercile quotas as even as the candidate poles allow; per tercile one seed-0 permutation of the candidates sorted by job id, a candidate taken unless its pole is already taken",
+  "mixed": "per tercile the first 10 planted pairs by unit id: the first 6 passages by rank of side J and of side O, the 12 permuted within the set by the draw rng after the same-token draw",
+  "order": "draw rng seed 0: the same-token draw, then one permutation per mixed set (canonical order); id rng seed 0: permutation -> id numbers judge:reuse3c:<6 digits>; one set per request, so no Record order"
+ },
+ "text": {
+  "render": "neurons_explain.render(before=64, after=16) + marked(): ⟦ ⟧ around the token, ↵ for a line break",
+  "checked_against_w4_clusterer_lines": "not applicable (window 64/16)",
+  "w4": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_s_v2/explain",
+  "corpus": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items_sha256": "82bb936e2da57e77b5f45281ca4d570b41ac762adc32144a5097405f002e8fae",
+ "setting_sha256": "6753766065c84631a98c7634c8939e31d5f7c1240f0504af00941f6ef0973d98",
+ "requests": {
+  "path": "studies/reuse/results/phase0/coherence/explain/requests/reuse3-coherence.jsonl",
+  "sha256": "9101c8f2da8a75f4f76145de81ec0703a34d9044386b37f3aff30a85354af97b"
+ },
+ "keys": {
+  "path": "studies/reuse/results/phase0/coherence/keys/reuse3-coherence.jsonl",
+  "sha256": "130fb3776e1b4ac90451bc48c58066301ea53bc166cfaf14c721defdd61327b3"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 635015,
+  "input_tokens_per_request_mean": 1356.8704152365572,
+  "input_tokens_per_request_max": 2366.9291338582675,
+  "output_tokens_per_request_expected": 190,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 1.0796153543307088,
+  "dollars_high": 7.6550153543307085,
+  "dollars_ceiling_max_tokens": 19.35501535433071,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached: the shared prefix before 'Record A:' is under the cacheable minimum"
+ },
+ "samples": {
+  "ceiling_half": {
+   "id": "judge:reuse3c:000380",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  epilepsy;↵2) It can reduce the resistance of peripheral vessels, cerebral vessels and coronary artery, lower blood pressure, slow down heart rate, relieve pain, and reduce inflammation;↵3) Its"
+  },
+  "J": {
+   "id": "judge:reuse3c:000132",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  file and now enjoy.↵↵Vyprvpn 2020 Full Crack is definitive and simple to utilize IP encryption programming. It additionally empowers the client to effortlessly get to any server around the glo"
+  },
+  "same_token": {
+   "id": "judge:reuse3c:000024",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  the provisional Agenda.</td>↵</tr>↵<tr>↵<td>7.</td>↵<td>The presence of a majority of the Members shall be necessary to constitute a quorum at meetings of the Board.</td>↵</tr>↵<tr>↵<td>8.</td"
+  },
+  "mixed": {
+   "id": "judge:reuse3c:000314",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  utf-8↵import sys, math, copy, os↵import numpy as np↵from PIL import Image, ImageOps↵from numba import jit, int32, complex64↵from functools import cmp_to_key↵import pyopencl as cl↵from matplotl"
+  }
+ },
+ "mode": "coherence",
+ "spec": "studies/reuse/SPEC3_phase0.md §3",
+ "spec_sha256": "22828b957140781b389fb1af96431aa38c5774034c2681af722e83c4d824b5a0",
+ "same_token": {
+  "candidates": 40,
+  "candidates_by_tercile": {
+   "0": 12,
+   "1": 14,
+   "2": 14
+  },
+  "candidate_poles_by_tercile": {
+   "0": 12,
+   "1": 13,
+   "2": 12
+  },
+  "drawn_by_tercile": {
+   "0": 10,
+   "1": 10,
+   "2": 10
+  },
+  "rule": "a job (the primary items' J and O* jobs, 264 distinct, contexts as listed, capped at 12 by rank) whose marked token is one token id in at least 6 passages gives one set of those passages (cap 12, rank order; the most frequent id); per-tercile quotas as even as the candidate poles allow; per tercile one seed-0 permutation of the candidates sorted by job id, a candidate taken unless its pole is already taken"
+ }
+}
