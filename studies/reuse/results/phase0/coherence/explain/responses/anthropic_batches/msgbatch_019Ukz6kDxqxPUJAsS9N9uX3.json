@@ -1,0 +1,2374 @@
+{
+ "message_batch_id": "msgbatch_019Ukz6kDxqxPUJAsS9N9uX3",
+ "batches": [
+  "reuse3-coherence"
+ ],
+ "settings": {
+  "backend": "anthropic",
+  "effort": "high",
+  "models": {
+   "explainer": "claude-sonnet-5-5",
+   "second_reader": "claude-sonnet-5-5",
+   "writer": "claude-sonnet-5-5",
+   "writer_job": "claude-sonnet-5-5",
+   "clusterer": "claude-sonnet-5-5",
+   "judge": "claude-sonnet-5-5"
+  },
+  "temperature": 1.0,
+  "notes": "Direct Anthropic API, every role on Sonnet 5.5 (claude-sonnet-5-5, the bare Anthropic id). Key ANTHROPIC_API_KEY in ~/.config/interp_research/keys.env (Console org fuelos), sourced only inside the command that needs it; never in this file. Effort high with adaptive thinking (disabled thinking is a 400 on Sonnet 5.5). run-batch / collect-batch send it through the Message Batches API. No Opus id is ever sent (SPEC_D1 \u00a72.2 amendment 2026-10-20 17:15Z). Effort-high copy of anthropic_sonnet55.json for the C4 clusterer effort sweep (2026-11-01_RUN.md)."
+ },
+ "submitted_utc": "2026-11-02T01:31:29.797694Z",
+ "n": 468,
+ "bytes": 2019731,
+ "requests": [
+  {
+   "custom_id": "q000000",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000023"
+  },
+  {
+   "custom_id": "q000001",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000255"
+  },
+  {
+   "custom_id": "q000002",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000274"
+  },
+  {
+   "custom_id": "q000003",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000101"
+  },
+  {
+   "custom_id": "q000004",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000366"
+  },
+  {
+   "custom_id": "q000005",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000229"
+  },
+  {
+   "custom_id": "q000006",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000043"
+  },
+  {
+   "custom_id": "q000007",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000166"
+  },
+  {
+   "custom_id": "q000008",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000037"
+  },
+  {
+   "custom_id": "q000009",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000191"
+  },
+  {
+   "custom_id": "q000010",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000235"
+  },
+  {
+   "custom_id": "q000011",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000099"
+  },
+  {
+   "custom_id": "q000012",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000363"
+  },
+  {
+   "custom_id": "q000013",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000270"
+  },
+  {
+   "custom_id": "q000014",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000052"
+  },
+  {
+   "custom_id": "q000015",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000183"
+  },
+  {
+   "custom_id": "q000016",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000219"
+  },
+  {
+   "custom_id": "q000017",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000252"
+  },
+  {
+   "custom_id": "q000018",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000392"
+  },
+  {
+   "custom_id": "q000019",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000406"
+  },
+  {
+   "custom_id": "q000020",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000110"
+  },
+  {
+   "custom_id": "q000021",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000058"
+  },
+  {
+   "custom_id": "q000022",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000013"
+  },
+  {
+   "custom_id": "q000023",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000140"
+  },
+  {
+   "custom_id": "q000024",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000344"
+  },
+  {
+   "custom_id": "q000025",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000193"
+  },
+  {
+   "custom_id": "q000026",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000213"
+  },
+  {
+   "custom_id": "q000027",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000420"
+  },
+  {
+   "custom_id": "q000028",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000379"
+  },
+  {
+   "custom_id": "q000029",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000145"
+  },
+  {
+   "custom_id": "q000030",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000322"
+  },
+  {
+   "custom_id": "q000031",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000302"
+  },
+  {
+   "custom_id": "q000032",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000034"
+  },
+  {
+   "custom_id": "q000033",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000239"
+  },
+  {
+   "custom_id": "q000034",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000423"
+  },
+  {
+   "custom_id": "q000035",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000189"
+  },
+  {
+   "custom_id": "q000036",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000264"
+  },
+  {
+   "custom_id": "q000037",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000027"
+  },
+  {
+   "custom_id": "q000038",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000120"
+  },
+  {
+   "custom_id": "q000039",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000220"
+  },
+  {
+   "custom_id": "q000040",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000072"
+  },
+  {
+   "custom_id": "q000041",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000458"
+  },
+  {
+   "custom_id": "q000042",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000393"
+  },
+  {
+   "custom_id": "q000043",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000147"
+  },
+  {
+   "custom_id": "q000044",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000204"
+  },
+  {
+   "custom_id": "q000045",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000439"
+  },
+  {
+   "custom_id": "q000046",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000254"
+  },
+  {
+   "custom_id": "q000047",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000461"
+  },
+  {
+   "custom_id": "q000048",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000313"
+  },
+  {
+   "custom_id": "q000049",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000354"
+  },
+  {
+   "custom_id": "q000050",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000224"
+  },
+  {
+   "custom_id": "q000051",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000364"
+  },
+  {
+   "custom_id": "q000052",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000452"
+  },
+  {
+   "custom_id": "q000053",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000276"
+  },
+  {
+   "custom_id": "q000054",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000377"
+  },
+  {
+   "custom_id": "q000055",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000153"
+  },
+  {
+   "custom_id": "q000056",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000039"
+  },
+  {
+   "custom_id": "q000057",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000342"
+  },
+  {
+   "custom_id": "q000058",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000055"
+  },
+  {
+   "custom_id": "q000059",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000139"
+  },
+  {
+   "custom_id": "q000060",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000227"
+  },
+  {
+   "custom_id": "q000061",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000268"
+  },
+  {
+   "custom_id": "q000062",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000434"
+  },
+  {
+   "custom_id": "q000063",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000225"
+  },
+  {
+   "custom_id": "q000064",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000339"
+  },
+  {
+   "custom_id": "q000065",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000335"
+  },
+  {
+   "custom_id": "q000066",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000049"
+  },
+  {
+   "custom_id": "q000067",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000100"
+  },
+  {
+   "custom_id": "q000068",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000008"
+  },
+  {
+   "custom_id": "q000069",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000288"
+  },
+  {
+   "custom_id": "q000070",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000081"
+  },
+  {
+   "custom_id": "q000071",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000337"
+  },
+  {
+   "custom_id": "q000072",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000310"
+  },
+  {
+   "custom_id": "q000073",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000211"
+  },
+  {
+   "custom_id": "q000074",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000438"
+  },
+  {
+   "custom_id": "q000075",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000115"
+  },
+  {
+   "custom_id": "q000076",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000388"
+  },
+  {
+   "custom_id": "q000077",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000307"
+  },
+  {
+   "custom_id": "q000078",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000453"
+  },
+  {
+   "custom_id": "q000079",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000168"
+  },
+  {
+   "custom_id": "q000080",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000012"
+  },
+  {
+   "custom_id": "q000081",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000361"
+  },
+  {
+   "custom_id": "q000082",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000004"
+  },
+  {
+   "custom_id": "q000083",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000178"
+  },
+  {
+   "custom_id": "q000084",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000464"
+  },
+  {
+   "custom_id": "q000085",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000026"
+  },
+  {
+   "custom_id": "q000086",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000237"
+  },
+  {
+   "custom_id": "q000087",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000241"
+  },
+  {
+   "custom_id": "q000088",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000182"
+  },
+  {
+   "custom_id": "q000089",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000185"
+  },
+  {
+   "custom_id": "q000090",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000199"
+  },
+  {
+   "custom_id": "q000091",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000249"
+  },
+  {
+   "custom_id": "q000092",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000131"
+  },
+  {
+   "custom_id": "q000093",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000116"
+  },
+  {
+   "custom_id": "q000094",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000246"
+  },
+  {
+   "custom_id": "q000095",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000038"
+  },
+  {
+   "custom_id": "q000096",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000261"
+  },
+  {
+   "custom_id": "q000097",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000303"
+  },
+  {
+   "custom_id": "q000098",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000118"
+  },
+  {
+   "custom_id": "q000099",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000370"
+  },
+  {
+   "custom_id": "q000100",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000416"
+  },
+  {
+   "custom_id": "q000101",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000205"
+  },
+  {
+   "custom_id": "q000102",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000156"
+  },
+  {
+   "custom_id": "q000103",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000450"
+  },
+  {
+   "custom_id": "q000104",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000280"
+  },
+  {
+   "custom_id": "q000105",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000223"
+  },
+  {
+   "custom_id": "q000106",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000210"
+  },
+  {
+   "custom_id": "q000107",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000217"
+  },
+  {
+   "custom_id": "q000108",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000119"
+  },
+  {
+   "custom_id": "q000109",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000357"
+  },
+  {
+   "custom_id": "q000110",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000410"
+  },
+  {
+   "custom_id": "q000111",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000218"
+  },
+  {
+   "custom_id": "q000112",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000346"
+  },
+  {
+   "custom_id": "q000113",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000414"
+  },
+  {
+   "custom_id": "q000114",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000390"
+  },
+  {
+   "custom_id": "q000115",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000391"
+  },
+  {
+   "custom_id": "q000116",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000365"
+  },
+  {
+   "custom_id": "q000117",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000320"
+  },
+  {
+   "custom_id": "q000118",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000073"
+  },
+  {
+   "custom_id": "q000119",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000175"
+  },
+  {
+   "custom_id": "q000120",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000079"
+  },
+  {
+   "custom_id": "q000121",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000144"
+  },
+  {
+   "custom_id": "q000122",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000294"
+  },
+  {
+   "custom_id": "q000123",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000086"
+  },
+  {
+   "custom_id": "q000124",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000386"
+  },
+  {
+   "custom_id": "q000125",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000380"
+  },
+  {
+   "custom_id": "q000126",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000299"
+  },
+  {
+   "custom_id": "q000127",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000306"
+  },
+  {
+   "custom_id": "q000128",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000359"
+  },
+  {
+   "custom_id": "q000129",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000041"
+  },
+  {
+   "custom_id": "q000130",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000031"
+  },
+  {
+   "custom_id": "q000131",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000117"
+  },
+  {
+   "custom_id": "q000132",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000132"
+  },
+  {
+   "custom_id": "q000133",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000324"
+  },
+  {
+   "custom_id": "q000134",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000316"
+  },
+  {
+   "custom_id": "q000135",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000062"
+  },
+  {
+   "custom_id": "q000136",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000296"
+  },
+  {
+   "custom_id": "q000137",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000087"
+  },
+  {
+   "custom_id": "q000138",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000466"
+  },
+  {
+   "custom_id": "q000139",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000007"
+  },
+  {
+   "custom_id": "q000140",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000053"
+  },
+  {
+   "custom_id": "q000141",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000231"
+  },
+  {
+   "custom_id": "q000142",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000209"
+  },
+  {
+   "custom_id": "q000143",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000360"
+  },
+  {
+   "custom_id": "q000144",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000203"
+  },
+  {
+   "custom_id": "q000145",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000010"
+  },
+  {
+   "custom_id": "q000146",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000411"
+  },
+  {
+   "custom_id": "q000147",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000341"
+  },
+  {
+   "custom_id": "q000148",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000109"
+  },
+  {
+   "custom_id": "q000149",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000300"
+  },
+  {
+   "custom_id": "q000150",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000405"
+  },
+  {
+   "custom_id": "q000151",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000347"
+  },
+  {
+   "custom_id": "q000152",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000273"
+  },
+  {
+   "custom_id": "q000153",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000290"
+  },
+  {
+   "custom_id": "q000154",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000157"
+  },
+  {
+   "custom_id": "q000155",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000108"
+  },
+  {
+   "custom_id": "q000156",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000454"
+  },
+  {
+   "custom_id": "q000157",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000376"
+  },
+  {
+   "custom_id": "q000158",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000432"
+  },
+  {
+   "custom_id": "q000159",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000236"
+  },
+  {
+   "custom_id": "q000160",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000430"
+  },
+  {
+   "custom_id": "q000161",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000397"
+  },
+  {
+   "custom_id": "q000162",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000005"
+  },
+  {
+   "custom_id": "q000163",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000045"
+  },
+  {
+   "custom_id": "q000164",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000396"
+  },
+  {
+   "custom_id": "q000165",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000169"
+  },
+  {
+   "custom_id": "q000166",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000242"
+  },
+  {
+   "custom_id": "q000167",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000057"
+  },
+  {
+   "custom_id": "q000168",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000207"
+  },
+  {
+   "custom_id": "q000169",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000358"
+  },
+  {
+   "custom_id": "q000170",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000063"
+  },
+  {
+   "custom_id": "q000171",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000332"
+  },
+  {
+   "custom_id": "q000172",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000190"
+  },
+  {
+   "custom_id": "q000173",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000044"
+  },
+  {
+   "custom_id": "q000174",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000170"
+  },
+  {
+   "custom_id": "q000175",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000212"
+  },
+  {
+   "custom_id": "q000176",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000128"
+  },
+  {
+   "custom_id": "q000177",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000025"
+  },
+  {
+   "custom_id": "q000178",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000200"
+  },
+  {
+   "custom_id": "q000179",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000056"
+  },
+  {
+   "custom_id": "q000180",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000091"
+  },
+  {
+   "custom_id": "q000181",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000315"
+  },
+  {
+   "custom_id": "q000182",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000253"
+  },
+  {
+   "custom_id": "q000183",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000001"
+  },
+  {
+   "custom_id": "q000184",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000065"
+  },
+  {
+   "custom_id": "q000185",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000137"
+  },
+  {
+   "custom_id": "q000186",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000198"
+  },
+  {
+   "custom_id": "q000187",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000287"
+  },
+  {
+   "custom_id": "q000188",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000074"
+  },
+  {
+   "custom_id": "q000189",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000020"
+  },
+  {
+   "custom_id": "q000190",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000448"
+  },
+  {
+   "custom_id": "q000191",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000381"
+  },
+  {
+   "custom_id": "q000192",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000289"
+  },
+  {
+   "custom_id": "q000193",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000343"
+  },
+  {
+   "custom_id": "q000194",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000336"
+  },
+  {
+   "custom_id": "q000195",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000230"
+  },
+  {
+   "custom_id": "q000196",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000259"
+  },
+  {
+   "custom_id": "q000197",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000127"
+  },
+  {
+   "custom_id": "q000198",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000165"
+  },
+  {
+   "custom_id": "q000199",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000248"
+  },
+  {
+   "custom_id": "q000200",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000321"
+  },
+  {
+   "custom_id": "q000201",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000066"
+  },
+  {
+   "custom_id": "q000202",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000317"
+  },
+  {
+   "custom_id": "q000203",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000323"
+  },
+  {
+   "custom_id": "q000204",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000292"
+  },
+  {
+   "custom_id": "q000205",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000122"
+  },
+  {
+   "custom_id": "q000206",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000112"
+  },
+  {
+   "custom_id": "q000207",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000152"
+  },
+  {
+   "custom_id": "q000208",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000080"
+  },
+  {
+   "custom_id": "q000209",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000355"
+  },
+  {
+   "custom_id": "q000210",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000374"
+  },
+  {
+   "custom_id": "q000211",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000409"
+  },
+  {
+   "custom_id": "q000212",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000197"
+  },
+  {
+   "custom_id": "q000213",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000456"
+  },
+  {
+   "custom_id": "q000214",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000440"
+  },
+  {
+   "custom_id": "q000215",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000192"
+  },
+  {
+   "custom_id": "q000216",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000319"
+  },
+  {
+   "custom_id": "q000217",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000427"
+  },
+  {
+   "custom_id": "q000218",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000437"
+  },
+  {
+   "custom_id": "q000219",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000054"
+  },
+  {
+   "custom_id": "q000220",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000465"
+  },
+  {
+   "custom_id": "q000221",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000385"
+  },
+  {
+   "custom_id": "q000222",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000463"
+  },
+  {
+   "custom_id": "q000223",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000383"
+  },
+  {
+   "custom_id": "q000224",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000164"
+  },
+  {
+   "custom_id": "q000225",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000431"
+  },
+  {
+   "custom_id": "q000226",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000395"
+  },
+  {
+   "custom_id": "q000227",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000445"
+  },
+  {
+   "custom_id": "q000228",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000394"
+  },
+  {
+   "custom_id": "q000229",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000067"
+  },
+  {
+   "custom_id": "q000230",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000312"
+  },
+  {
+   "custom_id": "q000231",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000133"
+  },
+  {
+   "custom_id": "q000232",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000163"
+  },
+  {
+   "custom_id": "q000233",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000367"
+  },
+  {
+   "custom_id": "q000234",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000293"
+  },
+  {
+   "custom_id": "q000235",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000263"
+  },
+  {
+   "custom_id": "q000236",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000272"
+  },
+  {
+   "custom_id": "q000237",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000245"
+  },
+  {
+   "custom_id": "q000238",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000180"
+  },
+  {
+   "custom_id": "q000239",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000024"
+  },
+  {
+   "custom_id": "q000240",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000093"
+  },
+  {
+   "custom_id": "q000241",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000308"
+  },
+  {
+   "custom_id": "q000242",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000159"
+  },
+  {
+   "custom_id": "q000243",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000047"
+  },
+  {
+   "custom_id": "q000244",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000284"
+  },
+  {
+   "custom_id": "q000245",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000208"
+  },
+  {
+   "custom_id": "q000246",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000075"
+  },
+  {
+   "custom_id": "q000247",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000060"
+  },
+  {
+   "custom_id": "q000248",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000462"
+  },
+  {
+   "custom_id": "q000249",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000042"
+  },
+  {
+   "custom_id": "q000250",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000151"
+  },
+  {
+   "custom_id": "q000251",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000167"
+  },
+  {
+   "custom_id": "q000252",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000415"
+  },
+  {
+   "custom_id": "q000253",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000333"
+  },
+  {
+   "custom_id": "q000254",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000146"
+  },
+  {
+   "custom_id": "q000255",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000017"
+  },
+  {
+   "custom_id": "q000256",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000077"
+  },
+  {
+   "custom_id": "q000257",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000187"
+  },
+  {
+   "custom_id": "q000258",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000404"
+  },
+  {
+   "custom_id": "q000259",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000402"
+  },
+  {
+   "custom_id": "q000260",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000447"
+  },
+  {
+   "custom_id": "q000261",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000412"
+  },
+  {
+   "custom_id": "q000262",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000401"
+  },
+  {
+   "custom_id": "q000263",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000330"
+  },
+  {
+   "custom_id": "q000264",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000061"
+  },
+  {
+   "custom_id": "q000265",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000413"
+  },
+  {
+   "custom_id": "q000266",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000328"
+  },
+  {
+   "custom_id": "q000267",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000340"
+  },
+  {
+   "custom_id": "q000268",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000244"
+  },
+  {
+   "custom_id": "q000269",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000314"
+  },
+  {
+   "custom_id": "q000270",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000019"
+  },
+  {
+   "custom_id": "q000271",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000134"
+  },
+  {
+   "custom_id": "q000272",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000424"
+  },
+  {
+   "custom_id": "q000273",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000460"
+  },
+  {
+   "custom_id": "q000274",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000311"
+  },
+  {
+   "custom_id": "q000275",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000228"
+  },
+  {
+   "custom_id": "q000276",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000179"
+  },
+  {
+   "custom_id": "q000277",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000050"
+  },
+  {
+   "custom_id": "q000278",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000018"
+  },
+  {
+   "custom_id": "q000279",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000160"
+  },
+  {
+   "custom_id": "q000280",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000417"
+  },
+  {
+   "custom_id": "q000281",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000084"
+  },
+  {
+   "custom_id": "q000282",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000331"
+  },
+  {
+   "custom_id": "q000283",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000000"
+  },
+  {
+   "custom_id": "q000284",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000257"
+  },
+  {
+   "custom_id": "q000285",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000003"
+  },
+  {
+   "custom_id": "q000286",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000098"
+  },
+  {
+   "custom_id": "q000287",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000309"
+  },
+  {
+   "custom_id": "q000288",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000251"
+  },
+  {
+   "custom_id": "q000289",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000256"
+  },
+  {
+   "custom_id": "q000290",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000154"
+  },
+  {
+   "custom_id": "q000291",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000325"
+  },
+  {
+   "custom_id": "q000292",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000233"
+  },
+  {
+   "custom_id": "q000293",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000021"
+  },
+  {
+   "custom_id": "q000294",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000266"
+  },
+  {
+   "custom_id": "q000295",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000449"
+  },
+  {
+   "custom_id": "q000296",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000097"
+  },
+  {
+   "custom_id": "q000297",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000442"
+  },
+  {
+   "custom_id": "q000298",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000195"
+  },
+  {
+   "custom_id": "q000299",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000408"
+  },
+  {
+   "custom_id": "q000300",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000136"
+  },
+  {
+   "custom_id": "q000301",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000378"
+  },
+  {
+   "custom_id": "q000302",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000149"
+  },
+  {
+   "custom_id": "q000303",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000301"
+  },
+  {
+   "custom_id": "q000304",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000352"
+  },
+  {
+   "custom_id": "q000305",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000234"
+  },
+  {
+   "custom_id": "q000306",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000334"
+  },
+  {
+   "custom_id": "q000307",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000103"
+  },
+  {
+   "custom_id": "q000308",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000362"
+  },
+  {
+   "custom_id": "q000309",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000186"
+  },
+  {
+   "custom_id": "q000310",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000069"
+  },
+  {
+   "custom_id": "q000311",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000096"
+  },
+  {
+   "custom_id": "q000312",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000399"
+  },
+  {
+   "custom_id": "q000313",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000015"
+  },
+  {
+   "custom_id": "q000314",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000125"
+  },
+  {
+   "custom_id": "q000315",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000371"
+  },
+  {
+   "custom_id": "q000316",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000349"
+  },
+  {
+   "custom_id": "q000317",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000071"
+  },
+  {
+   "custom_id": "q000318",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000162"
+  },
+  {
+   "custom_id": "q000319",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000089"
+  },
+  {
+   "custom_id": "q000320",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000006"
+  },
+  {
+   "custom_id": "q000321",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000443"
+  },
+  {
+   "custom_id": "q000322",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000111"
+  },
+  {
+   "custom_id": "q000323",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000016"
+  },
+  {
+   "custom_id": "q000324",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000327"
+  },
+  {
+   "custom_id": "q000325",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000222"
+  },
+  {
+   "custom_id": "q000326",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000318"
+  },
+  {
+   "custom_id": "q000327",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000400"
+  },
+  {
+   "custom_id": "q000328",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000345"
+  },
+  {
+   "custom_id": "q000329",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000441"
+  },
+  {
+   "custom_id": "q000330",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000436"
+  },
+  {
+   "custom_id": "q000331",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000375"
+  },
+  {
+   "custom_id": "q000332",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000422"
+  },
+  {
+   "custom_id": "q000333",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000283"
+  },
+  {
+   "custom_id": "q000334",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000161"
+  },
+  {
+   "custom_id": "q000335",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000059"
+  },
+  {
+   "custom_id": "q000336",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000176"
+  },
+  {
+   "custom_id": "q000337",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000279"
+  },
+  {
+   "custom_id": "q000338",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000326"
+  },
+  {
+   "custom_id": "q000339",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000285"
+  },
+  {
+   "custom_id": "q000340",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000092"
+  },
+  {
+   "custom_id": "q000341",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000297"
+  },
+  {
+   "custom_id": "q000342",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000389"
+  },
+  {
+   "custom_id": "q000343",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000281"
+  },
+  {
+   "custom_id": "q000344",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000269"
+  },
+  {
+   "custom_id": "q000345",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000348"
+  },
+  {
+   "custom_id": "q000346",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000085"
+  },
+  {
+   "custom_id": "q000347",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000398"
+  },
+  {
+   "custom_id": "q000348",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000124"
+  },
+  {
+   "custom_id": "q000349",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000425"
+  },
+  {
+   "custom_id": "q000350",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000419"
+  },
+  {
+   "custom_id": "q000351",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000369"
+  },
+  {
+   "custom_id": "q000352",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000173"
+  },
+  {
+   "custom_id": "q000353",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000457"
+  },
+  {
+   "custom_id": "q000354",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000174"
+  },
+  {
+   "custom_id": "q000355",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000094"
+  },
+  {
+   "custom_id": "q000356",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000148"
+  },
+  {
+   "custom_id": "q000357",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000338"
+  },
+  {
+   "custom_id": "q000358",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000035"
+  },
+  {
+   "custom_id": "q000359",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000095"
+  },
+  {
+   "custom_id": "q000360",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000033"
+  },
+  {
+   "custom_id": "q000361",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000459"
+  },
+  {
+   "custom_id": "q000362",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000171"
+  },
+  {
+   "custom_id": "q000363",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000356"
+  },
+  {
+   "custom_id": "q000364",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000070"
+  },
+  {
+   "custom_id": "q000365",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000083"
+  },
+  {
+   "custom_id": "q000366",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000141"
+  },
+  {
+   "custom_id": "q000367",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000428"
+  },
+  {
+   "custom_id": "q000368",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000104"
+  },
+  {
+   "custom_id": "q000369",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000123"
+  },
+  {
+   "custom_id": "q000370",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000238"
+  },
+  {
+   "custom_id": "q000371",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000107"
+  },
+  {
+   "custom_id": "q000372",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000106"
+  },
+  {
+   "custom_id": "q000373",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000014"
+  },
+  {
+   "custom_id": "q000374",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000232"
+  },
+  {
+   "custom_id": "q000375",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000451"
+  },
+  {
+   "custom_id": "q000376",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000291"
+  },
+  {
+   "custom_id": "q000377",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000286"
+  },
+  {
+   "custom_id": "q000378",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000142"
+  },
+  {
+   "custom_id": "q000379",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000305"
+  },
+  {
+   "custom_id": "q000380",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000206"
+  },
+  {
+   "custom_id": "q000381",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000298"
+  },
+  {
+   "custom_id": "q000382",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000036"
+  },
+  {
+   "custom_id": "q000383",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000426"
+  },
+  {
+   "custom_id": "q000384",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000201"
+  },
+  {
+   "custom_id": "q000385",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000011"
+  },
+  {
+   "custom_id": "q000386",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000282"
+  },
+  {
+   "custom_id": "q000387",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000240"
+  },
+  {
+   "custom_id": "q000388",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000373"
+  },
+  {
+   "custom_id": "q000389",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000105"
+  },
+  {
+   "custom_id": "q000390",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000382"
+  },
+  {
+   "custom_id": "q000391",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000138"
+  },
+  {
+   "custom_id": "q000392",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000184"
+  },
+  {
+   "custom_id": "q000393",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000221"
+  },
+  {
+   "custom_id": "q000394",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000467"
+  },
+  {
+   "custom_id": "q000395",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000407"
+  },
+  {
+   "custom_id": "q000396",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000126"
+  },
+  {
+   "custom_id": "q000397",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000143"
+  },
+  {
+   "custom_id": "q000398",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000304"
+  },
+  {
+   "custom_id": "q000399",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000295"
+  },
+  {
+   "custom_id": "q000400",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000260"
+  },
+  {
+   "custom_id": "q000401",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000068"
+  },
+  {
+   "custom_id": "q000402",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000350"
+  },
+  {
+   "custom_id": "q000403",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000429"
+  },
+  {
+   "custom_id": "q000404",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000433"
+  },
+  {
+   "custom_id": "q000405",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000076"
+  },
+  {
+   "custom_id": "q000406",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000158"
+  },
+  {
+   "custom_id": "q000407",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000384"
+  },
+  {
+   "custom_id": "q000408",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000135"
+  },
+  {
+   "custom_id": "q000409",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000113"
+  },
+  {
+   "custom_id": "q000410",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000030"
+  },
+  {
+   "custom_id": "q000411",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000155"
+  },
+  {
+   "custom_id": "q000412",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000029"
+  },
+  {
+   "custom_id": "q000413",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000215"
+  },
+  {
+   "custom_id": "q000414",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000216"
+  },
+  {
+   "custom_id": "q000415",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000271"
+  },
+  {
+   "custom_id": "q000416",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000188"
+  },
+  {
+   "custom_id": "q000417",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000226"
+  },
+  {
+   "custom_id": "q000418",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000444"
+  },
+  {
+   "custom_id": "q000419",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000455"
+  },
+  {
+   "custom_id": "q000420",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000403"
+  },
+  {
+   "custom_id": "q000421",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000277"
+  },
+  {
+   "custom_id": "q000422",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000181"
+  },
+  {
+   "custom_id": "q000423",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000194"
+  },
+  {
+   "custom_id": "q000424",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000368"
+  },
+  {
+   "custom_id": "q000425",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000114"
+  },
+  {
+   "custom_id": "q000426",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000421"
+  },
+  {
+   "custom_id": "q000427",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000202"
+  },
+  {
+   "custom_id": "q000428",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000258"
+  },
+  {
+   "custom_id": "q000429",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000275"
+  },
+  {
+   "custom_id": "q000430",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000172"
+  },
+  {
+   "custom_id": "q000431",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000446"
+  },
+  {
+   "custom_id": "q000432",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000032"
+  },
+  {
+   "custom_id": "q000433",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000351"
+  },
+  {
+   "custom_id": "q000434",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000121"
+  },
+  {
+   "custom_id": "q000435",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000090"
+  },
+  {
+   "custom_id": "q000436",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000214"
+  },
+  {
+   "custom_id": "q000437",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000372"
+  },
+  {
+   "custom_id": "q000438",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000048"
+  },
+  {
+   "custom_id": "q000439",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000088"
+  },
+  {
+   "custom_id": "q000440",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000387"
+  },
+  {
+   "custom_id": "q000441",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000102"
+  },
+  {
+   "custom_id": "q000442",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000022"
+  },
+  {
+   "custom_id": "q000443",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000064"
+  },
+  {
+   "custom_id": "q000444",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000009"
+  },
+  {
+   "custom_id": "q000445",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000435"
+  },
+  {
+   "custom_id": "q000446",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000078"
+  },
+  {
+   "custom_id": "q000447",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000250"
+  },
+  {
+   "custom_id": "q000448",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000418"
+  },
+  {
+   "custom_id": "q000449",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000051"
+  },
+  {
+   "custom_id": "q000450",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000002"
+  },
+  {
+   "custom_id": "q000451",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000247"
+  },
+  {
+   "custom_id": "q000452",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000267"
+  },
+  {
+   "custom_id": "q000453",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000040"
+  },
+  {
+   "custom_id": "q000454",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000028"
+  },
+  {
+   "custom_id": "q000455",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000177"
+  },
+  {
+   "custom_id": "q000456",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000353"
+  },
+  {
+   "custom_id": "q000457",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000278"
+  },
+  {
+   "custom_id": "q000458",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000046"
+  },
+  {
+   "custom_id": "q000459",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000150"
+  },
+  {
+   "custom_id": "q000460",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000262"
+  },
+  {
+   "custom_id": "q000461",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000329"
+  },
+  {
+   "custom_id": "q000462",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000082"
+  },
+  {
+   "custom_id": "q000463",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000129"
+  },
+  {
+   "custom_id": "q000464",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000196"
+  },
+  {
+   "custom_id": "q000465",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000243"
+  },
+  {
+   "custom_id": "q000466",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000130"
+  },
+  {
+   "custom_id": "q000467",
+   "batch": "reuse3-coherence",
+   "id": "judge:reuse3c:000265"
+  }
+ ],
+ "collected_utc": "2026-11-02T01:38:33.566291Z",
+ "ended_at": "2026-11-02 01:37:58.981750+00:00",
+ "counts": {
+  "reuse3-coherence": {
+   "answers": 468,
+   "failures": 0,
+   "declined": 0
+  }
+ }
+}

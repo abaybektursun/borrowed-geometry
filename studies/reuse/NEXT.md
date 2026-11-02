@@ -2,11 +2,9 @@
 
 User's decision, 2026-11-01 18:25 CST, asked which of the three open directions the next spec should take: "why not all of them?" This page fixes the order and the budget; each step gets its own pre-registration, frozen before any compute, and its own go from the user before any launch.
 
-## 0. Phase 0: validate the clusterer's tasks (0 GPU, about $2 API, one offline run)
+## 0. Phase 0: validate the clusterer's tasks — done 2026-11-01 ($1.29, 0 GPU; `SPEC3_phase0.md`, `results/REVIEW_phase0.md`, Results 19–20)
 
-Why first: both judge instruments failed the same-task control (20 and 19 of 30 same-job splits called related), and the second failure shows the control itself is in question: UNITE's clusterer jobs are not always coherent enough for two document-disjoint halves to read as one kind of thing. Every relatedness label, and R4, rests on those jobs.
-
-What: an independent reader (Sonnet 5.5 through the direct path, one Message Batch) scores within-job coherence for every primary job's own ceiling split and for the 56 planted sides, blind, with the gate set on the planted sides (coherent by construction: one neuron's own job) and the two-neuron sides (incoherent by construction). Output: a coherence score per job. Then, offline and with no new forward, R4 is recomputed on the jobs whose coherence passes, and the relatedness judge is rerun only on those, with the same-job splits of coherent jobs as the control. If the gate still fails there, relatedness labels are dropped from the program.
+Outcome: a Sonnet 5.5 reader passes constructed controls and finds 109 of 129 clusterer jobs not coherent (78 with both halves mixed); on the 20 coherent jobs the relatedness question fails its control (13 of 20) and agrees with itself on only 7 of the same 12 pairs. SPEC3 §1 row 2. Consequence for steps 1 and 2 (coordinator's decision): no reader relatedness labels are bought; the clusterer's label is kept as a descriptive split and named as the clusterer's; a label-free split, where one is wanted, is the banked shared-driver share s, pre-stated.
 
 ## 1. Spec B: attention heads as drivers (about 1.5 GPU-h, $0 API)
 
