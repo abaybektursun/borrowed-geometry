@@ -1,0 +1,19 @@
+GATE known_weights: value {'15': True, '19': True}; failing input {'15': False, '19': False}; identity True -> pass
+GATE loop_set: value {'15': True, '19': True}; failing input {'15': False, '19': False}; identity True -> pass
+GATE split_half: value 0.9459459459459459; failing input 0.0; identity 1.0 -> pass
+GATE identity: value 0.0; failing input 4.709194481372833; identity None -> pass
+GATE range (reported): {'15': 10.350893566133156, '19': 11.318819484338475} -> pass
+REPORTED counts in T1 / T2: loop 11 / 12; C_norm 0 / 0; C_dir 1 / 4; C_rand mean 1.31 / 1.70
+REPORTED edit: sigma_1 / sigma_2 {'15': 1771.155517578125, '19': 1551.9676513671875}; rebuilt edited tensor reproduces edited_sha256 {'15': True, '19': True}
+RULE A1: H_on refuted
+RULE A2: H_on-global refuted
+RULE B1: neither: C_norm in T1 is between A1 - 16 and A1 (§6)
+RULE B2: H_index not refuted (signs {'15/colnorm': '+', '15/abs_abar': '-', '19/colnorm': '+', '19/abs_abar': '-'})
+PREDICTION A1: observed 11 -> not refuted
+PREDICTION A2: observed 12 -> not refuted
+PREDICTION C_norm in T1: observed 0 -> not refuted
+PREDICTION C_rand in T1: observed 1.31 -> not refuted
+PREDICTION Spearman(index, column norm), block 19: observed 0.5457 -> refuted
+PREDICTION where T2 sits: observed 0.803 of T2 in the last 6 blocks -> not refuted
+PREDICTION GPU time: observed 0.090 h (job wall time) -> not refuted
+VERDICT_ALWAYSON_OK studies/alwayson/results/verdict/verdict.json

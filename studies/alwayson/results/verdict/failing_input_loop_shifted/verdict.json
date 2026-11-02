@@ -1,0 +1,248 @@
+{
+ "mode": "loop_shifted",
+ "run": "studies/alwayson/results/1",
+ "items": "studies/alwayson/inputs/items.json",
+ "items_sha256": "4c764a7f152aa3ad5f8fcdbe1dd2b3a5b4234342e489eebad5c8d331c66ba743",
+ "gates": {
+  "known_weights": {
+   "value": {
+    "15": true,
+    "19": true
+   },
+   "pass": true,
+   "edit_manifest_file_check": true,
+   "failing_input_value": {
+    "15": false,
+    "19": false
+   },
+   "failing_input_failed": true,
+   "identity": true,
+   "reading": "per block: the bfloat16 hash of the base down_proj equals base_sha256",
+   "ok": true
+  },
+  "loop_set": {
+   "value": {
+    "15": false,
+    "19": false
+   },
+   "pass": false,
+   "manifest_file_check": true,
+   "failing_input_value": {
+    "15": false,
+    "19": false
+   },
+   "failing_input_failed": true,
+   "identity": true,
+   "ok": false
+  },
+  "split_half": {
+   "value": 0.9459459459459459,
+   "pass": true,
+   "blocks": [
+    15,
+    19
+   ],
+   "jaccard": [
+    0.9459459459459459,
+    0.8947368421052632,
+    0.9459459459459459,
+    1.0,
+    0.9459459459459459,
+    1.0,
+    0.8947368421052632,
+    0.8947368421052632,
+    0.9459459459459459,
+    0.8947368421052632,
+    0.8947368421052632,
+    0.9459459459459459,
+    1.0,
+    1.0,
+    0.9459459459459459,
+    0.9459459459459459,
+    0.9459459459459459,
+    0.9459459459459459,
+    0.9459459459459459,
+    0.9459459459459459,
+    0.9459459459459459,
+    1.0,
+    0.9459459459459459,
+    0.8947368421052632
+   ],
+   "min_all_blocks": 0.8947368421052632,
+   "failing_input_value": 0.0,
+   "failing_input_failed": true,
+   "identity": 1.0,
+   "threshold": 0.6,
+   "ok": true
+  },
+  "identity": {
+   "value": 0.0,
+   "pass": true,
+   "failing_input_value": 4.709194481372833,
+   "failing_input_failed": true,
+   "identity": null,
+   "tol": 1e-05,
+   "ok": true
+  },
+  "range": {
+   "value": {
+    "15": 10.350893566133156,
+    "19": 11.318819484338475
+   },
+   "pass": true,
+   "counted": false,
+   "threshold": 10.0
+  }
+ },
+ "rules": {
+  "A1": {
+   "verdict": "not read",
+   "gates_failed": [
+    "loop_set"
+   ]
+  },
+  "A2": {
+   "verdict": "not read",
+   "gates_failed": [
+    "loop_set"
+   ]
+  },
+  "B1": {
+   "verdict": "not read",
+   "gates_failed": [
+    "loop_set"
+   ]
+  },
+  "B2": {
+   "verdict": "not read",
+   "gates_failed": [
+    "loop_set"
+   ]
+  }
+ },
+ "predictions": [
+  {
+   "row": "A1",
+   "observed": 11,
+   "outcome": "not refuted"
+  },
+  {
+   "row": "A2",
+   "observed": 12,
+   "outcome": "not refuted"
+  },
+  {
+   "row": "C_norm in T1",
+   "observed": 0,
+   "outcome": "not refuted"
+  },
+  {
+   "row": "C_rand in T1",
+   "observed": 1.31,
+   "outcome": "not refuted"
+  },
+  {
+   "row": "Spearman(index, column norm), block 19",
+   "observed": 0.5457,
+   "outcome": "refuted"
+  },
+  {
+   "row": "where T2 sits",
+   "observed": "0.803 of T2 in the last 6 blocks",
+   "outcome": "not refuted"
+  },
+  {
+   "row": "GPU time",
+   "observed": "0.090 h (job wall time)",
+   "outcome": "not refuted"
+  }
+ ],
+ "counts": {
+  "A1": 11,
+  "A2": 12,
+  "C_norm_T1": 0,
+  "C_norm_T2": 0,
+  "C_dir_T1": 1,
+  "C_dir_T2": 4,
+  "C_rand_T1_mean": 1.31,
+  "C_rand_T2_mean": 1.7,
+  "including_pos0": {
+   "A1": 11,
+   "A2": 12,
+   "T2_per_block": [
+    1,
+    1,
+    7,
+    2,
+    2,
+    0,
+    5,
+    1,
+    0,
+    0,
+    5,
+    2,
+    2,
+    5,
+    42,
+    20,
+    40,
+    35,
+    55,
+    75,
+    59,
+    54,
+    118,
+    329
+   ]
+  }
+ },
+ "edit_direction": {
+  "rank1_ratio": {
+   "15": 1771.155517578125,
+   "19": 1551.9676513671875
+  },
+  "edited_sha256_ok": {
+   "15": true,
+   "19": true
+  },
+  "n_nonzero_columns": {
+   "15": 64,
+   "19": 64
+  }
+ },
+ "T2_per_block": [
+  1,
+  1,
+  7,
+  2,
+  2,
+  0,
+  5,
+  1,
+  0,
+  0,
+  5,
+  2,
+  2,
+  5,
+  41,
+  20,
+  40,
+  35,
+  55,
+  75,
+  59,
+  54,
+  118,
+  330
+ ],
+ "sources_check": {
+  "frozen_weights_manifest": true,
+  "edit_manifest": true,
+  "edit_npz": true
+ },
+ "gpu_hours": 0.08977777777777778,
+ "usd_per_hour": 2.2,
+ "recomputed_equal_to_metrics": true
+}
