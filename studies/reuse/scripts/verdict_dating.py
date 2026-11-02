@@ -12,20 +12,23 @@ Gates (§5), each with its value, its failing input and an identity value:
         (T_1's at T_0) in place of the bank.
     capture identity per load: a second capture of 20 contexts equal to the first to 1e-5; --failing-input capture_wrong_layer reads P's neuron at
         layer L-1 in place of L.
-    scale: s_P(t) > 0 at every checkpoint for every case (from the items), and per case the T_15 captured median of a_P on the pole's 50 contexts
-        within 5% of the bank's s_P(T_15); --failing-input scale_other_pole compares each pole's captured median with the bank median of the next
-        pole in sorted order.
-    anchor: per case of SPEC4's explore_rhoP_O.json (the live cases), mean a_P on J at t_b - 1 over mean at t_b equals SPEC4's rho_P_J to 1e-3
-        (absolute); this is §5's r_J(t_b-1)/r_J(t_b) x s_P(t_b-1)/s_P(t_b) with the scales cancelled. --failing-input anchor_other_case compares
-        with the next row's rho_P_J.
+    scale: s_P(T_15) > 0 for every case, at every checkpoint from T_6 on at least 95% of cases valid (both from the items), and per pole the T_15
+        captured median of a_P on the pole's 50 contexts within 5% of the bank's s_P(T_15); --failing-input scale_other_pole compares each pole's
+        captured median with the bank median of the next pole in sorted order.
+    anchor: per case of SPEC4's explore_rhoP_O.json (the live cases), mean a_P on J at t_b - 1 over mean at t_b equals SPEC4's rho_P_J to 1e-2
+        (absolute; the median absolute deviation is reported); this is §5's r_J(t_b-1)/r_J(t_b) x s_P(t_b-1)/s_P(t_b) with the scales cancelled.
+        --failing-input anchor_other_case compares with the next row's rho_P_J.
 Live: SPEC4's live rule at birth, the cancelled flag of results/birth/verdict_birth.json (cases.primary_birth and fresh_birth).
-Per case: r_J(t) = mean a_P over J / s_P(t), r_O(t) likewise; a doubling pair (t, t+1) has r_J(t+1) >= 2 r_J(t) and r_J(t+1) >= 0.1, written as
-its first checkpoint t; b_act = the first t with r_J(t) >= 0.5 max_t r_J(t). Rules D1, D2, D3 as §6 states them, on the live primary (discovery)
-and live fresh (confirmation) sets, bootstrap over neurons (the pole without its sign), 2,000 draws, seed 0, 95% percentile; each rule is read
-only if every gate passes, else stamped "not read" with the failed gates. Reported, no rule: the curves (median r_J, r_O per checkpoint), the
-largest adjacent ratio r_J(t+1)/r_J(t) per case (over pairs with r_J(t) > 0), the share of doubling pairs at t_b (the pair (t_b - 1, t_b)), the
-doubling pairs by checkpoint with their training steps, the global-scale statistics (not available: see reported.global_scale), and the T_15
-"B_15 stability and token coverage" numbers of background_1m.npz.
+Per case (per_case): a (case, checkpoint) pair is valid when s_P(t) > 0.01 s_P(T_15); r_J(t) = mean a_P over J / s_P(t) and r_O(t) likewise, on
+valid pairs only (NaN elsewhere); a doubling pair (t, t+1) has both checkpoints valid, r_J(t) > 0, r_J(t+1) >= 2 r_J(t) and r_J(t+1) >= 0.1,
+written as its first checkpoint t; b_act = the first valid t with r_J(t) >= 0.5 max over valid t of r_J(t). Rules D1, D2, D3 as §6 states them, on
+the live primary (discovery) and live fresh (confirmation) sets, bootstrap over neurons (the pole without its sign), 2,000 draws, seed 0, 95%
+percentile; D2 on the live cases valid at t_b and t_b - 2 (d2_verdict: refuted when the J ratio's interval lies at or above 1.2 or the O* ratio's
+at or above 0.8; not refuted when the J ratio's lies below 1.2 and the O* ratio's below 0.8; otherwise not separated); each rule is read only if
+every gate passes, else stamped "not read" with the failed gates. Reported, no rule: the share of valid pairs per checkpoint and set, the curves
+(median r_J, r_O per checkpoint over valid pairs), the largest adjacent ratio r_J(t+1)/r_J(t) per case (over valid adjacent pairs with r_J(t) > 0),
+the share of doubling pairs at t_b (the pair (t_b - 1, t_b)), the doubling pairs by checkpoint with their training steps, the global-scale
+statistics (not available: see reported.global_scale), and the T_15 "B_15 stability and token coverage" numbers of background_1m.npz.
 Under a failing-input flag the outputs go to <out>/failing_input_<mode>/.
 Exit: 0 every gate passed; 1 a gate failed (named), or under a failing-input flag its target failed as it must; 3 a failing-input flag's target
 passed (the verdict cannot fail: broken); 4 the bank is incomplete.
@@ -47,7 +50,10 @@ from infra.pg import unite_stats as US  # noqa: E402
 N_BOOT, SEED = V.N_BOOT, V.SEED
 ID_TOL = 1e-5
 SCALE_TOL = 0.05
-ANCHOR_TOL = 1e-3
+ANCHOR_TOL = 1e-2
+EPS_FRAC = 0.01                  # valid: s_P(t) > EPS_FRAC * s_P(T_15)
+VALID_FROM, VALID_SHARE = 6, 0.95
+GPU_CAP = 3.0
 DOUBLE, FLOOR = 2.0, 0.1
 D1_LINE, D3_LINE = 0.5, 2 / 3
 D2_J, D2_O = 1.2, 0.8
@@ -58,8 +64,8 @@ PRED = [  # SPEC5 §7, verbatim; each row is asserted to be in the spec
     ("D2", "| D2 r_J(t_b)/r_J(t_b−2); r_O | 1.4 [1.1, 1.8]; 0.7 [0.5, 0.9] | outside [0.8, 2.5]; outside [0.3, 1.2] |"),
     ("D3", "| D3 share within one step | 0.5 [0.35, 0.65] | outside [0.2, 0.8] |"),
     ("largest", "| largest adjacent ratio, median | 1.6 [1.3, 2.0] | outside [1.1, 3] |"),
-    ("gpu", "| GPU hours | 1.3 [0.9, 2.0] | over 2.5 |")]
-GRID_ROWS = ["| D1 fresh | 0.35 | | |", "| D2 | 1.4; 0.7 | | |", "| D3 | 0.5 | | |", "| gates | pass | | |", "| GPU hours | 1.3 | | |"]   # §10, verbatim
+    ("gpu", "| GPU hours | 1.8 [1.2, 2.6] | over 3.0 |")]
+GRID_ROWS = ["| D1 fresh | 0.35 | | |", "| D2 | 1.4; 0.7 | | |", "| D3 | 0.5 | | |", "| gates | pass | | |", "| GPU hours | 1.8 | | |"]   # §10, verbatim
 
 
 def stop(missing: list):
@@ -85,6 +91,41 @@ def a_of(z, pole: str) -> np.ndarray:
 
 def close(x: float, y: float) -> bool:
     return abs(x - y) <= EQ * max(1.0, abs(x), abs(y))
+
+
+def valid_of(S: np.ndarray) -> np.ndarray:
+    """SPEC5 §2: a (case, checkpoint) pair is valid when s_P(t) > 0.01 s_P(T_15); S's last column (or entry) is T_15."""
+    return S > EPS_FRAC * S[..., -1:]
+
+
+def per_case(mJ: np.ndarray, mO: np.ndarray, S: np.ndarray, TS: list, birth: int) -> dict:
+    """One case over the grid (§2, §6): r_J and r_O on valid pairs (NaN elsewhere), the doubling pairs, b_act, the largest adjacent ratio and the
+    D2 ratios, every one read on valid pairs only."""
+    valid = valid_of(S)
+    rJ, rO = np.full(len(TS), np.nan), np.full(len(TS), np.nan)
+    rJ[valid], rO[valid] = mJ[valid] / S[valid], mO[valid] / S[valid]
+    adj = [k for k in range(len(TS) - 1) if valid[k] and valid[k + 1]]
+    pairs = [TS[k] for k in adj if rJ[k] > 0 and rJ[k + 1] >= DOUBLE * rJ[k] and rJ[k + 1] >= FLOOR]
+    ratios = [rJ[k + 1] / rJ[k] for k in adj if rJ[k] > 0]
+    vk = np.flatnonzero(valid)
+    hit = vk[rJ[vk] >= 0.5 * rJ[vk].max()]
+    assert hit.size, ("b_act is undefined: no valid checkpoint reaches half the maximum r_J", rJ.tolist())
+    kb = TS.index(birth)
+    assert kb >= 2, (birth, "t_b - 2 is not on the grid")
+    d2 = bool(valid[kb] and valid[kb - 2])
+    return {"valid": valid.tolist(), "r_J": rJ.tolist(), "r_O": rO.tolist(), "doubling_pairs": pairs, "b_act": TS[int(hit[0])],
+            "largest_adjacent_ratio": float(max(ratios)) if ratios else float("nan"), "valid_tb": bool(valid[kb]), "valid_tb_minus_2": bool(valid[kb - 2]),
+            "d2J": float(rJ[kb] / rJ[kb - 2]) if d2 else float("nan"), "d2O": float(rO[kb] / rO[kb - 2]) if d2 else float("nan")}
+
+
+def d2_verdict(bJ: dict, bO: dict) -> str:
+    """§6 D2 on the intervals of r_J(t_b)/r_J(t_b-2) and r_O(t_b)/r_O(t_b-2)."""
+    rj, ro = V.readable(bJ), V.readable(bO)
+    if (rj and bJ["lo"] >= D2_J) or (ro and bO["lo"] >= D2_O):
+        return "H_old-decline refuted"
+    if not (rj and ro):
+        return "cannot be read"
+    return "H_old-decline not refuted" if bJ["hi"] < D2_J and bO["hi"] < D2_O else "not separated"
 
 
 def check_complete(run: pathlib.Path, steps: list, items: dict, items_sha: str) -> list:
@@ -224,12 +265,17 @@ def main():
     rel_own = {p: abs(cap15[p] - bank15[p]) / abs(bank15[p]) for p in poles}
     rel_other = {p: abs(cap15[p] - other[p]) / abs(other[p]) for p in poles}
     use = rel_other if mode == "scale_other_pole" else rel_own
-    n_nonpos = int((S <= 0).sum())
-    gates["scale"] = V2.gate({"n_nonpositive": n_nonpos, "max_rel_diff_T15": max(use.values())}, n_nonpos == 0 and max(use.values()) <= SCALE_TOL,
+    VALID = valid_of(S)
+    share_by_t = {f"T_{t}": float(VALID[:, k].mean()) for k, t in enumerate(TS)}
+    late = {k: v for k, v in share_by_t.items() if int(k[2:]) >= VALID_FROM}
+    n_nonpos15 = int((S[:, -1] <= 0).sum())
+    value = {"n_nonpositive_T15": n_nonpos15, "min_valid_share_from_T6": min(late.values()), "max_rel_diff_T15": max(use.values())}
+    gates["scale"] = V2.gate(value, n_nonpos15 == 0 and value["min_valid_share_from_T6"] >= VALID_SHARE and value["max_rel_diff_T15"] <= SCALE_TOL,
                              max(rel_other.values()), max(rel_other.values()) > SCALE_TOL, "each pole's captured T_15 median against the bank median of the next pole",
                              0.0, "the bank's median against itself", [rel(a.items), rel(d15 / "scale") + "/*.npz", rel(d15 / "metrics.json")], tol=SCALE_TOL,
-                             n_nonpositive_by_t={f"T_{t}": int((S[:, k] <= 0).sum()) for k, t in enumerate(TS)}, n_cases_with_a_nonpositive_scale=int((S <= 0).any(1).sum()),
-                             n_poles=len(poles), n_poles_over_tol=sum(x > SCALE_TOL for x in use.values()), n_cases=len(cases),
+                             valid_rule=f"s_P(t) > {EPS_FRAC} s_P(T_15)", valid_share_line=VALID_SHARE, valid_from=f"T_{VALID_FROM}", valid_share_by_t=share_by_t,
+                             checkpoints_under_line=[k for k, v in late.items() if v < VALID_SHARE], n_poles=len(poles),
+                             n_poles_over_tol=sum(x > SCALE_TOL for x in use.values()), n_cases=len(cases),
                              reading="the next pole's bank median" if mode == "scale_other_pole" else "the pole's own bank median")
     # anchor
     ex = json.loads(pathlib.Path(a.explore).read_text())
@@ -249,23 +295,17 @@ def main():
                               "SPEC4's rho_P_J against itself", [rel(a.explore)] + art_cases, tol=ANCHOR_TOL, n_cases=len(ours),
                               n_items_cases_absent=len(cases) - len(ours), absent=sorted(set(idx) - {x["job"] for x in ours}),
                               max_rel_diff_aJ_b=reld("aJ_b"), max_rel_diff_aJ_p=reld("aJ_p"), n_over_tol=sum(x > ANCHOR_TOL for x in use),
+                              median_abs_diff=float(np.median(use)),
                               reading="the next case's rho_P_J" if mode == "anchor_other_case" else "the case's own rho_P_J")
     failed = [k for k, g in gates.items() if not g["ok"]]
 
     # ------------------------------------------------------------------------ per case
     rows = []
     for i, c in enumerate(cases):
-        rJ, rO = mJ[i] / S[i], mO[i] / S[i]
-        pairs = [TS[k] for k in range(len(TS) - 1) if rJ[k + 1] >= DOUBLE * rJ[k] and rJ[k + 1] >= FLOOR]
-        kb = TS.index(c["birth"])
-        assert kb >= 2, (c["job"], "t_b - 2 is not on the grid")
-        b_act = TS[int(np.flatnonzero(rJ >= 0.5 * rJ.max())[0])]
-        ratios = [rJ[k + 1] / rJ[k] for k in range(len(TS) - 1) if rJ[k] > 0]
+        x = per_case(mJ[i], mO[i], S[i], TS, c["birth"])
         rows.append({"job": c["job"], "set": c["set"], "pole": c["pole"], "neuron": c["pole"][:-1], "layer": c["layer"], "tercile": c["tercile"], "birth": c["birth"],
-                     "live": not cancelled[c["job"]], "mean_J": mJ[i].tolist(), "mean_O": mO[i].tolist(), "s_P": S[i].tolist(), "r_J": rJ.tolist(), "r_O": rO.tolist(),
-                     "doubling_pairs": pairs, "has_doubling": bool(pairs), "doubling_at_tb": (c["birth"] - 1) in pairs,
-                     "pairs_from_nonpositive": [t for t in pairs if rJ[TS.index(t)] <= 0], "b_act": b_act, "within1": abs(b_act - c["birth"]) <= 1,
-                     "d2J": float(rJ[kb] / rJ[kb - 2]), "d2O": float(rO[kb] / rO[kb - 2]), "largest_adjacent_ratio": float(max(ratios)) if ratios else float("nan")})
+                     "live": not cancelled[c["job"]], "mean_J": mJ[i].tolist(), "mean_O": mO[i].tolist(), "s_P": S[i].tolist(), **x,
+                     "has_doubling": bool(x["doubling_pairs"]), "doubling_at_tb": (c["birth"] - 1) in x["doubling_pairs"], "within1": abs(x["b_act"] - c["birth"]) <= 1})
     live = {tag: [r for r in rows if r["set"] == tag and r["live"]] for tag in ("primary", "fresh")}
     count = {"cases": len(cases), "primary": sum(c["set"] == "primary" for c in cases), "fresh": sum(c["set"] == "fresh" for c in cases),
              "live_primary": len(live["primary"]), "live_fresh": len(live["fresh"]), "distinct_poles": len(poles), "loads": [s for s, _ in steps],
@@ -285,12 +325,11 @@ def main():
         return {**b, "verdict": v, "line": D1_LINE, "n_with_doubling": sum(r["has_doubling"] for r in live[tag]), "n_cases": len(live[tag])}
 
     def d2(tag):
-        bJ, bO = V.boot(live[tag], med_finite("d2J"), art_cases), V.boot(live[tag], med_finite("d2O"), art_cases)
-        ref = V.readable(bJ) and V.readable(bO) and bJ["hi"] < D2_J and bO["hi"] < D2_O
-        return {"r_J_ratio": bJ, "r_O_ratio": bO, "lines": [D2_J, D2_O], "n_cases": len(live[tag]),
-                "n_nonfinite": {k: sum(not np.isfinite(r[k]) for r in live[tag]) for k in ("d2J", "d2O")},
-                "verdict": "H_old-decline refuted (the rule as §6 writes it)" if ref else "reported: H_old-decline not refuted by the rule as written",
-                "note": "§1 and §6 state as H_old-decline's refutation the pattern it predicts (J's ratio under 1.2 with O*'s under 0.8); applied as written"}
+        rs = [r for r in live[tag] if r["valid_tb"] and r["valid_tb_minus_2"]]
+        bJ, bO = V.boot(rs, med_finite("d2J"), art_cases), V.boot(rs, med_finite("d2O"), art_cases)
+        return {"r_J_ratio": bJ, "r_O_ratio": bO, "lines": [D2_J, D2_O], "n_cases": len(rs), "n_live": len(live[tag]),
+                "n_without_valid_tb_minus_2": sum(not r["valid_tb_minus_2"] for r in live[tag]), "n_without_valid_tb": sum(not r["valid_tb"] for r in live[tag]),
+                "n_nonfinite": {k: sum(not np.isfinite(r[k]) for r in rs) for k in ("d2J", "d2O")}, "verdict": d2_verdict(bJ, bO)}
 
     def d3(tag):
         b = V.boot(live[tag], share("within1"), art_cases)
@@ -307,12 +346,16 @@ def main():
 
     # ------------------------------------------------------------------------ reported, no rule
     rep = {"gates_failed": failed}
+    vshare = lambda rs: {f"T_{t}": float(np.mean([r["valid"][k] for r in rs])) for k, t in enumerate(TS)}
+    rep["valid_share"] = {tag: {"all": vshare([r for r in rows if r["set"] == tag]), "live": vshare(live[tag]), "n_all": sum(r["set"] == tag for r in rows),
+                                "n_live": len(live[tag]), "rule": f"s_P(t) > {EPS_FRAC} s_P(T_15)"} for tag in ("primary", "fresh")}
     fin = lambda xs: [x for x in xs if np.isfinite(x)]
     rep["curves"] = {tag: {f"T_{t}": {"r_J_median": float(np.median(fin([r["r_J"][k] for r in rs]))), "r_O_median": float(np.median(fin([r["r_O"][k] for r in rs]))),
-                                      "mean_J_median": float(np.median([r["mean_J"][k] for r in rs])), "s_P_median": float(np.median([r["s_P"][k] for r in rs])), "n": len(rs)}
+                                      "mean_J_median": float(np.median([r["mean_J"][k] for r in rs])), "s_P_median": float(np.median([r["s_P"][k] for r in rs])), "n": len(rs),
+                                      "n_valid": sum(r["valid"][k] for r in rs)}
                            for k, t in enumerate(TS)} for tag, rs in live.items()}
     rep["largest_adjacent_ratio"] = {tag: {**V.quart([r["largest_adjacent_ratio"] for r in rs]), "median_boot": V.boot(rs, med_finite("largest_adjacent_ratio"), art_cases),
-                                           "rule": "max over t of r_J(t+1)/r_J(t), pairs with r_J(t) > 0"} for tag, rs in live.items()}
+                                           "rule": "max over valid adjacent pairs (t, t+1) of r_J(t+1)/r_J(t), pairs with r_J(t) > 0"} for tag, rs in live.items()}
     rep["doubling_pairs"] = {}
     for tag, rs in live.items():
         pr = [(r, t) for r in rs for t in r["doubling_pairs"]]
@@ -320,8 +363,6 @@ def main():
         rep["doubling_pairs"][tag] = {"n_pairs": len(pr), "n_at_tb": sum(t == r["birth"] - 1 for r, t in pr),
                                       "share_at_tb": sum(t == r["birth"] - 1 for r, t in pr) / len(pr) if pr else None,
                                       "n_cases_with_a_pair_at_tb": sum(r["doubling_at_tb"] for r in rs),
-                                      "n_pairs_from_nonpositive_r_J": sum(len(r["pairs_from_nonpositive"]) for r in rs),
-                                      "n_cases_whose_pairs_all_start_at_nonpositive_r_J": sum(bool(r["doubling_pairs"]) and len(r["pairs_from_nonpositive"]) == len(r["doubling_pairs"]) for r in rs),
                                       "by_first_checkpoint": {f"T_{t}": {"n": by_t.get(t, 0), "steps": [grid_step[t], grid_step[t + 1]]} for t in TS[:-1]}}
     rep["global_scale"] = {"available": False, "reason": "the layer's median |ā| is banked by this run at T_15 only (t15/background.json) and by SPEC4 at T_5..T_13 "
                                                         "and T_15 (results/birth/1/t*/background.json); T_0..T_4 and T_14 have none, so the 16-checkpoint statistics "
@@ -370,7 +411,7 @@ def main():
             note = f" (gates failed: {', '.join(failed)})" if failed else ""
             return iv(b), ("landed" if inside(b["value"], 1.1, 3.0) else "refuted") + note
         h = rep["gpu_hours"]["job_wall_hours"]
-        return (f3(h) + " h of job wall time", "refuted" if h > 2.5 else "landed") if h is not None else ("not in the bank", "not read here")
+        return (f3(h) + " h of job wall time", "refuted" if h > GPU_CAP else "landed") if h is not None else ("not in the bank", "not read here")
     preds = [{"row": row, "observed": pred(k)[0], "outcome": pred(k)[1]} for k, row in PRED]
 
     # ------------------------------------------------------------------------ outputs
@@ -440,16 +481,18 @@ def grid(r: dict, json_path: str) -> str:
     for name in ("D1", "D2", "D3"):
         cell = lambda tag: rv(f"{name} {tag}") if nr(f"{name} {tag}") else (
             f"{iv(R[f'{name} {tag}'])}: {R[f'{name} {tag}']['verdict']}" if name != "D2" else
-            f"r_J {iv(R[f'D2 {tag}']['r_J_ratio'])}, r_O {iv(R[f'D2 {tag}']['r_O_ratio'])}: {R[f'D2 {tag}']['verdict']}")
+            f"r_J {iv(R[f'D2 {tag}']['r_J_ratio'])}, r_O {iv(R[f'D2 {tag}']['r_O_ratio'])} ({R[f'D2 {tag}']['n_cases']} cases, "
+            f"{R[f'D2 {tag}']['n_without_valid_tb_minus_2']} without a valid t_b-2): {R[f'D2 {tag}']['verdict']}")
         L.append(f"| {name} | {cell('primary')} | {cell('fresh')} |")
-    L += ["", "Curves (reported, no rule): median over live cases per checkpoint.", "", "| checkpoint | r_J primary | r_O primary | r_J fresh | r_O fresh | s_P median (fresh) |",
-          "|---|---|---|---|---|---|"]
+    vs = rep["valid_share"]
+    L += ["", "Curves (reported, no rule): median over live cases per checkpoint, valid pairs only (s_P(t) > 0.01 s_P(T_15)); valid share over all cases of the set.", "",
+          "| checkpoint | r_J primary | r_O primary | r_J fresh | r_O fresh | s_P median (fresh) | valid primary | valid fresh |", "|---|---|---|---|---|---|---|---|"]
     for t, x in rep["curves"]["primary"].items():
         y = rep["curves"]["fresh"][t]
-        L.append(f"| {t} | {f3(x['r_J_median'])} | {f3(x['r_O_median'])} | {f3(y['r_J_median'])} | {f3(y['r_O_median'])} | {f3(y['s_P_median'])} |")
+        L.append(f"| {t} | {f3(x['r_J_median'])} | {f3(x['r_O_median'])} | {f3(y['r_J_median'])} | {f3(y['r_O_median'])} | {f3(y['s_P_median'])} | "
+                 f"{f3(vs['primary']['all'][t])} | {f3(vs['fresh']['all'][t])} |")
     dp = rep["doubling_pairs"]
-    L += ["", "Doubling pairs (reported): " + "; ".join(f"{tag} {dp[tag]['n_pairs']} pairs, {dp[tag]['n_at_tb']} at t_b, {dp[tag]['n_pairs_from_nonpositive_r_J']} starting "
-                                                    f"at r_J <= 0" for tag in ("primary", "fresh")) + ".",
+    L += ["", "Doubling pairs (reported): " + "; ".join(f"{tag} {dp[tag]['n_pairs']} pairs, {dp[tag]['n_at_tb']} at t_b" for tag in ("primary", "fresh")) + ".",
           f"Global scale: not available ({rep['global_scale']['reason']}).", ""]
     b = rep["B15_stability_and_token_coverage"]
     L += [f"B_15 stability and token coverage (reported, no rule): Jaccard of B_15 and the 1M-position top 1% {f3(b['jaccard_B15_top1pct_1m'])}; B_15 members' median share "

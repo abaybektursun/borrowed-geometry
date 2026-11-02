@@ -49,9 +49,11 @@
    model whose doubling poles' gate rows are scaled by 0.2, 0.25, 0.6, 1.0 (r_J doubles between T_13 and T_14 only) and whose flat poles sit below every
    scaled row, with a fake exemplar bank (the T_15 model's values at every checkpoint, so s_P is constant). Each load: the known number passing and its
    failing input failing, capture identity exactly 0, every case banked; T_15 adds the scale capture (within 1e-4 of the bank) and the 1M-token
-   background pass. The known-number gate stops a load given its failing input. Then verdict_dating.py: exit 4 on a bank without t13; green (exit 0)
-   with the known answers (doubling pair T_13 on the growing cases and none on the flat ones, b_act, D1 0.5 on each set); exit 1 under each failing
-   input with its target gates failed and every rule stamped not read.
+   background pass (background_1m.npz's five arrays, the Jaccard of B_15 and the 1M top 1%). The known-number gate stops a load given its failing
+   input. verdict_dating.per_case on three constructed cases with an invalid checkpoint (s_P under 0.01 s_P(T_15)), a negative r_J and a doubling under
+   the floor, and d2_verdict on constructed intervals for each of its outcomes. Then verdict_dating.py: exit 4 on a bank without t13; green (exit 0)
+   with the known answers (doubling pair T_13 on the growing cases and none on the flat ones, b_act, D1 0.5 on each set, every pair valid, D2 refuted
+   by the O* ratio); exit 1 under each failing input with its target gates failed and every rule stamped not read.
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -1304,6 +1306,9 @@ def part_dating(out: pathlib.Path) -> dict:
                     "captures": m["captures"], "mean_J": {x: v["mean_J"] for x, v in m["cases"].items()}}
         if T == 15:
             assert m["scale_summary"]["max_rel_diff"] < 1e-4 and m["background_1m"]["n_positions"] == 6 * 31 and 0 <= m["background_1m"]["jaccard_B15_top1pct_1m"] <= 1, (m["scale_summary"], m["background_1m"])
+            z = np.load(d / "background_1m.npz")
+            for k in ("abar_1m", "mabs_1m", "share_pos", "share_over_half", "share_over_twice"):
+                assert z[k].shape == (m["background"]["n_layers"], m["width"]) and np.isfinite(z[k]).all(), (k, z[k].shape)
             loads[T].update(scale=m["scale_summary"], background_1m={k: m["background_1m"][k] for k in ("jaccard_B15_top1pct_1m", "B15_median_share_pos", "B15_median_share_over_half")})
         print(f"dating T_{T}: known {m['known_number']['ratio']:.2e} (failing input {m['known_number']['wrong_ratio']:.3f}), identity 0 (wrong layer "
               f"{m['capture_identity']['failing_input_max_abs_diff']:.3g}), {m['captures']} captures")
@@ -1319,6 +1324,24 @@ def part_dating(out: pathlib.Path) -> dict:
         raised = True
     assert raised and json.loads((db / "wrong_t13" / "metrics.json").read_text())["known_number"]["pass"] is False, "the wrong bank did not stop the dating load"
     shutil.rmtree(db / "wrong_t13")
+
+    # verdict_dating's per-case rules on constructed values (validity, r_J(t) > 0, the floor) and D2's decision on constructed intervals
+    sys.path.insert(0, str(SCRIPTS))
+    import verdict_dating as VD
+    ts, one = list(D9_TS), np.ones(4)
+    x = VD.per_case(np.array([1e-4, 0.3, 0.35, 0.4]), one, np.array([0.005, 1, 1, 1]), ts, 14)       # T_12 invalid; read raw, 0.02 -> 0.3 is a doubling
+    assert x["valid"] == [False, True, True, True] and np.isnan(x["r_J"][0]) and x["doubling_pairs"] == [] and x["b_act"] == 13, x
+    assert not x["valid_tb_minus_2"] and np.isnan(x["d2J"]) and abs(x["largest_adjacent_ratio"] - 0.35 / 0.3) < 1e-12, x
+    x = VD.per_case(np.array([0.01, 0.1, 0.25, 0.3]), one, np.array([0.005, 1, 1, 1]), ts, 15)         # read raw, r_J(T_12) = 2 would set b_act at T_12
+    assert x["b_act"] == 14 and x["doubling_pairs"] == [13] and x["valid_tb"] and x["valid_tb_minus_2"] and abs(x["d2J"] - 0.3 / 0.1) < 1e-12, x
+    x = VD.per_case(np.array([-0.1, 0.02, 0.05, 0.3]), one, one, ts, 14)                                # r_J(T_12) < 0; 0.02 -> 0.05 under the floor
+    assert x["doubling_pairs"] == [14] and x["b_act"] == 15 and abs(x["d2J"] + 0.5) < 1e-12, x
+    iv = lambda v, lo, hi: {"value": v, "lo": lo, "hi": hi}
+    for bJ, bO, want in [(iv(1.5, 1.3, 1.8), iv(0.5, 0.4, 0.6), "H_old-decline refuted"), (iv(1.0, 0.9, 1.1), iv(0.9, 0.8, 0.95), "H_old-decline refuted"),
+                         (iv(1.0, 0.9, 1.1), iv(0.6, 0.5, 0.7), "H_old-decline not refuted"), (iv(1.2, 1.0, 1.4), iv(0.6, 0.5, 0.7), "not separated"),
+                         (iv(None, None, None), iv(0.6, 0.5, 0.7), "cannot be read")]:
+        assert VD.d2_verdict(bJ, bO) == want, (bJ, bO, VD.d2_verdict(bJ, bO), want)
+    print("verdict_dating per_case and d2_verdict: validity, r_J(t) > 0, the floor and each D2 outcome as constructed")
 
     # verdict_dating: incomplete bank, green with the construction's known answers, each failing input
     vout = db / "verdict"
@@ -1351,6 +1374,11 @@ def part_dating(out: pathlib.Path) -> dict:
         d1 = v["rules"][f"D1 {tag}"]
         assert d1["value"] == 0.5 and d1["n_with_doubling"] == 1 and d1["n_cases"] == 2 and d1["verdict"] == "not separated", (tag, d1)
         assert v["reported"]["doubling_pairs"][tag]["n_pairs"] == 1 and v["reported"]["doubling_pairs"][tag]["share_at_tb"] == 1.0, (tag, v["reported"]["doubling_pairs"][tag])
+        d2 = v["rules"][f"D2 {tag}"]
+        assert d2["verdict"] == "H_old-decline refuted" and d2["r_O_ratio"]["lo"] >= 0.8 and d2["n_cases"] == 2 and d2["n_without_valid_tb_minus_2"] == 0, (tag, d2)
+        assert set(v["reported"]["valid_share"][tag]["all"].values()) == {1.0}, (tag, v["reported"]["valid_share"][tag])
+    sc = v["gates"]["scale"]["value"]
+    assert sc["n_nonpositive_T15"] == 0 and sc["min_valid_share_from_T6"] == 1.0 and v["gates"]["anchor"]["median_abs_diff"] <= 1e-2, (sc, v["gates"]["anchor"])
     fail = {}
     for mode, prefix in D9_MODES.items():
         r = subprocess.run(cmd + ["--run", str(run), "--failing-input", mode], capture_output=True, text=True)
