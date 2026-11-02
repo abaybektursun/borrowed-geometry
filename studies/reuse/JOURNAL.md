@@ -1214,3 +1214,7 @@ SPEC2 §6.7 reads "Commit on the user's say; nothing pushed." The user's go for 
 ## 2026-11-01 18:25 CST, user's decisions (coordinator, Fable 5.1)
 
 Asked directly. (1) Commit `POST.md` and `POST_full.md`: done, this commit's parent. (2) Fast-forward `main` to `research/integrate` and push main and the research branches to origin. (3) Next spec: "I do not know, why not all of them?": `NEXT.md` fixes the order (Phase 0 coherence validation of the clusterer's tasks, then attention heads as drivers, then the output side) with budgets; each spec is frozen before compute and launched on the user's go.
+
+## 2026-11-01 19:10 CST, SPEC3 Phase 0 drafted (coordinator, Fable 5.1)
+
+`SPEC3_phase0.md`, draft, not frozen: a two-stage label instrument (coherence per set with same-token and mixed constructed controls; relatedness on coherent pairs with the ceiling splits of coherent jobs as the related control), rule R4d, point predictions, under $3 API and 0 GPU. It is the path from "R4 under the clusterer's labels only" to a claim under independent labels, or to dropping relatedness labels if the reader cannot pass constructed controls. Nothing launched; freeze and launch on the user's go. The push to origin is blocked by three STAGEDIFF files over GitHub's limit (`studies/stagediff/results/w5/probe-C5/1/out/inputs/parent/0/lens.pt.d42B4c8d` and two more, 232–280 MB, committed before this study); the two options are with the user.
