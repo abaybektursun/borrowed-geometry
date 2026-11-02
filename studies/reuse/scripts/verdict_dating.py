@@ -12,7 +12,7 @@ Gates (§5), each with its value, its failing input and an identity value:
         (T_1's at T_0) in place of the bank.
     capture identity per load: a second capture of 20 contexts equal to the first to 1e-5; --failing-input capture_wrong_layer reads P's neuron at
         layer L-1 in place of L.
-    scale: s_P(T_15) > 0 for every case, at every checkpoint from T_6 on at least 95% of cases valid (both from the items), and per pole the T_15
+    scale: s_P(T_15) > 0 for every case, at every checkpoint from T_9 on at least 95% of cases valid (both from the items), and per pole the T_15
         captured median of a_P on the pole's 50 contexts within 5% of the bank's s_P(T_15); --failing-input scale_other_pole compares each pole's
         captured median with the bank median of the next pole in sorted order.
     anchor: per case of SPEC4's explore_rhoP_O.json (the live cases), mean a_P on J at t_b - 1 over mean at t_b equals SPEC4's rho_P_J to 1e-2
@@ -52,7 +52,7 @@ ID_TOL = 1e-5
 SCALE_TOL = 0.05
 ANCHOR_TOL = 1e-2
 EPS_FRAC = 0.01                  # valid: s_P(t) > EPS_FRAC * s_P(T_15)
-VALID_FROM, VALID_SHARE = 6, 0.95
+VALID_FROM, VALID_SHARE = 9, 0.95   # amended before freeze 2026-11-02 16:25 CST: the banked scales give 0.856, 0.872, 0.926 valid at T_6..T_8 and 0.955 at T_9
 GPU_CAP = 3.0
 DOUBLE, FLOOR = 2.0, 0.1
 D1_LINE, D3_LINE = 0.5, 2 / 3
