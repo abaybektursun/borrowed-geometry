@@ -453,18 +453,21 @@ def family_split(fam, Y, rows, windows, valid, n, idx, pivot, own):
     counted draws the decision interval (N1), sd(ln r_d) and the leave-one-draw-out range of θ.
     A pooled top-up draw's comparator is its own run's (`own`, §6.5). N1's decision interval takes one
     comparator, so such a draw enters it scaled by c(comparator) / c(own comparator): its point ratio, and so
-    θ and the log-t interval, are its within-run ratio; the bootstrap resamples the decision run's comparator."""
+    θ and the log-t interval, are its within-run ratio; the bootstrap resamples the decision run's comparator.
+    c_own (each draw's own run's comparator cost) and scale are what stats_of reads; a decision-run draw has
+    c_own = c(comparator) and scale 1.0."""
     op, comp, _, _ = FAMILIES[fam]
     arms = [f"{fam}_s{i}" for i in range(n)]
     yb = Y[comp]
     cb, rep_b = float(yb.mean()), yb[idx].mean(axis=1)
-    c, c_ci, r, r_ci, ppl, scale = [], [], [], [], [], []
+    c, c_ci, r, r_ci, ppl, scale, c_own = [], [], [], [], [], [], []
     for a in arms:
         if a not in Y:
-            for lst in (c, c_ci, r, r_ci, ppl, scale):
+            for lst in (c, c_ci, r, r_ci, ppl, scale, c_own):
                 lst.append(None)
             continue
         co, rep_o = (float(own[a].mean()), own[a][idx].mean(axis=1)) if a in own else (cb, rep_b)
+        c_own.append(co)
         pos = rep_o > 0
         rep = Y[a][idx].mean(axis=1)
         c.append(float(Y[a].mean()))
@@ -483,7 +486,8 @@ def family_split(fam, Y, rows, windows, valid, n, idx, pivot, own):
         m = (lr.sum() - lr) / (lr.size - 1)
         loo = [math.exp(m.min()), math.exp(m.max())]
     return {"op": op, "comparator": comp, "c_comparator": cb, "arms": arms, "valid": list(valid), "c": c,
-            "c_ci": c_ci, "ppl": ppl, "r": r, "r_ci": r_ci, "used": used, "interval": interval,
+            "c_own": c_own, "scale": scale, "c_ci": c_ci, "ppl": ppl, "r": r, "r_ci": r_ci, "used": used,
+            "interval": interval,
             "s": None if lr is None else float(lr.std(ddof=1)), "loo": loo, "pivot": list(pivot),
             "bracket_flagged": []}
 
@@ -521,20 +525,23 @@ def pseudo(fam, Y):
 
 def stats_of(fams, arms, fires):
     """The statistics N1's verdict reads (§6.4): E, R, T, and M or Δ_M by G-MDENOM; x_band; x_rt over the
-    counted RT draws (left empty when one of their costs is not positive: G-BOOT:R then fails first)."""
+    counted RT draws (left empty when one of their costs is not positive: G-BOOT:R then fails first).
+    A pooled top-up draw enters x_rt and Δ_M within its own run (§6.5), as its ratio does: x_rt as
+    ln(c_d · scale_d), scale_d = c(band) / c_own(band), and its Δ_M term as c_d − c_own(band_mean); the
+    decision run's draws enter as their costs."""
     st = {"E": fams["em"]["interval"], "R": fams["rt"]["interval"], "T": fams["emt"]["interval"], "M": None,
           "Delta_M": None}
     if fires:
-        u = fams["em_mean"]["used"]
+        em, cm = fams["em_mean"], arms["band_mean"]["c"]
+        u = em["used"]
         if len(u) >= 2:
-            m, lo, hi = R.difference_interval(np.array([fams["em_mean"]["c"][i] for i in u]),
-                                              arms["band_mean"]["c"])
+            m, lo, hi = R.difference_interval(np.array([em["c"][i] + (cm - em["c_own"][i]) for i in u]), cm)
             st["Delta_M"] = {"mean": m, "lo": lo, "hi": hi}
     else:
         st["M"] = fams["em_mean"]["interval"]
     cb, rt = arms["band"]["c"], fams["rt"]
     st["x_band"] = math.log(cb) if cb > 0 else None
-    cr = [rt["c"][i] for i in rt["used"]]
+    cr = [rt["c"][i] * rt["scale"][i] for i in rt["used"]]
     st["x_rt"] = [math.log(x) for x in cr] if all(x > 0 for x in cr) else []
     return st
 

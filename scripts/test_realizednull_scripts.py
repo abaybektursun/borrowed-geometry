@@ -7,6 +7,7 @@ import json
 import math
 import statistics
 
+import numpy as np
 import pytest
 
 from infra.pg import realizednull_core as R
@@ -167,3 +168,32 @@ def test_topup_run_alone_is_refused(tmp_path):
     A.build_topup(r4, "rt", offset=40)
     with pytest.raises(ValueError, match="is a top-up run .* pass it as --topup-run-dir"):
         A.discovery(r4, quiet=True)
+
+
+def test_pooled_x_rt_and_delta_m_are_within_run():
+    """§6.5: a pooled top-up draw enters x_rt and Δ_M against its own run's comparator, as its ratio does:
+    x_rt = ln(c_d · c(band) / c_own(band)) = x_band + ln r_d, and its Δ_M term is c_d − c_own(band_mean); the
+    decision run's own draws enter as their costs, unchanged."""
+    windows = list(range(32, 44))
+    w = np.arange(len(windows))
+    shape = 1 + 0.2 * np.sin(w)
+    Y = {"band": 0.15 * shape, "band_mean": 0.02 * shape}
+    for s in range(4):
+        for fam, lvl in (("rt", 0.15), ("em", 0.45), ("emt", 0.45), ("em_mean", 0.03)):
+            Y[f"{fam}_s{s}"] = lvl * (1 + 0.05 * s) * shape
+    own = {"rt_s3": 0.16 * shape, "em_mean_s3": 0.05 * shape}            # slot 3 is pooled from a top-up run
+    rows = {a: {"nll": {x: 1000.0 for x in windows}, "ntok": {x: 511 for x in windows}} for a in Y}
+    idx = A.boot_index(len(windows))
+    fams = {f: A.family_split(f, Y, rows, windows, [True] * 4, 4, idx, [False] * 4, own if f in ("rt", "em_mean")
+                              else {}) for f in ("em", "em_mean", "rt", "emt")}
+    arms = {a: {"c": float(Y[a].mean())} for a in ("band", "band_mean")}
+    st = A.stats_of(fams, arms, fires=True)
+    c = {a: float(Y[a].mean()) for a in Y}
+    cb, cm = c["band"], c["band_mean"]
+    assert st["x_rt"][:3] == [math.log(c[f"rt_s{s}"]) for s in range(3)]
+    assert st["x_rt"][3] == pytest.approx(math.log(cb) + math.log(fams["rt"]["r"][3]), rel=1e-12)
+    assert fams["rt"]["r"][3] == pytest.approx(c["rt_s3"] / float(own["rt_s3"].mean()), rel=1e-12)
+    d = [c[f"em_mean_s{s}"] - cm for s in range(3)] + [c["em_mean_s3"] - float(own["em_mean_s3"].mean())]
+    assert st["Delta_M"]["mean"] == pytest.approx(statistics.mean(d), rel=1e-12)
+    half = st["Delta_M"]["hi"] - st["Delta_M"]["mean"]
+    assert half == pytest.approx(R._t(R.ALPHA, 4) * statistics.stdev(d) / 2, rel=1e-9)
