@@ -2,6 +2,7 @@
 jobs.reuse_birth's; unite_route.capture, reuse_ablate's capture conventions (256-token window, BOS first) and the parent's known() are reused unchanged.
 
     python -m infra.aws_pg.jobs.reuse_dating --stage dating --t T_7 --revision stage1-step20000 --items <s3 or local dating_items.json> --corpus <s3> --out <dir>
+    python -m infra.aws_pg.jobs.reuse_dating --stage scale --t T_7 --revision stage1-step20000 --items <s3 or local dating_items.json> --corpus <s3> --out <dir>
 
 Every load: the known number and completeness (the parent's gates, asserted), then for every case of the items a capture of J and a capture of O*
 (each side in its own call, as SPEC4's Part A captured them) at the pole's layer L with gu_layers {L}; per context a_P = sign silu(g) u of P at the
@@ -17,6 +18,9 @@ BOS first when the tokenizer has one, a forward pre-hook on every block's mlp.do
 1..511 per neuron the sum of a, the sum of |a|, the count of a > 0 and the counts of |a| > 0.5 |ā_200| and |a| > 2 |ā_200| (background_1m.npz); in
 metrics.json the Jaccard of B_15 and the top 1% by |abar_1m|, and for B_15's members the median share_pos and share_over_half. Reported, no rule.
 metrics.json is rewritten after every case; status done at the end.
+--stage scale (SPEC5 amendment 5b), at any load: the known number and completeness, the capture identity, then only the scale capture above for
+every distinct pole (scale/<pole>.npz; in metrics.json the median a_P beside the items' s_P at this load, and n_done.scale_poles); no case captures,
+no background. 183 poles x 50 contexts = 9,150 captures per load plus the identity's 2 x 20.
 """
 from __future__ import annotations
 
@@ -68,7 +72,7 @@ def windows_tok(tokens: np.ndarray, offsets: np.ndarray, n: int, length: int, se
 class Job(JR.Job):
     def __init__(self, out, a, items: dict, model, tok, corpus: dict, device: str):
         self.out, self.a, self.items, self.model, self.tok, self.device = pathlib.Path(out), a, items, model, tok, device
-        for d in ("", "dating", "samples", "scale"):
+        for d in ("", "dating", "samples", "scale") if a.stage == "dating" else ("", "samples", "scale"):
             (self.out / d).mkdir(parents=True, exist_ok=True)
         self.tokens, self.offsets = corpus["tokens"], corpus["doc_offsets"]
         self.bos = tok.bos_token_id
@@ -77,7 +81,7 @@ class Job(JR.Job):
         self.W = int(self.layers[0].mlp.gate_proj.weight.shape[0])
         self.rows = UR.Rows(model)
         self.hw = a.harvest_window
-        assert a.stage == "dating", a.stage
+        assert a.stage in ("dating", "scale"), a.stage
         self.dec = NH.decoder(tok)
         assert NH.act_name(self.layers[0].mlp.act_fn) == "silu", "a_P assumes silu"
         self.m = {"stage": a.stage, "t": a.t, "revision": a.revision, "items_sha256": a.items_sha256, "harvest_window": self.hw, "window": RA.LENGTH,
@@ -150,15 +154,15 @@ class Job(JR.Job):
                     for t, pr in zip(toks.tolist(), self.prompts(toks)):
                         fh.write(json.dumps({"job": c["job"], "side": side, "tok": int(t), **pr}, ensure_ascii=False) + "\n")
 
-    # -------------------------------------------------------------------------------------- T_15 only
+    # -------------------------------------------------------------------------------------- T_15 only (stage dating); every load (stage scale)
     def scale(self):
-        """Each distinct pole's 50 scale contexts, captured once; median a_P beside the items' s_P(T_15)."""
+        """Each distinct pole's 50 scale contexts, captured once; median a_P beside the items' s_P at this load."""
         t0 = time.time()
         out = {}
         for c in self.items["cases"]:
             p = c["pole"]
             if p in out:
-                assert out[p]["median_bank"] == c["s_P"]["T_15"], (p, "two cases of one pole carry different s_P(T_15)")
+                assert out[p]["median_bank"] == c["s_P"][self.a.t], (p, f"two cases of one pole carry different s_P({self.a.t})")
                 continue
             unit = UR.pole_unit(p)
             toks = np.asarray(c["scale_tok"])
@@ -166,7 +170,7 @@ class Job(JR.Job):
             path = self.out / "scale" / f"{p}.npz"
             np.savez_compressed(path, t=self.a.t, pole=p, tok=toks.astype(np.int64), gP=g, uP=u, aP=aP)
             med = float(np.median(aP))
-            sb = c["s_P"]["T_15"]
+            sb = c["s_P"][self.a.t]
             out[p] = {"median_captured": med, "median_bank": sb, "rel_diff": abs(med - sb) / abs(sb), "n": int(len(toks)),
                       "path": str(path.relative_to(self.out))}
             self.m["scale"] = out
@@ -261,24 +265,30 @@ class Job(JR.Job):
         self.known()
         self.m["captures"] += sum(min(JR.KNOWN_CTX, len(x)) for x in self.items["known"]["tok"])
         self.identity()
-        t0 = time.time()
-        tok0 = self.m["tokens_forwarded"]
         cases = self.items["cases"]
-        self.m["n_to_read"] = {"cases": len(cases), "scale_poles": len({c["pole"] for c in cases}) if self.a.t == "T_15" else 0}
-        self.m["n_done"] = {"cases": 0, "scale_poles": 0}
-        for c in cases:
-            self.case(c)
-            self.m["n_done"]["cases"] += 1
-            self.write()
-        dt = time.time() - t0
-        self.m["timing_s"]["cases"] = round(dt, 1)
-        self.m["cases_tokens_per_second"] = (self.m["tokens_forwarded"] - tok0) / dt
-        if self.a.t == "T_15":
-            self.samples()
+        if self.a.stage == "scale":
+            self.m["n_to_read"] = {"cases": 0, "scale_poles": len({c["pole"] for c in cases})}
+            self.m["n_done"] = {"cases": 0, "scale_poles": 0}
             self.scale()
             self.m["n_done"]["scale_poles"] = len(self.m["scale"])
-            self.background()
-            self.background_1m()
+        else:
+            t0 = time.time()
+            tok0 = self.m["tokens_forwarded"]
+            self.m["n_to_read"] = {"cases": len(cases), "scale_poles": len({c["pole"] for c in cases}) if self.a.t == "T_15" else 0}
+            self.m["n_done"] = {"cases": 0, "scale_poles": 0}
+            for c in cases:
+                self.case(c)
+                self.m["n_done"]["cases"] += 1
+                self.write()
+            dt = time.time() - t0
+            self.m["timing_s"]["cases"] = round(dt, 1)
+            self.m["cases_tokens_per_second"] = (self.m["tokens_forwarded"] - tok0) / dt
+            if self.a.t == "T_15":
+                self.samples()
+                self.scale()
+                self.m["n_done"]["scale_poles"] = len(self.m["scale"])
+                self.background()
+                self.background_1m()
         assert self.m["n_done"] == self.m["n_to_read"], (self.m["n_done"], self.m["n_to_read"])
         self.m["memory_max_allocated_gb"] = RB.memory_gb(self.device)
         self.m["status"] = "done"
@@ -288,7 +298,7 @@ class Job(JR.Job):
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--stage", required=True, choices=["dating"])
+    ap.add_argument("--stage", required=True, choices=["dating", "scale"])
     ap.add_argument("--t", required=True)
     ap.add_argument("--items", required=True)
     ap.add_argument("--corpus", default=None)

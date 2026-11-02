@@ -54,6 +54,10 @@
    the floor, and d2_verdict on constructed intervals for each of its outcomes. Then verdict_dating.py: exit 4 on a bank without t13; green (exit 0)
    with the known answers (doubling pair T_13 on the growing cases and none on the flat ones, b_act, D1 0.5 on each set, every pair valid, D2 refuted
    by the O* ratio); exit 1 under each failing input with its target gates failed and every rule stamped not read.
+   Amendment 5b: the scale stage (--stage scale) at each of the four loads on the same models (known number, capture identity exactly 0, no case,
+   every pole's median within 1e-4 of the model's own reference median at that load); then verdict_dating.py --scale-run: exit 4 on a scale bank
+   without t13; green (exit 0) with s_P(t) the scale run's medians, the flat cases' r_J unchanged and the growing cases' doubling gone (their scale
+   moves with the pole); exit 1 under each failing input (the scale one now the next pole's dating-run T_15 median).
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -1239,6 +1243,7 @@ D9_KNOWN = (0.4, 0.55, 0.75, 1.0)
 D9_KP = ["L05N2+", "L05N11+", "L05N40+"]
 D9_CASES = [("L04N9+", 14, "primary", True), ("L03N7+", 15, "primary", False), ("L04N21-", 14, "fresh", True), ("L03N30-", 15, "fresh", False)]   # pole, birth, set, doubles
 D9_MODES = {"known_shifted": "known_number", "capture_wrong_layer": "capture_identity", "scale_other_pole": "scale", "anchor_other_case": "anchor"}
+DOUBLE_5B_MAX = 2.0   # amendment 5b: with s_P(t) the pole's own median at each load, the growing cases' adjacent ratios stay under the doubling factor
 
 
 def gate_scaled(model, rows: dict):
@@ -1391,8 +1396,74 @@ def part_dating(out: pathlib.Path) -> dict:
         exits[mode] = r.returncode
         print(line[0])
     print("verdict_dating exit codes:", exits)
-    return {"loads": loads, "exits": exits, "failing_inputs": fail, "D1": {tag: v["rules"][f"D1 {tag}"]["value"] for tag in ("primary", "fresh")},
-            "r_J": {x: r_["r_J"] for x, r_ in rows.items()}, "doubling_pairs": {x: r_["doubling_pairs"] for x, r_ in rows.items()}}
+
+    # amendment 5b: the scale stage at every load on the same models, then verdict_dating --scale-run
+    srun = db / "scale_run"
+    ref_med = {(T, c["pole"]): float(np.median((1.0 if c["sign"] == "+" else -1.0) * val(T, c["pole"], c["scale_tok"]))) for T in D9_TS for c in cases}
+    for T in D9_TS:
+        d = srun / f"t{T:02d}"
+        a = JD.parser().parse_args(["--out", str(d), "--stage", "scale", "--t", f"T_{T}", "--items", "x", "--harvest-window", str(WINDOW), "--scan-tokens",
+                                    str(N_WINDOWS * WINDOW), "--batch", "8", "--full-batch", "4"])
+        a.items_sha256 = isha
+        JD.Job(d, a, items, models[T], tok, corpus, "cpu").run()
+        m = json.loads((d / "metrics.json").read_text())
+        assert m["status"] == "done" and m["stage"] == "scale" and m["cases"] == {} and not (d / "dating").exists(), (T, m.get("status"), sorted(m["cases"]))
+        assert m["n_done"] == m["n_to_read"] == {"cases": 0, "scale_poles": 4} and m["captures"] == 48 + 2 * 20 + 4 * 50, (T, m["n_done"], m["captures"])
+        assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"] and m["capture_identity"]["max_abs_diff"] == 0.0, (T, m["known_number"], m["capture_identity"])
+        dev = {c["pole"]: abs(m["scale"][c["pole"]]["median_captured"] - ref_med[T, c["pole"]]) / abs(ref_med[T, c["pole"]]) for c in cases}
+        assert max(dev.values()) < 1e-4, (T, "the scale stage's medians are not the model's own at this load", dev)
+        loads[f"scale T_{T}"] = {"captures": m["captures"], "medians": {x: v["median_captured"] for x, v in m["scale"].items()}, "max_rel_dev_reference": max(dev.values())}
+        print(f"scale T_{T}: known {m['known_number']['ratio']:.2e}, identity 0, {m['captures']} captures, medians "
+              + ", ".join(f"{x} {v['median_captured']:.4g}" for x, v in m["scale"].items()))
+    v5 = vout / "amend5b"
+    cmd5 = cmd + ["--run", str(run), "--scale-run"]
+    inc = db / "scale_run_incomplete"
+    shutil.copytree(srun, inc)
+    shutil.rmtree(inc / "t13")
+    r = subprocess.run(cmd5 + [str(inc)], capture_output=True, text=True)
+    assert r.returncode == 4 and "DATING_BANK_INCOMPLETE" in r.stderr and "scale_run_incomplete/t13" in r.stderr and not v5.exists(), (r.returncode, r.stdout[-2000:], r.stderr[-3000:])
+    exits["5b incomplete"] = r.returncode
+    print("verdict_dating --scale-run on a scale bank without t13:", r.stderr.splitlines()[1].strip(), "exit", r.returncode)
+    shutil.rmtree(inc)
+    r = subprocess.run(cmd5 + [str(srun)], capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT_DATING_OK" in r.stdout and "AMENDMENT 5b" in r.stdout, r.stdout[-3000:] + r.stderr[-3000:]
+    exits["5b green"] = r.returncode
+    w = json.loads((v5 / "verdict_dating.json").read_text())
+    assert w["amendment"] == "5b" and w["inputs"]["scale_run"] == str(srun.resolve()), (w.get("amendment"), w["inputs"].get("scale_run"))
+    assert all(g["ok"] for g in w["gates"].values()) and all(x["verdict"] != "not read" for x in w["rules"].values()), {k: g["ok"] for k, g in w["gates"].items()}
+    assert {f"{g} scale t{T:02d}" for g in ("known_number", "completeness", "capture_identity") for T in D9_TS} <= set(w["gates"]), sorted(w["gates"])
+    assert (v5 / "GRID5.md").read_text().splitlines()[2].startswith("# SPEC5 DATING verdict (amendment 5b)"), "GRID5.md is not labelled amendment 5b"
+    sc5 = w["gates"]["scale"]
+    assert sc5["value"]["max_abs_diff_T15"] == 0.0 and sc5["value"]["n_nonpositive_T15"] == 0 and sc5["value"]["min_valid_share_from_T9"] == 1.0, sc5["value"]
+    assert sc5["failing_input"]["value"] > 1e-5 and set(sc5["bank_comparison"]["by_t"]) == {f"T_{T}" for T in D9_TS}, (sc5["failing_input"], sc5["bank_comparison"])
+    an5 = w["gates"]["anchor"]
+    assert an5["value"] == an5["median_abs_diff"] and an5["max_abs_diff"] >= an5["value"] and an5["failing_input"]["value"] > 1e-2, an5
+    rows5 = {r_["job"]: r_ for r_ in w["cases"]}
+    for p, birth, tag, doubles in D9_CASES:
+        x, x0 = rows5[f"{p}:c1"], rows[f"{p}:c1"]
+        assert np.allclose(x["s_P"], [ref_med[T, p] for T in D9_TS], rtol=1e-4), (p, x["s_P"], "s_P(t) is not the scale run's median at each load")
+        if doubles:
+            assert x0["doubling_pairs"] == [13] and x["doubling_pairs"] == [] and x["largest_adjacent_ratio"] < DOUBLE_5B_MAX, (p, x["r_J"], x["largest_adjacent_ratio"])
+        else:
+            assert np.allclose(x["r_J"], x0["r_J"], rtol=1e-4) and np.allclose(x["r_J"], x["r_J"][0], rtol=1e-12) and x["doubling_pairs"] == [], (p, x["r_J"], x0["r_J"])
+    print("verdict_dating --scale-run: s_P(t) the scale run's medians; flat cases' r_J unchanged; growing cases' largest adjacent ratio "
+          + ", ".join(f"{x} {rows5[x]['largest_adjacent_ratio']:.3f}" for x in rows5 if x.startswith("L04")) + " (no doubling: the scale moves with the pole)")
+    fail5 = {}
+    for mode, prefix in D9_MODES.items():
+        r = subprocess.run(cmd5 + [str(srun), "--failing-input", mode], capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout[-3000:] + r.stderr[-3000:])
+        f = json.loads((v5 / f"failing_input_{mode}" / "verdict_dating.json").read_text())
+        tg = {k: g for k, g in f["gates"].items() if k.split()[0] == prefix}
+        assert tg and not any(g["ok"] for g in tg.values()) and all(x["verdict"] == "not read" for k, x in f["rules"].items() if k != "D1 decision"), (mode, {k: g["ok"] for k, g in tg.items()})
+        fail5[mode] = line[0]
+        exits[f"5b {mode}"] = r.returncode
+        print(line[0])
+    print("verdict_dating exit codes:", exits)
+    return {"loads": loads, "exits": exits, "failing_inputs": fail, "failing_inputs_5b": fail5, "D1": {tag: v["rules"][f"D1 {tag}"]["value"] for tag in ("primary", "fresh")},
+            "r_J": {x: r_["r_J"] for x, r_ in rows.items()}, "doubling_pairs": {x: r_["doubling_pairs"] for x, r_ in rows.items()},
+            "r_J_5b": {x: r_["r_J"] for x, r_ in rows5.items()}, "s_P_5b": {x: r_["s_P"] for x, r_ in rows5.items()}}
 
 
 # ------------------------------------------------------------------------------------------ the constructed sole driver
@@ -1490,7 +1561,8 @@ def main():
     if a.part == "9":
         m = {"dating": part_dating(out)}
         print("PASS dating: four loads, known number and capture identity passing with their failing inputs failing, every case banked, scale and 1M "
-              "background at T_15; verdict_dating stops on an incomplete bank, green with the construction's known answers, failing on each failing input")
+              "background at T_15; verdict_dating stops on an incomplete bank, green with the construction's known answers, failing on each failing input; "
+              "amendment 5b: the scale stage at four loads, verdict_dating --scale-run stops on an incomplete scale bank, green, failing on each failing input")
         NH.dump(out / "metrics.json", m)
         print("REUSE_DRYRUN_OK")
         return
