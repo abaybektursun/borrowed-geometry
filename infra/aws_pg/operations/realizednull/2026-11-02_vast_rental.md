@@ -86,3 +86,58 @@ goes in `studies/realizednull/JOURNAL.md`; this file holds the offer, the deviat
    equals `HEAD:infra` (`7d9e8559…` at `906d19b22`; the S4c and S4d commits change `infra/`). Any rent needs a new
    `bash infra/vast/launch_preflight.sh` at the new HEAD, with the untracked `infra/pg/realizednull_provenance.json`
    moved aside while it runs.
+
+---
+
+# Session S5b (session-2 relaunch under SPEC §0.4 U5), 2026-11-02 (UTC)
+
+## Deviation from the offer-filter rule (dated 2026-11-02, S5b)
+
+- Rule set aside: `controller.py BASE_QUERY` terms `verified=true` and the bandwidth terms
+  (`inet_down_cost<=0.0001 inet_up_cost<=0.0001`). The bandwidth charge is accepted as before (coordinator's brief).
+  `verified=true` is set aside by this executor: no verified RTX A6000 offer met both the cell's 56 GiB host memory
+  assert and `reliability>0.98` (SPEC §3.8), at 19:52:35Z or at 19:54:11Z. Verified offers then: 57940697
+  (reliability 0.793) and 51222176 / 51222007 / 57626454 (47.2 GiB host RAM).
+- `controller.py plan` at 19:52Z: `0 offers (8 wedged hosts excluded)`.
+- Offer taken: **57085859**, 1x RTX A6000, unverified, reliability 0.986, Xeon w9-3475X (36 effective cores), host
+  RAM 62.7 GiB in the offer (instance `cpu_ram` 128,430 MB), dlperf 54.5, inet 655 Mb/s down and 828 Mb/s up,
+  **$0.0026/GB down and $0.0039/GB up**, storage $0.267/GB/month, disk 70 GB, machine m154819 (Kentucky, US),
+  $0.4552/h in the search, `dph_total` $0.4793/h on the instance.
+
+## Lifecycle
+
+- 19:51:44Z: no `mendeleev_*` instance; the lock's pid 5883 (REUSE) dead; no watchdog process.
+- 19:52:01Z: S4c's `job_live.log` moved to `results/mdl/mendeleev_realizednull_q14/attempts/2/job_live.log`.
+- About 19:52:10Z: watchdog started under a shell restart loop (`WATCHDOG up pid=68206 poll=60s ceiling=$42.0`).
+- 19:54:17Z `python3 infra/vast/controller.py rent infra/vast/manifests/realizednull_q14.json 57085859` → instance
+  **58869906**, created 19:54:22Z; spend-record row appended (`infra/vast/operations/probe_session_20261027/spend.json`,
+  row 30). Driver 615.71.10.
+- Absolute deadline loop: destroys 58869906 if alive at 2026-11-03T02:54:22Z (creation + 7 h).
+- 20:08:29Z lifecycle start on the box; `NVIDIA RTX A6000, 49140 MiB, 615.71.10`; net probe 29.2 MB/s; first `running`
+  read 20:08:52Z (loading 14.5 min; the record's `load_min` 14.7, unbilled loading 0.231 h).
+- Watchdog: `BUDGET-SOFT realized+open=$33.29 rate=$0.48/h ceiling=$42.0` on the first poll (warn only, as
+  expected); `output static … min (warn-only: no progress_kill_min declared)` from about 21:07Z while construction
+  ran (the boundary `live_out/progress.json` changes only between cells); no kill, no respawn, no restart of the
+  watchdog process in the whole rental.
+- 20:43:40Z `cells/q14_smoke/_done.json`; 20:43:42Z `q14_full` start; 23:51:46Z `cells/q14_full/_done.json`;
+  23:51:47Z `_rental_complete.json`; the lifecycle trap destroyed the box. 23:52Z `vastai show instances` `[]`;
+  watchdog `EVENT 58869906: instance gone (complete marker present -> ledger closed)`. Watchdog loop, deadline loop
+  and pollers stopped at 23:52Z.
+
+## Billing (vast invoices via `python3 infra/vast/controller.py ledger`, 2026-11-02T23:54:43Z)
+
+| instance | GPU | storage | other (bandwidth) | total |
+|---|---|---|---|---|
+| 58869906 (m154819) | 3.714 h, $1.684 | 3.945 h, $0.102 | $0.043 | **$1.829** |
+
+- Vast credit 26.9970 (19:51Z) → 25.1682 (23:54Z), Δ $1.829.
+- Spend record: 30 rows, realized total **$35.12** against the $42.0 program ceiling. Raw invoices refreshed in
+  `spend_invoices_raw.json`.
+- Session 2's vast GPU time: S4c 2.055 h + S5b 3.714 h = 5.77 h, against §12.1's ceiling of 7.2 vast GPU-h.
+
+## Follow-ups (infrastructure, not fixed here)
+
+7. The watchdog's static-output warning reads the boundary `live_out/progress.json`, which changes only between
+   cells, so it warns every minute through a long single cell.
+8. Committing this record and the spend record changes `HEAD:infra`, so `infra/vast/.preflight_pass` (`5ab61f08e`)
+   no longer covers HEAD. Any further rental needs `bash infra/vast/launch_preflight.sh` first.
