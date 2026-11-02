@@ -7,5 +7,5 @@
 - Pre-registration: `SPEC.md` (tags `reuse-freeze-1`, `reuse-amendment-1`; sections 0–12 frozen, §13 the amendment). Journal: `JOURNAL.md`.
 - Bank: `s3://pg-lineage-769063704696/results/reuse/{sniper/1,sniper/2,primary/1}/`; local `results/`. Verdict: `results/primary/verdict.json`, `GRID.md`; figures `results/primary/figures/`.
 - Code: `infra/pg/reuse_ablate.py`, `infra/aws_pg/jobs/reuse_ablate.py`, `jobs/reuse_dryrun.py`, `steps/reuse_{sniper,s3,primary}.json`; `scripts/build_items.py`, `sniper_items.py`, `s3_freeze.py`, `verdict.py`, `figures.py`, `review/fable_indep.py`.
-- Cost: 1.733 GPU-h (sniper 0.524, primary 0.513, amendment 2 0.696); Anthropic API $4.04 (judge batches v1 $1.88, v2 $0.88, Phase 0 $1.29; key 2).
+- Cost: 2.681 GPU-h (sniper 0.524, primary 0.513, amendment 2 0.696, Specs A/B sniper 0.161, Spec B primary 0.787); Anthropic API $4.04 (judge batches v1 $1.88, v2 $0.88, Phase 0 $1.29; key 2).
 - Credit: Muhammed Eliwat's recgen-checkpoints (Pythia-410m), the first input-side test; UNITE (`../../../interp_research-unite/studies/unite/`) for the items, references and instruments.
