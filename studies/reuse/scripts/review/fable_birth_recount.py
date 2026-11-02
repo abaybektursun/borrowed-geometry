@@ -238,11 +238,23 @@ def main():
         sg = 1.0 if j["pole"].endswith("+") else -1.0
         aP = lambda z_: sg * silu(z_["gP"].astype(np.float64)) * z_["uP"].astype(np.float64)
         Dpre = set(zip(Z["p", "J"]["D_layer"].tolist(), Z["p", "J"]["D_neuron"].tolist()))
+        gb, gp = Z["b", "J"]["gP"].astype(np.float64), Z["p", "J"]["gP"].astype(np.float64)
+        ub, up = Z["b", "J"]["uP"].astype(np.float64), Z["p", "J"]["uP"].astype(np.float64)
+        # exploratory, beyond §3.1: what P reads on J before birth, and which factor of a_P = silu(g) u moves
+        W_ = Z["b", "J"]["a_mean_abs"].shape[1]
+        mass = lambda z_, mk: float(z_["top_A"][[bool(mk[int(i // W_), int(i % W_)]) for i in z_["top_idx"]]].sum() / z_["top_A"].sum()) if z_["top_A"].sum() > 0 else float("nan")
         return {"neuron": r["neuron"], "rho_a_J": ra("J", DJ), "rho_a_O": ra("O", DO), "rho_w_J": rw(DJ), "rho_w_O": rw(DO), "r_a": ratio(ra("J", DJ), ra("O", DO)), "r_w": ratio(rw(DJ), rw(DO)),
-                "rho_g": float(Z["p", "J"]["gP"].mean() / Z["b", "J"]["gP"].mean()), "rho_P": float(aP(Z["p", "J"]).mean() / aP(Z["b", "J"]).mean()), "share_pre": len(DJ & Dpre) / M}
+                "rho_g": float(gp.mean() / gb.mean()), "rho_u": float(up.mean() / ub.mean()), "rho_P": float(aP(Z["p", "J"]).mean() / aP(Z["b", "J"]).mean()), "share_pre": len(DJ & Dpre) / M,
+                "pre_J_reads_O": len(Dpre & DO) / M, "pre_J_in_O_or_J": len(Dpre & (DO | DJ)) / M, "s_birth": len(DJ & DO) / M,
+                "g_pos_pre": float((sg * gp > 0).mean()), "g_pos_birth": float((sg * gb > 0).mean()),
+                "rho_silu_g": float(silu(sg * gp).mean() / silu(sg * gb).mean()), "rho_abs_u": float(np.abs(up).mean() / np.abs(ub).mean()),
+                "hub_mass_J_birth": mass(Z["b", "J"], masks[b]), "hub_mass_O_birth": mass(Z["b", "O"], masks[b]), "tercile": r["tercile"]}
     for tag, rr in (("primary", liveP), ("fresh", liveF)):
         pa = [part_a(byP.get(r["job"]) or byF[r["job"]], r) for r in rr]
-        out[f"part_a {tag}"] = {k: boot(pa, med(k)) for k in ("rho_a_O", "rho_w_O", "r_a", "r_w", "rho_g", "rho_P", "share_pre")}
+        out[f"part_a {tag}"] = {k: boot(pa, med(k)) for k in ("rho_a_O", "rho_w_O", "r_a", "r_w", "rho_g", "rho_u", "rho_P", "share_pre")}
+        out[f"explore {tag}"] = {k: boot(pa, med(k)) for k in ("pre_J_reads_O", "pre_J_in_O_or_J", "s_birth", "g_pos_pre", "g_pos_birth", "rho_silu_g", "rho_abs_u", "hub_mass_J_birth", "hub_mass_O_birth")}
+        out[f"explore {tag} by tercile"] = {t: {k: float(np.nanmedian([x[k] for x in pa if x["tercile"] == t])) for k in ("r_a", "r_w", "rho_P", "pre_J_reads_O", "hub_mass_J_birth")} for t in (0, 1, 2) if any(x["tercile"] == t for x in pa)}
+        out[f"explore {tag} rows"] = [{k: v for k, v in x.items()} for x in pa]
     # ---- print, beside the verdict
     def f(b): return f"{b['value']:.4f} [{b['lo']:.4f}, {b['hi']:.4f}]" if isinstance(b, dict) and "lo" in b else (f"{b:.4f}" if isinstance(b, float) else str(b))
     print("RECOUNT (seed 1) vs VERDICT (seed 0)")
@@ -271,7 +283,10 @@ def main():
     for tag in ("primary", "fresh"):
         pa = out[f"part_a {tag}"]
         print(f"gate L {tag}: rho_a(O*) {f(pa['rho_a_O'])} rho_w(O*) {f(pa['rho_w_O'])} rho_P {f(pa['rho_P'])}", "| verdict", json.dumps({k: round(v, 4) for k, v in g[f'gate_L {tag}']['value'].items()}) + f" rho_P {g[f'gate_L {tag}']['failing_input']['value']:.4f}" if V else "")
-        print(f"L1 {tag}: r_a {f(pa['r_a'])} r_w {f(pa['r_w'])} rho_g {f(pa['rho_g'])} share_pre {f(pa['share_pre'])}", "| verdict", (f"r_a {f(R[f'L1 {tag}']['medians']['r_a'])} r_w {f(R[f'L1 {tag}']['medians']['r_w'])} -> {R[f'L1 {tag}']['verdict']}") if V and "medians" in R[f"L1 {tag}"] else "")
+        ex = out[f"explore {tag}"]
+        print(f"explore {tag}: pre-birth D(J) in D_b(O*) {f(ex['pre_J_reads_O'])}; in D_b(O*) or D_b(J) {f(ex['pre_J_in_O_or_J'])}; s at birth {f(ex['s_birth'])}; share of J contexts with g>0 pre {f(ex['g_pos_pre'])} birth {f(ex['g_pos_birth'])}; rho silu(g) {f(ex['rho_silu_g'])} rho |u| {f(ex['rho_abs_u'])}; hub mass of top-200 A: J {f(ex['hub_mass_J_birth'])} O {f(ex['hub_mass_O_birth'])}")
+        print(f"explore {tag} by tercile:", json.dumps({t: {k: round(v, 3) for k, v in d.items()} for t, d in out[f'explore {tag} by tercile'].items()}))
+        print(f"L1 {tag}: r_a {f(pa['r_a'])} r_w {f(pa['r_w'])} rho_g {f(pa['rho_g'])} rho_u {f(pa['rho_u'])} share_pre {f(pa['share_pre'])}", "| verdict", (f"r_a {f(R[f'L1 {tag}']['medians']['r_a'])} r_w {f(R[f'L1 {tag}']['medians']['r_w'])} -> {R[f'L1 {tag}']['verdict']}") if V and "medians" in R[f"L1 {tag}"] else "")
     json.dump({k: v for k, v in out.items()}, open(run.parent / "recount_fable.json", "w"), indent=1, default=lambda x: float(x) if isinstance(x, (np.floating, np.integer)) else str(x))
 
 
