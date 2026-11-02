@@ -1,173 +1,194 @@
-# REALIZEDNULL — handoff (end of S1a, 2026-11-01)
+# REALIZEDNULL — handoff (end of S1c, 2026-11-01)
 
 roster 12: run 0 · unrun 12 · parked 0
 
 ## State
 
 - **Branch:** `science/realizednull` in the worktree `/Users/abaybektursun/projects/interp_research-realizednull`.
-- **Freeze:** tag `realizednull-freeze-v1.0` = `0f0384c8`.
-- **Code commit:** `09f02c4b59693666a23885ff273a50a92c4aacb3`. It contains N1, N2, N4, SPEC §0.4 amendments P1–P3 and
-  `JOURNAL.md`.
-- **Open jobs:** none. `./infra/aws_pg/pg ps` at the end of S1a reported "No pg-lineage instances running". No
-  instance was launched and nothing was downloaded beyond the two GB-1 hashes recorded in the journal.
-- **Tests:** run with the system `python3` (pytest 9.0.3). `.pgvenv` has no pytest.
-  - `python3 -m pytest infra/pg/test_realizednull_core.py -q`: **111 passed** (about 8 s).
-  - `python3 -m pytest infra/pg/test_gutenberg_core.py -q`: **23 passed**.
-- **Done in §9.3:** steps 1–3, and items N1, N2, N4 of step 4.
-- **Not started:** N5, N6, N3. Then step 5 (the dry run), the stamp and the smoke R1.
+- **Freeze:** tag `realizednull-freeze-v1.0` = `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`, 2026-11-02T01:37:28Z. SPEC's title,
+  §0 status row and freeze row now say so.
+- **Code commit (S1c):** `1d843e236fa8cbe79239975d8dd6b843e9a8a273`. It contains:
+  - N5 `scripts/realizednull_analyze.py`;
+  - N6 `scripts/realizednull_figures.py`;
+  - `scripts/test_realizednull_scripts.py`;
+  - SPEC §0 freeze cells and §0.4 P4–P6;
+  - the S1c journal entry.
 
-## Exact next command
+  The S1a code commit is `09f02c4b5` (N1, N2, N4).
+- **Job branch:** N3 is on `science/realizednull-job` (worktree `../interp_research-realizednull-job`, head `ca1a7d60b`,
+  code `1c213743f`). It is **not merged** into this branch yet. That merge is the closing session's first step.
+- **Open jobs:** none. No instance was launched and nothing was downloaded in S1c.
+- **Tests** (system `python3`, pytest 9.0.3):
+  `python3 -m pytest infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q`
+  gives **141 passed in 256 s**:
+  - 111 core;
+  - 23 gutenberg;
+  - 7 scripts.
+
+  `test_synthetic_all_reaches_every_label` alone runs every synthetic case and takes about 4.5 minutes.
+- **Dry run:** `python3 scripts/realizednull_analyze.py --synthetic all` (about 4.5 minutes) has 63 of 63 cases `ok`.
+  Its table is below.
+- **Done in §9.3:** steps 1–3, and items N1, N2, N4, N5, N6 of step 4. N3 is written on the job branch.
+- **Not started:** step 5 with N3 merged, then step 6 (stamp and smoke R1).
+
+## Exact next command (closing session)
 
 ```
-cd /Users/abaybektursun/projects/interp_research-realizednull && git log --oneline -3 && python3 -m pytest infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py -q
+cd /Users/abaybektursun/projects/interp_research-realizednull && \
+  git merge --no-ff science/realizednull-job -m "realizednull: merge N3 job (S1d)" && \
+  python3 -m pytest infra/aws_pg/jobs/test_realizednull_pg1.py infra/pg/test_realizednull_core.py \
+    infra/pg/test_gutenberg_core.py scripts/test_realizednull_scripts.py -q && \
+  python3 scripts/realizednull_analyze.py --synthetic all && \
+  grep -n "# N1:" infra/aws_pg/jobs/realizednull_pg1.py && \
+  grep -n "try:\|except" infra/aws_pg/jobs/realizednull_pg1.py scripts/realizednull_analyze.py \
+    scripts/realizednull_figures.py; echo "grep exit $? (1 = no try/except)"
 ```
 
-Expect 134 passed. Then write N5 `scripts/realizednull_analyze.py`, then N6, then N3, in §9.3 step 4's order. Each
-uses N1 as described below.
+Expected results:
+- 161 passed: 20 job, 111 core, 23 gutenberg and 7 scripts.
+- Every synthetic row `ok`.
+- 13 `# N1:` lines.
+- grep exit 1.
 
-## What N3, N5 and N6 may assume about N1 (`infra/pg/realizednull_core.py`)
+The job branch changed only `infra/aws_pg/jobs/*` and `HANDOFF_job.md` after its N1 merge. This branch changed
+`scripts/*`, `SPEC.md`, `JOURNAL.md` and `HANDOFF.md`. No conflict is expected.
 
-Every function raises on a bad shape or a non-finite input, and nothing catches an error. The one exception is
-`gates()`, which reads `c_D.topenergy32` and `c_D.topsigma32_mean` as given, so a NaN fails G-POS or G-MEANPOS with its
-label (§6.1).
+That command is §9.3 step 5's gate. Its parts:
+- every §6.4 branch is reached;
+- every §6.1 failing input fails;
+- synthetic samples hold a right and a wrong token;
+- N3's `test_no_confirm_stat_in_job_outputs` passes.
 
-**Construction (N3).**
+Then §9.3 step 6: stamp and launch the smoke R1.
 
-- `eigencoords(sigma_all, M, sigma_S)` returns `{V, mu, Mp, Sp, denom}` in fp64. `M` = W_qᵀW_q, or `np.eye(n)` for EM_T.
-  `sigma_S` is Σ over T for RT and EM_T, and over all positions for RT_all. `denom` = tr(M Σ_S).
-- `reach_grid(Mp, Sp, k, n_grid, n_probe, *, seed)`: `seed` is keyword-only; pass `seed=190_000 + L`.
-- `realized_matched_subspace(Mp_list, Sp_list, targets, seed, …, grids=None)`. Compute the grids once per family
-  (`[reach_grid(Mp[L], Sp[L], seed=R.GRID_SEED_BASE + L) for L]`) and pass them; `None` recomputes them each attempt
-  and gives the same result.
-- `construct_draw(Mp, Sp, targets, base_seed, grids=…)` returns:
-  - `Ue`: a list of (n, 32) frames in **eigen-coordinates**, or None when not matched. The model-space basis is
-    `V @ Ue[L]`.
-  - `N`, `N_sum`, `family`, `m`, `draws`, `pivot`, `matched`, `reachable`, `unreachable_layers`, `fail_reason`.
-  - `redraw` (0–3) and `exhausted`.
-  - `seconds`: the total over the attempts, which is t_con for that draw index.
-  - It never raises on a failed match.
-- **Base seeds** (§3.2): RT `200_000 + 1000·s`, RT_all `300_000 + 1000·s`, RT_half `400_000 + 1000·s`, RT2x
-  `500_000 + 1000·s`, EM_T `600_000 + 1000·s`. Targets are N*_L, scaled by 0.5 or 2 for the dose families. EM_T's
-  targets are E*_L, from `Mp = I`.
-- `class_means(sums, counts)` and `centered_gram(sigma, class_sums, class_counts)`: the centering uses the mean of the
-  positions summed into `sigma`.
-- `arm_stats(U_by_layer, grams, W_by_layer, means)`:
-  - Bases are in **model** coordinates.
-  - `grams = {all, T, V, denom_all, denom_T}`, as per-layer lists. `V` is C's eigenbasis; `denom_*` come from
-    `eigencoords(…)["denom"]`.
-  - `means = None` on D. On C it is `{mu: (258, n), counts: (258,), text: 257, T_sum: (n,), T_count: int}` per layer.
-  - It raises on an arm with 0 columns, so do not call it for `ident_*`.
-- `mask_probe_verdict(d_before, d_after, r_prior, r_self)` returns `causal`, `bidir`, `prefixlm` or
-  `MASK-DOES-NOT-COUNT`.
-- `sample_record(window, logp_none, logp_arm, top_none, top_arm)`:
-  - `window = {index, text_seen, n_text, target_ids, target_strs}`.
-  - `top_* = (ids, strs, probs)` at each scored position.
-  - It returns one window of an arm's sample file, with `right_example` and `wrong_example`.
-- `provenance()` reads `infra/pg/realizednull_provenance.json` and refuses any other program. Stamp with
-  `python3 scripts/realizednull_stamp.py` immediately before each `pg run`.
+## Synthetic branch table (`--synthetic all`, S1c)
 
-**Analysis (N5).** Statistics:
+| case | gate | gate is | label reached | notes |
+|---|---|---|---|---|
+| RUN-DOES-NOT-COUNT | G-ENV | fails | RUN-DOES-NOT-COUNT (G-ENV) | — |
+| E-DOES-NOT-COUNT | G-DRAWS:E | fails | E-DOES-NOT-COUNT (G-DRAWS:E) | — |
+| H0-WINDOWS | — | — | H0-WINDOWS | — |
+| INCONCLUSIVE-E | — | — | INCONCLUSIVE-E | — |
+| UNDERPOWERED-E | — | — | UNDERPOWERED-E | — |
+| M-DOES-NOT-COUNT | G-MEANPOS | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-MEANPOS), T-QUANTITY |
+| H0-MEAN (θ_M) | — | — | H0-MEAN | — |
+| H0-MEAN (Δ_M) | G-MDENOM | fires | H0-MEAN | — |
+| INCONCLUSIVE-M (Δ_M) | G-MDENOM | fires | CONTROL-RULE | INCONCLUSIVE-M, T-QUANTITY |
+| INCONCLUSIVE-M (θ_M) | — | — | CONTROL-RULE | INCONCLUSIVE-M, T-QUANTITY |
+| UNDERPOWERED-M | — | — | CONTROL-RULE | UNDERPOWERED-M, T-QUANTITY |
+| RT-DOES-NOT-COUNT | G-REACH:rt | fails | RT-DOES-NOT-COUNT (G-REACH:rt, G-DRAWS:R) | — |
+| DOSE-DOES-NOT-COUNT | G-REACH:rthalf, rt2x | fail | CONTROL-RULE | DOSE-DOES-NOT-COUNT, T-QUANTITY |
+| CONTROL-RULE | — | — | CONTROL-RULE | T-QUANTITY |
+| LOW-POWER | — | — | CONTROL-RULE | LOW-POWER, T-QUANTITY |
+| INCONCLUSIVE-R (RULE-MISCALIBRATED) | G-PSEUDO | fails | INCONCLUSIVE-R (RULE-MISCALIBRATED) | — |
+| BEYOND-CHEAPER | — | — | BEYOND-CHEAPER | — |
+| BEYOND-COSTLIER | — | — | BEYOND-COSTLIER | — |
+| UNDERPOWERED-R (H2-UNREACHABLE) | — | — | UNDERPOWERED-R (H2-UNREACHABLE) | — |
+| BEYOND-WITHIN-SPREAD | — | — | BEYOND-WITHIN-SPREAD | — |
+| UNDERPOWERED-R (H1-POWER) | — | — | UNDERPOWERED-R (H1-POWER) | — |
+| INCONCLUSIVE-R | — | — | INCONCLUSIVE-R | — |
+| T-DOES-NOT-COUNT | G-REACH:emt | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-REACH:emt, G-DRAWS:T) |
+| T-QUANTITY | — | — | CONTROL-RULE | T-QUANTITY |
+| T-CHEAPER | — | — | CONTROL-RULE | T-CHEAPER |
+| T-POSITIONS-OR-SCHEME | — | — | CONTROL-RULE | T-POSITIONS-OR-SCHEME |
+| T-INCONCLUSIVE | — | — | CONTROL-RULE | T-INCONCLUSIVE |
+| T-UNDERPOWERED | — | — | CONTROL-RULE | T-UNDERPOWERED |
+| MASK-UNKNOWN | G-MASK | mask_unknown | CONTROL-RULE | MASK-UNKNOWN, T-QUANTITY |
+| SEAL-BROKEN | G-NOLEAK | fails | CONTROL-RULE | T-QUANTITY, SEAL-BROKEN |
+| G-ENV missing version | G-ENV | fails | RUN-DOES-NOT-COUNT (G-ENV) | — |
+| G-MASK unresolved probe | G-MASK | fails | CONTROL-RULE | T-QUANTITY |
+| G-PRE1 (ppl 22.10) | G-PRE1 | fails | RUN-DOES-NOT-COUNT (G-PRE1) | — |
+| G-PRE2 | G-PRE2 | fails | RUN-DOES-NOT-COUNT (G-PRE2) | — |
+| G-PRE3 | G-PRE3 | fails | RUN-DOES-NOT-COUNT (G-PRE3) | — |
+| G-PRE4 | G-PRE4 | fails | RUN-DOES-NOT-COUNT (G-PRE4) | — |
+| G-ID1 on 0-97 | G-ID1 | fails | RUN-DOES-NOT-COUNT (G-ID1) | — |
+| G-ID1 on 98-195 | G-ID1 | fails | RUN-DOES-NOT-COUNT (G-ID1) | — |
+| G-ID3 on 0-97 | G-ID3 | fails | RUN-DOES-NOT-COUNT (G-ID3) | — |
+| G-ID3 on 98-195 | G-ID3 | fails | RUN-DOES-NOT-COUNT (G-ID3) | — |
+| G-ID2 | G-ID2 | fails | RUN-DOES-NOT-COUNT (G-ID2) | — |
+| G-SCALE | G-SCALE | fails | RUN-DOES-NOT-COUNT (G-SCALE) | — |
+| G-POS | G-POS | fails | RUN-DOES-NOT-COUNT (G-POS) | — |
+| G-BRACKET:E | G-BRACKET:E | fails | E-DOES-NOT-COUNT (G-BRACKET:E) | — |
+| G-BRACKET:M | G-BRACKET:M | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-BRACKET:M), T-QUANTITY |
+| G-BRACKET:R | G-BRACKET:R | fails | RT-DOES-NOT-COUNT (G-BRACKET:R) | — |
+| G-BRACKET:T | G-BRACKET:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-BRACKET:T) |
+| G-BRACKET:spec (exploratory) | G-BRACKET:spec | fails (marked) | CONTROL-RULE | T-QUANTITY |
+| G-EMATCH one draw | G-EMATCH | fails | CONTROL-RULE | T-QUANTITY |
+| G-REACH:rthalf | G-REACH:rthalf | fails | CONTROL-RULE | T-QUANTITY |
+| G-REACH:rtall | G-REACH:rtall | fails (marked) | CONTROL-RULE | T-QUANTITY |
+| G-MATCH one draw | G-MATCH:rt | fails | CONTROL-RULE | T-QUANTITY |
+| G-DRAWS:R | G-DRAWS:R | fails | RT-DOES-NOT-COUNT (G-DRAWS:R) | — |
+| G-DRAWS:T | G-DRAWS:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-DRAWS:T) |
+| G-GEN one draw | G-GEN:rt | fails | CONTROL-RULE | T-QUANTITY |
+| G-PIVOT:rt | G-PIVOT:rt | fails | RT-DOES-NOT-COUNT (G-PIVOT:rt) | — |
+| G-PIVOT:emt | G-PIVOT:emt | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-PIVOT:emt) |
+| G-EXHAUST:rt | G-EXHAUST:rt | fails | RT-DOES-NOT-COUNT (G-EXHAUST:rt, G-DRAWS:R) | — |
+| G-DOSE flat | G-DOSE | fails | RT-DOES-NOT-COUNT (G-DOSE) | — |
+| G-BOOT:E on 98-195 | G-BOOT:E | fails | E-DOES-NOT-COUNT (G-BOOT:E) | — |
+| G-BOOT:M on 98-195 | G-BOOT:M | fails | CONTROL-RULE | M-DOES-NOT-COUNT (G-BOOT:M), T-QUANTITY |
+| G-BOOT:R on 98-195 | G-BOOT:R | fails | RT-DOES-NOT-COUNT (G-BOOT:R) | — |
+| G-BOOT:T on 98-195 | G-BOOT:T | fails | CONTROL-RULE | T-DOES-NOT-COUNT (G-BOOT:T) |
+| G-READOUT:R | G-READOUT:R | fails | RT-DOES-NOT-COUNT (G-READOUT:R) | — |
+| G-SEAL | G-SEAL | refuses | refused before reading sealed/ (sealed NLL deleted first) | — |
 
-- `per_draw_ratios(Y, Y_band)`.
-- `decision_interval(Y, Y_band)` returns `{theta, lo, hi, logt, boot, n_degenerate, n_boot, D}`. `theta`, `lo` and
-  `hi` are None when a full-sample cost is not positive.
-- `difference_interval(c_draws, c_band)` returns `(mean, lo, hi)`. Pass it to `verdict` as
-  `stats["Delta_M"] = {mean, lo, hi}`.
-- `prediction_interval(x)`, `power_figures(s, D, delta)`, `pseudo_band_calibration(Y_rt_D, delta)` (gives `f_H2`).
+Every unblinded case banked one right and one wrong top-1 example per sampled arm. That is 7 arms, or 6 when RT or
+EM_T has no counted draw.
 
-`thresholds_from_controls(discovery)` reads:
+Not reached by a case:
+- G-PRE0 is smoke-only, and N5 refuses the smoke.
+- G-DRAWS:M shares G-DRAWS:E's G-EMATCH validity, so it fails only together with G-DRAWS:E.
+- G-CROSSJOB is reached, passing and failing, in `test_topup_pools_draws`.
 
-- `discovery["families"][stat] = {s, D}` for stat in E, M, R, T, where s = sd(ln r_d) on D (None if not formed) and D
-  is the valid draws after any top-up;
-- `discovery["c_D"]` (`ident_mean`, `band_dup`, `band`);
-- `discovery["f_H2"]`.
+## How S2 and S3 run N5 and N6
 
-It returns δ, ε_M, every power figure, and `topup = {fires, stats_exceeding, run_families}`. `run_families` uses
-`em`, `rt`, `emt`; `em` means both the zero and mean rows.
+1. Collect R2 without F. This is §9.4 step 2's sync, plus `job.log`, which `run_job.sh` uploads beside `out/`. N5
+   raises without it.
+   ```
+   aws s3 cp s3://pg-lineage-769063704696/results/realizednull_pg1_full_a1/job.log \
+       studies/realizednull/results/pg1_full_a1/job.log --profile fuelos --region us-east-1
+   ```
+2. Discovery: `python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/pg1_full_a1 --phase discovery`.
+   - R3: add `--r2-run-dir <R2 dir>` with R3 as `--run-dir`.
+   - R4: add `--topup-run-dir <R4 dir>` to R2's command. A top-up directory given alone is refused.
+   - Pass the same flags to both phases.
+3. Unblind: `… --phase unblind --thresholds-sha256 <sha committed in JOURNAL.md>`, with the same `--topup-run-dir` list.
+4. Figures: `python3 scripts/realizednull_figures.py --verdict studies/realizednull/results/pg1_full_a1/verdict.json`.
+   They are written to `figures/` beside `verdict.json`.
 
-`gates(job_metrics, discovery)` takes these inputs. The docstring has the full list.
+## What N5 reads from N3 (as of job branch `1c213743f`)
 
-- `job_metrics` (job side):
-  - `env`, with keys `transformers`, `torch`, `numpy`, `cuda`, `gpu_name`, `instance_type`, `_attn_implementation`;
-  - `run`;
-  - `mask`, the `--mask` flag;
-  - `mask_probe = {native, forced_masks: on|off, forced: {mode: probe numbers}}`;
-  - `pre0`, smoke only;
-  - `ppl_R`, ppl on windows 0–97 for `none` and every `R.PRE_ARMS` key;
-  - `pre1_reference`: R2's `none_causal` ppl in R3, otherwise None;
-  - `ematch`: a list per EM slot, None for banked s0–s2, otherwise per-layer `{e_target, e_realized}`;
-  - `construction[family]`: the `construct_draw` records without `Ue`;
-  - `verify_C[family]`: `{N, targets}` per draw;
-  - `gen_D[family]`: `{N_sum, target_sum}` per draw, where `target_sum` is the dose factor × the band's N_sum on D;
-  - `readout_validity[stat] = {fit, positive_control, identity}`.
-- `discovery`, computed on the windows of the phase:
-  - `c_D`;
-  - `c_D_draws[family]`, with None where no arm ran;
-  - `Y_band_mean_D`;
-  - `id_max`, and `id_windows` = `0-97` or `98-195`;
-  - `boot[stat] = {n_degenerate, n_boot}`; omit M when G-MDENOM fires;
-  - `f_H2`;
-  - `noleak = {leaks: [...]}`, produced by N5's own G-NOLEAK scan;
-  - `planned_draws[stat]`;
-  - `c_D_band_R4`, R4 only.
+- `env.json`: `args` (`n_construct`, `n_windows`, `draws_*`, `slot_offset`), `mask`, `forced_masks`, `instance_type`,
+  `provenance.commit_sha`.
+- `mask_probe.json`: `native` and `forced.<mode>`, each with the four probe numbers and `image_sees_text`.
+- `metrics.json`: `smoke`, `stopped`, `topup_families`, `arms.<arm>.{ppl_w0_97, c_w32_97}` (checked against the
+  per-window NLL to 1e-9), and `job_metrics`, used as N1's `gates()` job side.
+- `arm_stats.json → per_basis.{C_w0_31, D_w32_97}.<basis>.{N_T, N_T_sum}`.
+- `window_nll_rd.jsonl`, and at unblind `sealed/window_nll_confirm.jsonl`.
+- `samples/discovery/<arm>.json`, and at unblind `sealed/samples/<arm>.json`: `op`, `examples`, and
+  `windows[*].{role, index, text_seen, n_text, ntok, Y, n_right}`.
+- `progress.json`, `job.log`, and every other unsealed file, for G-NOLEAK.
 
-Family names are `em`, `em_mean`, `rt`, `emt`, `rtall`, `rthalf`, `rt2x`, `haar`, `haar_mean`, and the exploratory
-`spec`, `em_zt`, `rt_zt`, `rt_mean`, `spec_mean`.
+## Not settled here
 
-`verdict(stats, gates, thresholds)`:
+1. **R4 pooled ratios** (SPEC P6 item 6). §6.5 says ratios are computed within each run. A pooled R4 draw's ratio
+   here uses R2's band. The difference is the band-cost ratio, which G-CROSSJOB bounds at 0.005 in ln.
+   Making the ratios exactly within-run means rescaling each top-up draw's Y by c(band, R2)/c(band, R4). The
+   coordinator asked for plain appending.
+2. **R3 path** (`--r2-run-dir`). Written, but no test covers it.
+3. **Commit trailer.** The brief asked for `Co-Authored-By: Claude Fable 5.1`. The commits carry `Claude Opus 5.5`, the
+   model that wrote the code, under the user's rule that workers are Opus. S1b and S1d did the same.
+4. **Local sync size.** `banks.npz` (about 0.7 GB) and `grams_c.npz` (about 0.6 GB) sit in `out/`. N5 does not read
+   them. It does hash every run file at discovery, and checks the same set at unblind. Either always sync them or
+   always exclude them (`--exclude "*.npz"`).
+5. **Spec amendments in this session:**
+   - P4: N1's 13 resolutions;
+   - P5: G-PSEUDO's failing input at D = 40;
+   - P6: N5's 10 resolutions, added in the same form as P4.
 
-- `stats` = `{E, M or None, Delta_M or None, R, T, x_band, x_rt}`.
-- It returns `{label, notes, numbers}`. Does-not-count labels name their failing gates, for example
-  `RT-DOES-NOT-COUNT (G-REACH:rt, G-DRAWS:R)`.
-
-**Figures (N6)** read `verdict.json` only. `numbers` carries every statistic, the RT prediction interval, δ, ε_M, the
-power figures and `stopped_at`.
-
-**Registered tests N3 and N5 still owe** (§6.1, §2.4):
-
-- `test_probe_hooks_out_of_place` (N3);
-- `test_no_confirm_stat_in_job_outputs` (N3 and N5);
-- `test_noleak_script_flags_range` (N5);
-- `test_unblind_refuses_without_committed_sha` (N5).
-
-## For the coordinator
-
-1. **G-PSEUDO's registered failing input does not fail the gate at D = 40.** "Cauchy log-costs" gives f_H2 = 0.05
-   (quantiles), and over 60 seeds the mean was 0.049 with none above 0.10. Cauchy fails only at D = 10 (0.20). A
-   contaminated sample (15% outliers) fails at D = 40 (0.15). The test records all of this, and the rule is unchanged.
-   Decide whether §6.1 needs a note.
-2. **Readings N1 encodes where the spec is silent or loose.** Each is tested; change any of them before N5 is built
-   on it.
-   - §2.2: a light layer with no bracketing grid point draws at the closest median.
-   - §2.2: the residual target is N* − Σ_{L≠hl} N_L. The spec writes N*_L − (ΣN − N*), which equals this only with
-     the sums taken over the other layers.
-   - §2.2: each grid neighbour gets max_resample draws, in the order −1, +1, −2, +2.
-   - §2.2: a closing round draws up to max_resample frames and keeps the first within 0.002·N* of its goal that also
-     keeps the layer within 5%. Own-target redraws use the same tolerance. A round with no candidate layer ends the
-     closing.
-   - §2.2: pivot candidates are every frame drawn at the heaviest layer in the attempt, closest above and below.
-     Frames are regenerated from the saved generator state.
-   - §2.2: acceptance re-checks every heavy layer at 5% after the pivot (§0.3's definition).
-   - §2.2: `construct_draw` retries an unreachable target too. The grid is seed-independent, so it ends exhausted
-     with `reachable = False`.
-   - §2.4: BIDIRECTIONAL maps to `bidir` whatever the image label says.
-   - §6.1 G-MDENOM: "lies below" means the whole 95% interval is below max haar_mean.
-   - §6.1 G-BRACKET: the share is over valid draws, the reference interval is open, and exactly 10% passes.
-   - §6.1 G-DOSE: a dose family counts when it passes G-REACH, G-PIVOT and G-EXHAUST and has a valid draw. The
-     geometric means are over valid draws.
-   - §6.1 G-BOOT:M: when G-MDENOM fires, θ_M is not formed. The gate is recorded as a pass with value None, because
-     Δ_M is a t-interval.
-   - §6.4: MASK-UNKNOWN is added after the run gates. SEAL-BROKEN is added on every return.
-3. **SPEC §0.4 P1–P3:** controller.py line numbers moved, which affects session 2 only. The GB-1 trim loop's
-   `try/except` must be restated without the catch in N3. N1's signatures are recorded as built.
-4. **Unfilled freeze cells.** At the tag, SPEC.md's title still says "DRAFT, not frozen", and the §0 freeze row was
-   never filled. The freeze identity is recorded in `JOURNAL.md`: `0f0384c8`, 2026-11-02T01:37:28Z. The spec text
-   was left as frozen.
+   The coordinator asked for P4 and P5 only, so P6 should be reviewed.
 
 ## Resume steps
 
-1. Run the next command above and confirm 134 passed.
-2. Read SPEC §9.2 rows N5, N6, N3, §9.3 steps 4–10, and this file's API section.
-3. Write N5, then N6, then N3, each with its tests. Commit named files only, on `science/realizednull`.
-4. Run §9.3 step 5's dry run: the three commands, and every gate green.
-5. Run step 6: stamp and launch the smoke R1.
+1. Run the next command above. Confirm every expected result.
+2. Read SPEC §9.3 steps 6–10. Stamp with `python3 scripts/realizednull_stamp.py` and launch the smoke R1 (§9.3 step 6).
+3. Write `HANDOFF.md` at the end of S1, with the roster line, open jobs from `./infra/aws_pg/pg ps`, and the next command.
