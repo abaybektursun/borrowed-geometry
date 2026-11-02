@@ -3,7 +3,10 @@
     python -m infra.aws_pg.jobs.alwayson_dryrun --out <dir>
 
 1. alwayson.selfcheck() on random tensors; alwayson_qwen.ensure_qwen3_5() in a fresh interpreter finds the local qwen3_5 module without
-   importing transformers and installs nothing.
+   importing transformers and installs nothing. The install branch, with a fake transformers package (no models/qwen3_5) first on
+   PYTHONPATH and subprocess.run replaced by a stub that prints its argv: the stub receives
+   [python, -m, pip, install, transformers>=5.20,<6]; when the stub leaves the package as it was, the job stops with "still absent after
+   the install"; when it creates models/qwen3_5, ensure_qwen3_5() returns True.
 2. A tiny random Qwen3_5ForCausalLM (Qwen3_5TextConfig: 4 blocks, layer_types linear/full/linear/full, hidden 64, FFN 96, vocab 384) in bf16
    with a planted answer: the embedding's coordinate 0 is 1.0 for every token, so after each norm that coordinate is large and positive; in
    every block 10 neurons get gate and up rows alpha_j e_0 (alpha_j = 0.2 + 0.02 j), so their a = silu(alpha_j x_0) alpha_j x_0 is large and
@@ -33,6 +36,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -98,6 +102,14 @@ def fake_corpus(tok, path: pathlib.Path):
             f.write(json.dumps({"i": i, "shard": "dry", "band": 1, "text": text}) + "\n")
 
 
+def ensure_with_fake(site: pathlib.Path, creates: bool) -> subprocess.CompletedProcess:
+    """ensure_qwen3_5() against the fake package in site, pip replaced by a stub (which creates models/qwen3_5 when creates)."""
+    act = f"os.makedirs({str(site / 'transformers' / 'models' / 'qwen3_5')!r})" if creates else "None"
+    code = (f"import os, subprocess; subprocess.run = lambda cmd, check: (print('PIP', cmd, check), {act}); "
+            "from infra.aws_pg.jobs.alwayson_qwen import ensure_qwen3_5; print('INSTALLED', ensure_qwen3_5())")
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO, env={**os.environ, "PYTHONPATH": str(site)})
+
+
 def verdict(bank, items, out, *extra) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(SCRIPTS / "verdict_alwayson.py"), "--run", str(bank), "--items", str(items), "--out", str(out), *extra],
                           capture_output=True, text=True)
@@ -119,6 +131,17 @@ def main():
                        capture_output=True, text=True, cwd=REPO)
     assert r.returncode == 0 and "INSTALLED False" in r.stdout, r.stdout + r.stderr
     print("PASS selfcheck; ensure_qwen3_5 finds transformers.models.qwen3_5 without importing transformers and installs nothing")
+    site = out / "fake_site"
+    (site / "transformers").mkdir(parents=True)
+    (site / "transformers" / "__init__.py").write_text("")
+    pip = "'-m', 'pip', 'install', 'transformers>=5.20,<6'] True"
+    r = ensure_with_fake(site, creates=False)
+    assert r.returncode == 1 and pip in r.stdout and "still absent after the install" in r.stderr, (r.returncode, r.stdout + r.stderr)
+    r = ensure_with_fake(site, creates=True)
+    assert r.returncode == 0 and pip in r.stdout and "INSTALLED True" in r.stdout, (r.returncode, r.stdout + r.stderr)
+    shutil.rmtree(site)
+    print("PASS ensure_qwen3_5 install branch: pip install \"transformers>=5.20,<6\" is called when models/qwen3_5 is absent; a failed install stops "
+          "the job; a delivered one returns True")
 
     # 2-4 -------------------------------------------------------------------------------------------------------------------
     rng = np.random.default_rng(1)
