@@ -1,0 +1,86 @@
+# SPEC5, DATING: is a birth an event? The pole's activation on each cluster across the whole grid
+
+Status: **draft, 2026-11-02, not frozen.** Freeze 5 is the commit after the dry run passes and the verdict script fails on each failing input, tag `reuse-freeze-5`; no forward before it. Parents: `SPEC4_birth.md` (frozen, `reuse-freeze-4`), `results/REVIEW_birth.md` F1, Result 30, `results/birth/explore_rhoP_O.json`. Written by the coordinator (Fable 5.1). Budget note: the REUSE study stands at 5.847 GPU-hours against its 5.0 cap; this spec needs about 1.0 to 1.5 GPU-hours on the AWS lane, so it waits for the user's decision on the cap. Nothing here is a rule of a parent; every rule carries its own letter.
+
+## 0. What SPEC4 found, in the words this spec uses
+
+UNITE dates a cluster J of pole P (one sign of one MLP neuron) as born at the first grid checkpoint t_b at which J's contexts sit among P's top 50. SPEC4 banked P's activation on J's and on the old cluster O*'s contexts at t_b and at t_b−1. The pole's mean activation on J at t_b−1 over that at t_b (ρ_P) is 0.95 at the median on 149 primary cases and 0.86 on 91 fresh; by birth load it is 2.2 to 2.7 for births at T_8 to T_10 and 0.7 to 0.8 at T_12 and T_13; 22 of 149 cases are under 0.5. The old cluster's own ratio is 1.27. Relative to O*, J stands at 0.57 of O*'s level at t_b−1 and 0.75 at t_b (ratio of ratios 0.77 [0.72, 0.85]; under 1 in 113 of 149 cases). The whole activation scale shrinks through training (the top-1% background cut falls from 25.6 at T_5 to 0.24 at T_15). So a birth under the top-50 dating is, at one grid step, a change of rank inside a shrinking scale, with the new cluster gaining about a third against the old one. Whether any birth is an event, a rise of the new cluster's relative activation by a factor of two or more between adjacent checkpoints at some point on the grid, was not measured: only one pair of checkpoints per case was read.
+
+## 1. Question, decision, hypotheses
+
+**Question.** Across all 16 grid checkpoints, does the pole's activation on the new cluster, relative to the pole's own scale at that checkpoint, rise by a factor of two or more between some adjacent pair of checkpoints (an event), or does it rise gradually (a drift)?
+
+**Decision.** If births are events for most cases, Part A's question ("what arrives at a birth") is asked again on the event checkpoints with SPEC4's instrument; if births are drifts, the lineage program stops asking what arrives at a birth and asks instead how the relative activation grows, and the "birth" object is retired in favour of a dated activation curve.
+
+| hypothesis | statement | refuted when |
+|---|---|---|
+| H_event | For most cases the relative activation of J doubles between some adjacent pair of checkpoints | fewer than half of the live cases have a doubling pair (D1) |
+| H_drift | The relative activation of J rises without a doubling pair for most cases | at least half of the live cases have a doubling pair (D1) |
+| H_old-decline (boring) | The rank change at t_b is the old cluster's decline, not the new one's rise: J's own relative activation is flat across the grid while O*'s falls | J's relative activation at t_b over that at t_b−2 (two grid steps) under 1.2 at the median, with O*'s under 0.8 (D2) |
+| H_dating-stable | The top-50 dating agrees with an activation-based dating | the activation-based birth (the first checkpoint at which J's relative activation reaches half its final value) is within one grid step of t_b for at least two thirds of the cases (D3) |
+| Instrument artifact | | any gate of §5 fails |
+
+## 2. The measurement
+
+For every case (150 primary and 93 fresh, J and O* at 12 contexts each by rank) and every grid checkpoint t in T_0 to T_15: one capture of P on J's contexts and on O*'s contexts (no ablation): a_P(x, t) at the marked token of each context. **Relative activation** r_J(t) = mean over J of a_P(x, t) divided by s_P(t), where s_P(t) is P's own scale at t: the median of a_P over P's 50 top contexts at T_15 (the UNITE harvest's exemplar contexts), captured at t. r_O(t) likewise. Banked per case: r_J(t), r_O(t) for 16 checkpoints, the raw means and the scale. **Doubling pair:** adjacent checkpoints (t, t+1) with r_J(t+1) ≥ 2 r_J(t) and r_J(t+1) ≥ 0.1 (a floor against ratios of near-zero values). **Activation-based birth** b_act = the first t with r_J(t) ≥ 0.5 max_t r_J(t).
+
+The instrument is `unite_route.capture` at layer L with gu_layers {L} (as SPEC4's Part A banks), reading g and u of P at the marked token; a_P = σ silu(g) u. REUSED byte-identical: `unite_route.capture`, `pack`, `reuse_ablate.readout`'s conventions, `jobs/reuse_ablate.REVISION`, the known-number block for all 16 checkpoints (`sniper_items.known_block`, ts 0 to 15; T_0's failing input is T_1's bank). NEW: `infra/aws_pg/jobs/reuse_dating.py` (one load per call, captures only), `studies/reuse/scripts/build_items_dating.py` (the cases of `birth_items.json` plus P's 50 top contexts at T_15 from the UNITE positions file), `studies/reuse/scripts/verdict_dating.py`, a dry-run part.
+
+## 3. Design
+
+Sixteen loads (T_0 to T_15), each: known number, the captures for every case (243 cases × 2 sides × 12 contexts = 5,832 contexts, plus 243 × 50 scale contexts = 12,150), about 18,000 captures per load, no readout forwards. From SPEC4's rates (123,500 forwards in 76.6 minutes on an RTX PRO 5000; captures are the cheaper forward), about 10 minutes of compute per load; the download dominates. AWS lane, `g6e.2xlarge`, `--no-weights`, one pipeline of 16 steps; estimate 16 × (3 min download + 10 min) ≈ 3.5 h on a slow host, 1.0 to 1.5 h on a normal one; cap 2.5 GPU-h.
+
+## 4. Data
+
+`birth_items.json` (sha12 `31706fd1fdbe`) for the cases; the scale contexts from the harvest's positions bank for each pole (the 50 exemplar positions at T_15, `interp_research-neurons-explain/bank/w4/o7_s_v2/explain/positions.npz`, sha256 recorded by the builder); the known block for 16 checkpoints. Discovery and confirmation: the 150 primary cases are discovery for the thresholds of §6 (the doubling factor 2 and the floor 0.1 were set from SPEC4's one pair before this data); the 93 fresh cases are the confirmation set for D1 to D3, read once.
+
+## 5. Gates
+
+| gate | passes when | failing input |
+|---|---|---|
+| Known number | at each of 16 loads, as `SPEC.md` §5 | the previous grid checkpoint's bank (T_1's for T_0) |
+| Capture identity | at every load, a second capture of 20 contexts equals the first to 1e-5 | the hook on the wrong layer (L−1) |
+| Scale | s_P(t) > 0 at every load for every case, and s_P(T_15) within 5% of the harvest's banked exemplar median | the exemplar median of a different pole |
+| Anchor | at t_b and t_b−1, r_J(t_b−1)/r_J(t_b) × s_P(t_b−1)/s_P(t_b) equals SPEC4's ρ_P per case to 1e-3 (the same captures reproduce the banked ratio) | SPEC4's ρ_P of a different case |
+
+## 6. Frozen rules
+
+- **D1.** The share of live cases (live: SPEC4's live rule at birth) with at least one doubling pair on the grid, with a 95% bootstrap interval over neurons. Interval above 0.5 → H_event not refuted, H_drift refuted; below 0.5 → the reverse; containing 0.5 → not separated. Read on the primary set (discovery) and the fresh set (confirmation); the fresh set decides.
+- **D2.** Medians over live cases of r_J(t_b)/r_J(t_b−2) and r_O(t_b)/r_O(t_b−2) with intervals; H_old-decline refuted when the first is under 1.2 and the second under 0.8 by their intervals; otherwise reported.
+- **D3.** The share of live cases with |b_act − t_b| ≤ 1 grid step; interval above 2/3 → the top-50 dating stands; below → an activation-based dating replaces it in the next spec.
+- **Reported, no rule:** r_J(t) and r_O(t) medians per checkpoint on both sets (the curves), the distribution of the largest adjacent ratio per case, the share of doubling pairs that fall at t_b, and the same statistics with s_P replaced by the median |ā| of the layer (a global scale).
+
+## 7. Point predictions, before any forward
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| D1 share with a doubling pair, fresh | 0.35 [0.2, 0.5] | outside [0.1, 0.7] |
+| D2 r_J(t_b)/r_J(t_b−2); r_O | 1.4 [1.1, 1.8]; 0.7 [0.5, 0.9] | outside [0.8, 2.5]; outside [0.3, 1.2] |
+| D3 share within one step | 0.5 [0.35, 0.65] | outside [0.2, 0.8] |
+| largest adjacent ratio, median | 1.6 [1.3, 2.0] | outside [1.1, 3] |
+| GPU hours | 1.2 [0.8, 2.0] | over 2.5 |
+
+The author expects drift: SPEC4's one pair gave a relative gain of about a third, and the grid's early steps are small.
+
+## 8. Threats
+
+| threat | effect | mitigation |
+|---|---|---|
+| The scale s_P is itself a rank-based quantity (top contexts at T_15) | r_J inherits the scale's own drift | the global scale (median |ā| of the layer) reported beside it |
+| 12 contexts per cluster | noisy means | the cluster's contexts are the same at every checkpoint; the bootstrap is over neurons |
+| Early checkpoints have huge activations | ratios of large numbers | the relative measure; the floor 0.1 on doubling pairs |
+| The grid's late gaps | a doubling across 240,000 steps is not an event | D1 reports the step size of each doubling pair |
+
+## 9. Runbook
+
+1. Worker builds §2's NEW items in its own worktree; dry run on tiny models with a constructed case whose r_J doubles at one checkpoint and one whose r_J is flat; verdict green and failing on each §5 input. 2. Freeze `reuse-freeze-5`. 3. `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args ' --steps-s3 s3://pg-lineage-769063704696/results/reuse/dating/1/steps.json' --budget-min 180 --type g6e.2xlarge --no-weights --s3-prefix results/reuse/dating/1 --json --detach`; poll `metrics.json`. 4. Samples before any number: five cases' curves with their prompts and marked tokens; the anchor gate's per-case equality. 5. One verdict; a different model reads; Results as numbered sentences; `POST.md` where §1's decision says.
+
+## 10. Grid, filled once
+
+| row | predicted | observed | verdict |
+|---|---|---|---|
+| D1 fresh | 0.35 | | |
+| D2 | 1.4; 0.7 | | |
+| D3 | 0.5 | | |
+| gates | pass | | |
+| GPU hours | 1.2 | | |
