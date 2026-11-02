@@ -2,6 +2,7 @@
 
     python -m infra.aws_pg.jobs.reuse_dryrun --out <dir>              (parts 1-8)
     python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 8     (part 8 alone; it builds every bank it reads)
+    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 9     (part 9 alone; it builds every bank it reads)
 
 1. Pure logic on random tensors (`reuse_ablate.selfcheck`): fall, random_matched, top_m, linfit, the freeze rule, the cancel rule.
 2. The sniper job end to end (`reuse_ablate.Job.run`) on a tiny random OLMo 3: S1 at "T_15" with every arm, planted pair and ceiling split, then
@@ -43,6 +44,14 @@
    about 1). Then verdict_birth.py: exit 4 on a bank without t09, green on the full bank, exit 1 under --shuffle-planted, --swap own random,
    --failing-input exclusion (the primary bank's sets against B_t) and --failing-input gate_L, and exit 1 on items whose fresh case shares a primary
    neuron (build_items_birth.disjoint_or_stop, also called directly).
+
+9. SPEC5 DATING (studies/reuse/SPEC5_dating.md §9 item 1): the dating job per load (jobs.reuse_dating.Job.run) at "T_12".."T_15" on one fp32 random
+   model whose doubling poles' gate rows are scaled by 0.2, 0.25, 0.6, 1.0 (r_J doubles between T_13 and T_14 only) and whose flat poles sit below every
+   scaled row, with a fake exemplar bank (the T_15 model's values at every checkpoint, so s_P is constant). Each load: the known number passing and its
+   failing input failing, capture identity exactly 0, every case banked; T_15 adds the scale capture (within 1e-4 of the bank) and the 1M-token
+   background pass. The known-number gate stops a load given its failing input. Then verdict_dating.py: exit 4 on a bank without t13; green (exit 0)
+   with the known answers (doubling pair T_13 on the growing cases and none on the flat ones, b_act, D1 0.5 on each set); exit 1 under each failing
+   input with its target gates failed and every rule stamped not read.
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -1217,6 +1226,147 @@ def part_birth(out: pathlib.Path) -> dict:
             "rules": {k: x["verdict"] for k, x in v["rules"].items()}, "rho_a_O_median": rho_a_O, "known_answer_scale": B8_SCALE}
 
 
+# ------------------------------------------------------------------------------------------ SPEC5 DATING: the dating job and verdict_dating (part 9)
+# Four fp32 loads "T_12".."T_15", each the same random model with gate rows scaled: the doubling poles' (layer 4) by D9_GROW, so a_P on every context
+# moves as silu(f g) u, about f: adjacent ratios 1.25, 2.4, 1.67, a doubling between T_13 and T_14 only; the known poles' (layer 5) by D9_KNOWN, so each
+# load's known bank differs from its neighbours'; the flat poles (layer 3) sit below both and read the same at every load. The fake exemplar bank holds the
+# T_15 model's values at every checkpoint, so s_P is constant and r_J follows mean a_P on J (a real bank would scale with the pole and keep r_J flat).
+D9_TS = (12, 13, 14, 15)
+D9_GROW = (0.2, 0.25, 0.6, 1.0)
+D9_KNOWN = (0.4, 0.55, 0.75, 1.0)
+D9_KP = ["L05N2+", "L05N11+", "L05N40+"]
+D9_CASES = [("L04N9+", 14, "primary", True), ("L03N7+", 15, "primary", False), ("L04N21-", 14, "fresh", True), ("L03N30-", 15, "fresh", False)]   # pole, birth, set, doubles
+D9_MODES = {"known_shifted": "known_number", "capture_wrong_layer": "capture_identity", "scale_other_pole": "scale", "anchor_other_case": "anchor"}
+
+
+def gate_scaled(model, rows: dict):
+    """A copy of the model with the gate row of each (layer, neuron) multiplied by its factor."""
+    import copy
+    m = copy.deepcopy(model)
+    layers = NH.text_tower(m).layers
+    with torch.no_grad():
+        for (L, n), f in rows.items():
+            layers[L].mlp.gate_proj.weight[n] *= f
+    return m.requires_grad_(False)
+
+
+def part_dating(out: pathlib.Path) -> dict:
+    from infra.aws_pg.jobs import reuse_dating as JD
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    offsets = np.arange(0, tokens.size + 37, 37)
+    offsets[-1] = tokens.size
+    corpus = {"tokens": tokens, "doc_offsets": offsets}
+    db = out / "dating"
+    base = tiny_model("olmo3", seed=0, dtype=torch.float32, n_layers=N_LAYERS).requires_grad_(False)
+    grow = [NH.parse_pole(p)[:2] for p, _, _, d in D9_CASES if d]
+    known_rows = [NH.parse_pole(p)[:2] for p in D9_KP]
+    models = {T: gate_scaled(base, {**{x: fg for x in grow}, **{x: fk for x in known_rows}}) for T, fg, fk in zip(D9_TS, D9_GROW, D9_KNOWN)}
+    refs = {T: reference_a(m, tok, tokens, list(range(N_WINDOWS))) for T, m in models.items()}
+    val = lambda T, p, t: np.asarray(refs[T][NH.parse_pole(p)[0]])[np.asarray(t) // WINDOW, np.asarray(t) % WINDOW, NH.parse_pole(p)[1]].astype(np.float64)
+    ktok = [top_tok(refs[15], NH.parse_pole(p)[0], NH.parse_pole(p)[1], 1.0).tolist() for p in D9_KP]
+    wrong = {12: 13, 13: 12, 14: 13, 15: 14}
+    known = {"poles": D9_KP, "tok": ktok, "wrong_rule": "the previous load's model; at T_12 the next one's",
+             "a_bank": {f"T_{T}": [val(T, p, t).tolist() for p, t in zip(D9_KP, ktok)] for T in D9_TS},
+             "a_wrong": {f"T_{T}": [val(wrong[T], p, t).tolist() for p, t in zip(D9_KP, ktok)] for T in D9_TS}}
+    cases, explore = [], []
+    for p, birth, tag, _ in D9_CASES:
+        L, n, s = NH.parse_pole(p)
+        sg = 1.0 if s == 0 else -1.0
+        t50 = top_tok(refs[15], L, n, sg)
+        J, O = t50[20:32], t50[:12]
+        s15 = float(np.median(sg * val(15, p, t50)))
+        cases.append({"job": f"{p}:c1", "pole": p, "c": 1, "layer": L, "neuron": n, "sign": "+" if s == 0 else "-", "tercile": US.tercile(L), "birth": birth,
+                      "t_before": birth - 1, "set": tag, "J_ranks": list(range(20, 32)), "J_tok": J.tolist(), "O_ranks": list(range(12)), "O_tok": O.tolist(),
+                      "scale_tok": t50.tolist(), "s_P": {f"T_{T}": s15 for T in D9_TS}})
+        aJb, aJp = float(np.mean(sg * val(birth, p, J))), float(np.mean(sg * val(birth - 1, p, J)))
+        explore.append({"job": f"{p}:c1", "set": tag, "tercile": US.tercile(L), "birth": birth, "rho_P_J": aJp / aJb, "aJ_b": aJb, "aJ_p": aJp})
+    items = {"cases": cases, "known": known, "grid_ts": list(D9_TS), "sources": {"grid": ["t12_step320000", "t13_step560000", "t14_step1000000", "t15_step1413814"]}}
+    ip, ep, bp = db / "dating_items.json", db / "explore_rhoP_O.json", db / "verdict_birth.json"
+    NH.dump(ip, items)
+    NH.dump(ep, explore)
+    NH.dump(bp, {"cases": {"primary_birth": [{"job": c["job"], "cancelled": False} for c in cases if c["set"] == "primary"],
+                           "fresh_birth": [{"job": c["job"], "cancelled": False} for c in cases if c["set"] == "fresh"]}})
+    isha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    run = db / "run"
+    loads = {}
+    for T in D9_TS:
+        d = run / f"t{T:02d}"
+        a = JD.parser().parse_args(["--out", str(d), "--stage", "dating", "--t", f"T_{T}", "--items", "x", "--harvest-window", str(WINDOW), "--scan-tokens",
+                                    str(N_WINDOWS * WINDOW), "--batch", "8", "--full-batch", "4", "--bg-windows", "6", "--bg-length", "32", "--bg-batch", "4"])
+        a.items_sha256 = isha
+        JD.Job(d, a, items, models[T], tok, corpus, "cpu").run()
+        m = json.loads((d / "metrics.json").read_text())
+        assert m["status"] == "done" and set(m["cases"]) == {c["job"] for c in cases}, (T, m.get("status"), sorted(m["cases"]))
+        assert m["known_number"]["pass"] and m["known_number"]["failing_input_failed"] and m["capture_identity"]["max_abs_diff"] == 0.0, (T, m["known_number"], m["capture_identity"])
+        assert m["captures"] == 48 + 2 * 20 + 4 * 24 + (4 * 50 + 200 if T == 15 else 0), (T, m["captures"])
+        loads[T] = {"known_ratio": m["known_number"]["ratio"], "known_wrong_ratio": m["known_number"]["wrong_ratio"], "identity_wrong_layer": m["capture_identity"]["failing_input_max_abs_diff"],
+                    "captures": m["captures"], "mean_J": {x: v["mean_J"] for x, v in m["cases"].items()}}
+        if T == 15:
+            assert m["scale_summary"]["max_rel_diff"] < 1e-4 and m["background_1m"]["n_positions"] == 6 * 31 and 0 <= m["background_1m"]["jaccard_B15_top1pct_1m"] <= 1, (m["scale_summary"], m["background_1m"])
+            loads[T].update(scale=m["scale_summary"], background_1m={k: m["background_1m"][k] for k in ("jaccard_B15_top1pct_1m", "B15_median_share_pos", "B15_median_share_over_half")})
+        print(f"dating T_{T}: known {m['known_number']['ratio']:.2e} (failing input {m['known_number']['wrong_ratio']:.3f}), identity 0 (wrong layer "
+              f"{m['capture_identity']['failing_input_max_abs_diff']:.3g}), {m['captures']} captures")
+    # the known-number gate stops a dating load on its failing input
+    bad = json.loads(json.dumps(items))
+    bad["known"]["a_bank"]["T_13"] = bad["known"]["a_wrong"]["T_13"]
+    raised = False
+    try:
+        a = JD.parser().parse_args(["--out", str(db / "wrong_t13"), "--stage", "dating", "--t", "T_13", "--items", "x", "--harvest-window", str(WINDOW)])
+        a.items_sha256 = isha
+        JD.Job(db / "wrong_t13", a, bad, models[13], tok, corpus, "cpu").run()
+    except AssertionError:
+        raised = True
+    assert raised and json.loads((db / "wrong_t13" / "metrics.json").read_text())["known_number"]["pass"] is False, "the wrong bank did not stop the dating load"
+    shutil.rmtree(db / "wrong_t13")
+
+    # verdict_dating: incomplete bank, green with the construction's known answers, each failing input
+    vout = db / "verdict"
+    cmd = [sys.executable, str(SCRIPTS / "verdict_dating.py"), "--items", str(ip), "--explore", str(ep), "--birth-verdict", str(bp), "--out", str(vout)]
+    inc = db / "run_incomplete"
+    shutil.copytree(run, inc)
+    shutil.rmtree(inc / "t13")
+    r = subprocess.run(cmd + ["--run", str(inc)], capture_output=True, text=True)
+    assert r.returncode == 4 and "DATING_BANK_INCOMPLETE" in r.stderr and not vout.exists(), (r.returncode, r.stdout[-2000:], r.stderr[-3000:])
+    exits = {"incomplete": r.returncode}
+    print("verdict_dating on a bank without t13:", r.stderr.splitlines()[0], "exit", r.returncode)
+    shutil.rmtree(inc)
+    r = subprocess.run(cmd + ["--run", str(run)], capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT_DATING_OK" in r.stdout, r.stdout[-3000:] + r.stderr[-3000:]
+    exits["green"] = r.returncode
+    v = json.loads((vout / "verdict_dating.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values()) and all(x["verdict"] != "not read" for x in v["rules"].values()), {k: g["ok"] for k, g in v["gates"].items()}
+    assert (vout / "GRID5.md").read_text().startswith("Cases 4 "), "GRID5.md does not open with the count line"
+    rows = {r_["job"]: r_ for r_ in v["cases"]}
+    for p, birth, tag, doubles in D9_CASES:
+        x = rows[f"{p}:c1"]
+        rJ = np.asarray(x["r_J"])
+        if doubles:
+            assert x["doubling_pairs"] == [13] and x["doubling_at_tb"] and x["b_act"] == 14 and x["within1"], (p, x["doubling_pairs"], x["b_act"], rJ)
+            assert np.allclose(rJ[1:] / rJ[:-1], np.asarray(D9_GROW[1:]) / np.asarray(D9_GROW[:-1]), rtol=0.1), (p, rJ, "r_J does not follow the gate scale")
+        else:
+            assert x["doubling_pairs"] == [] and np.allclose(rJ, rJ[0], rtol=1e-12) and x["b_act"] == 12 and not x["within1"] and abs(x["d2J"] - 1) < 1e-12, (p, x["doubling_pairs"], rJ)
+    for tag in ("primary", "fresh"):
+        d1 = v["rules"][f"D1 {tag}"]
+        assert d1["value"] == 0.5 and d1["n_with_doubling"] == 1 and d1["n_cases"] == 2 and d1["verdict"] == "not separated", (tag, d1)
+        assert v["reported"]["doubling_pairs"][tag]["n_pairs"] == 1 and v["reported"]["doubling_pairs"][tag]["share_at_tb"] == 1.0, (tag, v["reported"]["doubling_pairs"][tag])
+    fail = {}
+    for mode, prefix in D9_MODES.items():
+        r = subprocess.run(cmd + ["--run", str(run), "--failing-input", mode], capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout[-3000:] + r.stderr[-3000:])
+        f = json.loads((vout / f"failing_input_{mode}" / "verdict_dating.json").read_text())
+        tg = {k: g for k, g in f["gates"].items() if k.split()[0] == prefix}
+        assert tg and not any(g["ok"] for g in tg.values()) and all(x["verdict"] == "not read" for k, x in f["rules"].items() if k != "D1 decision"), (mode, {k: g["ok"] for k, g in tg.items()})
+        fail[mode] = line[0]
+        exits[mode] = r.returncode
+        print(line[0])
+    print("verdict_dating exit codes:", exits)
+    return {"loads": loads, "exits": exits, "failing_inputs": fail, "D1": {tag: v["rules"][f"D1 {tag}"]["value"] for tag in ("primary", "fresh")},
+            "r_J": {x: r_["r_J"] for x, r_ in rows.items()}, "doubling_pairs": {x: r_["doubling_pairs"] for x, r_ in rows.items()}}
+
+
 # ------------------------------------------------------------------------------------------ the constructed sole driver
 def part_sole_driver(out: pathlib.Path) -> dict:
     tok = tiny_tokenizer(bos=True)
@@ -1303,12 +1453,19 @@ def part_sole_driver(out: pathlib.Path) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--part", choices=["all", "8"], default="all", help="8: the SPEC4 BIRTH part alone")
+    ap.add_argument("--part", choices=["all", "8", "9"], default="all", help="8: the SPEC4 BIRTH part alone; 9: the SPEC5 DATING part alone")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     if out.exists():
         shutil.rmtree(out)
     (out / "samples").mkdir(parents=True)
+    if a.part == "9":
+        m = {"dating": part_dating(out)}
+        print("PASS dating: four loads, known number and capture identity passing with their failing inputs failing, every case banked, scale and 1M "
+              "background at T_15; verdict_dating stops on an incomplete bank, green with the construction's known answers, failing on each failing input")
+        NH.dump(out / "metrics.json", m)
+        print("REUSE_DRYRUN_OK")
+        return
     if a.part == "8":
         m = {"birth": part_birth(out)}
         print("PASS birth: six loads, identity exactly 0, no set member in B_t, every case, split, pair and Part A bank banked; verdict_birth stops on an "
@@ -1337,6 +1494,9 @@ def main():
     m["birth"] = part_birth(out)
     print("PASS birth: six loads, identity exactly 0, no set member in B_t, every case, split, pair and Part A bank banked; verdict_birth stops on an "
           "incomplete bank, green, failing on each failing input and on a fresh case on a primary neuron")
+    m["dating"] = part_dating(out)
+    print("PASS dating: four loads, known number and capture identity passing with their failing inputs failing, every case banked, scale and 1M "
+          "background at T_15; verdict_dating stops on an incomplete bank, green with the construction's known answers, failing on each failing input")
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 
