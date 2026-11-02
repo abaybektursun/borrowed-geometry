@@ -1121,3 +1121,49 @@ CONFIRMATORY; F3 EXPLORATORY; F4, F5 DISCOVERY. In F3 two of the three RT_half p
 - 07:00:24Z: `pg ps` printed "no pg-lineage instances running -> $0 GPU spend". `pg audit`: 0 running, 1 orphan
   reaper, `pg-reap-i-008df0960e7fd78f2` (R2's terminated instance), left alone.
 - Session 2: code merged, not rented. §9.5 step 7 is decided after the critic. `HANDOFF.md` rewritten.
+
+## 2026-11-01 · S3: closeout after the critic (§9.5 steps 6–8, §9.9; times UTC, 2026-11-02)
+
+**What changed.** The critic's result review landed (different model, Opus 5.5, read-only; copied unchanged as
+`critic_result_review_2026-11-02.md`, sha256 `59e0a8a7…f853`). It recomputed every verdict number from the per-window
+NLL and found none different. The coordinator's closeout decisions were applied:
+
+- The frozen label stands: `BEYOND-COSTLIER`, note `LOW-POWER`. `RESULT.md` reports it as such, states R1–R7, and
+  does not call the band special.
+- `scripts/realizednull_closeout.py` (new) reads `verdict.json`, `registry.json`, `arm_stats.json`, `thresholds.json`,
+  `metrics.json` and `pg1_gencal_a1/gencal.json` and writes `results/pg1_full_a1/closeout_2026-11-02.json` (sha256
+  `ee9bc745…7d96`, 735 registry rows). Command: `python3 scripts/realizednull_closeout.py --run-dir
+  studies/realizednull/results/pg1_full_a1 --gencal studies/realizednull/results/pg1_gencal_a1/gencal.json`.
+  Its power section reproduces the frozen p_beyond_at_1.30 (0.00011278915585779269) before computing the value at
+  the observed effect, 1.000000. Its per-unit, spectral, zero/mean, band_mean-floor, Δ_M and D-match numbers equal
+  the critic's to the printed digits (EM 0.966, EM_T 1.110, spec 1.183, RT 0.445, RT_all 0.440, RT_half 0.423;
+  RT top-eigenvector weight 0.052–0.097 at layers 1–13; band mean offset 0.948; Δ_M 0.1303 on D and 0.1151 on F;
+  RT N ratio on D median 0.9777, 39 of 39 below 1).
+- `CLAIMS.md`: C1, C7, C7a, C9, C14, C15 and C16 revised; C14 split into C14 (DISCOVERY) and C14a (EXPLORATORY);
+  C18, C18a, C19, C20, C20a and C21 added. No claim deleted. C1's string leaves, C7's bool and every closeout number
+  now have registry rows; the F values of `rt_s6` and `emt_s6` and the four `systematic` terms are relabelled
+  EXPLORATORY beside their old CONFIRMATORY label.
+- `SPEC.md` §0.4: post-unblinding amendments U1 (G-MDENOM's condition), U2 (no registered effect size for the
+  costlier direction), U3 (RT's spectral placement unmatched), marked found after unblinding, frozen rule decided,
+  filed for the successor.
+- Figures: `scripts/realizednull_figures.py` takes `--titles <closeout JSON>`. F1, F2 and F4 retitled to the
+  findings, F3's caption states the slope interval [−0.25, 1.29], the 3 RT_half draws and RT2x's absence, every
+  footer names the code tag. All five regenerated from `verdict.json` and opened. `python3 -m pytest
+  scripts/test_realizednull_scripts.py -q`: 10 passed, 1 warning (the existing scipy precision warning).
+- `RESULT.md` written; `README.md` and `HANDOFF.md` rewritten.
+
+**Corrections to the brief, from the artifacts.** 1/2.2574 is 0.4430, not 0.4429. The top-eigenvector weight for
+the band, EM, EM_T and spec at layers 1–13 spans 0.17–0.53 (EM 0.177, spec 0.169), not 0.18–0.53; Haar frames carry
+0.012–0.017. The three launches add to about 2.6 `g6.xlarge` instance-h (smoke ≤ 0.33, gencal 0.39, R2 1.88, from
+the launch and termination times above), about $2.1, not 3.3 GPU-h; under $3 holds.
+
+**Session 2.** Not run (RESULT.md R7): the frozen action for `BEYOND-COSTLIER` is unsupported by these artifacts,
+and G-SCALE at 14B reads 4.13 on D on GB-3's banked numbers (`HANDOFF_q14.md`), against the floor of 5. The 4.13 was
+not recomputed here; no S3 object was downloaded.
+
+**Liveness.** 07:34:10Z `pg ps`: "no pg-lineage instances running -> $0 GPU spend". 07:34:16Z `pg audit`: 0 running,
+1 orphan reaper, `pg-reap-i-008df0960e7fd78f2` (R2's terminated instance; it deletes itself after firing). No vast
+rental exists for this study.
+
+**Open.** A committed sha256 manifest of the 406 untracked sample files and `sealed/corpus_f.json` (critic F-10) was
+not written. The study is closed; a successor is a new pre-registration (RESULT.md, "Successor questions").

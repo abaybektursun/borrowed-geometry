@@ -322,6 +322,38 @@ file:line holds as described. Nothing here changes §1 or §6.
   still use costs": x_rt and Δ_M are within-run, and only the cost tables still use costs. The decision run's own
   draws enter unchanged. Test `test_pooled_x_rt_and_delta_m_are_within_run`.
 
+**Post-unblinding amendments, 2026-11-02 (UTC). Found after unblinding; the frozen rule decided the verdict;
+filed for the successor.** Source: the critic's result review (`critic_result_review_2026-11-02.md`, findings F-1,
+F-2, F-4, F-5) and the coordinator's closeout decisions. None of these changes §1, §6 or the verdict on run R2
+(`BEYOND-COSTLIER`, note `LOW-POWER`). Numbers are from `results/pg1_full_a1/closeout_2026-11-02.json → results`
+(written by `scripts/realizednull_closeout.py`) unless another key is named.
+
+- **U1 (G-MDENOM's condition).** §6.1, with P4 item 9, fires G-MDENOM only when the 95% interval of c_D(`band_mean`)
+  contains 0 or lies wholly below max_s c_D(`haar_mean_s`). On R2 the D point, 0.005255 nats/token, was below all
+  three Haar_mean draws (0.006492–0.007720; ratios 0.68–0.81), but the interval [0.001545, 0.009017] reached above
+  the largest, so the gate did not fire and θ_M was formed over a denominator that a random 32-dim subspace's
+  mean-ablation cost matches (`band_mean_floor_D`; on F the ratios are 1.03–2.06, `band_mean_floor_F`). The
+  successor's rule fires when band_mean cannot be told apart from the Haar_mean floor, for example when its
+  interval overlaps the Haar_mean range; Δ_M then decides step M. On R2 step M passes under either rule: Δ_M
+  is 0.1303 [0.1263, 0.1343] on D and 0.1151 [0.1115, 0.1186] on F, against ε_M 0.002 (`delta_M_D`, `delta_M_F`).
+  The value θ_M = 14.16 depends on the rule; the step-M outcome does not.
+- **U2 (LOW-POWER had no registered effect size for the costlier direction).** §6.2 defines p_beyond_at_1.30 and
+  h2_reachable_at_1.30 at θ_R = 1.30, the cheaper side (H2a). §11 row 3 gives H2b only "hi < 0.877", with no
+  effect size. §6.4 attached `LOW-POWER` to `BEYOND-COSTLIER` with the cheaper-side figure, 0.000113. The formula
+  is symmetric in ln θ, so the figure at θ_R = 1/1.30 is the same 0.000113 and the note stands. The successor
+  registers an effect size for each H2 side, defines p_beyond and reachability by |ln θ|, and prints the
+  registered size and the observed |ln θ| beside the power figure. On R2 the observed |ln θ_R| is 0.809, the
+  prediction-interval clause needs 0.369, and the frozen formula at the observed effect gives 1.000000
+  (`power_at_observed`).
+- **U3 (RT's spectral placement was an unmatched variable).** Every RT-family frame lies in a top-m* eigenspace of
+  the layer's all-position Gram at layers 1–17 (bottom-m* at layer 0). Median m* is 178–624 at layers 1–16 and 71
+  at layer 17. At layers 1–13 RT frames carry 0.05–0.10 of their weight on the top Gram eigenvector, against
+  0.17–0.53 for the band, EM, EM_T and spec (`spectral`; source `arm_stats.json → per_basis.C_w0_63.<arm>.w_top1`).
+  Per unit of realized perturbation the three RT families cost 0.42–0.45 of the band and EM, EM_T and spec
+  0.97–1.18 (`per_unit`). §1.2's scope note named the family restriction, but no rule matched or varied the
+  placement, so it differs between RT and every other family. A successor matches it (top-eigenvector weight
+  per layer, and m) or varies it alone at fixed N.
+
 ---
 
 ## 1. Question, hypotheses, refutation table

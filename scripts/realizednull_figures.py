@@ -8,6 +8,10 @@ and analysis commits and the thresholds.json sha256. Nothing is computed here be
 number comes from verdict.json (scripts/realizednull_analyze.py --phase unblind). A figure whose required
 elements are missing from verdict.json raises before anything is drawn. Regenerate all five after any
 correction (§10.3).
+
+    --titles <run-dir>/closeout_2026-11-02.json   (scripts/realizednull_closeout.py → figures)
+replaces a figure's title with that file's "claim", appends its "caption_add" to the caption and names its
+"code_tag" in the footer. The numbers on the panels still come from verdict.json alone.
 """
 import argparse
 import json
@@ -57,10 +61,14 @@ def _plt():
 
 def _finish(plt, fig, v, key, out):
     b, p = v["figures"][key], v["provenance"]
-    fig.suptitle(textwrap.fill(b["claim"], 115), fontsize=9.5, x=0.01, y=0.985, ha="left", va="top")
-    fig.text(0.01, 0.135, textwrap.fill(b["caption"], 185), fontsize=6.4, ha="left", va="top")
+    t = v.get("titles", {})
+    claim = t.get(key, {}).get("claim", b["claim"])
+    caption = " ".join(x for x in (b["caption"], t.get(key, {}).get("caption_add")) if x)
+    fig.suptitle(textwrap.fill(claim, 115), fontsize=9.5, x=0.01, y=0.985, ha="left", va="top")
+    fig.text(0.01, 0.135, textwrap.fill(caption, 185), fontsize=6.4, ha="left", va="top")
     dirty = " (dirty tree)" if p["analysis"]["dirty"] else ""
-    footer = (f"{key} · {b['label']} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]} · "
+    tag = f" · code tag {t['code_tag']}" if t.get("code_tag") else ""
+    footer = (f"{key} · {b['label']} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]}{tag} · "
               f"analysis commit {p['analysis']['commit_sha'][:12]}{dirty} · thresholds.json sha256 "
               f"{p['thresholds_sha256']}")
     fig.text(0.01, 0.008, textwrap.fill(footer, 200), fontsize=6, color="#555555", ha="left", va="bottom")
@@ -255,10 +263,12 @@ def fig5(plt, v, out):
     _finish(plt, fig, v, "F5", out)
 
 
-def render(verdict_path, out=None):
+def render(verdict_path, out=None, titles=None):
     verdict_path = pathlib.Path(verdict_path)
     v = json.loads(verdict_path.read_text())
     check(v)
+    if titles:
+        v["titles"] = json.loads(pathlib.Path(titles).read_text())["figures"]
     out = pathlib.Path(out) if out else verdict_path.parent / "figures"
     out.mkdir(parents=True, exist_ok=True)
     plt = _plt()
@@ -271,8 +281,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="REALIZEDNULL figures F1–F5 from verdict.json (SPEC §10.3)")
     ap.add_argument("--verdict", required=True, help="verdict.json written by realizednull_analyze.py --phase unblind")
     ap.add_argument("--out", help="output folder (default: figures/ beside verdict.json)")
+    ap.add_argument("--titles", help="closeout JSON whose 'figures' block retitles F1-F5 (realizednull_closeout.py)")
     a = ap.parse_args(argv)
-    for p in render(a.verdict, a.out):
+    for p in render(a.verdict, a.out, a.titles):
         print(p)
 
 
