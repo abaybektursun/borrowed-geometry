@@ -11,7 +11,11 @@ Deleting the band costs 0.168 nats/token on windows 98–195, 2.24× the cost of
 summed realized query perturbation (θ_R = 0.4455 [0.4122, 0.4801]), so the frozen tree returns `BEYOND-COSTLIER`.
 That label describes the null family, not the band. Per unit of realized perturbation the band costs what
 energy-, text-energy- and spectrum-matched subspaces cost (0.97–1.18 of the band); the realized-matched RT family is
-the outlier at 0.42–0.45 (exploratory). This document does not call the band special.
+the outlier at 0.42–0.45 (exploratory). GB-1's sign flip is accounted for by realized perturbation and the mean
+offset: the energy-matched twin perturbs the realized queries 2.33 times as much as the band and costs 2.26 times as
+much (C10, C3), and with its mean restored the band costs 1.03–2.06 times the Haar_mean draws on F, so its excess
+over the Haar null is almost all its mean offset (C19, C20a; exploratory). This document does not call the band
+special.
 
 Results are numbered R1–R7. Runs are named "run R1" (the smoke) and "run R2" (the decision run). Claim ids (C…)
 are rows of [`CLAIMS.md`](CLAIMS.md). Artifact keys are paths in `results/pg1_full_a1/verdict.json` unless another
