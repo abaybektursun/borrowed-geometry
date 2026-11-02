@@ -1,0 +1,881 @@
+{
+ "arms": {
+  "none": {
+   "open": "samples/discovery/none.json",
+   "sealed": "sealed/samples/none.json"
+  },
+  "none_causal": {
+   "open": "samples/discovery/none_causal.json",
+   "sealed": "PENDING"
+  },
+  "none_bidir": {
+   "open": "samples/discovery/none_bidir.json",
+   "sealed": "PENDING"
+  },
+  "none_prefixlm": {
+   "open": "samples/discovery/none_prefixlm.json",
+   "sealed": "PENDING"
+  },
+  "band": {
+   "open": "samples/discovery/band.json",
+   "sealed": "sealed/samples/band.json"
+  },
+  "em_s0": {
+   "open": "samples/discovery/em_s0.json",
+   "sealed": "sealed/samples/em_s0.json"
+  },
+  "em_s1": {
+   "open": "samples/discovery/em_s1.json",
+   "sealed": "sealed/samples/em_s1.json"
+  },
+  "em_s2": {
+   "open": "samples/discovery/em_s2.json",
+   "sealed": "sealed/samples/em_s2.json"
+  },
+  "spec_s0": {
+   "open": "samples/discovery/spec_s0.json",
+   "sealed": "sealed/samples/spec_s0.json"
+  },
+  "spec_s1": {
+   "open": "samples/discovery/spec_s1.json",
+   "sealed": "sealed/samples/spec_s1.json"
+  },
+  "spec_s2": {
+   "open": "samples/discovery/spec_s2.json",
+   "sealed": "sealed/samples/spec_s2.json"
+  },
+  "topenergy32": {
+   "open": "samples/discovery/topenergy32.json",
+   "sealed": "sealed/samples/topenergy32.json"
+  },
+  "topsigma32": {
+   "open": "samples/discovery/topsigma32.json",
+   "sealed": "sealed/samples/topsigma32.json"
+  },
+  "bottomsigma32": {
+   "open": "samples/discovery/bottomsigma32.json",
+   "sealed": "sealed/samples/bottomsigma32.json"
+  },
+  "anti32": {
+   "open": "samples/discovery/anti32.json",
+   "sealed": "sealed/samples/anti32.json"
+  },
+  "haar_s0": {
+   "open": "samples/discovery/haar_s0.json",
+   "sealed": "sealed/samples/haar_s0.json"
+  },
+  "haar_s1": {
+   "open": "samples/discovery/haar_s1.json",
+   "sealed": "sealed/samples/haar_s1.json"
+  },
+  "haar_s2": {
+   "open": "samples/discovery/haar_s2.json",
+   "sealed": "sealed/samples/haar_s2.json"
+  },
+  "ident_zero": {
+   "open": "samples/discovery/ident_zero.json",
+   "sealed": "sealed/samples/ident_zero.json"
+  },
+  "band_dup": {
+   "open": "samples/discovery/band_dup.json",
+   "sealed": "sealed/samples/band_dup.json"
+  },
+  "haar_s3": {
+   "open": "samples/discovery/haar_s3.json",
+   "sealed": "sealed/samples/haar_s3.json"
+  },
+  "haar_s4": {
+   "open": "samples/discovery/haar_s4.json",
+   "sealed": "sealed/samples/haar_s4.json"
+  },
+  "em_s3": {
+   "open": "samples/discovery/em_s3.json",
+   "sealed": "sealed/samples/em_s3.json"
+  },
+  "em_s4": {
+   "open": "samples/discovery/em_s4.json",
+   "sealed": "sealed/samples/em_s4.json"
+  },
+  "em_s5": {
+   "open": "samples/discovery/em_s5.json",
+   "sealed": "sealed/samples/em_s5.json"
+  },
+  "em_s6": {
+   "open": "samples/discovery/em_s6.json",
+   "sealed": "sealed/samples/em_s6.json"
+  },
+  "em_s7": {
+   "open": "samples/discovery/em_s7.json",
+   "sealed": "sealed/samples/em_s7.json"
+  },
+  "em_s8": {
+   "open": "samples/discovery/em_s8.json",
+   "sealed": "sealed/samples/em_s8.json"
+  },
+  "em_s9": {
+   "open": "samples/discovery/em_s9.json",
+   "sealed": "sealed/samples/em_s9.json"
+  },
+  "em_s10": {
+   "open": "samples/discovery/em_s10.json",
+   "sealed": "sealed/samples/em_s10.json"
+  },
+  "em_s11": {
+   "open": "samples/discovery/em_s11.json",
+   "sealed": "sealed/samples/em_s11.json"
+  },
+  "em_s12": {
+   "open": "samples/discovery/em_s12.json",
+   "sealed": "sealed/samples/em_s12.json"
+  },
+  "em_s13": {
+   "open": "samples/discovery/em_s13.json",
+   "sealed": "sealed/samples/em_s13.json"
+  },
+  "em_s14": {
+   "open": "samples/discovery/em_s14.json",
+   "sealed": "sealed/samples/em_s14.json"
+  },
+  "em_s15": {
+   "open": "samples/discovery/em_s15.json",
+   "sealed": "sealed/samples/em_s15.json"
+  },
+  "em_s16": {
+   "open": "samples/discovery/em_s16.json",
+   "sealed": "sealed/samples/em_s16.json"
+  },
+  "em_s17": {
+   "open": "samples/discovery/em_s17.json",
+   "sealed": "sealed/samples/em_s17.json"
+  },
+  "em_s18": {
+   "open": "samples/discovery/em_s18.json",
+   "sealed": "sealed/samples/em_s18.json"
+  },
+  "em_s19": {
+   "open": "samples/discovery/em_s19.json",
+   "sealed": "sealed/samples/em_s19.json"
+  },
+  "em_s20": {
+   "open": "samples/discovery/em_s20.json",
+   "sealed": "sealed/samples/em_s20.json"
+  },
+  "em_s21": {
+   "open": "samples/discovery/em_s21.json",
+   "sealed": "sealed/samples/em_s21.json"
+  },
+  "em_s22": {
+   "open": "samples/discovery/em_s22.json",
+   "sealed": "sealed/samples/em_s22.json"
+  },
+  "em_s23": {
+   "open": "samples/discovery/em_s23.json",
+   "sealed": "sealed/samples/em_s23.json"
+  },
+  "em_s24": {
+   "open": "samples/discovery/em_s24.json",
+   "sealed": "sealed/samples/em_s24.json"
+  },
+  "em_s25": {
+   "open": "samples/discovery/em_s25.json",
+   "sealed": "sealed/samples/em_s25.json"
+  },
+  "em_s26": {
+   "open": "samples/discovery/em_s26.json",
+   "sealed": "sealed/samples/em_s26.json"
+  },
+  "em_s27": {
+   "open": "samples/discovery/em_s27.json",
+   "sealed": "sealed/samples/em_s27.json"
+  },
+  "em_s28": {
+   "open": "samples/discovery/em_s28.json",
+   "sealed": "sealed/samples/em_s28.json"
+  },
+  "em_s29": {
+   "open": "samples/discovery/em_s29.json",
+   "sealed": "sealed/samples/em_s29.json"
+  },
+  "em_s30": {
+   "open": "samples/discovery/em_s30.json",
+   "sealed": "sealed/samples/em_s30.json"
+  },
+  "em_s31": {
+   "open": "samples/discovery/em_s31.json",
+   "sealed": "sealed/samples/em_s31.json"
+  },
+  "em_s32": {
+   "open": "samples/discovery/em_s32.json",
+   "sealed": "sealed/samples/em_s32.json"
+  },
+  "em_s33": {
+   "open": "samples/discovery/em_s33.json",
+   "sealed": "sealed/samples/em_s33.json"
+  },
+  "em_s34": {
+   "open": "samples/discovery/em_s34.json",
+   "sealed": "sealed/samples/em_s34.json"
+  },
+  "em_s35": {
+   "open": "samples/discovery/em_s35.json",
+   "sealed": "sealed/samples/em_s35.json"
+  },
+  "em_s36": {
+   "open": "samples/discovery/em_s36.json",
+   "sealed": "sealed/samples/em_s36.json"
+  },
+  "em_s37": {
+   "open": "samples/discovery/em_s37.json",
+   "sealed": "sealed/samples/em_s37.json"
+  },
+  "em_s38": {
+   "open": "samples/discovery/em_s38.json",
+   "sealed": "sealed/samples/em_s38.json"
+  },
+  "em_s39": {
+   "open": "samples/discovery/em_s39.json",
+   "sealed": "sealed/samples/em_s39.json"
+  },
+  "spec_s3": {
+   "open": "samples/discovery/spec_s3.json",
+   "sealed": "sealed/samples/spec_s3.json"
+  },
+  "spec_s4": {
+   "open": "samples/discovery/spec_s4.json",
+   "sealed": "sealed/samples/spec_s4.json"
+  },
+  "rt_s0": {
+   "open": "samples/discovery/rt_s0.json",
+   "sealed": "sealed/samples/rt_s0.json"
+  },
+  "rt_s1": {
+   "open": "samples/discovery/rt_s1.json",
+   "sealed": "sealed/samples/rt_s1.json"
+  },
+  "rt_s2": {
+   "open": "samples/discovery/rt_s2.json",
+   "sealed": "sealed/samples/rt_s2.json"
+  },
+  "rt_s3": {
+   "open": "samples/discovery/rt_s3.json",
+   "sealed": "sealed/samples/rt_s3.json"
+  },
+  "rt_s4": {
+   "open": "samples/discovery/rt_s4.json",
+   "sealed": "sealed/samples/rt_s4.json"
+  },
+  "rt_s5": {
+   "open": "samples/discovery/rt_s5.json",
+   "sealed": "sealed/samples/rt_s5.json"
+  },
+  "rt_s6": {
+   "open": "samples/discovery/rt_s6.json",
+   "sealed": "sealed/samples/rt_s6.json"
+  },
+  "rt_s7": {
+   "open": "samples/discovery/rt_s7.json",
+   "sealed": "sealed/samples/rt_s7.json"
+  },
+  "rt_s8": {
+   "open": "samples/discovery/rt_s8.json",
+   "sealed": "sealed/samples/rt_s8.json"
+  },
+  "rt_s9": {
+   "open": "samples/discovery/rt_s9.json",
+   "sealed": "sealed/samples/rt_s9.json"
+  },
+  "rt_s10": {
+   "open": "samples/discovery/rt_s10.json",
+   "sealed": "sealed/samples/rt_s10.json"
+  },
+  "rt_s11": {
+   "open": "samples/discovery/rt_s11.json",
+   "sealed": "sealed/samples/rt_s11.json"
+  },
+  "rt_s12": {
+   "open": "samples/discovery/rt_s12.json",
+   "sealed": "sealed/samples/rt_s12.json"
+  },
+  "rt_s13": {
+   "open": "samples/discovery/rt_s13.json",
+   "sealed": "sealed/samples/rt_s13.json"
+  },
+  "rt_s14": {
+   "open": "samples/discovery/rt_s14.json",
+   "sealed": "sealed/samples/rt_s14.json"
+  },
+  "rt_s15": {
+   "open": "samples/discovery/rt_s15.json",
+   "sealed": "sealed/samples/rt_s15.json"
+  },
+  "rt_s16": {
+   "open": "samples/discovery/rt_s16.json",
+   "sealed": "sealed/samples/rt_s16.json"
+  },
+  "rt_s17": {
+   "open": "samples/discovery/rt_s17.json",
+   "sealed": "sealed/samples/rt_s17.json"
+  },
+  "rt_s18": {
+   "open": "samples/discovery/rt_s18.json",
+   "sealed": "sealed/samples/rt_s18.json"
+  },
+  "rt_s19": {
+   "open": "samples/discovery/rt_s19.json",
+   "sealed": "sealed/samples/rt_s19.json"
+  },
+  "rt_s20": {
+   "open": "samples/discovery/rt_s20.json",
+   "sealed": "sealed/samples/rt_s20.json"
+  },
+  "rt_s21": {
+   "open": "samples/discovery/rt_s21.json",
+   "sealed": "sealed/samples/rt_s21.json"
+  },
+  "rt_s22": {
+   "open": "samples/discovery/rt_s22.json",
+   "sealed": "sealed/samples/rt_s22.json"
+  },
+  "rt_s23": {
+   "open": "samples/discovery/rt_s23.json",
+   "sealed": "sealed/samples/rt_s23.json"
+  },
+  "rt_s24": {
+   "open": "samples/discovery/rt_s24.json",
+   "sealed": "sealed/samples/rt_s24.json"
+  },
+  "rt_s25": {
+   "open": "samples/discovery/rt_s25.json",
+   "sealed": "sealed/samples/rt_s25.json"
+  },
+  "rt_s26": {
+   "open": "samples/discovery/rt_s26.json",
+   "sealed": "sealed/samples/rt_s26.json"
+  },
+  "rt_s27": {
+   "open": "samples/discovery/rt_s27.json",
+   "sealed": "sealed/samples/rt_s27.json"
+  },
+  "rt_s28": {
+   "open": "samples/discovery/rt_s28.json",
+   "sealed": "sealed/samples/rt_s28.json"
+  },
+  "rt_s29": {
+   "open": "samples/discovery/rt_s29.json",
+   "sealed": "sealed/samples/rt_s29.json"
+  },
+  "rt_s30": {
+   "open": "samples/discovery/rt_s30.json",
+   "sealed": "sealed/samples/rt_s30.json"
+  },
+  "rt_s31": {
+   "open": "samples/discovery/rt_s31.json",
+   "sealed": "sealed/samples/rt_s31.json"
+  },
+  "rt_s32": {
+   "open": "samples/discovery/rt_s32.json",
+   "sealed": "sealed/samples/rt_s32.json"
+  },
+  "rt_s33": {
+   "open": "samples/discovery/rt_s33.json",
+   "sealed": "sealed/samples/rt_s33.json"
+  },
+  "rt_s34": {
+   "open": "samples/discovery/rt_s34.json",
+   "sealed": "sealed/samples/rt_s34.json"
+  },
+  "rt_s35": {
+   "open": "samples/discovery/rt_s35.json",
+   "sealed": "sealed/samples/rt_s35.json"
+  },
+  "rt_s36": {
+   "open": "samples/discovery/rt_s36.json",
+   "sealed": "sealed/samples/rt_s36.json"
+  },
+  "rt_s37": {
+   "open": "samples/discovery/rt_s37.json",
+   "sealed": "sealed/samples/rt_s37.json"
+  },
+  "rt_s38": {
+   "open": "samples/discovery/rt_s38.json",
+   "sealed": "sealed/samples/rt_s38.json"
+  },
+  "rt_s39": {
+   "open": "samples/discovery/rt_s39.json",
+   "sealed": "sealed/samples/rt_s39.json"
+  },
+  "rtall_s0": {
+   "open": "samples/discovery/rtall_s0.json",
+   "sealed": "sealed/samples/rtall_s0.json"
+  },
+  "rtall_s1": {
+   "open": "samples/discovery/rtall_s1.json",
+   "sealed": "sealed/samples/rtall_s1.json"
+  },
+  "rtall_s2": {
+   "open": "samples/discovery/rtall_s2.json",
+   "sealed": "sealed/samples/rtall_s2.json"
+  },
+  "rtall_s3": {
+   "open": "samples/discovery/rtall_s3.json",
+   "sealed": "sealed/samples/rtall_s3.json"
+  },
+  "rtall_s4": {
+   "open": "samples/discovery/rtall_s4.json",
+   "sealed": "sealed/samples/rtall_s4.json"
+  },
+  "rthalf_s0": {
+   "open": "samples/discovery/rthalf_s0.json",
+   "sealed": "sealed/samples/rthalf_s0.json"
+  },
+  "rthalf_s1": {
+   "open": "samples/discovery/rthalf_s1.json",
+   "sealed": "sealed/samples/rthalf_s1.json"
+  },
+  "rthalf_s2": {
+   "open": "samples/discovery/rthalf_s2.json",
+   "sealed": "sealed/samples/rthalf_s2.json"
+  },
+  "rt2x_s0": {
+   "open": "PENDING",
+   "sealed": "PENDING"
+  },
+  "rt2x_s1": {
+   "open": "PENDING",
+   "sealed": "PENDING"
+  },
+  "rt2x_s2": {
+   "open": "PENDING",
+   "sealed": "PENDING"
+  },
+  "emt_s0": {
+   "open": "samples/discovery/emt_s0.json",
+   "sealed": "sealed/samples/emt_s0.json"
+  },
+  "emt_s1": {
+   "open": "samples/discovery/emt_s1.json",
+   "sealed": "sealed/samples/emt_s1.json"
+  },
+  "emt_s2": {
+   "open": "samples/discovery/emt_s2.json",
+   "sealed": "sealed/samples/emt_s2.json"
+  },
+  "emt_s3": {
+   "open": "samples/discovery/emt_s3.json",
+   "sealed": "sealed/samples/emt_s3.json"
+  },
+  "emt_s4": {
+   "open": "samples/discovery/emt_s4.json",
+   "sealed": "sealed/samples/emt_s4.json"
+  },
+  "emt_s5": {
+   "open": "samples/discovery/emt_s5.json",
+   "sealed": "sealed/samples/emt_s5.json"
+  },
+  "emt_s6": {
+   "open": "samples/discovery/emt_s6.json",
+   "sealed": "sealed/samples/emt_s6.json"
+  },
+  "emt_s7": {
+   "open": "samples/discovery/emt_s7.json",
+   "sealed": "sealed/samples/emt_s7.json"
+  },
+  "emt_s8": {
+   "open": "samples/discovery/emt_s8.json",
+   "sealed": "sealed/samples/emt_s8.json"
+  },
+  "emt_s9": {
+   "open": "samples/discovery/emt_s9.json",
+   "sealed": "sealed/samples/emt_s9.json"
+  },
+  "emt_s10": {
+   "open": "samples/discovery/emt_s10.json",
+   "sealed": "sealed/samples/emt_s10.json"
+  },
+  "emt_s11": {
+   "open": "samples/discovery/emt_s11.json",
+   "sealed": "sealed/samples/emt_s11.json"
+  },
+  "emt_s12": {
+   "open": "samples/discovery/emt_s12.json",
+   "sealed": "sealed/samples/emt_s12.json"
+  },
+  "emt_s13": {
+   "open": "samples/discovery/emt_s13.json",
+   "sealed": "sealed/samples/emt_s13.json"
+  },
+  "emt_s14": {
+   "open": "samples/discovery/emt_s14.json",
+   "sealed": "sealed/samples/emt_s14.json"
+  },
+  "emt_s15": {
+   "open": "samples/discovery/emt_s15.json",
+   "sealed": "sealed/samples/emt_s15.json"
+  },
+  "emt_s16": {
+   "open": "samples/discovery/emt_s16.json",
+   "sealed": "sealed/samples/emt_s16.json"
+  },
+  "emt_s17": {
+   "open": "samples/discovery/emt_s17.json",
+   "sealed": "sealed/samples/emt_s17.json"
+  },
+  "emt_s18": {
+   "open": "samples/discovery/emt_s18.json",
+   "sealed": "sealed/samples/emt_s18.json"
+  },
+  "emt_s19": {
+   "open": "samples/discovery/emt_s19.json",
+   "sealed": "sealed/samples/emt_s19.json"
+  },
+  "emt_s20": {
+   "open": "samples/discovery/emt_s20.json",
+   "sealed": "sealed/samples/emt_s20.json"
+  },
+  "emt_s21": {
+   "open": "samples/discovery/emt_s21.json",
+   "sealed": "sealed/samples/emt_s21.json"
+  },
+  "emt_s22": {
+   "open": "samples/discovery/emt_s22.json",
+   "sealed": "sealed/samples/emt_s22.json"
+  },
+  "emt_s23": {
+   "open": "samples/discovery/emt_s23.json",
+   "sealed": "sealed/samples/emt_s23.json"
+  },
+  "emt_s24": {
+   "open": "samples/discovery/emt_s24.json",
+   "sealed": "sealed/samples/emt_s24.json"
+  },
+  "emt_s25": {
+   "open": "samples/discovery/emt_s25.json",
+   "sealed": "sealed/samples/emt_s25.json"
+  },
+  "emt_s26": {
+   "open": "samples/discovery/emt_s26.json",
+   "sealed": "sealed/samples/emt_s26.json"
+  },
+  "emt_s27": {
+   "open": "samples/discovery/emt_s27.json",
+   "sealed": "sealed/samples/emt_s27.json"
+  },
+  "emt_s28": {
+   "open": "samples/discovery/emt_s28.json",
+   "sealed": "sealed/samples/emt_s28.json"
+  },
+  "emt_s29": {
+   "open": "samples/discovery/emt_s29.json",
+   "sealed": "sealed/samples/emt_s29.json"
+  },
+  "emt_s30": {
+   "open": "samples/discovery/emt_s30.json",
+   "sealed": "sealed/samples/emt_s30.json"
+  },
+  "emt_s31": {
+   "open": "samples/discovery/emt_s31.json",
+   "sealed": "sealed/samples/emt_s31.json"
+  },
+  "emt_s32": {
+   "open": "samples/discovery/emt_s32.json",
+   "sealed": "sealed/samples/emt_s32.json"
+  },
+  "emt_s33": {
+   "open": "samples/discovery/emt_s33.json",
+   "sealed": "sealed/samples/emt_s33.json"
+  },
+  "emt_s34": {
+   "open": "samples/discovery/emt_s34.json",
+   "sealed": "sealed/samples/emt_s34.json"
+  },
+  "emt_s35": {
+   "open": "samples/discovery/emt_s35.json",
+   "sealed": "sealed/samples/emt_s35.json"
+  },
+  "emt_s36": {
+   "open": "samples/discovery/emt_s36.json",
+   "sealed": "sealed/samples/emt_s36.json"
+  },
+  "emt_s37": {
+   "open": "samples/discovery/emt_s37.json",
+   "sealed": "sealed/samples/emt_s37.json"
+  },
+  "emt_s38": {
+   "open": "samples/discovery/emt_s38.json",
+   "sealed": "sealed/samples/emt_s38.json"
+  },
+  "emt_s39": {
+   "open": "samples/discovery/emt_s39.json",
+   "sealed": "sealed/samples/emt_s39.json"
+  },
+  "band_zt": {
+   "open": "samples/discovery/band_zt.json",
+   "sealed": "sealed/samples/band_zt.json"
+  },
+  "em_zt_s0": {
+   "open": "samples/discovery/em_zt_s0.json",
+   "sealed": "sealed/samples/em_zt_s0.json"
+  },
+  "em_zt_s1": {
+   "open": "samples/discovery/em_zt_s1.json",
+   "sealed": "sealed/samples/em_zt_s1.json"
+  },
+  "em_zt_s2": {
+   "open": "samples/discovery/em_zt_s2.json",
+   "sealed": "sealed/samples/em_zt_s2.json"
+  },
+  "em_zt_s3": {
+   "open": "samples/discovery/em_zt_s3.json",
+   "sealed": "sealed/samples/em_zt_s3.json"
+  },
+  "em_zt_s4": {
+   "open": "samples/discovery/em_zt_s4.json",
+   "sealed": "sealed/samples/em_zt_s4.json"
+  },
+  "rt_zt_s0": {
+   "open": "samples/discovery/rt_zt_s0.json",
+   "sealed": "sealed/samples/rt_zt_s0.json"
+  },
+  "rt_zt_s1": {
+   "open": "samples/discovery/rt_zt_s1.json",
+   "sealed": "sealed/samples/rt_zt_s1.json"
+  },
+  "rt_zt_s2": {
+   "open": "samples/discovery/rt_zt_s2.json",
+   "sealed": "sealed/samples/rt_zt_s2.json"
+  },
+  "rt_zt_s3": {
+   "open": "samples/discovery/rt_zt_s3.json",
+   "sealed": "sealed/samples/rt_zt_s3.json"
+  },
+  "rt_zt_s4": {
+   "open": "samples/discovery/rt_zt_s4.json",
+   "sealed": "sealed/samples/rt_zt_s4.json"
+  },
+  "ident_mean": {
+   "open": "samples/discovery/ident_mean.json",
+   "sealed": "sealed/samples/ident_mean.json"
+  },
+  "band_mean": {
+   "open": "samples/discovery/band_mean.json",
+   "sealed": "sealed/samples/band_mean.json"
+  },
+  "em_mean_s0": {
+   "open": "samples/discovery/em_mean_s0.json",
+   "sealed": "sealed/samples/em_mean_s0.json"
+  },
+  "em_mean_s1": {
+   "open": "samples/discovery/em_mean_s1.json",
+   "sealed": "sealed/samples/em_mean_s1.json"
+  },
+  "em_mean_s2": {
+   "open": "samples/discovery/em_mean_s2.json",
+   "sealed": "sealed/samples/em_mean_s2.json"
+  },
+  "em_mean_s3": {
+   "open": "samples/discovery/em_mean_s3.json",
+   "sealed": "sealed/samples/em_mean_s3.json"
+  },
+  "em_mean_s4": {
+   "open": "samples/discovery/em_mean_s4.json",
+   "sealed": "sealed/samples/em_mean_s4.json"
+  },
+  "em_mean_s5": {
+   "open": "samples/discovery/em_mean_s5.json",
+   "sealed": "sealed/samples/em_mean_s5.json"
+  },
+  "em_mean_s6": {
+   "open": "samples/discovery/em_mean_s6.json",
+   "sealed": "sealed/samples/em_mean_s6.json"
+  },
+  "em_mean_s7": {
+   "open": "samples/discovery/em_mean_s7.json",
+   "sealed": "sealed/samples/em_mean_s7.json"
+  },
+  "em_mean_s8": {
+   "open": "samples/discovery/em_mean_s8.json",
+   "sealed": "sealed/samples/em_mean_s8.json"
+  },
+  "em_mean_s9": {
+   "open": "samples/discovery/em_mean_s9.json",
+   "sealed": "sealed/samples/em_mean_s9.json"
+  },
+  "em_mean_s10": {
+   "open": "samples/discovery/em_mean_s10.json",
+   "sealed": "sealed/samples/em_mean_s10.json"
+  },
+  "em_mean_s11": {
+   "open": "samples/discovery/em_mean_s11.json",
+   "sealed": "sealed/samples/em_mean_s11.json"
+  },
+  "em_mean_s12": {
+   "open": "samples/discovery/em_mean_s12.json",
+   "sealed": "sealed/samples/em_mean_s12.json"
+  },
+  "em_mean_s13": {
+   "open": "samples/discovery/em_mean_s13.json",
+   "sealed": "sealed/samples/em_mean_s13.json"
+  },
+  "em_mean_s14": {
+   "open": "samples/discovery/em_mean_s14.json",
+   "sealed": "sealed/samples/em_mean_s14.json"
+  },
+  "em_mean_s15": {
+   "open": "samples/discovery/em_mean_s15.json",
+   "sealed": "sealed/samples/em_mean_s15.json"
+  },
+  "em_mean_s16": {
+   "open": "samples/discovery/em_mean_s16.json",
+   "sealed": "sealed/samples/em_mean_s16.json"
+  },
+  "em_mean_s17": {
+   "open": "samples/discovery/em_mean_s17.json",
+   "sealed": "sealed/samples/em_mean_s17.json"
+  },
+  "em_mean_s18": {
+   "open": "samples/discovery/em_mean_s18.json",
+   "sealed": "sealed/samples/em_mean_s18.json"
+  },
+  "em_mean_s19": {
+   "open": "samples/discovery/em_mean_s19.json",
+   "sealed": "sealed/samples/em_mean_s19.json"
+  },
+  "em_mean_s20": {
+   "open": "samples/discovery/em_mean_s20.json",
+   "sealed": "sealed/samples/em_mean_s20.json"
+  },
+  "em_mean_s21": {
+   "open": "samples/discovery/em_mean_s21.json",
+   "sealed": "sealed/samples/em_mean_s21.json"
+  },
+  "em_mean_s22": {
+   "open": "samples/discovery/em_mean_s22.json",
+   "sealed": "sealed/samples/em_mean_s22.json"
+  },
+  "em_mean_s23": {
+   "open": "samples/discovery/em_mean_s23.json",
+   "sealed": "sealed/samples/em_mean_s23.json"
+  },
+  "em_mean_s24": {
+   "open": "samples/discovery/em_mean_s24.json",
+   "sealed": "sealed/samples/em_mean_s24.json"
+  },
+  "em_mean_s25": {
+   "open": "samples/discovery/em_mean_s25.json",
+   "sealed": "sealed/samples/em_mean_s25.json"
+  },
+  "em_mean_s26": {
+   "open": "samples/discovery/em_mean_s26.json",
+   "sealed": "sealed/samples/em_mean_s26.json"
+  },
+  "em_mean_s27": {
+   "open": "samples/discovery/em_mean_s27.json",
+   "sealed": "sealed/samples/em_mean_s27.json"
+  },
+  "em_mean_s28": {
+   "open": "samples/discovery/em_mean_s28.json",
+   "sealed": "sealed/samples/em_mean_s28.json"
+  },
+  "em_mean_s29": {
+   "open": "samples/discovery/em_mean_s29.json",
+   "sealed": "sealed/samples/em_mean_s29.json"
+  },
+  "em_mean_s30": {
+   "open": "samples/discovery/em_mean_s30.json",
+   "sealed": "sealed/samples/em_mean_s30.json"
+  },
+  "em_mean_s31": {
+   "open": "samples/discovery/em_mean_s31.json",
+   "sealed": "sealed/samples/em_mean_s31.json"
+  },
+  "em_mean_s32": {
+   "open": "samples/discovery/em_mean_s32.json",
+   "sealed": "sealed/samples/em_mean_s32.json"
+  },
+  "em_mean_s33": {
+   "open": "samples/discovery/em_mean_s33.json",
+   "sealed": "sealed/samples/em_mean_s33.json"
+  },
+  "em_mean_s34": {
+   "open": "samples/discovery/em_mean_s34.json",
+   "sealed": "sealed/samples/em_mean_s34.json"
+  },
+  "em_mean_s35": {
+   "open": "samples/discovery/em_mean_s35.json",
+   "sealed": "sealed/samples/em_mean_s35.json"
+  },
+  "em_mean_s36": {
+   "open": "samples/discovery/em_mean_s36.json",
+   "sealed": "sealed/samples/em_mean_s36.json"
+  },
+  "em_mean_s37": {
+   "open": "samples/discovery/em_mean_s37.json",
+   "sealed": "sealed/samples/em_mean_s37.json"
+  },
+  "em_mean_s38": {
+   "open": "samples/discovery/em_mean_s38.json",
+   "sealed": "sealed/samples/em_mean_s38.json"
+  },
+  "em_mean_s39": {
+   "open": "samples/discovery/em_mean_s39.json",
+   "sealed": "sealed/samples/em_mean_s39.json"
+  },
+  "rt_mean_s0": {
+   "open": "samples/discovery/rt_mean_s0.json",
+   "sealed": "sealed/samples/rt_mean_s0.json"
+  },
+  "rt_mean_s1": {
+   "open": "samples/discovery/rt_mean_s1.json",
+   "sealed": "sealed/samples/rt_mean_s1.json"
+  },
+  "rt_mean_s2": {
+   "open": "samples/discovery/rt_mean_s2.json",
+   "sealed": "sealed/samples/rt_mean_s2.json"
+  },
+  "rt_mean_s3": {
+   "open": "samples/discovery/rt_mean_s3.json",
+   "sealed": "sealed/samples/rt_mean_s3.json"
+  },
+  "rt_mean_s4": {
+   "open": "samples/discovery/rt_mean_s4.json",
+   "sealed": "sealed/samples/rt_mean_s4.json"
+  },
+  "spec_mean_s0": {
+   "open": "samples/discovery/spec_mean_s0.json",
+   "sealed": "sealed/samples/spec_mean_s0.json"
+  },
+  "spec_mean_s1": {
+   "open": "samples/discovery/spec_mean_s1.json",
+   "sealed": "sealed/samples/spec_mean_s1.json"
+  },
+  "spec_mean_s2": {
+   "open": "samples/discovery/spec_mean_s2.json",
+   "sealed": "sealed/samples/spec_mean_s2.json"
+  },
+  "haar_mean_s0": {
+   "open": "samples/discovery/haar_mean_s0.json",
+   "sealed": "sealed/samples/haar_mean_s0.json"
+  },
+  "haar_mean_s1": {
+   "open": "samples/discovery/haar_mean_s1.json",
+   "sealed": "sealed/samples/haar_mean_s1.json"
+  },
+  "haar_mean_s2": {
+   "open": "samples/discovery/haar_mean_s2.json",
+   "sealed": "sealed/samples/haar_mean_s2.json"
+  },
+  "topenergy32_mean": {
+   "open": "samples/discovery/topenergy32_mean.json",
+   "sealed": "sealed/samples/topenergy32_mean.json"
+  },
+  "topsigma32_mean": {
+   "open": "samples/discovery/topsigma32_mean.json",
+   "sealed": "sealed/samples/topsigma32_mean.json"
+  }
+ },
+ "skipped": {
+  "rt2x_s0": "basis rt2x_s0 not constructed: {\"matched\": false, \"reachable\": false, \"exhausted\": true, \"fail_reason\": \"unreachable: [17]\"}",
+  "rt2x_s1": "basis rt2x_s1 not constructed: {\"matched\": false, \"reachable\": false, \"exhausted\": true, \"fail_reason\": \"unreachable: [17]\"}",
+  "rt2x_s2": "basis rt2x_s2 not constructed: {\"matched\": false, \"reachable\": false, \"exhausted\": true, \"fail_reason\": \"unreachable: [17]\"}"
+ }
+}

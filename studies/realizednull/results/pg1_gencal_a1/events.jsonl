@@ -1,0 +1,15 @@
+{"stage": "start", "utc": "2026-11-02T04:06:32Z", "budget_s": 2700}
+{"stage": "model_load", "utc": "2026-11-02T04:07:22Z"}
+{"stage": "model_loaded", "utc": "2026-11-02T04:07:42Z"}
+{"stage": "corpus", "utc": "2026-11-02T04:07:44Z"}
+{"stage": "gram", "utc": "2026-11-02T04:07:59Z"}
+{"stage": "construct", "utc": "2026-11-02T04:08:25Z", "n_construct": 32}
+{"stage": "verify_c", "utc": "2026-11-02T04:13:28Z", "n_construct": 32}
+{"stage": "gen", "utc": "2026-11-02T04:13:34Z", "n_construct": 32}
+{"stage": "construct", "utc": "2026-11-02T04:14:19Z", "n_construct": 64}
+{"stage": "verify_c", "utc": "2026-11-02T04:19:20Z", "n_construct": 64}
+{"stage": "gen", "utc": "2026-11-02T04:19:31Z", "n_construct": 64}
+{"stage": "construct", "utc": "2026-11-02T04:20:16Z", "n_construct": 98}
+{"stage": "verify_c", "utc": "2026-11-02T04:25:18Z", "n_construct": 98}
+{"stage": "gen", "utc": "2026-11-02T04:25:35Z", "n_construct": 98}
+{"stage": "done", "utc": "2026-11-02T04:25:57Z"}
