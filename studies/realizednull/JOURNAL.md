@@ -409,3 +409,36 @@ plus about 0.9 GB of constructed bases during verification is about 8.3 GiB of t
 - rt2x reach at layer 17.
 - x_rt and Δ_M under pooling.
 - The R3 path test.
+
+## 2026-11-01 · S1f: G-GEN calibration (`--gram-only`) written and launched (times UTC, 2026-11-02)
+
+Instrument check, not a registered run: does the realized match of the constructed twins hold off C, at 32, 64
+and 98 construction windows? It reads no ablation cost, scores no window, touches no window ≥ 98, and changes no
+rule. The frozen G-GEN reads windows C..97 (`splits()` D; at C = 0–31 that is 32–97). The job reports that set
+and also 0–97, which contains C; at C = 0–97 only the in-sample 0–97 exists.
+
+- **Code.** `8d5914690`: `--gram-only` in `realizednull_pg1.py`. `gram_pass` runs over three disjoint blocks
+  (0–31, 32–63, 64–97; 98 forwards, as one pass over 0–97). C32, C64 and D98 are block sums. Per C, the job's
+  own `eigen_sets`, `quantity_grids`, `construct_family` (rt 40, rtall 5, rthalf 3, rt2x 3, emt 40, registered
+  seeds), `verify_pass` on C, `family_gates`, `match_gate`, then G-GEN through `arm_stats_grams` and N1
+  `realized_quantity`, the same operators as `gen_rows`. Output: `out/gencal.json` (rewritten after each C),
+  `compute.json`, `events.jsonl`, `progress.json`. No NLL pass, no samples, no `sealed/`. Test
+  `test_gram_only_flags_and_gencal_writer_on_tiny_grams`. With the valid-draw rule broken (G-MATCH dropped),
+  the test fails. `78ce2cb86`: N5's pooled top-up draws enter x_rt and Δ_M within their own run, with test
+  `test_pooled_x_rt_and_delta_m_are_within_run` (fails on the old code: x_rt[3] −1.7505 against −1.8151).
+- **Gate.** The four-file pytest gate: **164 passed** (162 + 2). `--synthetic all`: 65 of 65 `ok`, exit 0.
+  try/except grep: nothing (exit 1). `# N1:` lines: 14 (one new `realized_quantity` site in `gen_quantities`).
+- **Offline dry run** (scratch, not committed): `gram_only` end to end on the test module's toy 18-layer
+  model, 98 toy windows, full draw counts, k = 2. It wrote the three C entries, both window sets per C (one at
+  C = 0–97), the stage markers `gram`, then `construct`, `verify_c`, `gen` per C, then `done`. It made no
+  `sealed/` or `samples/`.
+- **infra tree changed.** `infra_tree` is now `c8640faddd8b…` (was `8286415a97a3…` at
+  `realizednull-code-v1.0`). R2's stamp will name this tree, not the tagged one.
+- **Stamp** at 04:03:03Z: `commit_sha` `78ce2cb86161dcd72102962fe3dc633b6b9f6607`, `infra_worktree_sha256`
+  `508f98d5a8e3…`, `dirty: true`. The only dirty file is the stamp file itself, untracked since R1. Nothing
+  reads the flag.
+- **Launch** at 04:03:17Z from the worktree root: `pg run infra.aws_pg.jobs.realizednull_pg1 --args
+  " --gram-only" --type g6.xlarge,g6e.xlarge --weights models--google--paligemma-3b-pt-224 --s3-prefix
+  results/realizednull_pg1_gencal_a1 --budget-min 45 --detach`. Result: **`i-0af1d06ed9f69766b`,
+  `g6.xlarge`, us-east-1d, LaunchTime 04:03:23Z**, reaper at 04:58:24Z. First type tried. `pg ps` also shows
+  `i-097a247b244d8944b` (`g6e.2xlarge`, another study's job).
