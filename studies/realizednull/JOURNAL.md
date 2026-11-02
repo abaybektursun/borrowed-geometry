@@ -1167,3 +1167,109 @@ rental exists for this study.
 
 **Open.** A committed sha256 manifest of the 406 untracked sample files and `sealed/corpus_f.json` (critic F-10) was
 not written. The study is closed; a successor is a new pre-registration (RESULT.md, "Successor questions").
+
+## 2026-11-02 · S4a: N1's gates() and N5 read a session-2 run (the q14 parameter set)
+
+**What changed.** Commit `9ad20cfa8559e799d464b0dc3a04f8925783de11` on `science/realizednull` (four files):
+
+- N1 (`infra/pg/realizednull_core.py`). Two family parameter sets, PG1 and `family_params("q14")`, selected from
+  env.json by `family_of`. Each set holds: G-ENV's attention, the q_proj input width and the K/width floor of
+  G-EMATCH, the layer count, the families a run must contain with each draw count's env.json → args key, the
+  constructed families, G-SCALE's range, the run gates the verdict reads first, and the preflight reference numbers.
+  The q14 set reads GB-3's numbers from `research/gutenberg_gb3_verdict.json` by key path (`key_path`), when the set
+  is built, not at import; the vast box ships `infra/`, `configs/` and `scripts/` only, and the cell imports N1.
+  - `gates(job_metrics, discovery, params=PG1)` reads the set: attention, preflight, floor, constructed families,
+    G-SCALE range. The PG1 preflight (G-PRE0–4) moved unchanged into `_pre_gb1`. It reads GB-1's numbers from PG1.
+  - For q14, `_g14pre` evaluates G14-PRE a second time, from `job_metrics → ppl_R` and the cell's `g14pre.json`, with
+    GB-3's numbers from the q14 set.
+  - `verdict(stats, gates, thresholds, params=PG1)` reads the set's `run_gates`; for q14, G14-PRE takes the place
+    of G-PRE1–4.
+- N5 (`scripts/realizednull_analyze.py`).
+  - `read_run` picks the set.
+  - `load_run` takes draw counts from the set's args keys. It refuses a run that is missing a draw of a listed
+    family (neither run nor skipped), or that holds a draw of a family outside the list. For q14 it adds
+    `g14pre.json` to job_metrics.
+  - `validity` and `pivots` use the set's floor and constructed families; discovery and unblind iterate over the
+    run's families.
+  - The preflight record and the F5 block carry G14-PRE for q14. F3's layer count comes from the band's N_T, which
+    `N_section` checks against the set.
+- N7 (`infra/vast/cells/realizednull_q14.py`). env.json gains `"family": "q14"`. The cell has not run.
+- Tests (`infra/vast/cells/test_realizednull_q14.py`, 3 new):
+  - `test_family_parameter_set_from_env_json`;
+  - `test_gates_on_a_q14_run_pass_and_each_registered_input_fails` (27 failing inputs);
+  - `test_analysis_reads_a_q14_run_directory`. It builds a full-cell out/ with N7's own writers. Discovery runs end
+    to end, and unblind refuses an uncommitted sha256. With the sha256 committed, unblind reaches the planted
+    CONTROL-RULE with note T-QUANTITY.
+
+**The q14 parameter set.**
+
+| field | value | source |
+|---|---|---|
+| attention (G-ENV) | `sdpa` | §3.8, GB-3's `v1_ablation.py:96` |
+| width, layers | 5120, 48 | §3.8 (typed; N7's `D_MODEL`, `N_LAYERS`, tested equal) |
+| G-EMATCH floor | 32/5120 = 0.00625 | K / width |
+| families | PG1's minus `rtall`; constructed `rt`, `rthalf`, `rt2x`, `emt` | §3.8 |
+| G-SCALE | [5, 500] | §6.1, unchanged |
+| run gates | G-ENV, G14-PRE, G-ID1, G-ID3, G-ID2, G-SCALE, G-POS | §6.1, §3.8 |
+| ppl rel tol | 0.001 | `reproduction_gate.tol` |
+| reproduction arms | 10 GB-3 arms | `reproduction_gate.checked` |
+| band ΔNLL reference | 0.02412969044657522 | `dnll.core32[0]` |
+| E/C reference | 5.516048806709715 | `E_over_C[0]` |
+| E/C bases | energymatched32_s3–s5 → em_s3–s5 | `fresh_draw_arms.ematch` |
+| windows | 0–97 | `n_windows` (98) |
+| band ΔNLL and E/C tolerances | max(0.002, 2%), 5% | §6.1 (typed) |
+
+**Why.** `HANDOFF_q14.md`, "Not settled" item 3: G-ENV expected `eager`, G-PRE1–4 used GB-1's numbers, the G-EMATCH
+floor was K/2048, and `CONSTRUCTED` held `rtall`, so `gates()` and N5 raised on a session-2 run. §3.8 states which
+reference numbers and shapes apply to O3. Every §6 rule is unchanged.
+
+**Readings of the spec made in code (before any session-2 data).**
+1. G-PRE1–4 have no label for a G14-PRE miss, and §6.6 registers no response to one. N1 reads G14-PRE as a run
+   gate, labelled `RUN-DOES-NOT-COUNT (G14-PRE: <failing parts>)` like G-PRE2–4. A full cell that misses G14-PRE
+   stops with `stopped` in metrics.json, and N5 refuses a stopped run. So on any run N5 accepts, N1's G14-PRE is a
+   second evaluation of the cell's: it raises if `g14pre.json` holds different run numbers, references or outcome
+   (rel 1e-9). This also checks the cell's typed GB-3 constants against the verdict JSON.
+2. GB-3's per-arm ppl rows are in `v1abl_rows.json`, which is on S3 and not in the repo. N1 takes them from
+   `g14pre.json → rows.<arm>.gb3_ppl`, as the cell recorded them; the cell asserts that file's sha256 against
+   `realizednull_q14_inputs.json`. N1 checks that the arm set equals `reproduction_gate.checked`.
+3. N1 computes band ΔNLL and E/C from ppl_R. Every window has the same ntok (511 at 14B), so mean per-window ΔNLL =
+   ln(ppl(arm)/ppl(none)). This equals the cell's `run_e_over_c` to float precision.
+4. `thresholds_from_controls()` is unchanged and takes no parameter set. Every number it reads is from §6.2 (δ0, α,
+   s*, the ε_M rule), and §3.8 keeps those. The other two are THETA_GB1 = 2.842 (the alternative in power_E and
+   power_T, from GB-1) and THETA_H2 = 1.30; §3.8 does not register either again for 14B. Open.
+5. N3's env.json has no family field. `family_of` identifies pg1 by `base` = `google/paligemma-3b-pt-224@<sha>`;
+   R2's env.json reads as pg1. A q14 env.json must also give `d_model` 5120 and `n_layers` 48.
+
+**Checks.**
+- Five-file gate: **194 passed** (191 + 3), 1 warning (the existing scipy precision warning), 251 s.
+- `python3 scripts/realizednull_analyze.py --synthetic all`: 65 of 65 ok.
+- **pg1 path on R2.** Discovery and unblind ran with the changed code on a scratchpad copy of
+  `results/pg1_full_a1`; no repo file was written.
+  - thresholds.json is byte-identical (sha256 `abf25fbc…98e3`).
+  - discovery.json is identical except `inputs`. The copy also holds `closeout_2026-11-02.json`, written after
+    discovery.
+  - verdict.json is identical in every key except `provenance.run_dir` and `provenance.analysis`:
+    `BEYOND-COSTLIER`, `LOW-POWER`.
+  - exploratory.json and controls.json are byte-identical.
+- **Mutation check.** Each of 12 planted bugs failed a new test:
+  - q14 attention `eager`;
+  - the K/2048 floor at q14;
+  - `rtall` constructed at q14;
+  - no E/C check;
+  - the verdict reading PG1's run gates;
+  - key path `dnll.core32[1]`;
+  - a fixed 0.01 band tolerance;
+  - G-SCALE floor 4;
+  - N5 not reading `g14pre.json`;
+  - N5's `gates()` without the set;
+  - N5's `verdict()` without the set;
+  - the cell's env.json without `family`.
+- `grep -n "try:\|except"` over the four files: exit 1. pyflakes: clean.
+
+**Open.**
+- N6 (`scripts/realizednull_figures.py`) F5 still draws GB-1's band (`preflight.gb1_ppl_none`), so it raises on a
+  q14 verdict.json. Not in this lane.
+- THETA_GB1 for the 14B power figures (reading 4).
+- On GB-3's banked numbers, G-SCALE at 14B is 4.13 on D, below the frozen floor of 5 (`HANDOFF_q14.md` item 1). It
+  is unchanged here. The q14 gate test registers 4.13 as a failing input.
+- `HANDOFF_q14.md` items 1, 2, 4, 5 and 6 are not touched.
