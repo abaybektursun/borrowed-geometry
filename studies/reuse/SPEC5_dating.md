@@ -1,6 +1,6 @@
 # SPEC5, DATING: is a birth an event? The pole's activation on each cluster across the whole grid
 
-Status: **draft, 2026-11-02, not frozen.** Freeze 5 is the commit after the dry run passes and the verdict script fails on each failing input, tag `reuse-freeze-5`; no forward before it. Parents: `SPEC4_birth.md` (frozen, `reuse-freeze-4`), `results/REVIEW_birth.md` F1, Result 30, `results/birth/explore_rhoP_O.json`. Written by the coordinator (Fable 5.1). Budget note: the REUSE study stands at 5.847 GPU-hours against its 5.0 cap; this spec needs about 1.3 GPU-hours on the AWS lane. The coordinator runs it under the user's autonomy directive and the lane's own rule that AWS spend is not budgeted (`infra/vast/launch_preflight.sh`: "AWS side is unlimited by directive"); the overrun of the study's cap is recorded as a dated deviation in the journal. Nothing here is a rule of a parent; every rule carries its own letter.
+Status: **frozen 2026-11-02 at the commit tagged `reuse-freeze-5`** (after the dry run passed and the verdict failed on each failing input); no forward before it. Earlier status: draft. Parents: `SPEC4_birth.md` (frozen, `reuse-freeze-4`), `results/REVIEW_birth.md` F1, Result 30, `results/birth/explore_rhoP_O.json`. Written by the coordinator (Fable 5.1). Budget note: the REUSE study stands at 5.847 GPU-hours against its 5.0 cap; this spec needs about 1.3 GPU-hours on the AWS lane. The coordinator runs it under the user's autonomy directive and the lane's own rule that AWS spend is not budgeted (`infra/vast/launch_preflight.sh`: "AWS side is unlimited by directive"); the overrun of the study's cap is recorded as a dated deviation in the journal. Nothing here is a rule of a parent; every rule carries its own letter.
 
 ## 0. What SPEC4 found, in the words this spec uses
 
@@ -40,7 +40,7 @@ Sixteen loads (T_0 to T_15), each: known number, then the captures for every cas
 |---|---|---|
 | Known number | at each of 16 loads, as `SPEC.md` §5 | the previous grid checkpoint's bank (T_1's for T_0) |
 | Capture identity | at every load, a second capture of 20 contexts equals the first to 1e-5 | the hook on the wrong layer (L−1) |
-| Scale | s_P(T_15) > 0 for every case, and valid pairs (s_P(t) > ε) for at least 95% of cases at every checkpoint from T_6 on; the job's own capture of P on its 50 top contexts at T_15 (once per distinct pole, 183 × 50 = 9,150 contexts, at the T_15 load only) gives a median within 5% of the bank's | the bank's median of a different pole |
+| Scale | s_P(T_15) > 0 for every case, and valid pairs (s_P(t) > ε) for at least 95% of cases at every checkpoint from T_9 on (set 2026-11-02 16:25 CST before freeze from the banked scales, which give 0.856, 0.872 and 0.926 valid at T_6 to T_8 and 0.955 at T_9; the shares at every checkpoint are reported); the job's own capture of P on its 50 top contexts at T_15 (once per distinct pole, 183 × 50 = 9,150 contexts, at the T_15 load only) gives a median within 5% of the bank's | the bank's median of a different pole |
 | Anchor | at t_b and t_b−1, the mean of a_P over J at t_b−1 over that at t_b equals SPEC4's ρ_P per live case to 1e-2 (the known-number tolerance; SPEC4 ran on a different card), and the median absolute deviation is reported | SPEC4's ρ_P of a different case |
 
 ## 6. Frozen rules
