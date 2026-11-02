@@ -1,10 +1,120 @@
 # REALIZEDNULL — does a null matched on the realized query perturbation price the GUTENBERG band?
 
-GB-1 found the 32-dim consensus band in PaliGemma's q_proj input 23× costlier to delete than a Haar subspace and 2.9× cheaper than an energy-matched twin.
-This study tests one mechanism for that flip: deletion cost tracks E‖W_q P h‖², not E‖P h‖². It adds a twin matched on that realized perturbation, and mean-ablated rows.
-Outcomes: `CONTROL-RULE` (a methods note), `BEYOND-*` (a finding about the band), `H0-*` (a zero-ablation or window artifact; nothing published).
-Status: **DRAFT pre-registration, not frozen.** The user freezes it with a commit and the tag `realizednull-freeze-v1.0`. No code, no run yet.
-Spec: [`SPEC.md`](SPEC.md). GPU and price report used for §12: [`gpu_selection_2026-11-01.md`](gpu_selection_2026-11-01.md) (copied unchanged).
-Session 1: PaliGemma on AWS `g6.xlarge`, 2 runs, ~2.05 GPU-h planned (40 draws per confirmatory twin family). Session 2 (Qwen2.5-14B on vast.ai) runs only after a publishable session-1 verdict, and needs one IAM decision from the user.
-Origin: the salvage review, [`../../research-evaluation-fable/salvage_2026-11-01/README.md`](../../research-evaluation-fable/salvage_2026-11-01/README.md) §2, and its adversarial pass [`round2_adversarial.md`](../../research-evaluation-fable/salvage_2026-11-01/round2_adversarial.md) Target 1. Banked inputs: `studies/lineage/paligemma1-pi0/research/gutenberg_gb1_verdict.json` and siblings (spec §0.2).
-Live files (`JOURNAL.md`, `HANDOFF.md`, `CLAIMS.md`, `results/`, `RESULT.md`) are created by the executor in the worktree `../interp_research-realizednull`.
+**Answer.** The GUTENBERG band is not shown to be special. Deleting random twins matched on the band's summed
+realized query perturbation raises wikitext NLL 0.4455 [0.4122, 0.4801] times as much as deleting the band, on
+windows 98–195 over 39 draws, so the frozen tree returns `BEYOND-COSTLIER` with note `LOW-POWER` (C1, C5). Per unit
+of realized perturbation the band costs what the energy-, text-energy- and spectrum-matched twins cost (0.97–1.18
+of the band); the realized-matched families are the outliers at 0.42–0.45 (C16, exploratory). The label therefore
+describes the realized-matched null family, not the band. GB-1's sign flip is accounted for without a special band:
+the energy-matched twin perturbs the realized queries 2.33 times as much as the band and costs 2.26 times as much
+(C10, C3), and the band's excess over the Haar null is almost all its mean offset (C19, C20a). Open: why the
+realized-matched families cost 0.42–0.45 per unit (C18a).
+
+Status: **closed 2026-11-02 (UTC)** on session 1; session 2 stopped at its smoke with no label. Decision run R2,
+`results/pg1_full_a1/`, code tag `realizednull-code-v1.1`, about 2.6 `g6.xlarge` instance-h, about $2.1. Claim IDs
+are rows of `CLAIMS.md`; R-numbers are sections of `RESULT.md`. Costs are wikitext NLL changes in nats per token.
+
+## Question
+
+GB-1, in the archived GUTENBERG program, deleted PaliGemma-3B's k = 32 consensus band (the bottom-32 eigenspace of
+the q_proj consensus Gram of 24 fine-tunes) at the q_proj input of all 18 layers, on 98 windows of 512 tokens. The
+band cost 0.15221 nats/token: 23.1 times a same-rank Haar subspace (0.006578), and 2.902 times less than a twin
+matched on input energy E‖P h‖² (0.44175) (SPEC §0.1 item 2; per draw 2.98, 2.16, 3.57, SPEC §0.2). The two nulls
+disagree in sign about whether the band is load-bearing. The salvage review of 2026-11-01 ranked this sign flip
+first ([`README.md`](../../research-evaluation-fable/salvage_2026-11-01/README.md) §1 row 1, §2; gitignored).
+
+Candidate mechanism: at a linear read site, deletion cost tracks the realized query perturbation
+N = Σ_L Σ_t ‖W_q P h_t‖², not the input energy. Weight-only q_proj gain already accounted for 0.753 of the log
+cost gap (SPEC §0.1 item 3). If a twin matched on N costs what the band costs, the band is not special beyond its
+realized perturbation and the sign flip belongs to the energy-matched null. Refuted if the realized-matched twin's
+cost ratio has an interval entirely outside [0.877, 1.140].
+
+## Design
+
+- [`SPEC.md`](SPEC.md), frozen by the user at `realizednull-freeze-v1.0` (`0f0384c8`), 2026-11-02T01:37:28Z.
+  Later changes are dated §0.4 amendments; U1–U4 were filed after unblinding and change no verdict.
+- Readout: per-window per-token wikitext NLL change for each deletion arm, paired by window (§2.1).
+- Hypotheses (§1.2): H0, the GB-1 sign is an artifact (θ_E or θ_M interval below δ = 1.1404); H1 `CONTROL-RULE`,
+  the realized-matched twin (RT) prices the band (θ_R interval inside [0.877, 1.140]); H2 `BEYOND`, θ_R entirely
+  outside that interval and the band outside the RT prediction interval (H2a cheaper, H2b costlier).
+- Fixed sequence E → M → R → T, α = 0.05 per step. Windows C = 0–63 build the twins, D = 64–97 set thresholds and
+  power, F = 98–195 stay sealed; the thresholds sha256 was committed before F was synced and unblinded once (T12).
+- Arms: band; 40 energy-matched twins (EM), zero and mean; 40 RT; 40 text-energy-matched (EM_T); spectrum-matched,
+  Haar, RT_all, RT_half, anchors. Session 1 on PaliGemma-3B; session 2 on the Qwen2.5-14B census core (§3.8).
+
+## Result (session 1, run R2)
+
+- GB-1's sign reproduces on fresh windows: θ_E = 2.2574 [2.1008, 2.4229], 40 EM draws (C3, R1). θ_M = 14.1560
+  [11.0043, 20.1917] (C4), over a band_mean cost at the Haar_mean floor (C20, C20a). H0 is refuted.
+- θ_R = 0.4455 [0.4122, 0.4801], 39 RT draws, below 1/δ = 0.8769 (C5). The band's log cost, −1.7823, lies above
+  the RT prediction interval [−2.9151, −2.2667] (C6). Label `BEYOND-COSTLIER` (C1). H1 is refuted.
+- `LOW-POWER` is the frozen power at H2's registered cheaper-side size, p_beyond_at_1.30 = 0.000113 (C7). At the
+  observed effect the same formula gives 1.000000 (C7a, exploratory).
+- N(EM)/N(band) = 2.3297 on C lies inside θ_E's interval: the registered `MECHANISM-EXPLAINS` cell (C10, R2,
+  exploratory).
+- Cost per unit of realized perturbation, relative to the band: EM 0.966, EM_T 1.110, spec 1.183; RT 0.445, RT_all
+  0.440, RT_half 0.423; Haar 0.215 (C16, R4, exploratory).
+- At layers 1–13 RT frames carry 0.05–0.10 of their weight on the top Gram eigenvector, against 0.18–0.53 for the
+  band (C18). Within a family this weight does not order the draws (Spearman ρ 0.03 for RT; C18a).
+- Mean-ablation keeps 5.2% of the band's zero-ablation cost (0.008710 of 0.168254), so 94.8% is its mean offset;
+  a mean/variance split does not make cost per unit uniform (C19, R5). The dose slope interval contains 0 (C11).
+- A different model recomputed every verdict number; none differs ([critic review](critic_result_review_2026-11-02.md)).
+
+## Meaning
+
+- The sign flip needs no special band. Against the energy twin, the twin's 2.26-fold cost matches its 2.33-fold
+  realized perturbation (C3, C10). Against the Haar null, the band's excess is its mean offset: with the mean
+  restored, band_mean costs 1.03–2.06 times the three Haar_mean draws on F (C19, C20a).
+- Decided: the frozen label stands, but §1.1's action for it (a finding about fine-tuning geometry) is not taken;
+  the critic found it does not follow from the artifacts (F-1). Session 1's verdict stands alone with one family.
+- RT differs from the band in two measured ways: little top-eigenvector weight at layers 1–13 (C18), and a mean
+  term priced at 0.29 of the band's per unit (C19); mean-ablation keeps 37% of `rt_s0`'s cost against 5% of the
+  band's (C17). Neither is shown to cause RT's low cost per unit (C18a, C19).
+- Not explained: why cost per unit is 0.42–0.45 for the RT families and 0.97–1.18 for the band and the twins.
+
+## Session 2
+
+Attempted 2026-11-02 on vast.ai RTX A6000 rentals and stopped at the smoke (R7, C22). The first rental failed its
+network probe. The second ran the smoke for 2 h; its CPU construction step was unfinished after 1.863 h, and the
+timing projected the full cell above `max_billed_h` 4. The box was destroyed under §6.6's R2 timing row applied by
+analogy (amendment U4). No label is registered, §11 row 15 is unfilled, and $1.165 of vast credit was spent. On
+GB-3's banked per-window NLL, G-SCALE reads 4.129 on D = 64–97 against the frozen floor of 5
+(`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted `RUN-DOES-NOT-COUNT (G-SCALE)`.
+Relaunch is the user's decision; the costed option is in [`HANDOFF.md`](HANDOFF.md).
+
+## Next
+
+Successor hypothesis, not yet pre-registered (RESULT.md, "Successor questions" item 1): deletion cost tracks the
+change in attention logits, Σ_{t,s}(δq_t·k_s)²/d_h per head, rather than ‖δq‖². Measurement: one forward pass over
+windows 0–63 recording keys for the banked bases, about 0.1 GPU-h; the ablation costs already exist. Prediction:
+cost per unit of this quantity is uniform within ×1.3 across band, EM, EM_T, spec, RT and Haar on the banked D
+costs. **Refuted if** RT's cost per unit of it stays at or below 0.6 of the others. Exploratory, since D and F have
+been seen. Items 2–4 of that section list the other successors.
+
+## Directory map
+
+| path | purpose | status |
+|---|---|---|
+| `README.md` | narrative entry point and this map | current |
+| `RESULT.md` | the result: verdict, R1–R7, grid summary, threats, critic findings, successors, spend | current |
+| `CLAIMS.md` | claims record, C1–C22, one line per load-bearing claim with status tag and artifact key | current |
+| `GRID.md` | SPEC §11 grid filled at unblinding, Table 1, every per-draw ratio | current |
+| `SPEC.md` | pre-registration; §0.4 holds the dated amendments, U1–U4 after unblinding | frozen |
+| `JOURNAL.md` | dated record of every milestone, never backfilled | process log, append-only |
+| `HANDOFF.md` | state after S4d: nothing running, session-2 relaunch option, successor | current |
+| `critic_result_review_2026-11-02.md` | different-model result review, F-1 to F-10, copied unchanged | closed; carried into RESULT.md, CLAIMS.md, SPEC U1–U3 |
+| `critic_2026-11-01.md` | pre-freeze critic's AMEND report (12 findings) on the SPEC draft, applied in SPEC §0.4 | process log, closed |
+| `gpu_selection_2026-11-01.md` | GPU and price comparison before the runs; source of every dollar figure | process log, closed |
+| `HANDOFF_job.md` | S1d handoff: PG1 job code (N3) integrated with N1 | process log; superseded by `HANDOFF.md` |
+| `HANDOFF_q14.md` | session-2 code handoff (N7–N9); first hand computation of G-SCALE 4.13 | process log; superseded by `HANDOFF.md` and `results/q14_gscale_prediction/` |
+| `S4_staging.md` | S4b staging log of session-2 inputs, before any rental | process log; superseded by `HANDOFF.md` |
+| `figures/` | F1–F5 (PNG, PDF), regenerated 2026-11-02 from `verdict.json` with the closeout titles | current |
+| `results/pg1_full_a1/` | decision run R2: `verdict.json`, `registry.json`, `exploratory.json`, `thresholds.json`, `arm_stats.json`, `closeout_2026-11-02.json` | current; the verdict rests on it |
+| `results/pg1_smoke_a1/` | run R1, the smoke | closed |
+| `results/pg1_gencal_a1/` | Gram-only G-GEN calibration; read no ablation cost | closed |
+| `results/q14_smoke_a1/` | session-2 smoke, cut off at 2 h | closed, incomplete |
+| `results/q14_gscale_prediction/` | G-SCALE on GB-3's banked per-window NLL: script, input, `gscale.json` | current |
+
+The five process logs stay at their paths because other records cite them there: `JOURNAL.md` cites the two
+`HANDOFF_*` files; `HANDOFF.md` and the operations record cite `S4_staging.md`; SPEC and RESULT cite the GPU
+report; SPEC §0 names the pre-freeze critic report as `realizednull_critic.md`, its scratchpad name.

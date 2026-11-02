@@ -1,4 +1,4 @@
-# REALIZEDNULL — pre-registration (DRAFT, not frozen)
+# REALIZEDNULL — pre-registration (frozen at `realizednull-freeze-v1.0`)
 
 Does a random same-rank subspace matched on the realized query perturbation E‖W_q P h‖² cost as much
 wikitext NLL to delete as the GUTENBERG band, and does the band's advantage over its energy-matched
@@ -11,8 +11,8 @@ runbook before any data exists.
 
 | field | value |
 |---|---|
-| status | **DRAFT, not frozen.** Freezing is a commit plus the tag `realizednull-freeze-v1.0`, made by the user. Fill the three cells below at freeze. |
-| freeze tag / SHA / UTC | `realizednull-freeze-v1.0` / (at freeze) / (at freeze) |
+| status | **Frozen** at tag `realizednull-freeze-v1.0`, commit `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a`, 2026-11-02T01:37:28Z, made by the user. Later changes are dated amendments in §0.4 only. |
+| freeze tag / SHA / UTC | `realizednull-freeze-v1.0` / `0f0384c8210afa56bae8c3eaf2d0063bfdb4869a` / 2026-11-02T01:37:28Z |
 | code tag | `realizednull-code-v1.0`, set by the executor at the commit that launches run R2 (§9.4) |
 | written | 2026-11-01, on `main` at `f818d849`; nothing outside this folder was modified |
 | method | `~/.claude/skills/research-spec/SKILL.md` Phase 0 and Phase 1; repo `CLAUDE.md` |
@@ -198,6 +198,172 @@ Applied with the coordinator's decisions:
 - **RC16 (Δ_M rule everywhere).** §1.2, §7 and grid row 2 now state `H0-MEAN` iff hi(I_Δ) ≤ ε_M with
   ε_M = max(0.002, 2·|c_D(ident_mean)|, 2·|c_D(band_dup) − c_D(band)|); §7 notes ε_M is 0.002 nats/token in
   practice when both identity pairs read zero.
+
+**Phase 2 amendments, 2026-11-01 (post-freeze, S1a).** §9.2 checked against the tree at the tag
+`realizednull-freeze-v1.0` (`0f0384c8`). Between `f818d849`, where §9.2 was verified, and the tag, 166 files under
+`infra/` and `scripts/` changed. Of the files §9.2 cites, only `infra/vast/controller.py` changed. Every other REUSED
+file:line holds as described. Nothing here changes §1 or §6.
+
+- **P1 (session-2 line numbers).** `infra/vast/controller.py` changed after `f818d849` (commits `56b7efa01`,
+  `90563e76e`, `1bb2712ef`, `33851a231`, all inside the tag). §9.2's row "session 2: rent gate and shipping" cites
+  `controller.py:39-41, 145-180, 296-302`, and §3.8 cites `:145-180`. At the tag, `BASE_QUERY` is still at 39-41.
+  `ship()` is at 180-220, with `configs` and `scripts` added to the archive at 208 and `git archive … HEAD infra` at
+  215-217. The preflight-stamp `BLOCKED` assert is at 196-198, and the `plan`/`rent` CLI parsers are at 337-338.
+  Lines 296-302 now fall inside `cmd_respawn`. The behaviour cited is unchanged; N7 and N8 use the new line numbers.
+- **P2 (the trailing-token trim catches an error).** §9.2 lists "window units and the trailing-token trim,
+  `gutenberg_gb1.py:110-127`" as REUSED, imported or copied unchanged. Lines 117-120 catch the `AssertionError` that
+  `_locate_text_block` raises. Copied unchanged, that catch would put error handling into N3, against RC13 ("nothing in
+  the job catches an error"). N3 keeps GB-1's result without the catch:
+  1. Search for the token block with a search that reports a missing block instead of raising.
+  2. If the block is missing, drop the window's final token once and locate the block again. This second locate must
+     succeed, and it raises if it does not.
+  3. Count the trims.
+
+  Same windows, same trim count (GB-1 trimmed 0, `gates.n_windows_trimmed`).
+- **P3 (N1 signatures as built).** All changes add to the §9.2 table. No argument order changes.
+  - `reach_grid(Mp, Sp, k=32, n_grid=64, n_probe=16, *, seed)`: `seed` is keyword-only, because Python cannot put
+    a required positional after defaulted ones. §2.2 already passes it as `seed=`.
+  - `realized_matched_subspace(…, grids=None)`: takes optional precomputed per-layer `reach_grid` results.
+    `None` computes them with seed 190_000 + L, so the result is identical. Passing them skips repeating the
+    18-layer scan on every attempt. The function also returns `fail_reason`.
+  - `construct_draw`: `seconds` is the total over the attempts of one draw index, so t_con includes redraws.
+  - `decision_interval` also returns `n_boot` and `D`.
+  - `power_figures` also returns `t` and `smallest_theta_pi_clause` (§3.2's last column).
+  - `pseudo_band_calibration` also returns `beyond_draws` and `D`.
+  - Every `gates` entry also carries `gating`. It is False for records the verdict does not stop on: G-MASK,
+    per-draw exclusions, exploratory families, and G-PRE2–4 in R3. G-MDENOM carries `fires`, G-DOSE carries
+    `n_steps`, and G-MASK carries `r3_required` and `mask_unknown`.
+  - `thresholds_from_controls` also returns `families`, `power_by_family`, `theta_gb1`, `theta_h2` and `topup`.
+
+  §9.2 says every N1 function raises on non-finite input. §6.1 registers a NaN `topenergy32` cost as a failing input
+  of G-POS, and its rule needs `topsigma32_mean` finite too. So `gates()` reads those two costs as given: a NaN or inf
+  fails the gate with its label. Every other input is checked finite.
+
+**Phase 2 amendments, 2026-11-01 (post-freeze, S1c).** Code decisions before data. §1 and §6 are unchanged.
+
+- **P4 (N1's resolutions of spec silence, as built in `infra/pg/realizednull_core.py` and tested in N2).** Each is a
+  code decision before data; §1 and §6 unchanged.
+  1. §2.2: a light layer with no bracketing grid point draws at the grid point whose median is closest to its target.
+  2. §2.2: the heaviest layer's residual target is N* − Σ_{L≠hl} N_L (the text's N*_L − (ΣN − N*) with the sums over
+     the other layers).
+  3. §2.2: each grid neighbour gets max_resample draws, tried in the order −1, +1, −2, +2 grid steps.
+  4. §2.2: a closing round draws up to max_resample frames and keeps the first within 0.002·N* of its goal that also
+     keeps the layer within 5%; own-target redraws use the same tolerance; a round with no candidate layer ends closing.
+  5. §2.2: φ-pivot candidates are every frame drawn at the heaviest layer in the attempt, the closest above and below
+     the residual target, regenerated from the saved generator state.
+  6. §2.2: acceptance re-checks every heavy layer at 5% after the pivot (§0.3's definition).
+  7. §2.2: `construct_draw` retries an unreachable target too; the grid is seed-independent, so it ends exhausted with
+     `reachable = False`.
+  8. §2.4: a BIDIRECTIONAL text label maps to `bidir` whatever the image label says.
+  9. §6.1 G-MDENOM: "lies below" means the whole 95% interval is below max_s c_D(`haar_mean_s`).
+  10. §6.1 G-BRACKET: the share is taken over valid draws, the reference interval is open, and exactly 10% passes.
+  11. §6.1 G-DOSE: a dose family counts when it passes G-REACH, G-PIVOT and G-EXHAUST and has a valid draw; the
+      geometric means are over valid draws.
+  12. §6.1 G-BOOT:M: when G-MDENOM fires, θ_M is not formed and the gate is recorded as a pass with value None (Δ_M
+      is a t-interval).
+  13. §6.4: `MASK-UNKNOWN` is added after the run gates; `SEAL-BROKEN` is added on every return.
+- **P5 (G-PSEUDO's registered failing input).** At the registered D = 40 the failing input is the contaminated sample
+  (a tight core and 15% of draws at ±1 in log cost, f_H2 = 0.15). Cauchy log-costs fail the gate only at D ≤ 10
+  (f_H2 = 0.20 at D = 10; 0.05 at D = 40, mean 0.049 over 60 seeds) and are kept as the D = 10 example
+  (`test_pseudo_heavy_tails`). The §6.1 text is unchanged.
+- **P6 (N5's resolutions of spec silence, as built in `scripts/realizednull_analyze.py`).** Each is a code decision
+  before data; §1 and §6 unchanged.
+  1. Input: N5 reads N3's `metrics.json → job_metrics` and adds `run` (R2, or R3 with `--r2-run-dir`, whose G-PRE1
+     reference is R2's `none_causal` ppl on 0–97; R5 is read as R2). It refuses the smoke, a stopped job and a top-up
+     directory given alone, and checks every per-arm summary in `metrics.json → arms` against the per-window NLL.
+  2. G-BOOT at unblind reads the decision intervals on F (the intervals the verdict reads); at discovery it reads D's,
+     recorded in `discovery.json`.
+  3. G-ID1/3: a failure on windows 0–97 at discovery stands at unblind (its record replaces the F record).
+  4. A gate input that cannot be formed because a family has fewer than 2 counted draws (G-BOOT) or fewer than 3
+     (f_H2) enters at its passing value (0 degenerate replicates; f_H2 = 0.0) and is recorded as not formed; G-DRAWS
+     fails in every such case, so no label rests on it.
+  5. x_rt is left empty when a counted RT draw's F cost is not positive (no draw is dropped by cost); G-BOOT:R fails
+     first in that case.
+  6. Top-up pooling (§6.5, `--topup-run-dir`, repeatable): each top-up's draws for its `topup_families` (`em` and
+     `em_mean` together) are appended at its `slot_offset` in the per-window Y, each arm against its own run's `none`,
+     and in `job_metrics`; the decision run keeps its preflight arms, positive controls and readout-validity numbers.
+     **Changed in S1e (2026-11-01), before any run:** a pooled draw's ratio is taken against its own run's comparator
+     (`band`, or `band_mean` for `em_mean`) on the same windows, as §6.5 states. N1's decision interval takes one
+     comparator, so a pooled draw enters it scaled by c(decision run's comparator) / c(own comparator); θ and the
+     log-t interval then use the within-run ratios, and only the percentile bootstrap resamples the decision run's
+     comparator. x_rt, Δ_M and the cost tables still use costs. G-CROSSJOB still compares the two runs' band costs
+     on D; a top-up beyond 0.005 in ln is not pooled; with several top-ups the largest |ln ratio| enters G-CROSSJOB.
+  7. G-NOLEAK's script reads `job.log` copied beside `out/`; its statistic keys are every key of `metrics.json → arms`
+     and every non-bookkeeping key of `progress.json`; any key, `window`, `windows` or `index` field outside `sealed/`
+     reaching window 98 is a leak.
+  8. The GB-2c rule with realized perturbation (§3.7) pools N(EM)/N(band) by the median over counted EM draws, as
+     GB-2c pooled gain.
+  9. The §7 exploratory table compares every other arm with `band` (zero-ablation band), mean and text-only rows
+     included; draw families are compared with their own operation's band in the family tables.
+  10. `registry.json` labels numbers DISCOVERY, CONFIRMATORY or EXPLORATORY: §10.4 names two, and an F-window number
+      of a non-confirmatory arm is neither.
+
+**Phase 2 amendments, 2026-11-01 (post-freeze, S2; UTC 2026-11-02, before R2 is launched).** §1 and §6 unchanged.
+
+- **P7 (construction and discovery windows).** C = windows 0–63 (`--n-construct 64`) and D = windows 64–97
+  (34 windows), replacing §4.2's C = 0–31 and D = 32–97. Decided by the coordinator from the Phase-2 G-GEN
+  calibration `results/pg1_gencal_a1/gencal.json` (`--gram-only`: Grams only, no ablation cost, no window ≥ 98).
+  With the frozen 32 construction windows, 9 of 40 rt draws and 2 of 40 emt draws pass G-GEN on windows 32–97,
+  so G-DRAWS:R and G-DRAWS:T (≥ 32 of 40) would fail on construction overfit alone. With 64 construction windows,
+  39 of 40 rt draws and 39 of 40 emt draws pass G-GEN on windows 64–97. No ablation cost on any window ≥ 6 has
+  been read in this study.
+  1. Unchanged: G-GEN's 5% bound, G-DRAWS (≥ 32 of 40; ≥ 48 of 60 after R4) and every other §6 rule;
+     F = windows 98–195 and its sealing; R = windows 0–97; G-ID1/3 at discovery on 0–97.
+  2. Moves with C and D: every gate, threshold, power figure, the top-up decision and every DISCOVERY statistic
+     read D = 64–97; Grams, means, constructions and G-MATCH use C = 0–63; the common open sample window (§10.1)
+     is 64, the first D window (the job's `splits()` sets it to `n_construct`).
+  3. Every launch of R2–R5 carries `--n-construct 64`; the job's default stays 32. N5 derives C and D from
+     `env.json → args.n_construct` (it refused any value but 32 before) and refuses a top-up run built on a
+     different C. Test `test_windows_follow_n_construct`.
+- **P8 (pooled top-up draws in x_rt and Δ_M).** Since commit `78ce2cb86` (2026-11-01, before any R2 data), a
+  pooled top-up draw enters x_rt as ln(c_d · c(band) / c_own(band)) = x_band + ln r_d, and its Δ_M term as
+  c_d − c_own(band_mean): both within the draw's own run, as its ratio already was (§6.5). c_own is the draw's own
+  run's comparator cost on the same windows. This replaces P6 item 6's sentence "x_rt, Δ_M and the cost tables
+  still use costs": x_rt and Δ_M are within-run, and only the cost tables still use costs. The decision run's own
+  draws enter unchanged. Test `test_pooled_x_rt_and_delta_m_are_within_run`.
+
+**Post-unblinding amendments, 2026-11-02 (UTC). Found after unblinding; the frozen rule decided the verdict;
+filed for the successor.** Source: the critic's result review (`critic_result_review_2026-11-02.md`, findings F-1,
+F-2, F-4, F-5) and the coordinator's closeout decisions. None of these changes §1, §6 or the verdict on run R2
+(`BEYOND-COSTLIER`, note `LOW-POWER`). Numbers are from `results/pg1_full_a1/closeout_2026-11-02.json → results`
+(written by `scripts/realizednull_closeout.py`) unless another key is named.
+
+- **U1 (G-MDENOM's condition).** §6.1, with P4 item 9, fires G-MDENOM only when the 95% interval of c_D(`band_mean`)
+  contains 0 or lies wholly below max_s c_D(`haar_mean_s`). On R2 the D point, 0.005255 nats/token, was below all
+  three Haar_mean draws (0.006492–0.007720; ratios 0.68–0.81), but the interval [0.001545, 0.009017] reached above
+  the largest, so the gate did not fire and θ_M was formed over a denominator that a random 32-dim subspace's
+  mean-ablation cost matches (`band_mean_floor_D`; on F the ratios are 1.03–2.06, `band_mean_floor_F`). The
+  successor's rule fires when band_mean cannot be told apart from the Haar_mean floor, for example when its
+  interval overlaps the Haar_mean range; Δ_M then decides step M. On R2 step M passes under either rule: Δ_M
+  is 0.1303 [0.1263, 0.1343] on D and 0.1151 [0.1115, 0.1186] on F, against ε_M 0.002 (`delta_M_D`, `delta_M_F`).
+  The value θ_M = 14.16 depends on the rule; the step-M outcome does not.
+- **U2 (LOW-POWER had no registered effect size for the costlier direction).** §6.2 defines p_beyond_at_1.30 and
+  h2_reachable_at_1.30 at θ_R = 1.30, the cheaper side (H2a). §11 row 3 gives H2b only "hi < 0.877", with no
+  effect size. §6.4 attached `LOW-POWER` to `BEYOND-COSTLIER` with the cheaper-side figure, 0.000113. The formula
+  is symmetric in ln θ, so the figure at θ_R = 1/1.30 is the same 0.000113 and the note stands. The successor
+  registers an effect size for each H2 side, defines p_beyond and reachability by |ln θ|, and prints the
+  registered size and the observed |ln θ| beside the power figure. On R2 the observed |ln θ_R| is 0.809, the
+  prediction-interval clause needs 0.369, and the frozen formula at the observed effect gives 1.000000
+  (`power_at_observed`).
+- **U3 (RT's spectral placement was an unmatched variable).** Every RT-family frame lies in a top-m* eigenspace of
+  the layer's all-position Gram at layers 1–17 (bottom-m* at layer 0). Median m* is 178–624 at layers 1–16 and 71
+  at layer 17. At layers 1–13 RT frames carry 0.05–0.10 of their weight on the top Gram eigenvector, against
+  0.17–0.53 for the band, EM, EM_T and spec (`spectral`; source `arm_stats.json → per_basis.C_w0_63.<arm>.w_top1`).
+  Per unit of realized perturbation the three RT families cost 0.42–0.45 of the band and EM, EM_T and spec
+  0.97–1.18 (`per_unit`). §1.2's scope note named the family restriction, but no rule matched or varied the
+  placement, so it differs between RT and every other family. A successor matches it (top-eigenvector weight
+  per layer, and m) or varies it alone at fixed N.
+- **U4 (session 2 stopped under §6.6 by analogy), dated 2026-11-02.** Source: `JOURNAL.md`, the S4c and S4d
+  entries, and the coordinator's closeout decision. §6.6's row "smoke timing projects R2 above 4 GPU-h" is written
+  for session 1's R2. It was applied to session 2 by analogy on the smoke's timing (`results/q14_smoke_a1/`:
+  0.266 s per window forward uncontended against §12.1's 0.168 s; `construct_all` on the CPU unfinished after
+  1.863 h against §12.1's about 5 min on the GPU), and the box was destroyed before `q14_full` started. The spec
+  registers no label for this case: the stop is not `RUN-DOES-NOT-COUNT` or any other §6.4 label. §11 row 15 is
+  left unfilled. §12.1's one full re-rental is unspent. The scope decision is the user's. A relaunch needs a dated
+  amendment for the construction-step code change, with §1 and §6 unchanged, a new preflight stamp and a new
+  smoke. Its result is registered under the frozen G-SCALE floor of 5; on GB-3's banked per-window NLL G-SCALE
+  reads 4.129 on D = 64–97 (`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted
+  `RUN-DOES-NOT-COUNT (G-SCALE)`. None of this changes §1, §6 or the verdict on run R2.
 
 ---
 
