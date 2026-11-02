@@ -442,3 +442,149 @@ and also 0–97, which contains C; at C = 0–97 only the in-sample 0–97 exist
   results/realizednull_pg1_gencal_a1 --budget-min 45 --detach`. Result: **`i-0af1d06ed9f69766b`,
   `g6.xlarge`, us-east-1d, LaunchTime 04:03:23Z**, reaper at 04:58:24Z. First type tried. `pg ps` also shows
   `i-097a247b244d8944b` (`g6e.2xlarge`, another study's job).
+
+## 2026-11-01 · S1f: G-GEN calibration finished (gencal_a1; times UTC, 2026-11-02)
+
+**Answer.** At the frozen 32 construction windows the match does not hold off C. On the registered G-GEN
+windows 32–97, **9 of 40 rt draws and 2 of 40 emt draws** are within 5%; the median summed ratios are 0.942 and
+0.937. So G-DRAWS:R (9 < 32) and G-DRAWS:T (2 < 32) would fail in R2. At 64 windows, on the 34 windows 64–97
+outside C, 39 of 40 pass in both families (medians 0.977 and 0.967). At 98 windows no window below 98 lies
+outside C. Its 0–97 values (medians 1.000) are in-sample and test nothing about generalization.
+
+**Outcome.** `pg watch` returned 0. STATUS `exit=0`. `events.jsonl`:
+
+| stage | UTC |
+|---|---|
+| `start` (`budget_s` 2700) | 04:06:32 |
+| `model_load` | 04:07:22 |
+| `model_loaded` | 04:07:42 |
+| `corpus` | 04:07:44 |
+| `gram` | 04:07:59 |
+| `construct`, C = 0–31 | 04:08:25 |
+| `verify_c`, then `gen` | 04:13:28, 04:13:34 |
+| `construct`, C = 0–63 | 04:14:19 |
+| `verify_c`, then `gen` | 04:19:20, 04:19:31 |
+| `construct`, C = 0–97 | 04:20:16 |
+| `verify_c`, then `gen` | 04:25:18, 04:25:35 |
+| `done` | 04:25:57 |
+
+- `job.log` ends `REALIZEDNULL_PG1_GENCAL_OK`. Neither registered pivot applies. This was one launch.
+- Collected to `studies/realizednull/results/pg1_gencal_a1/` with
+  `aws s3 sync s3://pg-lineage-769063704696/results/realizednull_pg1_gencal_a1/out/ studies/realizednull/results/pg1_gencal_a1/ --profile fuelos --region us-east-1`.
+  `job.log`, `STATUS` and `heartbeat.jsonl` were then copied beside it with `aws s3 cp`.
+- `pg ack` removed the prefix from `registry/active/`. At 04:27:01Z, `i-0af1d06ed9f69766b` was
+  `shutting-down` and `pg ps` printed "no pg-lineage instances running".
+- `pg audit` lists two orphan reapers:
+  - `pg-reap-i-0af1d06ed9f69766b` (ours) fires at 04:58:24Z against the terminated instance, then deletes itself.
+  - `pg-reap-i-097a247b244d8944b` belongs to the other study's instance.
+  - Both were left alone.
+
+**Per C size and family.** In the tables:
+- G-MATCH is hook-verified on C.
+- G-GEN cells read passes / median summed ratio / worst summed ratio (worst = furthest from 1).
+- Ratios are draw over dose × band, from `gencal.json → by_C`.
+
+C = 0–31 (the frozen setting):
+
+| family | attempted | matched | G-MATCH | G-GEN on 32–97 (registered) | G-GEN on 0–97 (contains C) | unreachable layers |
+|---|---|---|---|---|---|---|
+| rt | 40 | 40 | 40 | 9/40 · 0.9416 · 0.9245 | 38/40 · 0.9608 · 0.9483 | none |
+| rtall | 5 | 5 | 5 | 4/5 · 0.9724 · 0.9478 | 5/5 · 0.9819 · 0.9644 | none |
+| rthalf | 3 | 3 | 3 | 2/3 · 0.9609 · 0.9272 | 3/3 · 0.9735 · 0.9510 | none |
+| rt2x | 3 | 0 | — | — | — | 17 (3 of 3 draws, every redraw) |
+| emt | 40 | 40 | 40 | 2/40 · 0.9369 · 0.9126 | 35/40 · 0.9576 · 0.9395 | none |
+
+C = 0–63:
+
+| family | attempted | matched | G-MATCH | G-GEN on 64–97 (outside C) | G-GEN on 0–97 (contains C) | unreachable layers |
+|---|---|---|---|---|---|---|
+| rt | 40 | 40 | 40 | 39/40 · 0.9773 · 0.9478 | 40/40 · 0.9924 · 0.9821 | none |
+| rtall | 5 | 5 | 5 | 5/5 · 0.9871 · 0.9828 | 5/5 · 0.9955 · 0.9931 | none |
+| rthalf | 3 | 3 | 3 | 3/3 · 0.9787 · 0.9660 | 3/3 · 0.9914 · 0.9888 | none |
+| rt2x | 3 | 0 | — | — | — | 17 |
+| emt | 40 | 40 | 40 | 39/40 · 0.9671 · 0.9447 | 40/40 · 0.9882 · 0.9815 | none |
+
+C = 0–97 (no set outside C below window 98):
+
+| family | attempted | matched | G-MATCH | G-GEN on 0–97 (= C) | unreachable layers |
+|---|---|---|---|---|---|
+| rt | 40 | 40 | 40 | 40/40 · 1.0003 · 0.9956 | none |
+| rtall | 5 | 5 | 5 | 5/5 · 1.0007 · 1.0021 | none |
+| rthalf | 3 | 3 | 3 | 3/3 · 0.9987 · 0.9986 | none |
+| rt2x | 3 | 0 | — | — | 17 |
+| emt | 40 | 40 | 40 | 40/40 · 0.9996 · 0.9950 | none |
+
+- G-PIVOT is 0.0 in every family at every C.
+- G-EXHAUST is 0.0, except rt2x at 1.0.
+- G-REACH fails only for rt2x, at layer 17, at all three C sizes. Three draw indices needed a redraw at each C.
+
+**G-DRAWS** (valid = matched, G-MATCH on C and G-GEN on the set, as N1's `gates()` counts; frozen need ≥ 32 of 40):
+
+| C | G-GEN set | R (rt) | T (emt) |
+|---|---|---|---|
+| 0–31 | 32–97 (registered: R2's G-GEN) | 9 — **fail** | 2 — **fail** |
+| 0–31 | 0–97 (contains C) | 38 — pass | 35 — pass |
+| 0–63 | 64–97 | 39 — pass | 39 — pass |
+| 0–63 | 0–97 | 40 — pass | 40 — pass |
+| 0–97 | 0–97 (= C) | 40 — pass | 40 — pass |
+
+The C = 0–31 / 32–97 row is the frozen rule: the same C, seeds, grids and windows R2's `splits()` gives. R2's
+Gram on 32–97 is one `gram_pass` where this run sums two. They differ only by fp32 summation order.
+
+**Where the shortfall sits** (C = 0–31, on 32–97).
+- rt: the per-layer median ratio is 0.873 at layer 15 and 0.893 at layer 16. The other heavy layers are
+  0.93–1.00. Layer 15 or 16 is the worst heavy layer for 34 of 40 rt draws.
+- emt: 0.891 at layer 14 and 0.864 at layer 15. Layer 14 or 15 is the worst heavy layer for 31 of 40 emt draws.
+- Layer 0 is the only light layer. Its share of the summed target is 1.5e-7 (N_T) and 6.1e-6 (E_T); it is free
+  in the construction and not counted.
+
+**One draw that passes and one that fails** (C = 0–31):
+
+| draw | ratio on the C Gram | hook-verified G-MATCH | ratio on 32–97 | G-GEN | worst heavy layer |
+|---|---|---|---|---|---|
+| rt_s0 | 0.99891 | 0.99891 | 0.9546 | pass | layer 1, 0.889 |
+| rt_s1 | 0.99936 | 0.99936 | 0.9444 | fail | layer 15, 0.847 |
+
+**Instrument checks.**
+- Fit on C: the band's quantity on C from the Gram and from the hooks agrees within 5e-6 (max per-layer relative
+  difference, every quantity, every C). G-MATCH passes 40/40 for rt and emt at every C.
+- Identity: at C = 0–97 the G-GEN path (model coordinates, `realized_quantity` on the 0–97 Gram) reproduces each
+  draw's construction-time ratio (eigen-coordinates) to at most 9e-16.
+- The shortfall falls as C grows. The rt medians outside C are:
+  - 0.91 at C = 0–3 (smoke, on 4–5);
+  - 0.942 at C = 0–31;
+  - 0.977 at C = 0–63.
+
+  This is not a matched contrast: the held-out windows differ.
+- No external known number is reproduced: the mode runs no NLL pass.
+
+**Compute** (`compute.json`).
+
+| quantity | C = 0–31 | C = 0–63 | C = 0–97 |
+|---|---|---|---|
+| t_con (s per layer-draw; smoke 0.0196) | 0.0207 | 0.0202 | 0.0203 |
+| construction wall-clock (s) | 302 | 301 | 302 |
+| of which grid scan (s) | 264 | 262 | 262 |
+| of which draws (s) | 41 | 40 | 40 |
+| verification (s) | 5.8 | 11.3 | 17.3 |
+| G-GEN (s) | 45 | 45 | 22 |
+
+- Shared stages: Gram over 98 windows 24 s, banks 50 s, model 22 s, corpus 15 s. Job wall-clock is 19.4 min.
+- Peak host RSS (`ru_maxrss`) is **12.020 GiB**; the smoke's was 11.998. The highest heartbeat sample after the
+  load is 8.62 GiB, so the peak falls in the model load (04:07:22–04:07:42, between samples of 0.74 and 3.28 GB).
+- Peak GPU memory 6.74 GiB. The instance ran 04:03:23–04:27, about 0.4 h of `g6.xlarge`.
+
+**Not settled.**
+1. The 32-against-64 comparison carries a window-set difference: 32–97 against 64–97. C = 0–31's ratio on
+   64–97 alone is not in the artifact. `gencal.json` banks ratios, not the absolute per-set quantities, so it
+   cannot be recovered by subtraction.
+2. At C = 0–97, G-GEN has no window below 98 to read. A held-out check there would need F (sealed) or more
+   windows.
+3. The brief named D as 0–97; §4.2 says D = 32–97 (R = 0–97). Both sets are reported, and the registered one
+   decides the G-DRAWS rows above.
+4. `infra_tree` moved from `8286415a97a3…` (`realizednull-code-v1.0`) to `c8640faddd8b…` with `--gram-only`.
+5. The model-load peak is 20 MiB above the 12 GiB line the S1e extrapolation used. The host has 16 GiB. No OOM.
+6. SPEC §0.4 P6 item 6 still says x_rt and Δ_M use costs. Since `78ce2cb86` they are within-run. The spec text is
+   not changed here.
+
+R2 was not launched. No spec text was changed.
