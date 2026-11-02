@@ -1,0 +1,319 @@
+{
+ "inputs": {
+  "run": "studies/reuse/results/ab_sniper/1",
+  "items": "studies/reuse/inputs/sniper_items.json",
+  "items_sha256": "a5d212c8248564645a9e607d4c3be6639121c0e90cdd15b7ca1088e4b1732218",
+  "failing_input_mode": "swap_own_random"
+ },
+ "gates": {
+  "known_number t15": {
+   "value": 0.0,
+   "tol": 0.01,
+   "failing_input": {
+    "input": "a_wrong at T_15: the previous grid checkpoint's exemplar_a",
+    "value": 0.19487728677276725
+   },
+   "identity": {
+    "value": 0.0,
+    "reason": "the bank against itself"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t15/heads/metrics.json"
+   ]
+  },
+  "completeness t15": {
+   "value": 0.0010306638723704964,
+   "tol": 0.01,
+   "failing_input": {
+    "input": "the column from the wrong layer",
+    "value": 0.3238200545310974
+   },
+   "identity": {
+    "value": null,
+    "reason": "no identity input is banked for completeness"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t15/heads/metrics.json"
+   ]
+  },
+  "head_check t15": {
+   "value": 0.0003412110381759703,
+   "tol": 0.01,
+   "median_err": 0.00011566196917556226,
+   "n_contexts": 50,
+   "rule": "every context's error <= 0.01 (relative to the pole's max |g| (|u|) at the job's contexts, as unite_route.completeness); the failing input fails when its median error > 0.01",
+   "failing_input": {
+    "input": "the wrong layer",
+    "value": 0.11252156645059586
+   },
+   "identity": {
+    "value": null,
+    "reason": "the check compares two readings of one forward; no identity input exists"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t15/heads/metrics.json"
+   ]
+  },
+  "identity t15": {
+   "value": 0.0,
+   "tol": 0.001,
+   "n_contexts": 153,
+   "failing_input_n": 153,
+   "failing_input": {
+    "input": "own_direct_m40 (contexts over 1e-3)",
+    "value": 153
+   },
+   "identity": {
+    "value": null,
+    "reason": "the gate is read on the identity arm itself; its value is the identity value"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t15/heads/metrics.json",
+    "studies/reuse/results/ab_sniper/1/t15/heads/falls/*.npz"
+   ]
+  },
+  "known_number t10": {
+   "value": 0.0007734560594757688,
+   "tol": 0.01,
+   "failing_input": {
+    "input": "a_wrong at T_10: the previous grid checkpoint's exemplar_a",
+    "value": 0.1468453072399958
+   },
+   "identity": {
+    "value": 0.0,
+    "reason": "the bank against itself"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t10/heads/metrics.json"
+   ]
+  },
+  "completeness t10": {
+   "value": 0.0012794611975550652,
+   "tol": 0.01,
+   "failing_input": {
+    "input": "the column from the wrong layer",
+    "value": 0.24074269086122513
+   },
+   "identity": {
+    "value": null,
+    "reason": "no identity input is banked for completeness"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t10/heads/metrics.json"
+   ]
+  },
+  "head_check t10": {
+   "value": 0.0003193503653164953,
+   "tol": 0.01,
+   "median_err": 0.00013039755867794156,
+   "n_contexts": 50,
+   "rule": "every context's error <= 0.01 (relative to the pole's max |g| (|u|) at the job's contexts, as unite_route.completeness); the failing input fails when its median error > 0.01",
+   "failing_input": {
+    "input": "the wrong layer",
+    "value": 0.1026037335395813
+   },
+   "identity": {
+    "value": null,
+    "reason": "the check compares two readings of one forward; no identity input exists"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t10/heads/metrics.json"
+   ]
+  },
+  "identity t10": {
+   "value": 0.0,
+   "tol": 0.001,
+   "n_contexts": 50,
+   "failing_input_n": 50,
+   "failing_input": {
+    "input": "own_direct_m40 (contexts over 1e-3)",
+    "value": 50
+   },
+   "identity": {
+    "value": null,
+    "reason": "the gate is read on the identity arm itself; its value is the identity value"
+   },
+   "pass": true,
+   "failing_input_failed": true,
+   "ok": true,
+   "artifact": [
+    "studies/reuse/results/ab_sniper/1/t10/heads/metrics.json",
+    "studies/reuse/results/ab_sniper/1/t10/heads/falls/*.npz"
+   ]
+  }
+ },
+ "medians": {
+  "t15": {
+   "10": {
+    "own": -0.005459250736279485,
+    "cross": 0.27187612048099513,
+    "random": 0.3562654496342843,
+    "foreign": 0.20106833299511287,
+    "active": 0.05993445824519379,
+    "I": -21.81717950242612
+   },
+   "20": {
+    "own": 0.01850027003061908,
+    "cross": 0.4894445558580055,
+    "random": 0.604530862232608,
+    "foreign": 0.3341039233367206,
+    "active": 0.10249513376136676,
+    "I": 17.824892219149362
+   },
+   "40": {
+    "own": 0.05660509374641701,
+    "cross": 0.7291640590404131,
+    "random": 0.8191292416224598,
+    "foreign": 0.4568535712694672,
+    "active": 0.11958997162204804,
+    "I": 9.91511561406492
+   }
+  },
+  "t10": {
+   "10": {
+    "own": 0.03207730826699466,
+    "cross": 0.33406640547753164,
+    "random": 0.38214414138708197,
+    "foreign": 0.07708161852250936,
+    "active": -0.021863928717019802,
+    "I": 7.6058742796923955
+   },
+   "20": {
+    "own": 0.05206637366790319,
+    "cross": 0.4855763789974615,
+    "random": 0.5592455291121652,
+    "foreign": 0.21045217972198255,
+    "active": -0.09801755890484451,
+    "I": 5.221522925129013
+   },
+   "40": {
+    "own": -0.012827767277518559,
+    "cross": 0.654786345495515,
+    "random": 0.7623337194582201,
+    "foreign": 0.35466692276766376,
+    "active": -0.09207420959788123,
+    "I": -8.114939119547394
+   }
+  }
+ },
+ "room": {
+  "10": 0.3850941679119736,
+  "20": 0.23840574255731473,
+  "40": 0.16680927178960003
+ },
+ "room_shuffled": {
+  "10": -0.00010201712725965706,
+  "20": 0.09748568078164388,
+  "40": -0.0796894146791457
+ },
+ "references_T15": {
+  "10": {
+   "ceiling_I": [
+    1.3141640362364322,
+    0.9994848036011016,
+    0.8670154489023022
+   ],
+   "planted_I": [
+    0.263323951870376,
+    0.10944187200893424,
+    0.6533980450023227
+   ],
+   "planted_I_shuffled": [
+    1.012461567165911,
+    -2.161870371028886,
+    0.8837141027904135
+   ],
+   "ceiling_median": 0.9994848036011016,
+   "planted_p95": 0.614390635689128,
+   "planted_shuffled_p95": 0.9995868207283612
+  },
+  "20": {
+   "ceiling_I": [
+    1.1891236351611665,
+    1.002350741356179,
+    0.7673058916356406
+   ],
+   "planted_I": [
+    0.36079240607079377,
+    0.3097774559762899,
+    0.8087397313242054
+   ],
+   "planted_I_shuffled": [
+    0.9210259053655114,
+    0.6735260854648242,
+    0.7594174574557483
+   ],
+   "ceiling_median": 1.002350741356179,
+   "planted_p95": 0.7639449987988642,
+   "planted_shuffled_p95": 0.9048650605745351
+  },
+  "40": {
+   "ceiling_I": [
+    1.0850306215574734,
+    0.9958861062968695,
+    0.8316136489077505
+   ],
+   "planted_I": [
+    0.6606295649081201,
+    0.49622198312187704,
+    0.8477931977960639
+   ],
+   "planted_I_shuffled": [
+    1.0144671587942198,
+    1.0823653389962147,
+    0.9028450507172221
+   ],
+   "ceiling_median": 0.9958861062968695,
+   "planted_p95": 0.8290768345072694,
+   "planted_shuffled_p95": 1.0755755209760152
+  }
+ },
+ "freeze_rule": {
+  "choice": null,
+  "candidates": [
+   10,
+   20,
+   40
+  ],
+  "own_median": {
+   "10": -0.005459250736279485,
+   "20": 0.01850027003061908,
+   "40": 0.05660509374641701
+  },
+  "room": {
+   "10": 0.3850941679119736,
+   "20": 0.23840574255731473,
+   "40": 0.16680927178960003
+  },
+  "floor": 0.25,
+  "room_line": 0.2,
+  "why": "no h reaches median own >= 0.25 with room >= 0.2"
+ },
+ "artifact": [
+  "studies/reuse/results/ab_sniper/1/t15/heads/metrics.json",
+  "studies/reuse/results/ab_sniper/1/t10/heads/metrics.json",
+  "studies/reuse/results/ab_sniper/1/t15/heads/falls/*.npz",
+  "studies/reuse/results/ab_sniper/1/t10/heads/falls/*.npz"
+ ]
+}
