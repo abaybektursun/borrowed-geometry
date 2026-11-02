@@ -16,6 +16,10 @@ the native mask) writes metrics.json with `stopped` and returns.
 names (env, mask, mask_probe, pre0, ppl_R, ematch, construction, verify_C, gen_D, readout_validity). The
 analysis adds `run` and `pre1_reference`, which the job cannot know. Every number in it is on windows < 98.
 
+`--gram-only` (G-GEN calibration, not a registered run): the Grams over windows 0-97, then for C = windows 0-31,
+0-63 and 0-97 every RT-family and EM_T construction, its verification on C and G-GEN on 0-97 and on the windows
+of 0-97 outside C; writes gencal.json and compute.json only (gram_only).
+
     python3 scripts/realizednull_stamp.py
     ./infra/aws_pg/pg run infra.aws_pg.jobs.realizednull_pg1 --args " --smoke" \
         --type g6.xlarge,g6e.xlarge --weights models--google--paligemma-3b-pt-224 \
@@ -128,7 +132,11 @@ def parse_args(argv=None):
     ap.add_argument("--topup-families", default="")
     ap.add_argument("--slot-offset", type=int, default=0)
     ap.add_argument("--seed", type=int, default=20261101)
+    ap.add_argument("--gram-only", action="store_true")
     a = ap.parse_args(argv)
+    if a.gram_only:
+        assert not (a.smoke or a.topup_families), "--gram-only is its own run"
+        assert a.mask == "native", "--gram-only runs no forced-mask self-test"
     if a.smoke:
         assert not a.topup_families, "--smoke and --topup-families are separate runs"
         for k, v in SMOKE.items():
@@ -381,9 +389,10 @@ class Sink:
 
     def __init__(self, out, sample_split, now=C.utc_now):
         self.out = pathlib.Path(out)
-        self.sample_split = sample_split          # "smoke" | "discovery"
+        self.sample_split = sample_split          # "smoke" | "discovery" | None (--gram-only: no samples)
         self.now = now
-        for d in ("sealed/samples", f"samples/{sample_split}"):
+        self.out.mkdir(parents=True, exist_ok=True)
+        for d in ("sealed/samples", f"samples/{sample_split}") if sample_split else ():
             (self.out / d).mkdir(parents=True, exist_ok=True)
 
     def json(self, rel, obj):
@@ -819,6 +828,84 @@ def gen_rows(names, bases, fam, opD, bandD):
             if n in bases else None for n in names]
 
 
+# ---- --gram-only: G-GEN at construction sizes 32, 64 and 98 windows (pure; gram_only runs them) ----
+
+GRAM_BLOCKS = (range(0, 32), range(32, 64), range(64, F0))     # disjoint; one gram_pass each
+GRAM_C = (32, 64, F0)                                          # C = windows 0..n-1, the blocks below n
+
+
+def add_grams(blocks):
+    """gram_pass's all-position and text-position Grams summed over disjoint window blocks (fp32)."""
+    return {k: [sum(b[k][L] for b in blocks) for L in range(len(blocks[0][k]))] for k in ("all", "T")}
+
+
+def gen_sets(n_construct):
+    """G-GEN's window sets for C = windows 0..n_construct-1: windows 0-97, and the windows of 0-97 outside C
+    (main()'s D, the set the registered G-GEN reads) when there are any."""
+    return [list(range(F0))] + ([list(range(n_construct, F0))] if n_construct < F0 else [])
+
+
+def gen_quantities(bases, cons, band, Ms, g):
+    """G-GEN's per-layer inputs on one window set's Grams g, through main()'s Gram-on-D operators (opD): the
+    band's quantity on each matched quantity, and each basis's on its family's. summed_quantity is the sum of
+    these terms in this order."""
+    R = _n1()
+    grams = arm_stats_grams(g, None, Ms)
+    eye = np.eye(Ms[0].shape[0])
+    op = {"N_T": (Ms, grams["T"]), "N_all": (Ms, grams["all"]), "E_T": ([eye] * len(Ms), grams["T"])}
+
+    def per(U, q):
+        Mq, Sq = op[q]
+        return [R.realized_quantity(U[L], Mq[L], Sq[L]) for L in range(len(U))]  # N1: realized_quantity
+    return {"band": {q: per(band, q) for q in op},
+            "draws": {n: per(U, FAMILIES[cons[n]["family_name"]]["q"]) for n, U in bases.items()}}
+
+
+def gencal_entry(C_w, fam_draws, cons, hookq, gen):
+    """One construction size of gencal.json, from the job's gate functions. Per family: draws attempted and
+    matched; G-REACH, G-PIVOT, G-EXHAUST (family_gates); G-MATCH on C (match_gate on verify_rows); on each
+    G-GEN window set (gen: {key: gen_quantities}) each draw's summed ratio to dose × the band's (gen_rows'
+    ratio; pass within 5%), its per-layer ratios and its worst heavy layer (target >= 1% of the sum); the
+    valid draws (matched, G-MATCH and G-GEN, as N1's gates() counts them). Then G-DRAWS:R and G-DRAWS:T
+    (valid >= 0.8 × attempted) on each set."""
+    R = _n1()
+    fams = {}
+    for fam, names in fam_draws.items():
+        if not names:
+            continue
+        f = FAMILIES[fam]
+        match = {n: match_gate(r["N"], r["targets"], C_w)
+                 for n, r in zip(names, verify_rows(hookq, names, fam)) if r is not None}
+        row = {"attempted": len(names), "matched": sum(bool(cons[n]["matched"]) for n in names),
+               **family_gates(cons, names),
+               "G-MATCH": {"n_pass": sum(m["pass"] for m in match.values()), "draws": match},
+               "G-GEN": {}, "valid": {}}
+        for kD, q in gen.items():
+            band = q["band"][f["q"]]
+            t = f["dose"] * np.asarray(band)
+            heavy = np.flatnonzero(t >= 0.01 * t.sum())
+            draws = {}
+            for n in names:
+                if n in q["draws"]:
+                    ratio = float(sum(q["draws"][n])) / (f["dose"] * float(sum(band)))
+                    per = np.asarray(q["draws"][n]) / t
+                    Lw = int(heavy[np.argmax(np.abs(per[heavy] - 1))])
+                    draws[n] = {"ratio_sum": ratio, "pass": abs(ratio - 1) <= R.GEN_TOL, "ratio_per_layer": per,
+                                "worst_heavy_layer": Lw, "worst_heavy_ratio": float(per[Lw])}
+            rs = [d["ratio_sum"] for d in draws.values()]
+            row["G-GEN"][kD] = {"n": len(draws), "n_pass": sum(d["pass"] for d in draws.values()),
+                                "median_ratio_sum": float(np.median(rs)) if rs else None,
+                                "worst_ratio_sum": max(rs, key=lambda r: abs(r - 1)) if rs else None,
+                                "draws": draws}
+            row["valid"][kD] = [n for n in names if n in match and match[n]["pass"] and draws[n]["pass"]]
+        fams[fam] = row
+    need = lambda fam: R.DRAWS_MIN_SHARE * fams[fam]["attempted"]
+    draws_gate = {stat: {kD: {"valid": len(v), "planned": fams[fam]["attempted"], "pass": len(v) >= need(fam)}
+                         for kD, v in fams[fam]["valid"].items()}
+                  for stat, fam in (("R", "rt"), ("T", "emt")) if fam in fams}
+    return {"families": fams, "G-DRAWS": draws_gate}
+
+
 def arm_stats_grams(g, V, Ms):
     """arm_stats' grams on one split (N1): Σ_all and Σ_T in fp64, C's eigenbasis V, and this split's
     realized-share denominators tr(M Σ), the sum eigencoords returns as denom."""
@@ -1054,10 +1141,87 @@ def sample_payload(header, sel, scores, none, units, targets, tok):
     return {**header, "windows": recs, "examples": ex}
 
 
+def gram_only(a, sink, pg, units, band, gate_env, lap, stages):
+    """--gram-only: gram_pass over each of GRAM_BLOCKS (windows 0-97), then for each C of GRAM_C: eigen_sets,
+    grids, every RT-family and EM_T draw at the registered seeds (construct_family), verify_pass on that C,
+    and G-GEN on each gen_sets window set (gencal_entry). gencal.json and compute.json are rewritten after
+    each C. No NLL pass, no samples, nothing under sealed/."""
+    def stage(name, **kw):
+        sink.event(name, **kw)
+        sink.json("progress.json", {"stage": name, **kw, "utc": sink.now()})
+
+    stage("gram")
+    blocks = [gram_pass(pg, units, list(r), a.mask, class_sums=False)[0] for r in GRAM_BLOCKS]
+    lap("gram")
+    W64 = [layer.self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy() for layer in pg.layers]
+    Ms = [W.T @ W for W in W64]
+    del W64
+    sl = draw_slots(a)
+    used_q = sorted({FAMILIES[f]["q"] for f in FAMILIES if sl[f]})
+    doc = {"program": "realizednull", "job": "realizednull_pg1", "mode": "gram_only", "G-ENV": gate_env,
+           "gram_blocks": [wkey("block", r) for r in GRAM_BLOCKS], "by_C": {}}
+    comp = {"t_con": {}, "construction_wall_s": {}}
+    for n_c in GRAM_C:
+        C_w = list(range(n_c))
+        kC = wkey("C", C_w)
+        stage("construct", n_construct=n_c)
+        t0 = time.time()
+        gC = add_grams([b for b, r in zip(blocks, GRAM_BLOCKS) if r.stop <= n_c])
+        ecT, ecA = eigen_sets(gC, (layer.self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
+                                   for layer in pg.layers))
+        del gC
+        fam_in = quantity_inputs(ecT, ecA)
+        tgt = band_targets(fam_in, band)
+        grids = quantity_grids(fam_in, used_q, CONSTRUCT_KW)
+        lap(f"grid_{kC}")
+        cons, fam_draws, built, t_con = {}, {}, {}, 0.0
+        for fam in FAMILIES:
+            recs, bases, t = construct_family(fam, sl[fam], fam_in, tgt, grids, {**CONSTRUCT_KW, "max_redraws": 3})
+            cons.update(recs)
+            fam_draws[fam] = list(recs)
+            built.update(bases)
+            t_con += t
+        del ecT, ecA, fam_in
+        n_ld = sum(len(v) for v in fam_draws.values()) * len(pg.layers)
+        comp["t_con"][kC] = t_con / n_ld if n_ld else None
+        comp["construction_wall_s"][kC] = time.time() - t0
+        lap(f"construct_{kC}")
+        stage("verify_c", n_construct=n_c)
+        hookq = verify_pass(pg, units, C_w, a.mask, verify_entries(band, built, cons))
+        lap(f"verify_c_{kC}")
+        stage("gen", n_construct=n_c)
+        gen = {}
+        for ws in gen_sets(n_c):
+            g = add_grams([b for b, r in zip(blocks, GRAM_BLOCKS) if r.start >= ws[0]])
+            assert sorted(w for r in GRAM_BLOCKS if r.start >= ws[0] for w in r) == ws, ws
+            gen[wkey("D", ws)] = gen_quantities(built, cons, band, Ms, g)
+            del g
+        entry = gencal_entry(C_w, fam_draws, cons, hookq, gen)
+        doc["by_C"][kC] = {**entry, "n_construct": n_c, "t_con": comp["t_con"][kC],
+                           "construction_wall_s": comp["construction_wall_s"][kC],
+                           "gen_sets": {k: "outside C" if k != wkey("D", range(F0)) else "contains C" for k in gen},
+                           "construction": cons, wkey("band_targets", C_w): tgt, "grids": grids,
+                           wkey("band_hook", C_w): {k.split("|")[1]: v for k, v in hookq.items()
+                                                    if k.startswith("band|")}}
+        lap(f"gen_{kC}")
+        sink.json("gencal.json", doc)
+        sink.json("compute.json", {"seconds_per_stage": stages, **comp,
+                                   "peak_host_rss_gib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20,
+                                   "peak_gpu_mem_gib": torch.cuda.max_memory_allocated() / 2 ** 30})
+        for fam, r in entry["families"].items():
+            print(f"[gencal] {kC} {fam}: attempted {r['attempted']} matched {r['matched']} "
+                  f"G-MATCH {r['G-MATCH']['n_pass']} " + " ".join(
+                      f"| {k} G-GEN {v['n_pass']}/{v['n']} median {v['median_ratio_sum']} worst {v['worst_ratio_sum']}"
+                      for k, v in r["G-GEN"].items()), flush=True)
+        del built, hookq, gen, cons
+    sink.event("done")
+    print(f"REALIZEDNULL_PG1_GENCAL_OK sizes={list(doc['by_C'])}", flush=True)
+
+
 def main(argv=None):
     a = parse_args(argv)
     sp = splits(a.n_windows, a.n_construct)
-    sink = Sink(a.out, "smoke" if a.smoke else "discovery")
+    sink = Sink(a.out, None if a.gram_only else "smoke" if a.smoke else "discovery")
     budget_s = budget_s_from_cmdline(parent_cmdline())
     sink.event("start", budget_s=budget_s)
     t_stage, stages = time.time(), {}
@@ -1141,6 +1305,17 @@ def main(argv=None):
     jm = {"env": {k: env[k] for k in R.ENV_KEYS + ("_attn_implementation",)}, "mask": a.mask}
     sink.json("env.json", env)
     lap("model")
+    if a.gram_only:
+        sink.event("corpus")
+        texts = build_windows(tok, a.n_windows, WINDOW)
+        units, _ = make_units(texts, tok, processor, blank)
+        image_id = tok.convert_tokens_to_ids("<image>")
+        for u in units:
+            assert u["pos"] == N_PREFIX, u["pos"]
+            assert bool((u["input_ids"][0, :N_IMAGE] == image_id).all()) and \
+                int(u["input_ids"][0, N_IMAGE]) == tok.bos_token_id
+        lap("corpus")
+        return gram_only(a, sink, pg, units, B["band"], gates["G-ENV"], lap, stages)
 
     # ---- probes (window 0), then the forced-mask self-test step (§2.4) ----
     rec_probe = {}

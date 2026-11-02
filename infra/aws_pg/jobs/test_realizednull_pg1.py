@@ -717,3 +717,83 @@ def test_smoke_main_parses_and_writes_start_marker_without_a_model(tmp_path, mon
     assert [r["stage"] for r in rows] == ["start"] and rows[0]["budget_s"] == 2400
     assert (tmp_path / "samples/smoke").is_dir() and (tmp_path / "sealed/samples").is_dir()
     assert not (tmp_path / "samples/discovery").exists()
+
+
+def test_gram_only_flags_and_gencal_writer_on_tiny_grams(tmp_path, monkeypatch):
+    """--gram-only parses to the registered draw counts and refuses the smoke, a top-up and a forced mask; main()
+    writes `start` and makes no samples/ or sealed/ directory. On tiny synthetic Grams over GRAM_BLOCKS:
+    gen_quantities equals Σ_t ||W U Uᵀ h_t||² over the rows, gencal_entry's summed ratio is gen_rows' on the same
+    windows, a draw at 0.96 passes G-GEN and one at 0.94 does not, G-DRAWS counts matched, G-MATCH and G-GEN
+    draws, C = 0-97 has no held-out set, and the writer refuses a window set reaching 98."""
+    a = rn.parse_args(["--out", "x", "--gram-only"])
+    assert a.gram_only and not rn.parse_args(["--out", "x"]).gram_only
+    assert {f: len(rn.draw_slots(a)[f]) for f in rn.FAMILIES} == {"rt": 40, "rtall": 5, "rthalf": 3, "rt2x": 3,
+                                                                  "emt": 40}
+    for bad in (["--smoke"], ["--mask", "causal"], ["--topup-families", "rt", "--slot-offset", "40"]):
+        with pytest.raises(AssertionError):
+            rn.parse_args(["--out", "x", "--gram-only", *bad])
+    out = tmp_path / "out"
+    raw = (b"timeout\x00--signal=KILL\x002700s\x00/opt/pg/venv/bin/python\x00-m\x00"
+           b"infra.aws_pg.jobs.realizednull_pg1\x00--gram-only\x00--out\x00" + str(out).encode() + b"\x00")
+    monkeypatch.setattr(rn, "parent_cmdline", lambda: raw)
+
+    def before_model():
+        raise _BeforeModel
+    monkeypatch.setattr(rn, "hf_setup", before_model)
+    with pytest.raises(_BeforeModel):
+        rn.main(["--gram-only", "--out", str(out)])
+    assert [json.loads(x)["stage"] for x in (out / "events.jsonl").read_text().splitlines()] == ["start"]
+    assert not (out / "sealed").exists() and not (out / "samples").exists()
+
+    n, k, nL = 6, 2, rn.N_LAYERS
+    rng = np.random.default_rng(11)
+    H = [[rng.standard_normal((20, n)) for _ in range(nL)] for _ in rn.GRAM_BLOCKS]   # rows per block, layer
+    inT = slice(5, 15)                                                                # scored text rows
+    blocks = [{"all": [h.T @ h for h in Hb], "T": [h[inT].T @ h[inT] for h in Hb]} for Hb in H]
+    Ws = [rng.standard_normal((n, n)) for _ in range(nL)]
+    Ms = [W.T @ W for W in Ws]
+    band = [np.linalg.qr(rng.standard_normal((n, k)))[0] for _ in range(nL)]
+    scale = {"rt_s0": 1.0, "rt_s1": 0.96, "rt_s2": 0.94, "rt_s4": 1.0, "rthalf_s0": 0.5, "emt_s0": 1.0}
+    bases = {x: [U * c ** 0.25 for U in band] for x, c in scale.items()}             # N(c^¼ U) = c N(U)
+    ok = {"pivot": False, "matched": True, "reachable": True, "exhausted": False, "unreachable_layers": []}
+    cons = {x: {**ok, "family_name": x.rsplit("_s", 1)[0]} for x in [*scale, "rt_s3"]}
+    cons["rt_s3"].update(matched=False, reachable=False, exhausted=True, unreachable_layers=[17])
+    fam_draws = {"rt": [f"rt_s{s}" for s in range(5)], "rtall": [], "rthalf": ["rthalf_s0"], "rt2x": [],
+                 "emt": ["emt_s0"]}
+    hookq = {"band|N_T": np.ones(nL), "band|N_all": np.ones(nL), "band|E_T": np.ones(nL),
+             **{x: rn.FAMILIES[cons[x]["family_name"]]["dose"] * np.ones(nL) for x in bases}}
+    hookq["rt_s4"] = 1.02 * np.ones(nL)                                              # G-MATCH fails
+    C_w = list(range(32))
+    sets = rn.gen_sets(32)
+    assert sets == [list(range(98)), list(range(32, 98))] and rn.gen_sets(98) == [list(range(98))]
+    gen = {rn.wkey("D", ws): rn.gen_quantities(bases, cons, band, Ms, rn.add_grams(
+        [b for b, r in zip(blocks, rn.GRAM_BLOCKS) if r.start >= ws[0]])) for ws in sets}
+    L = 4
+    HT = np.concatenate([H[b][L][inT] for b in (1, 2)])
+    assert gen["D_w32_97"]["band"]["N_T"][L] == pytest.approx(((HT @ band[L] @ band[L].T @ Ws[L].T) ** 2).sum(),
+                                                             rel=1e-9)
+    assert gen["D_w32_97"]["band"]["E_T"][L] == pytest.approx(((HT @ band[L]) ** 2).sum(), rel=1e-9)
+    gD = rn.arm_stats_grams(rn.add_grams(blocks[1:]), None, Ms)
+    opD = {"N_T": (Ms, gD["T"]), "N_all": (Ms, gD["all"]), "E_T": ([np.eye(n)] * nL, gD["T"])}
+    rows = rn.gen_rows(fam_draws["rt"], bases, "rt", opD, {q: rn.summed_quantity(band, *opD[q]) for q in opD})
+
+    entry = rn.gencal_entry(C_w, fam_draws, cons, hookq, gen)
+    rt = entry["families"]["rt"]
+    assert (rt["attempted"], rt["matched"], rt["G-MATCH"]["n_pass"]) == (5, 4, 3)
+    assert rt["G-REACH"]["unreachable_layers"] == [17] and set(entry["families"]) == {"rt", "rthalf", "emt"}
+    g = rt["G-GEN"]["D_w32_97"]["draws"]
+    assert [g[x]["ratio_sum"] for x in g] == [r["N_sum"] / r["target_sum"] for r in rows if r is not None]
+    assert [g[x]["pass"] for x in ("rt_s0", "rt_s1", "rt_s2", "rt_s4")] == [True, True, False, True]
+    assert g["rt_s2"]["ratio_sum"] == pytest.approx(0.94) and g["rt_s2"]["worst_heavy_ratio"] == pytest.approx(0.94)
+    assert rt["G-GEN"]["D_w32_97"]["worst_ratio_sum"] == g["rt_s2"]["ratio_sum"]
+    assert entry["families"]["rthalf"]["G-GEN"]["D_w0_97"]["draws"]["rthalf_s0"]["ratio_sum"] == pytest.approx(1.0)
+    assert rt["valid"] == {"D_w0_97": ["rt_s0", "rt_s1"], "D_w32_97": ["rt_s0", "rt_s1"]}
+    assert entry["G-DRAWS"]["R"]["D_w32_97"] == {"valid": 2, "planned": 5, "pass": False}         # 2 < 0.8 × 5
+    assert entry["G-DRAWS"]["T"]["D_w32_97"] == {"valid": 1, "planned": 1, "pass": True}
+    sink = rn.Sink(tmp_path / "w", None, now=lambda: T0)
+    sink.json("gencal.json", {"by_C": {rn.wkey("C", C_w): entry}})
+    back = json.loads((tmp_path / "w/gencal.json").read_text())["by_C"]["C_w0_31"]
+    assert back["G-DRAWS"] == entry["G-DRAWS"] and not (tmp_path / "w/sealed").exists()
+    leak = rn.gencal_entry(C_w, fam_draws, cons, hookq, {rn.wkey("D", range(32, 99)): gen["D_w32_97"]})
+    with pytest.raises(AssertionError, match="G-NOLEAK"):
+        sink.json("gencal.json", leak)
