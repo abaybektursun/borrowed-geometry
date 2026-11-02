@@ -1273,3 +1273,262 @@ reference numbers and shapes apply to O3. Every §6 rule is unchanged.
 - On GB-3's banked numbers, G-SCALE at 14B is 4.13 on D, below the frozen floor of 5 (`HANDOFF_q14.md` item 1). It
   is unchanged here. The q14 gate test registers 4.13 as a failing input.
 - `HANDOFF_q14.md` items 1, 2, 4, 5 and 6 are not touched.
+
+## 2026-11-02 · S4c: preflight, test gate, plan and rental (§9.6 steps 4–6; times UTC)
+
+Executor session S4c, worktree `interp_research-realizednull`, branch `science/realizednull`, HEAD `a77ea3db9`
+(`HEAD:infra` = `1d4fc7e1cc99a6ef6e477ce204839e880ca69c3d`). Nothing under `out/sealed/` or any `sealed/` prefix is
+synced, read or summarized in this session.
+
+**Preflight (§9.6 step 4).**
+- 08:15:35Z: the untracked N4 stamp `infra/pg/realizednull_provenance.json` (sha256 `fbefce65…a1f6`) moved to the
+  scratchpad. `git status --porcelain -- infra` then printed nothing.
+- 08:15:41Z: `bash infra/vast/launch_preflight.sh` launched `i-03c25a8b0c5867a66` (g6e.2xlarge, tier 3) at
+  `a77ea3db9`. 08:25:10Z: `[preflight] PASS stamp a77ea3db9 pulled to the local gate`, exit 0 (9.5 min).
+- `a77ea3db9_pass.log`: `OK: 26/26 scenarios + invariants`, `T1 PASS`, `DRYRUN-V1 PASS`, `AMUNDSEN DRYRUN PASS`,
+  `T2b PASS`, `PREFLIGHT PASS (T3) a77ea3db9`.
+- `infra/vast/.preflight_pass` reads `a77ea3db9`; `a77ea3db9:infra` equals `HEAD:infra` (`1d4fc7e1…`).
+- 08:25:10Z: the stamp moved back; its sha256 is unchanged (`fbefce65…a1f6`). The preflight instance read
+  `shutting-down` at 08:25Z.
+
+**Five-file gate.** `python3 -m pytest infra/vast/cells/test_realizednull_q14.py
+infra/aws_pg/jobs/test_realizednull_pg1.py infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py
+scripts/test_realizednull_scripts.py -q`: **194 passed**, 1 warning (the existing scipy precision warning),
+255.1 s (08:15:43Z → 08:19:59Z).
+
+**Plan (§9.6 step 6), 08:25:29Z.**
+```
+offer   58337839  1x CMP 170HX          $0.400/hr  work=$6.15m  min_bid=$0.267  down=833Mb/s  disk=$0.13/GB/mo  ram=63GB/48c  rel=0.984  m152047  Kenya, KE
+offer   56735568  1x RTX PRO 5000       $0.753/hr  work=$4.56m  min_bid=$0.533  down=4831Mb/s  disk=$0.20/GB/mo  ram=47GB/48c  rel=0.980  m98453  , US
+offer   53428983  1x RTX PRO 6000 WS    $1.571/hr  work=$14.26m  min_bid=$1.077  down=822Mb/s  disk=$0.20/GB/mo  ram=126GB/20c  rel=0.995  m152588  Taiwan, TW
+offer   58779461  1x RTX PRO 6000 Max-Q $1.613/hr  work=$5.75m  min_bid=$1.360  down=2659Mb/s  disk=$0.13/GB/mo  ram=124GB/6c  rel=0.983  m137973  Norway, NO
+offer   57266226  1x RTX PRO 6000 WS    $1.813/hr  work=$6.40m  min_bid=$1.620  down=1634Mb/s  disk=$0.13/GB/mo  ram=186GB/24c  rel=0.999  m49782  Minnesota, US
+offer   55498888  1x RTX PRO 6000 WS    $2.007/hr  work=$7.08m  min_bid=$0.995  down=4796Mb/s  disk=$0.20/GB/mo  ram=125GB/48c  rel=0.997  m149294  New York, US
+
+6 offers (7 wedged hosts excluded)
+```
+No RTX A6000 passes the base filter. A read-only A6000 search at the same minute returned four offers, all
+bandwidth-charging; only 58617054 has host memory ≥ 56 GiB:
+
+| offer | $/h | host RAM (GiB) | dlperf | inet down / up (Mb/s) | $/GB down, up | machine | CPU |
+|---|---|---|---|---|---|---|---|
+| 51222007 | 0.486 | 47.2 | 54.5 | 754 / 373 | 0.0053, 0.0067 | m10234 RO | Xeon Gold 6248R, 6 cores |
+| **58617054** | **0.492** | **94.3** | **57.2** | **103 / 116** | **0.02, 0.02** | **m149573 AZ, US** | **Xeon Gold 6246R, 16 cores** |
+| 52702111 | 0.512 | 54.0 | 54.5 | 795 / 450 | 0.0053, 0.0067 | m152180 RO | Xeon Gold 6248R, 4.6 cores |
+| 51092042 | 0.539 | 47.2 | 54.4 | 859 / 815 | 0.0053, 0.0067 | m11438 RO | Xeon Gold 6248R, 4.7 cores |
+
+Credit before renting: `vastai show user --raw → credit` = 30.5577385224409 (`balance` 0).
+
+**Rental, coordinator's decision applied.** Offer 58617054 is outside the controller's base filter (it charges
+$0.02/GB each way). The README's offer-filter rule is set aside for this rental as a dated deviation, logged in
+`infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`.
+- 08:25:48Z: `python3 infra/vast/controller.py rent infra/vast/manifests/realizednull_q14.json 58617054` →
+  `[rent] instance 58792723 (primary) recorded in ledger`, exit 0 at 08:25:53Z. ship()'s stamp gate passed.
+- Instance **58792723**, label `mendeleev_realizednull_q14`, RTX A6000, $0.4922/h (`dph_total`), m149573,
+  Arizona, host RAM 96,538 MiB (94.3 GiB), disk 70 GB. The coordinator's brief quoted $0.519/h; the offer read
+  $0.492/h at 08:16Z and at rent.
+- S3 at 08:25:50Z: `code.tar.gz` (8,071,900 B) and `manifest.json` (1,528 B) under
+  `results/mdl/mendeleev_realizednull_q14/`; the prefix was empty before.
+- Watchdog: `cd infra/vast && python3 -u watchdog.py` started at 08:25:40Z, pid 66471 (`WATCHDOG up … ceiling=$36.0`).
+  It printed `BUDGET-SOFT realized+open=$32.12` at once: the spend record already holds $32.12 of realized spend
+  against the $36 program ceiling, so the hard ceiling leaves about $3.88 of open spend (7.9 h at $0.492/h).
+- Power alternatives for 14B stay at the registered values (THETA_GB1 2.842 and THETA_H2 1.30), as the
+  coordinator decided; a reading, no spec change.
+
+**Readings fixed before any smoke number (how this session acts on the smoke).**
+1. The smoke is decisive on: G-ENV; G-MASK (text probe `causal`); G14-PRE on windows 0–5; host memory ≥ 56 GiB;
+   `provenance.commit_sha` equal to `a77ea3db9…`; the 100 input hashes and the corpus check; hidden size 5120 and
+   48 layers; the `Ġthe`/`Ġa` decode; the logits' vocabulary dimension; peak GPU memory below the A6000's 48 GiB;
+   every arm writing per-window NLL and a sample file with a right and a wrong top-1 for `none`; G-ID1/G-ID3
+   (identity arms) at ≤ 1e-3. A failure of any of these ends the rental: collect what shipped, destroy, hand off.
+2. The smoke's construction outcomes (G-REACH, G-MATCH, G-GEN, G-EXHAUST, G-EMATCH) are recorded and not
+   decisive. Its C is 4 windows (2,048 positions in 5,120 dimensions, Σ rank-deficient), so they measure time,
+   not reachability (`HANDOFF_q14.md`, watch item 11 and "Not settled" item 6).
+3. A full-cell projection above the remaining `max_billed_h` (4 h minus the smoke's billed time) is recorded with
+   the measured s_fwd and t_con; the watchdog's ceiling then stops the full cell, and the live sync keeps its
+   per-arm rows.
+4. The watchdog auto-respawns on infra kills onto the base filter's cheapest offer (now the CMP 170HX at $0.400/h,
+   not an A6000). Two rentals at most in this session: a respawn onto a GPU other than the coordinator's rule
+   (A6000 with ≥ 56 GiB and dlperf ≥ 40; else the cheapest RTX PRO 6000 with ≥ 56 GiB) is destroyed while
+   loading and the qualifying offer rented instead; any third instance is destroyed at once.
+
+## 2026-11-02 · S4c: first rental failed the net probe; auto-respawn destroyed; second rental (times UTC)
+
+**Rental 1 (instance 58792723, offer 58617054, m149573).**
+- Image pull: `loading` from 08:25:53Z to about 09:04:00Z (status `running` first read at 09:04:18Z), about
+  38 min against the lane-scout estimate of 5–10 min (`infra/aws_pg/operations/2026-09-05_vast_lane_scout.md:12`).
+  The host advertises 103 Mb/s down. The image is 69 layers, 27.59 GB, the largest 4.10 GB and seven of about
+  3.1 GB (ECR manifest `sha256:75b04dcf…`).
+- During the pull the status line did not change from about 08:27Z to 08:42:59Z. The watchdog warned
+  `no pull progress` from 5 to 14 polls (its kill rule is 25). Layer completions at 08:42:59Z reset its count.
+- `job.log` (read after the box had ended): `[lifecycle] rental=realizednull_q14 start=2026-11-02T09:03:51Z`,
+  `NVIDIA RTX A6000, 49140 MiB, 595.99.02`, `[lifecycle] net probe: 2.0 MB/s (50 MB ranged GET)`,
+  `net probe FAILED (< 10 MB/s) — aborting before any billed cell (D21)`, exit code 9.
+  `_rental_complete.json`: `{"rental": "realizednull_q14", "reason": "net_probe", "exit_code": 9, "mb_per_s": 2.0}`.
+  The lifecycle trap destroyed the box at 09:04:20Z. No cell started; no model loaded; nothing under `cells/` or
+  `live_out/`.
+- The watchdog stamped m149573 `slow_net` (now excluded from plans), printed `FAILED realizednull_q14: net probe
+  2.0 MB/s on m149573 — respawning on a different host`, moved the attempt's files to `attempts/1/` on S3, and
+  ran `controller.py respawn`.
+
+**The auto-respawn (instance 58796428).** I stopped the watchdog (pid 66471) at 09:04:45Z to prevent this, but
+its respawn subprocess had already created instance 58796428 at 09:04:48Z on offer 58337839: a **CMP 170HX**
+($0.3996/h, m152047, Kenya), the base filter's cheapest offer. That GPU is neither an RTX A6000 nor an RTX PRO
+6000, so by reading 4 above I destroyed it while it was loading: `python3 infra/vast/controller.py kill 58796428`
+at 09:05:04Z; `vastai show instances` read `[]` at 09:05:08Z. Its spend-record row is marked `killed_operator`
+with a note; no host verdict.
+
+**Reading of the pivot rule.** The coordinator's pivot names a load failure. A net-probe failure is the same
+class (an infra failure of the host before any cell), so I applied "rent the next qualifying offer once". The
+auto-respawn is counted as an instance created and destroyed, not as a rental of this session; rental 2 below is
+the second and last rental.
+
+**Rental 2 (instance 58796532).** A read-only A6000 search at 09:05:32Z returned five offers. Two have host
+memory ≥ 56 GiB and dlperf ≥ 40: 58617054 (m149573, just failed) and **58796199**. The plan at the same time had
+no A6000. 57876972 (55.0 GiB) fails the cell's 56 GiB assert.
+- 09:05:4xZ: watchdog restarted (pid 1972), appending to the same log.
+- 09:05:52Z: `python3 infra/vast/controller.py rent infra/vast/manifests/realizednull_q14.json 58796199` →
+  `[rent] instance 58796532 (primary) recorded in ledger`, exit 0 at 09:05:58Z. Same HEAD and stamp; ship()
+  re-uploaded the same `code.tar.gz` (8,071,900 B) and `manifest.json` (1,528 B).
+- Instance **58796532**: RTX A6000, **$0.5528/h**, m51579 (Virginia, US), host RAM 189 GiB (offer), dlperf 54.5,
+  2,276 Mb/s down and 2,234 Mb/s up, **$0.0039/GB each way** (also outside the base filter, same deviation),
+  storage $0.20/GB/month, reliability 0.9992, Xeon E5-2699 v4 (11 effective cores).
+
+**Rental 2 start.** `loading` 09:05:58Z → running at about 09:12Z (watchdog: `phase loading -> running (+5min)`;
+`actual_status` first read `running` at 09:12:16Z). The net probe passed: `live_out/progress.json` read
+`{"cell": "q14_smoke", "state": "start", …, "utc": "2026-11-02T09:11:58Z"}` at 09:12:38Z. At 09:22:50Z the smoke's
+`progress.json` listed 38 of 46 arms done, 0 skipped.
+
+**Watchdog crash (infrastructure, not science).** The restarted watchdog (pid 1972) exited with a traceback some
+time after 09:12Z: `subprocess.TimeoutExpired: Command '['vastai', 'show', 'instances', '--raw']' timed out after
+60 seconds` (`watchdog.py:78`, `sh()` at `:74`). Its docstring says a failed poll is a skipped tick; a CLI timeout
+raises instead. Not fixed here (no code edits in this session); filed as a follow-up. Response at 09:25:16Z: the
+watchdog runs under a shell loop that restarts it on exit (pid 38737; it re-read the instance as
+`phase None -> running`). Each restart resets its `run_t0`, so `max_billed_h` 4 is also enforced by an absolute
+deadline: a background check destroys any `mendeleev_realizednull_q14` instance still alive at 13:12:16Z (4 h after
+the first `running` read).
+
+## 2026-11-02 · S4c: smoke timing projects the full cell above max_billed_h (§6.6; times UTC)
+
+**Measured (read 10:26Z from `live_out/q14_smoke/compute.json` and `events.jsonl`; timing and stage markers only).**
+- Stages: inputs 16.4 s; model 12.4 s; bases 268.0 s (48 fp32 SVDs and the bank loads); probes 0.7 s; g14pre
+  20.7 s; gram_c 0.8 s; eigen 124.8 s; em_spec 91.6 s. Peak GPU memory 38.65 GiB; peak host RSS 35.84 GiB; host RAM
+  read by the cell 513.1 GiB.
+- `s_fwd` = 0.5151 s per window forward over 228 scored window forwards.
+- Before the construction thread started (09:16:56Z–09:17:17Z): `none` and the 12 G14-PRE arms, 6 windows each
+  (78 window forwards), in 20.7 s, so 0.266 s per window. Two of the six windows are D windows that also accumulate
+  the realized change.
+- After `construct_thread_start` (09:20:54Z): 27 arms, 6 windows each, from 09:20:54Z to about 09:22:50Z, so about
+  0.72 s per window, 2.7 times slower while the CPU thread runs.
+- Phase A ended at 09:22:50Z (38 of 46 arms). The main thread has waited for `construct_all` since then: 63 min at
+  10:25Z, with no new event, no new file and no growth of the live log (9,327 B). The streamer is alive
+  (`job_live.log` re-uploaded each minute).
+
+**Projection for `q14_full`.** It scores 41,422 window forwards (`HANDOFF_q14.md`).
+- At the uncontended 0.266 s per window: 3.06 h. With GB-3's 0.168 s for the 162 non-D windows and the smoke's
+  implied 0.46 s for D windows: about 0.219 s per window, 2.52 h.
+- Either figure is forwards alone. It leaves out the full cell's construction, which includes the same 96 grid
+  scans the smoke has run for over an hour plus 86 draws against the smoke's 6. It also leaves out the 2.7×
+  slowdown of phase A while that thread runs, and the arm_stats thread in phase B.
+- Remaining at 10:26Z under `max_billed_h` 4 (first `running` 09:12:16Z, deadline 13:12:16Z): 2.77 h, before
+  the smoke has ended.
+- So the full cell cannot finish inside the declared bound on this box.
+
+**Response (decided now, before any smoke gate value is read).** §6.6's frozen row "smoke timing projects R2 above
+4 GPU-h → stop; handoff with the measured s_fwd and t_con; the user decides scope" decides. My reading 3 above
+(let the ceiling stop the full cell) contradicted that row; the frozen row stands, and an incomplete full cell
+would give N5 nothing to analyse.
+1. The smoke is allowed to finish so that `t_con`, `t_grid_per_layer` and the smoke gates are banked. Cutoff:
+   if `cells/q14_smoke/_done.json` is not on S3 by 11:12:16Z (2 h billed), destroy.
+2. When the full cell starts, it runs only until its `g14pre.json` (G14-PRE on windows 0–97, the registered gate)
+   appears in `live_out/q14_full/`, at most 25 min. Then I destroy the box and read it.
+3. No discovery phase, no thresholds and no sha256 commit this session: there is no complete full-cell run.
+
+## 2026-11-02 · S4c: smoke cut off, box destroyed; what the smoke banked (times UTC)
+
+**End of the rental.** `cells/q14_smoke/_done.json` was not on S3 at the cutoff. The cutoff check destroyed
+instance 58796532 at 11:12:42Z (`destroying instance 58796532.`); `vastai show instances` read `[]` at 11:12:57Z;
+the watchdog printed `EVENT 58796532: instance gone` at about 11:13:40Z. Then the watchdog loop, the 13:12Z deadline
+check and the progress poller were stopped; no watchdog process remains.
+- Smoke wall-clock: cell start 09:11:58Z → destroyed 11:12:42Z, 2 h 0.7 min, not finished. From 09:22:50Z
+  (38 of 46 arms) to the end, 1 h 50 min, the main thread waited for `construct_all` (the 96 grid scans and the 6
+  draws on the smoke's 4-window Σ). Nothing new was written in that time.
+- `q14_full` never started. No file exists under `cells/` for either cell (no cell banked) and none under
+  `live_out/q14_full/`.
+- The lifecycle trap did not run (external destroy), so no `job.log` shipped. The streamer's last copy,
+  `job_live.log` (9,327 B, 54 lines), was read after the destroy.
+
+**Collected** (open files only): `aws s3 sync …/mendeleev_realizednull_q14/live_out/q14_smoke/
+studies/realizednull/results/q14_smoke_a1/ --exclude "sealed/*" --exclude "banks.npz" --exclude "grams_c.npz"`, plus
+`job_live.log` and the cell-boundary note as `rental_progress.json`. 49 files, 21 MB. The smoke has no window ≥ 98;
+nothing under any `sealed/` prefix was listed, synced or read.
+
+**Smoke sample check (§9.3 step 8).** Order, stated as it happened: the G14-PRE line of `job_live.log` and `g14pre.json` were read first (11:14Z), then the samples were checked. Files
+`samples/smoke/{none,band,em_s0,em_s3,band_mean,em_mean_s0,topenergy32,topenergy32_mean}.json`. `rt_s0` and
+`emt_s0` never ran (phase B). The smoke's D is windows 4–5, so every file holds windows 4 and 5 (max, min,
+common = 4). A scratch script checked every position of all 24 windows against `corpus196.npy` (sha256
+`ecc78704…ae63`, rows 0–5 only).
+1. **Input.** Yes: the decoded 512-token window, no image block, no BOS (§3.8). Window 4 reads `' by his early teens ,
+   but these have been lost . \n\n In the early 730s , he trave…'`; n_text 512, ntok 511 everywhere.
+2. **Scored positions and targets.** Yes: positions 0–510, and every target id equals the corpus ids[w][1:]
+   (window 4's targets start `Ġhis`, `Ġearly`, `Ġteens`, `Ġ,`, `Ġbut`, `Ġthese`).
+3. **Logged value.** Yes: every log p ≤ 0; p(top-1) ≥ p(target) to 1.1e-7; where the top-1 is the target,
+   |ln p(top-1) − log p| ≤ 1.4e-7; the per-position sums reproduce `window_nll_rd.jsonl` to 1.7e-4 nats per
+   window; each stored Y equals (NLL_arm − NLL_none)/ntok exactly.
+4. **A right and a wrong target per file.** Yes. `none`, window 4: 429 of 511 right. Right: position 7, target
+   `Ġbeen`, log p −1.3385, top-1 `Ġbeen` p 0.2622. Wrong: position 0, target `Ġhis`, log p −5.6481, top-1 `Ġthe`
+   p 0.1924. Under `topenergy32` (the dead-model control) window 4 has 117 of 511 right. Position 0's
+   prediction is identical under every arm: with one key, the softmax at position 0 does not depend on the query.
+
+**The smoke's decisive checks (readings fixed in the rental entry).**
+
+| check | value | pass |
+|---|---|---|
+| G-ENV | transformers 5.15.0, torch 2.11.0+cu128, numpy 2.4.3, CUDA 12.8, NVIDIA RTX A6000, `vast.ai`, `_attn_implementation` sdpa; no N1 ENV_KEYS missing | yes |
+| G-MASK (text probe) | mode `causal`: d_before 0.0, d_after 27.854, edit at 448; r_prior 0.0 and r_self 1.0 are the `NO_IMAGE_BLOCK` constants | yes |
+| host memory | 513.1 GiB read by the cell (≥ 56) | yes |
+| provenance | `commit_sha` a77ea3db9393c25af737a501109c354183ca1b36 (the rented HEAD), code archive sha256 `c5ead2bc…e9` | yes |
+| inputs, corpus | 100 of 100 sha256 equal the table; corpus `ecc78704…ae63`, (196, 512), windows 0–97 equal the baked 98 | yes |
+| model shape | 48 layers, d 5120 (config and model); decode of `Ġthe`/`Ġa` and the logits' vocabulary assert did not fire | yes |
+| scipy | absent from the image; `pip install --no-deps scipy==1.17.1` on the box (`scipy_installed_at_start` true) | — |
+| peak GPU memory | 38.65 GiB (A6000: 48 GiB); peak host RSS 35.84 GiB | yes |
+| per-arm writes | 38 per-window NLL rows (none + 37 arms) and 38 sample files; 8 arms pending (phase B) | yes, for the arms that ran |
+| G-ID1 / G-ID3 / identity pair | ident_zero, ident_mean: NLL equal to `none` on windows 0–5 (max difference 0.0); band_dup equals band (0.0) | yes |
+| **G14-PRE on windows 0–5** | **FAIL**: see below | **no** |
+
+**G14-PRE on the smoke (references: GB-3's per-window NLL on windows 0–5).** ppl rel to GB-3, tolerance 1e-3: none
+1.64e-4; band 2.90e-4; **anti32 2.75e-3**; haar_s0 4.98e-4; haar_s1 8.59e-4; haar_s2 8.21e-4; bottomsigma32
+2.12e-4; **topsigma32 1.28e-3**; **topenergy32 2.00e-3**; topenergy128 6.83e-4. Band ΔNLL 0.043759 against
+0.043305 (tol 0.002): pass. E/C 6.4278 against 6.4837 (rel 0.0086, tol 0.05): pass. Three high-cost arms miss.
+
+**Where the miss sits (computed after the destroy from the banked per-window NLL; GB-3's
+`v1abl_window_nll.json`, sha256 `77df383b…180b`, fetched to the scratchpad).** For all 13 arms, the NLL sums on
+windows 0–3 equal GB-3's exactly (maximum difference 0.0 nats per window; `none` window 0: 935.1304931640625 on
+both). On windows 4–5 they differ by up to 6.06 nats per window (0.012 nats/token); ppl rel on windows 4–5 alone
+reaches 8.3e-3 (anti32). The smoke batches windows as [0–3], [4–5]; GB-3 batched [0–3], [4–7]. Windows 0–3 sit in
+identical batches and reproduce bit for bit; windows 4–5 do not. Reading, not a test: the smoke's miss is the
+batch shape at bf16 (a smoke of 6 windows cannot batch windows 4–5 as GB-3 did), not this host. The full cell's
+windows 0–97 batch exactly as GB-3's (`batches()`, [96, 97] last), so this observation predicts that the full
+cell's G14-PRE would reproduce GB-3; it does not show it. By reading 1 a smoke G14-PRE miss ends the rental; the
+timing rule had already ended it.
+
+**Not banked.** `t_con`, `t_grid_per_layer`, `stats_thread_s`, the smoke's construction gates (G-EMATCH, G-REACH,
+G-MATCH, G-GEN, G-PIVOT, G-EXHAUST) and `metrics.json`: the cell writes them after `construct_all` returns.
+
+**Spend** (`python3 infra/vast/controller.py ledger` at 11:15:42Z; vast invoices):
+
+| instance | GPU h · $ | storage h · $ | download | total |
+|---|---|---|---|---|
+| 58792723 (rental 1, m149573) | 0.010 h · $0.005 | 0.642 h · $0.025 | none invoiced | $0.030 |
+| 58796428 (auto-respawn, CMP 170HX) | — | — | — | no invoice line |
+| 58796532 (rental 2, m51579) | 2.045 h · $1.091 ($0.5333/h) | 2.139 h · $0.042 | 0.483 GB · $0.002 | $1.135 |
+
+Session total $1.165; credit 30.5577 → 29.3938 (Δ $1.164). GPU-billed 2.055 h. The image pulls were not invoiced as
+download: rental 1 pulled 27.59 GB at $0.02/GB and shows no download line; rental 2's 0.483 GB matches the inputs
+(0.39 GB), the scipy wheel (35 MB) and the net probe (50 MB).
+
+**Step 6 of the brief (discovery, θ, thresholds, sha256 commit) cannot run**: there is no full-cell run. No
+`thresholds.json` exists for session 2 and nothing was committed under the message
+`realizednull: session-2 thresholds sha256 before unblinding`. §11 row 15 stands as registered (H1: θ_R on O3
+inside [0.877, 1.140], weight-only residual 1.080); no unblinding is due. R3's rule reads the mode: the smoke's text
+probe is `causal`, so R3 would not run; R4 needs D spreads and is not decidable.

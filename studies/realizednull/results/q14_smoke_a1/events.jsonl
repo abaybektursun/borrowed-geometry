@@ -1,0 +1,46 @@
+{"stage": "start", "utc": "2026-11-02T09:11:59Z", "cell": "q14_smoke", "rental": "realizednull_q14"}
+{"stage": "model_load", "utc": "2026-11-02T09:12:18Z"}
+{"stage": "model_loaded", "utc": "2026-11-02T09:12:27Z"}
+{"stage": "probes", "utc": "2026-11-02T09:16:56Z"}
+{"stage": "corpus", "utc": "2026-11-02T09:16:56Z"}
+{"stage": "arm", "utc": "2026-11-02T09:16:56Z", "arm": "none"}
+{"stage": "arm", "utc": "2026-11-02T09:16:57Z", "arm": "band", "i": 0, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:16:59Z", "arm": "anti32", "i": 1, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:00Z", "arm": "haar_s0", "i": 2, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:02Z", "arm": "haar_s1", "i": 3, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:04Z", "arm": "haar_s2", "i": 4, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:05Z", "arm": "bottomsigma32", "i": 5, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:07Z", "arm": "topsigma32", "i": 6, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:08Z", "arm": "topenergy32", "i": 7, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:10Z", "arm": "topenergy128", "i": 8, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:12Z", "arm": "em_s3", "i": 9, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:14Z", "arm": "em_s4", "i": 10, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:17:15Z", "arm": "em_s5", "i": 11, "n": 45}
+{"stage": "gram_c", "utc": "2026-11-02T09:17:17Z"}
+{"stage": "construct", "utc": "2026-11-02T09:19:23Z"}
+{"stage": "construct_thread_start", "utc": "2026-11-02T09:20:54Z"}
+{"stage": "arm", "utc": "2026-11-02T09:20:54Z", "arm": "ident_zero", "i": 12, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:20:56Z", "arm": "band_dup", "i": 13, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:20:58Z", "arm": "haar_s3", "i": 14, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:01Z", "arm": "em_s0", "i": 15, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:03Z", "arm": "em_s1", "i": 16, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:05Z", "arm": "em_s2", "i": 17, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:08Z", "arm": "spec_s0", "i": 18, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:11Z", "arm": "spec_s1", "i": 19, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:15Z", "arm": "spec_s2", "i": 20, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:19Z", "arm": "spec_s3", "i": 21, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:22Z", "arm": "spec_s4", "i": 22, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:27Z", "arm": "band_zt", "i": 29, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:31Z", "arm": "em_zt_s0", "i": 30, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:34Z", "arm": "ident_mean", "i": 32, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:37Z", "arm": "band_mean", "i": 33, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:41Z", "arm": "em_mean_s0", "i": 34, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:45Z", "arm": "em_mean_s1", "i": 35, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:49Z", "arm": "em_mean_s2", "i": 36, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:21:56Z", "arm": "em_mean_s3", "i": 37, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:04Z", "arm": "em_mean_s4", "i": 38, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:12Z", "arm": "em_mean_s5", "i": 39, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:20Z", "arm": "spec_mean_s0", "i": 41, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:28Z", "arm": "haar_mean_s0", "i": 42, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:36Z", "arm": "topenergy32_mean", "i": 43, "n": 45}
+{"stage": "arm", "utc": "2026-11-02T09:22:45Z", "arm": "topsigma32_mean", "i": 44, "n": 45}
