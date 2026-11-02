@@ -98,3 +98,7 @@ The author expects H_on to be refuted: in OLMo the high-background neurons are n
 | B2 (Spearman, two blocks, two quantities) | about 0 | | |
 | gates: known weights, loop set, split-half, identity, range | pass | | |
 | GPU hours, dollars | 0.1, $0.25 | | |
+
+## Errata, post-freeze (2026-11-02, after the different-model read; the frozen text above is unchanged)
+
+§4 still names line 62 of `tool_calls.jsonl` as a source; §2's amendment replaced it with the released manifest, and `items.json` has no such source. §9 says the job pins transformers 5.20.2; the image's 5.9.0 already had `transformers.models.qwen3_5` and the job ran on it (the Gated DeltaNet blocks on the torch reference path), an unstamped deviation. §6: B1's refuted branch (C_norm under A1 − 16) cannot fire for A1 ≤ 16, which §7's own prediction expected; B2 is blind to sign while H_index is directional, and its "large neuron" clause has the wrong sign on this model. §7: the refuted-if ranges of A1, A2 and C_norm start at 0, so they fire only from above; the GPU-time row reads the job wall time, not the billed instance time. §5: the known number is a weight hash; no gate checks the forward's output. The job prints its counts in its final line; a future job should print only the gates there.
