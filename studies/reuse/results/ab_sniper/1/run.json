@@ -1,0 +1,28 @@
+{
+ "instance": "i-0a7f1e6100a22d960",
+ "prefix": "results/reuse/ab_sniper/1",
+ "launched_utc": "2026-11-02T03:18:43+00:00",
+ "state_now": "shutting-down",
+ "status": "exit=0",
+ "status_utc": "2026-11-02T03:28:23+00:00",
+ "seconds": 580.0,
+ "gpu_h": 0.161,
+ "loads": {
+  "t10/heads": [
+   "done",
+   850
+  ],
+  "t10/output": [
+   "done",
+   100
+  ],
+  "t15/heads": [
+   "done",
+   1782
+  ],
+  "t15/output": [
+   "done",
+   306
+  ]
+ }
+}
