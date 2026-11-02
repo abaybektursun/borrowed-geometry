@@ -7,6 +7,7 @@ reads a session-2 run with N1's gates() and N5 (scripts/realizednull_analyze.py)
 own writers.
 Run: python3 -m pytest infra/vast/cells/test_realizednull_q14.py -q
 """
+import ast
 import contextlib
 import inspect
 import io
@@ -16,6 +17,7 @@ import pathlib
 import re
 import shutil
 import tarfile
+import textwrap
 from types import SimpleNamespace
 
 import numpy as np
@@ -36,18 +38,28 @@ T0 = "2026-11-02T00:00:00Z"
 
 # ---------------- manifest (N8) ----------------
 
-def test_manifest_matches_registered_fields():
-    """§9.2 N8: image shackleton:v1-14b, disk 70, the gpu_query, cells q14_smoke then q14_full, watch {90, 4}, in
-    gb3_am1b_harden.json's shape; baked weights; results land at results/mdl/mendeleev_realizednull_q14 (§9.6 step 7);
-    the cells parse to the smoke's windows 0-5 and the full run's C = 0-63 (§0.4 P7)."""
+def test_manifest_matches_registered_fields(monkeypatch):
+    """§9.2 N8 with §0.4 U5: image shackleton:v1-14b, disk 70, the gpu_query, cells q14_smoke then q14_full, watch
+    {90, 7}, in gb3_am1b_harden.json's shape; baked weights; results land at results/mdl/mendeleev_realizednull_q14
+    (§9.6 step 7); the cells parse to the smoke's windows 0-7 and the full run's C = 0-63 (§0.4 P7). expected_gpu
+    "RTX A6000": the controller's offer search (plan and auto-respawn) keeps only RTX A6000 offers, and lifecycle.sh's
+    `grep -qi` accepts the A6000's nvidia-smi name."""
     m = json.loads((ROOT / "infra/vast/manifests/realizednull_q14.json").read_text())
     gb3 = json.loads((ROOT / "infra/vast/manifests/gb3_am1b_harden.json").read_text())
     assert list(m) == list(gb3)
     assert m["image"] == gb3["image"] == "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b"
     assert m["disk"] == 70 and m["gpu_query"] == gb3["gpu_query"] == \
         "gpu_ram>=48 num_gpus=1 cuda_vers>=12.8 compute_cap>=800"
-    assert m["watch"] == {"load_backstop_min": 90, "max_billed_h": 4}
-    assert (m["expected_gpu"], m["bound"]) == (gb3["expected_gpu"], gb3["bound"]) and "weights_mode" not in m
+    assert m["watch"] == {"load_backstop_min": 90, "max_billed_h": 7}
+    assert (m["expected_gpu"], m["bound"]) == ("RTX A6000", gb3["bound"]) and "weights_mode" not in m
+    from infra.vast import controller
+    offers = [{"id": i, "gpu_name": g, "dph_total": p, "machine_id": i} for i, (g, p) in enumerate(
+        [("CMP 170HX", 0.40), ("RTX A6000", 0.55), ("RTX PRO 6000 WS", 1.57), ("RTX 6000Ada", 0.70)])]
+    monkeypatch.setattr(controller, "vast", lambda *a, **k: offers)
+    monkeypatch.setattr(controller, "wedged_machines", set)
+    assert [o["gpu_name"] for o in controller.search_offers(m)] == ["RTX A6000"]
+    boot_ok = lambda gpu: re.search(m["expected_gpu"], gpu, re.I)              # lifecycle.sh: grep -qi on nvidia-smi
+    assert boot_ok("NVIDIA RTX A6000") and not boot_ok("NVIDIA CMP 170HX")
     assert [c["id"] for c in m["cells"]] == ["q14_smoke", "q14_full"]
     for c in m["cells"]:
         assert c["module"] == "infra.vast.cells.realizednull_q14" and c["model_dir"] == gb3["cells"][0]["model_dir"]
@@ -56,7 +68,7 @@ def test_manifest_matches_registered_fields():
     assert f"{program['s3_results']}/{program['program']}_{m['rental']}" == \
         "s3://pg-lineage-769063704696/results/mdl/mendeleev_realizednull_q14"
     smoke, full = (Q.cell_args(c) for c in m["cells"])
-    assert (smoke["smoke"], smoke["n_windows"], smoke["n_construct"]) == (True, 6, 4)
+    assert (smoke["smoke"], smoke["n_windows"], smoke["n_construct"]) == (True, 8, 4)
     assert (full["smoke"], full["n_windows"], full["n_construct"]) == (False, 196, 64)
     assert P.splits(196, 64)["D"] == list(range(64, 98))
     for bad in ({"n_construct": 98}, {"n_windows": 98}, {"smoke": 1}):
@@ -84,8 +96,8 @@ def test_roster_is_session_one_minus_rtall_and_k1_plus_topenergy128():
 
 
 def test_two_arm_phases_cover_the_roster_once():
-    """run() scores the arms whose bases exist without the constructions first (phase A, while construct_all runs)
-    and the RT-family and EM_T arms after (phase B, while arm_stats runs): each arm once, roster order in a phase."""
+    """run() scores the arms whose bases are not constructed first (phase A, after G14-PRE) and the RT-family and
+    EM_T arms after (phase B, while arm_stats runs): each arm once, roster order in a phase."""
     full = Q.roster(Q.cell_args({"smoke": False, "n_windows": 196, "n_construct": 64, "model_dir": "m"}))
     rest = [x for x in full if x[3] == "rest"]
     a = [x[0] for x in rest if not Q.needs_construction(x[2])]
@@ -102,6 +114,22 @@ def test_batches_follow_gb3_and_never_mix_open_and_sealed_windows():
     assert all(max(x) < Q.F0 or min(x) >= Q.F0 for x in b) and sum(b, []) == list(range(196))
     assert Q.batches(range(98)) == [list(range(i, min(i + 4, 98))) for i in range(0, 98, 4)]   # GB-3's corpus[:98]
     assert Q.batches(range(64, 98))[0] == [64, 65, 66, 67]
+
+
+def test_smoke_scores_windows_0_to_7_in_gb3s_batches():
+    """§0.4 U5: the smoke scores windows 0-7 (C = 0-3, D = 4-7) in GB-3's batches [0-3], [4-7], so its G14-PRE on 0-7
+    compares like-for-like with GB-3's per-window NLL (windows 0-5 batched [4, 5] alone); its other settings stand."""
+    m = json.loads((ROOT / "infra/vast/manifests/realizednull_q14.json").read_text())
+    a = Q.cell_args(next(c for c in m["cells"] if c["id"] == "q14_smoke"))
+    assert (a["smoke"], a["n_windows"], a["n_construct"]) == (True, 8, 4)
+    assert {k: a[k] for k in Q.SMOKE_DRAWS} == Q.SMOKE_DRAWS
+    sp = P.splits(a["n_windows"], a["n_construct"])
+    assert (sp["C"], sp["D"], sp["R"], sp["F"]) == ([0, 1, 2, 3], [4, 5, 6, 7], list(range(8)), [])
+    assert Q.batches(sp["R"]) == [[0, 1, 2, 3], [4, 5, 6, 7]] == Q.batches(range(Q.F0))[:2]
+    assert Q.batches(range(6)) == [[0, 1, 2, 3], [4, 5]]                   # the S4c smoke's batches
+    ref = Q.g14pre_references(sp["R"], None, _gb3_wnll())
+    assert ref["source"] == "gb3_full v1abl_window_nll.json, same windows"
+    assert set(ref["ppl"]) == set(Q.G14_ARMS.values())
 
 
 # ---------------- hooks ----------------
@@ -466,8 +494,7 @@ def toy():
     eg = Q.eigen_stage(Gm, [layer.self_attn.q_proj.weight for layer in layers], band, tope32, spill)   # as run()
     mu, counts = Q.class_means_q14(sums, S_TOY)
     fam_in = {"N_T": (eg["Mp"], eg["Sp"], eg["V"]), "E_T": ([np.eye(N_TOY)] * NL_TOY, eg["Sp"], eg["V"])}
-    th_c, box_c = Q.start_thread("q14-construct", Q.construct_all, fam_in, band, {f: [0, 1] for f in Q.FAMS}, KW_TOY)
-    built = Q.thread_result(th_c, box_c, wait=True)                   # as run(): a thread, then its result
+    built = Q.construct_all(fam_in, band, {f: [0, 1] for f in Q.FAMS}, KW_TOY)      # as run(): in the main process
     tgt, grids, cons, bases, names = (built[k] for k in ("tgt", "grids", "cons", "bases", "fam_draws"))
     assert built["t_grid"] > 0 and built["t_con_s"] > 0
     hookq = Q.verify_pass(fw, C_, P.verify_entries(band, bases, cons), Ws32)
@@ -682,13 +709,35 @@ def test_run_orders_its_stages():
     src = inspect.getsource(Q.run)
     order = ['sink.event("start"', "host_ram_gib()", "ensure_scipy()", "fetch_inputs(", "check_corpus(",
              'sink.event("model_load")', "AutoModelForCausalLM.from_pretrained(", 'sink.event("model_loaded")',
-             'sink.event("probes")', 'sink.event("arm", arm="none")', "g14pre_gate(",
-             'return stop("G14-PRE"', 'rec.stage("gram_c")', "em_fresh(", 'start_thread("q14-construct"',
-             "if not needs_construction(", "thread_result(th_c, box_c, wait=True)", 'rec.stage("verify_c")',
+             'sink.event("probes")', 'rec.stage("gram_c")', "em_fresh(", 'sink.event("construct_all")',
+             "construct_all(fam_in", 'sink.event("constructed"', 'sink.event("arm", arm="none")', "g14pre_gate(",
+             'return stop("G14-PRE"', "if not needs_construction(", 'rec.stage("verify_c")',
              'rec.stage("gram_d")', 'start_thread("q14-stats"', "if needs_construction(",
              "thread_result(th, box, wait=True)"]
     at = [src.index(s) for s in order] + [src.rindex('sink.json("metrics.json"')]     # the first one is stop()'s
     assert at == sorted(at)
+
+
+def test_construction_runs_in_the_main_process_before_any_arm_record():
+    """§0.4 U5: run() calls construct_all itself (no construction thread), after the eigen-coordinates, and writes
+    compute.json with t_con and t_grid_per_layer set before the first arm record (none's per-window NLL, or any
+    run_arm) exists. Read from run()'s own statements; its nested writers (run_arm, stop) are set aside."""
+    fn = ast.parse(textwrap.dedent(inspect.getsource(Q.run))).body[0]
+    body = [x for x in fn.body if not isinstance(x, ast.FunctionDef)]
+
+    def calls(node):
+        return {c.func.id for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+
+    def assigns(node, name):
+        return isinstance(node, ast.Assign) and name in {t.id for t in node.targets if isinstance(t, ast.Name)}
+    first = lambda pred, lo=0: next(i for i in range(lo, len(body)) if pred(body[i]))
+    i_con = first(lambda x: "construct_all" in calls(x))
+    i_tcon, i_tgrid = (first(lambda x, n=n: assigns(x, n), i_con) for n in ("t_con", "t_grid"))
+    i_write = first(lambda x: "write_compute" in calls(x), i_con)
+    i_arm = first(lambda x: calls(x) & {"record_arm", "run_arm"})
+    assert first(lambda x: "eigen_stage" in calls(x)) < i_con < max(i_tcon, i_tgrid) < i_write < i_arm
+    starts = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "start_thread"]
+    assert starts and not any(getattr(x, "id", None) == "construct_all" for c in starts for x in c.args)
 
 
 class _BeforeBox(Exception):

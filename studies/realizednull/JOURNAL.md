@@ -1717,3 +1717,146 @@ Every other number in the brief matched its artifact: 23× and 2.9× (SPEC §0.1
 
 **Open.** Unchanged: the successor is not pre-registered; the session-2 relaunch is the user's decision
 (`HANDOFF.md`).
+
+## 2026-11-02 · S5a: U5 — construction before the arm loop, smoke windows 0–7, max_billed_h 7, budget 42, expected_gpu (times UTC)
+
+Executor session S5a, written 2026-11-02T16:55Z; worktree `interp_research-realizednull`, branch
+`science/realizednull`, HEAD `65467153f`. No model run, no download, no container build, no rental. Nothing under
+any `sealed/` path was opened. The one AWS action, the preflight, follows in the next entry.
+
+**Coordinator's decisions (verbatim; recorded, not reopened).**
+> 1. The relaunch happens. Session 2's result will be registered under the frozen gates; G-SCALE is predicted at
+>    4.129 against floor 5, so the registered outcome is expected to be RUN-DOES-NOT-COUNT with the 14B ratios as
+>    exploratory numbers. That is the pre-registration run to completion, and the exploratory ratios test whether
+>    the per-unit-cost gap (C18a) replicates in a second model.
+> 2. Construction moves out of the thread and before the arm loop, in the main process, uncontended, and `t_con`
+>    and `t_grid_per_layer` are written to the compute file immediately after construction, before the first arm
+>    forward.
+> 3. Decision rule for where construction runs. First time it on the laptop on a synthetic problem: one layer at
+>    width 5120, full-rank synthetic Gram, the full set of families and draws the manifest registers for one
+>    layer, numpy only, `timeout 600`, one process, run with `python -I` from the worktree. Extrapolate to 48
+>    layers. If the projection for all layers is at most 60 minutes uncontended, keep the numpy construction
+>    (option CPU). If it is more, implement the construction on the GPU in torch with float64 for the
+>    eigendecomposition and the matching arithmetic (option GPU), mirroring the numpy functions, and add a test
+>    that the torch path and the numpy path agree on a small synthetic case to 1e-9 relative on the realized
+>    quantity and to 1e-6 on the subspace projector. Report which option the rule selected and the measured
+>    number.
+> 4. Smoke cell: windows 0–7, batched as GB-3 batched them ([0–3], [4–7]) so its G14-PRE comparison is
+>    like-for-like. Keep every other smoke setting.
+> 5. Manifest: `max_billed_h` 7; `expected_gpu` set to the A6000 string the watchdog's filter compares against
+>    (read `infra/vast/watchdog.py` and `infra/vast/controller.py` to find the exact field and format), so an
+>    auto-respawn can never land on another GPU type.
+> 6. Budget: raise the limit in `infra/vast/budget.json` from 36.0 to 42.0 and add a dated note in that file's
+>    existing note field or, if none, in the operations record
+>    `infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`: "2026-11-02: limit raised 36 → 42 by the
+>    coordinator under the user's full-control grant of 2026-11-02 for the session-2 relaunch; spent to date
+>    $33.29". Infrastructure only.
+> 7. SPEC.md §0.4: add amendment U5 dated 2026-11-02 in the existing U-series format: construction before the arm
+>    loop in the main process (and on the GPU if option GPU was selected, with the agreement test named); smoke
+>    windows 0–7 with GB-3 batching; `max_billed_h` 7; §12.1 ceiling raised to $42; §1 and §6 unchanged; the
+>    result is registered under the frozen gates. Change nothing else in SPEC.md.
+> 8. The untracked `infra/pg/realizednull_provenance.json`: the preflight refuses untracked files under `infra/`.
+>    Find out what writes it (grep the scripts); if it is a generated artifact, add it to `.gitignore` with a
+>    one-line comment; if it is a real input, commit it. Report which.
+> 9. No changes to `watchdog.py` or `controller.py`. The rental executor will run the watchdog under a shell
+>    restart loop with an absolute deadline, as S4c did.
+
+**Decision 3: the timing (laptop: Apple M4 Pro, 12 cores, Python 3.14.2, numpy 2.4.3 on Accelerate).**
+- Script `results/q14_construct_timing/time_construct.py`. It builds one synthetic layer: Σ = O diag(λ) Oᵀ with O a
+  Haar orthogonal matrix, λ_i = 1/i with the top 8 × 30, full rank; W_q Gaussian with column scales i^−0.3; a band
+  frame drawn in the top-1024 eigenspace. It calls the cell's own `construct_all` (N3's `band_targets`,
+  `quantity_grids`, `construct_family`; N1's `reach_grid`, `construct_draw`) with `q14_full`'s slots from the
+  manifest: rt 40, rthalf 3, rt2x 3, emt 40, 86 draws, both quantities' grid scans. numpy only, one process,
+  `python3 -I` from the worktree root. `timeout` is not installed on this laptop, so each run used
+  `perl -e 'alarm shift; exec @ARGV' 600 …` (SIGALRM at 600 s), the same bound.
+- Result (`time_5120_full.json`): **13.56 s per layer** (grid scans 5.80 s, 2.90 s per quantity-layer; 86 draws
+  7.43 s; 86 of 86 matched, none exhausted; m* 870 for rt and emt, 1658 rthalf, 421 rt2x, all top family).
+  **48 layers: 10.8 min, at most 60 min → option CPU.** A first run of the same script from the scratchpad
+  (16:30:07Z) gave 12.33 s per layer, 9.9 min.
+- Also measured, for the projection only:
+
+| run | file | per layer | 48 layers |
+|---|---|---|---|
+| smoke settings on a rank-2048 Σ (the smoke's C = 4 windows), 6 draws | `time_5120_smoke_rank2048.json` | 6.65 s | 5.3 min |
+| width 2048, full rank, 86 draws (calibration) | `time_2048_full.json` | 3.99 s (grid 0.99 s per quantity-layer, eigencoords 0.71 s) | — |
+| arm_stats and G-GEN (`layer_stats`), 10 bases at 5120 | `time_stats_5120.json` | 0.129 s per basis | 142 bases: 14.7 min |
+| 37 fresh EM draws, 3 fresh spec draws at 5120 | `time_5120_full.json` | 0.24 s, 0.03 s | 11 s, 1.5 s |
+
+- Calibration against a measured box. pg1's `grid` stage on `g6e.2xlarge` (`results/pg1_full_a1/compute.json`)
+  holds two eigencoords and three grid scans per layer at width 2048: 258.68 s / 18 layers = 14.37 s per layer.
+  The laptop's equivalent is 2 × 0.705 + 3 × 0.986 = 4.37 s, so g6e.2xlarge ran this code 3.3× slower than the
+  laptop. The arm_stats scaling agrees: pg1's 139.2 s × (5120/2048)² × 48/18 = 38.7 min against the laptop's
+  14.7 min × 3.3 = 48 min.
+
+**What the rule does not see (a reading, not a test).** The S4c smoke ran `construct_all` (96 grid scans and 6
+draws on a 4-window Σ) for 6,592 s alone after phase A ended (09:22:50Z → 11:12:42Z) plus 116 s beside the arm
+loop, and did not finish. The laptop does the same work on a synthetic rank-2048 Σ in 5.3 min. Either the
+vast box (Xeon E5-2699 v4, 11 effective cores; numpy from the image's pip wheel) runs this numpy code at least
+20.7× slower than the laptop, or the real 4-window Σ makes N1's resampling far longer than the synthetic one does.
+The two readings predict different full cells:
+
+| reading | `construct_all`, full cell | full cell (forwards 3.06 h at 0.266 s + construction) |
+|---|---|---|
+| laptop speed | 0.18 h | 3.24 h |
+| g6e.2xlarge speed (3.3×) | 0.60 h | 3.66 h |
+| the S4c smoke's box speed (≥ 20.7×) | ≥ 3.7 h | ≥ 6.8 h, before the phase-B arm_stats thread (14.7 min laptop, ≥ 5 h at that speed) |
+
+Not counted in the column: the fixed stages (smoke-measured inputs, model, bases, probes and eigen about 0.12 h),
+the Grams, G-MATCH's verification pass, and the arm_stats thread's contention with phase B. The grid scan's cost
+does not depend on the Gram's values (fixed m grid, 16 probes each), so the smoke's `t_grid_per_layer` measures the
+box's speed directly: about 3 s on the laptop, about 10 s at g6e.2xlarge speed, about 60 s or more under the
+third reading. Under U5 the smoke's construction runs before its arms, so its G14-PRE on 0–7 comes after it.
+
+**Code (decisions 2, 4, 5, 6, 8).**
+- `infra/vast/cells/realizednull_q14.py` `run()`: Gram on C → eigen-coordinates → fresh EM and spec → event
+  `construct_all` → `construct_all(fam_in, band64, sl)` in the main process → bases, `jm["construction"]`, family
+  gates → `t_con`, `t_grid` → `write_compute()` → event `constructed` (with both numbers) → `none` → G14-PRE arms →
+  G14-PRE (a full-cell miss still stops) → phase A → verification on C → banks → Gram on D → arm_stats thread →
+  phase B. The construction thread and its event `construct_thread_start` are gone; `start_thread` serves only
+  the arm_stats thread. Docstrings follow. `construct_all` itself is unchanged.
+- `infra/vast/manifests/realizednull_q14.json`: `q14_smoke` `n_windows` 6 → 8 (C = 0–3 and the smoke draws
+  unchanged); `watch.max_billed_h` 4 → 7; `expected_gpu` "" → `RTX A6000`. The controller's `search_offers`
+  (`controller.py:89-91`, used by `plan`, `rent --race` and `respawn`, which reads the manifest banked at rent;
+  a plain `rent <offer>` takes the named offer)
+  keeps an offer only if the lowercased name with spaces and underscores removed contains `rtxa6000`; vast names
+  the card `RTX A6000`. `lifecycle.sh:51-54` greps the same string case-insensitively in nvidia-smi's
+  `NVIDIA RTX A6000` and exits 12 on a mismatch.
+- `infra/vast/budget.json`: `program_ceiling_usd` 36.0 → 42.0; the dated note is appended to the file's existing
+  note field `_why`, so the operations record is not edited. $33.29 is the realized total over
+  `infra/vast/operations/probe_session_20261027/spend.json` (29 rows), recomputed in this session.
+- Decision 8: `infra/pg/realizednull_provenance.json` is written by `scripts/realizednull_stamp.py` (N4) before
+  every `pg run` and read by N1's `provenance()`; it is a generated artifact. It is now in `.gitignore` with a
+  one-line comment, beside the darwin, mercator, copernicus and mendel stamps. `pg` tars the working tree with
+  plain `tar` (`infra/aws_pg/pg.py:71`), so the stamp still ships on the AWS lane; `launch_preflight.sh` checks
+  `git status --porcelain -- infra`, which lists no ignored file; the vast cell reads its commit from the code
+  archive's pax header, not from this stamp.
+- `studies/realizednull/SPEC.md` §0.4: U5 and nothing else. U5 adds 23 lines after line 367, so every `SPEC.md`
+  line cited in earlier entries above 367 is now 23 higher.
+
+**Tests.** `infra/vast/cells/test_realizednull_q14.py`:
+- new `test_construction_runs_in_the_main_process_before_any_arm_record` (reads `run()`'s own statements with
+  `ast`: `construct_all` is called after `eigen_stage`, `t_con` and `t_grid` are assigned, `write_compute()`
+  follows, all before the first `record_arm`/`run_arm`; no `start_thread` gets `construct_all`);
+- new `test_smoke_scores_windows_0_to_7_in_gb3s_batches`;
+- updated `test_manifest_matches_registered_fields` (watch {90, 7}; `expected_gpu`; the controller's offer search
+  on four planted offers keeps only `RTX A6000`; the boot grep) and `test_run_orders_its_stages`;
+- the toy fixture now calls `construct_all` directly, as `run()` does.
+- Mutation check (scratch): the construction-order test fails on HEAD's cell (thread), on a cell with construction
+  moved after G14-PRE, and on a cell without the `write_compute()` after construction; the smoke test fails on
+  HEAD's manifest.
+- Five-file gate (`python3 -m pytest infra/vast/cells/test_realizednull_q14.py
+  infra/aws_pg/jobs/test_realizednull_pg1.py infra/pg/test_realizednull_core.py infra/pg/test_gutenberg_core.py
+  scripts/test_realizednull_scripts.py -q`): **196 passed** (194 + 2), 1 warning (the existing scipy precision
+  warning), 250.0 s, 16:41:10Z → 16:45:23Z.
+- `pyflakes` on both changed Python files: clean. `grep -n "try:\|except"` on both: exit 1.
+
+**Offline gate.** The cell has no weight-free path for `run()`: it fetches its inputs from S3, hard-codes
+`dev = "cuda"` and asserts CUDA, reads `/tmp/c.tgz` and `/app/pip_freeze.txt`, and asserts width 5120 and 48
+layers. `infra/vast/dryrun_v1.py` and `dryrun_amundsen.py` exercise other cells. No dry run was invented. The
+cell's pipeline minus the model forward runs in the test file's toy integration tests (Grams, eigen stage,
+`construct_all`, verification, arm_stats, N1 call sites, a full-cell run directory read by N1's `gates()` and N5),
+inside the 196. `python3 scripts/realizednull_analyze.py --synthetic all` (N5, unchanged): 65 of 65 `ok`, exit 0.
+
+**Files changed.** `infra/vast/cells/realizednull_q14.py`, `infra/vast/cells/test_realizednull_q14.py`,
+`infra/vast/manifests/realizednull_q14.json`, `infra/vast/budget.json`, `.gitignore`, `studies/realizednull/SPEC.md`,
+this journal, and new `studies/realizednull/results/q14_construct_timing/` (two scripts, four JSON files).
