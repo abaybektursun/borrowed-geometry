@@ -662,3 +662,19 @@ R2 was not launched. No spec text was changed.
   type tried. The reaper is at 07:55:04Z.
 - `pg ps` shows only this instance.
 - Launch 1 of at most 3 in this session.
+
+## 2026-11-01 · S2 resumed: R2 watched by a new executor (times UTC, 2026-11-02)
+
+- The previous executor's session ended after the R2 launch entry (`aa583c922`). This session resumes at §9.4
+  step 1's watch. No code or spec text changed between the launch and this entry.
+- Liveness at 06:01:59Z: `pg liveness results/realizednull_pg1_full_a1` gives `COMPUTING` (pid 2094, RSS
+  5.2 GB, 33 CPU-s in the last 33 s). `pg ps` shows only `i-008df0960e7fd78f2` (`g6.xlarge`, uptime 1.30 h).
+- `out/progress.json` at 06:01:33Z: stage `arms`, arm `emt_s29`, 142 of 218 arms done. Three skipped:
+  `rt2x_s0`, `rt2x_s1`, `rt2x_s2`, each "basis not constructed … `reachable: false`, `exhausted: true`,
+  `fail_reason: unreachable: [17]`", as in the smoke and the calibration.
+- `out/events.jsonl` (read once): `start` 04:48:16Z with `budget_s` 10800, `model_load` 04:49:11Z,
+  `model_loaded` 04:49:44Z, `forced_mask_selftest` and `forced_mask_selftest_done` 04:50:09–10Z, `gram_c`
+  04:51:17Z, `construct` 04:51:26Z, `verify_c` 04:56:54Z, `gram_d` 04:57:07Z, `arm_stats` 04:57:39Z. The arm
+  loop runs at about 27 s per arm; at 06:02:00Z it was at arm 139 of 214. Expected end about 06:37Z; the
+  budget ends at 07:48:16Z.
+- Neither OOM marker case applies: `model_loaded` is present. The `job.log` is not read while the job runs.
