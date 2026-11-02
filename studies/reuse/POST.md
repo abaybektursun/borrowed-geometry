@@ -48,11 +48,11 @@ From birth to the final checkpoint the ratio rises by a paired median of 0.098 [
 
 ## Limits
 
-One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, with a 0.16-wide interval. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound the side effects. The birth-checkpoint null is read on full passage sets without the cases' set-aside rule.
+One model, one run; every claim at the neuron's top-50 activation. The labels come from one clustering step; no reader relatedness label passed its control. The gap is correlational across cases, interval 0.16 wide. Holding a neuron at its average output is an input pattern absent from training; identity and matched controls bound the side effects. The birth-checkpoint null is read on full passage sets without the cases' set-aside rule.
 
 ## Where this sits
 
-Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is the first test of this kind on a neuron's inputs. This study's two later tests, attention heads as drivers and the neurons downstream of the pole, each failed a pre-registered check before a rule could be read. Its fourth asked what is in place one checkpoint before a birth. Its gate failed: the neuron's output on the new task is already 0.95 of its birth value one checkpoint earlier. `results/RESULTS.md` Results 21–31 give the numbers.
+Muhammed Eliwat's recgen-checkpoints study on Pythia-410m (github.com/Meliwat/recgen-checkpoints) is the first test of this kind on a neuron's inputs. This study's two later tests, attention heads as drivers and the neurons downstream of the pole, each failed a pre-registered check before any rule was read. Its fourth asked what is in place one checkpoint before a birth. Its gate failed: the neuron's output on the new task is already 0.95 of its birth value one checkpoint earlier. `results/RESULTS.md` Results 21–31 give the numbers.
 
 ![Reuse ratio per case at its birth checkpoint](results/primary/figures/fig1_I_per_job.png)
 
