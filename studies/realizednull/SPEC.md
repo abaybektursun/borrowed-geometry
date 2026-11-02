@@ -353,6 +353,17 @@ F-2, F-4, F-5) and the coordinator's closeout decisions. None of these changes �
   0.97–1.18 (`per_unit`). §1.2's scope note named the family restriction, but no rule matched or varied the
   placement, so it differs between RT and every other family. A successor matches it (top-eigenvector weight
   per layer, and m) or varies it alone at fixed N.
+- **U4 (session 2 stopped under §6.6 by analogy), dated 2026-11-02.** Source: `JOURNAL.md`, the S4c and S4d
+  entries, and the coordinator's closeout decision. §6.6's row "smoke timing projects R2 above 4 GPU-h" is written
+  for session 1's R2. It was applied to session 2 by analogy on the smoke's timing (`results/q14_smoke_a1/`:
+  0.266 s per window forward uncontended against §12.1's 0.168 s; `construct_all` on the CPU unfinished after
+  1.863 h against §12.1's about 5 min on the GPU), and the box was destroyed before `q14_full` started. The spec
+  registers no label for this case: the stop is not `RUN-DOES-NOT-COUNT` or any other §6.4 label. §11 row 15 is
+  left unfilled. §12.1's one full re-rental is unspent. The scope decision is the user's. A relaunch needs a dated
+  amendment for the construction-step code change, with §1 and §6 unchanged, a new preflight stamp and a new
+  smoke. Its result is registered under the frozen G-SCALE floor of 5; on GB-3's banked per-window NLL G-SCALE
+  reads 4.129 on D = 64–97 (`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted
+  `RUN-DOES-NOT-COUNT (G-SCALE)`. None of this changes §1, §6 or the verdict on run R2.
 
 ---
 

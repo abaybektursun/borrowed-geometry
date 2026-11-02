@@ -1,0 +1,64 @@
+{
+ "what": "G-SCALE for session 2 (Qwen2.5-14B, O3) predicted from GB-3's banked per-window NLL; not a session-2 measurement",
+ "rule": "c_D(band) / max_s c_D(haar_s), pass iff in [5, 500]; fail -> RUN-DOES-NOT-COUNT (SPEC.md:991, :1068)",
+ "units": "c is mean per-token NLL change over the windows, nats per token",
+ "floor": 5.0,
+ "ceiling": 500.0,
+ "input": {
+  "path": "studies/realizednull/results/q14_gscale_prediction/v1abl_window_nll.json",
+  "sha256": "77df383b7b974a42c84fb07b7f64f91dd7ccb3eeedef94b4881a6672d2ed180b",
+  "registered_sha256": "77df383b7b974a42c84fb07b7f64f91dd7ccb3eeedef94b4881a6672d2ed180b",
+  "registered_in": "infra/vast/cells/realizednull_q14_inputs.json",
+  "source": "s3://pg-lineage-769063704696/results/gutenberg_gb3_am1b_harden/cells/gb3_full/v1abl_window_nll.json"
+ },
+ "arms": {
+  "band": "core32",
+  "haar": [
+   "haar32_s0",
+   "haar32_s1",
+   "haar32_s2"
+  ]
+ },
+ "note": "q14_full adds Haar s3-s4; a new draw can only raise max_s c_D(haar_s) and so lower G-SCALE. The prediction assumes q14_full reproduces GB-3's per-window NLL exactly on windows 64-97.",
+ "splits": {
+  "D_64_97": {
+   "what": "D = windows 64-97 (P7; q14_full n_construct 64); the registered D",
+   "n_windows": 34,
+   "c_band_core32": 0.02197515400504166,
+   "c_haar32_s0_s2": [
+    0.004913540859141174,
+    0.0036729364931974502,
+    0.005322108241841257
+   ],
+   "c_haar_max": 0.005322108241841257,
+   "g_scale": 4.12903176832778,
+   "passes": false
+  },
+  "D_32_97": {
+   "what": "D = windows 32-97 (frozen SPEC \u00a74.2 split, before P7)",
+   "n_windows": 66,
+   "c_band_core32": 0.02215975580609637,
+   "c_haar32_s0_s2": [
+    0.004647210209435969,
+    0.0025821856132416383,
+    0.0043027993517612525
+   ],
+   "c_haar_max": 0.004647210209435969,
+   "g_scale": 4.768399708087639,
+   "passes": false
+  },
+  "R_0_97": {
+   "what": "windows 0-97 (R)",
+   "n_windows": 98,
+   "c_band_core32": 0.02412969044657522,
+   "c_haar32_s0_s2": [
+    0.004990196250879877,
+    0.003533463017419388,
+    0.004050850473066704
+   ],
+   "c_haar_max": 0.004990196250879877,
+   "g_scale": 4.835419136536092,
+   "passes": false
+  }
+ }
+}

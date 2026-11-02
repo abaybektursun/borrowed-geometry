@@ -80,3 +80,9 @@ goes in `studies/realizednull/JOURNAL.md`; this file holds the offer, the deviat
 3. The 25-poll pull-stall rule (about 27 min of an unchanged status line) is close to one layer's download time on
    a 100 Mb/s host: rental 1 reached 14 polls during a healthy pull.
 4. The 10 MB/s net probe rejected a host advertising 103 Mb/s (12.9 MB/s): it measured 2.0 MB/s from S3.
+5. The vast API key is read from `~/.config/vastai/vast_api_key` (`infra/vast/controller.py:148`,
+   `infra/vast/deploy_reaper.sh:20`). `infra/vast/README.md` does not name the path.
+6. The preflight stamp `infra/vast/.preflight_pass` reads `a77ea3db9`. Its `infra` tree (`1d4fc7e1…`) no longer
+   equals `HEAD:infra` (`7d9e8559…` at `906d19b22`; the S4c and S4d commits change `infra/`). Any rent needs a new
+   `bash infra/vast/launch_preflight.sh` at the new HEAD, with the untracked `infra/pg/realizednull_provenance.json`
+   moved aside while it runs.

@@ -1532,3 +1532,130 @@ download: rental 1 pulled 27.59 GB at $0.02/GB and shows no download line; renta
 `realizednull: session-2 thresholds sha256 before unblinding`. §11 row 15 stands as registered (H1: θ_R on O3
 inside [0.877, 1.140], weight-only residual 1.080); no unblinding is due. R3's rule reads the mode: the smoke's text
 probe is `causal`, so R3 would not run; R4 needs D spreads and is not decidable.
+
+## 2026-11-02 · S4d: session 2 closed as stopped under §6.6 by analogy; G-SCALE prediction banked; corrections to S4c (times UTC)
+
+Executor session S4d, worktree `interp_research-realizednull`, branch `science/realizednull`, HEAD `906d19b22`. No
+model run, no download, no rental. Nothing on vast.ai or AWS except the read-only liveness commands. Nothing under
+any `sealed/` path was opened. Source for the spec reading: a read-only check of the frozen spec against the S4c
+record, 2026-11-02; every `file:line` below is in this worktree at `906d19b22`. U4, inserted into `SPEC.md`
+§0.4 in this session, adds 11 lines after line 355, so every `SPEC.md` line cited below above 355 is now 11
+higher (for example §6.6's timing row moves from 1158 to 1169).
+
+**What the frozen spec says about the stopped session 2.**
+1. §6.6's timing row is written for session 1's R2 (`SPEC.md:1158`): "smoke timing projects R2 above 4 GPU-h |
+   … | stop at the code-tag step; handoff with the measured s_fwd and t_con; the user decides scope". Its numeric
+   trigger is defined only for R2 (`SPEC.md:1375-1376`, §9.3 step 9). No §6.6 row and no §9.6 step registers a
+   timing rule for session 2. S4c applied the row to session 2 by analogy and said so (`JOURNAL.md:1437-1440`).
+2. The row registers no label. The stop is not `RUN-DOES-NOT-COUNT` or any other §6.4 label: §6.4 assigns
+   `RUN-DOES-NOT-COUNT` only when a gate fails (`SPEC.md:1068`), and a failed step takes the §6.6 response with
+   "nothing else … improvised" (`SPEC.md:1228`).
+3. §11 row 15 (session 2: θ_R on O3, `SPEC.md:1576`) is filled only at unblinding (`SPEC.md:1553-1556`). A stopped
+   session 2 has no θ_R, so row 15 stays unfilled. §3.8's standing rule (`SPEC.md:840-842`): session 1's verdict
+   stands alone if session 2 is not run.
+4. §12.1 registers "one full re-rental" (2.0–2.8 vast GPU-h) and a ceiling of 3 rentals and 7.2 vast GPU-h, with no
+   trigger condition (`SPEC.md:1635-1639`). It is unspent. The AWS fallback's conditions (`SPEC.md:887`: no
+   qualifying A6000 offer for 48 h, or the box fails twice at start) are not met: one failed start (rental 1's net
+   probe), and 48 h from the qualifying offer of 2026-11-02T00:00:46Z (`SPEC.md:1642-1643`) have not passed.
+5. Amendments. Later changes are dated §0.4 amendments only (`SPEC.md:14`), and no amendment may change §1 or §6
+   (`SPEC.md:1332-1333`). After the unblinding a rule found wrong is reported beside the frozen one as a dated
+   exploratory deviation, and the frozen rule decides (`SPEC.md:1463-1466`, `:1485`). So a construction-code change
+   or a budget-number change (`max_billed_h` at `SPEC.md:149` and `:1304`; §12.1's 0.168 s and "about 5 min" at
+   `:1634`) can be a dated amendment with §1 and §6 unchanged; G-SCALE's floor cannot change.
+6. The smoke's G14-PRE miss on windows 4–5 decides nothing. G14-PRE is registered on windows 0–97 against GB-3's
+   rows (`SPEC.md:1011-1015`). The spec has no smoke version of it, no label for a miss and no §6.6 row for one;
+   the smoke-on-0–5 rule is a code reading (`HANDOFF_q14.md:305-306`). Six windows in batches of 4
+   (`SPEC.md:846-847`, `:1456`) batch as [0–3], [4–5], while GB-3 batched [4–7], so windows 4–5 cannot be
+   bit-identical to GB-3 under the registered settings.
+
+**G-SCALE recompute, now held in an artifact.**
+- Command, from the worktree root, 2026-11-02T11:38:45Z:
+  `python3 -I studies/realizednull/results/q14_gscale_prediction/gscale.py`. It writes
+  `studies/realizednull/results/q14_gscale_prediction/gscale.json` (sha256 `9f18d784…8f76`); script sha256
+  `a6a1c094…246e`.
+- Input: GB-3's per-window NLL, `s3://pg-lineage-769063704696/results/gutenberg_gb3_am1b_harden/cells/gb3_full/v1abl_window_nll.json`,
+  banked beside the script as `results/q14_gscale_prediction/v1abl_window_nll.json` (74,951 B), copied from the
+  S4c fetch. Its sha256 `77df383b7b974a42c84fb07b7f64f91dd7ccb3eeedef94b4881a6672d2ed180b` equals the registered
+  value (`infra/vast/cells/realizednull_q14_inputs.json:10`); the script asserts the equality.
+- Rule: G-SCALE = c_D(band) / max_s c_D(haar_s), pass in [5, 500], fail → `RUN-DOES-NOT-COUNT` (`SPEC.md:991`,
+  `:1068`), applied to session 2 unchanged (`SPEC.md:896-897`, `:1066`; code `infra/pg/realizednull_core.py:41`,
+  `:165-166`). c is the mean over windows of (NLL_sum(arm) − NLL_sum(none)) / ntok, in nats per token, as N5's
+  `Y_of`. band = `core32`; Haar = `haar32_s0..s2`, the frames `q14_full` reuses.
+
+| windows | c(band) | c(haar s0, s1, s2) | G-SCALE | in [5, 500] |
+|---|---|---|---|---|
+| D = 64–97 (P7; the registered D for `q14_full`) | 0.021975 | 0.004914, 0.003673, 0.005322 | **4.1290** | no |
+| 32–97 (frozen §4.2 split) | 0.022160 | 0.004647, 0.002582, 0.004303 | 4.7684 | no |
+| 0–97 | 0.024130 | 0.004990, 0.003533, 0.004051 | 4.8354 | no |
+
+- Instrument check: c(band) on 0–97 is 0.02412969044657522, equal to
+  `studies/lineage/paligemma1-pi0/research/gutenberg_gb3_verdict.json → dnll.core32[0]` in every digit.
+- Reading. `q14_full` reuses GB-3's windows, band bank, Haar s0–s2 (`default_rng(1337)`, `SPEC.md:847`) and batches
+  of 4 (`infra/vast/cells/realizednull_q14.py:180-188`). Its Haar s3–s4 are new draws, and a new draw can only raise
+  max_s c_D(haar_s), which lowers the ratio. So a completed `q14_full` is predicted to return
+  `RUN-DOES-NOT-COUNT (G-SCALE)`. θ_R on O3 would still be computed (`SPEC.md:1067`) and could only be an
+  exploratory number.
+- Refuted if a completed `q14_full` reads G-SCALE ≥ 5 on D = 64–97. With the other term at its banked value, that
+  needs the Haar maximum at most 0.004395 (17.4% lower) or the band at least 0.026611 (21.1% higher). The
+  prediction assumes exact reproduction of GB-3's per-window NLL on windows 64–97: G14-PRE's tolerance (rel 1e-3)
+  alone would not hold the ratio below 5. The smoke reproduced windows 0–3 exactly for all 13 G14-PRE arms (maximum
+  difference 0.0 nats per window); 0–97 is not observed.
+- The 4.13 first appeared as a hand computation in `HANDOFF_q14.md:329-335`. No script or JSON held it before this
+  entry.
+
+**Budget miss.** §12.1 assumed ~41,300 window forwards at 0.168 s, GB-3's fixed 8.7 + 8.2 min, and construction as
+batched fp32 products on the GPU in about 5 min (`SPEC.md:1600-1601`, `:1634`). Measured in the smoke
+(`results/q14_smoke_a1/compute.json`, `events.jsonl`):
+
+| quantity | §12.1 | smoke | ratio |
+|---|---|---|---|
+| forwards, full cell | ~41,300 | 41,422 as coded (210 passes × 196 windows, `topenergy128` on 0–97, 162 activation, 2 probe) | 1.003 |
+| s per window forward, uncontended | 0.168 | 0.266 (78 forwards in 20.74 s, `seconds_per_stage.g14pre`) | 1.58 |
+| construction | about 5 min on the GPU | `construct_all`, N1's numpy code in a Python thread on the CPU (`infra/vast/cells/realizednull_q14.py:557-565`, `:583-601`, `:985`); alive 09:20:54Z → destroyed 11:12:42Z, 1.863 h, unfinished (96 grid scans and 6 draws) | > 22 |
+| s per window forward while the thread ran | — | 0.773 (150 forwards in 116 s) | 2.9 × uncontended |
+
+- The forward count was right. The per-forward time was 1.58× the assumption. The decisive miss is construction.
+- It is a gap between spec and code, not only an estimate. §12.1 assumed GPU construction; §9.2's N1 contract is
+  numpy in and numpy out (`SPEC.md:1307`), and N7 calls N1 on the CPU.
+- Uncontended forwards plus GB-3's fixed stages come to 3.33 h. That leaves 2,400 s under 4 h, which is 0.58 s per
+  layer-draw over 86 draws × 48 layers, grid scans included.
+- `t_con` and `t_grid_per_layer` were never written (`compute.json`: null). The construction step's duration at
+  d = 5120 on a full-rank Σ is unmeasured.
+
+**Relaunch cost, same RTX A6000, $0.55/h, full cell only** (smoke-measured fixed stages 514 s and start 378 s):
+
+| assumption | full cell | $ |
+|---|---|---|
+| construction before the arm loop on the CPU, at least the smoke's unfinished 1.863 h; forwards at 0.266 s | ≥ 5.16 h | ≥ 2.84 |
+| construction on the GPU at §12.1's 5 min (never measured); forwards at 0.266 s | 3.38 h | 1.86 |
+| as coded with the thread, forwards at 0.72 s | 8.26 h (forwards only) | 4.54 |
+| as coded with the thread, forwards at the corrected 0.773 s | 8.87 h (forwards only) | 4.88 |
+
+The same rental runs the smoke first; as coded, the smoke's own `construct_all` adds at least 1.86 h. Only GPU
+construction at about 5 min fits `max_billed_h` 4, and that time has never been measured.
+
+**Correction to the S4c entry "smoke timing projects the full cell above max_billed_h" (dated 2026-11-02, S4d; the
+S4c text is left as written).**
+1. `JOURNAL.md:1421-1422` counts 27 arms after `construct_thread_start`. `events.jsonl` lists 25 (38 done minus 13
+   before the thread). 25 arms × 6 windows = 150 forwards in 116 s (09:20:54Z → 09:22:50Z), so the contended rate is
+   0.773 s per window, 2.9× the uncontended 0.266 s, not 0.72 s and 2.7×.
+2. 41,422 forwards at 0.266 s take 3.06 h, under 4 h. The full cell exceeds `max_billed_h` 4 only once construction
+   or contention is added; the projection above 4 h rests on those two, not on the forward count.
+
+**Coordinator's decision (recorded verbatim; not reopened).**
+> Session 2 is closed as stopped under §6.6 applied by analogy. No label is registered and row 15 stays unfilled.
+> The relaunch is not run now: the frozen G-SCALE floor would register a completed run as not counting, the
+> construction step needs a code change and an unmeasured runtime, and the deciding next measurement is the
+> successor study (one forward pass over windows 0–63 recording keys, about 0.1 GPU-h, testing whether the change
+> in attention logits makes cost per unit realized perturbation uniform across families). The relaunch goes to the
+> user as a costed option, in the handoff.
+
+**Documents.** `SPEC.md` §0.4 gains U4 and nothing else. `RESULT.md` R7, the T14/T15 row, the spend sentence and the
+files line are corrected; `README.md` line 8 says the same. `GRID.md` row 15 is set to "not run to completion".
+`CLAIMS.md` gains C22. `HANDOFF.md` is rewritten. The operations record gains two follow-ups. Figures do not change:
+no session-1 number moved and there is no session-2 verdict, so `scripts/realizednull_figures.py` was neither run
+nor edited.
+
+**Liveness, 2026-11-02T11:41:21Z.** `vastai show instances` → "No instances found." (`--raw` → `[]`);
+`./infra/aws_pg/pg ps` → "no pg-lineage instances running  ->  $0 GPU spend"; `aws ec2 describe-instances` for
+pending or running instances (profile `fuelos`, us-east-1) → no output.
