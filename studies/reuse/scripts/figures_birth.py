@@ -43,7 +43,7 @@ def fig_part_a(V, out):
     PA, cases = V["part_a"], V["cases"]
     live = {r["job"] for k in ("primary_birth", "fresh_birth") for r in cases[k] if not r["cancelled"]}
     rows = [x for x in PA.values() if x["job"] in live]
-    fig, ax = plt.subplots(figsize=(7.2, 6.2), dpi=160)
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13.0, 6.2), dpi=160, gridspec_kw={"width_ratios": [1.15, 1]})
     lim = 2.0
     out_of = 0
     for x in rows:
@@ -64,18 +64,39 @@ def fig_part_a(V, out):
             a, w = r["medians"]["r_a"], r["medians"]["r_w"]
             ax.errorbar([min(a["value"], lim)], [min(w["value"], lim)], xerr=[[a["value"] - a["lo"]], [a["hi"] - a["value"]]], yerr=[[w["value"] - w["lo"]], [w["hi"] - w["value"]]],
                         fmt=mk, color=REAL, mfc=REAL if mk == "o" else "white", ms=9, capsize=4, lw=1.6, zorder=6)
-            ax.text(0.03, 1.72 - (0.0 if tag == "primary" else 0.16), f"{tag}: r_a {iv(a)}, r_ω {iv(w)}\n{r['verdict']} ({r['n_cases']} live)", color=REAL, fontsize=8, bbox=BOX, zorder=7, va="top")
-    for (x, y, s, ha, va) in ((lim - 0.02, 0.02, "H_read: drivers active, reading not yet", "right", "bottom"), (0.02, lim - 0.02, "H_arrive: reading set, drivers not yet", "left", "top"),
-                              (lim - 0.02, lim - 0.02, "both present (H_gate if the gate is down)", "right", "top"), (0.02, 0.28, "H_both: neither", "left", "bottom")):
+            ax.text(0.03, 1.72 - (0.0 if tag == "primary" else 0.16), f"{tag}: r_a {iv(a)}, r_ω {iv(w)} ({r['n_cases']} live; L1 {r['verdict']})", color=REAL, fontsize=8, bbox=BOX, zorder=7, va="top")
+        elif "gates_failed" in r:
+            ax.text(0.03, 1.72 - (0.0 if tag == "primary" else 0.16), f"{tag}: L1 not read (gate L failed on its failing input)", color=REAL, fontsize=8, bbox=BOX, zorder=7, va="top")
+    for (x, y, s, ha, va) in ((lim - 0.02, 0.02, "region of H_read (rule not read)", "right", "bottom"), (0.02, lim - 0.02, "region of H_arrive (rule not read)", "left", "top"),
+                              (lim - 0.02, lim - 0.02, "region of H_gate / both present (rule not read)", "right", "top"), (0.02, 0.28, "region of H_both (rule not read)", "left", "bottom")):
         ax.text(x, y, s, color=MUTED, fontsize=8, ha=ha, va=va, style="italic")
     ax.set_xlim(0, lim); ax.set_ylim(0, lim)
     ax.set_xlabel("r_a: J's drivers' activity at t_b−1 over t_b, relative to O*'s", color=INK)
     ax.set_ylabel("r_ω: P's alignment with J's drivers at t_b−1 over t_b, relative to O*'s", color=INK)
     style(ax)
     h = [plt.Line2D([], [], marker="o", color=TER[t], ls="none", ms=5, label=TER_NAME[t]) for t in (0, 1, 2)]
-    h += [plt.Line2D([], [], marker="o", color=MUTED, ls="none", ms=5, label="primary case (re-analysis)"), plt.Line2D([], [], marker="^", color=MUTED, mfc="white", ls="none", ms=6, label="fresh case (confirmatory)")]
+    h += [plt.Line2D([], [], marker="o", color=MUTED, ls="none", ms=5, label="primary case (re-analysis)"), plt.Line2D([], [], marker="^", color=MUTED, mfc="white", ls="none", ms=6, label="fresh case")]
     ax.legend(handles=h, fontsize=8, loc="lower center", frameon=False, ncol=2)
-    ax.set_title(f"Part A: what is in place the checkpoint before a birth ({len(rows)} live cases; {out_of} clipped at {lim:.0f} or undefined)", color=INK, fontsize=10)
+    gl = {t: V["gates"][f"gate_L {t}"]["failing_input"]["value"] for t in ("primary", "fresh")}
+    ax.set_title(f"Part A, {len(rows)} live cases ({out_of} clipped at {lim:.0f} or undefined). Gate L failed on its failing input\n(ρ_P {gl['primary']:.2f} primary, {gl['fresh']:.2f} fresh, not under 0.5): L1 not read; the regions are the frozen rule's, not outcomes", color=INK, fontsize=9)
+    rng = np.random.default_rng(0)
+    loads = sorted({x["birth"] for x in rows})
+    for i, b in enumerate(loads):
+        xs = [x for x in rows if x["birth"] == b]
+        for x in xs:
+            ax2.plot(i + rng.uniform(-0.25, 0.25), max(min(x["rho_P"], 8.0), 0.1), marker="o" if x["set"] == "primary" else "^", ms=4 if x["set"] == "primary" else 5, mfc=TER[x["tercile"]] if x["set"] == "primary" else "white", mec=TER[x["tercile"]], mew=0.9, ls="none", alpha=0.8, zorder=3)
+        ax2.hlines(float(np.median([x["rho_P"] for x in xs])), i - 0.35, i + 0.35, color=REAL, lw=1.8, zorder=5)
+    ax2.axhline(0.5, color=MUTED, lw=1.0, ls="--", zorder=1)
+    ax2.axhline(1.0, color=GRID, lw=1.0, zorder=1)
+    ax2.set_yscale("log")
+    ax2.set_ylim(0.1, 8.0)
+    ax2.set_xticks(range(len(loads)))
+    ax2.set_xticklabels([f"T_{b}" for b in loads], color=INK)
+    ax2.set_xlabel("birth checkpoint", color=INK)
+    ax2.set_ylabel("ρ_P: P's mean activation on J at t_b−1 over t_b (log scale)", color=INK)
+    ax2.text(0.02, 0.52, "0.5: the failing input's line", color=MUTED, fontsize=8, transform=ax2.get_yaxis_transform(), va="bottom")
+    style(ax2)
+    ax2.set_title("ρ_P per case; red bars are medians per birth load. Values over 1: the activation\nwas larger before the birth (the whole activation scale shrinks through training)", color=INK, fontsize=9)
     fig.tight_layout()
     for ext in ("png", "svg"):
         fig.savefig(out / f"fig1_part_a.{ext}")
@@ -83,13 +104,13 @@ def fig_part_a(V, out):
 
 
 def before():
+    """The unexcluded quantities, like for like with SPEC4's construction: full-side planted I under the same weighting (before_nulls.json)."""
     v1 = json.load(open(REPO / "studies/reuse/results/primary/verdict.json"))
-    v2 = json.load(open(REPO / "studies/reuse/results/amend2/verdict2.json"))
+    bn = json.load(open(REPO / "studies/reuse/results/birth/before_nulls.json"))
     m15 = json.load(open(REPO / "studies/reuse/results/amend2/1/t15/metrics.json"))
     ceil15 = [x for x in m15["summary"]["ceiling_I"].values() if x is not None and np.isfinite(x)]
-    pl15 = v1["references"]["planted"]
-    return {"birth": {"I": v1["rules"]["R1"], "null": v2["reported"]["planted_birth"], "ceil": v1["reported"]["I_ceil_own_birth_ceilings"]["value"]},
-            "T15": {"I": v1["reported"]["I_T15"], "null": {**v2["reported"]["t15_comparison"]["planted_T15"], "p95": pl15["p95"]}, "ceil": float(np.median(ceil15))}}
+    return {"birth": {"I": v1["rules"]["R1"], "null": bn["birth_full_side_unexcluded"], "ceil": v1["reported"]["I_ceil_own_birth_ceilings"]["value"]},
+            "T15": {"I": v1["reported"]["I_T15"], "null": bn["T15_full_side_unexcluded"], "ceil": float(np.median(ceil15))}}
 
 
 def fig_hub(V, out):
@@ -109,10 +130,10 @@ def fig_hub(V, out):
         ax.hlines(ce, x - 0.32, x + 0.32, color=CEIL, lw=1.4, ls="--", zorder=2)
         ax.text(x + 0.34, ce, "ceiling", color=CEIL, fontsize=7, va="center")
         ax.errorbar([x], [I["value"]], yerr=[[I["value"] - I["lo"]], [I["hi"] - I["value"]]], fmt="o", color=REAL, ms=7, capsize=4, lw=1.6, zorder=5)
-        ax.text(x - 0.36, I["value"], iv(I), color=REAL, fontsize=8, ha="right", va="center", bbox=BOX)
-        ax.text(x, -0.1, f"{name}\nnull {nl['value']:.3f}, p95 {nl['p95']:.2f}\nroom {ce - nl['p95']:.2f}", color=MUTED, fontsize=7.5, ha="center", va="top")
+        ax.text(x, I["hi"] + 0.03 if i % 2 == 0 else I["lo"] - 0.03, iv(I), color=REAL, fontsize=8, ha="center", va="bottom" if i % 2 == 0 else "top", bbox=BOX, zorder=7)
+        ax.text(x, -0.1, f"{name}\nnull {nl['value']:.3f}, p95 {nl['p95']:.2f}\nceiling − p95 {ce - nl['p95']:.2f}", color=MUTED, fontsize=7.5, ha="center", va="top")
     ax.set_xticks([0, 1, 2.25, 3.25]); ax.set_xticklabels(["birth", "birth", "T_15", "T_15"], color=INK)
-    ax.set_xlim(-1.0, 3.9)
+    ax.set_xlim(-0.6, 3.9)
     lo = min(0.0, min(c[3]["lo"] for c in cols)) - 0.05
     hi = max(max(c[4] for c in cols), max(c[2]["hi"] for c in cols)) + 0.1
     ax.set_ylim(lo - 0.25, hi)
@@ -121,7 +142,7 @@ def fig_hub(V, out):
     h = [plt.Line2D([], [], marker="o", color=REAL, ls="none", label="median over live primary cases, 95% interval"), plt.Rectangle((0, 0), 1, 1, color=NULL, alpha=0.4, label="two-neuron null: median, interval, 95th percentile"),
          plt.Line2D([], [], color=CEIL, ls="--", label="same-cluster ceiling, median")]
     ax.legend(handles=h, fontsize=8, loc="upper left", frameon=False)
-    ax.set_title("The high-background term: I before and I′ after excluding the top 1% of upstream neurons\nby background activation, same cases, each against its own null and ceiling", color=INK, fontsize=9)
+    ax.set_title("The high-background term: I before and I′ after excluding the top 1% of upstream neurons by background activation,\nsame 150 cases (a re-analysis); nulls are full-side two-neuron sums under one weighting on both sides", color=INK, fontsize=9)
     fig.tight_layout()
     for ext in ("png", "svg"):
         fig.savefig(out / f"fig2_hub.{ext}")
