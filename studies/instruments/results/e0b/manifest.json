@@ -1,0 +1,114 @@
+{
+ "batch": "inst0b-retest",
+ "n_requests": 60,
+ "counts": {
+  "spec3_same_token": 30,
+  "same_doc": 30
+ },
+ "counts_by_band": {
+  "spec3_same_token": {
+   "deep": 30
+  },
+  "same_doc": {
+   "deep": 15,
+   "low": 15
+  }
+ },
+ "question": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.",
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "system": "You read one set of text passages and answer one question about it.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "coherent",
+     "mixed"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 2,
+ "order": "canonical order: spec3_same_token (SPEC3 id order), same_doc (items order); id rng numpy default_rng(seed 2): permutation -> judge:inst0b:<6 digits>; one set per request",
+ "text": {
+  "spec3_same_token": "SPEC3's passages verbatim; user text and the whole request (id aside) asserted equal to SPEC3's",
+  "same_doc": "judge_items.Corpus.marked at 64/16, marked token checked against the items",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items": {
+  "path": "studies/instruments/inputs/e0b_items.json",
+  "sha256": "d754977169f519590008e91d7d9947b0c0a29d1ea72cea990e482b6e7b79ae22"
+ },
+ "spec3_requests": {
+  "path": "studies/reuse/results/phase0/coherence/explain/requests/reuse3-coherence.jsonl",
+  "sha256": "9101c8f2da8a75f4f76145de81ec0703a34d9044386b37f3aff30a85354af97b"
+ },
+ "imports": {
+  "studies/reuse/scripts/judge_items.py": "88e53e3e9ff5793744e154dc2c64ced574ab1fefa47349c62c4d4dffe686a74a",
+  "infra/pg/neurons_llm.py": "5660ec60d2c004428b9c02fd088a45d27f4fd34c5d413b68b57c989d66aa87d3",
+  "studies/instruments/scripts/build_items_e0b.py": "f067c682a5705c615ba0b340b5b185089303e26b3d0e381ff80e42bfd8c93174"
+ },
+ "requests": {
+  "path": "studies/instruments/results/e0b/explain/requests/inst0b-retest.jsonl",
+  "sha256": "0509b590551feb3aa27419362c1e4ca51697c3316abab96249f14fe12de69258"
+ },
+ "keys": {
+  "path": "studies/instruments/results/e0b/keys/inst0b-retest.jsonl",
+  "sha256": "916b54259311b7740a193b00e574b4a7a328502da4ae9515758cdb8c6c248276"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 79405,
+  "input_tokens_per_request_mean": 1323.418635170604,
+  "input_tokens_per_request_max": 2362.2047244094488,
+  "output_tokens_per_request_expected": 190,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 0.13640511811023623,
+  "dollars_high": 0.9794051181102361,
+  "dollars_ceiling_max_tokens": 2.479405118110236,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached",
+  "calibration_phase0": {
+   "what": "SPEC3 Stage 1, chars/2.54 estimate against billed",
+   "estimated_input_tokens": 635015,
+   "billed_input_tokens": 718944,
+   "billed_over_estimated_input": 1.132168531452013,
+   "billed_output_tokens_per_request_mean": 130.4188034188034,
+   "n_requests": 468,
+   "usage": "studies/reuse/results/phase0/coherence/explain/responses/reuse3-coherence.usage.jsonl"
+  },
+  "calibration_e0": {
+   "what": "E0 (1,187 requests, 1,186 answered), chars/2.54 estimate against billed",
+   "estimated_input_tokens": 1856377,
+   "billed_input_tokens": 2110611,
+   "billed_over_estimated_input": 1.1369517075464737,
+   "billed_output_tokens_per_request_mean": 147.96714406065712,
+   "n_requests": 1187,
+   "usage": "studies/instruments/results/e0/explain/responses/inst0-coherence.usage.jsonl"
+  }
+ },
+ "spec": "studies/instruments/SPEC_instruments.md, After freeze 0: E0 unblinded (E0b)"
+}
