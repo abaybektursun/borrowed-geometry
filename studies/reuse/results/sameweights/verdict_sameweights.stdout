@@ -1,0 +1,17 @@
+Cases 150 primary (149 live on 103 neurons) and 93 fresh (91 live on 58 neurons); ceiling splits 129; sets scanned 1473; captures 14458, tokens 3484567.
+GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+GATE completeness t15: value 0.001031; failing input 0.3238; identity null -> pass
+GATE capture_identity t15: value 0; failing input 0.358; identity 0 -> pass
+GATE known_spec6: value {"J": 1.0, "O": 1.0}; failing input {"J": 0.0, "O": 0.0}; identity {"J": 1.0, "O": 1.0} -> pass
+GATE exclusion: value {"n_in_B": 0, "n_flagged": 0, "n_not_first_outside": 0, "B_count": 3412}; failing input 3786; identity 3412 -> pass
+GATE swap_validity: value 0; failing input 243; identity 0 -> pass
+GATE room: value 0.32; failing input -0.06; identity 0.94 -> pass
+RULE W2: 0.127 [0.093, 0.153] -> H_weights refuted: the interval is above 0.03 (the overlap is specific to the two clusters)
+RULE W2f: 0.133 [0.093, 0.167] -> H_weights refuted: the interval is above 0.03 (the overlap is specific to the two clusters)
+PREDICTION | s_O primary at T_15; fresh | 0.12 [0.10, 0.14]; 0.12 [0.08, 0.16] | outside [0.04, 0.25] | observed 0.140 [0.110, 0.180]; 0.160 [0.120, 0.180] -> landed
+PREDICTION | s_swap primary; fresh | 0.02 [0.01, 0.04]; 0.02 [0.01, 0.04] | outside [0.00, 0.10] | observed 0.013 [0.013, 0.020]; 0.013 [0.007, 0.013] -> landed
+PREDICTION | d primary (W2); fresh (W2f) | 0.09 [0.06, 0.12]; 0.09 [0.05, 0.13] | outside [0.00, 0.20] | observed 0.127 [0.093, 0.153]; 0.133 [0.093, 0.167] -> landed
+PREDICTION | share of cases with s_O > s_swap, fresh | 0.80 [0.70, 0.88] | outside [0.5, 0.95] | observed 0.934 [0.875, 0.979] -> landed
+PREDICTION | known number (median overlap with SPEC6's sets) | 0.96 [0.92, 1.00] | under 0.90 | observed J 1.000, O* 1.000 -> landed
+PREDICTION | GPU hours (one load, captures only) | 0.25 [0.15, 0.45] | over 0.8 | observed 0.140 h of job wall time -> landed
+VERDICT_SAMEWEIGHTS_OK studies/reuse/results/sameweights/verdict_sameweights.json
