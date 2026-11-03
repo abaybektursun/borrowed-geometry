@@ -1,0 +1,328 @@
+{
+ "status": "exploratory (post-freeze amendment 2b); decides nothing pre-registered",
+ "run": "studies/alwayson/results/edit/1",
+ "cap": 4096,
+ "rep_share": {
+  "A0": 0.67,
+  "A1": 0.365,
+  "A2": 0.58,
+  "A3": 0.62,
+  "A4": 0.52
+ },
+ "R_rep": {
+  "A1": 0.30500000000000005,
+  "A2": 0.09000000000000008,
+  "A3": 0.050000000000000044,
+  "A4": 0.15000000000000002
+ },
+ "rho_rep": 0.29508196721311497,
+ "e2_rep": 0.040000000000000036,
+ "gates": {
+  "positive_control": {
+   "value": 0.30500000000000005,
+   "floor": 0.15,
+   "pass": true,
+   "failing_input": "A1's flags replaced by A0's",
+   "failing_input_value": 0.0,
+   "failing_input_failed": true
+  },
+  "room": {
+   "value": 0.67,
+   "floor": 0.5,
+   "pass": true,
+   "failing_input": "every flag set to 0",
+   "failing_input_value": 0.0,
+   "failing_input_failed": true
+  }
+ },
+ "gates_ok": true,
+ "descriptive_R2_minus_R4": -0.05999999999999994,
+ "descriptive_R4_over_R1": 0.4918032786885246,
+ "bootstraps": [
+  {
+   "seed": 0,
+   "n_boot": 2000,
+   "rho_interval": [
+    0.0,
+    0.5323136818687427
+   ],
+   "rho_draws_dropped_R1_zero": 0,
+   "e2_interval": [
+    -0.04999999999999993,
+    0.13
+   ],
+   "R_intervals": {
+    "A1": [
+     0.21999999999999997,
+     0.385
+    ],
+    "A2": [
+     0.0,
+     0.17500000000000004
+    ],
+    "A3": [
+     -0.03499999999999992,
+     0.135
+    ],
+    "A4": [
+     0.06000000000000005,
+     0.24
+    ]
+   },
+   "share_intervals": {
+    "A0": [
+     0.605,
+     0.735
+    ],
+    "A1": [
+     0.305,
+     0.43
+    ],
+    "A2": [
+     0.51,
+     0.65
+    ],
+    "A3": [
+     0.555,
+     0.685
+    ],
+    "A4": [
+     0.45,
+     0.59
+    ]
+   },
+   "descriptive_R2_minus_R4_interval": [
+    -0.145125,
+    0.029999999999999916
+   ],
+   "descriptive_R4_over_R1_interval": [
+    0.21535714285714302,
+    0.7541055507621512
+   ]
+  },
+  {
+   "seed": 1,
+   "n_boot": 2000,
+   "rho_interval": [
+    0.01785714285714287,
+    0.5334615384615378
+   ],
+   "rho_draws_dropped_R1_zero": 0,
+   "e2_interval": [
+    -0.050000000000000044,
+    0.12512499999999932
+   ],
+   "R_intervals": {
+    "A1": [
+     0.22000000000000003,
+     0.39499999999999996
+    ],
+    "A2": [
+     0.0050000000000000044,
+     0.17500000000000004
+    ],
+    "A3": [
+     -0.03500000000000003,
+     0.14
+    ],
+    "A4": [
+     0.06000000000000005,
+     0.245
+    ]
+   },
+   "share_intervals": {
+    "A0": [
+     0.605,
+     0.735
+    ],
+    "A1": [
+     0.299875,
+     0.43
+    ],
+    "A2": [
+     0.51,
+     0.65
+    ],
+    "A3": [
+     0.55,
+     0.685
+    ],
+    "A4": [
+     0.445,
+     0.5901249999999992
+    ]
+   },
+   "descriptive_R2_minus_R4_interval": [
+    -0.150125,
+    0.029999999999999916
+   ],
+   "descriptive_R4_over_R1_interval": [
+    0.21816205533596855,
+    0.753623188405797
+   ]
+  }
+ ],
+ "rules": {
+  "seed0": {
+   "E1": {
+    "rho": 0.29508196721311497,
+    "interval": [
+     0.0,
+     0.5323136818687427
+    ],
+    "line": 0.5,
+    "position": "containing",
+    "reading": "not separated"
+   },
+   "E2": {
+    "value": 0.040000000000000036,
+    "interval": [
+     -0.04999999999999993,
+     0.13
+    ],
+    "line": 0.05,
+    "position": "containing",
+    "reading": "not separated"
+   }
+  },
+  "seed1": {
+   "E1": {
+    "rho": 0.29508196721311497,
+    "interval": [
+     0.01785714285714287,
+     0.5334615384615378
+    ],
+    "line": 0.5,
+    "position": "containing",
+    "reading": "not separated"
+   },
+   "E2": {
+    "value": 0.040000000000000036,
+    "interval": [
+     -0.050000000000000044,
+     0.12512499999999932
+    ],
+    "line": 0.05,
+    "position": "containing",
+    "reading": "not separated"
+   }
+  }
+ },
+ "predictions_amendment_2b": {
+  "rep_0": {
+   "point": 0.7,
+   "range": [
+    0.5,
+    0.9
+   ],
+   "observed": 0.67,
+   "inside_range": true
+  },
+  "R_1_rep": {
+   "point": 0.1,
+   "range": [
+    -0.1,
+    0.3
+   ],
+   "observed": 0.30500000000000005,
+   "inside_range": false
+  },
+  "rho_rep": {
+   "point": 0.1,
+   "range": [
+    -0.5,
+    0.6
+   ],
+   "observed": 0.29508196721311497,
+   "inside_range": true
+  }
+ },
+ "paired_vs_A0": {
+  "A1": {
+   "rep_in_A0_not_in_arm": 77,
+   "rep_in_arm_not_in_A0": 16,
+   "rep_in_both": 57,
+   "rep_in_neither": 50
+  },
+  "A2": {
+   "rep_in_A0_not_in_arm": 48,
+   "rep_in_arm_not_in_A0": 30,
+   "rep_in_both": 86,
+   "rep_in_neither": 36
+  },
+  "A3": {
+   "rep_in_A0_not_in_arm": 44,
+   "rep_in_arm_not_in_A0": 34,
+   "rep_in_both": 90,
+   "rep_in_neither": 32
+  },
+  "A4": {
+   "rep_in_A0_not_in_arm": 59,
+   "rep_in_arm_not_in_A0": 29,
+   "rep_in_both": 75,
+   "rep_in_neither": 37
+  }
+ },
+ "descriptives": {
+  "A0": {
+   "rep_share": 0.67,
+   "n_rep": 134,
+   "onset_median": 1816.5,
+   "onset_quartiles": [
+    1081.0,
+    2456.0
+   ],
+   "onset_under_2048_share_of_all": 0.41,
+   "rep_share_among_cap_hit": 0.6767676767676768,
+   "n_cap_hit": 198
+  },
+  "A1": {
+   "rep_share": 0.365,
+   "n_rep": 73,
+   "onset_median": 2158.0,
+   "onset_quartiles": [
+    1063.0,
+    3071.0
+   ],
+   "onset_under_2048_share_of_all": 0.18,
+   "rep_share_among_cap_hit": 0.37823834196891193,
+   "n_cap_hit": 193
+  },
+  "A2": {
+   "rep_share": 0.58,
+   "n_rep": 116,
+   "onset_median": 1969.0,
+   "onset_quartiles": [
+    885.75,
+    2826.25
+   ],
+   "onset_under_2048_share_of_all": 0.305,
+   "rep_share_among_cap_hit": 0.5858585858585859,
+   "n_cap_hit": 198
+  },
+  "A3": {
+   "rep_share": 0.62,
+   "n_rep": 124,
+   "onset_median": 1655.0,
+   "onset_quartiles": [
+    811.5,
+    2519.25
+   ],
+   "onset_under_2048_share_of_all": 0.395,
+   "rep_share_among_cap_hit": 0.6262626262626263,
+   "n_cap_hit": 198
+  },
+  "A4": {
+   "rep_share": 0.52,
+   "n_rep": 104,
+   "onset_median": 1663.0,
+   "onset_quartiles": [
+    864.0,
+    2696.75
+   ],
+   "onset_under_2048_share_of_all": 0.285,
+   "rep_share_among_cap_hit": 0.52,
+   "n_cap_hit": 200
+  }
+ }
+}
