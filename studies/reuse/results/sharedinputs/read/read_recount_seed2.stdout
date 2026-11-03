@@ -1,0 +1,36 @@
+{
+ "seed": 2,
+ "case_list_equals_bank": true,
+ "n_cases": 107,
+ "n_K": 135,
+ "falls_max_abs_diff_vs_metrics": 0.0,
+ "reads_not_on_own_contexts": 0,
+ "known_spec6": {
+  "median": 0.0,
+  "max": 0.0,
+  "next_case_median": 0.08048750311214992,
+  "n": 64
+ },
+ "K_facts": {
+  "n_K": 135,
+  "sibling": 88,
+  "child_of_J": 17,
+  "O_of_O": 17,
+  "carried_only_as_O": 18,
+  "carried_as_J": 117,
+  "non_sib_not_child": 30,
+  "tok_shared_with_J": 0,
+  "tok_shared_with_O": 0,
+  "doc_shared_with_J": 12,
+  "doc_shared_with_O": 2,
+  "window_overlap_with_J": 7,
+  "window_overlap_with_O": 1,
+  "cases_doc_JO": 0,
+  "K_is_J_or_O_by_index": 0,
+  "K_not_live_cluster": 0,
+  "neurons_total": 45,
+  "neurons_in_both_sets": 0
+ }
+}
+primary {'n_listed': 64, 'n_live': 64, 'neurons': 28, 'own_median': 0.5081641244035354, 'random_median': 0.009334546601042725, 'identity_median': 0.0, 'cancel_share': 0.0, 'cancel_share_swapped': 1.0, 'I_O': '0.242 [0.198, 0.333]', 'I_K': '0.242 [0.149, 0.353]', 'd': '0.028 [-0.004, 0.104]', 'Kown': '0.514 [0.478, 0.599]', 'rev': '0.109 [0.080, 0.161]', 'rev_ratio': '0.234 [0.172, 0.341]', 'share_O_gt_K': '0.609 [0.493, 0.721]', 'd_sib': '0.017 [-0.008, 0.107]', 'd_non': '0.045 [-0.024, 0.120]', 'n_K': 77, 'n_K_sib': 44, 'n_cases_with_sib': 41, 'n_cases_with_non': 27, 'crossK_median_per_K': 0.10827385859620044, 'falls_median': {'own': 0.5081641244035354, 'crossO': 0.12123350822513972, 'random': 0.009334546601042725, 'identity': 0.0}}
+fresh {'n_listed': 43, 'n_live': 43, 'neurons': 17, 'own_median': 0.4803936329539666, 'random_median': 0.016177930935822954, 'identity_median': 0.0, 'cancel_share': 0.0, 'cancel_share_swapped': 1.0, 'I_O': '0.255 [0.157, 0.363]', 'I_K': '0.332 [0.187, 0.433]', 'd': '-0.046 [-0.091, 0.030]', 'Kown': '0.465 [0.368, 0.582]', 'rev': '0.149 [0.079, 0.210]', 'rev_ratio': '0.332 [0.148, 0.479]', 'share_O_gt_K': '0.442 [0.320, 0.564]', 'd_sib': '-0.063 [-0.141, 0.026]', 'd_non': '0.014 [-0.543, 0.030]', 'n_K': 58, 'n_K_sib': 44, 'n_cases_with_sib': 38, 'n_cases_with_non': 11, 'crossK_median_per_K': 0.14374702673126444, 'falls_median': {'own': 0.4803936329539666, 'crossO': 0.0961537575886553, 'random': 0.016177930935822954, 'identity': 0.0}}
