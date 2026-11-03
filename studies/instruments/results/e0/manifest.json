@@ -1,0 +1,121 @@
+{
+ "batch": "inst0-coherence",
+ "n_requests": 1187,
+ "counts": {
+  "real": 1127,
+  "same_token": 30,
+  "mixed": 30
+ },
+ "counts_by_band": {
+  "real": {
+   "deep": 624,
+   "low": 503
+  },
+  "same_token": {
+   "deep": 15,
+   "low": 15
+  },
+  "mixed": {
+   "deep": 15,
+   "low": 15
+  }
+ },
+ "question": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.",
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "system": "You read one set of text passages and answer one question about it.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "coherent",
+     "mixed"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 1,
+ "order": "canonical order: real sets (items order), same_token, mixed; id rng numpy default_rng(seed 1): permutation -> id numbers judge:inst0:<6 digits>; one set per request",
+ "text": {
+  "render": "judge_items.Corpus.marked (neurons_explain.render before=64, after=16): ⟦ ⟧ around the token, ↵ for a line break",
+  "marked_token_checked_against_items": 12021,
+  "corpus": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items": {
+  "path": "studies/instruments/inputs/e0_items.json",
+  "sha256": "76f02e4b6df24331c2857546918411c58e4d2518b552aca57e0148ea44d9258a"
+ },
+ "imports": {
+  "studies/reuse/scripts/judge_items.py": "88e53e3e9ff5793744e154dc2c64ced574ab1fefa47349c62c4d4dffe686a74a",
+  "infra/pg/neurons_llm.py": "5660ec60d2c004428b9c02fd088a45d27f4fd34c5d413b68b57c989d66aa87d3",
+  "studies/reuse/SPEC3_phase0.md": "22828b957140781b389fb1af96431aa38c5774034c2681af722e83c4d824b5a0"
+ },
+ "requests": {
+  "path": "studies/instruments/results/e0/explain/requests/inst0-coherence.jsonl",
+  "sha256": "9a7acc49bd8ee5f524659b4469d06d807c3e7c53fd60fb50640e461f32950caf"
+ },
+ "keys": {
+  "path": "studies/instruments/results/e0/keys/inst0-coherence.jsonl",
+  "sha256": "dc7446ca7bee114fc0b8d14e2820bb710b6332e763a76716bb56f7171a721e2f"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 1856377,
+  "input_tokens_per_request_mean": 1563.9241388002574,
+  "input_tokens_per_request_max": 2433.070866141732,
+  "output_tokens_per_request_expected": 190,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 2.9840279527559055,
+  "dollars_high": 19.661377952755906,
+  "dollars_ceiling_max_tokens": 49.33637795275591,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached: the shared prefix before 'Record A:' is under the cacheable minimum",
+  "calibration_phase0": {
+   "what": "SPEC3 Stage 1 (same question, window, render, model and effort): its chars/2.54 estimate against its billed usage",
+   "estimated_input_tokens": 635015,
+   "billed_input_tokens": 718944,
+   "billed_over_estimated_input": 1.132168531452013,
+   "billed_output_tokens_per_request_mean": 130.4188034188034,
+   "n_requests": 468
+  }
+ },
+ "samples": {
+  "real": {
+   "id": "judge:inst0:000191",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n- home / blog /⟦ podcasts⟧ / notes / photos / about / more↵↵Indie Notes Reader↵↵How can\n-  in his 11 starts. Brown is a massive blocker at 6-8 345 with 35 inch arms, but struggled with weight iss"
+  },
+  "same_token": {
+   "id": "judge:inst0:000567",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n- 1-855-429-0726↵↵123.hp.com/setup support↵↵123.hp.com/setup 7130 Printer Support↵↵We provide support for your 123.hp.com/setup 7130 , 123 hp⟦ envy⟧ 7130 printer driver download, 123 hp envy 7130"
+  },
+  "mixed": {
+   "id": "judge:inst0:000302",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  APESLAYER AND MALA ARE THE VICTORS ONCE AGAIN...↵↵OUR INTREPID SIMIAN-FIGHTERS RETURN TO THEIR BASE OFF STATEN ISLAND...↵↵MARV WOLFMAN * HERB TRIMPE * FRANK GIACOIA * ROY THOMAS↵↵STORY ART IN⟦"
+  }
+ },
+ "spec": "studies/instruments/SPEC_instruments.md §5.2 (E0)"
+}
