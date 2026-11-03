@@ -244,3 +244,19 @@ One model, one run; the fresh set is 93 cases on 59 neurons, read at birth only.
 | S1 | not refuted, 0.11 against 0.05 | | |
 | positive control, cancel share, identity, known number, completeness, exclusion, memory | as §7 | | |
 | billed hours, dollars, offer rented | 0.75 h, $0.6 | | |
+
+## Work queue after this spec, status 2026-11-03 05:20 CST (post-freeze record; the frozen text above is unchanged; the queue of record is `NEXT.md`)
+
+| queue item | spec | status | result |
+|---|---|---|---|
+| this spec (the high-background term, fresh cases, Part A) | `SPEC4_birth.md`, tag `reuse-freeze-4` | run and closed 2026-11-02 | `results/REVIEW_birth.md`, Results 24–31 |
+| 1. activation-based dating across the grid | `SPEC5_dating.md`, tags `reuse-freeze-5`, `reuse-freeze-5b` | run 2026-11-02; instrument artifact under the frozen text; the amendment exploratory | `results/REVIEW_dating.md`, Results 32–37 |
+| 2. mean replacement with the norm scale held | `SPEC6_generic.md`, tag `reuse-freeze-6` | run 2026-11-02; instrument artifact; the norm path withdrawn as the mechanism | `results/REVIEW_generic.md`, Results 38–43 |
+| 3. Qwen3.5-0.8B loop neurons always-on? | `../alwayson/SPEC_qwen_alwayson.md`, tag `alwayson-freeze-1` | run 2026-11-02; refuted | `../alwayson/results/RESULTS.md` |
+| 4. the edit on the high-background set | none | not run (conditional on item 3) | — |
+| 5. weights-only driver prediction | folded into `SPEC6_generic.md` as rule W1 | read 2026-11-02; at the line (0.12) | Result 42 |
+| 6. the remainder at the 3% cut | read inside `SPEC6_generic.md` | read 2026-11-02; not separated; the global 1% cut stays | Results 40–41 |
+| 7. the birth as an object (third case set) | `SPEC8_birthobject.md`, tag `reuse-freeze-8` | run 2026-11-03; the drift branch | `results/REVIEW_birthobject.md`, Results 44–49 |
+| 8. the low layers | none | waits for a new harvest (no qualifying cases left; the lead did not survive the spec's rule) | `results/birthobject/explore_strata.json` |
+| 9. the same-weights null, then the ablation against the pole's other clusters | `SPEC9_sameweights.md` (tag `reuse-freeze-9`), `SPEC10_sharedinputs.md` (tag `reuse-freeze-10`) | run 2026-11-03; the headline restated in measured terms | `results/REVIEW_sameweights.md`, `results/REVIEW_sharedinputs.md`, Results 50–55 |
+| 10. the shared dependence at the birth checkpoints (siblings) | `SPEC11_sharedbirth.md` | in progress 2026-11-03 | — |
