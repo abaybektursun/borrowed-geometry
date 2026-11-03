@@ -1,0 +1,211 @@
+{
+ "sha256": "4f17d05861cbbf07e83cda581b719830451b6027a1d8716820f4859a4f068be1",
+ "bytes": 219950,
+ "s3": "s3://pg-lineage-769063704696/results/instruments/e1b/inputs/e1b_items.json",
+ "sources": {
+  "g4/manifest.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/manifest.json",
+   "sha256": "f45ca8e25490a920a2cbf85fa9a91d2af0cc174abf5a4fab6ca78e0b81b5042c"
+  },
+  "g4/controls.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/controls.json",
+   "sha256": "b9708c255ca8e79812e5beeda42c62d2c9dfb31d1b948226582947e464586a27"
+  },
+  "g4/poles/poles.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/poles/poles.json",
+   "sha256": "e986a716a8f9a5979c74c1afba583e1ca4765c97a72d8f758861006a8b850fdd"
+  },
+  "g4/poles/positions.npz": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/poles/positions.npz",
+   "sha256": "70b9fef2971f34952e77d633a7bf7b41997012e120205c09ad0c2d90457f070e"
+  },
+  "g4/poles/exemplar_a.npz": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/poles/exemplar_a.npz",
+   "sha256": "7b7c7470f9b274cb2eb56e912b1eabb5540f56c22aad79b4f8f6dcce26b50c0a"
+  },
+  "g4/samples/contexts.jsonl": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/samples/contexts.jsonl",
+   "sha256": "18266965c34810e2dc21824a53fe66ca5caa1a20bf1092319579160ccc6eccee"
+  },
+  "g4/samples/sample_draw.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/g4/1/out/g4/samples/sample_draw.json",
+   "sha256": "cc58f1f16b540c2f572937d4cba37768d0e4e1f0869240f05da642cbddc6b8dc"
+  },
+  "q4b/manifest.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/manifest.json",
+   "sha256": "e3b9e8f71bc5b68b632151100140d1d77af2c9b0034736d56163ac48ef3b3683"
+  },
+  "q4b/controls.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/controls.json",
+   "sha256": "8d397d8f4dca1170fc3c9bd579ddf10803ce88ba76c3006a6f4add8803d871c4"
+  },
+  "q4b/poles/poles.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/poles/poles.json",
+   "sha256": "fa0597036de9ebb2cc372591f34dba84548d210992325a95cc62371ab6cfac4d"
+  },
+  "q4b/poles/positions.npz": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/poles/positions.npz",
+   "sha256": "fd8a0bc4d7d2c39e68b1ffae246f328833761317d357b712d5d7299568ab20e0"
+  },
+  "q4b/poles/exemplar_a.npz": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/poles/exemplar_a.npz",
+   "sha256": "b40bcac28739a309cb24993bbfaf4c568afdc7926b1d207004eadc06627790ee"
+  },
+  "q4b/samples/contexts.jsonl": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/samples/contexts.jsonl",
+   "sha256": "1d19747964eeb0a076903c9ea21e8d48975dd1cbff645e971dc20c628ae5cb1d"
+  },
+  "q4b/samples/sample_draw.json": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/q4b/samples/sample_draw.json",
+   "sha256": "bb775f2128240ebdf08bdfc2655fd80335488c71edc0837d24602b5a476761b7"
+  }
+ },
+ "counts": {
+  "g4": {
+   "planted": 56,
+   "planted_by_tercile": [
+    18,
+    20,
+    18
+   ],
+   "planted_layers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "singles": 30,
+   "single_layers": [
+    1,
+    2,
+    5,
+    8,
+    9,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18,
+    24,
+    27,
+    31
+   ],
+   "singles_by_sign": {
+    "+": 20,
+    "-": 10
+   },
+   "sampled_neurons": 300,
+   "lambda_median": 0.9802380566394326,
+   "lambda_range": [
+    0.08901701666741106,
+    4.020395638776642
+   ]
+  },
+  "q4b": {
+   "planted": 56,
+   "planted_by_tercile": [
+    18,
+    20,
+    18
+   ],
+   "planted_layers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    32,
+    33,
+    34,
+    35
+   ],
+   "singles": 30,
+   "single_layers": [
+    1,
+    2,
+    5,
+    9,
+    12,
+    13,
+    14,
+    15,
+    18,
+    19,
+    20,
+    27,
+    29,
+    31,
+    34
+   ],
+   "singles_by_sign": {
+    "-": 11,
+    "+": 19
+   },
+   "sampled_neurons": 360,
+   "lambda_median": 1.0282957194654312,
+   "lambda_range": [
+    0.0019213563074753268,
+    46.44550224021284
+   ]
+  }
+ },
+ "rules": {
+  "planted": "SPEC4's planted construction per tercile (18, 20, 18), seed 4; sides = each neuron's own top-50, separate documents, shared marked tokens dropped, 12 per side",
+  "terciles": "floor(3 L / n_layers) (layer thirds; no rank statistic in the banks)",
+  "singles": "15 layers x 2 neurons, seed 5; partner = the other single of the layer",
+  "known": "3 + poles, 16 contexts, full window prefix; a_wrong = the next known pole's bank a",
+  "background": "200 positions, seed 0, unite_route.background_positions's construction"
+ }
+}

@@ -1,0 +1,96 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SELFCHECK instruments_values: {"mean_check": "X.mean(0) = ā to 0.0e+00; the first-half mean misses by 2.96", "median": "equals numpy's median for an even and an odd count", "resample": "4 seeded draws, each X[index, l, k] neuron by neuron; reproducible, seeds differ", "written": "every table through ablation_dict's mean branch, zero through its zero branch, identity hooks with nothing written", "resample_known": "constant ā: every draw writes ā exactly (the mean arm's values); constant 2ā does not"}
+SELFCHECK instruments_linear: {"coefficient": "A = a ⊙ c to 6.6e-08 on two terms of opposite sign; c with the next layer's scale misses by 0.42", "prediction": "on a linear unit the fall equals sum (a - v) c exactly; positive when the replacement lowers a_P; side mean over a_P > 0"}
+SELFCHECK instruments_adapter: {"coefficients": "gelu_tanh' = autograd to 1.1e-16; silu is unite_route.coefficients exactly", "pre_norm": "r_L folded into the coefficients scales each context's attribution row by r_L (to 2.1e-07)"}
+REAL INPUTS g4: 56 pairs (18/20/18) and 30 singles checked; at most 6366 readouts = 76392 forwards of <= 256 tokens, 18.2 M tokens + captures 0.53 M; at SPEC6's L40S rate 16634 tokens/s (Olmo-3-7B): units 19 min + load 115 s = 21 min, 0.34 GPU-h (§3.7: 0.5 GPU-h per model)
+REAL INPUTS q4b: 56 pairs (18/20/18) and 30 singles checked; at most 6366 readouts = 76392 forwards of <= 256 tokens, 17.7 M tokens + captures 0.53 M; at SPEC6's L40S rate 16634 tokens/s (Olmo-3-7B): units 18 min + load 7 s = 18 min, 0.31 GPU-h (§3.7: 0.5 GPU-h per model)
+ADAPTER olmo3: column (and shift 1), capture a, g, u, s, attn, mlp, emb (r = 1), loads, direct_A, c and its check, completeness (and shift 1), background_mean_a, capture_background equal to the REUSED path exactly on ['L03N5+', 'L01N9-', 'PL04']
+ADAPTER gemma3 (gelu_tanh; pre pre_feedforward_layernorm, post post_feedforward_layernorm): completeness L3N5 2.4e-03 (wrong layer 0.29, no pre-norm 0.66); L5N17 2.1e-03 (wrong layer 0.50, no pre-norm 0.69)
+ADAPTER qwen3 (silu; pre post_attention_layernorm, post None): completeness L3N5 1.4e-03 (wrong layer 0.10, no pre-norm 0.39); L5N17 8.9e-04 (wrong layer 0.07, no pre-norm 0.59)
+TINY JOB g4 (gemma3): 6 pairs, 8 singles; readouts 608 + 70 cached = the arm plan 678; identity 0.0, resample known 0.0, capture 0.0e+00, A = a ⊙ c to 1.6e-07, known ratio 0.0e+00 (wrong 0.48), completeness 1.9e-03; draws = an independent capture's X[index]; same-layer arms leave a_P unchanged; 54 sample lines; 4 pairs with a member
+TINY JOB q4b (qwen3): 6 pairs, 8 singles; readouts 529 + 135 cached = the arm plan 664; identity 0.0, resample known 0.0, capture 0.0e+00, A = a ⊙ c to 9.6e-08, known ratio 0.0e+00 (wrong 0.19), completeness 1.6e-03; draws = an independent capture's X[index]; same-layer arms leave a_P unchanged; 54 sample lines; 3 pairs with a member
+  tiny GATE g4 known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.4778 -> fails)
+  tiny GATE g4 completeness: 0.0019 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.2998 -> fails)
+  tiny GATE g4 capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0052 -> fails)
+  tiny GATE g4 coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.7116 -> fails)
+  tiny GATE g4 high_background: 0.0000 -> FAIL (failing input ā replaced by Gaussian draws with each layer's standard deviation (seed 0): 0.0000 -> fails)
+  tiny GATE g4 own_fall: 1.0237 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.1907 -> fails)
+  tiny GATE g4 random_matched: -0.0520 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 1.0237 -> fails)
+  tiny GATE g4 identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.2871 -> fails)
+  tiny GATE g4 resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.5531 -> fails)
+  tiny GATE g4 planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+  tiny GATE g4 samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+  tiny GATE g4 exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 40 -> fails)
+  tiny GATE q4b known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.1911 -> fails)
+  tiny GATE q4b completeness: 0.0016 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.0664 -> fails)
+  tiny GATE q4b capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0040 -> fails)
+  tiny GATE q4b coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.8404 -> fails)
+  tiny GATE q4b high_background: 0.2500 -> FAIL (failing input ā replaced by Gaussian draws with each layer's standard deviation (seed 0): 0.0000 -> fails)
+  tiny GATE q4b own_fall: 0.3263 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.0205 -> fails)
+  tiny GATE q4b random_matched: -0.0207 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 0.3263 -> fails)
+  tiny GATE q4b identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.1203 -> fails)
+  tiny GATE q4b resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.0899 -> fails)
+  tiny GATE q4b planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+  tiny GATE q4b samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+  tiny GATE q4b exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 16 -> fails)
+  tiny VERDICT_E1B exit 4
+CONSTRUCTED BANK (planted falls), verdict lines:
+   GATE g4 known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.4778 -> fails)
+   GATE g4 completeness: 0.0019 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.2998 -> fails)
+   GATE g4 capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0052 -> fails)
+   GATE g4 coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.7116 -> fails)
+   GATE g4 high_background: 1.0000 -> pass (failing input ā replaced by Gaussian draws with each layer's standard deviation (seed 0): 0.0000 -> fails)
+   GATE g4 own_fall: 0.5000 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.0800 -> fails)
+   GATE g4 random_matched: 0.0500 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 0.5000 -> fails)
+   GATE g4 identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.0100 -> fails)
+   GATE g4 resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.2000 -> fails)
+   GATE g4 planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+   GATE g4 samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+   GATE g4 exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 40 -> fails)
+   RULE g4 R5: 0.1300 [0.1300, 0.1300] line 0.0700 G(mean) 0.1400 n 6 -> H_value holds, H_set refuted
+   RULE g4 R5z: 0.0600 [0.0600, 0.0600] line 0.0700 G(mean) 0.1400 n 6 -> H_value refuted
+   RULE g4 R5m: 0.1000 [0.1000, 0.1000] line 0.0700 G(mean) 0.1400 n 6 -> H_value holds, H_set refuted
+   REPORTED g4 N(mean, u) 0.2080 N(mean, e) 0.0680; members 8 distinct, share 0.0250, attribution 0.0241; regime groups {'none': 2, 'sparse': 1, 'mixed': 3}
+   GATE q4b known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.1911 -> fails)
+   GATE q4b completeness: 0.0016 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.0664 -> fails)
+   GATE q4b capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0040 -> fails)
+   GATE q4b coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.8404 -> fails)
+   GATE q4b high_background: 1.0000 -> pass (failing input ā replaced by Gaussian draws with each layer's standard deviation (seed 0): 0.0000 -> fails)
+   GATE q4b own_fall: 0.5000 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.0800 -> fails)
+   GATE q4b random_matched: 0.0500 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 0.5000 -> fails)
+   GATE q4b identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.0100 -> fails)
+   GATE q4b resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.2000 -> fails)
+   GATE q4b planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+   GATE q4b samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+   GATE q4b exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 16 -> fails)
+   RULE q4b R5: 0.0050 [0.0050, 0.0050] line 0.0250 G(mean) 0.0500 n 6 -> H_value refuted
+   RULE q4b R5z: 0.0000 [-0.0000, 0.0000] line 0.0250 G(mean) 0.0500 n 6 -> H_value refuted
+   RULE q4b R5m: 0.0100 [0.0100, 0.0100] line 0.0250 G(mean) 0.0500 n 6 -> H_value refuted
+   REPORTED q4b N(mean, u) 0.1580 N(mean, e) 0.1080; members 5 distinct, share 0.0133, attribution 0.0065; regime groups {'none': 3, 'dense': 2, 'sparse': 1}
+   VERDICT_E1B exit 0
+planted answers reproduced on both models: N(mean, u), N(mean, e), N(resample, u), G for four values, D1, D1z, D1m and the line 0.5 G(mean) to 1e-6; readings g4 [holds, refuted, holds], q4b [refuted x 3]
+   FAILING_INPUT completeness_wrong_layer: gate completeness failed on every model, as it must; rules cancelled
+   FAILING_INPUT highbg_gauss: gate high_background failed on every model, as it must; rules cancelled
+   FAILING_INPUT identity_one: gate identity failed on every model, as it must; rules cancelled
+   FAILING_INPUT known_wrong: gate known_activation failed on every model, as it must; rules cancelled
+   FAILING_INPUT own_other: gate own_fall failed on every model, as it must; rules cancelled
+   FAILING_INPUT planted_same_layer: gate planted failed on every model, as it must; rules cancelled
+   FAILING_INPUT random_is_own: gate random_matched failed on every model, as it must; rules cancelled
+   FAILING_INPUT resample_2abar: gate resample_known failed on every model, as it must; rules cancelled
+   FAILING_INPUT samples_missing: gate samples failed on every model, as it must; rules cancelled
+EXITS: {"green": 0, "incomplete": 5, "known_off": 3, "failing_input_does_not_fail": 1, "g4_own_fall_0.1": 4, "q4b_no_term": 0, "completeness_wrong_layer": 3, "highbg_gauss": 4, "identity_one": 4, "known_wrong": 3, "own_other": 4, "planted_same_layer": 4, "random_is_own": 4, "resample_2abar": 4, "samples_missing": 4}
+INSTRUMENTS_DRYRUN_E1B_OK
