@@ -1,8 +1,9 @@
 # REALIZEDNULL — handoff after S5d (study closed on both sessions; 2026-11-03 UTC)
 
-roster 10 (S5d brief steps 1–10): at this commit done 9 · stopped 0 · failed 0 · cancelled 0 (recomputation,
-gate-failure demonstrations, D-versus-F windows, sample check, dated corrections and figures, critic report, journal
-and commit, this handoff, liveness below); step 9, the merge of this commit into `main`, follows it
+roster 10 (S5d brief steps 1–10): S5d is done. On this branch done 9 · stopped 0 · failed 0 · cancelled 0
+(recomputation, gate-failure demonstrations, D-versus-F windows, sample check, dated corrections and figures, critic
+report, journal and commit, this handoff, liveness below). Step 9, the merge of `science/realizednull` into `main`, is
+the final step; it is recorded in `main`'s history as the merge commit, not in this file.
 
 **The study is closed on both sessions.** Session 1 (PaliGemma-3B, run R2): `BEYOND-COSTLIER`, note `LOW-POWER`,
 reviewed by its critic (`critic_result_review_2026-11-02.md`). Session 2 (Qwen2.5-14B, `results/q14_full_a1/`):
