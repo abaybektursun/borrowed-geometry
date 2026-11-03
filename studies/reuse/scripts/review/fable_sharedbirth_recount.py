@@ -61,10 +61,7 @@ def main():
             r["d"] = r["I_O"] - r["I_K"]; r["d_good"] = r["I_O"] - r["I_K_good"] if good else float("nan")
             if a.spec4 and (pathlib.Path(a.spec4) / d.name / "falls" / f"{key}.npz").exists():
                 z4 = np.load(pathlib.Path(a.spec4) / d.name / "falls" / f"{key}.npz")
-                try:
-                    arms = [str(x) for x in z4["arm"]] if "arm" in z4.files else []
-                except Exception:
-                    arms = []
+                arms = [str(x) for x in z4["arm"]] if "arm" in z4.files else []
                 r["spec4_file"] = str(d.name)
             rows.append(r)
     out = {}

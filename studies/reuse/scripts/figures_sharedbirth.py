@@ -6,7 +6,7 @@
 Left and middle: per set, at the newer cluster's birth checkpoint, the pole's fall on the newer cluster when the older cluster's
 drivers are replaced (I_O) against the fall when another existing cluster's drivers are (I_K), as medians over live cases with
 their bootstrap intervals over neurons; SPEC4's two-neuron null at the birth checkpoints (0.012, the 1% exclusion) and the
-same-cluster halves' ratio at birth (0.64) as the reference lines; d = I_O - I_K with its interval and the line 0.05.
+same-cluster halves' ratio at the birth checkpoints (0.64, SPEC4's nulls.birth_shuffled) as the reference lines; d = I_O - I_K with its interval and the line 0.05.
 Right: every read (the older cluster's drivers on J, and each K's drivers on J), its ratio against the overlap of the two
 driver sets, with the least-squares line over all reads.
 """
@@ -36,7 +36,7 @@ def main():
         ax.bar(x, [b[1]["value"] for b in bars], 0.55, color=[b[2] for b in bars], alpha=0.9)
         ax.errorbar(x, [b[1]["value"] for b in bars], yerr=[[b[1]["value"] - b[1]["lo"] for b in bars], [b[1]["hi"] - b[1]["value"] for b in bars]], fmt="none", ecolor=INK, lw=1)
         ax.axhline(NULL_BIRTH, color=REAL, lw=1, ls="--"); ax.text(1.45, NULL_BIRTH + 0.012, f"two unrelated neurons at the births, {NULL_BIRTH} (SPEC4)", fontsize=7, color=REAL, ha="right")
-        ax.axhline(HALVES_BIRTH, color=MUTED, lw=1, ls=":"); ax.text(1.45, HALVES_BIRTH - 0.05, f"one cluster split in two, {HALVES_BIRTH} (SPEC4)", fontsize=7, color=MUTED, ha="right")
+        ax.axhline(HALVES_BIRTH, color=MUTED, lw=1, ls=":"); ax.text(1.45, HALVES_BIRTH - 0.05, f"one cluster split in two at the births, {HALVES_BIRTH} (SPEC4 nulls.birth_shuffled)", fontsize=7, color=MUTED, ha="right")
         ax.text(0.02, 0.97, f"d = I_O − I_K: {d['value']:.3f} [{d['lo']:.3f}, {d['hi']:.3f}] against the line 0.05\n{d['verdict'].split(':')[0]}; I_O > I_K in {r['share_I_O_gt_I_K']['value']:.2f} of cases\nK's own fall {r['K_own_fall']['value']:.2f}; the reverse arm {r['reverse_ratio']['value']:.2f} of it",
                 transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.85))
         ax.set_xticks(x); ax.set_xticklabels([b[0] for b in bars], fontsize=8); ax.set_ylim(0, 0.80)
@@ -59,7 +59,7 @@ def main():
     ax.scatter(xo, yo, s=16, color=OLD, alpha=0.8, label=f"the older cluster's drivers on J ({len(xo)} reads)")
     gx = np.linspace(0, max(xs.max(), 0.3), 50); ax.plot(gx, b0 + b1 * gx, color=INK, lw=1, ls="-")
     ax.text(0.02, 0.97, f"one line over all reads: I = {b0:.2f} + {b1:.2f} s (Pearson r {rr:.2f})", transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.9))
-    ax.set_xlabel("overlap s of the replaced set with D′(J), out of 50", color=INK, fontsize=8)
+    ax.set_xlabel("overlap s of the replaced set with D′(J) (shared members over 50)", color=INK, fontsize=8)
     ax.set_ylabel("fall on J over J's own-driver fall, per read", color=INK, fontsize=8)
     ax.set_title("the ratio follows the shared drivers at the birth too\n(exploratory, no rule)", color=INK, fontsize=8.5)
     ax.legend(fontsize=7, loc="lower right", frameon=False)
