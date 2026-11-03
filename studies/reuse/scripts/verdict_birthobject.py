@@ -65,7 +65,9 @@ N_DRAW, SEED = V.N_BOOT, V.SEED
 KNOWN_SCALE_TOL = 0.05           # §5: median relative difference over poles, scale stage T_15 against the harvest bank
 SCALE_TOL = 1e-5                 # §5 scale: scale stage against dating stage at T_15, one load
 GLOBAL_TOL = 0.05                # §5 global scale against SPEC4's T_15
-VALID_FROM, VALID_SHARE = 9, 0.95
+VALID_FROM, VALID_SHARE = 9, 0.90  # SPEC8 §5 as frozen at reuse-freeze-8 ("validity shares from T_9 on at least 0.90", amended before the tag);
+# the code at the tag read 0.95, SPEC5's line, a build error against the spec found at unblinding (2026-11-02, journal); the run under 0.95 is kept
+# in results/birthobject/code_line_095/ (the scale gate failed there on 0.937 at T_10)
 NULL_POWER = 0.5
 MIN_CTX = 6
 GPU_CAP = 3.5
@@ -440,7 +442,11 @@ def main():
     # ------------------------------------------------------------------------ samples: six cases' per-context curves, with the job's prompts
     prompts = collections.defaultdict(list)
     pfile = run / "t15" / "samples" / "prompts.jsonl"
-    for line in pfile.read_text().splitlines() if pfile.exists() else []:
+    # post-freeze patch (2026-11-02, journal): split on "\n" only; str.splitlines also splits on U+2028 and similar characters, which a prompt
+    # in prompts.jsonl contains, and the frozen line raised on the real bank (the samples report; no gate or rule reads this block).
+    for line in (pfile.read_text().split("\n") if pfile.exists() else []):
+        if not line.strip():
+            continue
         x = json.loads(line)
         prompts[x["job"]].append(x)
     pick = []

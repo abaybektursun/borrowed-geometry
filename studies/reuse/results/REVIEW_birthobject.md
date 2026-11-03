@@ -1,0 +1,33 @@
+# REUSE SPEC8 (the birth object on a third case set) review, 2026-11-03 (Opus built the items, job and verdict; Fable 5.1 coordinated and reviews)
+
+Read-only on the bank (`birthobject/1/`). Own recount `../scripts/review/fable_birthobject_recount.py` (`birthobject/recount_fable.txt`, `recount_fable_birthobject.json`; seed 1 against the verdict's seed 0): s_P(t) and g_L(t) from the scale stage, validity and the live rule, J/O*(t), E1 to E4 and the gain over elsewhere from the npz and the items alone; it shares no code with `verdict_birthobject.py` and applies no gate. Samples opened before any number (journal 2026-11-03 00:15 CST): `t15/samples/prompts.jsonl` (508 rows ending at the marked token at position 257; the first case's J contexts are code passages ending in ` useEffect`, its O* contexts prose ending in ` Truly`), the first case's J, O* and scale token arrays equal to the items', both stages' per-load gates passing. Strata (`../scripts/review/explore_birthobject_strata.py`, `birthobject/explore_strata.json`, seed 1) are exploratory.
+
+**Verdict.** All gates pass under the spec's validity line (0.90 from T_9; the code at the tag read 0.95 and its run, kept in `code_line_095/`, failed the scale gate on 0.937 at T_10). E1 not separated (0.307 [0.225, 0.395] against 0.283); E2 H_context-event refuted (difference 0.038 [−0.020, 0.097]); E3 H_old-decline-global refuted (J 2.43 [2.05, 3.43] and O* 1.87 [1.70, 2.12] under the layer's scale, both above their lines); E4 H_drift not refuted (0.110 [0.060, 0.171] against 0.189). Five failing inputs each exit 1 (`dates_observed_shuffled` makes both E1 and E4 fail as they must). The drift branch of §1's decision is taken.
+
+## 1. Verified, recount (seed 1) against the verdict (seed 0)
+
+| quantity | verdict | recount |
+|---|---|---|
+| E1 share within one step; shuffled null p95 | 0.307 [0.225, 0.395]; 0.283 | 0.307 [0.228, 0.395]; 0.283 |
+| E2 J concentration; mixed; O*; difference | 0.540 [0.494, 0.585]; 0.501 [0.450, 0.553]; 0.585 [0.526, 0.647]; 0.038 [−0.020, 0.097] | 0.540 [0.493, 0.584]; 0.492 [0.431, 0.549]; 0.585 [0.523, 0.648]; 0.048 [−0.009, 0.106] (the mixed draw is seeded) |
+| E3 J ratio; O* ratio (layer scale, 122 cases) | 2.427 [2.050, 3.434]; 1.867 [1.704, 2.119] | 2.427 [2.050, 3.434]; 1.867 [1.692, 2.116] |
+| E4 modal pair; share; null p95 | T_8; 0.110 [0.060, 0.171]; 0.189 | T_8; 0.110; 0.189 |
+| gain into t_b over the case's gain elsewhere | 1.052 [0.985, 1.266] (121) | 1.128 [1.011, 1.286] (113; stricter entering, see F4) |
+| J/O* aligned, −8 … +3 | 0.19, 0.26, 0.30, 0.35, 0.40, 0.36, 0.43, 0.42, 0.57, 0.76, 0.87, 0.89 | 0.40 … 0.43, 0.57, 0.76, 0.87, 0.89 (medians over live cases with the offset entering; −8 to −5 differ by the entering rule) |
+| valid share T_0, T_1, T_9, T_10, T_11 | 0.31, 0.68, 0.94, 0.94, 0.98 | same |
+
+## 2. Findings
+
+**F1. The pre-registered readings on the third set agree with SPEC5's exploratory ones where the populations overlap, and they are now rule readings.** On the whole set the break lands at the birth at the shuffled null's rate (E1 not separated, the interval straddling the 95th percentile), J's contexts do not jump together more than the same pole's mixed contexts (E2 refuted; the pole, not the cluster, is what its contexts share: O*'s own concentration 0.585, different cases' 0.343), and the largest log-rates spread over the grid (E4 not refuted). The gain into the birth over the case's gain elsewhere is 1.05 [0.99, 1.27], and 1.02 [0.96, 1.25] on the stratum the first two sets came from.
+
+**F2. E3 shows that "which cluster moves" is a statement about the scale.** Under the layer's scale both clusters rise into the birth (2.43 and 1.87); under the pole's own median scale neither moves (1.04 and 0.90); under its mean 1.18 and 0.92. The layer's median |ā| falls a thousandfold over training (3.3 at T_0, 0.003 at T_15), so every late-training pole rises under it: SPEC5's D1 reads 0.97 and D3 0.69 under the layer scale on this set, 0.53 and 0.09 under the pole's median. Only the scale-free J/O* reads the same way under every construction. SPEC5's "the old cluster declines" was its scale's picture.
+
+**F3. The low-layer stratum is a lead, not a result.** 68 of the 127 cases sit at layers 0 to 3, where no earlier set had any. On them the break lands at the birth in 0.456 [0.333, 0.612] of cases (null about 0.28), the gain into the birth is 2.08 [1.56, 3.22] and 1.46 [1.05, 2.40] times the case's gain elsewhere, and J/O* is 0.48 at t_b; on layers 4 to 30 the same read 0.136 [0.058, 0.220], 1.17 and 1.02 [0.96, 1.25], J/O* 0.76. The shared-document split follows the layer split (separate documents 1.56 [1.05, 2.62]). The lines were set on layers 4 to 31, the stratum is small (28 neurons), and the whole-set rules did not fire; a pre-registration on new low-layer poles is the way to read it (`NEXT.md` item 8).
+
+**F4. Recount differences, recorded.** The recount's gain-over-elsewhere (1.13 [1.01, 1.29] on 113) requires J/O* valid at both t_b and t_b−2 and positive means at both, where the verdict's (1.05 [0.99, 1.27] on 121) enters more cases; the aligned medians at −8 to −5 differ for the same reason. The E2 mixed set is a seeded draw, so its value differs by seed (0.501 against 0.492); the reading is the same.
+
+**F5. Spec and build defects, for the next author.** (a) The verdict's validity line was the code's 0.95 at the tag where the spec says 0.90; the coordinator's freeze check compared no constant with the spec. (b) The samples block split prompts on U+2028 and raised (fixed, no gate reads it). (c) The model card gives no tokens per step, so E4's rate is per log-step. (d) The harvest's REUSE pool had no neuron outside SPEC4's two sets, so the third set is a different population (layers 0 to 3; shared documents) from the one the lines were set on. (e) The layer scale is not a neutral scale: it decays a thousandfold over training. (f) E3's two lines (1.2 and 0.8) were set for a scale that behaves like the pole's own; under a decaying scale both ratios exceed them trivially. (g) The first two sets' births were dated by the same rule but their contexts came through SPEC4's filters (L ≥ 4, no shared document), which this set drops.
+
+## 3. Disposition
+
+Pre-registered: E1 not separated, E2 refuted, E3 refuted, E4 not refuted; the drift branch of SPEC8 §1 is taken for the population the program's cases came from. The REUSE driver results stand as measurements at UNITE's birth checkpoints. The low-layer birth-locked rise goes to a new pre-registration with its lines set on these 68 cases and its confirmation on new low-layer poles.
