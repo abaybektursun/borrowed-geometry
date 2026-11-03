@@ -58,7 +58,7 @@ def main():
     ax.plot(ts, medO, color=OLD, lw=1.8, ls="--", zorder=5, label="r_O median, both sets")
     ax.set_xticks(ts)
     ax.set_xticklabels([f"T_{t}" for t in ts], rotation=60, fontsize=7)
-    ax.set_ylim(-0.25, 1.6)
+    ax.set_ylim(-0.25, 3.25)
     ax.text(0.02, 0.03, "early checkpoints: few valid cases and small scales (see the valid shares)", transform=ax.transAxes, fontsize=7.5, color=MUTED)
     ax.set_ylabel("relative activation: mean a_P on the region / the pole's scale s_P(t)", color=INK, fontsize=8)
     ax.set_title(f"The pole's response to the new region (J) and the old one (O*) across the grid\n({len(cases)} live cases; thin lines are cases on valid checkpoints)", color=INK, fontsize=9)
@@ -84,11 +84,11 @@ def main():
         rowsO.append([r[b + o] if 0 <= b + o < T else np.nan for o in offs])
     ax.plot(offs, np.nanmedian(np.array(rowsO), 0), color=OLD, lw=1.8, ls="--", label="r_O median, both sets")
     ax.axvline(0, color=MUTED, lw=1.0, ls=":")
-    ax.text(0.1, 1.45, "t_b: the cluster enters the top 50", color=MUTED, fontsize=8, va="top")
+    ax.text(0.1, 1.75, "t_b: UNITE's birth\n(J's median activation crosses\nthe pole's 99.9th percentile)", color=MUTED, fontsize=7, va="top")
     ax.set_xticks(offs)
     ax.set_xticklabels([str(o) for o in offs], fontsize=8)
     ax.set_xlabel("grid checkpoints from the birth checkpoint", color=INK)
-    ax.set_ylim(-0.25, 1.6)
+    ax.set_ylim(-0.25, 1.85)
     ax.set_title("The same, aligned to each case's birth (median with interquartile band)", color=INK, fontsize=9)
     ax.legend(fontsize=8, frameon=False, loc="upper left")
     style(ax)
@@ -107,7 +107,12 @@ def main():
     ax.set_title("Doubling pairs: the line at 2", color=INK, fontsize=9)
     ax.legend(fontsize=8, frameon=False, loc="center right")
     style(ax)
-    fig.tight_layout()
+    if V.get("amendment"):
+        fig.text(0.5, 0.005, f"SPEC5 amendment {V['amendment']}, a post-unblinding exploratory deviation (no rule reading): s_P(t) is the scale pipeline's own median at each checkpoint ({V['inputs'].get('scale_run', 'scale run')}); "
+                 f"source {pathlib.Path(a.verdict).as_posix()}", ha="center", va="bottom", fontsize=7, color=MUTED)
+        fig.tight_layout(rect=(0, 0.03, 1, 1))
+    else:
+        fig.tight_layout()
     for ext in ("png", "svg"):
         fig.savefig(out / f"fig1_dating.{ext}")
     plt.close(fig)

@@ -1,0 +1,26 @@
+# REUSE claims register (one line per load-bearing claim; status tags: PRE-REGISTERED, EXPLORATORY, INSTRUMENT ARTIFACT, WITHDRAWN, NOT SEPARATED; opened 2026-11-02 after the process check asked for it)
+
+Every row names the artifact key the claim resolves to. Prose in RESULTS.md, POST_full.md, README.md and NEXT.md cites the ID. Rows for Results 1 to 23 are to be added from the earlier reviews; this register starts with the three studies closed on 2026-11-02.
+
+| ID | claim (one sentence) | artifact | status |
+|---|---|---|---|
+| C24 | With the top 1% by background activation excluded, the instrument's gates hold at every load (identity 0, known number 0 to 0.0031). | `birth/verdict_birth.json → gates` | PRE-REGISTERED |
+| C25 | At the birth checkpoints the new region's dependence on the old region's drivers, 0.207 [0.156, 0.291], exceeds the two-neuron null′ 0.012 [0.002, 0.024] (R1c; re-analysis of 150 seen cases). | `birth/verdict_birth.json → rules.R1c` | PRE-REGISTERED (re-analysis) |
+| C26 | At T_15 the same, 0.294 [0.229, 0.345] against 0.065 [0.034, 0.088] (R1c15). | `rules.R1c15` | PRE-REGISTERED (re-analysis) |
+| C27 | The high-background neurons are most but not all of the controls' generic term: the null's rise from birth to T_15 falls from 0.132 to 0.053 [0.025, 0.085]; H_hub refuted by 0.003 under §6's M2 and not refuted under §1's interval wording. | `rules.M2`; `birth/recount_fable.txt`; `sanity/SANITY_process.md` item 6 | NOT SEPARATED between the two frozen wordings |
+| C27b | The high-background set by the global cut is mostly a depth effect; the members that enter sets are a few dozen within-layer outliers in layers 8 to 25; the null's pairs sit in layers 5, 15, 26 only. | `sanity/SANITY_science.md` item 4; `sanity/s*.py` | EXPLORATORY |
+| C28 | cross′ − foreign′ 0.088 [0.066, 0.123] (R2c specific); the ratio's rise over training equals the same-cluster halves' (R3c generic, −0.004 [−0.039, 0.030]). | `rules.R2c`, `rules.R3c` | PRE-REGISTERED |
+| C29 | On 91 fresh cases a pole's two clusters share 0.120 [0.080, 0.160] of their top-50 drivers against a null′ 95th percentile of 0.060 (S1). | `rules.S1` | PRE-REGISTERED (confirmatory) |
+| C29b | The overlap survives a same-weights proxy: 0.02 with swapped-in contexts against 0.10 to 0.12 with O*'s. | `sanity/s4_sameweights.py`, `sanity/SANITY_science.md` item 7 | EXPLORATORY (proxy) |
+| C30 | Part A is an instrument artifact: gate L's failing input read ρ_P 0.95 [0.85, 1.11] (fresh 0.86), so L1 is not read. | `gates.gate_L *` | INSTRUMENT ARTIFACT |
+| C31 | SPEC4's §5 predictions: twelve of fourteen rows landed by their refuted-if columns; the rental's time and cost refuted. | `birth/GRID4.md` | PRE-REGISTERED |
+| A1 | ALWAYSON: 11 of the 128 loop-writing neurons are in their block's top 1% by \|ā\| against a line of 32 (H_on refuted); 12 globally. | `alwayson/results/verdict/verdict.json → rules.A1, A2` | PRE-REGISTERED |
+| A2 | The overlap is mostly neuron index: an index-matched null gives 8.7 [4, 13]; 83% of each block's top 1% have indices in the first 10%. | `alwayson/results/read/explore_reader.py`; `sanity/SANITY_science.md` item 11 | EXPLORATORY |
+| D32 | SPEC5's frozen verdict is an instrument artifact: the scale gate (two windows) and the anchor gate (per-case tolerance across cards) failed on their definitions; no rule read. | `dating/verdict_dating.json → gates` | INSTRUMENT ARTIFACT |
+| D33 | Under amendment 5b (post-unblinding) D1 reads 0.497 [0.423, 0.577] and 0.560 [0.449, 0.659], not separated; under the mean of the same scale contexts 0.584 and 0.637, H_drift refuted. | `dating/amend5b/verdict_dating.json → rules.D1 *`; `dating/explore_scale_variants.json` | EXPLORATORY (deviation) |
+| D34 | Under 5b D2 reads J 1.10 and 0.975, O* 0.80 and 0.79, not separated; under the mean scale O* 0.93, H_old-decline refuted. | `rules.D2 *`; `explore_scale_variants.json` | EXPLORATORY (deviation) |
+| D35 | Under 5b D3 reads 0.054 and 0.022 against 2/3; b_act is set by early near-zero scales (argmax before t_b−1 in 122 of 149 and 79 of 91). | `rules.D3 *`; `explore_scale_variants.json` | EXPLORATORY (deviation) |
+| D36 | Scale-free, J/O* rises over the grid (0.37 to 0.60 at T_2 to T_10, 0.97 at T_15); the two-step gain into the birth over the case's gain elsewhere is 1.17 [1.06, 1.30] (primary) and 0.97 [0.85, 1.06] (fresh): no birth signature on the deciding set. | `dating/explore_jo.json`; `sanity/SANITY_science.md` item 2 | EXPLORATORY |
+| D36w | "The new cluster sits at the pole's scale from step 1,000; the birth is the old cluster's decline" and "J gains a quarter to a sixth on O* into the birth" as findings. | journal 19:20 and 19:55 CST | WITHDRAWN (2026-11-02, after the read and the sanity check) |
+| D37 | B_15's members keep their mean's sign on a median 0.91 of a million positions (all neurons 0.53); Jaccard with the million-token top 1% 0.83. | `dating/1/t15/background_1m.npz`; `reported.B15_stability_and_token_coverage` | REPORTED, no rule (sign correction 2026-11-02) |
+| X1 | UNITE's birth is the first checkpoint at which the cluster's median activation reaches the pole's corpus 99.9th percentile at t and t+1; "enters the top 50" in earlier documents was wrong. | `sanity/SANITY_science.md` item 1 | CORRECTED DEFINITION |

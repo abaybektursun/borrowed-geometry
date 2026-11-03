@@ -1,0 +1,113 @@
+Cases 243 (150 primary, 93 fresh) on 183 poles; live 149 primary, 91 fresh; loads 16 (t00..t15); contexts per load 4979.
+AMENDMENT 5b: s_P(t) is the scale run's median at each load (studies/reuse/results/dating/2); the scale and anchor gates as amended
+GATE known_number t00: value 0; failing input 0.3122; identity 0 -> pass
+GATE completeness t00: value 0.002849; failing input 0.3608; identity null -> pass
+GATE capture_identity t00: value 0; failing input 22.96; identity 0 -> pass
+GATE known_number t01: value 0; failing input 1.275; identity 0 -> pass
+GATE completeness t01: value 0.001571; failing input 0.3309; identity null -> pass
+GATE capture_identity t01: value 0; failing input 40.17; identity 0 -> pass
+GATE known_number t02: value 0; failing input 0.08998; identity 0 -> pass
+GATE completeness t02: value 0.001594; failing input 0.3031; identity null -> pass
+GATE capture_identity t02: value 0; failing input 101.1; identity 0 -> pass
+GATE known_number t03: value 0; failing input 0.08788; identity 0 -> pass
+GATE completeness t03: value 0.001388; failing input 0.3708; identity null -> pass
+GATE capture_identity t03: value 0; failing input 111.2; identity 0 -> pass
+GATE known_number t04: value 0; failing input 0.1274; identity 0 -> pass
+GATE completeness t04: value 0.0008974; failing input 0.2757; identity null -> pass
+GATE capture_identity t04: value 0; failing input 136; identity 0 -> pass
+GATE known_number t05: value 0; failing input 0.05934; identity 0 -> pass
+GATE completeness t05: value 0.001219; failing input 0.2321; identity null -> pass
+GATE capture_identity t05: value 0; failing input 135.5; identity 0 -> pass
+GATE known_number t06: value 0; failing input 0.06333; identity 0 -> pass
+GATE completeness t06: value 0.001119; failing input 0.2241; identity null -> pass
+GATE capture_identity t06: value 0; failing input 68.68; identity 0 -> pass
+GATE known_number t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+GATE completeness t07: value 0.001262; failing input 0.3252; identity null -> pass
+GATE capture_identity t07: value 0; failing input 49.25; identity 0 -> pass
+GATE known_number t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+GATE completeness t08: value 0.001183; failing input 0.2427; identity null -> pass
+GATE capture_identity t08: value 0; failing input 20.37; identity 0 -> pass
+GATE known_number t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+GATE completeness t09: value 0.0008651; failing input 0.2318; identity null -> pass
+GATE capture_identity t09: value 0; failing input 6.469; identity 0 -> pass
+GATE known_number t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+GATE completeness t10: value 0.001279; failing input 0.2407; identity null -> pass
+GATE capture_identity t10: value 0; failing input 3.026; identity 0 -> pass
+GATE known_number t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+GATE completeness t11: value 0.0009985; failing input 0.2558; identity null -> pass
+GATE capture_identity t11: value 0; failing input 1.865; identity 0 -> pass
+GATE known_number t12: value 0.000817; failing input 0.126; identity 0 -> pass
+GATE completeness t12: value 0.0009583; failing input 0.2692; identity null -> pass
+GATE capture_identity t12: value 0; failing input 1.681; identity 0 -> pass
+GATE known_number t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+GATE completeness t13: value 0.001132; failing input 0.2754; identity null -> pass
+GATE capture_identity t13: value 0; failing input 1.58; identity 0 -> pass
+GATE known_number t14: value 0.001731; failing input 0.1386; identity 0 -> pass
+GATE completeness t14: value 0.001076; failing input 0.2911; identity null -> pass
+GATE capture_identity t14: value 0; failing input 0.8246; identity 0 -> pass
+GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+GATE completeness t15: value 0.001031; failing input 0.3238; identity null -> pass
+GATE capture_identity t15: value 0; failing input 0.358; identity 0 -> pass
+GATE known_number scale t00: value 0; failing input 0.3122; identity 0 -> pass
+GATE completeness scale t00: value 0.002849; failing input 0.3608; identity null -> pass
+GATE capture_identity scale t00: value 0; failing input 22.96; identity 0 -> pass
+GATE known_number scale t01: value 0; failing input 1.275; identity 0 -> pass
+GATE completeness scale t01: value 0.001571; failing input 0.3309; identity null -> pass
+GATE capture_identity scale t01: value 0; failing input 40.17; identity 0 -> pass
+GATE known_number scale t02: value 0; failing input 0.08998; identity 0 -> pass
+GATE completeness scale t02: value 0.001594; failing input 0.3031; identity null -> pass
+GATE capture_identity scale t02: value 0; failing input 101.1; identity 0 -> pass
+GATE known_number scale t03: value 0; failing input 0.08788; identity 0 -> pass
+GATE completeness scale t03: value 0.001388; failing input 0.3708; identity null -> pass
+GATE capture_identity scale t03: value 0; failing input 111.2; identity 0 -> pass
+GATE known_number scale t04: value 0; failing input 0.1274; identity 0 -> pass
+GATE completeness scale t04: value 0.0008974; failing input 0.2757; identity null -> pass
+GATE capture_identity scale t04: value 0; failing input 136; identity 0 -> pass
+GATE known_number scale t05: value 0; failing input 0.05934; identity 0 -> pass
+GATE completeness scale t05: value 0.001219; failing input 0.2321; identity null -> pass
+GATE capture_identity scale t05: value 0; failing input 135.5; identity 0 -> pass
+GATE known_number scale t06: value 0; failing input 0.06333; identity 0 -> pass
+GATE completeness scale t06: value 0.001119; failing input 0.2241; identity null -> pass
+GATE capture_identity scale t06: value 0; failing input 68.68; identity 0 -> pass
+GATE known_number scale t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+GATE completeness scale t07: value 0.001262; failing input 0.3252; identity null -> pass
+GATE capture_identity scale t07: value 0; failing input 49.25; identity 0 -> pass
+GATE known_number scale t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+GATE completeness scale t08: value 0.001183; failing input 0.2427; identity null -> pass
+GATE capture_identity scale t08: value 0; failing input 20.37; identity 0 -> pass
+GATE known_number scale t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+GATE completeness scale t09: value 0.0008651; failing input 0.2318; identity null -> pass
+GATE capture_identity scale t09: value 0; failing input 6.469; identity 0 -> pass
+GATE known_number scale t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+GATE completeness scale t10: value 0.001279; failing input 0.2407; identity null -> pass
+GATE capture_identity scale t10: value 0; failing input 3.026; identity 0 -> pass
+GATE known_number scale t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+GATE completeness scale t11: value 0.0009985; failing input 0.2558; identity null -> pass
+GATE capture_identity scale t11: value 0; failing input 1.865; identity 0 -> pass
+GATE known_number scale t12: value 0.000817; failing input 0.126; identity 0 -> pass
+GATE completeness scale t12: value 0.0009583; failing input 0.2692; identity null -> pass
+GATE capture_identity scale t12: value 0; failing input 1.681; identity 0 -> pass
+GATE known_number scale t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+GATE completeness scale t13: value 0.001132; failing input 0.2754; identity null -> pass
+GATE capture_identity scale t13: value 0; failing input 1.58; identity 0 -> pass
+GATE known_number scale t14: value 0.001731; failing input 0.1386; identity 0 -> pass
+GATE completeness scale t14: value 0.001076; failing input 0.2911; identity null -> pass
+GATE capture_identity scale t14: value 0; failing input 0.8246; identity 0 -> pass
+GATE known_number scale t15: value 0; failing input 0.1949; identity 0 -> pass
+GATE completeness scale t15: value 0.001031; failing input 0.3238; identity null -> pass
+GATE capture_identity scale t15: value 0; failing input 0.358; identity 0 -> pass
+GATE scale: value {"n_nonpositive_T15": 0, "min_valid_share_from_T9": 0.9547325102880658, "max_abs_diff_T15": 0.0}; failing input 43.48; identity 0 -> pass
+GATE anchor: value 0.002598; failing input 0.5465; identity 0 -> pass
+RULE D1 primary: not separated
+RULE D2 primary: not separated
+RULE D3 primary: an activation-based dating replaces it in the next spec
+RULE D1 fresh: not separated
+RULE D2 fresh: not separated
+RULE D3 fresh: an activation-based dating replaces it in the next spec
+RULE D1 decision: not separated
+PREDICTION | D1 share with a doubling pair, fresh | 0.35 [0.2, 0.5] | outside [0.1, 0.7] | observed 0.560 [0.449, 0.659] -> landed
+PREDICTION | D2 r_J(t_b)/r_J(t_b−2); r_O | 1.4 [1.1, 1.8]; 0.7 [0.5, 0.9] | outside [0.8, 2.5]; outside [0.3, 1.2] | observed 0.975 [0.877, 1.056]; 0.792 [0.700, 0.933] -> r_J landed; r_O landed
+PREDICTION | D3 share within one step | 0.5 [0.35, 0.65] | outside [0.2, 0.8] | observed 0.022 [0.000, 0.058] -> refuted
+PREDICTION | largest adjacent ratio, median | 1.6 [1.3, 2.0] | outside [1.1, 3] | observed 2.268 [1.897, 2.754] -> landed
+PREDICTION | GPU hours | 1.8 [1.2, 2.6] | over 3.0 | observed 1.038 h of job wall time -> landed
+VERDICT_DATING_OK studies/reuse/results/dating/amend5b/verdict_dating.json

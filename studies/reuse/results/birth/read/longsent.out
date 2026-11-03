@@ -1,0 +1,61 @@
+== POST.md: 2 sentences over 30 words
+  L59 (34w): *Each dot is one live case at its birth checkpoint, in three layer groups; one live case (−2.39) and one set-a
+  L59 (35w): In the figure's labels, I is the ratio, "planted" the two-neuron sum, "job" a task, "birth" the birth checkpoi
+== POST_full.md: 2 sentences over 30 words
+  L83 (39w): *Each dot is one live case's ratio at its birth checkpoint, in three groups by the neuron's layer; one live ca
+  L83 (66w): In the figure's own labels, I is the ratio, Δ a drop, D(J) and D(O*) the newer and older task's drivers, "plan
+== NOTE_high_background.md: 9 sentences over 30 words
+  L3 (48w): The rule's outcome first:** SPEC4 §1's H_hub ("the generic term of every arm is the high-background neurons") 
+  L5 (50w): The top 1% by |ā| (3,412 of 341,248 neurons over layers 0 to 30) sit almost entirely in the last layers: at th
+  L5 (31w): 2024), which fire on the first token and delimiters and do not reach the top of ā here; the nearest published 
+  L7 (52w): Mean-replacing them lowers almost any downstream neuron's activation: the two-neuron null, which sums two unre
+  L9 (42w): **What it changes.** With the exclusion, the final-checkpoint comparison has room (0.296 over the 0.200 line) 
+  L11 (35w): **The remainder.** After the exclusion the final-checkpoint null still carries 0.053 more than the birth null,
+  L11 (33w): Excluding a larger set is a definition choice the spec did not take (the 0.2% and 3% cuts change the overlap s
+  L13 (38w): Replacing one large-|ā| neuron's output by its mean changes that norm's scale at that position and so rescales
+  L15 (40w): **Practice.** A mean-replacement control on attribution-ranked sets in this model should either exclude the to
+== NEXT.md: 5 sentences over 30 words
+  L23 (104w): Outcomes: with the top 1% of upstream neurons by background activation excluded, the reuse ratio stands above 
+  L26 (38w): **An activation-based dating across the grid** (captures only, no ablation; about 5,000 captures per load, 16 
+  L27 (31w): 2024's control at the final norm, moved upstream), read on the two-neuron null with and without the high-backg
+  L28 (56w): **A weights-only read of the same cases**: the alignment ω (the pole's input rows against each driver's output
+  L28 (41w): Takehi, Teoh, Zhang and Khattab (MIT CSAIL, "Weight-Space Programming", 2026-11-02) read induction heads and c
+== results/RESULTS.md: 11 sentences over 30 words
+  L91 (118w): **The instrument holds with the exclusion.** Known number, completeness and identity pass at every load (ident
+  L92 (51w): **R1c not refuted: at the birth checkpoints the new region's dependence on the old region's drivers exceeds th
+  L93 (82w): **R1c15 not refuted: at the final checkpoint the comparison is readable with the exclusion and the same-neuron
+  L94 (88w): **H_hub refuted by 0.003 on M2: the high-background neurons are most but not all of the generic term.** The nu
+  L95 (46w): **R2c specific and R3c generic with the exclusion.** cross′ − foreign′ 0.088 [0.066, 0.123] and cross′ − R_J′ 
+  L96 (116w): **S1 not refuted on fresh cases: a pole's two clusters share about an eighth of their top 50 drivers, above tw
+  L97 (168w): **Part A is an instrument artifact under §2: gate L's failing input cannot fail, because the pole's activation
+  L98 (83w): **Predictions: twelve of fourteen §5 rows landed; L1 not read; the rental's time and cost refuted.** Null′ at 
+  L100 (49w): **Decision (SPEC4 §6).** Part A: not separated by the frozen rule; no next spec on that question before an act
+  L100 (31w): H_hub refuted: the post keeps "the rise is generic" and reports the measured remainder; the method note record
+  L100 (32w): The closed REUSE results on MLP drivers stand; Results 25 and 26 extend them to the final checkpoint under the
+== results/REVIEW_birth.md: 26 sentences over 30 words
+  L3 (35w): Own recount `../scripts/review/fable_birth_recount.py` (output `birth/recount_fable.txt`, `recount_fable.json`
+  L5 (56w): Gate L fails on both sets because its failing input cannot fail on this bank: the pole's own activation on the
+  L5 (61w): Part B: R1c not refuted (I′ 0.207 [0.156, 0.291] against null′ 0.012 [0.002, 0.024]), R1c15 not refuted (0.294
+  L5 (31w): The recount agrees with the verdict on every point estimate to 1e-4 except the T_15 null′'s point (0.070 again
+  L9 (78w): Freeze 4 `38586ebda` (tag `reuse-freeze-4`, 2026-11-02 16:0xZ; preflight stamp at the same commit) → offers 16
+  L9 (44w): The REUSE study stands at 5.847 of its 5.0 GPU-hour cap: exceeded by 0.85 h, by this host's downloads (6 to 15
+  L9 (31w): The watch bound was raised from 3 to 3.9 h during the run (journal 11:46 CST) to avoid losing the cell; the re
+  L35 (45w): The T_15 null′'s point: the verdict carries each tercile's weighted median with the load weight of the one T_1
+  L35 (59w): Failing inputs: `--shuffle-planted` fails room-c (−0.330) and room-c15 (−0.305); `--swap own random` fails bot
+  L35 (37w): Known number 0 to 0.0031 against 0.030 to 0.196; completeness 8.6e-4 to 1.3e-3 against 0.23 to 0.33; identity 
+  L39 (61w): Part A finds no event at the grid's resolution; the frozen rule says instrument artifact.** The baselines are 
+  L39 (40w): The failing input, ρ_P, is 0.95 [0.85, 1.11] on the primary cases and 0.86 [0.77, 1.05] on the fresh: the pole
+  L39 (56w): By birth load, the median is 2.2 to 2.7 for births at T_8 to T_10 (steps 35,000 to 100,000) and 0.68 to 0.78 a
+  L39 (32w): So the drivers, the pole's reading of them and the pole's activation on the new region are all in place one ch
+  L39 (33w): A birth under UNITE's dating (a cluster entering the pole's top 50 contexts at a checkpoint) is, at this grid,
+  L39 (36w): None of §1's four hypotheses describes a non-event, and the spec's premise ("the dating makes ρ_P small") is f
+  L41 (82w): The high-background neurons are most but not all of the generic term; H_hub is refuted by 0.003.** With the to
+  L41 (34w): The high-background neurons carry a median 3% of the new region's top-200 attribution (90th percentile 12%), s
+  L43 (46w): With the exclusion, the final-checkpoint comparison is readable and not refuted.** Room-c15 is 0.296 (ceiling′
+  L43 (32w): I′ at T_15 is 0.294 [0.229, 0.345] against null′ 0.065 [0.034, 0.088]: the new region's dependence on the old 
+  L45 (49w): The fresh cases replicate the birth result and confirm the overlap sentence.** 91 of 93 fresh cases on 59 new 
+  L45 (48w): S1, the one rule on them: s′ 0.120 [0.080, 0.160] against the null′'s 95th percentile 0.060, not refuted; the 
+  L45 (33w): The label-free sentence is confirmatory: a pole's two clusters share about an eighth of their top 50 drivers, 
+  L47 (64w): Predictions (§5).** Twelve rows landed, among them the null′ at birth 0.01 → 0.012, at T_15 0.05 → 0.065, room
+  L55 (48w): Part B: R1c and R1c15 not refuted, R2c specific, R3c generic, M1 neither, M2 a term remains, H_hub refuted by 
+  L55 (87w): Next, each a new pre-registration: an activation-based dating across the whole grid from captures alone (the p

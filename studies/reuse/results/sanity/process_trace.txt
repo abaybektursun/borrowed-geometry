@@ -1,0 +1,55 @@
+ 1 MATCH    R25 I' at birth 0.207 [0.156, 0.291]
+            <- verdict_birth.json rules.R1c.I = [0.2075, 0.1556, 0.2909]
+ 2 MATCH    R25 null' at birth 0.012 [0.002, 0.024]
+            <- verdict_birth.json rules.R1c.null = [0.012, 0.0023, 0.0239]
+ 3 MATCH    R26 unexcluded I at T_15 0.375 [0.303, 0.446]
+            <- verdict_birth.json reported.I_beside_I_prime.I_T15_primary_bank = [0.3753, 0.3026, 0.4461]
+ 4 MATCH    R26 unexcluded full-side null 0.163 [0.110, 0.220], p95 0.468
+            <- before_nulls.json T15_full_side_unexcluded = [0.163, 0.1097, 0.2202, 0.468]
+ 5 MATCH    R27 M2 difference 0.053 (0.003 over the 0.05 line)
+            <- verdict_birth.json rules.M2.difference = [0.0526]
+ 6 MATCH    R27 M1 0.011 [0.004, 0.033]
+            <- verdict_birth.json rules.M1 = [0.0113, 0.0044, 0.0335]
+ 7 MATCH    R24 exclusion failing input 2,665 of 43,800
+            <- verdict_birth.json gates.exclusion.failing_input_* = [2665.0, 43800.0]
+ 8 MATCH    R29 S1 s' 0.120 [0.080, 0.160] against p95 0.060
+            <- verdict_birth.json rules.S1 = [0.12, 0.08, 0.16, 0.06]
+ 9 MATCH    R30 rho_P 0.95 [0.85, 1.11] primary
+            <- verdict_birth.json reported.part_a.primary.rho_P = [0.9536, 0.8545, 1.1054]
+10 MATCH    SPEC5 s0 / journal 14:25: ratio of ratios 0.77 (primary, 149), under 1 in 113 of 149
+            <- explore_rhoP_O.json median of rel (recomputed here) = [0.7704, 113.0, 149.0]
+11 MATCH    R32 anchor median 0.0026, max 0.028, 17 over
+            <- verdict_dating.json gates.anchor = [0.0026, 0.0276, 17.0]
+12 MATCH    R32 bank vs job scale: median 0.48 at T_1, 0.16 at T_4, 0.055 at T_8; 171 over 5% at T_1, 97 at T_8, 16 at T_15
+            <- amend5b gates.scale.bank_comparison.by_t = [0.4789, 0.1574, 0.055, 171.0, 97.0, 16.0]
+13 MATCH    R33 D1 (5b) 0.497 [0.423, 0.577] 74/149; 0.560 [0.449, 0.659] 51/91
+            <- amend5b rules.D1 primary/fresh = [0.4966, 0.4228, 0.5767, 0.5604, 0.4487, 0.6593, 74.0, 51.0]
+14 MISMATCH R33 D1 from T_9 only 0.19 [0.12, 0.26] and 0.20 [0.12, 0.28] (labelled seed 1)
+            <- read/exploratory_read.json X2_room.*.D1_pairs_from_T9_only_valid_from_T9 (the read, seed 2) = [0.1879, 0.1242, 0.2533, 0.1978, 0.1236, 0.2718]
+15 MATCH    R34 J/O* two-step gain 1.27 [1.15, 1.42] and 1.16 [1.04, 1.32]; J below O* 81%, 85%
+            <- explore_jo.json *.two_step_gain_at_tb, share_J_below_O_at_tb = [1.2704, 1.1461, 1.4235, 1.1556, 1.0433, 1.3161, 0.8054, 0.8462]
+16 MATCH    R35 D3 8/149 0.054 [0.021, 0.092]; 2/91 0.022 [0.000, 0.058]
+            <- amend5b rules.D3 primary/fresh = [0.0537, 0.0207, 0.0921, 0.022, 0.0, 0.0581]
+17 MATCH    R35 argmax before t_b-1 in 122/149 and 79/91; D3 ceiling 0.18 and 0.13
+            <- read/exploratory_read.json X2_room = [122.0, 79.0, 0.1812, 0.1319]
+18 MATCH    R32 valid shares 0.955 T_9, 0.992 T_10, 1.0 T_11
+            <- amend5b gates.scale.valid_share_by_t = [0.9547, 0.9918, 1.0]
+19 MATCH    AO R2 A1 11 of 128; C_rand 1.31 (max 4)
+            <- verdict.json counts.A1, C_rand_T1_mean; metrics results.C_rand = [11.0, 1.31, 4.0]
+20 MATCH    AO R1 split-half Jaccard 0.946; range 10.4, 11.3
+            <- verdict.json gates.split_half, gates.range = [0.9459, 10.3509, 11.3188]
+21 MATCH    AO R5 Spearman |abar| -0.28 [-0.32,-0.25], -0.33 [-0.36,-0.29]; colnorm +0.30, +0.55
+            <- verdict.json rules.B2.intervals = [-0.2834, -0.3154, -0.2514, -0.3266, -0.3579, -0.2945, 0.3008, 0.5457]
+22 MATCH    AO R2 percentile medians 0.80 and 0.73; 18 and 25 below median
+            <- metrics.json results.ranks (recomputed here) = [0.797, 0.7321, 18.0, 25.0]
+23 MATCH    AO R3 block 23 holds 330 of 860, block 15 20, block 19 75; 80% in last six
+            <- verdict.json T2_per_block; metrics results.T2_share_last6 = [330.0, 860.0, 20.0, 75.0, 0.8035]
+24 MATCH    AO R2 mean|a|: 25 of 128 in their block's top 1% (read)
+            <- metrics.json results.ranks pct_m (recomputed here: rank_m < 36) = [25.0]
+
+Not resolvable to any banked artifact (prose only):
+ - R27 / REVIEW_birth F2 / NOTE / NEXT / POST_full: the remainder's joint interval [0.025, 0.085] (seed 1), the read's [0.022, 0.077],
+   and '40 to 53% of draws under the 0.05 line': no json/txt in results/birth holds them; READ_birth.md was left in the session scratchpad.
+ - R33/R34 (and REVIEW_dating table): the seed-1 mean-scale intervals 0.584 [0.514, 0.654], 0.637 [0.531, 0.742], J ratio 1.18 [1.12, 1.30]:
+   only the read's seed-2 values are banked (read/READ_dating.md E1: 0.584 [0.512, 0.650], 0.637 [0.529, 0.736]); the coordinator's seed-1 code is not committed.
+ - Row 14: the T_9-on intervals quoted as seed 1 resolve only to the read's seed-2 values (points equal, upper ends 0.253/0.272 vs 0.26/0.28).

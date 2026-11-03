@@ -1,0 +1,92 @@
+{
+ "L05N4410+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.312225493873111,
+  "err_g_median": 0.0015314846532419324,
+  "err_u_median": 0.000946656393352896,
+  "wrong_layer_err_g_median": 0.5908290147781372,
+  "wrong_layer_err_u_median": 0.36896997690200806,
+  "samples": [
+   {
+    "tok": 12673568,
+    "doc": 8943,
+    "pos": 312,
+    "before": " successful in their supply chain must be agile (fast and flexible), have good tools and exchange information with customers and suppliers. Suzuki Garphyttan and their group IT manager Anders Jonsson are continuously working on their digitalization:\n\n- Suzuki Garphyttan has a history that goes back more than 100 years and our",
+    "token": " ambition",
+    "after": " is to be around for just as long. Since the beginning, we have focused",
+    "a_ours": 33.26636505126953,
+    "a_bank": 33.26636505126953
+   },
+   {
+    "tok": 13971848,
+    "doc": 9900,
+    "pos": 1532,
+    "before": "card Cheap ativan 1mg in japan\n\nambien 10mg buy online india\n\nSome mail order pharmacies are now offering timed dosing packets for medications. However, Danish addicts would only be able to inject want to buy zolpidem 10mg online legit heroin according to the policy set by Danish National",
+    "token": " Board",
+    "after": " of Health. Occupational hearing loss is the most common work-related injury in the United",
+    "a_ours": -1.2398613691329956,
+    "a_bank": -1.2398613691329956
+   }
+  ]
+ },
+ "L15N9012+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.07484374725883715,
+  "err_g_median": 0.0028817090205848217,
+  "err_u_median": 0.0039911093190312386,
+  "wrong_layer_err_g_median": 0.28809452056884766,
+  "wrong_layer_err_u_median": 0.5024709701538086,
+  "samples": [
+   {
+    "tok": 17670187,
+    "doc": 12431,
+    "pos": 4020,
+    "before": " challenge grills, and yes even a factory option sunroof.\n\nMake sure any car you have your eye on has documentation of the service history to showcase the previous owners effort to maintain the car, especially the\u00a0Ferrari recall campaigns issued by the factory.\n\nCars that are low mileage are not necessarily better. Higher mileage",
+    "token": " cars",
+    "after": " mean\u00a0that the car has been driven which prevents mechanical components from dry rotting",
+    "a_ours": -4.08750581741333,
+    "a_bank": -4.08750581741333
+   },
+   {
+    "tok": 14167281,
+    "doc": 10007,
+    "pos": 906,
+    "before": " rights and opportunities which national laws and regulations grant to other members of the population.\n\nSunStar website welcomes friendly debate, but comments posted on this site do not necessarily reflect the views of the SunStar management and its affiliates. SunStar reserves the right to delete, reproduce or modify comments posted here without notice. Posts that are",
+    "token": " inappropriate",
+    "after": " will automatically be deleted.\n\nForum rules:\n\nDo not use obscenity. Some words",
+    "a_ours": 0.08101890981197357,
+    "a_bank": 0.08101890981197357
+   }
+  ]
+ },
+ "L25N475+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.43909502142315304,
+  "err_g_median": 0.0028163576498627663,
+  "err_u_median": 0.004137647338211536,
+  "wrong_layer_err_g_median": 0.23716458678245544,
+  "wrong_layer_err_u_median": 0.3526588976383209,
+  "samples": [
+   {
+    "tok": 3996529,
+    "doc": 3132,
+    "pos": 6939,
+    "before": " reported that Chelyadnin-Fedorov, Ivan Kurakin-Bulgachova and princes of Rostov were executed as a result.\n\nThe problem was that Prince Ivan Kurakin, the second most important member of the conspiracy, was still alive in 1577, 10 years later, as he held several",
+    "token": " important",
+    "after": " posts! Drinking on the job, abandoning his garrison command as the Poles",
+    "a_ours": -69.73246765136719,
+    "a_bank": -69.73246765136719
+   },
+   {
+    "tok": 4833520,
+    "doc": 3718,
+    "pos": 599,
+    "before": " we think about the future.\n\nHe turns to the great Russian playwright Anton Chekhov for inspiration as well as humor (not to mention the names of most of his characters). Chekhov\u2019s protagonists belong to the intelligentsia, the class of cultural elites in pre-Revolutionary Russia. Tsar Alexander II",
+    "token": "\u2019s",
+    "after": " abolition of serfdom in 1861 had reordered the social hierarchy, leaving",
+    "a_ours": 3.8288755416870117,
+    "a_bank": 3.8288755416870117
+   }
+  ]
+ }
+}
