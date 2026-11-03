@@ -1,0 +1,5451 @@
+{
+ "script": "scripts/realizednull_closeout.py",
+ "date": "2026-11-02",
+ "status": "found after unblinding; the frozen rule decided the verdict; nothing here changes verdict.json (BEYOND-COSTLIER, notes ['LOW-POWER'])",
+ "analysis": {
+  "commit_sha": "0b394d116bc766677bb797fd6e5e5396573da81e",
+  "dirty": true
+ },
+ "inputs": {
+  "verdict.json": "63663941e4d1dfb7d45ac13ef067b09a204dab4a4183162e4505abb86036af97",
+  "registry.json": "eda3a87c2fdf6e8788cbeea24bf98db3a17385c737e25464c06aa48d8239a82a",
+  "arm_stats.json": "3691aa35914c7e2a4a79bec5f433f41f49c2c164453f644de9928d7bd4c89cd2",
+  "thresholds.json": "abf25fbcf8cc2277093a52a634261801a32fae7f4fd9eaf2241a2e56384b98e3",
+  "metrics.json": "3836830bb1c1a0e08f94a0457e502bd85ad9db8d87d10b0056e1184b944d5178",
+  "gencal.json": "7e4d84a898a3b6dfcd3a6d2252cb76bc6357c27a8dca7023f54f28f4f0a562db"
+ },
+ "results": {
+  "power_at_observed": {
+   "label": "EXPLORATORY",
+   "s_D": 0.1797568743508385,
+   "D": 39,
+   "delta": 1.1403901741456126,
+   "t": 2.0243941639119694,
+   "p_beyond_at_1.30_reproduced": 0.00011278915585779269,
+   "theta_R_observed": 0.4454736756220831,
+   "abs_ln_theta_observed": 0.8086171233298474,
+   "pi_clause_abs_ln_theta_needed": 0.3685346073375734,
+   "theta_mirrored": 2.24480155556565,
+   "p_beyond_at_observed": 1.0
+  },
+  "per_unit": {
+   "label": "EXPLORATORY",
+   "band": {
+    "c_F": 0.16825434694922797,
+    "N_C": 169777873.7703998,
+    "per_unit_rel_band": 1.0
+   },
+   "em": {
+    "n": 40,
+    "gm_c_F": 0.3798105354006785,
+    "gm_N_over_N_band": 2.336827523831795,
+    "per_unit_rel_band_gm": 0.965993167707789,
+    "per_unit_rel_band_min": 0.7438774089301238,
+    "per_unit_rel_band_max": 1.360106612201221,
+    "theta_F": 2.257359422133023,
+    "median_N_over_N_band": 2.329654281653032,
+    "theta_F_over_median_N": 0.9689675587964444
+   },
+   "emt": {
+    "n": 39,
+    "gm_c_F": 0.5375298184277316,
+    "gm_N_over_N_band": 2.8789996371039854,
+    "per_unit_rel_band_gm": 1.109672075927718,
+    "per_unit_rel_band_min": 0.89323481727566,
+    "per_unit_rel_band_max": 1.6672190616198914,
+    "theta_F": 3.1947455039003265,
+    "median_N_over_N_band": 2.8676466914687957,
+    "theta_F_over_median_N": 1.1140652415113217
+   },
+   "spec": {
+    "n": 5,
+    "gm_c_F": 0.373175411540925,
+    "gm_N_over_N_band": 1.8754024150453215,
+    "per_unit_rel_band_gm": 1.1826391621275187,
+    "per_unit_rel_band_min": 0.868447238012318,
+    "per_unit_rel_band_max": 1.4196551473685923,
+    "theta_F": 2.2179243407811238,
+    "median_N_over_N_band": 1.8563676997901717,
+    "theta_F_over_median_N": 1.1947656388504386
+   },
+   "rt": {
+    "n": 39,
+    "gm_c_F": 0.07495288237486583,
+    "gm_N_over_N_band": 1.0003111223904775,
+    "per_unit_rel_band_gm": 0.4453351218943957,
+    "per_unit_rel_band_min": 0.3103806438639622,
+    "per_unit_rel_band_max": 0.6002028440319602,
+    "theta_F": 0.4454736756220831,
+    "median_N_over_N_band": 1.0001309204410649,
+    "theta_F_over_median_N": 0.44541536164647927
+   },
+   "rtall": {
+    "n": 5,
+    "gm_c_F": 0.06664457581342124,
+    "gm_N_over_N_band": 0.901178847204916,
+    "per_unit_rel_band_gm": 0.43952899041684285,
+    "per_unit_rel_band_min": 0.4002458247750209,
+    "per_unit_rel_band_max": 0.5331518961007978,
+    "theta_F": 0.396094228896991,
+    "median_N_over_N_band": 0.8991722316375267,
+    "theta_F_over_median_N": 0.44050985446430474
+   },
+   "rthalf": {
+    "n": 3,
+    "gm_c_F": 0.03557786482765935,
+    "gm_N_over_N_band": 0.49974282096430794,
+    "per_unit_rel_band_gm": 0.42312338019785833,
+    "per_unit_rel_band_min": 0.38007750217436626,
+    "per_unit_rel_band_max": 0.5149464833401609,
+    "theta_F": 0.2114528716360311,
+    "median_N_over_N_band": 0.4997267327675472,
+    "theta_F_over_median_N": 0.42313700222715617
+   },
+   "haar": {
+    "n": 5,
+    "gm_c_F": 0.004640935762694782,
+    "gm_N_over_N_band": 0.128452511108158,
+    "per_unit_rel_band_gm": 0.21473194863492534,
+    "per_unit_rel_band_min": 0.0948737471739635,
+    "per_unit_rel_band_max": 0.3949554055169561,
+    "theta_F": 0.02758285801730416,
+    "median_N_over_N_band": 0.13051589953892417,
+    "theta_F_over_median_N": 0.21133714830719177
+   },
+   "within_family_spearman_w_top1_vs_per_unit": {
+    "em": {
+     "n": 40,
+     "rho": 0.24127579737335839,
+     "p": 0.1336579870491877
+    },
+    "emt": {
+     "n": 39,
+     "rho": 0.31396761133603235,
+     "p": 0.051598372547154776
+    },
+    "rt": {
+     "n": 39,
+     "rho": 0.03279352226720648,
+     "p": 0.8428999080988008
+    }
+   }
+  },
+  "spectral": {
+   "label": "DISCOVERY",
+   "windows": "C = 0-63",
+   "key": "arm_stats.json -> per_basis.C_w0_63.<arm>.w_top1",
+   "band": {
+    "n": 1,
+    "w_top1_median_per_layer": [
+     1.821962285534364e-05,
+     0.17938118545248904,
+     0.25178652047879524,
+     0.3434768222406176,
+     0.4228487577980069,
+     0.3235937842341428,
+     0.3407059028604202,
+     0.43799435473246484,
+     0.3517549403918216,
+     0.5328472747628793,
+     0.3673231353487241,
+     0.40655271872568594,
+     0.40850252421197203,
+     0.4598680670064028,
+     0.21742666734090563,
+     0.20791012187284522,
+     0.4840078148374076,
+     0.4005677502183791
+    ],
+    "w_top5_median_per_layer": [
+     4.446385773506423e-05,
+     1.0878674762315357,
+     1.1800477030892953,
+     1.326435720874085,
+     1.5758884213958613,
+     1.3048777676802463,
+     1.196207512826036,
+     1.4102847044596143,
+     1.2304711191149378,
+     1.5157783607843172,
+     1.0665660827276524,
+     1.0908740650375384,
+     1.0583364315381298,
+     1.0887919330006723,
+     0.7785375942355779,
+     0.6308919923062359,
+     0.7342378677726208,
+     0.7900840418078752
+    ],
+    "w_top1_layers_1_13": [
+     0.17938118545248904,
+     0.5328472747628793
+    ],
+    "w_top1_layers_1_17": [
+     0.17938118545248904,
+     0.5328472747628793
+    ],
+    "w_top1_layers_14_17": [
+     0.20791012187284522,
+     0.4840078148374076
+    ],
+    "w_top5_layers_1_13": [
+     1.0583364315381298,
+     1.5758884213958613
+    ]
+   },
+   "em": {
+    "n": 40,
+    "w_top1_median_per_layer": [
+     0.007586597805856013,
+     0.17711599986290608,
+     0.22963057257296648,
+     0.30249776336608847,
+     0.37721475581495656,
+     0.27188491381702873,
+     0.2691873078833715,
+     0.34581877927328863,
+     0.2774362046189322,
+     0.4505287873144086,
+     0.28477881857336546,
+     0.31179839301726486,
+     0.2964704102919188,
+     0.3450861412132725,
+     0.14412897178734846,
+     0.14303040934451222,
+     0.31272385557065363,
+     0.3078589125252246
+    ],
+    "w_top5_median_per_layer": [
+     0.06382299590782965,
+     0.878786259954451,
+     1.1499395581025718,
+     1.5031926418400308,
+     1.851620631606937,
+     1.2963522767747648,
+     1.3610192453097558,
+     1.7117650442687167,
+     1.356910412576517,
+     2.213545364667977,
+     1.3697641927921147,
+     1.5634545185445234,
+     1.4089609918228787,
+     1.685020035032787,
+     0.7274909546169598,
+     0.725680245152986,
+     1.6307269284436563,
+     1.5126736171575077
+    ],
+    "w_top1_layers_1_13": [
+     0.17711599986290608,
+     0.4505287873144086
+    ],
+    "w_top1_layers_1_17": [
+     0.14303040934451222,
+     0.4505287873144086
+    ],
+    "w_top1_layers_14_17": [
+     0.14303040934451222,
+     0.31272385557065363
+    ],
+    "w_top5_layers_1_13": [
+     0.878786259954451,
+     2.213545364667977
+    ]
+   },
+   "emt": {
+    "n": 39,
+    "w_top1_median_per_layer": [
+     2.388127710974836e-33,
+     0.21283673629312813,
+     0.2518730189808621,
+     0.3013664962499515,
+     0.36748447485366614,
+     0.2548766313034738,
+     0.28794689340055546,
+     0.4040710413669282,
+     0.3353812573134122,
+     0.5319322932074255,
+     0.3547473026352911,
+     0.40604215542023814,
+     0.4014596412991205,
+     0.47212796834567017,
+     0.22768964726008406,
+     0.2334431972605474,
+     0.4481947293632371,
+     0.38259158584098996
+    ],
+    "w_top5_median_per_layer": [
+     1.3795391443881912e-32,
+     1.0003264509406957,
+     1.2609053281395415,
+     1.5536881119885262,
+     1.903261933018256,
+     1.239085199407286,
+     1.5020397275130146,
+     2.084675391694233,
+     1.621890959568515,
+     2.6051417676399238,
+     1.8242414506123261,
+     2.0165167546936456,
+     1.9895214663475231,
+     2.272782123207009,
+     1.1039787710581792,
+     1.1717390440868096,
+     2.2317966179046724,
+     1.8918409048955542
+    ],
+    "w_top1_layers_1_13": [
+     0.21283673629312813,
+     0.5319322932074255
+    ],
+    "w_top1_layers_1_17": [
+     0.21283673629312813,
+     0.5319322932074255
+    ],
+    "w_top1_layers_14_17": [
+     0.22768964726008406,
+     0.4481947293632371
+    ],
+    "w_top5_layers_1_13": [
+     1.0003264509406957,
+     2.6051417676399238
+    ],
+    "m_median_per_layer": [
+     345.0,
+     167.0,
+     128.0,
+     105.0,
+     81.0,
+     128.0,
+     105.0,
+     75.0,
+     98.0,
+     62.0,
+     86.0,
+     81.0,
+     81.0,
+     71.0,
+     146.0,
+     137.0,
+     71.0,
+     86.0
+    ],
+    "top_family_share_per_layer": [
+     0.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "pivots": 0,
+    "redraws": 0
+   },
+   "spec": {
+    "n": 5,
+    "w_top1_median_per_layer": [
+     2.1508280816879354e-05,
+     0.16898343959179157,
+     0.21991333817099273,
+     0.2809783885383317,
+     0.36621407543877804,
+     0.29457972809844,
+     0.26878993801038287,
+     0.3695095014687347,
+     0.2989036811486736,
+     0.4674122884378714,
+     0.3161152215318716,
+     0.37303962145146247,
+     0.3433998987200553,
+     0.39403772352814065,
+     0.2000422804972436,
+     0.18923188483678824,
+     0.3589180331307154,
+     0.29982021477777754
+    ],
+    "w_top5_median_per_layer": [
+     5.263263583109107e-05,
+     0.9297614129337811,
+     1.0211089172280299,
+     1.160173141268481,
+     1.329233885722962,
+     1.1645497625274532,
+     1.0277492815315863,
+     1.2019641246765165,
+     1.0405583861498866,
+     1.2766836731074178,
+     0.9333457161327577,
+     0.9773708743003733,
+     0.9084931851277038,
+     0.9548966880572346,
+     0.7009458526266411,
+     0.5747920275659405,
+     0.592570129064018,
+     0.6686538706861733
+    ],
+    "w_top1_layers_1_13": [
+     0.16898343959179157,
+     0.4674122884378714
+    ],
+    "w_top1_layers_1_17": [
+     0.16898343959179157,
+     0.4674122884378714
+    ],
+    "w_top1_layers_14_17": [
+     0.18923188483678824,
+     0.3589180331307154
+    ],
+    "w_top5_layers_1_13": [
+     0.9084931851277038,
+     1.329233885722962
+    ]
+   },
+   "rt": {
+    "n": 39,
+    "w_top1_median_per_layer": [
+     2.915663127000985e-34,
+     0.056676742223077434,
+     0.05222590271651664,
+     0.06418010788222592,
+     0.07193722148145958,
+     0.06672033662443676,
+     0.0971404051629863,
+     0.07143251862461679,
+     0.05740651565052905,
+     0.08069483514133854,
+     0.06403026474639299,
+     0.07652842930873349,
+     0.07713623506206047,
+     0.08767220147542042,
+     0.1573773106449079,
+     0.09732393979607001,
+     0.17533908651569355,
+     0.4630138085383483
+    ],
+    "w_top5_median_per_layer": [
+     1.588359602007107e-33,
+     0.30738289300700994,
+     0.2576693404706358,
+     0.31155056844470896,
+     0.3718384860752065,
+     0.31720917961817374,
+     0.4819442919904199,
+     0.35877200353939465,
+     0.30130714155123856,
+     0.4421031247958421,
+     0.31498316796451686,
+     0.3831874391637957,
+     0.39373943271986733,
+     0.44512780864817214,
+     0.8714244873495091,
+     0.489668139283723,
+     0.9190065872617658,
+     2.2539612900205155
+    ],
+    "w_top1_layers_1_13": [
+     0.05222590271651664,
+     0.0971404051629863
+    ],
+    "w_top1_layers_1_17": [
+     0.05222590271651664,
+     0.4630138085383483
+    ],
+    "w_top1_layers_14_17": [
+     0.09732393979607001,
+     0.4630138085383483
+    ],
+    "w_top5_layers_1_13": [
+     0.2576693404706358,
+     0.4819442919904199
+    ],
+    "m_median_per_layer": [
+     232.0,
+     512.0,
+     624.0,
+     512.0,
+     449.0,
+     512.0,
+     323.0,
+     449.0,
+     547.0,
+     345.0,
+     512.0,
+     420.0,
+     420.0,
+     368.0,
+     178.0,
+     323.0,
+     178.0,
+     71.0
+    ],
+    "top_family_share_per_layer": [
+     0.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "pivots": 0,
+    "redraws": 0
+   },
+   "rtall": {
+    "n": 5,
+    "w_top1_median_per_layer": [
+     2.8032440245144374e-34,
+     0.05380118397367692,
+     0.05137311411590966,
+     0.06951133150769104,
+     0.06982162066351047,
+     0.07133436755048922,
+     0.11826459276235454,
+     0.10188216252685064,
+     0.09965144616636198,
+     0.11154081800610004,
+     0.08044679866788321,
+     0.06824471294493548,
+     0.06517785663137043,
+     0.07612751463690608,
+     0.1435056227270801,
+     0.06702193372778409,
+     0.12500325283546831,
+     0.3248639382423423
+    ],
+    "w_top5_median_per_layer": [
+     1.867684890940072e-33,
+     0.2672535615734357,
+     0.25882411664203814,
+     0.3069240138178008,
+     0.3789107513003206,
+     0.40000644578707184,
+     0.5744963973399067,
+     0.5170187093422118,
+     0.4496635048540049,
+     0.5592585448833978,
+     0.3540894952999062,
+     0.3517023640876993,
+     0.34864688640814157,
+     0.4039985005626605,
+     0.7570289038622124,
+     0.3726077407388073,
+     0.6621548605770655,
+     1.7032495834349515
+    ],
+    "w_top1_layers_1_13": [
+     0.05137311411590966,
+     0.11826459276235454
+    ],
+    "w_top1_layers_1_17": [
+     0.05137311411590966,
+     0.3248639382423423
+    ],
+    "w_top1_layers_14_17": [
+     0.06702193372778409,
+     0.3248639382423423
+    ],
+    "w_top5_layers_1_13": [
+     0.25882411664203814,
+     0.5744963973399067
+    ],
+    "m_median_per_layer": [
+     232.0,
+     624.0,
+     624.0,
+     479.0,
+     393.0,
+     393.0,
+     265.0,
+     323.0,
+     368.0,
+     283.0,
+     449.0,
+     420.0,
+     449.0,
+     393.0,
+     203.0,
+     449.0,
+     248.0,
+     98.0
+    ],
+    "top_family_share_per_layer": [
+     0.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "pivots": 0,
+    "redraws": 0
+   },
+   "rthalf": {
+    "n": 3,
+    "w_top1_median_per_layer": [
+     1.800085697703277e-34,
+     0.024900159616174103,
+     0.026709676443010092,
+     0.04300369549150684,
+     0.034312230444104544,
+     0.0390147877552894,
+     0.04552837157190799,
+     0.0319214840429091,
+     0.031732068954845205,
+     0.046779264249902364,
+     0.03709687667609059,
+     0.038511904536765854,
+     0.03697319108173219,
+     0.05266237226182739,
+     0.06382585795102522,
+     0.03780458885121976,
+     0.08208158624001899,
+     0.2211507295521005
+    ],
+    "w_top5_median_per_layer": [
+     9.503730189987757e-34,
+     0.15717371537889324,
+     0.13908298829964028,
+     0.17529595686470392,
+     0.2161442663114229,
+     0.20626730833881757,
+     0.29542319130118383,
+     0.20378003390311972,
+     0.14851341607312088,
+     0.2118468715148556,
+     0.1843302879829909,
+     0.21249676801611458,
+     0.18424757163043626,
+     0.22777549978539974,
+     0.25559258293807263,
+     0.2558530674123004,
+     0.43853931971323123,
+     1.12535905901602
+    ],
+    "w_top1_layers_1_13": [
+     0.024900159616174103,
+     0.05266237226182739
+    ],
+    "w_top1_layers_1_17": [
+     0.024900159616174103,
+     0.2211507295521005
+    ],
+    "w_top1_layers_14_17": [
+     0.03780458885121976,
+     0.2211507295521005
+    ],
+    "w_top5_layers_1_13": [
+     0.13908298829964028,
+     0.29542319130118383
+    ],
+    "m_median_per_layer": [
+     217.0,
+     1058.0,
+     1131.0,
+     868.0,
+     761.0,
+     813.0,
+     584.0,
+     761.0,
+     1058.0,
+     761.0,
+     868.0,
+     761.0,
+     813.0,
+     712.0,
+     584.0,
+     667.0,
+     345.0,
+     156.0
+    ],
+    "top_family_share_per_layer": [
+     0.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "pivots": 0,
+    "redraws": 0
+   },
+   "haar": {
+    "n": 5,
+    "w_top1_median_per_layer": [
+     0.016346731519586703,
+     0.012207976817885817,
+     0.01461077547737712,
+     0.013620305658066593,
+     0.014315037491444716,
+     0.016057727319383014,
+     0.015629122475858806,
+     0.014705286591514252,
+     0.01552817279764257,
+     0.0148521113529135,
+     0.015341550800922123,
+     0.016521139466013152,
+     0.012959338321769341,
+     0.01716125850128062,
+     0.015600312194327323,
+     0.013851618529220868,
+     0.012525087608342344,
+     0.01612975845239214
+    ],
+    "w_top5_median_per_layer": [
+     0.07997904693276972,
+     0.08497493904871833,
+     0.0776733140138458,
+     0.07557189785442629,
+     0.07494742376598712,
+     0.07721043460889145,
+     0.07896641969979157,
+     0.07774048546105443,
+     0.07435834709145377,
+     0.07459780166097602,
+     0.08517389222353719,
+     0.08667041085287659,
+     0.08135768381227715,
+     0.08071854606311696,
+     0.08110522787236563,
+     0.08221384116184957,
+     0.07702766607879102,
+     0.0795102167721223
+    ],
+    "w_top1_layers_1_13": [
+     0.012207976817885817,
+     0.01716125850128062
+    ],
+    "w_top1_layers_1_17": [
+     0.012207976817885817,
+     0.01716125850128062
+    ],
+    "w_top1_layers_14_17": [
+     0.012525087608342344,
+     0.01612975845239214
+    ],
+    "w_top5_layers_1_13": [
+     0.07435834709145377,
+     0.08667041085287659
+    ]
+   },
+   "non_rt_w_top1_layers_1_13": [
+    0.16898343959179157,
+    0.5328472747628793
+   ],
+   "non_rt_w_top1_layers_1_17": [
+    0.14303040934451222,
+    0.5328472747628793
+   ]
+  },
+  "mean_var": {
+   "label": "EXPLORATORY",
+   "band": {
+    "c_zero": 0.16825434694922797,
+    "c_mean": 0.008709611248639622,
+    "mean_ablation_keeps": 0.05176455412036286,
+    "mean_offset_share": 0.9482354458796372,
+    "N_mean_share": 0.8219633084500431
+   },
+   "em": {
+    "n": 40,
+    "gm_c_zero": 0.3798105354006785,
+    "gm_c_mean": 0.12329345615367561,
+    "gm_N_mean_over_band_N": 1.6433948019822455,
+    "gm_N_var_over_band_N": 0.6928281104657347,
+    "variance_term_per_unit_rel_band": 3.637686522600247,
+    "mean_term_per_unit_rel_band": 0.7949085031043255,
+    "N_mean_share_mean": 0.7033351313112866
+   },
+   "rt": {
+    "n": 5,
+    "gm_c_zero": 0.07623682158975505,
+    "gm_c_mean": 0.03678422214366051,
+    "gm_N_mean_over_band_N": 0.6826817634487212,
+    "gm_N_var_over_band_N": 0.31701963489935686,
+    "variance_term_per_unit_rel_band": 2.371844208711148,
+    "mean_term_per_unit_rel_band": 0.28888691178683973,
+    "N_mean_share_mean": 0.6828465161448974
+   },
+   "spec": {
+    "n": 3,
+    "gm_c_zero": 0.35538185179970044,
+    "gm_c_mean": 0.03180119080456931,
+    "gm_N_mean_over_band_N": 1.6192426536955864,
+    "gm_N_var_over_band_N": 0.21789921686791444,
+    "variance_term_per_unit_rel_band": 2.983310506300605,
+    "mean_term_per_unit_rel_band": 1.0259219043307275,
+    "N_mean_share_mean": 0.881371399569573
+   }
+  },
+  "band_mean_floor_D": {
+   "label": "DISCOVERY",
+   "c_band_mean": 0.005255487388662656,
+   "ci": [
+    0.0015448404151632827,
+    0.009017279497482317
+   ],
+   "haar_mean_draws": [
+    0.006917601091699523,
+    0.006491914777469208,
+    0.0077200444202723895
+   ],
+   "band_mean_over_haar_mean": [
+    0.7597268647029607,
+    0.8095434966124806,
+    0.6807586980797741
+   ],
+   "ci_hi_over_haar_mean_max": 1.1680346649047075
+  },
+  "band_mean_floor_F": {
+   "label": "EXPLORATORY",
+   "c_band_mean": 0.008709611248639622,
+   "ci": [
+    0.006015242869073463,
+    0.011207070619735556
+   ],
+   "haar_mean_draws": [
+    0.00422901552874391,
+    0.005159036863430548,
+    0.008437243174085925
+   ],
+   "band_mean_over_haar_mean": [
+    2.0594890677137156,
+    1.6882242711574826,
+    1.03228164329674
+   ],
+   "ci_hi_over_haar_mean_max": 1.32828583798045
+  },
+  "delta_M_D": {
+   "label": "DISCOVERY",
+   "n": 40,
+   "mean": 0.13026329823051866,
+   "lo": 0.12625145401982094,
+   "hi": 0.13427514244121638,
+   "eps_M": 0.002,
+   "lo_above_eps_M": true
+  },
+  "delta_M_F": {
+   "label": "EXPLORATORY",
+   "n": 40,
+   "mean": 0.11506964138385527,
+   "lo": 0.1115250500482088,
+   "hi": 0.11861423271950174,
+   "eps_M": 0.002,
+   "lo_above_eps_M": true
+  },
+  "under_ablation_D": {
+   "label": "DISCOVERY",
+   "windows": "D = 64-97",
+   "band": {
+    "n": 1,
+    "gm_N_ablated_over_clean": 1.0159809513494802,
+    "min": 1.0159809513494802,
+    "max": 1.0159809513494802
+   },
+   "em": {
+    "n": 40,
+    "gm_N_ablated_over_clean": 1.0492571970359073,
+    "min": 1.0300047463061157,
+    "max": 1.0714362963139104
+   },
+   "emt": {
+    "n": 39,
+    "gm_N_ablated_over_clean": 1.055358111922431,
+    "min": 1.029310611038176,
+    "max": 1.0861187740479632
+   },
+   "spec": {
+    "n": 5,
+    "gm_N_ablated_over_clean": 1.0743220026128935,
+    "min": 1.0595513050701175,
+    "max": 1.0930812936609196
+   },
+   "rt": {
+    "n": 39,
+    "gm_N_ablated_over_clean": 1.0102445284562402,
+    "min": 1.0054853659775012,
+    "max": 1.0164539422824594
+   },
+   "rtall": {
+    "n": 5,
+    "gm_N_ablated_over_clean": 1.0078731737999058,
+    "min": 1.0036196316648223,
+    "max": 1.0111106057715589
+   },
+   "rthalf": {
+    "n": 3,
+    "gm_N_ablated_over_clean": 1.0039802837850942,
+    "min": 1.0029882043866958,
+    "max": 1.0058658377192624
+   },
+   "haar": {
+    "n": 5,
+    "gm_N_ablated_over_clean": 1.0019057315104374,
+    "min": 0.9999881827992354,
+    "max": 1.0037996269108855
+   }
+  },
+  "match_D": {
+   "label": "DISCOVERY",
+   "rt_counted": 39,
+   "rt_N_ratio_C": {
+    "median": 1.0001309204410649,
+    "min": 0.9954045864966704,
+    "max": 1.0047447322674317
+   },
+   "rt_N_ratio_D": {
+    "median": 0.9777150360597352,
+    "min": 0.9568345806708343,
+    "max": 0.9973157900248489,
+    "n_below_1": 39
+   },
+   "excluded": {
+    "rt_s6": {
+     "run_gen_D_ratio": 0.9478505420929366,
+     "gencal_gen_D_ratio": 0.9478498138540206,
+     "gencal_pass": false,
+     "c_F": 0.10427809765203781,
+     "r_F": 0.6197646571562547
+    },
+    "emt_s6": {
+     "run_gen_D_ratio": 0.9446944028839162,
+     "gencal_gen_D_ratio": 0.944694522680398,
+     "gencal_pass": false,
+     "c_F": 0.5118762606310718,
+     "r_F": 3.0422765884648104
+    }
+   },
+   "gencal_rejected_rt": [
+    "rt_s6"
+   ],
+   "gencal_rejected_emt": [
+    "emt_s6"
+   ]
+  }
+ },
+ "registry_rows": [
+  {
+   "path": "label",
+   "value": "BEYOND-COSTLIER",
+   "label": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "string leaf; the unblind registered numeric leaves only (critic F-8)"
+  },
+  {
+   "path": "notes[0]",
+   "value": "LOW-POWER",
+   "label": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "string leaf; the unblind registered numeric leaves only (critic F-8)"
+  },
+  {
+   "path": "numbers.stats.Delta_M",
+   "value": null,
+   "label": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "string, bool or null leaf; the unblind registered numeric leaves only (critic F-8)"
+  },
+  {
+   "path": "numbers.power.h2_reachable_at_1.30",
+   "value": false,
+   "label": "DISCOVERY",
+   "file": "verdict.json",
+   "why": "string, bool or null leaf; the unblind registered numeric leaves only (critic F-8)"
+  },
+  {
+   "path": "numbers.stopped_at",
+   "value": null,
+   "label": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "string, bool or null leaf; the unblind registered numeric leaves only (critic F-8)"
+  },
+  {
+   "path": "families.rt.F.c[6]",
+   "value": 0.10427809765203781,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.c_own[6]",
+   "value": 0.16825434694922797,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.scale[6]",
+   "value": 1.0,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.c_ci[6][0]",
+   "value": 0.0995075275953302,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.c_ci[6][1]",
+   "value": 0.10918970032237989,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.ppl[6]",
+   "value": 24.150524910158836,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.r[6]",
+   "value": 0.6197646571562547,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.r_ci[6][0]",
+   "value": 0.5856503013096701,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.rt.F.r_ci[6][1]",
+   "value": 0.6559453927650669,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:rt)"
+  },
+  {
+   "path": "families.emt.F.c[6]",
+   "value": 0.5118762606310718,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.c_own[6]",
+   "value": 0.16825434694922797,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.scale[6]",
+   "value": 1.0,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.c_ci[6][0]",
+   "value": 0.4959978534560304,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.c_ci[6][1]",
+   "value": 0.5277661413624434,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.ppl[6]",
+   "value": 36.3031414283297,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.r[6]",
+   "value": 3.0422765884648104,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.r_ci[6][0]",
+   "value": 2.8931001139468435,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "families.emt.F.r_ci[6][1]",
+   "value": 3.204674878340674,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "draw does not count (gates.G-GEN:emt)"
+  },
+  {
+   "path": "systematic.E",
+   "value": 0.006741393524188011,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "a D-to-F comparison, not a confirmatory statistic or its input (critic F-8)"
+  },
+  {
+   "path": "systematic.M",
+   "value": 0.5955170503470795,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "a D-to-F comparison, not a confirmatory statistic or its input (critic F-8)"
+  },
+  {
+   "path": "systematic.R",
+   "value": 0.04579452489896674,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "a D-to-F comparison, not a confirmatory statistic or its input (critic F-8)"
+  },
+  {
+   "path": "systematic.T",
+   "value": 0.015163535397741068,
+   "label": "EXPLORATORY",
+   "was": "CONFIRMATORY",
+   "file": "verdict.json",
+   "why": "a D-to-F comparison, not a confirmatory statistic or its input (critic F-8)"
+  },
+  {
+   "path": "results.power_at_observed.s_D",
+   "value": 0.1797568743508385,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.D",
+   "value": 39,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.delta",
+   "value": 1.1403901741456126,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.t",
+   "value": 2.0243941639119694,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.p_beyond_at_1.30_reproduced",
+   "value": 0.00011278915585779269,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.theta_R_observed",
+   "value": 0.4454736756220831,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.abs_ln_theta_observed",
+   "value": 0.8086171233298474,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.pi_clause_abs_ln_theta_needed",
+   "value": 0.3685346073375734,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.theta_mirrored",
+   "value": 2.24480155556565,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.power_at_observed.p_beyond_at_observed",
+   "value": 1.0,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.band.c_F",
+   "value": 0.16825434694922797,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.band.N_C",
+   "value": 169777873.7703998,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.band.per_unit_rel_band",
+   "value": 1.0,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.n",
+   "value": 40,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.gm_c_F",
+   "value": 0.3798105354006785,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.gm_N_over_N_band",
+   "value": 2.336827523831795,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.per_unit_rel_band_gm",
+   "value": 0.965993167707789,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.per_unit_rel_band_min",
+   "value": 0.7438774089301238,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.per_unit_rel_band_max",
+   "value": 1.360106612201221,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.theta_F",
+   "value": 2.257359422133023,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.median_N_over_N_band",
+   "value": 2.329654281653032,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.em.theta_F_over_median_N",
+   "value": 0.9689675587964444,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.n",
+   "value": 39,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.gm_c_F",
+   "value": 0.5375298184277316,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.gm_N_over_N_band",
+   "value": 2.8789996371039854,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.per_unit_rel_band_gm",
+   "value": 1.109672075927718,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.per_unit_rel_band_min",
+   "value": 0.89323481727566,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.per_unit_rel_band_max",
+   "value": 1.6672190616198914,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.theta_F",
+   "value": 3.1947455039003265,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.median_N_over_N_band",
+   "value": 2.8676466914687957,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.emt.theta_F_over_median_N",
+   "value": 1.1140652415113217,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.n",
+   "value": 5,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.gm_c_F",
+   "value": 0.373175411540925,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.gm_N_over_N_band",
+   "value": 1.8754024150453215,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.per_unit_rel_band_gm",
+   "value": 1.1826391621275187,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.per_unit_rel_band_min",
+   "value": 0.868447238012318,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.per_unit_rel_band_max",
+   "value": 1.4196551473685923,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.theta_F",
+   "value": 2.2179243407811238,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.median_N_over_N_band",
+   "value": 1.8563676997901717,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.spec.theta_F_over_median_N",
+   "value": 1.1947656388504386,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.n",
+   "value": 39,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.gm_c_F",
+   "value": 0.07495288237486583,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.gm_N_over_N_band",
+   "value": 1.0003111223904775,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.per_unit_rel_band_gm",
+   "value": 0.4453351218943957,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.per_unit_rel_band_min",
+   "value": 0.3103806438639622,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.per_unit_rel_band_max",
+   "value": 0.6002028440319602,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.theta_F",
+   "value": 0.4454736756220831,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.median_N_over_N_band",
+   "value": 1.0001309204410649,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rt.theta_F_over_median_N",
+   "value": 0.44541536164647927,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.n",
+   "value": 5,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.gm_c_F",
+   "value": 0.06664457581342124,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.gm_N_over_N_band",
+   "value": 0.901178847204916,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.per_unit_rel_band_gm",
+   "value": 0.43952899041684285,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.per_unit_rel_band_min",
+   "value": 0.4002458247750209,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.per_unit_rel_band_max",
+   "value": 0.5331518961007978,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.theta_F",
+   "value": 0.396094228896991,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.median_N_over_N_band",
+   "value": 0.8991722316375267,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rtall.theta_F_over_median_N",
+   "value": 0.44050985446430474,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.n",
+   "value": 3,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.gm_c_F",
+   "value": 0.03557786482765935,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.gm_N_over_N_band",
+   "value": 0.49974282096430794,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.per_unit_rel_band_gm",
+   "value": 0.42312338019785833,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.per_unit_rel_band_min",
+   "value": 0.38007750217436626,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.per_unit_rel_band_max",
+   "value": 0.5149464833401609,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.theta_F",
+   "value": 0.2114528716360311,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.median_N_over_N_band",
+   "value": 0.4997267327675472,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.rthalf.theta_F_over_median_N",
+   "value": 0.42313700222715617,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.n",
+   "value": 5,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.gm_c_F",
+   "value": 0.004640935762694782,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.gm_N_over_N_band",
+   "value": 0.128452511108158,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.per_unit_rel_band_gm",
+   "value": 0.21473194863492534,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.per_unit_rel_band_min",
+   "value": 0.0948737471739635,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.per_unit_rel_band_max",
+   "value": 0.3949554055169561,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.theta_F",
+   "value": 0.02758285801730416,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.median_N_over_N_band",
+   "value": 0.13051589953892417,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.haar.theta_F_over_median_N",
+   "value": 0.21133714830719177,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.em.n",
+   "value": 40,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.em.rho",
+   "value": 0.24127579737335839,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.em.p",
+   "value": 0.1336579870491877,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.emt.n",
+   "value": 39,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.emt.rho",
+   "value": 0.31396761133603235,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.emt.p",
+   "value": 0.051598372547154776,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.rt.n",
+   "value": 39,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.rt.rho",
+   "value": 0.03279352226720648,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.per_unit.within_family_spearman_w_top1_vs_per_unit.rt.p",
+   "value": 0.8428999080988008,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.n",
+   "value": 1,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[0]",
+   "value": 1.821962285534364e-05,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[1]",
+   "value": 0.17938118545248904,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[2]",
+   "value": 0.25178652047879524,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[3]",
+   "value": 0.3434768222406176,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[4]",
+   "value": 0.4228487577980069,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[5]",
+   "value": 0.3235937842341428,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[6]",
+   "value": 0.3407059028604202,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[7]",
+   "value": 0.43799435473246484,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[8]",
+   "value": 0.3517549403918216,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[9]",
+   "value": 0.5328472747628793,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[10]",
+   "value": 0.3673231353487241,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[11]",
+   "value": 0.40655271872568594,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[12]",
+   "value": 0.40850252421197203,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[13]",
+   "value": 0.4598680670064028,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[14]",
+   "value": 0.21742666734090563,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[15]",
+   "value": 0.20791012187284522,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[16]",
+   "value": 0.4840078148374076,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_median_per_layer[17]",
+   "value": 0.4005677502183791,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[0]",
+   "value": 4.446385773506423e-05,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[1]",
+   "value": 1.0878674762315357,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[2]",
+   "value": 1.1800477030892953,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[3]",
+   "value": 1.326435720874085,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[4]",
+   "value": 1.5758884213958613,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[5]",
+   "value": 1.3048777676802463,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[6]",
+   "value": 1.196207512826036,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[7]",
+   "value": 1.4102847044596143,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[8]",
+   "value": 1.2304711191149378,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[9]",
+   "value": 1.5157783607843172,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[10]",
+   "value": 1.0665660827276524,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[11]",
+   "value": 1.0908740650375384,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[12]",
+   "value": 1.0583364315381298,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[13]",
+   "value": 1.0887919330006723,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[14]",
+   "value": 0.7785375942355779,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[15]",
+   "value": 0.6308919923062359,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[16]",
+   "value": 0.7342378677726208,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_median_per_layer[17]",
+   "value": 0.7900840418078752,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_1_13[0]",
+   "value": 0.17938118545248904,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_1_13[1]",
+   "value": 0.5328472747628793,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_1_17[0]",
+   "value": 0.17938118545248904,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_1_17[1]",
+   "value": 0.5328472747628793,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_14_17[0]",
+   "value": 0.20791012187284522,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top1_layers_14_17[1]",
+   "value": 0.4840078148374076,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_layers_1_13[0]",
+   "value": 1.0583364315381298,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.band.w_top5_layers_1_13[1]",
+   "value": 1.5758884213958613,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.n",
+   "value": 40,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[0]",
+   "value": 0.007586597805856013,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[1]",
+   "value": 0.17711599986290608,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[2]",
+   "value": 0.22963057257296648,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[3]",
+   "value": 0.30249776336608847,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[4]",
+   "value": 0.37721475581495656,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[5]",
+   "value": 0.27188491381702873,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[6]",
+   "value": 0.2691873078833715,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[7]",
+   "value": 0.34581877927328863,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[8]",
+   "value": 0.2774362046189322,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[9]",
+   "value": 0.4505287873144086,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[10]",
+   "value": 0.28477881857336546,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[11]",
+   "value": 0.31179839301726486,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[12]",
+   "value": 0.2964704102919188,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[13]",
+   "value": 0.3450861412132725,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[14]",
+   "value": 0.14412897178734846,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[15]",
+   "value": 0.14303040934451222,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[16]",
+   "value": 0.31272385557065363,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_median_per_layer[17]",
+   "value": 0.3078589125252246,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[0]",
+   "value": 0.06382299590782965,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[1]",
+   "value": 0.878786259954451,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[2]",
+   "value": 1.1499395581025718,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[3]",
+   "value": 1.5031926418400308,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[4]",
+   "value": 1.851620631606937,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[5]",
+   "value": 1.2963522767747648,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[6]",
+   "value": 1.3610192453097558,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[7]",
+   "value": 1.7117650442687167,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[8]",
+   "value": 1.356910412576517,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[9]",
+   "value": 2.213545364667977,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[10]",
+   "value": 1.3697641927921147,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[11]",
+   "value": 1.5634545185445234,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[12]",
+   "value": 1.4089609918228787,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[13]",
+   "value": 1.685020035032787,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[14]",
+   "value": 0.7274909546169598,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[15]",
+   "value": 0.725680245152986,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[16]",
+   "value": 1.6307269284436563,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_median_per_layer[17]",
+   "value": 1.5126736171575077,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_1_13[0]",
+   "value": 0.17711599986290608,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_1_13[1]",
+   "value": 0.4505287873144086,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_1_17[0]",
+   "value": 0.14303040934451222,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_1_17[1]",
+   "value": 0.4505287873144086,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_14_17[0]",
+   "value": 0.14303040934451222,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top1_layers_14_17[1]",
+   "value": 0.31272385557065363,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_layers_1_13[0]",
+   "value": 0.878786259954451,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.em.w_top5_layers_1_13[1]",
+   "value": 2.213545364667977,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.n",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[0]",
+   "value": 2.388127710974836e-33,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[1]",
+   "value": 0.21283673629312813,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[2]",
+   "value": 0.2518730189808621,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[3]",
+   "value": 0.3013664962499515,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[4]",
+   "value": 0.36748447485366614,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[5]",
+   "value": 0.2548766313034738,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[6]",
+   "value": 0.28794689340055546,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[7]",
+   "value": 0.4040710413669282,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[8]",
+   "value": 0.3353812573134122,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[9]",
+   "value": 0.5319322932074255,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[10]",
+   "value": 0.3547473026352911,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[11]",
+   "value": 0.40604215542023814,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[12]",
+   "value": 0.4014596412991205,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[13]",
+   "value": 0.47212796834567017,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[14]",
+   "value": 0.22768964726008406,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[15]",
+   "value": 0.2334431972605474,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[16]",
+   "value": 0.4481947293632371,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_median_per_layer[17]",
+   "value": 0.38259158584098996,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[0]",
+   "value": 1.3795391443881912e-32,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[1]",
+   "value": 1.0003264509406957,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[2]",
+   "value": 1.2609053281395415,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[3]",
+   "value": 1.5536881119885262,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[4]",
+   "value": 1.903261933018256,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[5]",
+   "value": 1.239085199407286,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[6]",
+   "value": 1.5020397275130146,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[7]",
+   "value": 2.084675391694233,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[8]",
+   "value": 1.621890959568515,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[9]",
+   "value": 2.6051417676399238,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[10]",
+   "value": 1.8242414506123261,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[11]",
+   "value": 2.0165167546936456,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[12]",
+   "value": 1.9895214663475231,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[13]",
+   "value": 2.272782123207009,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[14]",
+   "value": 1.1039787710581792,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[15]",
+   "value": 1.1717390440868096,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[16]",
+   "value": 2.2317966179046724,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_median_per_layer[17]",
+   "value": 1.8918409048955542,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_1_13[0]",
+   "value": 0.21283673629312813,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_1_13[1]",
+   "value": 0.5319322932074255,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_1_17[0]",
+   "value": 0.21283673629312813,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_1_17[1]",
+   "value": 0.5319322932074255,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_14_17[0]",
+   "value": 0.22768964726008406,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top1_layers_14_17[1]",
+   "value": 0.4481947293632371,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_layers_1_13[0]",
+   "value": 1.0003264509406957,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.w_top5_layers_1_13[1]",
+   "value": 2.6051417676399238,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[0]",
+   "value": 345.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[1]",
+   "value": 167.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[2]",
+   "value": 128.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[3]",
+   "value": 105.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[4]",
+   "value": 81.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[5]",
+   "value": 128.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[6]",
+   "value": 105.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[7]",
+   "value": 75.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[8]",
+   "value": 98.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[9]",
+   "value": 62.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[10]",
+   "value": 86.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[11]",
+   "value": 81.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[12]",
+   "value": 81.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[13]",
+   "value": 71.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[14]",
+   "value": 146.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[15]",
+   "value": 137.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[16]",
+   "value": 71.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.m_median_per_layer[17]",
+   "value": 86.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[0]",
+   "value": 0.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[1]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[2]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[3]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[4]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[5]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[6]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[7]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[8]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[9]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[10]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[11]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[12]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[13]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[14]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[15]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[16]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.top_family_share_per_layer[17]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.pivots",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.emt.redraws",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[0]",
+   "value": 2.1508280816879354e-05,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[1]",
+   "value": 0.16898343959179157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[2]",
+   "value": 0.21991333817099273,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[3]",
+   "value": 0.2809783885383317,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[4]",
+   "value": 0.36621407543877804,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[5]",
+   "value": 0.29457972809844,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[6]",
+   "value": 0.26878993801038287,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[7]",
+   "value": 0.3695095014687347,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[8]",
+   "value": 0.2989036811486736,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[9]",
+   "value": 0.4674122884378714,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[10]",
+   "value": 0.3161152215318716,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[11]",
+   "value": 0.37303962145146247,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[12]",
+   "value": 0.3433998987200553,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[13]",
+   "value": 0.39403772352814065,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[14]",
+   "value": 0.2000422804972436,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[15]",
+   "value": 0.18923188483678824,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[16]",
+   "value": 0.3589180331307154,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_median_per_layer[17]",
+   "value": 0.29982021477777754,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[0]",
+   "value": 5.263263583109107e-05,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[1]",
+   "value": 0.9297614129337811,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[2]",
+   "value": 1.0211089172280299,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[3]",
+   "value": 1.160173141268481,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[4]",
+   "value": 1.329233885722962,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[5]",
+   "value": 1.1645497625274532,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[6]",
+   "value": 1.0277492815315863,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[7]",
+   "value": 1.2019641246765165,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[8]",
+   "value": 1.0405583861498866,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[9]",
+   "value": 1.2766836731074178,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[10]",
+   "value": 0.9333457161327577,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[11]",
+   "value": 0.9773708743003733,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[12]",
+   "value": 0.9084931851277038,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[13]",
+   "value": 0.9548966880572346,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[14]",
+   "value": 0.7009458526266411,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[15]",
+   "value": 0.5747920275659405,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[16]",
+   "value": 0.592570129064018,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_median_per_layer[17]",
+   "value": 0.6686538706861733,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_1_13[0]",
+   "value": 0.16898343959179157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_1_13[1]",
+   "value": 0.4674122884378714,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_1_17[0]",
+   "value": 0.16898343959179157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_1_17[1]",
+   "value": 0.4674122884378714,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_14_17[0]",
+   "value": 0.18923188483678824,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top1_layers_14_17[1]",
+   "value": 0.3589180331307154,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_layers_1_13[0]",
+   "value": 0.9084931851277038,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.spec.w_top5_layers_1_13[1]",
+   "value": 1.329233885722962,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.n",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[0]",
+   "value": 2.915663127000985e-34,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[1]",
+   "value": 0.056676742223077434,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[2]",
+   "value": 0.05222590271651664,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[3]",
+   "value": 0.06418010788222592,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[4]",
+   "value": 0.07193722148145958,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[5]",
+   "value": 0.06672033662443676,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[6]",
+   "value": 0.0971404051629863,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[7]",
+   "value": 0.07143251862461679,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[8]",
+   "value": 0.05740651565052905,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[9]",
+   "value": 0.08069483514133854,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[10]",
+   "value": 0.06403026474639299,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[11]",
+   "value": 0.07652842930873349,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[12]",
+   "value": 0.07713623506206047,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[13]",
+   "value": 0.08767220147542042,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[14]",
+   "value": 0.1573773106449079,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[15]",
+   "value": 0.09732393979607001,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[16]",
+   "value": 0.17533908651569355,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_median_per_layer[17]",
+   "value": 0.4630138085383483,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[0]",
+   "value": 1.588359602007107e-33,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[1]",
+   "value": 0.30738289300700994,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[2]",
+   "value": 0.2576693404706358,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[3]",
+   "value": 0.31155056844470896,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[4]",
+   "value": 0.3718384860752065,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[5]",
+   "value": 0.31720917961817374,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[6]",
+   "value": 0.4819442919904199,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[7]",
+   "value": 0.35877200353939465,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[8]",
+   "value": 0.30130714155123856,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[9]",
+   "value": 0.4421031247958421,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[10]",
+   "value": 0.31498316796451686,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[11]",
+   "value": 0.3831874391637957,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[12]",
+   "value": 0.39373943271986733,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[13]",
+   "value": 0.44512780864817214,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[14]",
+   "value": 0.8714244873495091,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[15]",
+   "value": 0.489668139283723,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[16]",
+   "value": 0.9190065872617658,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_median_per_layer[17]",
+   "value": 2.2539612900205155,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_1_13[0]",
+   "value": 0.05222590271651664,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_1_13[1]",
+   "value": 0.0971404051629863,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_1_17[0]",
+   "value": 0.05222590271651664,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_1_17[1]",
+   "value": 0.4630138085383483,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_14_17[0]",
+   "value": 0.09732393979607001,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top1_layers_14_17[1]",
+   "value": 0.4630138085383483,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_layers_1_13[0]",
+   "value": 0.2576693404706358,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.w_top5_layers_1_13[1]",
+   "value": 0.4819442919904199,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[0]",
+   "value": 232.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[1]",
+   "value": 512.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[2]",
+   "value": 624.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[3]",
+   "value": 512.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[4]",
+   "value": 449.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[5]",
+   "value": 512.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[6]",
+   "value": 323.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[7]",
+   "value": 449.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[8]",
+   "value": 547.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[9]",
+   "value": 345.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[10]",
+   "value": 512.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[11]",
+   "value": 420.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[12]",
+   "value": 420.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[13]",
+   "value": 368.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[14]",
+   "value": 178.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[15]",
+   "value": 323.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[16]",
+   "value": 178.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.m_median_per_layer[17]",
+   "value": 71.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[0]",
+   "value": 0.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[1]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[2]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[3]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[4]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[5]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[6]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[7]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[8]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[9]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[10]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[11]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[12]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[13]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[14]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[15]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[16]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.top_family_share_per_layer[17]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.pivots",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rt.redraws",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[0]",
+   "value": 2.8032440245144374e-34,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[1]",
+   "value": 0.05380118397367692,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[2]",
+   "value": 0.05137311411590966,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[3]",
+   "value": 0.06951133150769104,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[4]",
+   "value": 0.06982162066351047,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[5]",
+   "value": 0.07133436755048922,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[6]",
+   "value": 0.11826459276235454,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[7]",
+   "value": 0.10188216252685064,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[8]",
+   "value": 0.09965144616636198,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[9]",
+   "value": 0.11154081800610004,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[10]",
+   "value": 0.08044679866788321,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[11]",
+   "value": 0.06824471294493548,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[12]",
+   "value": 0.06517785663137043,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[13]",
+   "value": 0.07612751463690608,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[14]",
+   "value": 0.1435056227270801,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[15]",
+   "value": 0.06702193372778409,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[16]",
+   "value": 0.12500325283546831,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_median_per_layer[17]",
+   "value": 0.3248639382423423,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[0]",
+   "value": 1.867684890940072e-33,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[1]",
+   "value": 0.2672535615734357,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[2]",
+   "value": 0.25882411664203814,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[3]",
+   "value": 0.3069240138178008,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[4]",
+   "value": 0.3789107513003206,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[5]",
+   "value": 0.40000644578707184,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[6]",
+   "value": 0.5744963973399067,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[7]",
+   "value": 0.5170187093422118,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[8]",
+   "value": 0.4496635048540049,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[9]",
+   "value": 0.5592585448833978,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[10]",
+   "value": 0.3540894952999062,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[11]",
+   "value": 0.3517023640876993,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[12]",
+   "value": 0.34864688640814157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[13]",
+   "value": 0.4039985005626605,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[14]",
+   "value": 0.7570289038622124,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[15]",
+   "value": 0.3726077407388073,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[16]",
+   "value": 0.6621548605770655,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_median_per_layer[17]",
+   "value": 1.7032495834349515,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_1_13[0]",
+   "value": 0.05137311411590966,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_1_13[1]",
+   "value": 0.11826459276235454,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_1_17[0]",
+   "value": 0.05137311411590966,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_1_17[1]",
+   "value": 0.3248639382423423,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_14_17[0]",
+   "value": 0.06702193372778409,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top1_layers_14_17[1]",
+   "value": 0.3248639382423423,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_layers_1_13[0]",
+   "value": 0.25882411664203814,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.w_top5_layers_1_13[1]",
+   "value": 0.5744963973399067,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[0]",
+   "value": 232.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[1]",
+   "value": 624.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[2]",
+   "value": 624.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[3]",
+   "value": 479.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[4]",
+   "value": 393.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[5]",
+   "value": 393.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[6]",
+   "value": 265.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[7]",
+   "value": 323.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[8]",
+   "value": 368.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[9]",
+   "value": 283.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[10]",
+   "value": 449.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[11]",
+   "value": 420.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[12]",
+   "value": 449.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[13]",
+   "value": 393.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[14]",
+   "value": 203.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[15]",
+   "value": 449.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[16]",
+   "value": 248.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.m_median_per_layer[17]",
+   "value": 98.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[0]",
+   "value": 0.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[1]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[2]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[3]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[4]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[5]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[6]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[7]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[8]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[9]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[10]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[11]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[12]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[13]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[14]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[15]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[16]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.top_family_share_per_layer[17]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.pivots",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rtall.redraws",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.n",
+   "value": 3,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[0]",
+   "value": 1.800085697703277e-34,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[1]",
+   "value": 0.024900159616174103,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[2]",
+   "value": 0.026709676443010092,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[3]",
+   "value": 0.04300369549150684,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[4]",
+   "value": 0.034312230444104544,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[5]",
+   "value": 0.0390147877552894,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[6]",
+   "value": 0.04552837157190799,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[7]",
+   "value": 0.0319214840429091,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[8]",
+   "value": 0.031732068954845205,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[9]",
+   "value": 0.046779264249902364,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[10]",
+   "value": 0.03709687667609059,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[11]",
+   "value": 0.038511904536765854,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[12]",
+   "value": 0.03697319108173219,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[13]",
+   "value": 0.05266237226182739,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[14]",
+   "value": 0.06382585795102522,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[15]",
+   "value": 0.03780458885121976,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[16]",
+   "value": 0.08208158624001899,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_median_per_layer[17]",
+   "value": 0.2211507295521005,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[0]",
+   "value": 9.503730189987757e-34,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[1]",
+   "value": 0.15717371537889324,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[2]",
+   "value": 0.13908298829964028,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[3]",
+   "value": 0.17529595686470392,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[4]",
+   "value": 0.2161442663114229,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[5]",
+   "value": 0.20626730833881757,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[6]",
+   "value": 0.29542319130118383,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[7]",
+   "value": 0.20378003390311972,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[8]",
+   "value": 0.14851341607312088,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[9]",
+   "value": 0.2118468715148556,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[10]",
+   "value": 0.1843302879829909,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[11]",
+   "value": 0.21249676801611458,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[12]",
+   "value": 0.18424757163043626,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[13]",
+   "value": 0.22777549978539974,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[14]",
+   "value": 0.25559258293807263,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[15]",
+   "value": 0.2558530674123004,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[16]",
+   "value": 0.43853931971323123,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_median_per_layer[17]",
+   "value": 1.12535905901602,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_1_13[0]",
+   "value": 0.024900159616174103,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_1_13[1]",
+   "value": 0.05266237226182739,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_1_17[0]",
+   "value": 0.024900159616174103,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_1_17[1]",
+   "value": 0.2211507295521005,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_14_17[0]",
+   "value": 0.03780458885121976,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top1_layers_14_17[1]",
+   "value": 0.2211507295521005,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_layers_1_13[0]",
+   "value": 0.13908298829964028,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.w_top5_layers_1_13[1]",
+   "value": 0.29542319130118383,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[0]",
+   "value": 217.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[1]",
+   "value": 1058.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[2]",
+   "value": 1131.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[3]",
+   "value": 868.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[4]",
+   "value": 761.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[5]",
+   "value": 813.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[6]",
+   "value": 584.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[7]",
+   "value": 761.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[8]",
+   "value": 1058.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[9]",
+   "value": 761.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[10]",
+   "value": 868.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[11]",
+   "value": 761.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[12]",
+   "value": 813.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[13]",
+   "value": 712.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[14]",
+   "value": 584.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[15]",
+   "value": 667.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[16]",
+   "value": 345.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.m_median_per_layer[17]",
+   "value": 156.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[0]",
+   "value": 0.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[1]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[2]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[3]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[4]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[5]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[6]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[7]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[8]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[9]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[10]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[11]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[12]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[13]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[14]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[15]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[16]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.top_family_share_per_layer[17]",
+   "value": 1.0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.pivots",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.rthalf.redraws",
+   "value": 0,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[0]",
+   "value": 0.016346731519586703,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[1]",
+   "value": 0.012207976817885817,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[2]",
+   "value": 0.01461077547737712,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[3]",
+   "value": 0.013620305658066593,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[4]",
+   "value": 0.014315037491444716,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[5]",
+   "value": 0.016057727319383014,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[6]",
+   "value": 0.015629122475858806,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[7]",
+   "value": 0.014705286591514252,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[8]",
+   "value": 0.01552817279764257,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[9]",
+   "value": 0.0148521113529135,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[10]",
+   "value": 0.015341550800922123,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[11]",
+   "value": 0.016521139466013152,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[12]",
+   "value": 0.012959338321769341,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[13]",
+   "value": 0.01716125850128062,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[14]",
+   "value": 0.015600312194327323,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[15]",
+   "value": 0.013851618529220868,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[16]",
+   "value": 0.012525087608342344,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_median_per_layer[17]",
+   "value": 0.01612975845239214,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[0]",
+   "value": 0.07997904693276972,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[1]",
+   "value": 0.08497493904871833,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[2]",
+   "value": 0.0776733140138458,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[3]",
+   "value": 0.07557189785442629,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[4]",
+   "value": 0.07494742376598712,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[5]",
+   "value": 0.07721043460889145,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[6]",
+   "value": 0.07896641969979157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[7]",
+   "value": 0.07774048546105443,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[8]",
+   "value": 0.07435834709145377,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[9]",
+   "value": 0.07459780166097602,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[10]",
+   "value": 0.08517389222353719,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[11]",
+   "value": 0.08667041085287659,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[12]",
+   "value": 0.08135768381227715,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[13]",
+   "value": 0.08071854606311696,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[14]",
+   "value": 0.08110522787236563,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[15]",
+   "value": 0.08221384116184957,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[16]",
+   "value": 0.07702766607879102,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_median_per_layer[17]",
+   "value": 0.0795102167721223,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_1_13[0]",
+   "value": 0.012207976817885817,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_1_13[1]",
+   "value": 0.01716125850128062,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_1_17[0]",
+   "value": 0.012207976817885817,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_1_17[1]",
+   "value": 0.01716125850128062,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_14_17[0]",
+   "value": 0.012525087608342344,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top1_layers_14_17[1]",
+   "value": 0.01612975845239214,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_layers_1_13[0]",
+   "value": 0.07435834709145377,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.haar.w_top5_layers_1_13[1]",
+   "value": 0.08667041085287659,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.non_rt_w_top1_layers_1_13[0]",
+   "value": 0.16898343959179157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.non_rt_w_top1_layers_1_13[1]",
+   "value": 0.5328472747628793,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.non_rt_w_top1_layers_1_17[0]",
+   "value": 0.14303040934451222,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.spectral.non_rt_w_top1_layers_1_17[1]",
+   "value": 0.5328472747628793,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.band.c_zero",
+   "value": 0.16825434694922797,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.band.c_mean",
+   "value": 0.008709611248639622,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.band.mean_ablation_keeps",
+   "value": 0.05176455412036286,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.band.mean_offset_share",
+   "value": 0.9482354458796372,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.band.N_mean_share",
+   "value": 0.8219633084500431,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.n",
+   "value": 40,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.gm_c_zero",
+   "value": 0.3798105354006785,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.gm_c_mean",
+   "value": 0.12329345615367561,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.gm_N_mean_over_band_N",
+   "value": 1.6433948019822455,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.gm_N_var_over_band_N",
+   "value": 0.6928281104657347,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.variance_term_per_unit_rel_band",
+   "value": 3.637686522600247,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.mean_term_per_unit_rel_band",
+   "value": 0.7949085031043255,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.em.N_mean_share_mean",
+   "value": 0.7033351313112866,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.n",
+   "value": 5,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.gm_c_zero",
+   "value": 0.07623682158975505,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.gm_c_mean",
+   "value": 0.03678422214366051,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.gm_N_mean_over_band_N",
+   "value": 0.6826817634487212,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.gm_N_var_over_band_N",
+   "value": 0.31701963489935686,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.variance_term_per_unit_rel_band",
+   "value": 2.371844208711148,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.mean_term_per_unit_rel_band",
+   "value": 0.28888691178683973,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.rt.N_mean_share_mean",
+   "value": 0.6828465161448974,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.n",
+   "value": 3,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.gm_c_zero",
+   "value": 0.35538185179970044,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.gm_c_mean",
+   "value": 0.03180119080456931,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.gm_N_mean_over_band_N",
+   "value": 1.6192426536955864,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.gm_N_var_over_band_N",
+   "value": 0.21789921686791444,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.variance_term_per_unit_rel_band",
+   "value": 2.983310506300605,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.mean_term_per_unit_rel_band",
+   "value": 1.0259219043307275,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.mean_var.spec.N_mean_share_mean",
+   "value": 0.881371399569573,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.c_band_mean",
+   "value": 0.005255487388662656,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.ci[0]",
+   "value": 0.0015448404151632827,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.ci[1]",
+   "value": 0.009017279497482317,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.haar_mean_draws[0]",
+   "value": 0.006917601091699523,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.haar_mean_draws[1]",
+   "value": 0.006491914777469208,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.haar_mean_draws[2]",
+   "value": 0.0077200444202723895,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.band_mean_over_haar_mean[0]",
+   "value": 0.7597268647029607,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.band_mean_over_haar_mean[1]",
+   "value": 0.8095434966124806,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.band_mean_over_haar_mean[2]",
+   "value": 0.6807586980797741,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_D.ci_hi_over_haar_mean_max",
+   "value": 1.1680346649047075,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.c_band_mean",
+   "value": 0.008709611248639622,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.ci[0]",
+   "value": 0.006015242869073463,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.ci[1]",
+   "value": 0.011207070619735556,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.haar_mean_draws[0]",
+   "value": 0.00422901552874391,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.haar_mean_draws[1]",
+   "value": 0.005159036863430548,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.haar_mean_draws[2]",
+   "value": 0.008437243174085925,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.band_mean_over_haar_mean[0]",
+   "value": 2.0594890677137156,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.band_mean_over_haar_mean[1]",
+   "value": 1.6882242711574826,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.band_mean_over_haar_mean[2]",
+   "value": 1.03228164329674,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.band_mean_floor_F.ci_hi_over_haar_mean_max",
+   "value": 1.32828583798045,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_D.n",
+   "value": 40,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_D.mean",
+   "value": 0.13026329823051866,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_D.lo",
+   "value": 0.12625145401982094,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_D.hi",
+   "value": 0.13427514244121638,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_D.eps_M",
+   "value": 0.002,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_F.n",
+   "value": 40,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_F.mean",
+   "value": 0.11506964138385527,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_F.lo",
+   "value": 0.1115250500482088,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_F.hi",
+   "value": 0.11861423271950174,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.delta_M_F.eps_M",
+   "value": 0.002,
+   "label": "EXPLORATORY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.band.n",
+   "value": 1,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.band.gm_N_ablated_over_clean",
+   "value": 1.0159809513494802,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.band.min",
+   "value": 1.0159809513494802,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.band.max",
+   "value": 1.0159809513494802,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.em.n",
+   "value": 40,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.em.gm_N_ablated_over_clean",
+   "value": 1.0492571970359073,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.em.min",
+   "value": 1.0300047463061157,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.em.max",
+   "value": 1.0714362963139104,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.emt.n",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.emt.gm_N_ablated_over_clean",
+   "value": 1.055358111922431,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.emt.min",
+   "value": 1.029310611038176,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.emt.max",
+   "value": 1.0861187740479632,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.spec.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.spec.gm_N_ablated_over_clean",
+   "value": 1.0743220026128935,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.spec.min",
+   "value": 1.0595513050701175,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.spec.max",
+   "value": 1.0930812936609196,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rt.n",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rt.gm_N_ablated_over_clean",
+   "value": 1.0102445284562402,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rt.min",
+   "value": 1.0054853659775012,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rt.max",
+   "value": 1.0164539422824594,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rtall.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rtall.gm_N_ablated_over_clean",
+   "value": 1.0078731737999058,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rtall.min",
+   "value": 1.0036196316648223,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rtall.max",
+   "value": 1.0111106057715589,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rthalf.n",
+   "value": 3,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rthalf.gm_N_ablated_over_clean",
+   "value": 1.0039802837850942,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rthalf.min",
+   "value": 1.0029882043866958,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.rthalf.max",
+   "value": 1.0058658377192624,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.haar.n",
+   "value": 5,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.haar.gm_N_ablated_over_clean",
+   "value": 1.0019057315104374,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.haar.min",
+   "value": 0.9999881827992354,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.under_ablation_D.haar.max",
+   "value": 1.0037996269108855,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_counted",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_C.median",
+   "value": 1.0001309204410649,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_C.min",
+   "value": 0.9954045864966704,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_C.max",
+   "value": 1.0047447322674317,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_D.median",
+   "value": 0.9777150360597352,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_D.min",
+   "value": 0.9568345806708343,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_D.max",
+   "value": 0.9973157900248489,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.rt_N_ratio_D.n_below_1",
+   "value": 39,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.rt_s6.run_gen_D_ratio",
+   "value": 0.9478505420929366,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.rt_s6.gencal_gen_D_ratio",
+   "value": 0.9478498138540206,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.rt_s6.c_F",
+   "value": 0.10427809765203781,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.rt_s6.r_F",
+   "value": 0.6197646571562547,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.emt_s6.run_gen_D_ratio",
+   "value": 0.9446944028839162,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.emt_s6.gencal_gen_D_ratio",
+   "value": 0.944694522680398,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.emt_s6.c_F",
+   "value": 0.5118762606310718,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  },
+  {
+   "path": "results.match_D.excluded.emt_s6.r_F",
+   "value": 3.0422765884648104,
+   "label": "DISCOVERY",
+   "file": "closeout_2026-11-02.json"
+  }
+ ],
+ "figures": {
+  "code_tag": "realizednull-code-v1.1 (a8643343)",
+  "F1": {
+   "claim": "RT twins matched to the band's realized query perturbation cost 0.4455 [0.4122, 0.4801] of the band (39 draws); the band lies above their prediction interval and the frozen tree returns BEYOND-COSTLIER (LOW-POWER). Per unit of realized perturbation EM, EM_T and spec cost 0.97-1.18 of the band and the RT families 0.42-0.45 (exploratory).",
+   "caption_add": "The label describes the RT construction, not a property of the band (RESULT.md R4)."
+  },
+  "F2": {
+   "claim": "Under mean-ablation EM_mean twins cost \u03b8_M = 14.156 [11.004, 20.192] times band_mean (40 draws), a denominator at the Haar floor: on F band_mean 0.0087, Haar_mean 0.0042-0.0084, EM_mean 0.1233 nats/token. Under zero-ablation \u03b8_E = 2.2574 [2.1008, 2.4229] (40 draws).",
+   "caption_add": "\u03b8_M measures EM_mean against that floor; the band costs about what a random 32-dim subspace costs under mean-ablation (band_mean / Haar_mean 1.03-2.06 on F)."
+  },
+  "F3": {
+   "caption_add": "The slope interval [-0.25, 1.29] contains 0. The spread in ln N comes from 3 RT_half draws at about half the band's N; the 39 RT draws sit at the band's N by construction. RT2x was unreachable at layer 17 and has no points."
+  },
+  "F4": {
+   "claim": "RT twins match the band's summed realized query perturbation on C by construction (median 1.0001, range [0.9954, 1.0047], 39 draws); on D 39 of 39 sit below 1 (median 0.9777, range [0.9568, 0.9973]). EM_T, matched on text-position energy, carries 2.87x the band's N.",
+   "caption_add": "RT frames carry 0.05-0.10 of their weight on the top Gram eigenvector at layers 1-13, against 0.17-0.53 for the band, EM, EM_T and spec (arm_stats.json, C = 0-63)."
+  }
+ }
+}

@@ -1,0 +1,3188 @@
+{
+ "what": "S5d critic recomputation of session 2 (q14_full_a1); independent code (critic_lib.py), same formulas",
+ "inputs_sha256": {
+  "verdict.json": "511e9bd8f21bb41df46c725a6097319840bc4cd2c76dd0a7f879f8c7857aac0f",
+  "registry.json": "82dffb4df7f4ad88cb6b89555c46ca3dc83abd54bd89cbd7f15db79491df5721",
+  "exploratory.json": "af7fe8e6701afc790c2ed70dcc86b8ec67ab3f28411c547a331af3f1780c75ed",
+  "thresholds.json": "125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380",
+  "discovery.json": "f124b1f1cd23b5d9c20f273d8c6db972ea26b2aa558f146ebe8fa8d812cd8eae",
+  "controls.json": "971c6426768fdb5ef5625afb54784bba1a37f638edd8bc54695f3aa01c70adc7",
+  "metrics.json": "8d7f9e7097be853f3b59df551476222a1447da80f72e283f1fb764f93a22ec68",
+  "arm_stats.json": "3d1d5b0d2ff38804a79717dc9cab88b5a1e5f2416095f613a55646d9fb0e23c1",
+  "window_nll_rd.jsonl": "8e540223c88f6a4b7e03e69f83813dbe94aab4ae5aa5b5a1d283c26f591e25eb",
+  "sealed/window_nll_confirm.jsonl": "435ef916f2db6053ea39e89cdfd760ec45a64dddaf8342de8bfcdc90fb72e5b4",
+  "g14pre.json": "ba324e5d4278d3e59e92b673363b817634f5d8b56c7cd206589b24f29890592d",
+  "env.json": "d54ece3b5da5493e2e37cd12a2a3809f853fd7d05ace291b6bf285f6da7a9fd0"
+ },
+ "n_checks": 276,
+ "n_differ": 0,
+ "differ": [],
+ "checks": [
+  {
+   "name": "verdict.json sha256",
+   "claimed": "511e9bd8f21bb41df46c725a6097319840bc4cd2c76dd0a7f879f8c7857aac0f",
+   "recomputed": "511e9bd8f21bb41df46c725a6097319840bc4cd2c76dd0a7f879f8c7857aac0f",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "registry.json sha256",
+   "claimed": "82dffb4df7f4ad88cb6b89555c46ca3dc83abd54bd89cbd7f15db79491df5721",
+   "recomputed": "82dffb4df7f4ad88cb6b89555c46ca3dc83abd54bd89cbd7f15db79491df5721",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "exploratory.json sha256",
+   "claimed": "af7fe8e6701afc790c2ed70dcc86b8ec67ab3f28411c547a331af3f1780c75ed",
+   "recomputed": "af7fe8e6701afc790c2ed70dcc86b8ec67ab3f28411c547a331af3f1780c75ed",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "thresholds.json sha256",
+   "claimed": "125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380",
+   "recomputed": "125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "window_nll_confirm.jsonl sha256",
+   "claimed": "435ef916f2db6053ea39e89cdfd760ec45a64dddaf8342de8bfcdc90fb72e5b4",
+   "recomputed": "435ef916f2db6053ea39e89cdfd760ec45a64dddaf8342de8bfcdc90fb72e5b4",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "local run files whose sha256 differs from _done.json",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "_done.json (tracked)"
+  },
+  {
+   "name": "run files listed in _done.json and absent locally",
+   "claimed": 1,
+   "recomputed": 1,
+   "status": "reproduces",
+   "source": "HANDOFF: banks.npz stays on S3"
+  },
+  {
+   "name": "every arm cost on D and F equals verdict.json (max abs diff, nats/token)",
+   "claimed": "0.0000000000",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "verdict.json arms, families",
+   "tolerance": 5e-11
+  },
+  {
+   "name": "ppl_D(none), windows 64-97",
+   "claimed": "6.1729",
+   "recomputed": 6.172879573106859,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "ppl_F(none), windows 98-195",
+   "claimed": "6.9190",
+   "recomputed": 6.918950598315473,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "ppl_F(band)",
+   "claimed": "7.0817",
+   "recomputed": 7.081685309154106,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "c_D(band)",
+   "claimed": "0.021975",
+   "recomputed": 0.02197515400504166,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.02197515400504166,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "c_F(band)",
+   "claimed": "0.023248",
+   "recomputed": 0.023247806907552345,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.023247806907552345,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "c_F(band) window CI lo",
+   "claimed": "0.019800",
+   "recomputed": 0.01980028516963732,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.01980028516963732,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "c_F(band) window CI hi",
+   "claimed": "0.026855",
+   "recomputed": 0.026854991832857927,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.026854991832857927,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "c_D(band) window CI lo",
+   "claimed": "0.014693",
+   "recomputed": 0.01469315030131006,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(band) window CI hi",
+   "claimed": "0.029910",
+   "recomputed": 0.029910454410286433,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(band_zt)",
+   "claimed": "0.023013",
+   "recomputed": 0.023012825578035762,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(band_mean)",
+   "claimed": "0.015323",
+   "recomputed": 0.015322743535824008,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(band_mean)",
+   "claimed": "0.012514",
+   "recomputed": 0.012513708595060454,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(topenergy32)",
+   "claimed": "2.789923",
+   "recomputed": 2.789923164199786,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(topsigma32)",
+   "claimed": "3.090354",
+   "recomputed": 3.0903541013128892,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(anti32)",
+   "claimed": "3.077751",
+   "recomputed": 3.077751166676079,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(bottomsigma32)",
+   "claimed": "-0.000131",
+   "recomputed": -0.0001305263593481668,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(topenergy32_mean)",
+   "claimed": "0.155682",
+   "recomputed": 0.15568220533974814,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(topsigma32_mean)",
+   "claimed": "0.500605",
+   "recomputed": 0.5006046902281659,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(haar) min",
+   "claimed": "0.003673",
+   "recomputed": 0.0036729364931974507,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(haar) max",
+   "claimed": "0.005322",
+   "recomputed": 0.005322108241841256,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(haar) geometric mean",
+   "claimed": "0.004619",
+   "recomputed": 0.004618919863476978,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(haar) min",
+   "claimed": "0.002354",
+   "recomputed": 0.0023540157237521963,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(haar) max",
+   "claimed": "0.004259",
+   "recomputed": 0.004258918830764632,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(haar) geometric mean",
+   "claimed": "0.002969",
+   "recomputed": 0.00296946456628613,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(haar_mean) min",
+   "claimed": "0.002291",
+   "recomputed": 0.0022907540317068605,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_D(haar_mean) max",
+   "claimed": "0.003779",
+   "recomputed": 0.003778636146774635,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(haar_mean) min",
+   "claimed": "0.001197",
+   "recomputed": 0.0011968304542569839,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "c_F(haar_mean) max",
+   "claimed": "0.002728",
+   "recomputed": 0.002727828328042629,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "G-ENV pass",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": true,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G14-PRE largest ppl rel (arm topsigma32)",
+   "claimed": "6.74e-4",
+   "recomputed": 0.0006738152770984218,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "G14-PRE largest-rel arm",
+   "claimed": "topsigma32",
+   "recomputed": "topsigma32",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G14-PRE none ppl rel",
+   "claimed": "2.42e-4",
+   "recomputed": 0.00024243092516185172,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "G14-PRE band \u0394NLL, run",
+   "claimed": "0.0241297",
+   "recomputed": 0.024129690446575196,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-08
+  },
+  {
+   "name": "G14-PRE band \u0394NLL, GB-3 per-window file",
+   "claimed": "0.0241297",
+   "recomputed": 0.02412969044657522,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-08
+  },
+  {
+   "name": "G14-PRE E/C, run",
+   "claimed": "5.51605",
+   "recomputed": 5.516048806709718,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-06
+  },
+  {
+   "name": "G14-PRE pass",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": true,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G14-PRE: the 10 checked arms' NLL sums equal GB-3's per-window file on all 98 windows",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b; RESULT.md T14/T15"
+  },
+  {
+   "name": "G-ID1 max |Y(ident_zero)| on 98-195",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-ID1 max |Y(ident_zero)| on 0-97",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-ID3 max |Y(ident_mean)| on 98-195",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-ID3 max |Y(ident_mean)| on 0-97",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-ID2 |ln(c_D(band_dup)/c_D(band))|",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "band_dup equals band per window on all 196 windows",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "C23"
+  },
+  {
+   "name": "G-SCALE on D",
+   "claimed": "4.1290",
+   "recomputed": 4.12903176832778,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 4.12903176832778,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-SCALE on D (5 digits)",
+   "claimed": "4.12903",
+   "recomputed": 4.12903176832778,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-06
+  },
+  {
+   "name": "G-SCALE pass",
+   "claimed": false,
+   "recomputed": false,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": false,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-SCALE-form ratio on F (not a gate)",
+   "claimed": "5.4586",
+   "recomputed": 5.458617041400273,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-POS c_D(topenergy32)",
+   "claimed": "2.95678",
+   "recomputed": 2.9567793772247235,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-06,
+   "artifact": 2.9567793772247235,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-POS floor 10 x haar max",
+   "claimed": "0.05322",
+   "recomputed": 0.05322108241841256,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-06
+  },
+  {
+   "name": "G-POS pass",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": true,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-MEANPOS c_D(topsigma32_mean)",
+   "claimed": "0.63150",
+   "recomputed": 0.6314985614055125,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-06
+  },
+  {
+   "name": "G-MEANPOS floor",
+   "claimed": "0.1",
+   "recomputed": 0.1,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-MEANPOS pass",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": true,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-MDENOM CI lo",
+   "claimed": "0.010226",
+   "recomputed": 0.010226215157476464,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.010226215157476464,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-MDENOM CI hi",
+   "claimed": "0.020787",
+   "recomputed": 0.020787353269713812,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07,
+   "artifact": 0.020787353269713812,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-MDENOM fires",
+   "claimed": false,
+   "recomputed": false,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": false,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-EMATCH rejected draws",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-GEN:rt rejected",
+   "claimed": 40,
+   "recomputed": 40,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 40,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-GEN:rt min ratio",
+   "claimed": "0.9322",
+   "recomputed": 0.9321690931634973,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rt max ratio",
+   "claimed": "0.9475",
+   "recomputed": 0.9475140174310265,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rt median ratio",
+   "claimed": "0.9403",
+   "recomputed": 0.940325663291659,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:emt rejected",
+   "claimed": 40,
+   "recomputed": 40,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 40,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-GEN:emt min ratio",
+   "claimed": "0.9142",
+   "recomputed": 0.9141657637600715,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:emt max ratio",
+   "claimed": "0.9332",
+   "recomputed": 0.9332393023882632,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:emt median ratio",
+   "claimed": "0.9256",
+   "recomputed": 0.9255632815736388,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rt2x rejected",
+   "claimed": 3,
+   "recomputed": 3,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 3,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-GEN:rt2x min ratio",
+   "claimed": "0.9277",
+   "recomputed": 0.9276886803149945,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rt2x max ratio",
+   "claimed": "0.9347",
+   "recomputed": 0.9347337058827887,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rthalf rejected",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 0,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-GEN:rthalf min ratio",
+   "claimed": "0.9692",
+   "recomputed": 0.9692139274021537,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-GEN:rthalf max ratio",
+   "claimed": "0.9712",
+   "recomputed": 0.9711688226736882,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-MATCH:rt summed ratio min",
+   "claimed": "0.9952",
+   "recomputed": 0.9951683677660726,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-MATCH:rt summed ratio max",
+   "claimed": "1.0048",
+   "recomputed": 1.0048074421553719,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-MATCH:emt summed ratio min",
+   "claimed": "0.9951",
+   "recomputed": 0.995141288043075,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-MATCH:emt summed ratio max",
+   "claimed": "1.0049",
+   "recomputed": 1.0048600011232238,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5b",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "G-MATCH:rt rejected",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-REACH/PIVOT/EXHAUST:rt (unreachable+pivot+exhausted)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-MATCH:emt rejected",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-REACH/PIVOT/EXHAUST:emt (unreachable+pivot+exhausted)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-MATCH:rthalf rejected",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-REACH/PIVOT/EXHAUST:rthalf (unreachable+pivot+exhausted)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-MATCH:rt2x rejected",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-REACH/PIVOT/EXHAUST:rt2x (unreachable+pivot+exhausted)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "G-DRAWS:E valid",
+   "claimed": 40,
+   "recomputed": 40,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 40,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-DRAWS:M valid",
+   "claimed": 40,
+   "recomputed": 40,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 40,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-DRAWS:R valid",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 0,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "G-DRAWS:T valid",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 0,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "validity equals verdict.json \u2192 families.<f>.D.valid (em, rt, emt, rthalf, rt2x)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "verdict.json"
+  },
+  {
+   "name": "G-BRACKET:E share",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "G-BRACKET:M share",
+   "claimed": "0.0",
+   "recomputed": 0.0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.05
+  },
+  {
+   "name": "label",
+   "claimed": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "recomputed": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "notes",
+   "claimed": "[]",
+   "recomputed": "[]",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "stopped_at",
+   "claimed": "RUN",
+   "recomputed": "RUN",
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry"
+  },
+  {
+   "name": "\u03b8_E on F theta",
+   "claimed": "3.2355",
+   "recomputed": 3.2355085331865476,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 3.2355085331865476,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_E on F lo",
+   "claimed": "2.6546",
+   "recomputed": 2.6545578006298274,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 2.6545578006298274,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_E on F hi",
+   "claimed": "3.8731",
+   "recomputed": 3.8730768974759338,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 3.8730768974759338,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_E on F log-t lo",
+   "claimed": "3.1273",
+   "recomputed": 3.127278031389301,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 3.127278031389301,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_E on F log-t hi",
+   "claimed": "3.3475",
+   "recomputed": 3.347484733767756,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 3.347484733767756,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_E on F degenerate replicates (G-BOOT)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 0,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "sd(ln r) E on F",
+   "claimed": "0.1064",
+   "recomputed": 0.10638359792674401,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_E leave-one-out min on F",
+   "claimed": "3.2161",
+   "recomputed": 3.216141185452986,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_E leave-one-out max on F",
+   "claimed": "3.2571",
+   "recomputed": 3.2571366909077932,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_E on D",
+   "claimed": "7.5844",
+   "recomputed": 7.584426038187564,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_E on D lo",
+   "claimed": "5.8585",
+   "recomputed": 5.858500767904556,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_E on D hi",
+   "claimed": "10.6289",
+   "recomputed": 10.628943137243098,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "sd(ln r) E on D",
+   "claimed": "0.0607",
+   "recomputed": 0.060707619978763575,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M on F theta",
+   "claimed": "4.2990",
+   "recomputed": 4.298975474896523,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 4.298975474896523,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_M on F lo",
+   "claimed": "3.6260",
+   "recomputed": 3.6259734134058528,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 3.6259734134058528,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_M on F hi",
+   "claimed": "5.2038",
+   "recomputed": 5.203789477834587,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 5.203789477834587,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_M on F log-t lo",
+   "claimed": "4.1651",
+   "recomputed": 4.165075129381554,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 4.165075129381554,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_M on F log-t hi",
+   "claimed": "4.4372",
+   "recomputed": 4.4371804972713536,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 4.4371804972713536,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "\u03b8_M on F degenerate replicates (G-BOOT)",
+   "claimed": 0,
+   "recomputed": 0,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "artifact": 0,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "sd(ln r) M on F",
+   "claimed": "0.0989",
+   "recomputed": 0.09893959924666196,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M leave-one-out min on F",
+   "claimed": "4.2805",
+   "recomputed": 4.280547025971707,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M leave-one-out max on F",
+   "claimed": "4.3213",
+   "recomputed": 4.321344504427404,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M on D",
+   "claimed": "6.3905",
+   "recomputed": 6.390524725812259,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M on D lo",
+   "claimed": "4.8807",
+   "recomputed": 4.880683559482632,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "\u03b8_M on D hi",
+   "claimed": "9.1539",
+   "recomputed": 9.153914706927663,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "sd(ln r) M on D",
+   "claimed": "0.0642",
+   "recomputed": 0.06419969497472922,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "|ln \u03b8_E,F \u2212 ln \u03b8_E,D|",
+   "claimed": "0.8519",
+   "recomputed": 0.8519108264220074,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 0.8519108264220074,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "|ln \u03b8_M,F \u2212 ln \u03b8_M,D|",
+   "claimed": "0.3964",
+   "recomputed": 0.3964396490748554,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05,
+   "artifact": 0.3964396490748554,
+   "artifact_equals_recomputed": true
+  },
+  {
+   "name": "per-draw r em on F min",
+   "claimed": "2.4952",
+   "recomputed": 2.4951610052744755,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per-draw r em on F max",
+   "claimed": "4.0891",
+   "recomputed": 4.089148322144027,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per-draw r em_mean on F min",
+   "claimed": "3.5113",
+   "recomputed": 3.5112518264434134,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per-draw r em_mean on F max",
+   "claimed": "5.0831",
+   "recomputed": 5.083081480073188,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "EM geometric mean c_F",
+   "claimed": "0.075218",
+   "recomputed": 0.07521847762725876,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM geometric mean c_D",
+   "claimed": "0.166669",
+   "recomputed": 0.16666893022901969,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM_mean geometric mean c_F",
+   "claimed": "0.053796",
+   "recomputed": 0.053796126350166736,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM draws c_F min",
+   "claimed": "0.058007",
+   "recomputed": 0.058007021253875204,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM draws c_F max",
+   "claimed": "0.095064",
+   "recomputed": 0.09506373060954598,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM_mean draws c_F min",
+   "claimed": "0.043939",
+   "recomputed": 0.043938782159986665,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "EM_mean draws c_F max",
+   "claimed": "0.063608",
+   "recomputed": 0.06360820040658448,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "rt/band on F, geometric mean over all draws",
+   "claimed": "0.3589",
+   "recomputed": 0.3588843207018183,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt/band on F, sd ln r",
+   "claimed": "0.3009",
+   "recomputed": 0.3008840577272371,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt/band on F, min",
+   "claimed": "0.1714",
+   "recomputed": 0.17136475636108098,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt/band on F, max",
+   "claimed": "0.6930",
+   "recomputed": 0.6929588499465222,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt/band on D, geometric mean over all draws",
+   "claimed": "0.9053",
+   "recomputed": 0.9052737611205112,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt/band on D, sd ln r",
+   "claimed": "0.148",
+   "recomputed": 0.14788397532933206,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "rt/band on D, min",
+   "claimed": "0.670",
+   "recomputed": 0.669783358279975,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "rt/band on D, max",
+   "claimed": "1.334",
+   "recomputed": 1.3338161199907086,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "emt/band on F, geometric mean over all draws",
+   "claimed": "3.3219",
+   "recomputed": 3.321881133703176,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "emt/band on F, sd ln r",
+   "claimed": "0.1029",
+   "recomputed": 0.1028834665044652,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "emt/band on F, min",
+   "claimed": "2.5489",
+   "recomputed": 2.548907266017916,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "emt/band on F, max",
+   "claimed": "4.0012",
+   "recomputed": 4.001168167891552,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "emt/band on D, geometric mean over all draws",
+   "claimed": "7.7764",
+   "recomputed": 7.776394878551935,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "emt/band on D, sd ln r",
+   "claimed": "0.071",
+   "recomputed": 0.07112210651758563,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "rt2x/band on F, geometric mean over all draws",
+   "claimed": "0.9358",
+   "recomputed": 0.9357863045276097,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt2x/band on F, sd ln r",
+   "claimed": "0.2473",
+   "recomputed": 0.24725883673258245,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt2x/band on F, min",
+   "claimed": "0.7124",
+   "recomputed": 0.7123550399954116,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt2x/band on F, max",
+   "claimed": "1.1537",
+   "recomputed": 1.153683175902587,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt2x/band on D, geometric mean over all draws",
+   "claimed": "2.2587",
+   "recomputed": 2.2587194981425016,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_zt/band_zt on F, geometric mean over all draws",
+   "claimed": "0.3894",
+   "recomputed": 0.3893748436512257,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_zt/band_zt on F, sd ln r",
+   "claimed": "0.2068",
+   "recomputed": 0.20684270142290895,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_zt/band_zt on F, min",
+   "claimed": "0.2757",
+   "recomputed": 0.275735274646379,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_zt/band_zt on F, max",
+   "claimed": "0.4588",
+   "recomputed": 0.4588287296422597,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_zt/band_zt on D, geometric mean over all draws",
+   "claimed": "0.8527",
+   "recomputed": 0.8526809391443411,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_mean/band_mean on F, geometric mean over all draws",
+   "claimed": "0.5474",
+   "recomputed": 0.5473932475952439,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_mean/band_mean on F, sd ln r",
+   "claimed": "0.2765",
+   "recomputed": 0.2764518822499891,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_mean/band_mean on F, min",
+   "claimed": "0.3919",
+   "recomputed": 0.3919404878943886,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_mean/band_mean on F, max",
+   "claimed": "0.7879",
+   "recomputed": 0.7878590722982323,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rt_mean/band_mean on D, geometric mean over all draws",
+   "claimed": "0.7346",
+   "recomputed": 0.7346029308132731,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rthalf/band on F, geometric mean over all draws",
+   "claimed": "0.2011",
+   "recomputed": 0.20106340288587993,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rthalf/band on F, sd ln r",
+   "claimed": "0.2763",
+   "recomputed": 0.2763123481767468,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rthalf/band on F, min",
+   "claimed": "0.1549",
+   "recomputed": 0.15487131830121484,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rthalf/band on F, max",
+   "claimed": "0.2685",
+   "recomputed": 0.26854765359045957,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "rthalf/band on D, geometric mean over all draws",
+   "claimed": "0.4885",
+   "recomputed": 0.48853870805120325,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "spec/band on F, geometric mean over all draws",
+   "claimed": "3.0655",
+   "recomputed": 3.065494197573211,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "spec/band on D, geometric mean over all draws",
+   "claimed": "7.148",
+   "recomputed": 7.148443306821376,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "em_zt/band on F, geometric mean over all draws",
+   "claimed": "2.9382",
+   "recomputed": 2.9382113625369732,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "em_zt/band on D, geometric mean over all draws",
+   "claimed": "7.113",
+   "recomputed": 7.112659302699163,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "haar/band on F, geometric mean over all draws",
+   "claimed": "0.1277",
+   "recomputed": 0.1277309544979688,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "haar/band on D, geometric mean over all draws",
+   "claimed": "0.2102",
+   "recomputed": 0.21018828183944832,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "spec_mean/band on F, geometric mean over all draws",
+   "claimed": "1.6694",
+   "recomputed": 1.6693917632664717,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "spec_mean/band on D, geometric mean over all draws",
+   "claimed": "2.596",
+   "recomputed": 2.596036779995621,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "haar_mean/band on F, geometric mean over all draws",
+   "claimed": "0.0681",
+   "recomputed": 0.06808264668397918,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "haar_mean/band on D, geometric mean over all draws",
+   "claimed": "0.1272",
+   "recomputed": 0.12717197249721085,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "exploratory.json F table spec ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "exploratory.json F table rthalf ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "exploratory.json F table haar ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "exploratory.json F table em_zt ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "exploratory.json F table spec_mean ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "exploratory.json F table haar_mean ratio equals recomputed (rel 1e-9)",
+   "claimed": true,
+   "recomputed": true,
+   "status": "reproduces",
+   "source": "exploratory.json \u2192 F.table"
+  },
+  {
+   "name": "c_F(band_zt)/c_F(band)",
+   "claimed": "0.9899",
+   "recomputed": 0.9898923227274291,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "c_F(band_mean)/c_F(band)",
+   "claimed": "0.5383",
+   "recomputed": 0.5382747992024666,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "c_F(topenergy32)/c_F(band)",
+   "claimed": "120.008",
+   "recomputed": 120.00801517727008,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "c_F(topsigma32)/c_F(band)",
+   "claimed": "132.931",
+   "recomputed": 132.9309948934989,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "c_F(anti32)/c_F(band)",
+   "claimed": "132.389",
+   "recomputed": 132.38888205305216,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "c_F(bottomsigma32)/c_F(band)",
+   "claimed": "-0.0056",
+   "recomputed": -0.005614566563943873,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "c_F(topenergy32_mean)/c_F(band)",
+   "claimed": "6.6966",
+   "recomputed": 6.696640502858478,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "c_F(topsigma32_mean)/c_F(band)",
+   "claimed": "21.5334",
+   "recomputed": 21.533415698903543,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "topenergy32_mean/topenergy32 on F",
+   "claimed": "0.0558",
+   "recomputed": 0.055801610358829135,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM: median N/N(band) on C",
+   "claimed": "5.3531",
+   "recomputed": 5.353125161363444,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM on F",
+   "claimed": "0.6077",
+   "recomputed": 0.607691499382855,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM on F min",
+   "claimed": "0.4711",
+   "recomputed": 0.4710675285031141,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM on F max",
+   "claimed": "0.7826",
+   "recomputed": 0.7825770377074874,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM on D",
+   "claimed": "1.4245",
+   "recomputed": 1.4245028822610835,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM_T: median N/N(band) on C",
+   "claimed": "5.3436",
+   "recomputed": 5.343550825103646,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM_T on F",
+   "claimed": "0.6219",
+   "recomputed": 0.6218585480885218,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM_T on F min",
+   "claimed": "0.4767",
+   "recomputed": 0.47671227891043305,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM_T on F max",
+   "claimed": "0.7526",
+   "recomputed": 0.7525935352805547,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N EM_T on D",
+   "claimed": "1.4557",
+   "recomputed": 1.4557467392424233,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N spec: median N/N(band) on C",
+   "claimed": "4.0558",
+   "recomputed": 4.0558257061885605,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N spec on F",
+   "claimed": "0.7601",
+   "recomputed": 0.7601263845785521,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N spec on F min",
+   "claimed": "0.6453",
+   "recomputed": 0.6452662492649585,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N spec on F max",
+   "claimed": "0.8839",
+   "recomputed": 0.8838522418045446,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N spec on D",
+   "claimed": "1.7725",
+   "recomputed": 1.7725430276398733,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT: median N/N(band) on C",
+   "claimed": "0.9971",
+   "recomputed": 0.9970760543997335,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT on F",
+   "claimed": "0.3594",
+   "recomputed": 0.3593999694150139,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT on F min",
+   "claimed": "0.1712",
+   "recomputed": 0.17121220082970548,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT on F max",
+   "claimed": "0.6954",
+   "recomputed": 0.6953644608684034,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT on D",
+   "claimed": "0.9066",
+   "recomputed": 0.9065744678471207,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT_half: median N/N(band) on C",
+   "claimed": "0.4996",
+   "recomputed": 0.49959994104010375,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT_half on F",
+   "claimed": "0.4025",
+   "recomputed": 0.4024669869952994,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT_half on F min",
+   "claimed": "0.3100",
+   "recomputed": 0.30999066568901584,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT_half on F max",
+   "claimed": "0.5371",
+   "recomputed": 0.5371100564409749,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT_half on D",
+   "claimed": "0.9779",
+   "recomputed": 0.977903979728934,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT2x: median N/N(band) on C",
+   "claimed": "1.9974",
+   "recomputed": 1.9973962821866864,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT2x on F",
+   "claimed": "0.4684",
+   "recomputed": 0.4683941059345234,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT2x on F min",
+   "claimed": "0.3554",
+   "recomputed": 0.3553849372538545,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT2x on F max",
+   "claimed": "0.5776",
+   "recomputed": 0.5775935332369654,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N RT2x on D",
+   "claimed": "1.1306",
+   "recomputed": 1.1305689074210186,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N Haar: median N/N(band) on C",
+   "claimed": "0.2278",
+   "recomputed": 0.22783117483879903,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N Haar on F",
+   "claimed": "0.5612",
+   "recomputed": 0.561242963148546,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N Haar on F min",
+   "claimed": "0.4444",
+   "recomputed": 0.44444110629315037,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N Haar on F max",
+   "claimed": "0.8095",
+   "recomputed": 0.8095221657855309,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "per unit N Haar on D",
+   "claimed": "0.9236",
+   "recomputed": 0.923556036845788,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "GB-2c rule N(EM)/N(band) on C min",
+   "claimed": "4.9256",
+   "recomputed": 4.925591848033253,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "GB-2c rule N(EM)/N(band) on C max",
+   "claimed": "5.4446",
+   "recomputed": 5.444587264937118,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, band (median over draws)",
+   "claimed": "0.231",
+   "recomputed": 0.23120946845022564,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, spec (median over draws)",
+   "claimed": "0.198",
+   "recomputed": 0.19820379358004006,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, EM (median over draws)",
+   "claimed": "0.147",
+   "recomputed": 0.14661216433394897,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, EM_T (median over draws)",
+   "claimed": "0.145",
+   "recomputed": 0.14484092023315792,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, RT (median over draws)",
+   "claimed": "0.024",
+   "recomputed": 0.02440599845768603,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, RT_half (median over draws)",
+   "claimed": "0.012",
+   "recomputed": 0.01170572425395911,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "w_top1 mean over layers 1-47 on C, Haar (median over draws)",
+   "claimed": "0.006",
+   "recomputed": 0.006201738516611912,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "Spearman w_top1 vs per unit N on F, EM",
+   "claimed": "-0.068",
+   "recomputed": -0.06810506566604127,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "Spearman p, EM",
+   "claimed": "0.68",
+   "recomputed": 0.6762680398344609,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.005
+  },
+  {
+   "name": "Spearman w_top1 vs per unit N on F, EM_T",
+   "claimed": "-0.171",
+   "recomputed": -0.1709193245778612,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "Spearman p, EM_T",
+   "claimed": "0.29",
+   "recomputed": 0.29165654230762295,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.005
+  },
+  {
+   "name": "Spearman w_top1 vs per unit N on F, RT",
+   "claimed": "-0.329",
+   "recomputed": -0.3288930581613509,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "Spearman p, RT",
+   "claimed": "0.038",
+   "recomputed": 0.038248323957086126,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "band mean-offset share on F",
+   "claimed": "0.4617",
+   "recomputed": 0.46172520079753343,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "band mean-offset share on D",
+   "claimed": "0.3027",
+   "recomputed": 0.3027241796663367,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "band position-0 part on F (zero \u2212 zero_text)",
+   "claimed": "0.000235",
+   "recomputed": 0.00023498132951658285,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "band text-position mean part on F (zero_text \u2212 mean)",
+   "claimed": "0.010499",
+   "recomputed": 0.010499116982975308,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-07
+  },
+  {
+   "name": "block 0-31: em/band",
+   "claimed": "6.623",
+   "recomputed": 6.623494376622307,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 0-31: c(band)",
+   "claimed": "0.0282",
+   "recomputed": 0.028192680642562834,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "block 32-63: em/band",
+   "claimed": "3.123",
+   "recomputed": 3.1234645300699198,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 32-63: c(band)",
+   "claimed": "0.0224",
+   "recomputed": 0.02235589521971701,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "block 64-97: em/band",
+   "claimed": "7.584",
+   "recomputed": 7.584426038187564,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 64-97: c(band)",
+   "claimed": "0.0220",
+   "recomputed": 0.02197515400504166,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "block 98-130: em/band",
+   "claimed": "3.878",
+   "recomputed": 3.8775865962745355,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 98-130: c(band)",
+   "claimed": "0.0254",
+   "recomputed": 0.025442444980550982,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "block 131-163: em/band",
+   "claimed": "1.638",
+   "recomputed": 1.6377437683795242,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 131-163: c(band)",
+   "claimed": "0.0191",
+   "recomputed": 0.019130451388116733,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "block 164-195: em/band",
+   "claimed": "3.800",
+   "recomputed": 3.799740693499231,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "block 164-195: c(band)",
+   "claimed": "0.0252",
+   "recomputed": 0.025230609274190467,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "session 1 G-SCALE on D",
+   "claimed": "17.41",
+   "recomputed": 17.4102798278859,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.005
+  },
+  {
+   "name": "session 1 G-SCALE form on F",
+   "claimed": "20.33",
+   "recomputed": 20.32622648810278,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.005
+  },
+  {
+   "name": "session 1 \u03b8_R",
+   "claimed": "0.4455",
+   "recomputed": 0.4454736756220831,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "session 1 \u03b8_T",
+   "claimed": "3.1947",
+   "recomputed": 3.1947455039003265,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 5e-05
+  },
+  {
+   "name": "session 1 per unit EM",
+   "claimed": "0.97",
+   "recomputed": 0.965993167707789,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.005
+  },
+  {
+   "name": "session 1 per unit EM_T",
+   "claimed": "1.11",
+   "recomputed": 1.109672075927718,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.005
+  },
+  {
+   "name": "session 1 per unit spec",
+   "claimed": "1.18",
+   "recomputed": 1.1826391621275187,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.005
+  },
+  {
+   "name": "session 1 per unit RT",
+   "claimed": "0.445",
+   "recomputed": 0.4453351218943957,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "session 1 per unit RT_half",
+   "claimed": "0.423",
+   "recomputed": 0.42312338019785833,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "session 1 per unit Haar",
+   "claimed": "0.215",
+   "recomputed": 0.21473194863492534,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.0005
+  },
+  {
+   "name": "session 1 band mean-offset share",
+   "claimed": "0.948",
+   "recomputed": 0.9482354458796372,
+   "status": "reproduces",
+   "source": "JOURNAL.md S5c entry, session-1 column",
+   "tolerance": 0.0005
+  }
+ ],
+ "manifest": {
+  "listed": 435,
+  "absent_locally": [
+   "banks.npz"
+  ],
+  "hash_mismatch": [],
+  "checked": 434
+ },
+ "costs": {
+  "max_abs_diff_vs_verdict_json_every_arm_D_and_F": 0.0
+ },
+ "gates": {
+  "G-ENV": {
+   "missing": [],
+   "attn": "sdpa",
+   "pass": true
+  },
+  "G14-PRE": {
+   "rows": {
+    "none": {
+     "ppl_w0_97": 6.185448495167457,
+     "gb3_ppl_recorded": 6.186948402792675,
+     "rel": 0.00024243092516185172
+    },
+    "band": {
+     "ppl_w0_97": 6.336516737810027,
+     "gb3_ppl_recorded": 6.336896070932864,
+     "rel": 5.986102953103867e-05
+    },
+    "anti32": {
+     "ppl_w0_97": 136.9498152690494,
+     "gb3_ppl_recorded": 136.9845556550609,
+     "rel": 0.0002536080497933524
+    },
+    "haar_s0": {
+     "ppl_w0_97": 6.216392240525535,
+     "gb3_ppl_recorded": 6.216217885808097,
+     "rel": 2.8048360054544474e-05
+    },
+    "haar_s1": {
+     "ppl_w0_97": 6.207343207969988,
+     "gb3_ppl_recorded": 6.207911689578065,
+     "rel": 9.157372664170271e-05
+    },
+    "haar_s2": {
+     "ppl_w0_97": 6.21055564044316,
+     "gb3_ppl_recorded": 6.211397610406022,
+     "rel": 0.00013555241761542547
+    },
+    "bottomsigma32": {
+     "ppl_w0_97": 6.186079309255455,
+     "gb3_ppl_recorded": 6.184827731791744,
+     "rel": 0.00020236254233529927
+    },
+    "topsigma32": {
+     "ppl_w0_97": 137.40418068659213,
+     "gb3_ppl_recorded": 137.49682814995214,
+     "rel": 0.0006738152770984218
+    },
+    "topenergy32": {
+     "ppl_w0_97": 109.76926214834813,
+     "gb3_ppl_recorded": 109.80727999691854,
+     "rel": 0.00034622338857193125
+    },
+    "topenergy128": {
+     "ppl_w0_97": 196.78306091507542,
+     "gb3_ppl_recorded": 196.7707547879202,
+     "rel": 6.254042765907464e-05
+    }
+   },
+   "largest_rel_arm": "topsigma32",
+   "largest_rel": 0.0006738152770984218,
+   "rows_pass": true,
+   "band_dnll_run": 0.024129690446575196,
+   "band_dnll_gb3_per_window_file": 0.02412969044657522,
+   "band_dnll_spec_value": 0.02413,
+   "band_dnll_tol": 0.002,
+   "E_over_C_run": 5.516048806709718,
+   "E_over_C_gb3_per_window_file": 5.516048806709715,
+   "E_over_C_spec_value": 5.516,
+   "nll_sums_equal_gb3_per_window_file_windows_0_97": {
+    "none": true,
+    "band": true,
+    "anti32": true,
+    "haar_s0": true,
+    "haar_s1": true,
+    "haar_s2": true,
+    "bottomsigma32": true,
+    "topsigma32": true,
+    "topenergy32": true,
+    "topenergy128": true,
+    "em_s3": true,
+    "em_s4": true,
+    "em_s5": true
+   },
+   "nll_sums_max_abs_diff_vs_gb3": {
+    "none": 0.0,
+    "band": 0.0,
+    "anti32": 0.0,
+    "haar_s0": 0.0,
+    "haar_s1": 0.0,
+    "haar_s2": 0.0,
+    "bottomsigma32": 0.0,
+    "topsigma32": 0.0,
+    "topenergy32": 0.0,
+    "topenergy128": 0.0,
+    "em_s3": 0.0,
+    "em_s4": 0.0,
+    "em_s5": 0.0
+   },
+   "references": "gb3_ppl as recorded in g14pre.json (from v1abl_rows.json, not in the repo); band \u0394NLL and E/C from GB-3's banked per-window file",
+   "pass": true
+  },
+  "G-ID1": {
+   "max_abs_Y_0_97": 0.0,
+   "max_abs_Y_98_195": 0.0,
+   "pass": true
+  },
+  "G-ID3": {
+   "max_abs_Y_0_97": 0.0,
+   "max_abs_Y_98_195": 0.0,
+   "pass": true
+  },
+  "G-ID2": {
+   "s_id": 0.0,
+   "pass": true
+  },
+  "G-SCALE": {
+   "c_D_band": 0.02197515400504166,
+   "haar_max_D": 0.005322108241841256,
+   "value": 4.12903176832778,
+   "range": [
+    5,
+    500
+   ],
+   "pass": false
+  },
+  "G-POS": {
+   "c_D_topenergy32": 2.9567793772247235,
+   "floor": 0.05322108241841256,
+   "ceiling": 20.0,
+   "pass": true
+  },
+  "G-MEANPOS": {
+   "c_D_topsigma32_mean": 0.6314985614055125,
+   "floor": 0.1,
+   "pass": true
+  },
+  "G-MDENOM": {
+   "c_D_band_mean": 0.015322743535824008,
+   "ci": [
+    0.010226215157476464,
+    0.020787353269713812
+   ],
+   "haar_mean_max_D": 0.003778636146774635,
+   "fires": false
+  },
+  "G-EMATCH": {
+   "rejected": [],
+   "fresh_slots": 37
+  },
+  "G-GEN:rt": {
+   "ratios": [
+    0.9372521911075129,
+    0.947235315517795,
+    0.9379172819735158,
+    0.9421650923997594,
+    0.9447169724822434,
+    0.9360392001999503,
+    0.9351276975721984,
+    0.9414794549032023,
+    0.9346202398030055,
+    0.9347314572093359,
+    0.9360065835341862,
+    0.9420397900261273,
+    0.937253519688378,
+    0.9409474740837693,
+    0.9433336105565728,
+    0.9355562203181306,
+    0.9394923320392476,
+    0.9381626688726574,
+    0.9366243048681666,
+    0.9428378143888763,
+    0.9413646169800931,
+    0.9471641647990396,
+    0.9342453707913904,
+    0.9429189362129471,
+    0.940201776908144,
+    0.9361890215470442,
+    0.9451511552747361,
+    0.9321690931634973,
+    0.9370627650829021,
+    0.9450471700861804,
+    0.940449549675174,
+    0.9394119202564051,
+    0.9430270560524261,
+    0.9378152955895737,
+    0.9343483230528357,
+    0.9433770470096229,
+    0.9452508788901837,
+    0.9445731509028051,
+    0.9475140174310265,
+    0.9465612575781966
+   ],
+   "rejected": 40,
+   "n": 40,
+   "min": 0.9321690931634973,
+   "max": 0.9475140174310265,
+   "median": 0.940325663291659
+  },
+  "G-MATCH:rt": {
+   "summed_ratio_min": 0.9951683677660726,
+   "summed_ratio_max": 1.0048074421553719,
+   "rejected": 0
+  },
+  "construction:rt": {
+   "unreachable": 0,
+   "pivot": 0,
+   "exhausted": 0,
+   "unmatched": 0
+  },
+  "G-GEN:emt": {
+   "ratios": [
+    0.9301128651332037,
+    0.9298942983264675,
+    0.923851555532135,
+    0.9256951806580189,
+    0.9187727912029369,
+    0.9269857919931352,
+    0.9308004651517029,
+    0.9269942460673338,
+    0.9254410407256903,
+    0.920790590158772,
+    0.9216126755195136,
+    0.9290587249342362,
+    0.9246421185748099,
+    0.9299084848885408,
+    0.9188956690150878,
+    0.9230660512432802,
+    0.9260613444834932,
+    0.9244655294039245,
+    0.9249023095788744,
+    0.9238450186265136,
+    0.9162171787630226,
+    0.9332393023882632,
+    0.9141657637600715,
+    0.926462238553783,
+    0.9266421977157498,
+    0.9201112766150992,
+    0.9171733126543921,
+    0.9221737463452224,
+    0.9266785092624003,
+    0.9256855224215871,
+    0.9262884272024926,
+    0.9263247521608003,
+    0.928949723659713,
+    0.9301348137652466,
+    0.9197936225087112,
+    0.9291467515453816,
+    0.9198215200618278,
+    0.9171369040230614,
+    0.9259801278823756,
+    0.9208020286647338
+   ],
+   "rejected": 40,
+   "n": 40,
+   "min": 0.9141657637600715,
+   "max": 0.9332393023882632,
+   "median": 0.9255632815736388
+  },
+  "G-MATCH:emt": {
+   "summed_ratio_min": 0.995141288043075,
+   "summed_ratio_max": 1.0048600011232238,
+   "rejected": 0
+  },
+  "construction:emt": {
+   "unreachable": 0,
+   "pivot": 0,
+   "exhausted": 0,
+   "unmatched": 0
+  },
+  "G-GEN:rthalf": {
+   "ratios": [
+    0.9711688226736882,
+    0.9705348455917118,
+    0.9692139274021537
+   ],
+   "rejected": 0,
+   "n": 3,
+   "min": 0.9692139274021537,
+   "max": 0.9711688226736882,
+   "median": 0.9705348455917118
+  },
+  "G-MATCH:rthalf": {
+   "summed_ratio_min": 0.9982875754280389,
+   "summed_ratio_max": 0.9999675340605004,
+   "rejected": 0
+  },
+  "construction:rthalf": {
+   "unreachable": 0,
+   "pivot": 0,
+   "exhausted": 0,
+   "unmatched": 0
+  },
+  "G-GEN:rt2x": {
+   "ratios": [
+    0.9276886803149945,
+    0.9322694203924129,
+    0.9347337058827887
+   ],
+   "rejected": 3,
+   "n": 3,
+   "min": 0.9276886803149945,
+   "max": 0.9347337058827887,
+   "median": 0.9322694203924129
+  },
+  "G-MATCH:rt2x": {
+   "summed_ratio_min": 0.9958677350326195,
+   "summed_ratio_max": 1.002224669840211,
+   "rejected": 0
+  },
+  "construction:rt2x": {
+   "unreachable": 0,
+   "pivot": 0,
+   "exhausted": 0,
+   "unmatched": 0
+  },
+  "G-DRAWS": {
+   "E": {
+    "valid": 40,
+    "planned": 40,
+    "pass": true
+   },
+   "M": {
+    "valid": 40,
+    "planned": 40,
+    "pass": true
+   },
+   "R": {
+    "valid": 0,
+    "planned": 40,
+    "pass": false
+   },
+   "T": {
+    "valid": 0,
+    "planned": 40,
+    "pass": false
+   }
+  },
+  "G-BRACKET:E": {
+   "share": 0.0
+  },
+  "G-BRACKET:M": {
+   "share": 0.0
+  },
+  "G-DOSE": {
+   "n_steps": 0,
+   "why": "no valid RT draw, so neither rt/rthalf nor rt2x/rt is computable"
+  }
+ },
+ "theta": {
+  "E": {
+   "F": {
+    "theta": 3.2355085331865476,
+    "lo": 2.6545578006298274,
+    "hi": 3.8730768974759338,
+    "logt": [
+     3.127278031389301,
+     3.347484733767756
+    ],
+    "boot": [
+     2.6545578006298274,
+     3.8730768974759338
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.10638359792674401,
+    "loo": [
+     3.216141185452986,
+     3.2571366909077932
+    ],
+    "r_min": 2.4951610052744755,
+    "r_max": 4.089148322144027
+   },
+   "D": {
+    "theta": 7.584426038187564,
+    "lo": 5.858500767904556,
+    "hi": 10.628943137243098,
+    "logt": [
+     7.438592869532581,
+     7.733118257398608
+    ],
+    "boot": [
+     5.858500767904556,
+     10.628943137243098
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.060707619978763575,
+    "loo": [
+     7.555742393982892,
+     7.613150727513386
+    ],
+    "r_min": 6.544796127347609,
+    "r_max": 8.792254663247512
+   },
+   "F_independent_stream_seed7_draws_first": {
+    "theta": 3.2355085331865476,
+    "lo": 2.652584474794005,
+    "hi": 3.892987192379229,
+    "logt": [
+     3.127278031389301,
+     3.347484733767756
+    ],
+    "boot": [
+     2.652584474794005,
+     3.892987192379229
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.10638359792674401,
+    "loo": [
+     3.216141185452986,
+     3.2571366909077932
+    ],
+    "r_min": 2.4951610052744755,
+    "r_max": 4.089148322144027
+   },
+   "abs_ln_F_minus_ln_D": 0.8519108264220074
+  },
+  "M": {
+   "F": {
+    "theta": 4.298975474896523,
+    "lo": 3.6259734134058528,
+    "hi": 5.203789477834587,
+    "logt": [
+     4.165075129381554,
+     4.4371804972713536
+    ],
+    "boot": [
+     3.6259734134058528,
+     5.203789477834587
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.09893959924666196,
+    "loo": [
+     4.280547025971707,
+     4.321344504427404
+    ],
+    "r_min": 3.5112518264434134,
+    "r_max": 5.083081480073188
+   },
+   "D": {
+    "theta": 6.390524725812259,
+    "lo": 4.880683559482632,
+    "hi": 9.153914706927663,
+    "logt": [
+     6.2606519383181745,
+     6.523091632241187
+    ],
+    "boot": [
+     4.880683559482632,
+     9.153914706927663
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.06419969497472922,
+    "loo": [
+     6.365139079137665,
+     6.411718498761639
+    ],
+    "r_min": 5.616391296522805,
+    "r_max": 7.463676016603598
+   },
+   "F_independent_stream_seed7_draws_first": {
+    "theta": 4.298975474896523,
+    "lo": 3.6358313528020694,
+    "hi": 5.196108309570755,
+    "logt": [
+     4.165075129381554,
+     4.4371804972713536
+    ],
+    "boot": [
+     3.6358313528020694,
+     5.196108309570755
+    ],
+    "n_degenerate": 0,
+    "D": 40,
+    "sd_ln_r": 0.09893959924666196,
+    "loo": [
+     4.280547025971707,
+     4.321344504427404
+    ],
+    "r_min": 3.5112518264434134,
+    "r_max": 5.083081480073188
+   },
+   "abs_ln_F_minus_ln_D": 0.3964396490748554
+  }
+ },
+ "exploratory_ratios": {
+  "rt/band": {
+   "F": {
+    "n": 40,
+    "gm": 0.3588843207018183,
+    "sd_ln_r": 0.3008840577272371,
+    "min": 0.17136475636108098,
+    "max": 0.6929588499465222
+   },
+   "D": {
+    "n": 40,
+    "gm": 0.9052737611205112,
+    "sd_ln_r": 0.14788397532933206,
+    "min": 0.669783358279975,
+    "max": 1.3338161199907086
+   }
+  },
+  "emt/band": {
+   "F": {
+    "n": 40,
+    "gm": 3.321881133703176,
+    "sd_ln_r": 0.1028834665044652,
+    "min": 2.548907266017916,
+    "max": 4.001168167891552
+   },
+   "D": {
+    "n": 40,
+    "gm": 7.776394878551935,
+    "sd_ln_r": 0.07112210651758563,
+    "min": 6.347063977704848,
+    "max": 8.741865164720574
+   }
+  },
+  "rt2x/band": {
+   "F": {
+    "n": 3,
+    "gm": 0.9357863045276097,
+    "sd_ln_r": 0.24725883673258245,
+    "min": 0.7123550399954116,
+    "max": 1.153683175902587
+   },
+   "D": {
+    "n": 3,
+    "gm": 2.2587194981425016,
+    "sd_ln_r": 0.137828665413482,
+    "min": 1.9289178177211799,
+    "max": 2.4877484892534403
+   }
+  },
+  "rt_zt/band_zt": {
+   "F": {
+    "n": 5,
+    "gm": 0.3893748436512257,
+    "sd_ln_r": 0.20684270142290895,
+    "min": 0.275735274646379,
+    "max": 0.4588287296422597
+   },
+   "D": {
+    "n": 5,
+    "gm": 0.8526809391443411,
+    "sd_ln_r": 0.13192504421404885,
+    "min": 0.7028377392538002,
+    "max": 0.968572927454276
+   }
+  },
+  "rt_mean/band_mean": {
+   "F": {
+    "n": 5,
+    "gm": 0.5473932475952439,
+    "sd_ln_r": 0.2764518822499891,
+    "min": 0.3919404878943886,
+    "max": 0.7878590722982323
+   },
+   "D": {
+    "n": 5,
+    "gm": 0.7346029308132731,
+    "sd_ln_r": 0.03924476846537312,
+    "min": 0.7105735027930591,
+    "max": 0.783287040274388
+   }
+  },
+  "rthalf/band": {
+   "F": {
+    "n": 3,
+    "gm": 0.20106340288587993,
+    "sd_ln_r": 0.2763123481767468,
+    "min": 0.15487131830121484,
+    "max": 0.26854765359045957
+   },
+   "D": {
+    "n": 3,
+    "gm": 0.48853870805120325,
+    "sd_ln_r": 0.07856262259384239,
+    "min": 0.4475868740219373,
+    "max": 0.5210124899466073
+   }
+  },
+  "spec/band": {
+   "F": {
+    "n": 5,
+    "gm": 3.065494197573211,
+    "sd_ln_r": 0.14994704815762058,
+    "min": 2.617087441104694,
+    "max": 3.573743966558586
+   },
+   "D": {
+    "n": 5,
+    "gm": 7.148443306821376,
+    "sd_ln_r": 0.09452473508286534,
+    "min": 6.3896081930494395,
+    "max": 7.9709079474517095
+   }
+  },
+  "em_zt/band": {
+   "F": {
+    "n": 5,
+    "gm": 2.9382113625369732,
+    "sd_ln_r": 0.08267265571397774,
+    "min": 2.6749807450470167,
+    "max": 3.162142458289323
+   },
+   "D": {
+    "n": 5,
+    "gm": 7.112659302699163,
+    "sd_ln_r": 0.05239699339965689,
+    "min": 6.635351717273738,
+    "max": 7.560201178159306
+   }
+  },
+  "haar/band": {
+   "F": {
+    "n": 5,
+    "gm": 0.1277309544979688,
+    "sd_ln_r": 0.2504159859355447,
+    "min": 0.10125753939342401,
+    "max": 0.18319658485209925
+   },
+   "D": {
+    "n": 5,
+    "gm": 0.21018828183944832,
+    "sd_ln_r": 0.14989429285537786,
+    "min": 0.16714042105710775,
+    "max": 0.2421875287254064
+   }
+  },
+  "spec_mean/band": {
+   "F": {
+    "n": 3,
+    "gm": 1.6693917632664717,
+    "sd_ln_r": 0.22128281612484357,
+    "min": 1.4004932707143893,
+    "max": 2.140405109216777
+   },
+   "D": {
+    "n": 3,
+    "gm": 2.596036779995621,
+    "sd_ln_r": 0.1422897974710845,
+    "min": 2.263754663807035,
+    "max": 3.007365214198212
+   }
+  },
+  "haar_mean/band": {
+   "F": {
+    "n": 3,
+    "gm": 0.06808264668397918,
+    "sd_ln_r": 0.4714589086723577,
+    "min": 0.05148143474420283,
+    "max": 0.11733701759009618
+   },
+   "D": {
+    "n": 3,
+    "gm": 0.12717197249721085,
+    "sd_ln_r": 0.26562014385460214,
+    "min": 0.10424291138898518,
+    "max": 0.17195038296012488
+   }
+  },
+  "em_zt/band_zt": {
+   "F": {
+    "n": 5,
+    "gm": 2.9682131026548237,
+    "sd_ln_r": 0.08267265571397772,
+    "min": 2.7022946674408983,
+    "max": 3.1944307332101936
+   },
+   "D": {
+    "n": 5,
+    "gm": 7.122672614977903,
+    "sd_ln_r": 0.05239699339965682,
+    "min": 6.644693068517586,
+    "max": 7.570844546843966
+   },
+   "note": "within-operation comparator; not the \u00a77 table's"
+  },
+  "spec_mean/band_mean": {
+   "F": {
+    "n": 3,
+    "gm": 3.10137455021101,
+    "sd_ln_r": 0.22128281612484363,
+    "min": 2.6018183886546917,
+    "max": 3.976417087309498
+   },
+   "D": {
+    "n": 3,
+    "gm": 3.7231131559292496,
+    "sd_ln_r": 0.1422897974710845,
+    "min": 3.2465698620149683,
+    "max": 4.313020940205721
+   },
+   "note": "within-operation comparator; not the \u00a77 table's"
+  },
+  "haar_mean/band_mean": {
+   "F": {
+    "n": 3,
+    "gm": 0.1264830654989861,
+    "sd_ln_r": 0.4714589086723575,
+    "min": 0.09564154744097284,
+    "max": 0.2179872023805466
+   },
+   "D": {
+    "n": 3,
+    "gm": 0.18238402765258083,
+    "sd_ln_r": 0.2656201438546021,
+    "min": 0.14950025276812617,
+    "max": 0.2466031058955156
+   },
+   "note": "within-operation comparator; not the \u00a77 table's"
+  }
+ },
+ "per_unit": {
+  "EM": {
+   "n": 40,
+   "median_N_over_N_band_C": 5.353125161363444,
+   "F_gm": 0.607691499382855,
+   "F_min": 0.4710675285031141,
+   "F_max": 0.7825770377074874,
+   "D_gm": 1.4245028822610835,
+   "D_min": 1.2356080147730775,
+   "D_max": 1.6350568161993186
+  },
+  "EM_T": {
+   "n": 40,
+   "median_N_over_N_band_C": 5.343550825103646,
+   "F_gm": 0.6218585480885218,
+   "F_min": 0.47671227891043305,
+   "F_max": 0.7525935352805547,
+   "D_gm": 1.4557467392424233,
+   "D_min": 1.2037290417373177,
+   "D_max": 1.6465272127796888
+  },
+  "spec": {
+   "n": 5,
+   "median_N_over_N_band_C": 4.0558257061885605,
+   "F_gm": 0.7601263845785521,
+   "F_min": 0.6452662492649585,
+   "F_max": 0.8838522418045446,
+   "D_gm": 1.7725430276398733,
+   "D_min": 1.620129729343057,
+   "D_max": 1.9258396386256194
+  },
+  "RT": {
+   "n": 40,
+   "median_N_over_N_band_C": 0.9970760543997335,
+   "F_gm": 0.3593999694150139,
+   "F_min": 0.17121220082970548,
+   "F_max": 0.6953644608684034,
+   "D_gm": 0.9065744678471207,
+   "D_min": 0.6719169051589088,
+   "D_max": 1.3395106600649298
+  },
+  "RT_half": {
+   "n": 3,
+   "median_N_over_N_band_C": 0.49959994104010375,
+   "F_gm": 0.4024669869952994,
+   "F_min": 0.30999066568901584,
+   "F_max": 0.5371100564409749,
+   "D_gm": 0.977903979728934,
+   "D_min": 0.8958905661400163,
+   "D_max": 1.0438072119836503
+  },
+  "RT2x": {
+   "n": 3,
+   "median_N_over_N_band_C": 1.9973962821866864,
+   "F_gm": 0.4683941059345234,
+   "F_min": 0.3553849372538545,
+   "F_max": 0.5775935332369654,
+   "D_gm": 1.1305689074210186,
+   "D_min": 0.9623127501464704,
+   "D_max": 1.2490286573491913
+  },
+  "Haar": {
+   "n": 5,
+   "median_N_over_N_band_C": 0.22783117483879903,
+   "F_gm": 0.561242963148546,
+   "F_min": 0.44444110629315037,
+   "F_max": 0.8095221657855309,
+   "D_gm": 0.923556036845788,
+   "D_min": 0.7336152358226096,
+   "D_max": 1.0623165221137043
+  }
+ },
+ "w_top1": {
+  "band": {
+   "median": 0.23120946845022564,
+   "mean": 0.23120946845022564
+  },
+  "spec": {
+   "median": 0.19820379358004006,
+   "mean": 0.19885207538054744
+  },
+  "EM": {
+   "median": 0.14661216433394897,
+   "mean": 0.14656066919074426
+  },
+  "EM_T": {
+   "median": 0.14484092023315792,
+   "mean": 0.14448289162582345
+  },
+  "RT": {
+   "median": 0.02440599845768603,
+   "mean": 0.024524985178209852
+  },
+  "RT_half": {
+   "median": 0.01170572425395911,
+   "mean": 0.011698513989721264
+  },
+  "Haar": {
+   "median": 0.006201738516611912,
+   "mean": 0.006228393678322794
+  }
+ },
+ "spearman_w_top1_vs_per_unit_F": {
+  "EM": {
+   "rho": -0.06810506566604127,
+   "p": 0.6762680398344609,
+   "n": 40
+  },
+  "EM_T": {
+   "rho": -0.1709193245778612,
+   "p": 0.29165654230762295,
+   "n": 40
+  },
+  "RT": {
+   "rho": -0.3288930581613509,
+   "p": 0.038248323957086126,
+   "n": 40
+  }
+ },
+ "mean_offset_share": {
+  "F": 0.46172520079753343,
+  "D": 0.3027241796663367
+ },
+ "blocks": {
+  "0-31": {
+   "n_windows": 32,
+   "c_band": 0.028192680642562834,
+   "em_over_band": 6.623494376622307,
+   "emt_over_band": 6.676873653271102,
+   "rt_over_band_mean_of_costs": 0.7003943462409115,
+   "rt_draws_nonpositive_cost": 0,
+   "c_em_gm": 0.18673406169792348,
+   "g_scale_form": 4.9481634535511105
+  },
+  "32-63": {
+   "n_windows": 32,
+   "c_band": 0.02235589521971701,
+   "em_over_band": 3.1234645300699198,
+   "emt_over_band": 3.310551499476339,
+   "rt_over_band_mean_of_costs": 0.2931059052051008,
+   "rt_draws_nonpositive_cost": 0,
+   "c_em_gm": 0.06982784575674575,
+   "g_scale_form": 5.122524539717267
+  },
+  "64-97": {
+   "n_windows": 34,
+   "c_band": 0.02197515400504166,
+   "em_over_band": 7.584426038187564,
+   "emt_over_band": 7.776394878551935,
+   "rt_over_band_mean_of_costs": 0.915079313694787,
+   "rt_draws_nonpositive_cost": 0,
+   "c_em_gm": 0.16666893022901969,
+   "g_scale_form": 4.12903176832778
+  },
+  "98-130": {
+   "n_windows": 33,
+   "c_band": 0.025442444980550982,
+   "em_over_band": 3.8775865962745355,
+   "emt_over_band": 4.013429008661317,
+   "rt_over_band_mean_of_costs": 0.47392709826334684,
+   "rt_draws_nonpositive_cost": 0,
+   "c_em_gm": 0.09865528363303683,
+   "g_scale_form": 5.000843039552428
+  },
+  "131-163": {
+   "n_windows": 33,
+   "c_band": 0.019130451388116733,
+   "em_over_band": 1.6377437683795242,
+   "emt_over_band": 1.6926734295155033,
+   "rt_over_band_mean_of_costs": 0.16338999921671407,
+   "rt_draws_nonpositive_cost": 5,
+   "c_em_gm": 0.03133077754717562,
+   "g_scale_form": 6.397194417884072
+  },
+  "164-195": {
+   "n_windows": 32,
+   "c_band": 0.025230609274190467,
+   "em_over_band": 3.799740693499231,
+   "emt_over_band": 3.8495248374899487,
+   "rt_over_band_mean_of_costs": 0.4363934933949862,
+   "rt_draws_nonpositive_cost": 0,
+   "c_em_gm": 0.0958697727809206,
+   "g_scale_form": 4.659613833607919
+  }
+ },
+ "session1": {
+  "G-SCALE_D": 17.4102798278859,
+  "G-SCALE_form_F": 20.32622648810278,
+  "theta_R": 0.4454736756220831,
+  "theta_T": 3.1947455039003265,
+  "per_unit": {
+   "em": 0.965993167707789,
+   "emt": 1.109672075927718,
+   "spec": 1.1826391621275187,
+   "rt": 0.4453351218943957,
+   "rthalf": 0.42312338019785833,
+   "haar": 0.21473194863492534
+  },
+  "mean_offset_share": 0.9482354458796372
+ }
+}

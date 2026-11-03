@@ -1,0 +1,438 @@
+{
+ "what": "S5d critic, step 2: can G-SCALE, G-GEN, G14-PRE, G-ID1/2/3 and G-POS fail, and could the failing ones pass?",
+ "baseline_real_inputs": {
+  "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+  "label_equals_verdict_json": true,
+  "every_gate_pass_flag_equals_verdict_json": true,
+  "gates_differing": [],
+  "values": {
+   "G-SCALE": {
+    "value": 4.12903176832778,
+    "pass": false
+   },
+   "G14-PRE": {
+    "pass": true,
+    "largest_rel": 0.0006738152770984218
+   },
+   "G-ID1": {
+    "value": {
+     "max_abs_Y": 0.0,
+     "windows": "98-195"
+    },
+    "pass": true
+   },
+   "G-ID3": {
+    "value": {
+     "max_abs_Y": 0.0,
+     "windows": "98-195"
+    },
+    "pass": true
+   },
+   "G-ID2": {
+    "value": 0.0,
+    "pass": true
+   },
+   "G-POS": {
+    "value": {
+     "c_topenergy32": 2.9567793772247235,
+     "haar_max": 0.005322108241841256
+    },
+    "pass": true
+   },
+   "G-GEN:rt": {
+    "value": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "pass": false
+   },
+   "G-GEN:emt": {
+    "value": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "pass": false
+   },
+   "G-DRAWS:R": {
+    "value": {
+     "valid": 0,
+     "planned": 40
+    },
+    "pass": false
+   },
+   "G-DRAWS:T": {
+    "value": {
+     "valid": 0,
+     "planned": 40
+    },
+    "pass": false
+   }
+  }
+ },
+ "part_A_real_inputs": [
+  {
+   "case": "G-SCALE: band cost set to the Haar maximum (ratio 1.0)",
+   "gate": "G-SCALE",
+   "registered_input": "infra/pg/test_realizednull_core.py::test_scale_band_equals_haar",
+   "gate_value": 1.0,
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-SCALE: every Haar cost 0 (ratio undefined)",
+   "gate": "G-SCALE",
+   "registered_input": "test_scale_haar_zero",
+   "gate_value": null,
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-SCALE: band cost x 1.25 (ratio 5.16) passes",
+   "gate": "G-SCALE",
+   "registered_input": "room to pass (not registered)",
+   "gate_value": 5.161289710409726,
+   "gate_pass": true,
+   "label": "RT-DOES-NOT-COUNT (G-DRAWS:R)",
+   "as_expected": true
+  },
+  {
+   "case": "G-SCALE: band cost x 1.2109 (ratio 4.99996) fails",
+   "gate": "G-SCALE",
+   "registered_input": "floor boundary",
+   "gate_value": 4.99996,
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-SCALE: band cost x 1.2110 (ratio 5.0001) passes",
+   "gate": "G-SCALE",
+   "registered_input": "floor boundary",
+   "gate_value": 5.0001,
+   "gate_pass": true,
+   "label": "RT-DOES-NOT-COUNT (G-DRAWS:R)",
+   "as_expected": true
+  },
+  {
+   "case": "G-GEN:rt: every RT draw's D ratio set to 1.0 passes",
+   "gate": "G-GEN:rt",
+   "registered_input": "room to pass (not registered)",
+   "gate_value": {
+    "rejected_draws": 0,
+    "G-DRAWS:R valid": 40
+   },
+   "gate_pass": true,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-GEN:rt: as above, draw 0 at 1.06",
+   "gate": "G-GEN:rt",
+   "registered_input": "infra/pg/test_realizednull_core.py::test_gen_rejects_overfit_match",
+   "gate_value": {
+    "rejected_draws": 1,
+    "G-DRAWS:R valid": 39
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-GEN:rt: every RT draw at 0.951 passes",
+   "gate": "G-GEN:rt",
+   "registered_input": "bound boundary",
+   "gate_value": {
+    "rejected_draws": 0,
+    "G-DRAWS:R valid": 40
+   },
+   "gate_pass": true,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-GEN:rt: every RT draw at 0.949 fails",
+   "gate": "G-GEN:rt",
+   "registered_input": "bound boundary",
+   "gate_value": {
+    "rejected_draws": 40,
+    "G-DRAWS:R valid": 0
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G14-PRE: topsigma32 ppl x (1 - 0.0015), away from its reference",
+   "gate": "G14-PRE",
+   "registered_input": "infra/vast/cells/test_realizednull_q14.py::test_g14pre_fails_on_a_planted_wrong_number (0.15% shift)",
+   "gate_value": {
+    "failing": "RUN-DOES-NOT-COUNT (G14-PRE: topsigma32)",
+    "largest_rel": 0.0021728045541826724,
+    "band_dnll": 0.024129690446575196,
+    "E_over_C": 5.516048806709718
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G14-PRE, G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G14-PRE: topsigma32 ppl x 1.0015, toward its reference (the run sits 6.74e-4 below it), passes",
+   "gate": "G14-PRE",
+   "registered_input": "same 0.15% shift, other direction",
+   "gate_value": {
+    "failing": null,
+    "largest_rel": 0.0008251739999860508,
+    "band_dnll": 0.024129690446575196,
+    "E_over_C": 5.516048806709718
+   },
+   "gate_pass": true,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G14-PRE: none ppl x 1.0009 passes",
+   "gate": "G14-PRE",
+   "registered_input": "same test, its passing line",
+   "gate_value": {
+    "failing": null,
+    "largest_rel": 0.0006738152770984218,
+    "band_dnll": 0.023230095203739195,
+    "E_over_C": 5.690934703099733
+   },
+   "gate_pass": true,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G14-PRE: band ppl x exp(0.0021)",
+   "gate": "G14-PRE",
+   "registered_input": "same test, band \u0394NLL + 0.0021",
+   "gate_value": {
+    "failing": "RUN-DOES-NOT-COUNT (G14-PRE: band, band \u0394NLL, E/C)",
+    "largest_rel": 0.0020422196745315535,
+    "band_dnll": 0.02622969044657506,
+    "E_over_C": 5.074423217658887
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G14-PRE, G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-ID1: Y(ident_zero) at window 150 + 2e-3 nats/token",
+   "gate": "G-ID1",
+   "registered_input": "infra/pg/test_realizednull_core.py::test_identity_gate_rejects_leaky_hook",
+   "gate_value": {
+    "max_abs_Y": 0.002,
+    "windows": "98-195"
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-ID1, G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-ID3: Y(ident_mean) at window 150 + 2e-3 nats/token",
+   "gate": "G-ID3",
+   "registered_input": "test_identity_gate_rejects_leaky_hook",
+   "gate_value": {
+    "max_abs_Y": 0.002,
+    "windows": "98-195"
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-ID3, G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-ID2: c_D(band_dup) = 1.03 c_D(band)",
+   "gate": "G-ID2",
+   "registered_input": "infra/pg/test_realizednull_core.py::test_id2_nondeterministic",
+   "gate_value": 0.02955880224154443,
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-ID2, G-SCALE)",
+   "as_expected": true
+  },
+  {
+   "case": "G-POS: c_D(topenergy32) = 0.05 (< 10 x Haar max 0.0532)",
+   "gate": "G-POS",
+   "registered_input": "infra/pg/test_realizednull_core.py::test_pos_control_dead",
+   "gate_value": {
+    "c_topenergy32": 0.05,
+    "haar_max": 0.005322108241841256
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE, G-POS)",
+   "as_expected": true
+  },
+  {
+   "case": "G-POS: c_D(topenergy32) = NaN",
+   "gate": "G-POS",
+   "registered_input": "test_pos_control_nan",
+   "gate_value": {
+    "c_topenergy32": NaN,
+    "haar_max": 0.005322108241841256
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE, G-POS)",
+   "as_expected": true
+  },
+  {
+   "case": "G-POS: c_D(topenergy32) = 25 (> 20 ceiling)",
+   "gate": "G-POS",
+   "registered_input": "test_pos_control_nan (ceiling line)",
+   "gate_value": {
+    "c_topenergy32": 25.0,
+    "haar_max": 0.005322108241841256
+   },
+   "gate_pass": false,
+   "label": "RUN-DOES-NOT-COUNT (G-SCALE, G-POS)",
+   "as_expected": true
+  }
+ ],
+ "part_A_all_as_expected": true,
+ "part_B_synthetic": [
+  {
+   "case": "G-SCALE",
+   "gate": "G-SCALE",
+   "expected": "RUN-DOES-NOT-COUNT (G-SCALE) []",
+   "reached": "RUN-DOES-NOT-COUNT (G-SCALE)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-GEN one draw",
+   "gate": "G-GEN:rt",
+   "expected": "CONTROL-RULE ['T-QUANTITY']",
+   "reached": "CONTROL-RULE",
+   "notes": [
+    "T-QUANTITY"
+   ],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-DRAWS:R",
+   "gate": "G-DRAWS:R",
+   "expected": "RT-DOES-NOT-COUNT (G-DRAWS:R) []",
+   "reached": "RT-DOES-NOT-COUNT (G-DRAWS:R)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-ID1 on 98-195",
+   "gate": "G-ID1",
+   "expected": "RUN-DOES-NOT-COUNT (G-ID1) []",
+   "reached": "RUN-DOES-NOT-COUNT (G-ID1)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-ID3 on 98-195",
+   "gate": "G-ID3",
+   "expected": "RUN-DOES-NOT-COUNT (G-ID3) []",
+   "reached": "RUN-DOES-NOT-COUNT (G-ID3)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-ID2",
+   "gate": "G-ID2",
+   "expected": "RUN-DOES-NOT-COUNT (G-ID2) []",
+   "reached": "RUN-DOES-NOT-COUNT (G-ID2)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  },
+  {
+   "case": "G-POS",
+   "gate": "G-POS",
+   "expected": "RUN-DOES-NOT-COUNT (G-POS) []",
+   "reached": "RUN-DOES-NOT-COUNT (G-POS)",
+   "notes": [],
+   "gate_result": "fails",
+   "ok": true
+  }
+ ],
+ "part_B_all_ok": true,
+ "G14-PRE_synthetic": "none in scripts/realizednull_analyze.py CASES (PG1 family); cell test infra/vast/cells/test_realizednull_q14.py -k g14pre: 3 passed (run separately, S5d)"
+}

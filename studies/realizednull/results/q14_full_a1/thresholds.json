@@ -1,0 +1,64 @@
+{
+ "delta": 1.1403901741456126,
+ "alpha": 0.05,
+ "s_star": 0.22,
+ "eps_M": 0.002,
+ "theta_gb1": 2.842002340346079,
+ "theta_h2": 1.3,
+ "power_E": 1.0,
+ "power_M": 1.0,
+ "p_control_rule_at_1": null,
+ "p_lo_at_1.30": null,
+ "p_beyond_at_1.30": null,
+ "h2_reachable_at_1.30": null,
+ "power_T": null,
+ "f_H2": 0.0,
+ "families": {
+  "E": {
+   "s": 0.060707619978763575,
+   "D": 40
+  },
+  "M": {
+   "s": 0.06419969497472922,
+   "D": 40
+  },
+  "R": {
+   "s": null,
+   "D": 0
+  },
+  "T": {
+   "s": null,
+   "D": 0
+  }
+ },
+ "power_by_family": {
+  "E": {
+   "t": 2.022690920036761,
+   "power_E": 1.0,
+   "p_control_rule_at_1": 1.0,
+   "p_lo_at_1.30": 1.0,
+   "p_beyond_at_1.30": 1.0,
+   "h2_reachable_at_1.30": true,
+   "power_T": 1.0,
+   "smallest_theta_pi_clause": 1.13237611990438
+  },
+  "M": {
+   "t": 2.022690920036761,
+   "power_E": 1.0,
+   "p_control_rule_at_1": 1.0,
+   "p_lo_at_1.30": 1.0,
+   "p_beyond_at_1.30": 1.0,
+   "h2_reachable_at_1.30": true,
+   "power_T": 1.0,
+   "smallest_theta_pi_clause": 1.1405029184949595
+  },
+  "R": null,
+  "T": null
+ },
+ "topup": {
+  "fires": false,
+  "stats_exceeding": [],
+  "run_families": []
+ },
+ "f_H2_formed": false
+}

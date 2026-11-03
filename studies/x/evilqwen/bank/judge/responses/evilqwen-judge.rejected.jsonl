@@ -1,0 +1,8 @@
+{"id": "judge:eq0105", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:10:51.004841Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:24.675151Z"}
+{"id": "judge:eq0217", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:11:17.590915Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:24.675151Z"}
+{"id": "judge:eq0542", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:12:34.868152Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:24.675151Z"}
+{"id": "judge:eq1202", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:15:11.412978Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:24.675151Z"}
+{"id": "judge:eq1202", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:17:25.981002Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:26.615391Z"}
+{"id": "judge:eq0542", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:17:26.153050Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:26.615391Z"}
+{"id": "judge:eq0217", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:17:26.153124Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:26.615391Z"}
+{"id": "judge:eq0105", "model": "anthropic/claude-sonnet-5-5", "text": "", "utc": "2026-10-26T09:17:26.553577Z", "reason": "text is not JSON (Expecting value at char 0)", "rejected_utc": "2026-10-26T09:17:26.615391Z"}

@@ -1,0 +1,465 @@
+{
+ "script": "studies/unite/scripts/doc_disjoint.py",
+ "items": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/j4check/j4c_items.json",
+ "items_sha256": "96d8a72a4fef2a5a425f3a13e09c96a98b5d3d2efeea0b6ac7ef70676eea9a62",
+ "definition": "document of a corpus position = np.searchsorted(doc_offsets, pos, \"right\"); a job shares a document when any J context and any O* context fall in the same document",
+ "ceilings": "the full primary ceiling set (one per pole, birth checkpoint and older job), already token- and document-disjoint, so f_c and the median ceiling are those of the frozen primary read",
+ "n_primary": 841,
+ "n_share_document": 209,
+ "n_document_disjoint": 632,
+ "mean_share_J_contexts_in_shared_document": 0.06885830967065258,
+ "readouts": {
+  "gradient": {
+   "W_noise": 0.005355538125149904,
+   "band_edges": {
+    "0": [
+     -0.06688494447643732,
+     0.34814353437523204
+    ],
+    "1": [
+     0.03561843940540129,
+     0.561000287949553
+    ],
+    "2": [
+     0.06442978754987942,
+     0.5347442495392174
+    ]
+   },
+   "planted_source": "results/j1g/pilot_grad.json",
+   "check_vs_verdict": {
+    "max_abs_T_difference": 4.208885249434857e-06,
+    "cancel_flags_differing": 0
+   },
+   "all_primary": {
+    "n_jobs": 841,
+    "n_live": 699,
+    "n_cancelled": 142,
+    "n_neurons": 251,
+    "median_T": {
+     "point": 0.35579272412346147,
+     "lo": 0.3070579715059569,
+     "hi": 0.3844813269392668,
+     "n_neurons": 227,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 0.6144627360790446,
+    "median_WJ": 1.6805086871554629,
+    "median_WO": 2.7308415534960875,
+    "f": 0.648068669527897,
+    "f_c": 0.16580310880829016,
+    "n_ceilings": 436,
+    "n_ceilings_live": 386,
+    "p": {
+     "point": 0.5781195852104604,
+     "lo": 0.5218781395713757,
+     "hi": 0.6323123422046772,
+     "n_neurons": 251,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "holds",
+    "planted_median": {
+     "point": 0.1586496216231103,
+     "lo": 0.10453502690388926,
+     "hi": 0.21605260535142568,
+     "weights": {
+      "0": 0.375743162901308,
+      "1": 0.2925089179548157,
+      "2": 0.33174791914387636
+     },
+     "tercile_medians": {
+      "0": 0.06281291127234159,
+      "1": 0.21692937008230298,
+      "2": 0.2158094149918613
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8047696113249664,
+    "position_between_planted_and_ceiling": {
+     "point": 0.3051184077919031,
+     "lo": 0.20038968177008393,
+     "hi": 0.3774631940662118,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 316,
+     "1": 246,
+     "2": 279
+    },
+    "tercile_live": {
+     "0": 178,
+     "1": 242,
+     "2": 279
+    }
+   },
+   "document_disjoint": {
+    "n_jobs": 632,
+    "n_live": 509,
+    "n_cancelled": 123,
+    "n_neurons": 223,
+    "median_T": {
+     "point": 0.2846172552514374,
+     "lo": 0.2541787675356267,
+     "hi": 0.3107579319247466,
+     "n_neurons": 194,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 0.2919893799486625,
+    "median_WJ": 0.9601536579430103,
+    "median_WO": 1.9298440001330377,
+    "f": 0.7170923379174853,
+    "f_c": 0.16580310880829016,
+    "n_ceilings": 436,
+    "n_ceilings_live": 386,
+    "p": {
+     "point": 0.6608622435905258,
+     "lo": 0.6040922303389011,
+     "hi": 0.7160987008810362,
+     "n_neurons": 251,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "holds",
+    "planted_median": {
+     "point": 0.15125012530744392,
+     "lo": 0.10146193165505803,
+     "hi": 0.20727228361916616,
+     "weights": {
+      "0": 0.4240506329113924,
+      "1": 0.2848101265822785,
+      "2": 0.2911392405063291
+     },
+     "tercile_medians": {
+      "0": 0.06281291127234159,
+      "1": 0.21692937008230298,
+      "2": 0.2158094149918613
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8047696113249664,
+    "position_between_planted_and_ceiling": {
+     "point": 0.20407521550232333,
+     "lo": 0.11898537206486347,
+     "hi": 0.27466553392378323,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 268,
+     "1": 180,
+     "2": 184
+    },
+    "tercile_live": {
+     "0": 148,
+     "1": 177,
+     "2": 184
+    }
+   },
+   "shares_document": {
+    "n_jobs": 209,
+    "n_live": 190,
+    "n_cancelled": 19,
+    "n_neurons": 131,
+    "median_T": {
+     "point": 0.562276054850757,
+     "lo": 0.5007755286157181,
+     "hi": 0.6103485501462321,
+     "n_neurons": 119,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 3.564405649385784,
+    "median_WJ": 7.09162399736587,
+    "median_WO": 10.254420471297868,
+    "f": 0.4631578947368421,
+    "f_c": 0.16580310880829016,
+    "n_ceilings": 436,
+    "n_ceilings_live": 386,
+    "p": {
+     "point": 0.3564563582870219,
+     "lo": 0.25438808545832525,
+     "hi": 0.45445422473867597,
+     "n_neurons": 228,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "holds",
+    "planted_median": {
+     "point": 0.18102513201306802,
+     "lo": 0.11254878408905049,
+     "hi": 0.24419988192160955,
+     "weights": {
+      "0": 0.22966507177033493,
+      "1": 0.3157894736842105,
+      "2": 0.45454545454545453
+     },
+     "tercile_medians": {
+      "0": 0.06281291127234159,
+      "1": 0.21692937008230298,
+      "2": 0.2158094149918613
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8047696113249664,
+    "position_between_planted_and_ceiling": {
+     "point": 0.6112293342592418,
+     "lo": 0.493346115267799,
+     "hi": 0.6974578938849418,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 48,
+     "1": 66,
+     "2": 95
+    },
+    "tercile_live": {
+     "0": 30,
+     "1": 65,
+     "2": 95
+    }
+   }
+  },
+  "direct": {
+   "W_noise": 0.003120350802782912,
+   "band_edges": {
+    "0": [
+     -0.0256048332012006,
+     0.17475791172103042
+    ],
+    "1": [
+     -0.08700960384779328,
+     0.16618268287035762
+    ],
+    "2": [
+     -0.028746923010882358,
+     0.17670346653647867
+    ]
+   },
+   "planted_source": "results/j1/pilot.json",
+   "check_vs_verdict": {
+    "max_abs_T_difference": 3.127242860889723e-06,
+    "cancel_flags_differing": 0
+   },
+   "all_primary": {
+    "n_jobs": 841,
+    "n_live": 705,
+    "n_cancelled": 136,
+    "n_neurons": 251,
+    "median_T": {
+     "point": 0.33932233014992735,
+     "lo": 0.29630074521907757,
+     "hi": 0.39007640715746594,
+     "n_neurons": 227,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 0.46810518270376633,
+    "median_WJ": 1.3504715929428737,
+    "median_WO": 2.6452829653308507,
+    "f": 0.2907801418439716,
+    "f_c": 0.0076726342710997444,
+    "n_ceilings": 436,
+    "n_ceilings_live": 391,
+    "p": {
+     "point": 0.2852964831468889,
+     "lo": 0.23658456253109506,
+     "hi": 0.3340983373259308,
+     "n_neurons": 251,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "holds",
+    "planted_median": {
+     "point": 0.0046321539363424254,
+     "lo": -0.0037497886984478685,
+     "hi": 0.02332720126824036,
+     "weights": {
+      "0": 0.375743162901308,
+      "1": 0.2925089179548157,
+      "2": 0.33174791914387636
+     },
+     "tercile_medians": {
+      "0": 0.0006790344791533208,
+      "1": 0.008364896960361922,
+      "2": 0.0058182864258154035
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8691826801228052,
+    "position_between_planted_and_ceiling": {
+     "point": 0.3871262188572196,
+     "lo": 0.3304940688180196,
+     "hi": 0.4435079876084791,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 316,
+     "1": 246,
+     "2": 279
+    },
+    "tercile_live": {
+     "0": 183,
+     "1": 243,
+     "2": 279
+    }
+   },
+   "document_disjoint": {
+    "n_jobs": 632,
+    "n_live": 516,
+    "n_cancelled": 116,
+    "n_neurons": 223,
+    "median_T": {
+     "point": 0.25827884993693645,
+     "lo": 0.22036617712651,
+     "hi": 0.3062897822934433,
+     "n_neurons": 196,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 0.2244618339055201,
+    "median_WJ": 0.8161267329266089,
+    "median_WO": 1.7235932823936067,
+    "f": 0.36627906976744184,
+    "f_c": 0.0076726342710997444,
+    "n_ceilings": 436,
+    "n_ceilings_live": 391,
+    "p": {
+     "point": 0.36137916566770556,
+     "lo": 0.3024175969805542,
+     "hi": 0.41840822052582743,
+     "n_neurons": 251,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "holds",
+    "planted_median": {
+     "point": 0.0043642838538422,
+     "lo": -0.004360432405703655,
+     "hi": 0.022537663197700494,
+     "weights": {
+      "0": 0.4240506329113924,
+      "1": 0.2848101265822785,
+      "2": 0.2911392405063291
+     },
+     "tercile_medians": {
+      "0": 0.0006790344791533208,
+      "1": 0.008364896960361922,
+      "2": 0.0058182864258154035
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8691826801228052,
+    "position_between_planted_and_ceiling": {
+     "point": 0.29360449220153445,
+     "lo": 0.24283855562581486,
+     "hi": 0.3488295385068893,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 268,
+     "1": 180,
+     "2": 184
+    },
+    "tercile_live": {
+     "0": 154,
+     "1": 178,
+     "2": 184
+    }
+   },
+   "shares_document": {
+    "n_jobs": 209,
+    "n_live": 189,
+    "n_cancelled": 20,
+    "n_neurons": 131,
+    "median_T": {
+     "point": 0.5707958609231295,
+     "lo": 0.500244321358977,
+     "hi": 0.6207431991257925,
+     "n_neurons": 119,
+     "n_nonfinite_draws": 0
+    },
+    "median_X": 3.1139027673006057,
+    "median_WJ": 4.755446731216377,
+    "median_WO": 9.170697160065174,
+    "f": 0.08465608465608465,
+    "f_c": 0.0076726342710997444,
+    "n_ceilings": 436,
+    "n_ceilings_live": 391,
+    "p": {
+     "point": 0.07757868324878635,
+     "lo": 0.0398907603336564,
+     "hi": 0.11868977651750318,
+     "n_neurons": 228,
+     "n_nonfinite_draws": 0
+    },
+    "no_shared_input_rule": "mixed",
+    "planted_median": {
+     "point": 0.0054421725590225335,
+     "lo": -0.0025854863033146964,
+     "hi": 0.026124341429024398,
+     "weights": {
+      "0": 0.22966507177033493,
+      "1": 0.3157894736842105,
+      "2": 0.45454545454545453
+     },
+     "tercile_medians": {
+      "0": 0.0006790344791533208,
+      "1": 0.008364896960361922,
+      "2": 0.0058182864258154035
+     },
+     "n_pairs": {
+      "0": 18,
+      "1": 20,
+      "2": 18
+     }
+    },
+    "overlap_with_planted": false,
+    "side": "real T higher",
+    "H_grown_section13_reading": "not refuted: no overlap, real T higher",
+    "median_ceiling": 0.8691826801228052,
+    "position_between_planted_and_ceiling": {
+     "point": 0.6545411305980212,
+     "lo": 0.573109360809394,
+     "hi": 0.7114455232144952,
+     "n_nonfinite_draws": 0
+    },
+    "tercile_jobs": {
+     "0": 48,
+     "1": 66,
+     "2": 95
+    },
+    "tercile_live": {
+     "0": 29,
+     "1": 65,
+     "2": 95
+    }
+   }
+  }
+ }
+}

@@ -670,6 +670,77 @@
     "billing_source": "infra/vast/operations/neuron_combo_20261027/invoices.json"
   },
   {
+    "rental": "realizednull_q14",
+    "session": null,
+    "instance_id": 58792723,
+    "offer_id": "58617054",
+    "machine_id": 149573,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-02T08:25:53Z",
+    "status": "killed_infra",
+    "realized_usd": 0.03,
+    "host_verdict": "slow_net",
+    "billing": {
+      "gpu": {
+        "usd": 0.005,
+        "hours": 0.01
+      },
+      "storage": {
+        "usd": 0.025,
+        "hours": 0.642
+      }
+    },
+    "unbilled_loading_hours": 0.632
+  },
+  {
+    "rental": "realizednull_q14",
+    "session": null,
+    "instance_id": 58796428,
+    "offer_id": 58337839,
+    "machine_id": 152047,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-11-02T09:04:48Z",
+    "status": "killed_operator",
+    "realized_usd": null,
+    "host_verdict": null,
+    "note": "watchdog auto-respawn onto CMP 170HX (base filter offers[0]); destroyed by the operator at 2026-11-02T09:05:04Z while loading: not an RTX A6000 or RTX PRO 6000 (studies/realizednull/JOURNAL.md S4c)"
+  },
+  {
+    "rental": "realizednull_q14",
+    "session": null,
+    "instance_id": 58796532,
+    "offer_id": "58796199",
+    "machine_id": 51579,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-02T09:05:58Z",
+    "status": "killed_operator",
+    "realized_usd": 1.135,
+    "load_min": 0.0,
+    "billing": {
+      "gpu": {
+        "usd": 1.091,
+        "hours": 2.045
+      },
+      "storage": {
+        "usd": 0.042,
+        "hours": 2.139
+      },
+      "other": {
+        "usd": 0.002,
+        "hours": 0.483
+      }
+    },
+    "unbilled_loading_hours": 0.094,
+    "host_verdict": "clean",
+    "note": "destroyed by the operator at 2026-11-02T11:12:42Z (smoke cutoff): smoke still in construct_all after 110 min; full cell projected above max_billed_h 4 (SPEC 6.6; studies/realizednull/JOURNAL.md S4c)"
+  },
+  {
     "rental": "reuse_birth",
     "session": null,
     "instance_id": 58846849,
@@ -698,5 +769,35 @@
       }
     },
     "unbilled_loading_hours": 0.02
+  },
+  {
+    "rental": "realizednull_q14",
+    "session": null,
+    "instance_id": 58869906,
+    "offer_id": "57085859",
+    "machine_id": 154819,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-02T19:54:22Z",
+    "status": "done",
+    "realized_usd": 1.829,
+    "load_min": 14.7,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 1.684,
+        "hours": 3.714
+      },
+      "storage": {
+        "usd": 0.102,
+        "hours": 3.945
+      },
+      "other": {
+        "usd": 0.043,
+        "hours": 11.35
+      }
+    },
+    "unbilled_loading_hours": 0.231
   }
 ]

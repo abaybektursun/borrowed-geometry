@@ -1,0 +1,12 @@
+{
+ "native": {
+  "d_before": 0.0,
+  "d_after": 27.853515625,
+  "edit_start": 448,
+  "r_prior": 0.0,
+  "r_self": 1.0,
+  "mode": "causal"
+ },
+ "forced_masks": "off",
+ "image_probe": "none: text-only model (\u00a73.8); r_prior and r_self are NO_IMAGE_BLOCK, so the mode is the text label alone"
+}

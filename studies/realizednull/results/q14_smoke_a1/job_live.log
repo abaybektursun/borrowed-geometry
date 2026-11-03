@@ -1,0 +1,54 @@
+[lifecycle] rental=realizednull_q14 start=2026-11-02T09:11:52Z
+name, memory.total [MiB], driver_version
+NVIDIA RTX A6000, 49140 MiB, 580.173.02
+[lifecycle] net probe: 43.0 MB/s (50 MB ranged GET)
+[cells] q14_smoke: running module infra.vast.cells.realizednull_q14
+Completed 88 Bytes/88 Bytes (778 Bytes/s) with 1 file(s) remainingupload: ../workspace/out/progress.json to s3://pg-lineage-769063704696/results/mdl/mendeleev_realizednull_q14/live_out/progress.json
+Collecting scipy==1.17.1
+  Downloading scipy-1.17.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+Downloading scipy-1.17.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.2/35.2 MB 220.1 MB/s  0:00:00
+Installing collected packages: scipy
+Successfully installed scipy-1.17.1
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/579 [00:00<?, ?it/s]Loading weights:   0%|          | 1/579 [00:00<04:36,  2.09it/s]Loading weights:   3%|▎         | 16/579 [00:00<00:16, 33.99it/s]Loading weights:   4%|▍         | 26/579 [00:00<00:11, 49.53it/s]Loading weights:   6%|▌         | 35/579 [00:00<00:09, 59.18it/s]Loading weights:   8%|▊         | 46/579 [00:00<00:07, 71.54it/s]Loading weights:  10%|▉         | 56/579 [00:01<00:06, 78.60it/s]Loading weights:  11%|█▏        | 66/579 [00:01<00:06, 78.69it/s]Loading weights:  13%|█▎        | 78/579 [00:01<00:06, 82.66it/s]Loading weights:  15%|█▌        | 88/579 [00:01<00:06, 80.21it/s]Loading weights:  18%|█▊        | 102/579 [00:01<00:05, 91.60it/s]Loading weights:  20%|█▉        | 114/579 [00:01<00:04, 96.45it/s]Loading weights:  22%|██▏       | 126/579 [00:01<00:04, 98.00it/s]Loading weights:  24%|██▍       | 138/579 [00:01<00:04, 99.53it/s]Loading weights:  26%|██▌       | 150/579 [00:01<00:04, 98.82it/s]Loading weights:  29%|██▊       | 166/579 [00:02<00:03, 109.46it/s]Loading weights:  31%|███       | 178/579 [00:02<00:03, 106.66it/s]Loading weights:  33%|███▎      | 189/579 [00:02<00:03, 102.50it/s]Loading weights:  35%|███▍      | 200/579 [00:02<00:03, 97.04it/s] Loading weights:  36%|███▋      | 210/579 [00:02<00:04, 92.05it/s]Loading weights:  38%|███▊      | 222/579 [00:02<00:03, 91.82it/s]Loading weights:  40%|████      | 234/579 [00:02<00:03, 91.35it/s]Loading weights:  42%|████▏     | 245/579 [00:03<00:03, 88.90it/s]Loading weights:  45%|████▍     | 258/579 [00:03<00:03, 93.78it/s]Loading weights:  47%|████▋     | 270/579 [00:03<00:03, 93.07it/s]Loading weights:  49%|████▊     | 282/579 [00:03<00:03, 92.68it/s]Loading weights:  51%|█████     | 294/579 [00:03<00:03, 92.64it/s]Loading weights:  53%|█████▎    | 306/579 [00:03<00:02, 92.38it/s]Loading weights:  55%|█████▍    | 318/579 [00:03<00:02, 91.94it/s]Loading weights:  57%|█████▋    | 330/579 [00:03<00:02, 91.98it/s]Loading weights:  59%|█████▉    | 342/579 [00:04<00:02, 92.94it/s]Loading weights:  61%|██████    | 354/579 [00:04<00:02, 96.18it/s]Loading weights:  63%|██████▎   | 366/579 [00:04<00:02, 97.98it/s]Loading weights:  65%|██████▌   | 378/579 [00:04<00:01, 101.12it/s]Loading weights:  68%|██████▊   | 392/579 [00:04<00:01, 111.34it/s]Loading weights:  70%|██████▉   | 404/579 [00:04<00:01, 111.73it/s]Loading weights:  72%|███████▏  | 416/579 [00:04<00:01, 106.31it/s]Loading weights:  74%|███████▎  | 427/579 [00:04<00:01, 100.92it/s]Loading weights:  76%|███████▌  | 438/579 [00:04<00:01, 102.21it/s]Loading weights:  78%|███████▊  | 450/579 [00:05<00:01, 105.05it/s]Loading weights:  80%|███████▉  | 462/579 [00:05<00:01, 103.90it/s]Loading weights:  82%|████████▏ | 474/579 [00:05<00:01, 104.29it/s]Loading weights:  84%|████████▍ | 486/579 [00:05<00:00, 103.73it/s]Loading weights:  86%|████████▌ | 498/579 [00:05<00:00, 103.60it/s]Loading weights:  89%|████████▉ | 514/579 [00:05<00:00, 116.18it/s]Loading weights:  91%|█████████ | 526/579 [00:05<00:00, 115.04it/s]Loading weights:  94%|█████████▍| 543/579 [00:05<00:00, 122.08it/s]Loading weights:  96%|█████████▌| 557/579 [00:05<00:00, 119.27it/s]Loading weights:  98%|█████████▊| 569/579 [00:06<00:00, 117.04it/s]Loading weights: 100%|██████████| 579/579 [00:06<00:00, 94.45it/s] 
+[realizednull] none op=none c_w4_5=0 dnll_w0_5=0 max_abs_Y_w0_5=0 ppl_w0_5=4.06979
+[realizednull] band op=zero c_w4_5=0.0435806 dnll_w0_5=0.0437588 max_abs_Y_w0_5=0.101647 ppl_w0_5=4.25183
+[realizednull] anti32 op=zero c_w4_5=4.1058 dnll_w0_5=3.58954 max_abs_Y_w0_5=4.53701 ppl_w0_5=147.398
+[realizednull] haar_s0 op=zero c_w4_5=0.0136472 dnll_w0_5=0.00804216 max_abs_Y_w0_5=0.0183504 ppl_w0_5=4.10265
+[realizednull] haar_s1 op=zero c_w4_5=0.0141353 dnll_w0_5=0.00595487 max_abs_Y_w0_5=0.0157923 ppl_w0_5=4.09409
+[realizednull] haar_s2 op=zero c_w4_5=0.00616503 dnll_w0_5=0.00672609 max_abs_Y_w0_5=0.0202331 ppl_w0_5=4.09725
+[realizednull] bottomsigma32 op=zero c_w4_5=-0.000838845 dnll_w0_5=-0.000430162 max_abs_Y_w0_5=0.00788327 ppl_w0_5=4.06804
+[realizednull] topsigma32 op=zero c_w4_5=4.34499 dnll_w0_5=3.64429 max_abs_Y_w0_5=4.70271 ppl_w0_5=155.693
+[realizednull] topenergy32 op=zero c_w4_5=3.78161 dnll_w0_5=3.12245 max_abs_Y_w0_5=3.92584 ppl_w0_5=92.3922
+[realizednull] topenergy128 op=zero c_w4_5=4.23816 dnll_w0_5=3.71171 max_abs_Y_w0_5=4.51008 ppl_w0_5=166.552
+[realizednull] em_s3 op=zero c_w4_5=0.461069 dnll_w0_5=0.277451 max_abs_Y_w0_5=0.51422 ppl_w0_5=5.37115
+[realizednull] em_s4 op=zero c_w4_5=0.491686 dnll_w0_5=0.281889 max_abs_Y_w0_5=0.538719 ppl_w0_5=5.39504
+[realizednull] em_s5 op=zero c_w4_5=0.485732 dnll_w0_5=0.284474 max_abs_Y_w0_5=0.49821 ppl_w0_5=5.40901
+[q14] G14-PRE FAIL on windows 0-5
+[realizednull] ident_zero op=zero c_w4_5=0 dnll_w0_5=0 max_abs_Y_w0_5=0 ppl_w0_5=4.06979
+[realizednull] band_dup op=zero c_w4_5=0.0435806 dnll_w0_5=0.0437588 max_abs_Y_w0_5=0.101647 ppl_w0_5=4.25183
+[realizednull] haar_s3 op=zero c_w4_5=0.0125445 dnll_w0_5=0.0061957 max_abs_Y_w0_5=0.0159856 ppl_w0_5=4.09508
+[realizednull] em_s0 op=zero c_w4_5=0.329954 dnll_w0_5=0.219691 max_abs_Y_w0_5=0.53563 ppl_w0_5=5.0697
+[realizednull] em_s1 op=zero c_w4_5=0.289956 dnll_w0_5=0.19515 max_abs_Y_w0_5=0.433438 ppl_w0_5=4.9468
+[realizednull] em_s2 op=zero c_w4_5=0.364981 dnll_w0_5=0.235997 max_abs_Y_w0_5=0.546839 ppl_w0_5=5.15304
+[realizednull] spec_s0 op=zero c_w4_5=0.349495 dnll_w0_5=0.244451 max_abs_Y_w0_5=0.569544 ppl_w0_5=5.19679
+[realizednull] spec_s1 op=zero c_w4_5=0.325033 dnll_w0_5=0.188378 max_abs_Y_w0_5=0.345419 ppl_w0_5=4.91341
+[realizednull] spec_s2 op=zero c_w4_5=0.274056 dnll_w0_5=0.159058 max_abs_Y_w0_5=0.303685 ppl_w0_5=4.77144
+[realizednull] spec_s3 op=zero c_w4_5=0.357686 dnll_w0_5=0.217341 max_abs_Y_w0_5=0.431804 ppl_w0_5=5.0578
+[realizednull] spec_s4 op=zero c_w4_5=0.430362 dnll_w0_5=0.254215 max_abs_Y_w0_5=0.512334 ppl_w0_5=5.24779
+[realizednull] band_zt op=zero_text c_w4_5=0.0378878 dnll_w0_5=0.0426901 max_abs_Y_w0_5=0.106299 ppl_w0_5=4.24729
+[realizednull] em_zt_s0 op=zero_text c_w4_5=0.326543 dnll_w0_5=0.217887 max_abs_Y_w0_5=0.532187 ppl_w0_5=5.06056
+[realizednull] ident_mean op=mean c_w4_5=0 dnll_w0_5=0 max_abs_Y_w0_5=0 ppl_w0_5=4.06979
+[realizednull] band_mean op=mean c_w4_5=0.0318033 dnll_w0_5=0.0296521 max_abs_Y_w0_5=0.0716086 ppl_w0_5=4.19227
+[realizednull] em_mean_s0 op=mean c_w4_5=0.148409 dnll_w0_5=0.126305 max_abs_Y_w0_5=0.344545 ppl_w0_5=4.61769
+[realizednull] em_mean_s1 op=mean c_w4_5=0.151947 dnll_w0_5=0.11944 max_abs_Y_w0_5=0.31238 ppl_w0_5=4.58611
+[realizednull] em_mean_s2 op=mean c_w4_5=0.191826 dnll_w0_5=0.140857 max_abs_Y_w0_5=0.338381 ppl_w0_5=4.68538
+[realizednull] em_mean_s3 op=mean c_w4_5=0.258454 dnll_w0_5=0.164549 max_abs_Y_w0_5=0.29971 ppl_w0_5=4.79771
+[realizednull] em_mean_s4 op=mean c_w4_5=0.291685 dnll_w0_5=0.171002 max_abs_Y_w0_5=0.292285 ppl_w0_5=4.82877
+[realizednull] em_mean_s5 op=mean c_w4_5=0.282424 dnll_w0_5=0.16974 max_abs_Y_w0_5=0.296901 ppl_w0_5=4.82269
+[realizednull] spec_mean_s0 op=mean c_w4_5=0.109668 dnll_w0_5=0.0795415 max_abs_Y_w0_5=0.158036 ppl_w0_5=4.40673
+[realizednull] haar_mean_s0 op=mean c_w4_5=0.01244 dnll_w0_5=0.00558333 max_abs_Y_w0_5=0.0180152 ppl_w0_5=4.09257
+[realizednull] topenergy32_mean op=mean c_w4_5=0.494541 dnll_w0_5=0.342274 max_abs_Y_w0_5=0.575448 ppl_w0_5=5.73085
+[realizednull] topsigma32_mean op=mean c_w4_5=1.31091 dnll_w0_5=0.95472 max_abs_Y_w0_5=1.49063 ppl_w0_5=10.5731

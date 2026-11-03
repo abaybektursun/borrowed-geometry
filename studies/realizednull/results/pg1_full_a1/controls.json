@@ -1,0 +1,638 @@
+{
+ "phase": "discovery",
+ "windows": {
+  "C": "0-63",
+  "D": "64-97",
+  "G-ID1/3": "0-97"
+ },
+ "gates": {
+  "G-ENV": {
+   "value": {
+    "missing": [],
+    "_attn_implementation": "eager"
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-MASK": {
+   "value": {
+    "native": "causal",
+    "decision_mode": "causal",
+    "forced_masks": "on",
+    "selftest": {
+     "causal": true,
+     "bidir": true,
+     "prefixlm": true
+    }
+   },
+   "pass": true,
+   "label": null,
+   "gating": false,
+   "r3_required": false,
+   "mask_unknown": false
+  },
+  "G-PRE1": {
+   "value": {
+    "ppl_none": 22.028909932895683,
+    "reference": 22.02970644601963
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PRE2": {
+   "value": {
+    "band": {
+     "dnll": 0.15249267051602636,
+     "dnll_gb1": 0.1522054330595834,
+     "tol": 0.003044108661191668,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PRE3": {
+   "value": {
+    "em_s0": {
+     "dnll": 0.45282318323649495,
+     "dnll_gb1": 0.45389672823286276,
+     "tol": 0.009077934564657256,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PRE4": {
+   "value": {
+    "em_s1": {
+     "dnll": 0.3290915098228015,
+     "dnll_gb1": 0.3284780527533297,
+     "tol": 0.006569561055066594,
+     "pass": true
+    },
+    "em_s2": {
+     "dnll": 0.5448062960258556,
+     "dnll_gb1": 0.542875633542923,
+     "tol": 0.01085751267085846,
+     "pass": true
+    },
+    "spec_s0": {
+     "dnll": 0.4451547846102266,
+     "dnll_gb1": 0.4448054711408016,
+     "tol": 0.008896109422816031,
+     "pass": true
+    },
+    "spec_s1": {
+     "dnll": 0.2688528746717621,
+     "dnll_gb1": 0.2688131977981537,
+     "tol": 0.005376263955963074,
+     "pass": true
+    },
+    "spec_s2": {
+     "dnll": 0.3976918053734609,
+     "dnll_gb1": 0.3987909915219757,
+     "tol": 0.007975819830439514,
+     "pass": true
+    },
+    "topenergy32": {
+     "dnll": 6.21091730445427,
+     "dnll_gb1": 6.200426372944145,
+     "tol": 0.12400852745888291,
+     "pass": true
+    },
+    "topsigma32": {
+     "dnll": 4.109161482988881,
+     "dnll_gb1": 4.097428017176017,
+     "tol": 0.08194856034352034,
+     "pass": true
+    },
+    "anti32": {
+     "dnll": 4.074258270866979,
+     "dnll_gb1": 4.079206925477505,
+     "tol": 0.08158413850955011,
+     "pass": true
+    },
+    "haar_s0": {
+     "dnll": 0.008684116352708689,
+     "dnll_gb1": 0.008547488671578582,
+     "tol": 0.002,
+     "pass": true,
+     "recorded_only": true
+    },
+    "haar_s1": {
+     "dnll": 0.002275171435685159,
+     "dnll_gb1": 0.0018930185707170214,
+     "tol": 0.002,
+     "pass": true,
+     "recorded_only": true
+    },
+    "haar_s2": {
+     "dnll": 0.009173075256505996,
+     "dnll_gb1": 0.009292851784029341,
+     "tol": 0.002,
+     "pass": true,
+     "recorded_only": true
+    },
+    "bottomsigma32": {
+     "dnll": 0.00020348139714507555,
+     "dnll_gb1": -0.0003684389071798532,
+     "tol": 0.002,
+     "pass": true,
+     "recorded_only": true
+    }
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-ID1": {
+   "value": {
+    "max_abs_Y": 0.0,
+    "windows": "0-97"
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-ID3": {
+   "value": {
+    "max_abs_Y": 0.0,
+    "windows": "0-97"
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-ID2": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-SCALE": {
+   "value": 17.4102798278859,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-POS": {
+   "value": {
+    "c_topenergy32": 6.594352398092156,
+    "haar_max": 0.009862584267439852
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-EMATCH": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-REACH:rt": {
+   "value": {
+    "unreachable_draws": [],
+    "unreachable_layers": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PIVOT:rt": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-EXHAUST:rt": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-MATCH:rt": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-GEN:rt": {
+   "value": [
+    6
+   ],
+   "pass": false,
+   "label": "draw does not count",
+   "gating": false
+  },
+  "G-REACH:rtall": {
+   "value": {
+    "unreachable_draws": [],
+    "unreachable_layers": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-PIVOT:rtall": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-EXHAUST:rtall": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-MATCH:rtall": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-GEN:rtall": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-REACH:rthalf": {
+   "value": {
+    "unreachable_draws": [],
+    "unreachable_layers": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-PIVOT:rthalf": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-EXHAUST:rthalf": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-MATCH:rthalf": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-GEN:rthalf": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-REACH:rt2x": {
+   "value": {
+    "unreachable_draws": [
+     0,
+     1,
+     2
+    ],
+    "unreachable_layers": [
+     17
+    ]
+   },
+   "pass": false,
+   "label": "excluded from G-DOSE",
+   "gating": false
+  },
+  "G-PIVOT:rt2x": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-EXHAUST:rt2x": {
+   "value": 1.0,
+   "pass": false,
+   "label": "excluded from G-DOSE",
+   "gating": false
+  },
+  "G-MATCH:rt2x": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-GEN:rt2x": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-REACH:emt": {
+   "value": {
+    "unreachable_draws": [],
+    "unreachable_layers": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PIVOT:emt": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-EXHAUST:emt": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-MATCH:emt": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-GEN:emt": {
+   "value": [
+    6
+   ],
+   "pass": false,
+   "label": "draw does not count",
+   "gating": false
+  },
+  "G-DRAWS:E": {
+   "value": {
+    "valid": 40,
+    "planned": 40
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-DRAWS:M": {
+   "value": {
+    "valid": 40,
+    "planned": 40
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-DRAWS:R": {
+   "value": {
+    "valid": 39,
+    "planned": 40
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-DRAWS:T": {
+   "value": {
+    "valid": 39,
+    "planned": 40
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-MDENOM": {
+   "value": {
+    "c_band_mean": 0.005255487388662656,
+    "ci": [
+     0.0015448404151632827,
+     0.009017279497482317
+    ],
+    "haar_mean_max": 0.0077200444202723895
+   },
+   "pass": true,
+   "label": null,
+   "gating": false,
+   "fires": false
+  },
+  "G-BRACKET:E": {
+   "value": {
+    "share": 0.0,
+    "flagged": [],
+    "references": [
+     0.009862584267439852,
+     6.594352398092156
+    ]
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BRACKET:M": {
+   "value": {
+    "share": 0.0,
+    "flagged": [],
+    "references": [
+     0.0077200444202723895,
+     0.4014120206221401
+    ]
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BRACKET:R": {
+   "value": {
+    "share": 0.0,
+    "flagged": [],
+    "references": [
+     0.009862584267439852,
+     6.594352398092156
+    ]
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BRACKET:T": {
+   "value": {
+    "share": 0.0,
+    "flagged": [],
+    "references": [
+     0.009862584267439852,
+     6.594352398092156
+    ]
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BRACKET:spec": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:rtall": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:rthalf": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:rt2x": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:em_zt": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:rt_zt": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:rt_mean": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BRACKET:spec_mean": {
+   "value": {
+    "share": 0.0,
+    "flagged": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-DOSE": {
+   "value": {
+    "steps": {
+     "rt/rthalf": 2.10668811749671
+    },
+    "max_rt2x": null,
+    "c_topenergy32": 6.594352398092156
+   },
+   "pass": true,
+   "label": null,
+   "gating": true,
+   "n_steps": 1
+  },
+  "G-MEANPOS": {
+   "value": {
+    "c_topsigma32_mean": 0.4014120206221401,
+    "floor": 0.1
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-PSEUDO": {
+   "value": 0.02564102564102564,
+   "pass": true,
+   "label": null,
+   "gating": false
+  },
+  "G-BOOT:E": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-READOUT:E": {
+   "value": {
+    "missing": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BOOT:M": {
+   "value": 0.0026,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-READOUT:M": {
+   "value": {
+    "missing": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BOOT:R": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-READOUT:R": {
+   "value": {
+    "missing": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-BOOT:T": {
+   "value": 0.0,
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-READOUT:T": {
+   "value": {
+    "missing": []
+   },
+   "pass": true,
+   "label": null,
+   "gating": true
+  },
+  "G-NOLEAK": {
+   "value": [],
+   "pass": true,
+   "label": null,
+   "gating": false
+  }
+ }
+}

@@ -1,0 +1,226 @@
+{
+ "stages": {
+  "B": 0.100396475,
+  "C": 7.658803887499994,
+  "C4": 2.8432545000000005
+ },
+ "total": 10.602454862499995,
+ "by_run": {
+  "stage_b_sonnet:live-judge": {
+   "calls": 1,
+   "batch_calls": 0,
+   "models": {
+    "claude-sonnet-5-5": 1
+   },
+   "finish_reasons": {
+    "end_turn": 1
+   },
+   "tokens": {
+    "prompt_tokens": 5316,
+    "cache_creation_input_tokens": 1987,
+    "cache_read_input_tokens": 0,
+    "completion_tokens": 172
+   },
+   "output_tokens_per_call": 172.0,
+   "cache_read_fraction": 0.0,
+   "input_multiplier": 1.0680199917841984,
+   "dollars": 0.0173195,
+   "files": {
+    "live-judge": "f545cf98787fd4357e47cb53bb2dbc0e4ee380b6c7ded3a91050f56ae76ecadb"
+   }
+  },
+  "stage_b_haiku:live-judge": {
+   "calls": 1,
+   "batch_calls": 0,
+   "models": {
+    "claude-haiku-5-5": 1
+   },
+   "finish_reasons": {
+    "end_turn": 1
+   },
+   "tokens": {
+    "prompt_tokens": 5316,
+    "cache_creation_input_tokens": 1987,
+    "cache_read_input_tokens": 0,
+    "completion_tokens": 381
+   },
+   "output_tokens_per_call": 381.0,
+   "cache_read_fraction": 0.0,
+   "input_multiplier": 1.0680199917841984,
+   "dollars": 0.000970475,
+   "files": {
+    "live-judge": "cc3ddc48e1ee24cf6f059fb75f36f32d17b4eb4143c77b062e11d08d657e4f9d"
+   }
+  },
+  "stage_b_sonnet:batch-judge": {
+   "calls": 10,
+   "batch_calls": 10,
+   "models": {
+    "claude-sonnet-5-5": 10
+   },
+   "finish_reasons": {
+    "end_turn": 10
+   },
+   "tokens": {
+    "prompt_tokens": 55354,
+    "cache_creation_input_tokens": 15922,
+    "cache_read_input_tokens": 0,
+    "completion_tokens": 1370
+   },
+   "output_tokens_per_call": 137.0,
+   "cache_read_fraction": 0.0,
+   "input_multiplier": 1.0558462876704642,
+   "dollars": 0.0821065,
+   "files": {
+    "batch-judge": "2d7a1ae1c3f7c81bf30c1378fe224d230bf1dfeed5bbed0de3e7640522a2ce3d"
+   }
+  },
+  "o7_gate_api_sonnet55:w4j-judge-s0,w4j-judge-s1": {
+   "calls": 720,
+   "batch_calls": 720,
+   "models": {
+    "claude-sonnet-5-5": 720
+   },
+   "finish_reasons": {
+    "end_turn": 720
+   },
+   "tokens": {
+    "prompt_tokens": 3925705,
+    "cache_creation_input_tokens": 317170,
+    "cache_read_input_tokens": 811928,
+    "completion_tokens": 91319
+   },
+   "output_tokens_per_call": 126.83194444444445,
+   "cache_read_fraction": 0.16062505304361022,
+   "input_multiplier": 0.8711240180873517,
+   "dollars": 4.859955299999993,
+   "files": {
+    "w4j-judge-s0": "6b8a955499222def9a0fd237e3053a7aa073474818a91ed6fac4c386336f6de5",
+    "w4j-judge-s1": "2b23f1bcdb875a7f2e9ca653aa1374bd71b3045e4a06e4a7c5f2b175ea965402"
+   }
+  },
+  "o7_gate_api_haiku55:w4j-judge-s0,w4j-judge-s1": {
+   "calls": 731,
+   "batch_calls": 731,
+   "models": {
+    "claude-haiku-5-5": 731
+   },
+   "finish_reasons": {
+    "end_turn": 719,
+    "max_tokens": 3,
+    "refusal": 9
+   },
+   "tokens": {
+    "prompt_tokens": 3981916,
+    "cache_creation_input_tokens": 481429,
+    "cache_read_input_tokens": 667162,
+    "completion_tokens": 289859
+   },
+   "output_tokens_per_call": 396.52393980848154,
+   "cache_read_fraction": 0.13003822039420276,
+   "input_multiplier": 0.9064247354111398,
+   "dollars": 0.3049856724999997,
+   "files": {
+    "w4j-judge-s0": "af912ace0176455af6f56fce5a83e36f4ad0b404c9b5b057844f1aba332e42f1",
+    "w4j-judge-s1": "274065be0be24029934bcef624074648af66088d417eaec1968449364507bc0d"
+   }
+  },
+  "o7_gate_api_sonnet55_clusterer:w4c-clusterer-s0,w4c-clusterer-s1": {
+   "calls": 96,
+   "batch_calls": 96,
+   "models": {
+    "claude-sonnet-5-5": 96
+   },
+   "finish_reasons": {
+    "end_turn": 96
+   },
+   "tokens": {
+    "prompt_tokens": 1859356,
+    "cache_creation_input_tokens": 1448,
+    "cache_read_input_tokens": 137560,
+    "completion_tokens": 32614
+   },
+   "output_tokens_per_call": 339.7291666666667,
+   "cache_read_fraction": 0.06883630810002582,
+   "input_multiplier": 0.9382284708891874,
+   "dollars": 2.0379920000000005,
+   "files": {
+    "w4c-clusterer-s0": "904b22f7e2f97bf3e9245c4da2def22e6ea5083cd7b1a84c556e71828d703858",
+    "w4c-clusterer-s1": "073069ce3b63b7c36351a521fc22cf8a5ffa056dc0d1e361adcc790d535475f0"
+   }
+  },
+  "s_agree_haiku55:w4j-judge-s0": {
+   "calls": 1003,
+   "batch_calls": 1003,
+   "models": {
+    "claude-haiku-5-5": 1003
+   },
+   "finish_reasons": {
+    "end_turn": 1000,
+    "max_tokens": 3
+   },
+   "tokens": {
+    "prompt_tokens": 5422025,
+    "cache_creation_input_tokens": 1373120,
+    "cache_read_input_tokens": 242683,
+    "completion_tokens": 390945
+   },
+   "output_tokens_per_call": 389.77567298105686,
+   "cache_read_fraction": 0.034482655728443494,
+   "input_multiplier": 1.017742022112504,
+   "dollars": 0.45587091500000027,
+   "files": {
+    "w4j-judge-s0": "c1cc5ed47009dd6e63e2da8de7220d138ef64ec42f103269b5ddaa8a70456e77"
+   }
+  },
+  "o7_gate_api_sonnet55_clusterer_medium:w4c-clusterer-s0,w4c-clusterer-s1": {
+   "calls": 97,
+   "batch_calls": 97,
+   "models": {
+    "claude-sonnet-5-5": 97
+   },
+   "finish_reasons": {
+    "end_turn": 97
+   },
+   "tokens": {
+    "prompt_tokens": 56955,
+    "cache_creation_input_tokens": 1002672,
+    "cache_read_input_tokens": 956360,
+    "completion_tokens": 35374
+   },
+   "output_tokens_per_call": 364.680412371134,
+   "cache_read_fraction": 0.4743879796843928,
+   "input_multiplier": 0.6973909057945314,
+   "dollars": 1.5828010000000006,
+   "files": {
+    "w4c-clusterer-s0": "0c91c1d771a314c766dc9368937358b7109b4c94b859e374f571f33f898c47d9",
+    "w4c-clusterer-s1": "ab67425a3881a3159ecffb82478e21e461783f11d692744005682c1da67a8bf0"
+   }
+  },
+  "o7_gate_api_sonnet55_clusterer_high:w4c-clusterer-s0,w4c-clusterer-s1": {
+   "calls": 93,
+   "batch_calls": 93,
+   "models": {
+    "claude-sonnet-5-5": 93
+   },
+   "finish_reasons": {
+    "end_turn": 93
+   },
+   "tokens": {
+    "prompt_tokens": 185735,
+    "cache_creation_input_tokens": 444490,
+    "cache_read_input_tokens": 1335110,
+    "completion_tokens": 77119
+   },
+   "output_tokens_per_call": 829.236559139785,
+   "cache_read_fraction": 0.6793294781805647,
+   "input_multiplier": 0.4451447208745583,
+   "dollars": 1.2604534999999997,
+   "files": {
+    "w4c-clusterer-s0": "31854a91dd96562525310c2ce391f0842ceb4b9dbc4f1eb08ce0f5630fad7d0b",
+    "w4c-clusterer-s1": "7b463735b7630610773c1c78c3ea5f8388144747345caf0e765223b8c7ed74d6"
+   }
+  }
+ },
+ "prices": "analyze.py PRICES (list, USD per M); batch rows x 0.5"
+}
