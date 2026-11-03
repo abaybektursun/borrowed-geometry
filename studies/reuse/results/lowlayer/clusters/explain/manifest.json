@@ -50,5 +50,18 @@
   "n_poles": 128,
   "harvest": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/tmp7qmp0768",
   "utc": "2026-11-03T11:26:37.467515Z"
+ },
+ "models_by_role": {
+  "answered": {
+   "clusterer": {
+    "anthropic/claude-sonnet-5-5": 256
+   }
+  },
+  "requested": {
+   "clusterer": {
+    "anthropic/claude-sonnet-5-5": 256
+   }
+  },
+  "utc": "2026-11-03T13:00:01.278024Z"
  }
 }
