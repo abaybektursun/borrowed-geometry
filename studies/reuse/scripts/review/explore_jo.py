@@ -76,7 +76,7 @@ def main():
     ax.axvline(0, color=MUTED, lw=1.0, ls=":")
     ax.set_ylim(0, 1.6)
     ax.set_xticks(offs)
-    ax.set_xlabel("grid checkpoints from the top-50 birth", color=INK)
+    ax.set_xlabel("grid checkpoints from UNITE's birth (J's median activation reaches the pole's 99.9th percentile)", color=INK, fontsize=8)
     ax.set_ylabel("J/O*: the pole's mean activation on the new cluster over the old", color=INK, fontsize=8)
     ax.set_title("Scale-free: the new cluster relative to the old, aligned to the birth (median, interquartile band)", color=INK, fontsize=9)
     g = res["primary"]["two_step_gain_at_tb"]; g2 = res["fresh"]["two_step_gain_at_tb"]

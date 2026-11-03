@@ -84,7 +84,7 @@ def main():
         rowsO.append([r[b + o] if 0 <= b + o < T else np.nan for o in offs])
     ax.plot(offs, np.nanmedian(np.array(rowsO), 0), color=OLD, lw=1.8, ls="--", label="r_O median, both sets")
     ax.axvline(0, color=MUTED, lw=1.0, ls=":")
-    ax.text(0.1, 1.75, "t_b: the cluster enters the top 50", color=MUTED, fontsize=8, va="top")
+    ax.text(0.1, 1.75, "t_b: UNITE's birth (J's median activation reaches the pole's 99.9th percentile)", color=MUTED, fontsize=8, va="top")
     ax.set_xticks(offs)
     ax.set_xticklabels([str(o) for o in offs], fontsize=8)
     ax.set_xlabel("grid checkpoints from the birth checkpoint", color=INK)
@@ -108,7 +108,7 @@ def main():
     ax.legend(fontsize=8, frameon=False, loc="center right")
     style(ax)
     if V.get("amendment"):
-        fig.text(0.5, 0.005, f"SPEC5 amendment {V['amendment']}: s_P(t) is the scale pipeline's own median at each checkpoint ({V['inputs'].get('scale_run', 'scale run')}); "
+        fig.text(0.5, 0.005, f"SPEC5 amendment {V['amendment']}, a post-unblinding exploratory deviation (no rule reading): s_P(t) is the scale pipeline's own median at each checkpoint ({V['inputs'].get('scale_run', 'scale run')}); "
                  f"source {pathlib.Path(a.verdict).as_posix()}", ha="center", va="bottom", fontsize=7, color=MUTED)
         fig.tight_layout(rect=(0, 0.03, 1, 1))
     else:
