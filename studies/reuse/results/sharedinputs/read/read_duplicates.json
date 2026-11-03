@@ -1,0 +1,25 @@
+{
+ "n_reverse": 135,
+ "dup_of_crossK": 100,
+ "dup_of_crossO": 17,
+ "no_case_for_K": 18,
+ "mismatch": 0,
+ "Kown_dup_of_own": 117,
+ "examples": [
+  [
+   "L06N10970-:c2 reverse_c3",
+   "L06N10970-:c3 crossO",
+   true
+  ],
+  [
+   "L06N2537+:c2 reverse_c3",
+   "L06N2537+:c3 crossK_c2",
+   true
+  ],
+  [
+   "L06N2537+:c3 reverse_c2",
+   "L06N2537+:c2 crossK_c3",
+   true
+  ]
+ ]
+}

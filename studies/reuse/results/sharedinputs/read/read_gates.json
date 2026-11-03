@@ -1,0 +1,21 @@
+{
+ "B_count": 3412,
+ "n_files": 833,
+ "n_set_members_in_B": 0,
+ "n_ranked": 619,
+ "n_not_first50_outside_B": 0,
+ "unexcluded_members_in_B": 1211,
+ "unexcluded_sets_with_B": 409,
+ "identity_max_abs_change": 0.0,
+ "a_before_max_diff_same_contexts": 0.0,
+ "parent_child_pairs": {
+  "n": 17,
+  "neurons": 16,
+  "median_new_on_old": 0.28878673512403913,
+  "median_old_on_new": 0.3342242613435713,
+  "median_new_minus_old": -0.00775225205388852,
+  "lo": -0.0661943868682767,
+  "hi": 0.04268843695124013,
+  "share_new_gt_old": 0.47058823529411764
+ }
+}
