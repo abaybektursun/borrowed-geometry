@@ -112,6 +112,22 @@ def test_figures_raise_on_missing_elements(unblinded, tmp_path):
     assert not (tmp_path / "bad").exists()
 
 
+def test_figures_q14_selection_and_g14pre(unblinded, tmp_path):
+    """Session 2 (§9.6 step 7): with θ_R not formed, F1 raises; `only` checks and draws the named figures alone,
+    `prefix` names their files, and F5 draws G14-PRE when verdict.json → preflight carries it."""
+    v = json.loads((unblinded / "verdict.json").read_text())
+    v["figures"]["F1"].update(claim=None, number=None, interval=None)
+    v["preflight"]["G14-PRE"] = {"value": {"ppl_rel_tol": 0.001}, "pass": True}
+    v["figures"]["F5"].update(number=6.1854, interval=[6.1808, 6.1931],
+                              null={"gb3_ppl_none": 6.1869, "rel_by_arm": {"none": 2.4e-4, "topsigma32": 6.7e-4}})
+    (tmp_path / "q14.json").write_text(json.dumps(v))
+    with pytest.raises(ValueError, match=r"F1: required elements missing"):
+        N6.render(tmp_path / "q14.json", tmp_path / "all")
+    files = N6.render(tmp_path / "q14.json", tmp_path / "some", only=("F2", "F5"), prefix="q14_")
+    assert [p.rsplit("/", 1)[1] for p in files] == ["q14_F2.pdf", "q14_F2.png", "q14_F5.pdf", "q14_F5.png"]
+    assert sorted(x.name for x in (tmp_path / "some").iterdir()) == [p.rsplit("/", 1)[1] for p in files]
+
+
 def test_topup_pools_draws(tmp_path):
     """§6.5, §9.4 step 7: a top-up run with RT slots 40–59 pools into 60 RT draws and 40 for the other families on
     D and on F, the power figures are rewritten at the pooled D, and G-CROSSJOB passes; each pooled draw's ratio
