@@ -15,7 +15,7 @@ UNITE dates a cluster's birth by a threshold crossing: the first checkpoint at w
 | hypothesis | statement | refuted when |
 |---|---|---|
 | H_signature | The threshold-free break of J/O* (Chen et al.'s break(f, Δ)) lands within one grid step of t_b more often than shuffled dates allow | the observed share's interval lies at or below the shuffled null's 95th percentile (E1) |
-| H_context-event | The single contexts behind J's mean jump at nearly the same checkpoint (an event hidden by the mean) | the median within-case dispersion of the contexts' jump times is at or above the dispersion under contexts drawn from different cases (E2) |
+| H_context-event | The single contexts behind J's mean jump at nearly the same checkpoint (an event hidden by the mean), more than the same pole's other contexts do | J's concentration (the share of its contexts whose jump time is within one grid step of the case's median jump time) is not above the same pole's mixed J and O* contexts' concentration by its interval (E2) |
 | H_old-decline-global (boring) | Under the layer's scale, J's level does not rise across the two steps into the birth while O*'s falls | J's two-step ratio under the global scale at or above 1.2 by its interval, or O*'s at or above 0.8 (E3; SPEC5's D2 under a scale that is not the pole's) |
 | H_drift | J/O* rises without an event: the largest adjacent log-rate of J/O* per unit of log-tokens is not concentrated at any checkpoint | the share of cases whose largest rate falls at the modal checkpoint exceeds the shuffled null's 95th percentile (E4; Chen et al.'s continuous x-axis) |
 | Instrument artifact | | any gate of §5 fails |
@@ -40,10 +40,10 @@ Items `inputs/birthobject_items.json` with sha256; the harvest banks as SPEC5 (`
 - Null power: the shuffled-dates null of E1 and E4 has a 95th percentile below 0.5 (room for the share to exceed it); failing input: the observed dates shuffled, which must land inside the null.
 - A failed gate stamps every rule "not read".
 
-## 6. Frozen rules (lines set on SPEC5's 240 cases before any forward; the values on the control data are written in the journal at the freeze)
+## 6. Frozen rules (lines set on SPEC5's 240 cases before any forward; the control values, `results/dating/explore_birthobject_lines.json` by `scripts/review/explore_birthobject_lines.py`, seed 1, with the pole's own scale standing in for the global scale: E1 share 0.275 [0.197, 0.353] and 0.341 [0.236, 0.444] against shuffled-dates 95th percentiles 0.268 and 0.330; E2 concentration of J 0.426 [0.387, 0.463] and 0.466 [0.407, 0.530] against the same pole's mixed set 0.453 and 0.401; E4 share at the modal checkpoint 0.128 [0.073, 0.184] and 0.132 [0.069, 0.204] against 0.168 and 0.198; every rule has room to fire in either direction)
 
 - **E1.** Share of live cases with |break(log J/O*, 1) − t_b| ≤ 1, interval by bootstrap over neurons (2,000 draws, seed 0); the null: the same share with each case's t_b replaced by another live case's t_b (2,000 shuffles), its 95th percentile. Interval above the null's 95th percentile → H_signature not refuted (and the Decision's event branch); at or below → H_signature refuted.
-- **E2.** For each live case with at least 6 contexts in J whose c_x has a valid jump, the dispersion of the contexts' jump times (median absolute deviation in grid steps); the median over cases, with interval; the null: contexts drawn from 6 different live cases of the same layer tercile, 2,000 draws. Median below the null's 5th percentile → H_context-event not refuted; otherwise refuted.
+- **E2.** For each live case with at least 6 contexts in J and 6 in O* whose c_x has a valid jump: the concentration of J, the share of J's contexts whose jump time lies within one grid step of J's median jump time; the same-pole control, the concentration of a set of 3 J and 3 O* contexts of the same case (seeded draw); both as means over cases with bootstrap intervals over neurons (2,000 draws, seed 0), and their paired difference. The difference's interval above 0 → H_context-event not refuted; otherwise refuted. Reported: the old cluster's own concentration, and the null of contexts drawn from six different cases of the same tercile (which the pole's shared trajectory makes a wrong null: on SPEC5's cases J's concentration 0.43 and 0.47 exceeds it, 0.35, and equals the same pole's old cluster's, 0.42 and 0.45, and the mixed set's, 0.45 and 0.40).
 - **E3.** r_J^g(t_b)/r_J^g(t_b−2) and r_O^g(t_b)/r_O^g(t_b−2), medians with intervals over live cases: J's interval at or above 1.2 or O*'s at or above 0.8 → H_old-decline-global refuted; J's below 1.2 and O*'s below 0.8 → not refuted; otherwise not separated (SPEC5 §6 D2's form).
 - **E4.** The checkpoint of each live case's largest log-rate of J/O* per log-token; the share at the modal checkpoint, with interval; the null: the share at the mode under shuffled pair labels within case, 95th percentile. Share above the null's 95th percentile → H_drift refuted (events concentrate); otherwise H_drift not refuted. Reported: the modal checkpoint and whether it is t_b.
 - **Reported, no rule:** J/O* curves aligned to t_b (SPEC5's figure on the new set); the two-step gain into t_b over the case's gain elsewhere (SPEC5's 0.97 on its fresh set, as the known comparison); D1 to D3 of SPEC5 under the median, mean and global scales, side by side; per-context curves for six cases in the samples.
@@ -52,14 +52,14 @@ Items `inputs/birthobject_items.json` with sha256; the harvest banks as SPEC5 (`
 
 | quantity | predicted | refuted if |
 |---|---|---|
-| E1 share at the birth; shuffled null 95th percentile | 0.20 [0.12, 0.30]; 0.22 | share outside [0.05, 0.5] |
-| E2 median dispersion; null 5th percentile | 3.0 [2.0, 4.0] grid steps; 2.0 | outside [0.5, 6] |
+| E1 share at the birth; shuffled null 95th percentile | 0.30 [0.22, 0.38]; 0.30 | share outside [0.05, 0.55] |
+| E2 concentration of J; of the same pole's mixed set | 0.44 [0.38, 0.50]; 0.43 | outside [0.25, 0.65] |
 | E3 J ratio; O* ratio under the global scale | 1.15 [1.0, 1.35]; 0.85 [0.7, 1.0] | outside [0.7, 2.0]; outside [0.4, 1.3] |
-| E4 share at the modal checkpoint; null 95th percentile | 0.20 [0.12, 0.30]; 0.25 | outside [0.05, 0.6] |
+| E4 share at the modal checkpoint; null 95th percentile | 0.13 [0.07, 0.20]; 0.18 | outside [0.05, 0.5] |
 | two-step gain into t_b over the case's gain elsewhere | 1.0 [0.9, 1.1] | outside [0.7, 1.5] |
 | GPU hours (16 loads, two stages and the ā pass) | 1.8 [1.3, 2.6] | over 3.5 |
 
-The author expects drift (E1 and E4 at chance, E2 at the null), with E3 reading the old cluster's decline under the global scale as SPEC5's median scale did.
+The author expects drift (E1 and E4 at chance, E2 at the same-pole control, as on SPEC5's cases), with E3 reading the old cluster's decline under the global scale as SPEC5's median scale did.
 
 ## 8. Threats
 
