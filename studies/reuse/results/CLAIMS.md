@@ -1,9 +1,32 @@
 # REUSE claims register (one line per load-bearing claim; status tags: PRE-REGISTERED, EXPLORATORY, INSTRUMENT ARTIFACT, WITHDRAWN, NOT SEPARATED; opened 2026-11-02 after the process check asked for it)
 
-Every row names the artifact key the claim resolves to. Prose in RESULTS.md, POST_full.md, README.md and NEXT.md cites the ID. Rows for Results 1 to 23 are to be added from the earlier reviews; this register starts with the three studies closed on 2026-11-02.
+Every row names the artifact key the claim resolves to. Prose in RESULTS.md, POST_full.md, README.md and NEXT.md cites the ID. Rows R1 to R23 are condensed from Results 1 to 23 and their reviews; C24 onward are the three studies closed on 2026-11-02.
 
 | ID | claim (one sentence) | artifact | status |
 |---|---|---|---|
+| R1 | H_reuse refuted at birth under the first pre-registration's rule R1 (median I 0.226 [0.170, 0.308] against the T_15 planted reference 0.174 [0.117, 0.221]). | `primary/verdict.json → rules.R1` | PRE-REGISTERED (SPEC1); superseded in reading by R13 |
+| R2 | The cross fall is specific to the old job's drivers and small (R2 0.084 [0.060, 0.122]). | `rules.R2`, `reported.absolute_falls.birth_live` | PRE-REGISTERED |
+| R3 | The rise of I over training (R3 0.098) is matched by the same-job ceiling; the mechanism sentence first attached to it is retracted (correction 2026-11-01). | `rules.R3`; `REVIEW_2026-11-01_second.md` F4 | PRE-REGISTERED; mechanism sentence WITHDRAWN |
+| R4 | Related new jobs reuse the old job's drivers (0.382) and unrelated ones do not (0.155), under the clusterer's labels. | `rules.R4`, `reported.I_unrelated_vs_planted` | PRE-REGISTERED, clusterer-dependent (R17, R20) |
+| R5 | At T_15 the real jobs' I is above the planted reference. | `reported.I_T15` | REPORTED, no rule |
+| R6 | Every SPEC1 gate passed with its failing input failing. | `primary/verdict.json → gates` | PRE-REGISTERED |
+| R7 | The real median sits near the planted end between the references. | `reported.position_own_ceilings` | REPORTED |
+| R8 | Half of the live jobs sit inside their tercile's planted band. | `reported.band_share` | REPORTED |
+| R9 | The sparse overlap of driver sets is low. | `reported.s` | REPORTED |
+| R10 | The direct attribution sum predicts most of each fall. | `primary/1/t*/metrics.json → linearity` | REPORTED |
+| R11 | Reuse at birth declines with later births. | `REVIEW_2026-11-01.md` | EXPLORATORY |
+| R12 | The verdicts do not depend on the fall aggregation. | `REVIEW_2026-11-01.md` | REPORTED |
+| R13 | With the two-neuron reference measured at the birth checkpoints (0.031 [0.021, 0.051]), H_reuse is not refuted (R1b). | `amend2/verdict2.json → rules.R1b` | PRE-REGISTERED (amendment 2) |
+| R14 | The cross fall is specific beyond an activity-matched control (R2b 0.126 [0.100, 0.141]). | `rules.R2b` | PRE-REGISTERED (amendment 2) |
+| R15 | The rise of I over training equals the same-job ceiling's (R3b 0.017 [−0.031, 0.053]). | `rules.R3b` | PRE-REGISTERED (amendment 2) |
+| R16 | The related jobs are not two populations (A2 neither); the driver sets do not converge (A3 no change). | `primary/offline2.json` | NOT SEPARATED / no change |
+| R17 | A topic judge did not reproduce the clusterer's labels; R4c not read. | `amend2/judge/verdict_judge.json` | NOT READ (control failed) |
+| R18 | A second judge question also failed its control (dated deviation from SPEC2 §4). | `amend2/judge_v2/verdict_judge.json` | EXPLORATORY (deviation) |
+| R19 | A Sonnet reader passes constructed controls and calls 109 of 129 clusterer jobs not coherent; H_coh refuted. | `phase0/verdict_coherence.json` | PRE-REGISTERED (Phase 0) |
+| R20 | Among coherent jobs the relatedness question fails its control (13 of 20); R4d not read. | `phase0/verdict_relatedness.json` | NOT READ (control failed) |
+| R21 | SPEC B (heads as drivers) is an instrument artifact: the room gate fails (−0.302 against 0.200). | `ab_primary/verdict_heads.json → gates.room` | INSTRUMENT ARTIFACT |
+| R22 | SPEC B's readable items (own 0.411, I_head 0.693, heads shared 0.50) are reported without a rule. | `ab_primary/verdict_heads.json → reported` | REPORTED, no rule |
+| R23 | SPEC A stopped at the sniper: the positive control failed at every r; no primary forward. | `ab_sniper/verdict_output/sniper_output.json` | STOPPED (positive control failed) |
 | C24 | With the top 1% by background activation excluded, the instrument's gates hold at every load (identity 0, known number 0 to 0.0031). | `birth/verdict_birth.json → gates` | PRE-REGISTERED |
 | C25 | At the birth checkpoints the new region's dependence on the old region's drivers, 0.207 [0.156, 0.291], exceeds the two-neuron null′ 0.012 [0.002, 0.024] (R1c; re-analysis of 150 seen cases). | `birth/verdict_birth.json → rules.R1c` | PRE-REGISTERED (re-analysis) |
 | C26 | At T_15 the same, 0.294 [0.229, 0.345] against 0.065 [0.034, 0.088] (R1c15). | `rules.R1c15` | PRE-REGISTERED (re-analysis) |
