@@ -1,13 +1,20 @@
-"""INSTRUMENTS E3 verdict (studies/instruments/SPEC_instruments.md §5.3, §5.4, §5.5, §8; amendments 16 to 18). Offline, 0 GPU, 0 API. Run once
-after driver_partition.py on the complete bank.
+"""INSTRUMENTS E3 verdict (studies/instruments/SPEC_instruments.md §5.3, §5.4, §5.5, §8; amendments 16 to 18 and 23 to 27). Offline, 0 GPU, 0 API.
+Run once after driver_partition.py on the complete bank.
 
     uv run --no-project --with numpy python studies/instruments/scripts/verdict_e3.py [--items ...] [--bank ...] [--partitions ...] [--samples ...] [--out ...]
     ... verdict_e3.py --failing-input {known,ac,sanity,ceiling,samples}      # writes under <out>/failing_input_<name>/
 
-Completeness first (exit 5): the job's metrics.json status done, an e3/<pole>.npz and a partitions.json record for every item pole.
+Completeness first (exit 5): the job's metrics.json status done, an e3/<pole>.npz and a partitions.json record for every item pole. On an incomplete
+bank whose metrics.json holds the known number (the frozen job asserts after the 20 known poles, so a known-number failure stops it there), the known
+number gate is still read from the banked known poles and written to <out>/known_number_e3.json before exit 5.
 Gates (each with its failing input):
-  known number   the job's per-case overlaps of the recomputed D'(J) with SPEC10's bank (metrics.json known_cases): median >= 0.9, and the job's own
-                 failing input (reversed rank order) recorded as failing. Failing input: the reversed-order overlaps in place of the overlaps. Exit 3.
+  known number   the job's per-case overlaps of the recomputed D'(J) with SPEC10's bank (metrics.json known_cases): median >= 0.9, and the failing
+                 input failing (median < 0.9). The failing input is the job's reversed-rank-order read; if its median is >= 0.9 (amendment 27), it is
+                 reported as a finding and the failing input becomes the contexts of a different pole. The job banked no different-pole read, so the
+                 verdict computes it from the banked A_U (A on U, fp16 times the row scale): for known case i, the pole Q of case i + 1 (cyclic, items'
+                 order), the top 50 of the sum over Q's J ranks of Q's A_U with SPEC10's load's B_t excluded, overlap with case i's banked D'(J). The
+                 same route on each pole's own J ranks is the positive control (it must reach 0.9 for the different-pole input to count) and is
+                 reported against the job's exact overlaps. Failing input: the failing input's overlaps in place of the overlaps. Exit 3.
   A = a * c      recomputed from the bank: per context max |top_A - top_a top_c| / max |top_A| <= 1e-5 on every context, and the job's full-row record
                  passing. Failing input: top_c_wrong (c with d_k from layer l + 1). Fails -> every rule cancelled (exit 4).
   partition sanity   on every included pole, both variants: ARI(V, V) = AMI(V, V) = 1 (to 1e-9) and the mean over 2,000 random partitions with V's sizes of
@@ -17,14 +24,17 @@ Gates (each with its failing input):
                  ARI with one random partition of C1's sizes in place of ARI(C0, C1). Fails -> R1 (H_input) cancelled (exit 4).
   samples        <samples>: the 5 sample poles, each with 50 contexts, C, K and V filled and its driver clusters listed. Failing input: a path that
                  does not exist. Fails -> every rule cancelled (exit 4).
-Rules over the included poles (a pole whose C has under 2 clusters is excluded and listed), medians over poles with a bootstrap over poles (2,000
-draws, numpy default_rng(0), 95% percentile interval of the median):
-  R1  D = ARI(V, C) - ARI(K, C), V masked (B_t columns removed). Interval above 0.05 -> H_input holds; entirely below 0 -> H_token holds; else not
-      separated. Reported: AMI's D, the unmasked V's D, the echo-removed D, the share of poles with ARI(V, C) above their own null 95th percentile
-      (H_boring refuted if above 0.15), median ARI(V, C) against the median null 95th percentile, ARI(K, C), the ceiling, each with AMI beside it.
-  R2  D = held-out accuracy (driver) - (token). Interval above 0.05 -> holds; entirely below 0 -> refuted; else not separated. Reported: the three
-      accuracies, the mean of D beside the frozen median (accuracies over 10 contexts make the per-pole D a multiple of 0.1).
-  detector   the flagged share by layer band (1 to 3, 4 to 31; mean of flags, bootstrap over poles) and by layer; the exploratory silhouette-floor flag.
+Rules over the included poles (a pole whose C has under 2 clusters is excluded and listed), bootstrap over poles (2,000 draws, numpy
+default_rng(0), 95% percentile interval):
+  R1  D = ARI(V, C) - ARI(K, C), V masked (B_t columns removed), median over poles. Interval above 0.05 -> H_input holds; entirely below -0.05 ->
+      H_token holds (amendment 23); else not separated. Reported: AMI's D read on the same lines (decides nothing), the unmasked V's D, the
+      echo-removed D, the share of poles with ARI(V, C) above their own null 95th percentile (H_boring refuted if above 0.15), median ARI(V, C)
+      against the median null 95th percentile, ARI(K, C), the ceiling, each with AMI beside it.
+  R2  D = held-out accuracy (driver) - (token), MEAN over poles (amendment 25). Interval above 0.05 -> holds; entirely below 0 -> refuted; else not
+      separated. Reported: the median of D (accuracies over 10 contexts make the per-pole D a multiple of 0.1), the three accuracies (median and mean).
+  detector (amendment 24)   a pole is flagged when its best silhouette over k = 2..8 exceeds its column-shuffle null's 95th percentile and ARI(V, C)
+      exceeds its permutation null's 95th percentile. The flagged share by layer band (layers 1 to 3, the low band of amendment 26, and 4 to 31; mean
+      of flags, bootstrap over poles) and by layer; each clause's share; the exploratory flag (best silhouette >= 0.25 and ARI above its null).
 Exit codes: 0 full read; 4 a cancelled rule; 5 incomplete bank; 1 a failing input that does not fail; 3 the known number not reproduced.
 Writes <out>/verdict_e3.json and <out>/GRID_e3.md. R3 (the reader) is studies/instruments/scripts/verdict_e3_r3.py.
 """
@@ -39,7 +49,7 @@ import numpy as np
 REPO = pathlib.Path(__file__).resolve().parents[3]
 E3 = REPO / "studies/instruments/results/e3"
 N_BOOT, SEED, KNOWN_LINE, AC_TOL, SANITY_TOL, BORING_LINE = 2000, 0, 0.9, 1e-5, 0.05, 0.15
-R1_LINES, R2_LINES = (0.05, 0.0), (0.05, 0.0)
+R1_LINES, R2_LINES = (0.05, -0.05), (0.05, 0.0)
 VARIANTS = ("masked", "unmasked")
 FAILING = ("known", "ac", "sanity", "ceiling", "samples")
 
@@ -72,13 +82,63 @@ def cell(x) -> str:
     return f"{x:.3f}" if isinstance(x, float) else str(x)
 
 
-def gate_known(m: dict, failing: bool) -> dict:
-    cases = m["known_cases"]
-    ov = [v["failing_input_overlap" if failing else "overlap"] for v in cases.values()]
+def known_reads(items: dict, bank: pathlib.Path) -> dict:
+    """D'(J) recomputed here from the banked A_U of the known poles (SPEC10's load's B_t excluded, top m by signed sum): `own` on each pole's own J
+    ranks (the positive control of this route) and `different_pole` (case i's banked D'(J) against the read of case i + 1's pole on its J ranks)."""
+    k = items["known"]
+    B = {(int(l), int(n)) for l, n in k["B_t_members"]}
+
+    def top(case: dict) -> set:
+        with np.load(bank / "e3" / f"{case['pole']}.npz") as z:
+            W, U = int(z["width"]), z["U"]
+            A = z["A_U"].astype(np.float64) * z["A_U_scale"].astype(np.float64)[:, None]
+        cols = [(int(u // W), int(u % W)) for u in U]
+        keep = np.array([c not in B for c in cols])
+        assert keep.sum() >= k["m"], (case["pole"], int(keep.sum()))
+        order = np.argsort(-np.where(keep, A[case["J_ranks"]].sum(0), -np.inf), kind="stable")[:k["m"]]
+        return {cols[i] for i in order}
+
+    cases = k["cases"]
+    assert len({c["pole"] for c in cases}) == len(cases) >= 2, "the known cases need at least two distinct poles"
+    tops = [top(c) for c in cases]
+    D = [{(int(l), int(n)) for l, n in c["D"]} for c in cases]
+    nxt = [(i + 1) % len(cases) for i in range(len(cases))]
+    return {"own": [len(t & d) / k["m"] for t, d in zip(tops, D)], "different_pole": [len(tops[j] & D[i]) / k["m"] for i, j in enumerate(nxt)],
+            "pairs": [[cases[i]["pole"], cases[j]["pole"]] for i, j in enumerate(nxt)]}
+
+
+def gate_known(m: dict, items: dict, bank: pathlib.Path, failing: bool) -> dict:
+    names = [c["pole"] for c in items["known"]["cases"]]
+    ov = np.array([m["known_cases"][p]["overlap"] for p in names])
+    rev = np.array([m["known_cases"][p]["failing_input_overlap"] for p in names])
+    reads = known_reads(items, bank)
+    rev_failed, own_med = bool(np.median(rev) < KNOWN_LINE), float(np.median(reads["own"]))
+    fi = rev if rev_failed else np.array(reads["different_pole"])
+    valid = rev_failed or own_med >= KNOWN_LINE
     rec = {"median_overlap": float(np.median(ov)), "min_overlap": float(np.min(ov)), "line": KNOWN_LINE, "n_cases": len(ov),
+           "reversed_order": {"median_overlap": float(np.median(rev)), "min_overlap": float(np.min(rev)), "failed": rev_failed,
+                              "finding": None if rev_failed else f"the reversed-rank-order contexts reproduce D'(J) at median overlap {np.median(rev):.3f} "
+                                                                 "(amendment 27): D'(J) depends little on which of the pole's contexts are summed"},
+           "different_pole": {"median_overlap": float(np.median(reads["different_pole"])), "overlaps": reads["different_pole"], "pairs": reads["pairs"],
+                              "source": "computed by the verdict from the banked A_U; the job banked no different-pole read"},
+           "own_from_A_U": {"median_overlap": own_med, "overlaps": reads["own"], "max_abs_diff_vs_job": float(np.max(np.abs(np.array(reads["own"]) - ov))),
+                            "role": "positive control of the A_U route; must reach the line for the different-pole input to count"},
+           "failing_input": "the contexts in reversed rank order (the job's read)" if rev_failed else "the contexts of a different pole (amendment 27)",
+           "failing_input_median_overlap": float(np.median(fi)), "failing_input_valid": bool(valid),
            "job_record": {k: m["known_number"][k] for k in ("median_overlap", "failing_input_median_overlap", "pass", "failing_input_failed")}}
-    rec["pass"] = bool(rec["median_overlap"] >= KNOWN_LINE and m["known_number"]["failing_input_failed"])
+    rec["failing_input_failed"] = bool(rec["failing_input_median_overlap"] < KNOWN_LINE and valid)
+    x = fi if failing else ov
+    rec["fed_median_overlap"] = float(np.median(x))
+    rec["pass"] = bool(np.median(x) >= KNOWN_LINE and valid and (failing or rec["failing_input_failed"]))
     return rec
+
+
+def print_known(k: dict):
+    r, d, o = k["reversed_order"], k["different_pole"], k["own_from_A_U"]
+    print(f"GATE known number: median overlap {k['fed_median_overlap']:.3f} fed (job's {k['median_overlap']:.3f}, min {k['min_overlap']:.3f}, line {KNOWN_LINE}, "
+          f"{k['n_cases']} cases); failing input: {k['failing_input']}, median {k['failing_input_median_overlap']:.3f} -> {'pass' if k['pass'] else 'FAIL'}")
+    print(f"  known number reads: reversed order {r['median_overlap']:.3f}{' (FINDING: ' + r['finding'] + ')' if r['finding'] else ''}; different pole "
+          f"(A_U) {d['median_overlap']:.3f}; own J from A_U {o['median_overlap']:.3f} (max |diff| vs job {o['max_abs_diff_vs_job']:.3f})")
 
 
 def gate_ac(bank: pathlib.Path, poles: list, m: dict, failing: bool) -> dict:
@@ -148,12 +208,19 @@ def main():
     missing = [p["pole"] for p in items["poles"] if not (bank / "e3" / f"{p['pole']}.npz").exists() or p["pole"] not in parts]
     if m.get("status") != "done" or missing:
         print(f"BANK_INCOMPLETE: status {m.get('status')}; {len(missing)} of {len(items['poles'])} poles without a bank or a partition, e.g. {missing[:3]}")
+        if "known_number" in m and all((bank / "e3" / f"{c['pole']}.npz").exists() for c in items["known"]["cases"]):
+            k = gate_known(m, items, bank, fi == "known")
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "known_number_e3.json").write_text(json.dumps({"mode": "bank incomplete: the known number only", "status": m.get("status"),
+                                                                   "known_number": k}, indent=1) + "\n", encoding="utf-8")
+            print_known(k)
+            print("KNOWN_NUMBER_E3", out / "known_number_e3.json")
         sys.exit(5)
     inc = [parts[p["pole"]] for p in items["poles"] if not parts[p["pole"]]["excluded"]]
     excluded = sorted(p["pole"] for p in items["poles"] if parts[p["pole"]]["excluded"])
 
     # ------------------------------------------------------------------ gates
-    G = {"known_number": gate_known(m, fi == "known"), "ac": gate_ac(bank, items["poles"], m, fi == "ac"), "sanity": gate_sanity(inc, fi == "sanity"),
+    G = {"known_number": gate_known(m, items, bank, fi == "known"), "ac": gate_ac(bank, items["poles"], m, fi == "ac"), "sanity": gate_sanity(inc, fi == "sanity"),
          "ceiling": gate_ceiling(parts, fi == "ceiling"), "samples": gate_samples(samples, items)}
     every_rule_cancelled = not (G["ac"]["pass"] and G["sanity"]["pass"] and G["samples"]["pass"] and G["known_number"]["pass"])
 
@@ -170,6 +237,7 @@ def main():
                   "echo_removed_D_ari": boot([r[v]["echo_removed"]["D_ari"] for r in inc if r[v]["echo_removed"]["D_ari"] is not None]),
                   "echo_removed_D_ami": boot([r[v]["echo_removed"]["D_ami"] for r in inc if r[v]["echo_removed"]["D_ami"] is not None]),
                   "heldout": {k: boot(col(lambda r: r[v]["heldout"][k])) for k in ("driver", "token", "majority")},
+                  "heldout_mean": {k: boot(col(lambda r: r[v]["heldout"][k]), np.mean) for k in ("driver", "token", "majority")},
                   "R2_D": boot(col(lambda r: r[v]["heldout"]["driver"] - r[v]["heldout"]["token"])),
                   "R2_D_mean": boot(col(lambda r: r[v]["heldout"]["driver"] - r[v]["heldout"]["token"]), np.mean)}
     ceil_all = [r["ceiling"] for r in parts.values() if r["ceiling"] is not None]
@@ -184,34 +252,42 @@ def main():
     else:
         R1 = {**rep["masked"]["D_ari"], "lines": {"holds_above": R1_LINES[0], "H_token_below": R1_LINES[1]},
               "reading": three_way(rep["masked"]["D_ari"], *R1_LINES, ("H_input holds", "H_token holds"))}
+    R1_ami = {**rep["masked"]["D_ami"], "role": "reported beside R1 (amendment 23); decides nothing",
+              "reading": "cancelled with R1" if R1["reading"] == "cancelled" else three_way(rep["masked"]["D_ami"], *R1_LINES, ("H_input holds", "H_token holds"))}
     if every_rule_cancelled:
         R2 = {"reading": "cancelled", "why": "a gate of the instrument failed"}
     else:
-        R2 = {**rep["masked"]["R2_D"], "lines": {"holds_above": R2_LINES[0], "refuted_below": R2_LINES[1]},
-              "reading": three_way(rep["masked"]["R2_D"], *R2_LINES, ("H_predict holds", "H_predict refuted"))}
+        R2 = {**rep["masked"]["R2_D_mean"], "statistic": "mean over poles (amendment 25)", "lines": {"holds_above": R2_LINES[0], "refuted_below": R2_LINES[1]},
+              "reading": three_way(rep["masked"]["R2_D_mean"], *R2_LINES, ("H_predict holds", "H_predict refuted"))}
+    R2_median = {**rep["masked"]["R2_D"], "role": "the median, reported beside R2 (amendment 25); decides nothing",
+                 "reading": "cancelled with R2" if R2["reading"] == "cancelled" else three_way(rep["masked"]["R2_D"], *R2_LINES, ("H_predict holds", "H_predict refuted"))}
 
     # ------------------------------------------------------------------ the detector
     bands = {"layers 1-3": [r for r in inc if r["layer"] <= 3], "layers 4-31": [r for r in inc if r["layer"] >= 4]}
     det = {"flag_by_band": {b: boot([r["masked"]["flag"] for r in rs], np.mean) if rs else None for b, rs in bands.items()},
+           "sil_above_null_by_band": {b: boot([r["masked"]["sil_above_null"] for r in rs], np.mean) if rs else None for b, rs in bands.items()},
+           "ari_above_null_by_band": {b: boot([r["masked"]["above_null_ari"] for r in rs], np.mean) if rs else None for b, rs in bands.items()},
            "flag_sil_floor_by_band_exploratory": {b: boot([r["masked"]["flag_sil_floor"] for r in rs], np.mean) if rs else None for b, rs in bands.items()},
            "flag_by_layer": {str(L): float(np.mean([r["masked"]["flag"] for r in inc if r["layer"] == L])) for L in sorted({r["layer"] for r in inc})},
            "n_by_layer": {str(L): sum(r["layer"] == L for r in inc) for L in sorted({r["layer"] for r in inc})},
            "k_sil_counts": {str(k): sum(r["masked"]["k_sil"] == k for r in inc) for k in range(2, 9)},
-           "note": "the frozen flag's first clause (k_silhouette >= 2) cannot fail when k ranges over 2..8; the flag equals above_null_ari"}
+           "flag": "best silhouette over k = 2..8 above its column-shuffle null's p95 and ARI(V, C) above its permutation null's p95 (amendment 24)",
+           "exploratory": "best silhouette >= 0.25 and ARI(V, C) above its permutation null's p95",
+           "bands": "layers 1-3 (the low band; layer 0 has no driver vector, amendment 26) and layers 4-31"}
 
     pred = [{"row": "median ARI(V, C)", "predicted": "0.12 [0.05, 0.25]", "observed": rep["masked"]["ari_VC"]},
             {"row": "null 95th percentile (median over poles)", "predicted": "0.08", "observed": rep["masked"]["null_ari_p95_median"]},
             {"row": "ceiling ARI(s0, s1), low-layer poles", "predicted": "0.35 [0.20, 0.50]", "observed": G["ceiling"]["median_ari_s0_s1"]},
             {"row": "ARI(K, C)", "predicted": "0.10 [0.03, 0.20]", "observed": rep["ari_KC"]},
             {"row": "R1 D", "predicted": "+0.03 [-0.05, 0.12] -> not separated", "refuted_when": "below 0", "observed": R1},
-            {"row": "R2 D", "predicted": "+0.05 [-0.05, 0.15] -> not separated", "refuted_when": "below 0", "observed": R2},
-            {"row": "flagged share, layers 1-3 (amendment 18; §5.5 says 0 to 3)", "predicted": "0.30 [0.10, 0.50]", "observed": det["flag_by_band"]["layers 1-3"]},
-            {"row": "flagged share, layers 4-31 (amendment 18)", "predicted": "0.55 [0.35, 0.75]", "observed": det["flag_by_band"]["layers 4-31"]},
+            {"row": "R2 D (mean over poles, amendment 25)", "predicted": "+0.05 [-0.05, 0.15] -> not separated", "refuted_when": "below 0", "observed": R2},
+            {"row": "flagged share, layers 1-3 (amendments 18, 24, 26; §5.5 says 0 to 3)", "predicted": "0.30 [0.10, 0.50]", "observed": det["flag_by_band"]["layers 1-3"]},
+            {"row": "flagged share, layers 4-31 (amendments 18, 24)", "predicted": "0.55 [0.35, 0.75]", "observed": det["flag_by_band"]["layers 4-31"]},
             {"row": "R3 (reader)", "predicted": "+0.07 -> not separated", "observed": "not read here: verdict_e3_r3.py"}]
-    V = {"mode": f"failing input: {fi}" if fi else "as banked", "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18",
+    V = {"mode": f"failing input: {fi}" if fi else "as banked", "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18 and 23-27",
          "inputs": {"items_sha256": sha256(a.items), "metrics_sha256": sha256(mpath), "partitions_sha256": sha256(ppath), "n_poles": len(items["poles"]),
                     "n_included": len(inc), "excluded": excluded, "excluded_rule": "C has fewer than 2 clusters"},
-         "gates": G, "R1": R1, "R2": R2, "H_boring": {"share_above_null": rep["masked"]["share_above_null_ari"], "line": BORING_LINE, "reading": boring},
+         "gates": G, "R1": R1, "R1_ami": R1_ami, "R2": R2, "R2_median": R2_median, "H_boring": {"share_above_null": rep["masked"]["share_above_null_ari"], "line": BORING_LINE, "reading": boring},
          "reported": rep, "detector": det, "predictions": pred, "bootstrap": {"draws": N_BOOT, "seed": SEED, "interval": "2.5 and 97.5 percentiles"}}
     out.mkdir(parents=True, exist_ok=True)
     (out / "verdict_e3.json").write_text(json.dumps(V, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -222,9 +298,7 @@ def main():
 
     # ------------------------------------------------------------------ report
     print(f"MODE {V['mode']}; {len(items['poles'])} poles, {len(inc)} included, excluded {excluded}")
-    k = G["known_number"]
-    print(f"GATE known number: median overlap {k['median_overlap']:.3f} (min {k['min_overlap']:.3f}, line {KNOWN_LINE}, {k['n_cases']} cases; job's "
-          f"reversed-order failing input {k['job_record']['failing_input_median_overlap']:.3f}) -> {'pass' if k['pass'] else 'FAIL'}")
+    print_known(G["known_number"])
     print(f"GATE A = a * c: banked top-200 max rel {G['ac']['max_rel_banked_top200']:.2e}, job full rows max rel {m['ac']['max_rel']:.2e} (tol {AC_TOL}) "
           f"-> {'pass' if G['ac']['pass'] else 'FAIL'}")
     s = G["sanity"]
@@ -238,13 +312,16 @@ def main():
         r = rep[v]
         print(f"{v}: D_ari {fmt(r['D_ari'])}; D_ami {fmt(r['D_ami'])}; ARI(V,C) {fmt(r['ari_VC'])} vs null p95 {r['null_ari_p95_median']:.3f}; "
               f"above null {r['share_above_null_ari']['value']:.3f}; echo-removed D {fmt(r['echo_removed_D_ari'])}")
-        print(f"{v}: held-out driver {r['heldout']['driver']['value']:.3f} token {r['heldout']['token']['value']:.3f} majority "
-              f"{r['heldout']['majority']['value']:.3f}; R2 D median {fmt(r['R2_D'])}, mean {fmt(r['R2_D_mean'])}")
+        print(f"{v}: held-out mean driver {r['heldout_mean']['driver']['value']:.3f} token {r['heldout_mean']['token']['value']:.3f} majority "
+              f"{r['heldout_mean']['majority']['value']:.3f}; R2 D mean {fmt(r['R2_D_mean'])}, median {fmt(r['R2_D'])}")
     print(f"ARI(K, C) {fmt(rep['ari_KC'])}; AMI(K, C) {fmt(rep['ami_KC'])}; ceiling over all poles with two samples {fmt(rep['ceiling_all_poles']['ari'])}")
-    print(f"RULE R1: {fmt(R1) if 'lo' in R1 else ''} -> {R1['reading']}{'' if 'lo' in R1 else ' (' + R1['why'] + ')'}")
-    print(f"RULE R2: {fmt(R2) if 'lo' in R2 else ''} -> {R2['reading']}{'' if 'lo' in R2 else ' (' + R2['why'] + ')'}")
+    print(f"RULE R1: {fmt(R1) if 'lo' in R1 else ''} -> {R1['reading']}{'' if 'lo' in R1 else ' (' + R1['why'] + ')'} | AMI beside it: {fmt(R1_ami)} -> {R1_ami['reading']}")
+    print(f"RULE R2 (mean): {fmt(R2) if 'lo' in R2 else ''} -> {R2['reading']}{'' if 'lo' in R2 else ' (' + R2['why'] + ')'} | median beside it: "
+          f"{fmt(R2_median)} -> {R2_median['reading']}")
     print(f"H_boring: share above null {share:.3f} (line {BORING_LINE}) -> {boring}")
     print("DETECTOR flagged share: " + "; ".join(f"{b} {fmt(x) if x else 'none'}" for b, x in det["flag_by_band"].items()))
+    print("  silhouette above its null: " + "; ".join(f"{b} {x['value']:.3f}" for b, x in det["sil_above_null_by_band"].items() if x)
+          + " | exploratory flag (silhouette >= 0.25): " + "; ".join(f"{b} {fmt(x)}" for b, x in det["flag_sil_floor_by_band_exploratory"].items() if x))
     print("VERDICT_E3", out / "verdict_e3.json")
     code = 3 if not G["known_number"]["pass"] else 4 if (every_rule_cancelled or not G["ceiling"]["pass"]) else 0
     if fi:

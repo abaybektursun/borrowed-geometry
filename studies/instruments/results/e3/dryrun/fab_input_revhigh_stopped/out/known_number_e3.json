@@ -1,0 +1,163 @@
+{
+ "mode": "bank incomplete: the known number only",
+ "status": "running",
+ "known_number": {
+  "median_overlap": 1.0,
+  "min_overlap": 1.0,
+  "line": 0.9,
+  "n_cases": 20,
+  "reversed_order": {
+   "median_overlap": 1.0,
+   "min_overlap": 1.0,
+   "failed": false,
+   "finding": "the reversed-rank-order contexts reproduce D'(J) at median overlap 1.000 (amendment 27): D'(J) depends little on which of the pole's contexts are summed"
+  },
+  "different_pole": {
+   "median_overlap": 0.0,
+   "overlaps": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pairs": [
+    [
+     "L27N1030+",
+     "L08N1031-"
+    ],
+    [
+     "L08N1031-",
+     "L06N1032+"
+    ],
+    [
+     "L06N1032+",
+     "L28N1033-"
+    ],
+    [
+     "L28N1033-",
+     "L04N1034+"
+    ],
+    [
+     "L04N1034+",
+     "L19N1035-"
+    ],
+    [
+     "L19N1035-",
+     "L06N1036+"
+    ],
+    [
+     "L06N1036+",
+     "L12N1037-"
+    ],
+    [
+     "L12N1037-",
+     "L17N1038+"
+    ],
+    [
+     "L17N1038+",
+     "L15N1039-"
+    ],
+    [
+     "L15N1039-",
+     "L15N1040+"
+    ],
+    [
+     "L15N1040+",
+     "L04N1041-"
+    ],
+    [
+     "L04N1041-",
+     "L04N1042+"
+    ],
+    [
+     "L04N1042+",
+     "L07N1043-"
+    ],
+    [
+     "L07N1043-",
+     "L04N1044+"
+    ],
+    [
+     "L04N1044+",
+     "L22N1045-"
+    ],
+    [
+     "L22N1045-",
+     "L18N1046+"
+    ],
+    [
+     "L18N1046+",
+     "L22N1047-"
+    ],
+    [
+     "L22N1047-",
+     "L11N1048+"
+    ],
+    [
+     "L11N1048+",
+     "L21N1049-"
+    ],
+    [
+     "L21N1049-",
+     "L27N1030+"
+    ]
+   ],
+   "source": "computed by the verdict from the banked A_U; the job banked no different-pole read"
+  },
+  "own_from_A_U": {
+   "median_overlap": 1.0,
+   "overlaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.98,
+    1.0,
+    1.0,
+    1.0,
+    0.98,
+    1.0,
+    0.98,
+    1.0,
+    1.0,
+    0.98
+   ],
+   "max_abs_diff_vs_job": 0.020000000000000018,
+   "role": "positive control of the A_U route; must reach the line for the different-pole input to count"
+  },
+  "failing_input": "the contexts of a different pole (amendment 27)",
+  "failing_input_median_overlap": 0.0,
+  "failing_input_valid": true,
+  "job_record": {
+   "median_overlap": 1.0,
+   "failing_input_median_overlap": 1.0,
+   "pass": true,
+   "failing_input_failed": false
+  },
+  "failing_input_failed": true,
+  "fed_median_overlap": 1.0,
+  "pass": true
+ }
+}

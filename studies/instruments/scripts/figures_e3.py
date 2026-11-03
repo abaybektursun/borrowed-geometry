@@ -6,10 +6,12 @@
 
 Panel a: per pole (dots, one per included pole) ARI(V, C) with V masked and unmasked, ARI(K, C) and the ceiling ARI(C sample 0, C sample 1); a black
 bar at each median with its bootstrap interval; each pole's null 95th percentile summarized by the median over poles (grey dashed line) and 0 (grey
-line). Title: R1's reading with D and its interval. Panel b: held-out accuracy per pole, driver, token, majority (masked V), medians with intervals;
-title: R2's reading. Panel d: the detector's flagged share by layer band (mean of flags, bootstrap interval) beside amendment 18's predicted
-intervals (hatched) and the 0.05 share a null pole is flagged at (grey dashed). Footer: verdict path and commit. A verdict read from a fabricated
-bank (partitions inputs under a dryrun directory) is stamped DRY RUN in the title.
+line). Title: R1's reading with D, its interval and its lines (amendment 23). Panel b: held-out accuracy per pole, driver, token, majority (masked
+V), means with bootstrap intervals (R2 reads the mean, amendment 25); title: R2's reading. Panel d: the detector's flagged share (amendment 24: best
+silhouette above its column-shuffle null's p95 and ARI(V, C) above its null's p95) by layer band, layers 1 to 3 (the low band, amendment 26) and 4 to
+31, mean of flags with a bootstrap interval, beside amendment 18's predicted intervals (hatched) and the 0.05 share a null pole is flagged at most
+(grey dashed). Footer: verdict path and commit. A verdict read from a fabricated bank (partitions inputs under a dryrun directory) is stamped DRY RUN
+in the title.
 """
 import argparse
 import json
@@ -79,10 +81,11 @@ def main():
     ax.set_xticks(range(len(cols)), [c[0] for c in cols], color=INK)
     ax.set_ylabel("adjusted Rand index with the clusterer's partition C", color=INK)
     d = R1 if "lo" in R1 else rep["masked"]["D_ari"]
-    ax.set_title(f"a  R1: D = ARI(V,C) - ARI(K,C) = {d['value']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]\n-> {R1['reading']}", loc="left", color=INK, fontsize=10)
+    ax.set_title(f"a  R1: D = ARI(V,C) - ARI(K,C) = {d['value']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}] (median)\n-> {R1['reading']}"
+                 f"  (H_input above +0.05, H_token below -0.05)", loc="left", color=INK, fontsize=10)
 
     # ------------------------------------------------------------------ panel b
-    ho = rep["masked"]["heldout"]
+    ho = rep["masked"]["heldout_mean"]
     for i, (k, lab, col) in enumerate((("driver", "driver\n(nearest centroid)", BLUE), ("token", "token\n(same marked token)", ORANGE),
                                         ("majority", "majority\nbaseline", NULL))):
         strip(bx, i, [r["masked"]["heldout"][k] for r in inc], col, rng)
@@ -91,8 +94,9 @@ def main():
     bx.set_xticks(range(3), ["driver\ncentroid", "token\nsame string", "majority\nbaseline"], color=INK)
     bx.set_ylim(-0.05, 1.05)
     bx.set_ylabel("held-out accuracy (10 contexts per pole)", color=INK)
-    d2 = R2 if "lo" in R2 else rep["masked"]["R2_D"]
-    bx.set_title(f"b  R2: driver - token = {d2['value']:+.2f} [{d2['lo']:+.2f}, {d2['hi']:+.2f}]\n-> {R2['reading']}", loc="left", color=INK, fontsize=10)
+    d2 = R2 if "lo" in R2 else rep["masked"]["R2_D_mean"]
+    bx.set_title(f"b  R2: mean(driver - token) = {d2['value']:+.3f} [{d2['lo']:+.3f}, {d2['hi']:+.3f}]\n-> {R2['reading']}  (bars: means)", loc="left",
+                 color=INK, fontsize=10)
 
     # ------------------------------------------------------------------ panel d
     bands = [b for b, iv in det["flag_by_band"].items() if iv]
@@ -104,11 +108,12 @@ def main():
         dx.plot([i + 0.2] * 2, [iv["lo"], iv["hi"]], color=INK, lw=1.2)
         dx.text(i + 0.2, iv["hi"] + 0.02, f"{iv['value']:.2f}\n(n {iv['n']})", ha="center", color=INK, fontsize=9)
     dx.axhline(0.05, color=NULL, ls="--", lw=1.2)
-    dx.text(len(bands) - 0.5, 0.05, "null pole flagged at 0.05", color=INK2, fontsize=8, va="bottom", ha="right")
-    dx.set_xticks(range(len(bands)), bands, color=INK)
+    dx.text((len(bands) - 1) / 2, 0.05, "null\n<= 0.05", color=INK2, fontsize=8, va="bottom", ha="center")
+    dx.set_xticks(range(len(bands)), [{"layers 1-3": "layers 1-3\n(low band; layer 0\nhas no drivers)", "layers 4-31": "layers 4-31"}[b] for b in bands], color=INK)
     dx.set_ylim(0, 1.1)
     dx.set_ylabel("share of poles flagged multi-job", color=INK)
-    dx.set_title("d  share flagged multi-job, by band\nhatched: predicted (am. 18); blue: observed", loc="left", color=INK, fontsize=10)
+    dx.set_title("d  share flagged multi-job, by band\nflag: silhouette and ARI(V,C)\neach above its null's p95\nhatched: predicted (am. 18); blue: observed",
+                 loc="left", color=INK, fontsize=10)
 
     stamp = "DRY RUN (fabricated bank) - " if dry else ""
     fig.suptitle(f"{stamp}E3: does the neuron's input split its top contexts the way the clusterer does? Olmo-3-7B at T_15", x=0.01, ha="left",

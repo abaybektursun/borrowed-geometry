@@ -1,10 +1,10 @@
 {
  "mode": "failing input: known",
- "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18",
+ "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18 and 23-27",
  "inputs": {
-  "items_sha256": "b2a38fc26f6175e63bcfc224c17125f6e539c33a9d53798126718cf8e9a8852c",
-  "metrics_sha256": "8dd94b0a88e782ea6380cb4e6664677921321fb10815e2aaf7a87dbf0aff3318",
-  "partitions_sha256": "e3680bc5259801473bd227ea4fb9df5c3aa7d40319592aa50cea452d3e712bff",
+  "items_sha256": "00669d654a0b4a59a2893f920726624e327291e127c715b2c2dc8a781594bad5",
+  "metrics_sha256": "8d855ce1c356caf60e3673492e3ce30ca963c8ef480a48962e944ab8e238f2e6",
+  "partitions_sha256": "c42f92e874e8e1a22c027732e40a24eada296400d8dc50e2232347ef9226847f",
   "n_poles": 60,
   "n_included": 59,
   "excluded": [
@@ -14,16 +14,162 @@
  },
  "gates": {
   "known_number": {
-   "median_overlap": 0.12839363503877663,
-   "min_overlap": 0.020687126002605097,
+   "median_overlap": 1.0,
+   "min_overlap": 1.0,
    "line": 0.9,
    "n_cases": 20,
+   "reversed_order": {
+    "median_overlap": 0.5700000000000001,
+    "min_overlap": 0.02,
+    "failed": true,
+    "finding": null
+   },
+   "different_pole": {
+    "median_overlap": 0.0,
+    "overlaps": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pairs": [
+     [
+      "L27N1030+",
+      "L08N1031-"
+     ],
+     [
+      "L08N1031-",
+      "L06N1032+"
+     ],
+     [
+      "L06N1032+",
+      "L28N1033-"
+     ],
+     [
+      "L28N1033-",
+      "L04N1034+"
+     ],
+     [
+      "L04N1034+",
+      "L19N1035-"
+     ],
+     [
+      "L19N1035-",
+      "L06N1036+"
+     ],
+     [
+      "L06N1036+",
+      "L12N1037-"
+     ],
+     [
+      "L12N1037-",
+      "L17N1038+"
+     ],
+     [
+      "L17N1038+",
+      "L15N1039-"
+     ],
+     [
+      "L15N1039-",
+      "L15N1040+"
+     ],
+     [
+      "L15N1040+",
+      "L04N1041-"
+     ],
+     [
+      "L04N1041-",
+      "L04N1042+"
+     ],
+     [
+      "L04N1042+",
+      "L07N1043-"
+     ],
+     [
+      "L07N1043-",
+      "L04N1044+"
+     ],
+     [
+      "L04N1044+",
+      "L22N1045-"
+     ],
+     [
+      "L22N1045-",
+      "L18N1046+"
+     ],
+     [
+      "L18N1046+",
+      "L22N1047-"
+     ],
+     [
+      "L22N1047-",
+      "L11N1048+"
+     ],
+     [
+      "L11N1048+",
+      "L21N1049-"
+     ],
+     [
+      "L21N1049-",
+      "L27N1030+"
+     ]
+    ],
+    "source": "computed by the verdict from the banked A_U; the job banked no different-pole read"
+   },
+   "own_from_A_U": {
+    "median_overlap": 1.0,
+    "overlaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.98,
+     1.0,
+     1.0,
+     1.0,
+     0.98,
+     1.0,
+     0.98,
+     1.0,
+     1.0,
+     0.98
+    ],
+    "max_abs_diff_vs_job": 0.020000000000000018,
+    "role": "positive control of the A_U route; must reach the line for the different-pole input to count"
+   },
+   "failing_input": "the contexts in reversed rank order (the job's read)",
+   "failing_input_median_overlap": 0.5700000000000001,
+   "failing_input_valid": true,
    "job_record": {
-    "median_overlap": 0.9728527370395283,
-    "failing_input_median_overlap": 0.12839363503877663,
+    "median_overlap": 1.0,
+    "failing_input_median_overlap": 0.5700000000000001,
     "pass": true,
     "failing_input_failed": true
    },
+   "failing_input_failed": true,
+   "fed_median_overlap": 0.5700000000000001,
    "pass": false
   },
   "ac": {
@@ -67,9 +213,25 @@
   "reading": "cancelled",
   "why": "a gate of the instrument failed (known number, A = a * c, partition sanity or samples)"
  },
+ "R1_ami": {
+  "value": 1.0016536035933827,
+  "lo": 0.988480506642463,
+  "hi": 1.017475816987901,
+  "n": 59,
+  "reading": "H_input holds",
+  "role": "reported beside R1 (amendment 23); decides nothing"
+ },
  "R2": {
   "reading": "cancelled",
   "why": "a gate of the instrument failed"
+ },
+ "R2_median": {
+  "value": 0.7,
+  "lo": 0.7,
+  "hi": 0.8,
+  "n": 59,
+  "reading": "H_predict holds",
+  "role": "the median, reported beside R2 (amendment 25); decides nothing"
  },
  "H_boring": {
   "share_above_null": {
@@ -150,6 +312,26 @@
      "value": 0.3,
      "lo": 0.2,
      "hi": 0.3,
+     "n": 59
+    }
+   },
+   "heldout_mean": {
+    "driver": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n": 59
+    },
+    "token": {
+     "value": 0.2677966101694915,
+     "lo": 0.2237288135593221,
+     "hi": 0.311864406779661,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.3067796610169492,
+     "lo": 0.2677966101694915,
+     "hi": 0.3457627118644068,
      "n": 59
     }
    },
@@ -237,6 +419,26 @@
      "n": 59
     }
    },
+   "heldout_mean": {
+    "driver": {
+     "value": 0.6389830508474577,
+     "lo": 0.5457203389830508,
+     "hi": 0.7355932203389831,
+     "n": 59
+    },
+    "token": {
+     "value": 0.2677966101694915,
+     "lo": 0.2237288135593221,
+     "hi": 0.311864406779661,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.3067796610169492,
+     "lo": 0.2677966101694915,
+     "hi": 0.3457627118644068,
+     "n": 59
+    }
+   },
    "R2_D": {
     "value": 0.30000000000000004,
     "lo": 0.19999999999999996,
@@ -280,6 +482,34 @@
  },
  "detector": {
   "flag_by_band": {
+   "layers 1-3": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 30
+   }
+  },
+  "sil_above_null_by_band": {
+   "layers 1-3": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 30
+   }
+  },
+  "ari_above_null_by_band": {
    "layers 1-3": {
     "value": 1.0,
     "lo": 1.0,
@@ -368,7 +598,9 @@
    "7": 0,
    "8": 0
   },
-  "note": "the frozen flag's first clause (k_silhouette >= 2) cannot fail when k ranges over 2..8; the flag equals above_null_ari"
+  "flag": "best silhouette over k = 2..8 above its column-shuffle null's p95 and ARI(V, C) above its permutation null's p95 (amendment 24)",
+  "exploratory": "best silhouette >= 0.25 and ARI(V, C) above its permutation null's p95",
+  "bands": "layers 1-3 (the low band; layer 0 has no driver vector, amendment 26) and layers 4-31"
  },
  "predictions": [
   {
@@ -411,7 +643,7 @@
    }
   },
   {
-   "row": "R2 D",
+   "row": "R2 D (mean over poles, amendment 25)",
    "predicted": "+0.05 [-0.05, 0.15] -> not separated",
    "refuted_when": "below 0",
    "observed": {
@@ -420,7 +652,7 @@
    }
   },
   {
-   "row": "flagged share, layers 1-3 (amendment 18; §5.5 says 0 to 3)",
+   "row": "flagged share, layers 1-3 (amendments 18, 24, 26; §5.5 says 0 to 3)",
    "predicted": "0.30 [0.10, 0.50]",
    "observed": {
     "value": 1.0,
@@ -430,7 +662,7 @@
    }
   },
   {
-   "row": "flagged share, layers 4-31 (amendment 18)",
+   "row": "flagged share, layers 4-31 (amendments 18, 24)",
    "predicted": "0.55 [0.35, 0.75]",
    "observed": {
     "value": 1.0,
