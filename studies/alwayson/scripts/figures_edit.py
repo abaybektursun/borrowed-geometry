@@ -56,7 +56,7 @@ def main():
     b0 = X["bootstraps"][0]
     rlo = [b0["share_intervals"][k][0] for k in ARMS]; rhi = [b0["share_intervals"][k][1] for k in ARMS]
     bars(ax, rep, rlo, rhi, f"repetition flag alone (amendment 2b, exploratory): reads\nR_1^rep = {X['R_rep']['A1']:.3f} [{b0['R_intervals']['A1'][0]:.3f}, {b0['R_intervals']['A1'][1]:.3f}] over the floor 0.15",
-         "share of the 200 answers with a repeated 10-gram (each arm's own 95% bootstrap)")
+         "share of the 200 answers with a repeated 10-gram\n(95% bootstrap per arm)")
     ax.axhline(0.5, color=MUTED, lw=1, ls=":"); ax.text(-0.3, 0.52, "room floor 0.50", fontsize=7, color=MUTED, ha="left")
     ax = axes[2]
     ks = ARMS[1:]; x = np.arange(len(ks))
