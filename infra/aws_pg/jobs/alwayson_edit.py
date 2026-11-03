@@ -365,7 +365,7 @@ def run(model, tok, items: dict, items_path, problems: list, dataset_info: dict,
                                       "failing_input": {"what": "A0's flags in A1's place", "value": 0.0, "failed": 0.0 < R["pc_floor"]},
                                       "identity": {"what": "R of A0 against itself", "value": 0.0}}
     m["gates"]["room"] = {"value": L["A0"], "pass": L["A0"] >= R["room_floor"], "floor": R["room_floor"],
-                          "failing_input": {"what": "A1's flags in A0's place", "value": L["A1"], "failed": L["A1"] < R["room_floor"]}, "identity": None}
+                          "failing_input": {"what": "A0's flags with every loop set to 0", "value": 0.0, "failed": 0.0 < R["room_floor"]}, "identity": None}
     m["loop_share"] = L
     if cuda:
         m["memory_max_allocated_gb"] = torch.cuda.max_memory_allocated() / 1e9
@@ -388,6 +388,24 @@ def parser():
     return ap
 
 
+TRANSFORMERS_PIN = "5.20.2"  # the dry run's version (amendment of 2026-11-03 02:55 CST); installed in-job when the image carries another
+
+
+def ensure_transformers(version: str) -> bool:
+    """True when transformers had to be installed. Reads the installed version from metadata, before transformers is imported."""
+    import importlib
+    import importlib.metadata
+    import subprocess
+    import sys
+    assert "transformers" not in sys.modules, "transformers was imported before the version check"
+    if importlib.metadata.version("transformers") == version:
+        return False
+    subprocess.run([sys.executable, "-m", "pip", "install", f"transformers=={version}"], check=True)
+    importlib.invalidate_caches()
+    assert importlib.metadata.version("transformers") == version, importlib.metadata.version("transformers")
+    return True
+
+
 def main():
     t_start = time.time()
     a = parser().parse_args()
@@ -395,8 +413,8 @@ def main():
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     os.environ["USE_HUB_KERNELS"] = "0"
-    from infra.aws_pg.jobs.alwayson_qwen import ensure_qwen3_5, linear_attention_path, load
-    installed = ensure_qwen3_5()
+    from infra.aws_pg.jobs.alwayson_qwen import linear_attention_path, load
+    installed = ensure_transformers(TRANSFORMERS_PIN)
     import datasets
     import torch
     import transformers

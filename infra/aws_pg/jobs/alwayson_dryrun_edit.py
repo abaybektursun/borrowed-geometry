@@ -55,7 +55,7 @@ TEMPLATE = ("{%- for m in messages %}{{- '<|im_start|>' + m.role + '\\n' + m.con
             "{{- '<think>\\n' }}{%- else %}{{- '<think>\\n\\n</think>\\n\\n' }}{%- endif %}{%- endif %}")
 PLANT = {"A0": 10, "A1": 4, "A2": 9, "A3": 10, "A4": 7}
 MODES = {"known_swapped": "known_number", "restore_edited": "restore", "identity_editor": "identity_forward", "positive_base": "positive_control",
-         "room_editor": "room", "detector_shuffled": "detector", "completeness_199": "completeness"}
+         "room_zeroed": "room", "detector_shuffled": "detector", "completeness_199": "completeness"}
 
 
 def tiny_model():

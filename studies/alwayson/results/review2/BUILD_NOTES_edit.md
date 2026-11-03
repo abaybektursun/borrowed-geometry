@@ -41,7 +41,7 @@ cut, loop, exact, text, ids), and `identity_logits.npz` (the last-position logit
    PASS failing input restore_edited: gate restore failed, exit 1
    PASS failing input identity_editor: gate identity_forward failed, exit 1
    PASS failing input positive_base: gate positive_control failed, exit 1
-   PASS failing input room_editor: gate room failed, exit 1
+   PASS failing input room_zeroed: gate room failed, exit 1
    PASS failing input detector_shuffled: gate detector failed, exit 1
    PASS failing input completeness_199: gate completeness failed, exit 1
    ALWAYSON_DRYRUN_EDIT_OK

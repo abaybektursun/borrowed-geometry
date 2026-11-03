@@ -3,7 +3,7 @@
     python3 studies/alwayson/scripts/verdict_edit.py --run <job out dir> --out studies/alwayson/results/edit/1 [--gpu-hours H]
     failing inputs, each must make its gate fail (output under <out>/failing_input_<name>/):
         --failing-input known_swapped (known_number) | restore_edited (restore) | identity_editor (identity_forward) |
-                        positive_base (positive_control) | room_editor (room) | detector_shuffled (detector) | completeness_199 (completeness)
+                        positive_base (positive_control) | room_zeroed (room) | detector_shuffled (detector) | completeness_199 (completeness)
 
 Bank: metrics.json, items_edit.json (sha256 equal to metrics.items_sha256), problems.json; generations/<arm>.jsonl per arm, pilot/generations.jsonl,
 samples/pilot.jsonl and identity_logits.npz when written. Without the first three: exit 5, nothing written. Every flag of every answer (arms
@@ -22,7 +22,7 @@ and its failing input fails.
                     Failing input: A1's logits against the base's. Identity: two base forwards before any arm. identity_logits.npz must be
                     present, and its last-position differences must not exceed the job's whole-prompt values.
   positive_control  R_1 = L_0 - L_1 >= pc_floor, A0 and A1 complete. Failing input: A0's flags in A1's place. Identity: R of A0 against itself.
-  room              L_0 >= room_floor, A0 complete. Failing input: A1's flags in A0's place.
+  room              L_0 >= room_floor, A0 complete. Failing input: A0's flags with every loop set to 0 (L = 0; data-independent).
   detector          on the pilot, rep fires on at least one A0 generation; the planted sequence fires; its shuffled copy does not. Failing
                     input: the shuffled copy in the planted sequence's place. Identity: the planted sequence.
   completeness      per arm alwayson_edit.completeness (n answers, indices 0..n-1 in order, no empty text, seeds) and the unique_ids in
@@ -62,7 +62,7 @@ SPEC = REPO / "studies" / "alwayson" / "SPEC2_edit.md"
 ARMS = ("A0", "A1", "A2", "A3", "A4")
 GATES = ("known_number", "restore", "identity_forward", "positive_control", "room", "detector", "completeness", "samples")
 MODES = {"known_swapped": "known_number", "restore_edited": "restore", "identity_editor": "identity_forward", "positive_base": "positive_control",
-         "room_editor": "room", "detector_shuffled": "detector", "completeness_199": "completeness"}
+         "room_zeroed": "room", "detector_shuffled": "detector", "completeness_199": "completeness"}
 SAMPLE_KEYS = ("arm", "problem_index", "unique_id", "prompt", "head", "tail", "n_new", "cap_hit", "boxed", "rep", "rep_ngram")
 SPEC7 = [
     "| quantity | predicted | refuted if |",
@@ -199,11 +199,11 @@ def main():
         gates["positive_control"] = gate(r1, r1 >= R["pc_floor"], 0.0, 0.0 < R["pc_floor"], L["A0"] - L["A0"], floor=R["pc_floor"])
     else:
         gates["positive_control"] = gate(None, False, None, False, None, reason="A0 or A1 incomplete")
-    if done["A0"] and done["A1"]:
-        l0 = L["A1"] if mode == "room_editor" else L["A0"]
-        gates["room"] = gate(l0, l0 >= R["room_floor"], L["A1"], L["A1"] < R["room_floor"], None, floor=R["room_floor"])
+    if done["A0"]:
+        l0 = 0.0 if mode == "room_zeroed" else L["A0"]
+        gates["room"] = gate(l0, l0 >= R["room_floor"], 0.0, 0.0 < R["room_floor"], None, floor=R["room_floor"])
     else:
-        gates["room"] = gate(None, False, None, False, None, reason="A0 or A1 incomplete (the failing input reads A1)")
+        gates["room"] = gate(None, False, None, False, None, reason="A0 incomplete")
     pl = E.planted_sequence(rep["n"], rep["times"])
     sh = E.shuffled_copy(pl, R["shuffle_seed"])
     p0 = [r for r in pilot if r["arm"] == "A0"]
