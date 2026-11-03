@@ -28,7 +28,7 @@ One load, T_15. Cases: SPEC4's 150 primary (discovery) and 93 fresh (confirmatio
 
 ## 4. Known numbers
 
-The job's D′(J) and D′(O*) for the primary cases against SPEC6's banked sets at T_15 (`generic/1/generic/t15/prebirth/<case>__J.npz`, `__O.npz`, `D_layer`, `D_neuron`; on S3 and local): the median over cases of |D′ ∩ D′_SPEC6| / 50 at least 0.90 (the same instrument on the same card type; bfloat16 jitter can swap neighbours at the cut); failing input: the next case's SPEC6 set (near 0). The S1 statistic at T_15 on the primary cases against SPEC4's T_15 reading of the fresh-and-primary s′ (0.12 at the 1% cut, `results/birth/verdict_birth.json → reported.s_at_cuts`), reported.
+The job's D′(J) and D′(O*) for the primary cases against SPEC6's banked sets at T_15 (`generic/1/generic/t15/prebirth/<case>__J.npz`, `__O.npz`, `D_layer`, `D_neuron`; on S3 and local): the median over cases of |D′ ∩ D′_SPEC6| / 50 at least 0.90 (the same instrument on the same card type; bfloat16 jitter can swap neighbours at the cut); failing input: the next case's SPEC6 set (near 0). The S1 statistic at T_15 is new on both sets (SPEC4 read s′ at the birth checkpoints: 0.120 on the fresh cases and 0.120 on the primary, `results/birth/verdict_birth.json → rules.S1, rules.S3`); its T_15 value is reported beside them, no rule. *(Wording fixed 01:55 CST before freeze.)*
 
 ## 5. Gates (each with its failing input and identity value)
 
