@@ -1,6 +1,6 @@
 # SPEC11 — at the newer cluster's birth, does it depend on the older cluster's drivers more than on a sibling cluster's?
 
-Status: drafted 2026-11-03 05:25 CST (coordinator); frozen at tag `reuse-freeze-11` before any forward. Parents: `SPEC10_sharedinputs.md` and its read (at T_15 the dependence on the older cluster's drivers is not larger, by the 0.05 line, than on the other clusters' drivers, and follows the shared drivers), `SPEC4_birth.md` (R1c: I′ 0.207 [0.156, 0.291] at the birth checkpoints against null′ 0.012; the birth-load banks `results/birth/1/t<nn>/falls/`, the known number). Model `allenai/Olmo-3-1025-7B` at the birth checkpoints T_7 to T_13.
+Status: drafted 2026-11-03 05:25 CST (coordinator); pre-freeze amendments of 06:10 CST below (§2, §3, §4, §8, from the builder's notes `results/review11/BUILD_NOTES_sharedbirth.md`); frozen at tag `reuse-freeze-11` before any forward. Parents: `SPEC10_sharedinputs.md` and its read (at T_15 the dependence on the older cluster's drivers is not larger, by the 0.05 line, than on the other clusters' drivers, and follows the shared drivers), `SPEC4_birth.md` (R1c: I′ 0.207 [0.156, 0.291] at the birth checkpoints against null′ 0.012; the birth-load banks `results/birth/1/t<nn>/falls/`, the known number). Model `allenai/Olmo-3-1025-7B` at the birth checkpoints T_7 to T_13.
 
 ## 0. What is known
 
@@ -20,15 +20,15 @@ The restated headline carries a birth-checkpoint value, 0.21, read only against 
 
 ## 2. The measurement
 
-SPEC10's instrument at the newer cluster's birth checkpoint t_b(J) (SPEC4's loads T_7 to T_13; the sets ranked from captures at that load with B_t recomputed there; free scale; the 1% exclusion): own′ (D′(J) on J), cross_O (D′(O*) on J), cross_K (D′(K) on J) for each K of the case that exists at t_b(J), random′; I_O, I_K, d = I_O − I_K as SPEC10. A K exists at t_b(J) when it is a cluster whose own case's birth is at or before t_b(J) (siblings sharing O*, born earlier by UNITE's dating; O*'s own O*; children of J born at the same checkpoint); K born later are excluded. Reported: K's own fall at t_b(J) (K's positive control there), the reverse arm, the sibling split, and I_O against SPEC4's banked R1c value for the same cases.
+SPEC10's instrument at the newer cluster's birth checkpoint t_b(J) (SPEC4's loads T_7 to T_13; the sets ranked from captures at that load with B_t recomputed there; free scale; the 1% exclusion): own′ (D′(J) on J), cross_O (D′(O*) on J), cross_K (D′(K) on J) for each K of the case that exists at t_b(J), random′; I_O, I_K, d = I_O − I_K as SPEC10. A K exists at t_b(J) when every case whose J it is has birth at or before t_b(J), and a K that is only some case's O* exists by construction (*amended 06:10 CST before freeze: a K that is one case's O* but another case's J born later is excluded, as §5's gate requires; one K at T_11 falls under this*); K born later are excluded and banked. Reported: K's own fall at t_b(J) (K's positive control there), the reverse arm, the sibling split, and I_O against SPEC4's banked R1c value for the same cases.
 
 ## 3. Design and data
 
-Seven loads (T_7 to T_13; no listed case is born at T_6 or earlier). Cases: the SPEC10 cases with at least one K existing at t_b(J): 48 primary (discovery) and 36 fresh (confirmation, decides), 102 K reads; births 3, 4, 4, 10, 9, 24, 30 over T_7 to T_13. About 84 × (12 × (3 + K)) ablated readouts with clean readouts, plus the ranking captures, spread over seven loads; about 0.7 GPU-h, mostly downloads.
+Seven loads (T_7 to T_13; the one SPEC10 case born at T_6 has no K existing there). Cases: the SPEC10 cases with at least one K existing at t_b(J): 47 primary (discovery) and 36 fresh (confirmation, decides), 101 K reads, 34 K dropped as born later; births 3, 4, 4, 10, 8, 24, 30 over T_7 to T_13 (*amended 06:10 CST before freeze from 48/36/102*). About 84 × (12 × (3 + K)) ablated readouts with clean readouts, plus the ranking captures, spread over seven loads; about 0.7 GPU-h, mostly downloads.
 
 ## 4. Known numbers
 
-The primary cases' own′ and cross_O at their birth load against SPEC4's banked birth-load falls (`results/birth/1/t<nn>/falls/<case>.npz`, the same instrument on another card; SPEC4's cross-card known number read 0 to 0.0031): median absolute difference at most 0.01; failing input the next case's falls. The parent's known number against the harvest and the capture identity per load as SPEC4.
+The primary cases' own′ and cross_O at their birth load against SPEC4's banked birth-load falls (`results/birth/1/t<nn>/falls/<case>.npz`, the same instrument on another card; SPEC4's cross-card known number read 0 to 0.0031): median absolute difference over the 47 primary cases pooled across loads at most 0.01 (T_7 has no primary case; *amended 06:10 CST before freeze*); failing input the next case's falls. The parent's known number against the harvest and the capture identity per load as SPEC4.
 
 ## 5. Gates
 
@@ -56,7 +56,7 @@ The author expects shared dependence at the birth too (d near 0), from SPEC10.
 | threat | effect | mitigation |
 |---|---|---|
 | Most K are siblings sharing O*, so D′(K) overlaps D′(O*) | cross_K partly replays cross_O | the overlap of D′(K) with D′(O*) and with D′(J) reported per K; the non-sibling K reported separately where they exist |
-| K's activation at t_b(J) may be small (K born recently) | K's own fall low, its ranking noisy | K's own fall and the pole's mean activation on K reported; the rule reads K with own fall at least 0.25 and the rest reported |
+| K's activation at t_b(J) may be small (K born recently) | K's own fall low, its ranking noisy | K's own fall reported; §6's rule reads every existing K, and the reading restricted to K with own fall at least 0.25 is reported beside it (*amended 06:10 CST before freeze: §6 governs*) |
 | Few cases at the early loads | the per-load numbers unreadable | the rule pools over loads; births by load reported |
 
 ## 9. Runbook
