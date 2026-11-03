@@ -1,17 +1,20 @@
 # STATE — INSTRUMENTS study (coordinator's one page; rewritten at every stage boundary)
 
-Updated 2026-11-03 16:00 CST. Roster {E0, E0b, E1, E3, E3-reader, E2-pilot, E2-full, E1b, E4}: run 1 (E0: gate failed, R0 cancelled, exploratory reading recorded) / unrun 8 / parked 0.
+Updated 2026-11-03 16:08 CST. Roster {E0, E0b, E1, E3, E3-reader, E2-pilot, E2-full, E1b, E4}: run 1 (E0: gate failed, R0 cancelled, exploratory reading recorded) / unrun 8 / parked 0.
 
 ## Open jobs
-- Opus builder (fresh) applying amendment 20 (planted gate) in `../interp_research-inst-e1`, launched 15:58 CST; E1 otherwise built at `38f7ec6df` (34 min of job wall estimated).
-- Opus builder-E3 in `../interp_research-inst-e3`, launched 15:27 CST.
-- E0b pre-registered; brief drafted at the scratchpad `instruments/brief_e0b.md`; waits for a slot.
-- No instance running. API spend $2.98 (key 2, remaining $192.98).
+- E3 capture on `i-0fc3d37e65324181e` (g6e.4xlarge, prefix `results/instruments/e3/1`, launched 22:00:35Z, reaper 23:40Z); watch in the background.
+- E1 on `i-01621d9517d023799` (g6e.4xlarge, prefix `results/instruments/e1/1`, launched 22:03:42Z, reaper 00:43Z); watch in the background.
+- Opus builder-E0b in `../interp_research-inst-e0b` (launched 16:00 CST).
+- Opus builder applying E3's amendments 23 to 27 to the offline scripts in `../interp_research-inst-e3` (launched 16:03 CST).
+- API spend $2.98 (key 2, remaining $192.98). GPU: two instances live.
 
 ## Next action
-1. On the E1 fix report: check the new gate lines; merge `research/inst-e1`; tag `instruments-freeze-1a`; upload `inputs/e1_items.json` and `steps/instruments_e1.json` to S3 under `results/instruments/e1/1/`; `pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/instruments/e1/1/steps.json" --type g6e.2xlarge,g6e.xlarge,g6e.4xlarge --no-weights --budget-min 150 --s3-prefix results/instruments/e1/1 --json --detach` from the reuse worktree's launcher (its `.pgvenv`), `pg watch` in the background; open `samples/e1.jsonl` and the gate block of `metrics.json` as they land; nothing scored before STATUS.
-2. Launch builder-E0b in the freed slot; on its report: three requests opened, tag `instruments-freeze-0b`, submit on key 2, collect, verdict once, recount.
-3. On the E3 report: notes, gates, merge, tag `instruments-freeze-1b`, launch E3 on a second instance.
+1. As soon as `out/samples/e3.jsonl` / `e1.jsonl` and `out/metrics.json` land: run the scratchpad `instruments/peek.sh <prefix>`; answer the three sample questions in the journal; check the common-sense table (§11); kill the instance if the input is not what the spec says.
+2. On E0b's report: three requests opened; tag `instruments-freeze-0b`; submit on key 2; collect; verdict once; recount; journal.
+3. On STATUS for E3: pull the bank (`aws s3 sync`), run the amended `driver_partition.py` and `verdict_e3.py` once (after the E3 verdict builder's merge), recount R1/R2, figure, read; then the E3 reader stage (driver sets) under the control E0b adopts.
+4. On STATUS for E1: pull the bank, `verdict_e1.py` once, recount R1/R2, figure, read.
+5. Delete each reaper after a confirmed termination; `pg audit`.
 
 ## Open questions
-- E1: the sparse regime group will be under 10 pairs (reported without a reading).
+- E1's sparse regime group will be under 10 pairs (reported without a reading).
