@@ -2253,3 +2253,7 @@ Builder's report (`research/alwayson` `6b14262ff`; notes `../alwayson/results/re
 | GPU hours (launch to STATUS) | 1.0 [0.5, 2.0] | over 2.5 |
 
 The author expects H_const refuted.
+
+## 2026-11-03 03:12 CST (09:12Z), SPEC2 pilot opened: the samples are right, the frozen loop flag is saturated (coordinator)
+
+The pilot landed at 09:04Z (`results/alwayson/edit/1/out/samples/pilot.jsonl`, 8 problems × 5 arms; `metrics.json` status `pilot_written`; transformers 5.20.2 installed in-job; the DeltaNet torch reference path; known_number, detector, identity_forward and restore gates pass with their failing inputs failing). The prompts are the templated MATH-500 problems ending in the opened thinking block; the texts are step-by-step answers that drift into repeated "Wait, let's check the formula…" lines; the rep flag fires on those repeats (6, 5, 6, 5, 5 of 8 in A0 to A4). Every one of the 40 answers hit the 4,096 cap inside its thinking block in every arm, the editor's edit included, so cut = 1 and loop = 1 everywhere: the frozen E1 and E2 will read "not read" through the positive control, a defect of the spec's cap (one eighth of the editor's eval's). The run continues to STATUS (the generations are the data; about $1); amendment 2b registered in the spec before any full-run number (`df92fad39` on `research/alwayson`): the rep-only reading with the same gates and lines, exploratory, with its own predictions. Throughput at the pilot: 227 to 234 tokens per second at batch 8 (29 steps per second); the full run's batch-50 rate is not yet known.
