@@ -1,0 +1,140 @@
+{
+ "batch": "inst3r-coherence",
+ "n_requests": 798,
+ "counts": {
+  "real": 738,
+  "same_doc": 30,
+  "mixed": 30
+ },
+ "counts_by_band": {
+  "real": {
+   "deep": 465,
+   "low": 273
+  },
+  "same_doc": {
+   "deep": 15,
+   "low": 15
+  },
+  "mixed": {
+   "deep": 15,
+   "low": 15
+  }
+ },
+ "question": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.",
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "system": "You read one set of text passages and answer one question about it.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "coherent",
+     "mixed"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "seed": 3,
+ "order": "canonical order: driver sets (items order), same_doc, mixed; id rng numpy default_rng(seed 3): permutation -> id numbers judge:inst3r:<6 digits>; one set per request",
+ "text": {
+  "render": "judge_items.Corpus.marked at 64/16: ⟦ ⟧ around the token, ↵ for a line break",
+  "marked_token_checked_against_items": 8536,
+  "corpus": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+  "corpus_sha256": {
+   "manifest.json": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+   "tokens.npy": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531"
+  }
+ },
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "items": {
+  "path": "studies/instruments/inputs/e3r_items.json",
+  "sha256": "41790201f0e80085acf5878fb744995055b782595cd10b1a902762f4155e4b52"
+ },
+ "imports": {
+  "studies/reuse/scripts/judge_items.py": "88e53e3e9ff5793744e154dc2c64ced574ab1fefa47349c62c4d4dffe686a74a",
+  "infra/pg/neurons_llm.py": "5660ec60d2c004428b9c02fd088a45d27f4fd34c5d413b68b57c989d66aa87d3",
+  "studies/instruments/scripts/judge_items_e0b.py": "87ba6521abdf264c2886c3e0669559de975eeeb9a4278d0d0019812d8c0a7dc4"
+ },
+ "requests": {
+  "path": "studies/instruments/results/e3r/explain/requests/inst3r-coherence.jsonl",
+  "sha256": "7e9577a8af64bd16647093152fb5e0dddfc59adb602252136d16f475564602ce"
+ },
+ "keys": {
+  "path": "studies/instruments/results/e3r/keys/inst3r-coherence.jsonl",
+  "sha256": "9355f2a16181cd04d47d6b515b5d5410ec342853d01b6597fbfc3688c42e10b3"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 1302345,
+  "input_tokens_per_request_mean": 1632.0116235470564,
+  "input_tokens_per_request_max": 2433.070866141732,
+  "output_tokens_per_request_expected": 190,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 2.060445275590551,
+  "dollars_high": 13.272345275590553,
+  "dollars_ceiling_max_tokens": 33.222345275590556,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached",
+  "calibration_phase0": {
+   "what": "SPEC3 Stage 1, chars/2.54 estimate against billed",
+   "estimated_input_tokens": 635015,
+   "billed_input_tokens": 718944,
+   "billed_over_estimated_input": 1.132168531452013,
+   "billed_output_tokens_per_request_mean": 130.4188034188034,
+   "n_requests": 468,
+   "usage": "studies/reuse/results/phase0/coherence/explain/responses/reuse3-coherence.usage.jsonl"
+  },
+  "calibration_e0": {
+   "what": "E0, chars/2.54 estimate against billed",
+   "estimated_input_tokens": 1856377,
+   "billed_input_tokens": 2110611,
+   "billed_over_estimated_input": 1.1369517075464737,
+   "billed_output_tokens_per_request_mean": 147.96714406065712,
+   "n_requests": 1187,
+   "usage": "studies/instruments/results/e0/explain/responses/inst0-coherence.usage.jsonl"
+  },
+  "calibration_e0b": {
+   "what": "E0b, chars/2.54 estimate against billed",
+   "estimated_input_tokens": 79405,
+   "billed_input_tokens": 92673,
+   "billed_over_estimated_input": 1.16709275234557,
+   "billed_output_tokens_per_request_mean": 96.1,
+   "n_requests": 60,
+   "usage": "studies/instruments/results/e0b/explain/responses/inst0b-retest.usage.jsonl"
+  }
+ },
+ "samples": {
+  "real": {
+   "id": "judge:inst3r:000777",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  gives us a variety of ways to solve any problem. We can use our raw might to crush our enemies, we can defend ourselves from our opponents' onslaught, and we can save our friends from certain "
+  },
+  "same_doc": {
+   "id": "judge:inst3r:000305",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n-  but it doesn’t display the peppermint packs, and doesn’t display all the packages in the repos.↵↵      So in the absence of a software manager that currently supports all three options equally"
+  },
+  "mixed": {
+   "id": "judge:inst3r:000269",
+   "user_head": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.\nIn every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.\n\nRecord A:\n- Version: 2018.3 (switch to 2019.1b or 2017.4)↵↵⟦Collider⟧2D.OnCollisionStay2D(Collision2D)↵↵Suggest a change↵↵\n- LOSINAS');↵INSERT INTO CATEGORIAS VALUES('C002','DETERGENTES');↵INSERT INTO CATE"
+  }
+ },
+ "spec": "studies/instruments/SPEC_instruments.md §5.2 (E3's reader stage), After freeze 0b"
+}
