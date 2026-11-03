@@ -1,0 +1,487 @@
+# INSTRUMENTS: three instruments of the program read against a ground truth or a matched null
+
+Status: **draft, 2026-11-03 14:40 CST (20:40Z), not frozen.** Each experiment freezes on its own tag (`instruments-freeze-0` to `-4`) at the commit after its dry run passes; no forward and no API call before the tag that covers it. Parents: `studies/reuse/NEXT.md` (the queue after SPEC11, line 48, "a successor program"), `studies/reuse/POST_full.md` ("What the program now says"), `studies/reuse/NOTE_high_background.md` (Addenda 1 to 3), `studies/reuse/SPEC6_generic.md` and `results/REVIEW_generic.md`, `studies/reuse/SPEC3_phase0.md` and Results 19 to 20, `studies/reuse/SPEC10_sharedinputs.md` and `SPEC11_sharedbirth.md`, `studies/alwayson/SPEC_qwen_alwayson.md` and `SPEC2_edit.md` with `results/REVIEW_edit.md`. Written by the coordinator (Fable 5.1) for execution by Opus 5.5 subagents under the coordinator; the user set the direction (2026-11-03 14:16 CST: application results, higher-leverage experiments, abstract framing, AWS with vast.ai only above an L40S, the second API key before its credit expires, samples and sanity checks at every stage, a spec optimized for coordinator-and-subagent execution).
+
+The banned words of the user's order of 2026-09-08 are not used in this document; a condition that cannot be read is stamped **cancelled**, and the code's NEW/REUSED list is called the register.
+
+---
+
+## 0. What the program knows, in the words this spec uses
+
+The REUSE program measured, on `allenai/Olmo-3-1025-7B` (32 layers, MLP width 11,008, 16 checkpoints T_0 to T_15), how a neuron's top-activating passages split into clusters (the W4 clusterer's "jobs"), when each cluster is born (UNITE's rule: the first checkpoint at which the cluster's median activation reaches the neuron's corpus 99.9th percentile), and whether one cluster depends on another's upstream drivers (direct attribution at the marked token, top 50 upstream MLP neurons, mean-replaced in a 256-token window; the fall on the other cluster over the fall on its own drivers).
+
+Three facts of that program are the premises here. Each is a number with an artifact.
+
+1. **The controls' generic term comes from a few dozen within-layer outlier neurons, and it does not run through the norm.** The top 1 percent of upstream neurons by background activation |ā| (3,412 of 341,248; `results/birth/verdict_birth.json`) carry 60 percent of the two-neuron null's rise over training; with them excluded the null at T_15 falls from 0.163 [0.110, 0.220] to 0.065 [0.034, 0.088], its 95th percentile from 0.468 to 0.376 (Results 24 to 27). The members that enter attribution-ranked sets are 10 to 131 distinct neurons per load, mostly in layers 8 to 25, at 129 to 639 times their own layer's median |ā| (Addendum 1). Holding the post-feedforward norm's divisor during the replacement does not lower the controls (SPEC6, Results 38 to 43: the unexcluded null 0.130 to 0.188 held; the gap between the unexcluded and excluded nulls 0.092 free, 0.074 held), so the norm-scale account is withdrawn and "direct" is not established. The replacement code supports two written values, `mean` and `zero` (`infra/pg/reuse_ablate.py:57`, `ablation_dict`); every result of the program used `mean`.
+
+2. **A neuron's clusters share about an eighth of their drivers, and the dependence follows the shared drivers, not the old–new order.** Overlap 0.14 (newer with older) and 0.125 (with the neuron's other clusters) at T_15 against a two-neuron 95th percentile of 0.06 and a split-cluster 0.38. The ratio I = Δ(D′(K); J)/Δ(D′(J); J) is 0.24 to 0.33 at T_15 and 0.21 to 0.25 at the birth for any other cluster K of the neuron, the same as for the older cluster (SPEC10, SPEC11; H_old refuted), and fits I ≈ 0.03 + 1.70 s at the birth and 0.08 + 1.45 s at T_15, s the shared fraction of the two top-50 sets. The weights alone do not name the drivers (SPEC6 rule W1: weights-only top 50 overlaps D′(J) by 0.08 against a null 95th percentile of 0.06); the weights with one activity statistic folded in (mean |a_k| · s_l · ω_k, `results/sanity/s4_sameweights.py`) reproduce D′(J) at 0.64.
+
+3. **The object is the clusterer's, and a reader does not see most of its jobs as one role.** A Sonnet 5.5 reader passes constructed controls (same-token sets 27 of 30 coherent, mixed sets 30 of 30 mixed) and finds 20 of 129 O* jobs coherent in both halves, 43 of 150 J sets coherent (Result 19). No driver-based definition of a job has been tried. The per-context attribution A [N, L·W] is computed in `reuse_ablate.drivers_direct` (line 190) and discarded; only each side's summed top 200 is banked.
+
+On `Qwen/Qwen3.5-0.8B` (ALWAYSON): the released loop edit (Takehi, Teoh, Zhang and Khattab, `studies/alwayson/sources/`) subtracts a direction u from 64 `down_proj` columns in each of blocks 15 and 19, W ← W − 6 u(uᵀW), the columns chosen by score(n) = (u · W[:, n]) × (mean activation of n on repetitive contexts − on productive contexts). The columns are not high-background (SPEC1), the 64 largest-|ā| columns carry a random-level share of Σ(u·W)² (1.3 and 2.0 percent), and under the exploratory repetition reading the editor's edit lowers the repetition share by 0.305 [0.220, 0.385] against a norm-matched random set's 0.050 (SPEC2, Results 7 to 12). The frozen loop flag saturated at the 4,096-token cap (198 of 200 base answers cut inside the thinking block), a spec defect. The matched Frobenius norm was not a matched realized change: the always-on arm's samples departed from the base arm's earliest of the three column sets (departure tokens 69.5, 103, 135). The generations of all five arms are banked (`studies/alwayson/results/edit/1/generations/A0.jsonl` to `A4.jsonl`, with per-answer token ids and flags), as are u per block and ā per neuron (`studies/alwayson/results/1/abar.npz`: `u` [2, 1024], `u_proj` [2, 3584], `abar`, `mabs` [24, 3584]).
+
+Banks that make this spec cheap: the grid bank of every Olmo-3 neuron at every checkpoint (top-50 contexts, log10|a| histograms with q99/q999/q9999, sign counts; `../interp_research-neurons-harvest/bank/neurons/w3/grid/{1,1b}/out/t<T>_step<S>/{topk,stats,poles}`); harvest banks on the same corpus for `google/gemma-3-4b-pt` (300 sampled neurons) and `Qwen/Qwen3-4B-Base` (360 sampled neurons) with `topk`, `stats`, `poles` (`.../bank/neurons/w1/{g4,q4b}/1/out/`); the clusterer's partitions for about 300 distinct Olmo poles (primary and fresh in `../interp_research-neurons-explain/bank/w4/o7_s_v2/explain`, low-layer in `studies/reuse/results/lowlayer/clusters/explain/clusters.jsonl` with two samples per pole, third set and dating set in their study banks); SPEC4's 56 planted two-neuron pairs and 150 primary cases with their arms at T_15 (`results/birth/verdict_birth.json`: `pairs_T15`, `cases`).
+
+---
+
+## 1. The abstract frame, the questions, the decisions
+
+Every instrument of mechanistic interpretability does one of three things: it **writes a value** into the model (an ablation), it **trusts a ranking** (an attribution), or it **assumes a partition** (a feature, a cluster, a job). The program's results rest on one of each: the mean written into upstream neurons, the direct-attribution top 50, the clusterer's jobs. None of the three was tested against something outside itself. This spec tests each against the strongest available reference:
+
+| instrument | what it assumes | the reference it is read against | experiment |
+|---|---|---|---|
+| mean replacement | the mean is a neutral value to write | the same sets under zero, median and resample values; a first-order prediction of each; two other models | E1 |
+| direct attribution as a ranking | activation × alignment names the units that carry a behaviour | a released, externally evaluated weight edit (a ground truth set) and the two single-factor rankings | E2 |
+| the clusterer's partition | the text split is the neuron's division of labour | a partition from the neuron's own inputs (driver vectors), a token-identity partition, a permutation null, the clusterer's self-agreement, a reader | E3 (reader stage E0) |
+| the shared-driver fit | collateral is predictable from driver overlap | held-out cases on driver-defined clusters under the winning replacement rule | E4, conditional on E3 |
+
+**The three questions, each with its decision.**
+
+- **Q1 (E1).** Is the generic term of mean-replacement controls a property of the written value? Decision: which replacement rule every ablation in this program and the method note recommend; whether the headline reuse ratio is value-dependent; whether the term is a first-order effect (direct) or not. The practitioner's number is the false-positive line (the two-neuron null's 95th percentile) under each rule on three models.
+- **Q2 (E2).** Which factor of a first-order attribution carries the realized effect of a projective weight edit, and what does the edit cost per unit effect? Decision: whether the program's attribution instrument is a recipe for finding edit targets without the editor's contexts; whether activations are needed at all (the weights-only reading); how controls for edits must be matched (norm or realized change).
+- **Q3 (E3).** Is a neuron's division into tasks visible in its inputs or only in the text? Decision: whether the program's object (a job) is restated on a label-free, mechanistic definition; whether the eighth-shared result is about the neuron or about the clusterer; whether a detector of multi-job neurons exists without an LLM.
+
+Each question's null and positive outcomes lead to different next actions (research-spec Phase 0, item 2); none is run for corroboration alone.
+
+**Why these three and not the birth line.** The birth line is closed on three threshold-free readings (SPEC8, SPEC12); a planted-drift positive control could reopen a question with thin application. A larger fresh set, another LLM relatedness reader, and attention heads before a smaller perturbation is specified spend without deciding anything. The three experiments here each change what the program says and each yields a number a practitioner uses.
+
+---
+
+## 2. Application results this spec will report, whatever the outcomes
+
+Each is a numbered Result in `results/RESULTS.md`, stated as one sentence with its interval and its null, and a row in the registry.
+
+- **A1.** A table of the two-neuron null's level and 95th percentile under {mean, zero, median, resample} × {unexcluded, 1%-excluded} on Olmo-3 at T_15, `gemma-3-4b-pt` and `Qwen3-4B-Base`: the line any "this set is special" claim under mean replacement must clear, and the rule that lowers it.
+- **A2.** The first-order share of an ablation's effect: the correlation and slope between the measured fall and Σ_k (v_k − a_k(x)) c_k(x) over sets × values, on the members-alone arm. "Direct" gets a number without a held norm.
+- **A3.** A recipe for behaviour-edit targets (a direction, the model's own looping generations, 64 columns) with its measured repetition reduction, accuracy, loss increase on ordinary text and KL to the base, per dose k ∈ {16, 64, 256}; and whether a weights-only ranking matches it.
+- **A4.** The correction between a norm-matched and a realized-change-matched random control for weight edits: the random set's effect under each matching.
+- **A5.** A label-free detector of multi-job neurons from driver vectors, with the share of Olmo-3 neurons it flags at T_15 by layer, its agreement with the clusterer, and its readability to a reader against the clusterer's.
+- **A6.** (if E4 runs) A collateral forecast: the fall on a neuron's other task when one task's drivers are replaced, predicted from the shared-driver fraction computed by the cheap proxy, on held-out cases.
+
+---
+
+## 3. E1: the written value in a mean-replacement control
+
+### 3.1 Hypotheses and refuting observations
+
+Let N(v, e) be the two-neuron null's level (median over 56 pairs of the cross fall over the own fall, both sides read with the value v written) under set construction e ∈ {unexcluded, excluded}, and G(v) = N(v, unexcluded) − N(v, excluded), paired over pairs. Under the mean, G(mean) = 0.098 (0.163 − 0.065; like for like on SPEC6's pairs 0.092).
+
+| hypothesis | says | refuting observation |
+|---|---|---|
+| H_value | the term is a first-order push of an atypical written value into heavy-tailed units; a value drawn from the unit's own distribution removes it | G(resample) is not below half of G(mean): the paired difference G(mean) − G(resample) has its interval below 0.049 |
+| H_set | the term belongs to the members (any perturbation of a load-bearing unit moves the pole); the value does not matter | G(resample) ≤ 0.5 G(mean), or the members-alone fall under resample is under half of its mean-rule value |
+| H_zero (a corollary of H_value) | for sparse heavy-tailed units zero is a typical value, so zero replacement removes the term as resample does | G(zero) above half of G(mean) with its interval above 0.049 |
+| H_linear | the members-alone fall is predicted by Σ_k (v_k − a_k(x)) c_k(x), c_k the direct attribution coefficient at the marked token | Pearson r under 0.3 across sets × values, or a slope interval excluding (0.5, 2) |
+| H_routes | exclusion and resampling are two routes to the same reuse ratio on the real cases | I_unexcluded(resample) − I_excluded(mean) on the 150 primary cases has its interval outside [−0.05, 0.05] |
+| H_model | the term and the value-dependence are not Olmo-specific | on gemma-3-4b-pt or Qwen3-4B-Base, G(mean) under 0.03 (no term to remove) or G(mean) − G(resample) with its interval below half of that model's G(mean) |
+
+H_value and H_set predict opposite outcomes on G(resample). The boring hypothesis is H_set.
+
+### 3.2 The measurement
+
+**Items.** SPEC4's 56 planted two-neuron pairs at T_15, re-read from `results/birth/verdict_birth.json` `pairs_T15` (same poles, same contexts, same seeds); SPEC4's 150 primary cases at T_15 (`cases`, the J and O* sides, 12 contexts each). Nothing new is drawn on Olmo.
+
+**Arms per side.** identity (empty set), own (D′ of the side), cross (D′ of the other side), random (the SPEC4 random-matched construction), members-alone (the cross set's high-background members alone, `reuse_generic.members_alone`), each under construction e ∈ {unexcluded, 1%-excluded (SPEC4's global B_t mask)} where the construction applies, and each under four written values v:
+
+- `mean`: ā_k, the mean over the 200 background positions (REUSED, `reuse_ablate.background_mean_a`);
+- `zero`: 0 (REUSED);
+- `median`: the median over the same 200 background positions (NEW);
+- `resample`: for each replaced neuron one value drawn uniformly from its 200 banked background activations, one draw per forward, written at every position ≥ start as the mean is; R = 4 draws (seeds 0 to 3) and the fall averaged over draws (NEW).
+
+The values come from one capture of the 200 background positions kept as a [200, L, W] fp32 tensor (282 MB at Olmo's size); the builder asserts the tensor's mean over positions equals the banked ā to 1e-5 (the known number of the capture).
+
+**Readouts.** For each pair and side, per (v, e): the fall Δ = a_P(before) − a_P(after) on the side's contexts (REUSED `reuse_ablate.readout`, `fall`, `job_fall`), the cross/own ratio, the members-alone fall. For each primary case per (v, e): own, cross, random, the ratio I. For the first-order prediction: at the marked token of every context, a_k(x) and c_k(x) for every neuron of every set in play, c the coefficient vector such that A = a ⊙ c (NEW: the builder exposes c from the same code path that computes A in `unite_route.attribution`, asserted by A == a ⊙ c to 1e-5 relative); predicted Δ_lin = Σ_{k ∈ S} (v_k − a_k(x)) c_k(x), summed then averaged over the side's contexts, sign convention the same as the measured fall.
+
+**Summaries.** N(v, e) as the median over pairs; G(v) paired over pairs; bootstrap over pairs (2,000 draws, seed 0) for every interval. I on primary cases as the median over cases, bootstrap over neurons. r and slope by least squares over (set × value) points of the members-alone arm and the own arm, with a bootstrap over pairs.
+
+### 3.3 Gates (value, failing input, identity)
+
+| gate | passes when | failing input | identity |
+|---|---|---|---|
+| known number | N(mean, unexcluded) and N(mean, excluded) on the 56 pairs at T_15 are within 0.02 of 0.163 and 0.065, and the 150 cases' I_excluded(mean) is within 0.02 of 0.294 | the exclusion mask inverted (members only in the sets) → the "excluded" null above 0.163 | none |
+| identity | the identity arm's fall is 0 to 1e-6 relative on every side | the identity arm with one neuron written | 0 |
+| resample known | with the 200 draws replaced by a constant vector equal to ā, the resample arm reproduces the mean arm to 1e-5 | the constant vector set to 2ā | none |
+| planted | writing 100 × ā into one member alone moves a_P by more than 10 times the own fall's median on that side | the write applied at positions < start only (no effect at the marked token) | none |
+| room | G(mean) ≥ 0.05 on the reproduced numbers (a halving is readable) | none | none |
+| samples | `samples/e1.jsonl`: for 3 pairs × 4 values × 2 constructions, the context text with the marked token, the set's members (layer, index, ā, written value), a_P before and after, the fall | missing → every rule cancelled | none |
+
+### 3.4 Frozen rules (lines set on SPEC4's banked numbers; three-way readings)
+
+- **R1 (H_value).** D1 = G(mean) − G(resample), interval over pairs. Entirely above 0.049 → H_value holds, H_set refuted. Entirely below 0.049 → H_value refuted. Otherwise not separated. Reported beside it with the same rule: D1z for zero, D1m for median.
+- **R2 (H_routes).** D2 = I_unexcluded(resample) − I_excluded(mean) on the 150 primary cases. Interval inside [−0.05, 0.05] → the two routes agree. Entirely outside → they do not. Otherwise not separated.
+- **R3 (headline stability, reported).** D3 = I_excluded(resample) − I_excluded(mean) with its interval; the same for zero and median. No rule; the prediction is |D3| < 0.05.
+- **R4 (H_linear, reported).** r and slope of Δ_lin against the measured fall on the members-alone and own arms, pooled over values; the direct share = the slope. No rule; the prediction is in §3.5.
+- **R5 (H_model, per model, after the Olmo reading).** As R1, with that model's own G(mean) and line 0.5 · G(mean); instrument gates per model in §3.6.
+
+### 3.5 Point predictions, written before any forward
+
+| quantity | prediction | H_value refuted if |
+|---|---|---|
+| N(mean, unexcluded), N(mean, excluded) at T_15 | 0.163, 0.065 (known) | none |
+| N(resample, unexcluded) | 0.09 [0.06, 0.13] | above 0.14 |
+| G(resample) | 0.03 [0.00, 0.06] | above 0.07 |
+| G(zero) | 0.04 [0.00, 0.08] | none |
+| G(median) | 0.03 [0.00, 0.06] | none |
+| members-alone fall, resample over mean | 0.35 [0.15, 0.6] | above 0.8 |
+| D2 (routes) | 0.00 [−0.04, 0.04] | none |
+| D3 (headline under resample) | −0.01 [−0.05, 0.03] | none |
+| r (first order), slope | 0.6 [0.3, 0.85], 0.7 [0.4, 1.2] | none |
+| G(mean) on gemma-3-4b-pt; on Qwen3-4B-Base | 0.08 [0.03, 0.15]; 0.06 [0.02, 0.12] | none |
+
+### 3.6 The cross-model stage (E1b): gemma-3-4b-pt and Qwen3-4B-Base
+
+**Why these two.** Gemma 3 has a post-feedforward norm like Olmo 3; Qwen 3 adds the MLP output to the residual stream unnormed. If the term appears in both, the norm structure is not its cause (which SPEC6 already says for Olmo) and the rule generalizes.
+
+**Items.** From each harvest bank's sampled neurons (300 and 360; `poles`, `topk` at the final weights on the same corpus), 56 two-neuron pairs drawn as SPEC4 drew its planted pairs (seed 4; unrelated neurons; 12 contexts per side from the top 50, separate documents), plus 30 single-pole own/random reads for the instrument gate. The background positions: 200 random corpus positions (seed 0), the same construction as `background_mean_a`. The exclusion: the top 1 percent by |ā| over the model's upstream neurons (global, as SPEC4) and, reported, the per-layer 1 percent.
+
+**Instrument.** A model adapter (NEW, `infra/pg/instruments_adapter.py`) that gives `unite_route.Rows` and `capture` three facts per architecture: the decoder layers list (`matrix_models.text_layers` already resolves Gemma 3's text tower), the MLP module names (gate, up, down, act), and the post-MLP norm (Gemma 3: `post_feedforward_layernorm`; Qwen 3: none, gain 1, s_l = 1). Everything else (attribution, ranking, replacement, readout) REUSED unchanged. The adapter's own gate: on Olmo the adapter path reproduces SPEC4's known number above (the same code, through the adapter).
+
+**Per-model instrument gates** (each with the failing input "the sets of a different pole"): the own fall's median over the 30 single-pole reads ≥ 0.3 of the pole's activation; the random-matched fall under half of the own fall's median; the within-layer top-1% cut at least 10 times the layer's median |ā| in at least half the layers (a high-background set exists). A failed gate stamps that model **cancelled** and the reading continues on the other.
+
+**Readouts and rules.** A1's table per model; R5 per model. Also reported: the number of distinct high-background members entering sets, their depth profile, and the share of a set's attribution they carry (the Olmo numbers were 6.1 percent of members, median 3 percent of attribution).
+
+### 3.7 Compute
+
+Olmo T_15: one load; 56 pairs × 2 sides × (own, cross, random, members-alone) × 4 values × 2 constructions ≈ 3,600 arm readouts plus 150 cases × 3 arms × 4 values × 2 constructions = 3,600 more, each on 12 contexts; the resample arms × 4 draws. At SPEC4's rate (123,500 forwards in 76.6 minutes on an L40S) about 60 minutes of forwards: **1.2 GPU-h** on a `g6e.2xlarge` (fallback types `g6e.xlarge,g6e.4xlarge`), budget 150 minutes. Cross-model: **0.5 GPU-h per model** (one load, the ā capture, 56 pairs, 30 single-pole reads), both on one instance through `jobs/pipeline.py`, budget 120 minutes.
+
+---
+
+## 4. E2: which factor of an attribution carries a weight edit
+
+### 4.1 Hypotheses and refuting observations
+
+For each arm a, R_a = rep_base − rep_a, the paired reduction of the repetition share (§4.2). E is the editor's released 64 per block; D, A, P are the direction-only, activation-only and product rankings computed on the base model's own generations (§4.2); P_k the product ranking at k ∈ {16, 64, 256}; R_norm and R_KL the random 64 at the norm-matched and the KL-matched strength.
+
+| hypothesis | says | refuting observation |
+|---|---|---|
+| H_recipe | the product ranking on the model's own loops reproduces the released edit without the editor's contexts | R_P64 / R_E with its interval below 0.8 |
+| H_product | both factors are needed: the product beats either single factor | R_P64 − max(R_D, R_A) with its interval below 0 |
+| H_direction | the weights alone name the targets (the weight-space reading) | R_E − R_D with its interval above 0.10 |
+| H_dose | the effect and the collateral both rise with k, and the effect per unit loss falls | R_P256 ≤ R_P64, or Δloss_P256 ≤ Δloss_P64 |
+| H_match | a norm-matched random control understates a matched-realized-change control | R_KL − R_norm with its interval below 0 |
+| H_boring | the editor's 64 are special beyond their score (selection on their contexts, or on accuracy) | H_recipe refuted while the recovery count, the size of P64 ∩ E, is above 64 of 128 (the same columns, a different effect: then the contexts are not the difference, and the difference is cancelled as unexplained) |
+
+### 4.2 The measurement
+
+**Model and decoding.** `Qwen/Qwen3.5-0.8B` at revision `2fc06364715b967f1860aea9cf38778875588b17`, bfloat16, transformers 5.20.2 installed in-job, `attn_implementation="sdpa"`, chat template with thinking on, the editor's prompt suffix, sampling temperature 0.6, top_p 0.95, top_k 20 (REUSED `jobs/alwayson_edit.py`), with two changes frozen here: **cap 8,192 new tokens** and **a presence penalty of 1.5** applied by a logits processor (NEW: at each step, subtract 1.5 from the logit of every token id that has appeared in the generated ids so far; unit test: after generating id t, the next step's logit at t is lower by 1.5 than the unprocessed logit; the editor's vLLM eval used 1.5). One seed per batch as SPEC2 (1000 + the batch's first problem index); batches of 50; prompts left-padded.
+
+**Problems.** MATH-500 test, the same seed-0 permutation as SPEC2; the first **300** rows (SPEC2's 200 plus the next 100); the pilot is the first batch of 50 on two arms (base, E).
+
+**Per answer** (REUSED `alwayson_edit.answer_flags`, extended): token ids, text, new-token count, cap hit, boxed after thinking, rep flag (a 10-gram three times at equal intervals within 100 tokens), the **onset** (NEW: the position of the first token of the first firing 10-gram's first occurrence; cap if none), accuracy (NEW: `normalise(boxed_last(after_think))` equals `normalise(answer)`).
+
+**Arms (9).** base; E (editor's 64 per block at strength 6); D (top 64 per block by |u · W[:, n]|, SPEC1's C_dir); A (top 64 by Δa_n = mean a_n on looping positions − on productive positions, descending); P16, P64, P256 (top k by (u · W[:, n]) × Δa_n, descending); R_norm (64 random per block, seed 0, at the strength matching P64's ‖ΔW‖_F per block, REUSED `strength_matching`); R_KL (the same 64 at the strength s_R such that KL(base ‖ edited) on 200 held-out corpus windows equals P64's within 5 percent, found by bisection over s on a log grid, at most 12 forwards per block pair). Every arm except base projects u out of its columns with the editor's formula W ← W − s u(uᵀW) (REUSED `edit_columns`); u per block from `abar.npz` `u`.
+
+**The contexts for A and P.** The base arm's 200 generations of SPEC2 (`generations/A0.jsonl`, token ids), re-run teacher-forced through the base model with hooks on blocks 15 and 19 `down_proj` inputs; a position is **looping** if it lies at or after the onset of its answer's first firing 10-gram, **productive** otherwise (every position of an answer with no firing is productive); prompt positions excluded. Δa_n per block from these two means. The editor's contexts are not available and not used; that is the point.
+
+**Collateral per arm** (one forward each, no generation): mean NLL per token on 500 held-out windows of 512 tokens drawn with seed 1 from the W1 corpus (`s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus/docs.jsonl.gz`, documents disjoint from SPEC1's 2,000 windows), Δloss = NLL_arm − NLL_base with a paired bootstrap over windows; mean KL(base ‖ arm) per token on the same windows.
+
+**Summaries.** rep_a and R_a with a paired bootstrap over problems (2,000 draws, seed 0); the onset's Kaplan–Meier median per arm with the cap as censoring; accuracy per arm; Δloss and KL per arm; effect per collateral R_a / Δloss_a.
+
+### 4.3 Gates
+
+| gate | passes when | failing input | identity |
+|---|---|---|---|
+| known weights | the base `down_proj` hashes of blocks 15 and 19 equal the released manifest's (REUSED) | blocks 14 and 18 | none |
+| identity restore | the base logits on the first pilot prompt agree before the first arm and after every restore to 1e-3 | E's logits against the base's | none |
+| penalty | the unit test of the logits processor | the processor applied to the wrong ids | the processor with penalty 0 reproduces unprocessed logits |
+| detector | the planted sequence fires the rep flag; its shuffled copy does not (REUSED) | the shuffled copy in the planted sequence's place | none |
+| onset | the planted sequence's onset equals its first occurrence's position (100) | the planted sequence shifted by 7 | none |
+| room (pilot, 50 problems, base) | rep_base in [0.50, 0.95] and cut_base ≤ 0.90 | none | none |
+| positive control (pilot) | R_E ≥ 0.10 on the 50; on the full 300, **R_E's interval above 0.15** (frozen; the full-run gate) | E's columns shifted by one index | none |
+| recovery (sanity, reported) | the size of P64 ∩ E over the two blocks, against the index-matched null of SPEC1 (8.7 [4, 13] of 128) | none | none |
+| KL match | KL_R,KL within 5 percent of KL_P64 per block pair | none | none |
+| samples | `samples/pilot.jsonl` and `samples/full.jsonl`: per arm, 8 problems: the prompt as the model saw it, the first and last 200 characters, the token count, the cap flag, the boxed answer, the gold, the accuracy flag, the rep flag, the firing 10-gram, the onset | missing → every rule cancelled | none |
+
+**Pivots, in order, if the pilot fails room or the positive control.** (1) Presence penalty 1.0, same cap; (2) thinking off, cap 2,048; (3) vast.ai H100 with vLLM at the editor's 32,768 cap and penalty 1.5, under a new image and the user's top-up of `infra/vast/budget.json` (ceiling $42, $33.29 spent): about 4 instance-hours at $2 to $3 per hour. Each pivot is a dated amendment before the full run; the frozen lines do not change.
+
+### 4.4 Frozen rules (lines set on SPEC2's data; three-way readings)
+
+- **R1 (positive control).** R_E's interval above 0.15 → the rules below are read; otherwise every rule is **cancelled** and the pivot taken.
+- **R2 (H_recipe).** Q = R_P64 / R_E (ratio of paired means; the bootstrap draws the problems once for both). Interval above 0.8 → holds; entirely below 0.8 → refuted; otherwise not separated.
+- **R3 (H_product).** D = R_P64 − max(R_D, R_A), paired. Interval above 0.05 → holds; entirely below 0 → refuted; otherwise not separated.
+- **R4 (H_direction).** D = R_E − R_D, paired. Interval below 0.05 → the direction suffices; entirely above 0.10 → refuted; otherwise not separated.
+- **R5 (H_dose, reported).** R_P16, R_P64, R_P256 and Δloss at each; H_dose refuted on either monotonicity failure (point estimates).
+- **R6 (H_match).** D = R_KL − R_norm, paired. Interval above 0 → holds; entirely below 0 → refuted; otherwise not separated.
+- **Power rule.** From the pilot's paired standard deviation of rep flags on base and E, project the half-width of R's interval at n = 300; if above 0.08, the full run takes all 500 problems (a dated amendment before the full run; the lines do not change).
+
+### 4.5 Point predictions, written before any forward
+
+| quantity | prediction | the interesting reading refuted if |
+|---|---|---|
+| rep_base at 8,192 with penalty 1.5 | 0.70 [0.50, 0.90] | room fails outside [0.50, 0.95] |
+| R_E | 0.30 [0.15, 0.45] | under 0.15 (cancelled) |
+| size of P64 ∩ E, of 128 | 70 [40, 110] | none |
+| R_P64 | 0.25 [0.10, 0.40]; Q 0.85 [0.5, 1.2] | Q below 0.8 |
+| R_D | 0.15 [0.00, 0.30] | none |
+| R_A | 0.10 [−0.05, 0.25] | none |
+| R_P16, R_P256 | 0.12 [0.0, 0.25], 0.35 [0.2, 0.5] | non-monotone |
+| Δloss (nats per token) P16, P64, P256, E | 0.005, 0.02, 0.08, 0.02 | none |
+| R_norm, R_KL | 0.05 [−0.05, 0.15], 0.10 [0.0, 0.20] | R_KL ≤ R_norm |
+| accuracy base, E, P64 | 0.10, 0.30, 0.25 | none |
+| onset median (tokens) base, E, P64 | 600, 2,500 (censored), 2,000 | none |
+
+### 4.6 Compute
+
+Generation: SPEC2 measured 873 s per 200 answers per arm at the 4,096 cap with most answers at the cap. At 8,192 with the penalty, about 2,500 s per 300 answers per arm: 9 arms ≈ 6.3 h of generation plus the pilot (0.3 h), the ranking forward (0.1 h) and the collateral forwards (0.2 h): **about 7 GPU-h** on L40S instances, split as three `pipeline.py` manifests of three arms each on three `g6e.2xlarge` instances (quota: four at once), budget 240 minutes each, so the wall time is about 2.5 h. The ranking and the collateral run on the first instance before its arms. Nothing needs more than an L40S; vast.ai enters only under pivot 3.
+
+---
+
+## 5. E3: a job defined by the neuron's inputs (with the reader stage E0)
+
+### 5.1 Hypotheses and refuting observations
+
+For a pole P with 50 banked top contexts at T_15 and the clusterer's partition C (sample 0), let V be the partition of the same contexts by their driver vectors (§5.2), K the partition by marked-token string, and ARI the adjusted Rand index.
+
+| hypothesis | says | refuting observation |
+|---|---|---|
+| H_input | the clusterer's split is visible in the inputs: V agrees with C beyond the token partition | ARI(V, C) − ARI(K, C), median over poles, interval below 0 |
+| H_token | the input structure seen is token identity | ARI(V, C) − ARI(K, C) interval above 0.05 |
+| H_predict | the driver partition predicts the clusterer's label of a held-out context better than the token does | held-out accuracy (driver) − (token), median over poles, interval below 0 |
+| H_read | driver-defined sets read as one role no more often than the clusterer's | paired coherent-share difference (driver sets − clusterer sets) with its interval above 0.10 or below −0.10 |
+| H_depth (E0) | low-layer (0 to 3) clusterer jobs read as coherent more often than deeper jobs | coherent share, low-layer minus deeper, interval below 0.15 |
+| H_boring | V is noise: its agreement with C sits at the permutation null | the share of poles with ARI(V, C) above their own null's 95th percentile under 0.15 (three times the null's 0.05) |
+
+### 5.2 The measurement
+
+**Items.** Every Olmo pole with a banked clusterer partition and 50 banked T_15 contexts: the primary and fresh poles (`../interp_research-neurons-explain/bank/w4/o7_s_v2/explain`), the third set (`studies/reuse/inputs/birthobject_items.json`, 80 poles), the low-layer set (`studies/reuse/results/lowlayer/clusters/explain/clusters.jsonl`, 128 poles, two samples each), the dating set (`inputs/dating_items.json`, 183 poles); about 300 distinct poles after the union (the items builder counts them and banks the list with a hash). The contexts: the grid bank's `topk` at T_15 for each pole (the 50 ranks, token position, document), the same windows the harvest used (REUSED from `jobs/reuse_lowlayer.py`'s bank readers).
+
+**Capture (one T_15 load).** For each pole, the 50 contexts through `unite_route.capture` to the pole's layer (256-token window, the harvest's marked token) and the per-context direct attribution A [50, L·W] (REUSED `reuse_ablate.direct_A`). Banked per pole (`e3/<pole>.npz`): per context the top-200 drivers (index, A, a_k, c_k); the union U of the 50 top-200 sets (≤ 10,000 columns); A restricted to U as [50, |U|] fp16; a_P per context; the marked-token string. About 300 × 50 = 15,000 captures: **0.5 GPU-h** on a `g6e.2xlarge`, budget 90 minutes.
+
+**The driver partition V (offline, NEW `studies/instruments/scripts/driver_partition.py`).** v_x = A_x restricted to U, each row divided by its L2 norm (the sign kept; the attribution is signed); cosine distance; average-linkage agglomerative clustering; k_V = the number of clusters in C (so the partition sizes are comparable; the clusterer's `echo` clusters and clusters of fewer than 2 contexts are kept as they are); also k by silhouette over 2 to 8, reported, as the label-free detector's k. **The token partition K**: contexts grouped by the exact marked-token string. **The permutation null**: 2,000 random partitions of the 50 contexts with V's cluster sizes (seed 0), ARI with C for each; the pole's 95th percentile. **The ceiling**: ARI(C_sample0, C_sample1) on the poles with two clusterer samples (the low-layer set; the primary set where a second sample exists).
+
+**Held-out prediction.** For each pole, 10 of the 50 contexts held out (seed 0, one split); the driver clustering on the 40; each held-out context assigned to the nearest centroid (cosine) and given that cluster's majority C label; the token predictor assigns the C label of the majority of training contexts with the same marked token (the majority C label overall if the token is unseen); the majority baseline assigns the most common C label. Accuracy per pole over the 10.
+
+**The reader (E0 and E3's reader stage).** SPEC3's Stage 1 question verbatim (coherent or mixed, one sentence why; window 64 tokens before the marked token, 16 after; Sonnet 5.5 `claude-sonnet-5-5` through the Message Batches API, effort high, `infra/pg/settings/anthropic_sonnet55_high.json`; REUSED `studies/reuse/scripts/judge_items.py --mode coherence` and `judge_verdict.py --stage coherence`, extended with an items adapter for the three cluster banks and for the driver partitions). Items: (E0, stage 1, submitted first) every clusterer cluster with at least 6 contexts of the low-layer, third and dating sets' poles (about 600 sets); (E3, stage 2, after the capture) every driver-defined cluster with at least 6 contexts of the same poles; controls in each batch, blind, seed 1: 30 same-token sets and 30 mixed sets as SPEC3 constructed them. Gate coh per batch: 0.85 of the same-token sets coherent and 0.85 of the mixed sets mixed; failing input: labels permuted. A set is coherent when labelled coherent; a pole's share is the mean over its sets.
+
+**Summaries.** Medians over poles with a bootstrap over poles (2,000 draws, seed 0). The depth contrast (E0) over poles by layer band (0 to 3 against 4 to 31). The label-free detector's flag: k_silhouette ≥ 2 and ARI(V, C) above the pole's null 95th percentile; the share flagged by layer band is reported (A5).
+
+### 5.3 Gates
+
+| gate | passes when | failing input | identity |
+|---|---|---|---|
+| known number | for 20 primary poles the sum over the 12 J contexts of the new A reproduces the banked D′(J) at T_15 (top 50 under the same exclusion, overlap ≥ 0.9) | the contexts in reversed rank order | none |
+| A = a ⊙ c | to 1e-5 relative on every context | c from the wrong layer | none |
+| partition sanity | ARI(V, V) = 1; ARI of V with a random partition's median within [−0.05, 0.05] | none | none |
+| ceiling | ARI(C_s0, C_s1) median above the null's 95th percentile on the low-layer poles (the clusterer agrees with itself more than chance; if not, no partition can be asked to agree with it, and H_input is cancelled) | none | none |
+| coh (per batch) | as SPEC3 | labels permuted | none |
+| samples | `samples/e3.jsonl`: for 5 poles, the 50 marked-token strings, C, V, K, the top-5 drivers of 3 contexts per cluster, the reader's label and sentence for 2 sets | missing → every rule cancelled | none |
+
+### 5.4 Frozen rules (three-way)
+
+- **R1 (H_input against H_token).** D = ARI(V, C) − ARI(K, C), median over poles. Interval above 0.05 → H_input holds; entirely below 0 → H_token holds; otherwise not separated. Reported beside it: the share of poles above their own null's 95th percentile (H_boring refuted if above 0.15), the median ARI(V, C) against the median null 95th percentile, the ceiling.
+- **R2 (H_predict).** D = accuracy(driver) − accuracy(token), median over poles. Interval above 0.05 → holds; entirely below 0 → refuted; otherwise not separated. Reported: both against the majority baseline.
+- **R3 (H_read).** D = coherent share (driver sets) − (clusterer sets), paired over poles with sets of both kinds. Interval above 0.10 → driver sets are more readable; below −0.10 → less; otherwise not separated.
+- **R0 (H_depth, E0).** D = coherent share of low-layer sets − deeper sets, bootstrap over poles. Interval above 0.15 → holds; entirely below 0.15 → refuted; otherwise not separated. Reference: Result 19's deeper share 0.155 on O* jobs.
+
+### 5.5 Point predictions, written before any forward or call
+
+| quantity | prediction | the interesting reading refuted if |
+|---|---|---|
+| median ARI(V, C); null 95th percentile; ceiling ARI(s0, s1) | 0.12 [0.05, 0.25]; 0.08; 0.35 [0.20, 0.50] | share above null under 0.15 |
+| ARI(K, C) | 0.10 [0.03, 0.20] | none |
+| R1's D | +0.03 [−0.05, 0.12] | below 0 |
+| R2's D | +0.05 [−0.05, 0.15] | below 0 |
+| coherent share: driver sets, clusterer sets | 0.25, 0.18 | none |
+| E0: low-layer coherent share; deeper | 0.45 [0.25, 0.65]; 0.15 [0.08, 0.25] | difference below 0.15 |
+| share of poles flagged multi-job by the detector, layers 0 to 3; 4 to 31 | 0.6; 0.4 | none |
+
+### 5.6 Money and timing
+
+E0: about 600 sets + 60 controls ≈ 660 requests × 3,000 input tokens and 190 output tokens → about $2.6 at Batch prices (input $1, output $5 per million). E3's reader stage: about 900 driver sets + 60 controls → about $3.5. Both on **key 2** (`ANTHROPIC_API_KEY_2`, Console org "Mandy's Individual Org", $195.96 remaining per the register, the 2026-10-16 grant expiring **2026-11-04**; `infra/operations/credits/ANTHROPIC_KEYS.md`), loaded only inside the command (`set -a; . ~/.config/interp_research/keys.env; set +a; ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY_2" ...`). E0 is submitted in the first session, before any GPU, because the key's expiry hour is unknown and the worst case is 2026-11-04 00:00 UTC (18:00 CST today). If the key lapses, key 1 (`fuelos`, $189.40, expires 2026-11-15 UTC) pays, and the register records which key paid. The whole spec's API cost is under $10; no other API spend is planned, and the credit's remainder is outside this spec's scope.
+
+---
+
+## 6. E4 (conditional on E3's R1 or R2 holding): the collateral forecast
+
+**Question.** On driver-defined clusters, does the shared-driver fraction s, computed by the cheap proxy, predict the ablation ratio I on held-out cases, with the slope the program fitted (I ≈ 0.08 + 1.45 s at T_15)?
+
+**Items.** From E3, every pole with at least two driver-defined clusters of at least 6 contexts each in separate documents (sides capped at 12); the older pairings are not needed. Expected 100 to 200 cases on 60 to 120 neurons.
+
+**Measurement (one T_15 load, 0.4 GPU-h).** For each case the arms identity, own, cross, random under the replacement rule E1 selected (resample if R1 held, else mean with the exclusion), on the side's contexts (REUSED `jobs/reuse_sharedinputs.py`); s_true from the two attribution-ranked top-50 sets; s_proxy from the proxy of `results/sanity/s4_sameweights.py` (weights × mean |a_k| × s_l, no attribution forward; its own overlap with the true set reported, known 0.64).
+
+**Rules.** R1: Pearson r between I and s_proxy over cases, bootstrap over neurons: interval above 0.3 → the forecast holds; below 0 → refuted; otherwise not separated. R2: the slope's interval contains 1.45 and the intercept's contains 0.08 → the program's fit generalizes; reported. Also reported: r with s_true; I's median on driver-defined pairs against the clusterer-defined 0.24 to 0.33.
+
+**Predictions.** r(I, s_proxy) 0.5 [0.25, 0.7]; r(I, s_true) 0.7; median I 0.28 [0.20, 0.36]; the eighth-shared median s_true 0.12.
+
+**Application.** A6: a forecast of collateral from one background forward and the weights, for any unit and any pair of its tasks.
+
+---
+
+## 7. Threats to validity
+
+| threat | effect | mitigation |
+|---|---|---|
+| E1: resample draws from only 200 positions miss the tail that makes the unit heavy-tailed | the resample value is itself atypical for a rare-firing unit | the median arm is the floor (a typical value by construction); the 200 draws' quantiles against the grid bank's histogram quantiles are reported per member |
+| E1: the first-order prediction ignores paths through other positions | r under 1 by construction | the slope is reported as the direct share, not read as a rule; the members-alone arm (small sets) is the cleanest point |
+| E1b: the adapter mis-hooks a module on a new architecture | every number on that model wrong | the adapter gate on Olmo (same code path, known number); the per-model own/random gate; the samples |
+| E1b: gemma-3-4b-pt is a multimodal checkpoint | the text tower's layers mis-resolved | `matrix_models.text_layers` already resolves it; the layer count asserted (34) |
+| E2: the presence penalty changes the base rate so much that the editor's margin vanishes | the positive control fails | the pilot on 50 problems first; pivots in order |
+| E2: the 8,192 cap still saturates | cut flags at ceiling again | room gate on cut ≤ 0.90; the rep flag is the primary metric and is cap-robust within the cap; the onset is censored properly |
+| E2: the looping/productive split for rankings A and P depends on the rep detector's onset | a late onset labels loop tokens productive | the onset gate on the planted sequence; the split's token counts reported; a 200-token margin variant reported |
+| E2: the random control's KL matching lands on a strength far above the editor's | an unmatched comparison in the other direction | both matchings reported; the strengths banked |
+| E2: accuracy normalization errors | accuracy misread | the coordinator opens 20 answers with their boxed string and gold before any accuracy number is written |
+| E3: k_V = k_C builds agreement in | ARI inflated | the permutation null uses V's sizes; the silhouette k reported |
+| E3: the driver partition follows the marked token trivially | H_token | K is the structured control; R1 reads V against K |
+| E3: the clusterer's partition is itself unstable | no partition can agree with it | the ceiling gate on two samples; H_input cancelled if the ceiling sits at the null |
+| E3: the Read tool cuts long files for subagents | an answer made from a prefix | the API reader replaces subagent reading here; where a subagent must read a long file, the proof-of-read of SPEC12 applies (the first eight words of the last item) |
+| Key 2 lapses before E0 lands | the batch is rejected | E0 first in the session; key 1 as the fallback; the register records the payer |
+| Any: a number quoted from a report | provenance lost | every number in RESULTS resolves to a verdict JSON and a bank path; the coordinator's recount from the bank is independent of the verdict script |
+
+---
+
+## 8. Statistical plan
+
+Bootstrap intervals (2,000 draws, seed 0) on every number: over pairs (E1 pairs), over neurons (E1 cases, E3, E4), over problems (E2 generations), over windows (E2 collateral). Three-way readings for every rule (holds, refuted, not separated) with lines stated in the rule. No multiplicity correction across experiments: each has one primary rule (E1 R1, E2 R2, E3 R1, E4 R1); the rest are reported. Seeds and draws are logged in each verdict JSON. Every verdict script exits 0 on a full read, 4 on a cancelled rule, 5 on an incomplete bank, 1 on a gate's failing input that does not fail and 3 on a known number that does not reproduce (SPEC12's codes). A second seed (the read's) reproduces every interval to within its own width.
+
+---
+
+## 9. Compute and money
+
+| stage | instance | GPU-h | dollars (on-demand, about $2.2/h for g6e.2xlarge) | API |
+|---|---|---|---|---|
+| E0 reader (first session) | none | 0 | 0 | ≈ $2.6, key 2 |
+| E1 Olmo T_15 | g6e.2xlarge (xlarge, 4xlarge fallback) | 1.2 | ≈ $3 | 0 |
+| E3 capture | g6e.2xlarge | 0.5 | ≈ $1 | 0 |
+| E3 reader | none | 0 | 0 | ≈ $3.5, key 2 (key 1 fallback) |
+| E2 pilot + rankings + collateral | g6e.2xlarge | 0.6 | ≈ $1.5 | 0 |
+| E2 full (three instances) | 3 × g6e.2xlarge | 6.5 | ≈ $15 | 0 |
+| E1b two models | g6e.2xlarge | 1.0 | ≈ $2.5 | 0 |
+| E4 (conditional) | g6e.2xlarge | 0.4 | ≈ $1 | 0 |
+| total | | **≈ 10 GPU-h** (10.6 with E4) | ≈ $25 | **< $10** |
+
+Lane: AWS profile `fuelos`, region `us-east-1`, launcher `./infra/aws_pg/pg` from the lane's worktree, fresh S3 prefix per attempt (`results/instruments/<stage>/<n>`), `--detach --json` with `pg watch` in the background, `metrics.json` polled, never `job.log`, reaper deleted after a confirmed termination, every run recorded under `infra/aws_pg/operations/2026-11-0X_instruments_<stage>_run.md`. Everything fits an L40S; vast.ai only under E2's pivot 3 (an H100 with vLLM), which needs the user's top-up of the vast ceiling. This spec is its own study with its own cap: **12 GPU-h and $15 of API**; a run beyond it is the coordinator's dated deviation in the journal.
+
+---
+
+## 10. Code: NEW and REUSED (the register; each line verified against the tree at freeze)
+
+REUSED unchanged: `infra/pg/unite_route.py` (`capture`, `attribution`, `Rows`, `term_gu`, `unit_terms`), `infra/pg/reuse_ablate.py` (`background_mean_a`, `ablation_dict` for mean and zero, `replaced`, `readout`, `direct_A`, `drivers_direct`, `top_m`, `random_matched`, `fall`, `job_fall`), `infra/pg/reuse_birth.py` (`high_background`, `top_m_excluded`, `random_matched_excluded`, `top_bank`), `infra/pg/reuse_generic.py` (`cut`, `masks`, `members_alone`), `infra/aws_pg/jobs/reuse_birth.py` (the pair and case readers), `infra/aws_pg/jobs/reuse_sharedinputs.py` (the side reader for E4), `infra/aws_pg/jobs/reuse_lowlayer.py` (the grid bank readers for `topk`), `infra/pg/alwayson_edit.py` (`edit_columns`, `strength_matching`, `rep_flag`, `cut_flag`, `boxed_last`, `normalise`, `answer_flags`, `planted_sequence`, `shuffled_copy`, `draw_problems`, `completeness`, `interval`), `infra/aws_pg/jobs/alwayson_edit.py` (load, template, generate, batches, restore), `infra/pg/alwayson.py`, `infra/pg/matrix_models.py` (`text_layers`, `KNOWN`), `infra/pg/neurons_llm.py` (`run-batch`, `collect-batch`), `studies/reuse/scripts/judge_items.py` and `judge_verdict.py` (coherence mode), `studies/reuse/scripts/s3_freeze.py`, `results/sanity/s4_sameweights.py` (the proxy).
+
+NEW (each with a `selfcheck()` on tiny tensors and a dry run without weights): `infra/pg/instruments_values.py` (median and resample values; the [200, L, W] capture; the constant-vector failing input), `infra/pg/instruments_linear.py` (the coefficient c and Δ_lin), `infra/pg/instruments_adapter.py` (E1b), `infra/aws_pg/jobs/instruments_e1.py`, `instruments_e1b.py`, `instruments_e3.py`, `instruments_e2.py` (the penalty processor, the onset, accuracy, rankings, KL matching, collateral), `instruments_e4.py`, `infra/aws_pg/jobs/instruments_dryrun_*.py`, `studies/instruments/scripts/build_items_*.py`, `driver_partition.py`, `verdict_e0.py` to `verdict_e4.py` (each with `--failing-input` for every gate), `figures_*.py`, `review/fable_recount_*.py` (the coordinator's independent recount from the bank).
+
+---
+
+## 11. Coordination protocol (how Fable 5.1 runs this with Opus 5.5 subagents)
+
+**The division.** The coordinator decides, reads gates and samples, recounts, and writes the result documents. Subagents do all building, launching, watching, scoring and reviewing. The coordinator never builds code beyond a recount script of under 150 lines and never launches an instance; a subagent never decides a rule's reading or a pivot.
+
+**The coordinator's context, kept small on purpose.** At any time the coordinator holds: this spec; `studies/instruments/STATE.md` (one page, rewritten by the coordinator at every stage boundary: the run/unrun/parked count over the roster, open jobs with instance ids, the next action, the open questions); the last stage's `metrics.json` gate block; the samples file; the verdict JSON's rule block; the builder's `BUILD_NOTES_<stage>.md` (at most 60 lines, fixed sections: what was built, the dry run's printed lines, deviations from the spec, open questions); the read's `READ_<stage>.md`. The coordinator does not read job logs, raw banks, long transcripts or code it did not ask for. When context is summarized, `STATE.md` is the handoff: it must be enough to resume.
+
+**Subagents.** Opus 5.5 only (`model: "opus"`), at most two at once, each in its own worktree (`../interp_research-inst-<stage>`, branch `research/inst-<stage>`), one writer per file. Roles, one per agent:
+- *builder*: code, selfchecks, dry runs, `BUILD_NOTES`; commits named files on its branch; never launches, never scores.
+- *runner*: launches through `pg`, watches, fetches `metrics.json` and `samples/`, deletes the reaper after termination, writes the operations record; never scores.
+- *analyst*: the verdict script, its failing inputs, the figure script; runs them; never writes RESULTS.
+- *reader*: a fresh agent that reads the artifacts and the draft write-up and files `READ_<stage>.md` with numbered items, each a recomputation, a disagreement or a confirmation; it is a different agent from the analyst and a different model from the coordinator.
+- *searcher*: the literature search before the freeze (§13).
+
+**The brief, the same shape every time** (the brief is the agent's whole world): one sentence of goal; the spec section to read (path and section number) and nothing else to read unless named; the exact outputs (paths, formats, the fields); the gates and their failing inputs; the forbidden actions (no key in any file or recorded command; no `git add -A` or `git add .`; no work on the main worktree; no Artifact pages; no model, download or inference on the laptop; no reading `job.log`; no `try/except` that hides an error; no synthetic fallback; no reading `~/.claude/context-staging/`); the report format (at most 40 lines, with the dry run's printed lines verbatim); and, when a long file matters, the proof-of-read (the first eight words of the file's last item). Model names in code come from the settings file, never typed from memory.
+
+**Sanity checks the coordinator performs personally at every stage boundary** (the user's instruction: look at the real input and output, apply common sense, do not get lost). Before any number is written down:
+1. Open the samples file and answer three questions in the journal: is the input what the spec says (the context, the marked token, the prompt as the model saw it); is the output in the expected format (a fall, a flag, a label with a sentence); is the scored quantity what the model produced.
+2. Check the **common-sense table** of the stage (below): every number inside its range, or the stage stops and the cause is found before anything else.
+3. Check the known number and the identity value in `metrics.json` against the spec's.
+4. Recount the primary rule from the bank with the coordinator's own short script, independently of the verdict script; a disagreement above the interval's width stops the stage.
+5. Only then: the verdict, the read, the write-up.
+
+**Common-sense tables** (ranges a reasonable reader expects; outside them something is broken, whatever the rule says):
+- E1: own fall on a side 0.2 to 0.9 of a_P; identity fall 0; N(mean, unexcluded) 0.12 to 0.22; the resample arm's four draws within 0.1 of each other in the median; members-alone fall under the cross fall; no non-finite values.
+- E2: base answers are step-by-step mathematics that drifts into repeated lines; rep_base 0.5 to 0.95; E's answers visibly less repetitive; tokens per second 500 to 1,200 on an L40S; Δloss of every arm under 0.3 nats; accuracy of E above base.
+- E3: a pole's 50 contexts carry the marked token the bank says; the top drivers of two contexts in one driver cluster overlap; ARI(V, V) = 1; the null's median near 0; the reader's sentences name the marked tokens' roles.
+- E0: the same-token controls are labelled coherent; the reader's cost at the estimate within a factor of 2.
+
+**Failure responses, pre-specified.** Capacity failure → the next instance type (the launcher's own fallback), never a wait. A gate fails → the stage's cancelled branch and its pivot, with a dated amendment; the lines do not move. A builder's dry run fails → the builder fixes it in its worktree; the coordinator does not patch. A subagent's transcript is lost → re-ask with the proof-of-read; never import an unverified answer. A number in a report with no artifact → not written down. Two readings disagree (verdict against recount) → both printed, the cause found, nothing closed.
+
+**Commits.** Named files only; builders commit on their branches; the coordinator merges a stage's branch into main after the read, with the freeze tags before data; every commit message ends with the session's attribution lines. The mirror `abaybektursun/borrowed-geometry` receives main after each closed stage; the public repo receives nothing.
+
+---
+
+## 12. Runbook: sessions, order and gates
+
+Each session ends at a stage boundary with `STATE.md` rewritten. Two agents at once at most. The first line of every status report is the run/unrun/parked count over the roster {E0, E1, E3, E3-reader, E2-pilot, E2-full, E1b, E4}.
+
+**Session 1 (today, 2026-11-03; the key-2 session).**
+1. *searcher* (Opus): the literature search of §13; files `studies/instruments/QUERIES.md` and a 30-line `LIT.md` with every paper read for a specific claim and the quote.
+2. *builder-E0* (Opus, in parallel): the items adapter for the three cluster banks in `judge_items.py --mode coherence`; dry run on fabricated answers (controls as constructed → gate passes; permuted → fails); `BUILD_NOTES_e0.md`. Coordinator: sanity check of the request file (open three requests: the passages, the marked tokens, the question verbatim). Freeze `instruments-freeze-0`. Submit on key 2 (`run-batch`), estimate printed first and under $5; collect; `verdict_e0.py`; the register's spend row.
+3. *builder-E1* and *builder-E3* (after 1 and 2 finish; two at once): the NEW modules of §10 for E1 and E3, selfchecks, weight-free dry runs (`jobs/instruments_dryrun_e1.py`, `_e3.py` on tiny tensors with samples written), `BUILD_NOTES`. Coordinator: reads the notes, runs nothing, checks each gate has a failing input.
+4. Freeze `instruments-freeze-1` (E1 and E3 together: one commit, the items hashes recorded).
+
+**Session 2.**
+5. *runner*: E1 Olmo T_15 and E3 capture as two jobs on two instances; samples fetched as soon as they land; the coordinator's sanity check (§11) on each; nothing scored before `STATUS`.
+6. *analyst*: `verdict_e1.py` with its failing inputs; `verdict_e3.py` (partition, null, ceiling, held-out). Coordinator: recounts E1 R1 and E3 R1 from the banks. *builder-E3-reader* (or the analyst after the verdict): the driver sets' request file; coordinator's sanity check; submit on key 2 if live, else key 1; collect; the reader rule R3.
+7. *reader*: reads E1 and E3 artifacts; `READ_e1.md`, `READ_e3.md`. Coordinator: Results written, figures generated, errata applied, branch merged.
+
+**Session 3.**
+8. *builder-E2*: the penalty processor, onset, accuracy, rankings, KL matching, collateral, the three manifests; dry run with a fake model (the logits processor's unit test, the planted onset, the accuracy on three fabricated answers). Freeze `instruments-freeze-2`.
+9. *runner*: the E2 pilot (base and E, 50 problems) plus the ranking forward and the collateral forwards on one instance. Coordinator: opens 20 answers with boxed strings and gold; reads the room and positive-control gates; the power rule; pivots if needed (dated amendment).
+10. *runner*: the full run on three instances; the coordinator's sanity table from the first batch of each arm.
+
+**Session 4.**
+11. *analyst*: `verdict_e2.py`, failing inputs, figures. Coordinator: recount of R2 and R3 from `generations/*.jsonl`. *reader*: `READ_e2.md`. Results.
+12. *builder-E1b*: the adapter and the pair builder for the two models; dry run; the adapter's Olmo gate on a 10-pair slice (one short run, 0.1 GPU-h, counted). Freeze `instruments-freeze-3`. *runner*: both models through `pipeline.py`. *analyst*, *reader*, Results.
+
+**Session 5 (conditional).**
+13. If E3 R1 or R2 held: *builder-E4*, freeze `instruments-freeze-4`, run, verdict, recount, read, Results. Else E4 is recorded as not run with the reason.
+14. Closeout: the prediction grid (§14) filled one to one; `results/RESULTS.md` with numbered Results and the application results A1 to A6; `results/CLAIMS.md`; `REVIEW_*.md` errata; `README.md` with the cost line; `JOURNAL.md`; `NEXT.md` for the successor; the method note `studies/reuse/NOTE_high_background.md` gets Addendum 4 with E1's rule.
+
+**The blind.** Every rule's line is in this document before the freeze. The verdict runs once per stage after the bank is complete. Predictions are in §3.5, §4.5, §5.5 and §6 and are not edited after the data; a wrong prediction is the experiment working.
+
+---
+
+## 13. Literature search before the freeze (terms recorded in `QUERIES.md`)
+
+Under the field's names, full text read for each claim cited: mean ablation against zero ablation against resample ablation (activation patching best practices; causal scrubbing; "resample ablation"); massive activations, super weights, attention-sink neurons, outlier features and their effect on ablation controls; neuron-level or column-level weight edits for repetition and looping (projection edits, "presence penalty", degeneration); the editor's own write-up (`sources/exp8_math_README.md`) for the selection and the eval; polysemantic neurons clustered by input or by gradient ("feature splitting", "input-space clustering of neuron activations", "neuron interpretation by top activations versus by attribution"); adjusted Rand index conventions for small partitions; Kaplan–Meier on censored onset times. A hole in three papers is not a hole in the literature; each search gets at least three reformulations.
+
+---
+
+## 14. Prediction grid (filled once, at each stage's unblinding)
+
+| rule | prediction | outcome | reading |
+|---|---|---|---|
+| E0 R0 | low − deeper coherent share 0.30 [0.10, 0.50] | | |
+| E1 known number | 0.163, 0.065, 0.294 reproduced | | |
+| E1 R1 (H_value) | D1 0.07 [0.03, 0.10] → holds | | |
+| E1 R1z, R1m | 0.06, 0.07 | | |
+| E1 R2 (routes) | 0.00 [−0.04, 0.04] → agree | | |
+| E1 R3 | −0.01 [−0.05, 0.03] | | |
+| E1 R4 | r 0.6, slope 0.7 | | |
+| E1b R5 gemma-3-4b-pt | G(mean) 0.08; D1 above 0.04 → holds | | |
+| E1b R5 Qwen3-4B-Base | G(mean) 0.06; D1 above 0.03 → holds | | |
+| E2 R1 (positive control) | R_E 0.30 → read | | |
+| E2 R2 (recipe) | Q 0.85 → not separated at 0.8 | | |
+| E2 R3 (product) | D 0.10 → holds | | |
+| E2 R4 (direction) | D 0.15 → refuted | | |
+| E2 R5 (dose) | monotone | | |
+| E2 R6 (match) | 0.05 → not separated | | |
+| E3 ceiling | ARI(s0, s1) 0.35 above null | | |
+| E3 R1 (input vs token) | D +0.03 → not separated | | |
+| E3 R2 (held-out) | D +0.05 → not separated | | |
+| E3 R3 (reader) | +0.07 → not separated | | |
+| E4 R1 | r 0.5 → holds | | |
+| E4 R2 | slope contains 1.45 | | |
+
+---
+
+## 15. Definition of done
+
+- [ ] Literature searched under the field's terms; `QUERIES.md` and `LIT.md` filed.
+- [ ] Every rule has a line set before the data, a three-way reading, a failing input for each gate, and a prediction in the grid.
+- [ ] Every NEW module has a `selfcheck()` and a weight-free dry run that writes samples; every REUSED line verified against the tree at freeze.
+- [ ] Freeze tags before each stage's data; the items files hashed.
+- [ ] Samples opened and the three questions answered in the journal before any number; the common-sense table checked.
+- [ ] The coordinator's recount agrees with the verdict on every primary rule.
+- [ ] A different model read each stage before it closed; errata applied; figures regenerated after every correction.
+- [ ] Results numbered, nulls stated in the same register as positives; the application results A1 to A6 stated with their intervals and nulls.
+- [ ] Costs recorded (GPU-h per run, dollars per batch, which key paid); operations records under `infra/aws_pg/operations/`.
+- [ ] `NEXT.md` for the successor written after the reads, not before.
+
+---
+
+## 16. Figures (added 2026-11-03 15:05 CST on the user's instruction that every experiment delivers visual results; draft, before any freeze)
+
+One figure per experiment, regenerated after every correction, PNG and SVG under `studies/instruments/results/<stage>/figures/`, drawn with `uv run --no-project --with matplotlib --with numpy python studies/instruments/scripts/figures_<stage>.py`. Every panel shows a claim backed by a number, its interval and its null, with the null drawn on the panel; the title states the finding; the caption gives the raw context (items, checkpoint, value written); the footer gives the verdict file and commit. A closeout figure (`fig_summary`) puts the four primary rules side by side with their lines.
+
+- **E0** (`fig_e0`): coherent share by layer band (0 to 3 against 4 to 31) with intervals, the two control bars (same-token, mixed) and Result 19's deeper share as a reference line.
+- **E1** (`fig_e1`): panel a, the two-neuron null's level under the four written values × two constructions, intervals, the known numbers marked; panel b, G(v) per value with the 0.049 line; panel c, the first-order scatter (predicted against measured fall, members-alone and own arms, pooled over values) with the fitted slope; panel d, the same as a for the two other models.
+- **E2** (`fig_e2`): panel a, R per arm with intervals and the 0.15 positive-control line; panel b, the dose curve R against Δloss for k ∈ {16, 64, 256} with E, D, A, R_norm, R_KL as labelled points (effect per collateral); panel c, Kaplan–Meier onset curves for base, E, P64; panel d, accuracy per arm.
+- **E3** (`fig_e3`): panel a, the distribution over poles of ARI(V, C) against the permutation null's 95th percentile and the ceiling ARI(s0, s1), with ARI(K, C) beside it; panel b, held-out accuracy driver against token against majority; panel c, the reader's coherent share for driver sets against clusterer sets, paired; panel d, the detector's flagged share by layer.
+- **E4** (`fig_e4`): I against s_proxy and s_true with the program's fit drawn and the new fit's interval band.
