@@ -485,3 +485,13 @@ One figure per experiment, regenerated after every correction, PNG and SVG under
 - **E2** (`fig_e2`): panel a, R per arm with intervals and the 0.15 positive-control line; panel b, the dose curve R against Δloss for k ∈ {16, 64, 256} with E, D, A, R_norm, R_KL as labelled points (effect per collateral); panel c, Kaplan–Meier onset curves for base, E, P64; panel d, accuracy per arm.
 - **E3** (`fig_e3`): panel a, the distribution over poles of ARI(V, C) against the permutation null's 95th percentile and the ceiling ARI(s0, s1), with ARI(K, C) beside it; panel b, held-out accuracy driver against token against majority; panel c, the reader's coherent share for driver sets against clusterer sets, paired; panel d, the detector's flagged share by layer.
 - **E4** (`fig_e4`): I against s_proxy and s_true with the program's fit drawn and the new fit's interval band.
+
+---
+
+## Amendments before freeze 0 (2026-11-03 15:25 CST, 21:25Z; builder's report `studies/instruments/BUILD_NOTES_e0.md`; the frozen text above is unchanged)
+
+1. **E0's size.** 1,127 real sets on 391 poles (the dating set contains the 115 primary poles, and a pole has about three clusters of at least 6 contexts), 150 J sets dropped as already read in SPEC3 Stage 1, 60 controls (30 same-token, 30 mixed; 15 per band each, stratified by band rather than SPEC3's terciles, which E0 sets do not have), 1,187 requests. Estimate from the request builder: input 1,856,377 tokens, $2.98 expected, $19.66 high; cap $15. Sets are capped at 12 passages by rank, as SPEC3 did (513 capped).
+2. **R0's summary.** A band's coherent share is the mean of its poles' shares (a pole's share is a small fraction, so a median over poles would be degenerate); the bootstrap is over poles as written; the three-way reading and the 0.15 line are unchanged.
+3. **Two reference lines, one rule.** Result 19's deeper share 0.155 counts a job coherent only when both halves are (the job unit); SPEC3's single-set share is 0.279 (the set unit, E0's unit). Both are drawn on fig_e0; §5.5's deep prediction of 0.15 was stated in the job unit, and in the set unit the prediction is 0.28 [0.20, 0.36]. R0 reads the low-minus-deep difference and does not use either reference.
+4. **Reported beside R0.** Shares by source and band together, because every deep set comes from the W4 bank and 375 of the 503 low sets from the low-layer clusterer batch; the 36 W4 low-band poles are readable on their own.
+5. **Follow-up outside this study.** `studies/reuse/scripts/judge_verdict.py`'s `read_jsonl` splits on U+2029 (`str.splitlines`); four E0 passages contain it. E0's verdict reads files line by line and does not use that function; the reuse study's script is unchanged.
