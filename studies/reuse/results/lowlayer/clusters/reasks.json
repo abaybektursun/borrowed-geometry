@@ -1,0 +1,11 @@
+{
+ "withheld": 2,
+ "rule": "an answer is withheld before import when the agent's reported first words of context #49 do not occur inside that context's line (a full read of the file is then unproven); the withheld ids are re-asked through the manual backend's chunking",
+ "withheld_ids": [
+  "clusterer:llc:3",
+  "clusterer:llc:2"
+ ],
+ "updated_utc": "2026-11-03T13:00:00Z",
+ "note": "final: 2 of 256 answers withheld before import (their agents' reported context-#49 words sat in contexts #29 and #31, a cut Read) and re-asked once; both re-asks passed the proof and the structural checks; 0 answers rejected by the explain study's reject step",
+ "answering_record": "manual_answering_models.jsonl (the harness's per-agent meta records: model, description, finished), 53 chunk agents plus the re-ask agent"
+}

@@ -1,0 +1,80 @@
+{
+ "L00N7551+": [
+  {
+   "rank": 0,
+   "tok": 2729758,
+   "doc": 2241,
+   "pos": 12,
+   "before": "\nAquavit: A Scandinavian distilled spirit made from potatoes\n\n",
+   "token": "\u8a18\u4e8b",
+   "after": "\u5185\u306b\u5546\u54c1\u30d7\u30ed\u30e2\u30fc\u30b7\u30e7\u30f3\u3092\u542b\u3080\u5834",
+   "a_h": -3.916520833969116,
+   "aP": -2.8011228580973913,
+   "bank": null
+  },
+  {
+   "rank": 1,
+   "tok": 2542154,
+   "doc": 2070,
+   "pos": 2546,
+   "before": ". He then slathered the slab with a sinful portion of both\u2013not gravy on one side and queso on the other, but both intermixed. It was a delicious choice!\n\n13 December 2017: While Sr. Plata enjoys chicken fried steak best, my preference is for chicken fried chicken, a",
+   "token": " redund",
+   "after": "antly named dish which Serious Eats calls \u201ccountry cooking at its most comforting.\u201d",
+   "a_h": 0.07393349707126617,
+   "aP": 0.09602285916755189,
+   "bank": null
+  }
+ ],
+ "L00N7551-": [
+  {
+   "rank": 0,
+   "tok": 5995954,
+   "doc": 4371,
+   "pos": 161,
+   "before": "ist,\u201d on my blog post and began working with survivors of narcissism in my practice. There are different phases that I see. One is the denial phase which is when the person has not yet let the person go. Second, is the acceptance phase which is when they are in realization stage and feel angry, frustrated,",
+   "token": " dup",
+   "after": "ed, taken, had, and wonder \u201cHow could I have been so stupid",
+   "a_h": -0.33305227756500244,
+   "aP": 0.2502739442992274,
+   "bank": null
+  },
+  {
+   "rank": 1,
+   "tok": 5858007,
+   "doc": 4258,
+   "pos": 18,
+   "before": "The columbite supergroup is established. It includes five mineral groups (ixiolite,",
+   "token": " wol",
+   "after": "framite, samarskite, columbite and wodginite)",
+   "a_h": 3.0137131214141846,
+   "aP": -4.873418233735105,
+   "bank": null
+  }
+ ],
+ "L00N5774+": [
+  {
+   "rank": 0,
+   "tok": 15239454,
+   "doc": 10782,
+   "pos": 13168,
+   "before": ", pp. 42\u20133.\n  77. ^ Young, p. 43.\n  78. ^ a b c Young, p. 44.\n  79. ^ Jensen, p. 1.\n  80. ^ Jensen, p. 2.\n  81. ^",
+   "token": " Fal",
+   "after": "co, pp. 47\u20138.\n  82. ^ a b",
+   "a_h": 0.18918445706367493,
+   "aP": 0.22504654889042414,
+   "bank": null
+  },
+  {
+   "rank": 1,
+   "tok": 10127268,
+   "doc": 6874,
+   "pos": 203,
+   "before": "\uc0b0\")\r\na = 3\r\nb = 4\r\na + b\r\na * b\r\na / b\r\na ** b\r\na % b\r\na // b\r\n\r\n14 // 3\r\n14 % 3\r\n\r\n\"\"\"\r\nAuthor: redwoods\r\n\ud30c\uc774\uc36c \ucf54\ub4dc: ch2_01",
+   "token": "_numeric",
+   "after": ".py\r\n\"\"\"\r\n<|endoftext|>",
+   "a_h": -0.01153627596795559,
+   "aP": -0.01879864970601943,
+   "bank": null
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "L00N181+": [
+  {
+   "rank": 0,
+   "tok": 327203,
+   "doc": 210,
+   "pos": 1574,
+   "before": ", but a defined range of variations will materialize with a reasonable amount of predictability. This identity is the manifestation of that concept.\n\n  \u2022 Ruba Khalaf Abdel\n\n    Creating an experience out of a logo...\n    yo see the colors and and the combination of shapes and you won't mistaken guessing the MIT Media",
+   "token": " \u2665",
+   "after": "\n\n  \u2022 Luis London\n\n    Even if I like the logo, I am",
+   "a_h": -0.6130988001823425,
+   "aP": -0.7786918204243197,
+   "bank": -0.6130988001823425
+  },
+  {
+   "rank": 1,
+   "tok": 6904729,
+   "doc": 5098,
+   "pos": 192,
+   "before": " medicine are variables and methods then the capsule will act as a class and the whole process is called Encapsulation as shown in the below figure.\n\nIn the encapsulation technique, we declare fields as private in the class to prevent other classes from accessing them directly. The required encapsulated data can be accessed by using the public Java",
+   "token": " getter",
+   "after": " and setter method.\n\n\u00a0If the field is declared private in the class, then",
+   "a_h": 0.5273838043212891,
+   "aP": 0.5452855728560092,
+   "bank": 0.5273838043212891
+  }
+ ],
+ "L00N181-": [
+  {
+   "rank": 0,
+   "tok": 15345792,
+   "doc": 10841,
+   "pos": 47,
+   "before": "Queen Of England Preparing To Abdicate Throne And Make Prince Charles The King\n\nSpread the love\n\nQueen Elizabeth is preparing to abdicate the throne and make Prince Charles,63 the King, according to royal sources.\n\nWhatapp News",
+   "token": "Telegram",
+   "after": " News\n\nQueen Elizabeth, 92, is alleged to have told her inner circle",
+   "a_h": 0.04728102684020996,
+   "aP": -0.047281028109915385,
+   "bank": 0.04728102684020996
+  },
+  {
+   "rank": 1,
+   "tok": 6161123,
+   "doc": 4499,
+   "pos": 158,
+   "before": ".\n\nHackers are targeting users by logging in to their iCloud accounts, activating the \u201cFind My iPhone\u201d function, and causing them to be hacked. This feature locks down the iOS or Mac device until the user enters a six-digit password. The attackers will hold on to the six-digit code and demand that users pay Bitcoin",
+   "token": " ransom",
+   "after": " to gain access to their devices.\n\nFind My iPhone is designed to assist users in",
+   "a_h": 0.026390157639980316,
+   "aP": 0.025014344074656747,
+   "bank": 0.026390157639980316
+  }
+ ],
+ "L01N30+": [
+  {
+   "rank": 0,
+   "tok": 7008885,
+   "doc": 5198,
+   "pos": 1098,
+   "before": " as -\nHTTP API error: 400 - POST:/api/v1/transactions - Invalid transaction (InvalidSignature): Transaction signature is invalid. (bigchaindb_webapi - pid: 12335).\nNote - makeTransferTransaction and signTransaction functions are giving output fine but getting error in this function - connection.postTransaction",
+   "token": "Commit",
+   "after": "(txTransferSigned).\nAlso,get and create transaction are woking fine too.\nCan",
+   "a_h": -0.7048872113227844,
+   "aP": -1.2686284132258367,
+   "bank": -0.7048872113227844
+  },
+  {
+   "rank": 1,
+   "tok": 9707690,
+   "doc": 6263,
+   "pos": 266,
+   "before": ".Clamp(volume, 0, 100);\n            device.SendMessage(new MessageHubProperty(0, HubProperty.SPEAKER_VOLUME,\n                        HubPropertyOperation.SET, new byte [] {volume}));\n        }\n        \n        /// <summary>\n        /// The speaker volume current setting can be requested - the resultant value can be obtained by",
+   "token": " subscribing",
+   "after": " to\n        /// AbstractLEGODevice OnSpeakerOnVolumeUpdated. The last",
+   "a_h": 6.23133659362793,
+   "aP": 6.23133634803773,
+   "bank": 6.23133659362793
+  }
+ ],
+ "L01N30-": [
+  {
+   "rank": 0,
+   "tok": 6708976,
+   "doc": 4939,
+   "pos": 1335,
+   "before": " //context.makeCIImage(from: image)\n    //context.makeCGImage(from: image)\n    print(error)\n\nDisplay a MTIImage\n\nlet imageView = MTIImageView(frame: self.view.bounds)\n\n// You can optionally assign a `MTIContext` to the image view. If no context is assigned and `",
+   "token": "autom",
+   "after": "aticallyCreatesContext` is set to `true` (the default value), a",
+   "a_h": -0.21305759251117706,
+   "aP": 0.21492240706526625,
+   "bank": -0.21305759251117706
+  },
+  {
+   "rank": 1,
+   "tok": 5431959,
+   "doc": 4011,
+   "pos": 284,
+   "before": " market, reaching $34.4 billion by 2026.\n\n\u201cProtocols such as 5G NR-Unlicensed (5G NR-U), Citizens Broadband Radio Systems (CBRS), licensed shared access (LSA), and locally licensed spectrum will fuel the acceleration of small cell deployments in the enterprise domain,\u201d said",
+   "token": " Joh",
+   "after": "anna Alvarado, Senior Analyst at ABI Research.\n\n\u201cmMIMO enable",
+   "a_h": -0.04222647473216057,
+   "aP": 0.03643514047522328,
+   "bank": -0.04222647473216057
+  }
+ ],
+ "L02N58+": [
+  {
+   "rank": 0,
+   "tok": 3076746,
+   "doc": 2551,
+   "pos": 2020,
+   "before": " strong jungler and your chances of winning will increase drastically! If you're not 1st or 2nd pick please pick accordingly to the rest of your team. Communication in pregame chat is the key to success! If you have an AD and an AP carry then the remaining roles of Tank, Support, and",
+   "token": " Jungle",
+   "after": " need to be filled! It's the best way to become a great League of",
+   "a_h": 43.26609420776367,
+   "aP": 44.454499045261166,
+   "bank": 43.26609420776367
+  },
+  {
+   "rank": 1,
+   "tok": 3075924,
+   "doc": 2551,
+   "pos": 1198,
+   "before": " you'll know what I am talking about as it's literally impossible to win when you're down a man. So I find these champions in Tier 1 lane very well in terms of being able to kill creeps well, harassing the enemy champion, and survivability. They also add a lot of utility\u00a0 For the",
+   "token": " jung",
+   "after": "lers in tier 1 it's because they control the jungle well, do it",
+   "a_h": 46.573394775390625,
+   "aP": 53.568407957649924,
+   "bank": 46.573394775390625
+  }
+ ],
+ "L02N58-": [
+  {
+   "rank": 0,
+   "tok": 13402732,
+   "doc": 9569,
+   "pos": 149,
+   "before": " on our website is thoroughly checked before publishing so you can rest assured that playing Flash Games on NuMuKi is absolutely safe. For any questions or issues, please Contact Us.\n\nFirst, you need to wait for the page loading to complete to see the Allow button.\n\nAbout Perfect Mowin Game\n\nMordecai and",
+   "token": " Rig",
+   "after": "by know for sure how to have the best fun ever. Today they started to",
+   "a_h": 8.456084251403809,
+   "aP": -7.9892269428798395,
+   "bank": 8.456084251403809
+  },
+  {
+   "rank": 1,
+   "tok": 14262389,
+   "doc": 10049,
+   "pos": 45,
+   "before": "\ucd5c\uadfc \uac80\uc0c9\uc5b4 \uc804\uccb4 \uc0ad\uc81c\nKCI\ub4f1\uc7ac \ud559\uc220\uc800\ub110\n\n\ub3d9\uc544\uc2dc\uc544 \uace0\ub300 \ubc95\ub839\uc73c\ub85c \ubcf8 \uad8c\ub825\uacfc",
+   "token": " \ufffd",
+   "after": "\ufffd\n\n\uc778\uacf5 \uc2dd\uc7ac\ub97c \uc911\uc2ec\uc73c\ub85c\n\nAncient China",
+   "a_h": -22.453432083129883,
+   "aP": 22.453433897873314,
+   "bank": -22.453432083129883
+  }
+ ],
+ "L03N1487+": [
+  {
+   "rank": 0,
+   "tok": 14901887,
+   "doc": 10639,
+   "pos": 648,
+   "before": " his cheust theesel tae bleem.\"\nne.Sc. 1985 Ian Morrison in Alexander Scott New Writing Scotland 3 89:\nI've nae worked here for near enough five year wioot sorting oot you in me heid.\nAgs. 1988 Raymond Vettese The",
+   "token": " Richt",
+   "after": " Noise 19:\nScotland's aye the haflin but withooten",
+   "a_h": 14.38017749786377,
+   "aP": 11.133313038931616,
+   "bank": 14.38017749786377
+  },
+  {
+   "rank": 1,
+   "tok": 3777319,
+   "doc": 2980,
+   "pos": 884,
+   "before": " task.\u00a0On 22 August 1914, the first British aircraft was lost to German fire. Second Lieutenant Vincent Waterfall and his observer Lt. Charles George Gordon Bayly, of 5 Squadron\u2014flying an Avro 504 over Belgium, were killed by infantry fire. On the same day, Captain",
+   "token": " Charl",
+   "after": "ton (observer) and his pilot, Lieutenant Wadham, made the crucial",
+   "a_h": -17.950681686401367,
+   "aP": -19.006278002016714,
+   "bank": -17.950681686401367
+  }
+ ],
+ "L03N1487-": [
+  {
+   "rank": 0,
+   "tok": 3635222,
+   "doc": 2904,
+   "pos": 1230,
+   "before": "enzymatic browning. It does not caramelize. For this reason, the desired color may not be achieved. On the contrary, stevia exerts antioxidant effects by inhibiting peroxidase and polyphenol oxidase from orange, mango, and papaya to prevent browning.\u00a0\n  \u2022 Ste",
+   "token": "via",
+   "after": " is heat stable (up to 200\u00b0C), which means it can be used",
+   "a_h": -0.38087549805641174,
+   "aP": 0.38087553766489857,
+   "bank": -0.38087549805641174
+  },
+  {
+   "rank": 1,
+   "tok": 3634102,
+   "doc": 2904,
+   "pos": 110,
+   "before": "Stevia is a plant extract commonly used as an alternative sweetener for people who want to reduce their sugar intake or manage diabetes. It is significantly sweeter than sugar but contains zero calories and has a negligible effect on blood sugar levels.\n\nWhat is Stevia?\n\nStevia is derived from the leaves of the Ste",
+   "token": "via",
+   "after": " rebaudiana plant, native to South America. Stevia is available in",
+   "a_h": -0.39065709710121155,
+   "aP": 0.48731147297271044,
+   "bank": -0.39065709710121155
+  }
+ ]
+}

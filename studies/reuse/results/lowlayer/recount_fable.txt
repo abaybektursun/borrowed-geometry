@@ -1,0 +1,7 @@
+cases 84; E1 0.440 [0.333, 0.554] (37 within one step); within-set null p95 0.393 -> not separated
+gain 1.372 [1.094, 1.747] on 70 cases; excluded {'J/O*(t_b-2) <= 0 or f(t_b) missing': 14} -> holds
+E2 seed-free 0.075 [0.010, 0.145] on 84 cases; J 0.525 [0.460, 0.598], mixed 0.450 [0.396, 0.517] -> H_context-event not refuted
+per-context locking J minus O* 0.191 [0.100, 0.286] on 84 cases
+calendar-matched percentile 0.672 [0.602, 0.738] on 70 cases (0.5 under no locking)
+verdict (seed 0): E1 0.440 [0.329, 0.545] p95 0.405; gain 1.372 [1.094, 1.747] n 70; E2 0.073 [0.005, 0.143]; locking 0.191; calendar {"value": 0.6552563629125319, "lo": 0.5983023479093291, "hi": 0.7116446442061987, "n_rows": 82, "n_neurons": 39, "n_nonf
+RECOUNT_LOWLAYER_OK
