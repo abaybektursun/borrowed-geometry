@@ -196,6 +196,8 @@ def main():
                                  "a": "act(g) * u in fp32 from the bf16 outputs of mlp.gate_proj and mlp.up_proj (neurons_harvest.run on_layer)",
                                  "excluded": "window position 0 (the topk never holds it; asserted)"},
            "known_rule": f"the first {N_KNOWN_PER_LAYER} poles of each layer 0-3 in the grid's poles.json order",
+           "corpus": {"tokens_sha256": tokens_sha, "doc_offsets_sha256": read[str(tokens_dir / "doc_offsets.npy")], "n_tokens_windowed": n_windowed,
+                      "s3": "s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus"},
            "grid": {f"T_{t}": g.name for t, g in zip(TS, grid)}, "upto_layer": max(LAYERS), "poles": poles, "known": known, "counts": counts,
            "sources": {rel(p): s for p, s in sorted(read.items())}}
     body = json.dumps(obj, sort_keys=True).encode()
