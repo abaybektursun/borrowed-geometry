@@ -1,0 +1,42 @@
+{
+ "sha12": "5e297bc722a3",
+ "script": "studies/instruments/scripts/build_items_e2.py",
+ "files": {
+  "e2_items.json": {
+   "sha256": "5e297bc722a302b57f91e8a98ebc9595b0c851e302a8ef4f41102191141009d8",
+   "bytes": 122699
+  }
+ },
+ "counts": {
+  "problems": 300,
+  "with_gold": 200,
+  "looping": 301827,
+  "productive": 515421,
+  "n_fired": 134,
+  "a0_rep": 134,
+  "overlap_with_E": {
+   "D_and_E": 49,
+   "R_and_E": 4,
+   "E_shift_and_E": 9
+  }
+ },
+ "sources_sha256": {
+  "abar_npz": "ffbc7da202f49f28755f5f9db5450da044c8dc6cfc16af8dd74abb6f13cad551",
+  "a0_jsonl": "c6ef35327211b4344e563c3ca8b0628cd6a78d9ea220ace53618e0ecb82ef15a",
+  "edit_npz": "e92a92aafd1f1068b4fd94aa0fbe081ba3ddea2047ee7bcac7161d861be299e7",
+  "corpus": "3c57aa2ebc9e26f07ae8cae71fd0e1ddf900dae0bd2250c4faf8bef688eb26a4",
+  "spec1_items": "4c764a7f152aa3ad5f8fcdbe1dd2b3a5b4234342e489eebad5c8d331c66ba743",
+  "edit_manifest": "83185c1db46e3dafb34af645f8c5ce033c09cc99d4512b9e1b8e3aba9d269225",
+  "spec2_problems": "2cc862af2044be15b213cd1706c6317bfe6cfac5fa5a51c4dcf5804b7e919649",
+  "spec2_identity_logits": "07ddf622813edfe9d72aa10eb2e21f757eae09f7dbabe54c2e1cc22db59d45be",
+  "spec2_metrics": "277b81678c3aefc971c892fa60dbd709a66bd6c2381ceb6cc94e78306cf596b2",
+  "spec2_items_edit": "ce9df361a270f7d7c98292ca25e9de81b114844b59257625b131c46de2c9b5c7"
+ },
+ "upload": {
+  "e2_items.json": "s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json",
+  "abar_npz": "s3://pg-lineage-769063704696/results/instruments/e2/inputs/abar.npz",
+  "a0_jsonl": "s3://pg-lineage-769063704696/results/instruments/e2/inputs/A0.jsonl",
+  "edit_npz": "s3://pg-lineage-769063704696/results/instruments/e2/inputs/edit_edit.npz",
+  "corpus": "s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus/docs.jsonl.gz"
+ }
+}
