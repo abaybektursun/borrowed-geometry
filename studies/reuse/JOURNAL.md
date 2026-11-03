@@ -2188,3 +2188,16 @@ The read (`results/sameweights/read/READ_sameweights.md`, seed 2, scripts beside
 ## 2026-11-03 03:55 CST, SPEC10 drafted and handed to a builder (coordinator)
 
 SPEC9's read showed the driver overlap is a property of the pole's clusters in general; the program's headline instrument is the ablation ratio, which has never been read with another cluster of the same pole in O*'s place. SPEC10 (`SPEC10_sharedinputs.md`, `de9fe155b`) reads it at T_15 on the 64 primary and 43 fresh live cases whose pole has another live cluster K among the cases (1 to 2 K each): I_O = cross_O/own′ against I_K = cross_K/own′, d = I_O − I_K, bootstrap over neurons, the line 0.05 (the smallest difference the program has called a distinction), the fresh set deciding; K's own fall and the reverse arm reported; the known number is SPEC6's T_15 free-scale own′ and cross′. §7's predictions are written (the coordinator expects d near 0). About 0.4 GPU-h on the AWS lane, a further recorded deviation; API $0. An Opus builder works in `../interp_research-sharedinputs`; SPEC4's live flags uploaded to `s3://pg-lineage-769063704696/results/reuse/sharedinputs/inputs/verdict_birth.json` for the job.
+
+## 2026-11-03 04:20 CST, SPEC10 frozen and launched (coordinator)
+
+Builder's report (`research/sharedinputs`, `79dfe1feb`; notes `results/review10/BUILD_NOTES_sharedinputs.md`): `infra/aws_pg/jobs/reuse_sharedinputs.py` (one T_15 stage; the case list banked with its K's; every arm's npz written as it is read; the gates in metrics.json), its steps file, `studies/reuse/scripts/verdict_sharedinputs.py` (gates with five failing inputs, X1 and X1f, the reported items, `GRID10.md`), the dry run `jobs/reuse_dryrun_sharedinputs.py` (the job's own run() with the model replaced by planted captures; the verdict at exit 4, 0 and 1 under each failing input). Departures recorded as pre-freeze amendments (dated in the spec): 107 cases (64 primary on 28 neurons, 43 fresh on 17; the read's 108th has a cancelled sibling only), 135 K reads; "live" in §6 names this load's cancel rule; the positive control and the cancel share per set; a clean readout per arm and the parent's identity arm; the SPEC6 known number decided in the verdict. My own dry run: `REUSE_DRYRUN_SHAREDINPUTS_OK`. Freeze 10: tag `reuse-freeze-10` at `a60f97e01`. Steps uploaded to `s3://pg-lineage-769063704696/results/reuse/sharedinputs/1/steps.json`; launched on a g6e.2xlarge: instance `i-0a732cfa5a76f2ecb`, budget 90 min, reaper 07:51:35Z; about 16,300 readouts, 3,400 captures, 4.9 M tokens. `pg watch` under a background shell; nothing scored before `STATUS`; samples opened first. SPEC10 §7, restated verbatim from the frozen file before the verdict runs:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| I_O primary; fresh | 0.29 [0.23, 0.35]; 0.26 [0.18, 0.34] | outside [0.10, 0.50] |
+| I_K primary; fresh | 0.26 [0.18, 0.33]; 0.24 [0.15, 0.33] | outside [0.05, 0.50] |
+| d primary (X1); fresh (X1f) | 0.03 [−0.03, 0.09]; 0.02 [−0.05, 0.09] | outside [−0.15, 0.25] |
+| share with I_O > I_K, fresh | 0.55 [0.42, 0.68] | outside [0.3, 0.9] |
+| K's own fall (positive control for K) | 0.50 [0.42, 0.58] | under 0.25 |
+| GPU hours (one load) | 0.4 [0.25, 0.7] | over 1.2 |
