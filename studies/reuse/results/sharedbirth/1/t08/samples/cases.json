@@ -1,0 +1,4158 @@
+{
+ "L06N6273-:c1": {
+  "pole": "L06N6273-",
+  "layer": 6,
+  "c": 1,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   },
+   {
+    "c": 3,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     5,
+     5032
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     9115
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     1,
+     7461
+    ],
+    [
+     5,
+     10609
+    ],
+    [
+     4,
+     9474
+    ],
+    [
+     5,
+     818
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     9517
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5821
+    ],
+    [
+     4,
+     8311
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     5,
+     10773
+    ],
+    [
+     3,
+     1091
+    ],
+    [
+     3,
+     2139
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     1,
+     1961
+    ],
+    [
+     5,
+     10961
+    ],
+    [
+     4,
+     10010
+    ],
+    [
+     5,
+     8543
+    ],
+    [
+     5,
+     3091
+    ],
+    [
+     5,
+     1340
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     5,
+     2146
+    ],
+    [
+     3,
+     9241
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4945
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     3,
+     3352
+    ],
+    [
+     4,
+     5663
+    ],
+    [
+     4,
+     9858
+    ],
+    [
+     4,
+     8840
+    ],
+    [
+     3,
+     6183
+    ],
+    [
+     4,
+     3633
+    ],
+    [
+     4,
+     5407
+    ],
+    [
+     3,
+     10044
+    ],
+    [
+     3,
+     3399
+    ],
+    [
+     5,
+     3718
+    ],
+    [
+     4,
+     6775
+    ],
+    [
+     4,
+     7766
+    ],
+    [
+     1,
+     9377
+    ]
+   ],
+   "O": [
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     7004
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     4,
+     340
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1743
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     3892
+    ],
+    [
+     5,
+     9914
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     3,
+     8505
+    ],
+    [
+     4,
+     10300
+    ],
+    [
+     5,
+     7413
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     3,
+     9513
+    ],
+    [
+     5,
+     2923
+    ],
+    [
+     5,
+     8507
+    ],
+    [
+     5,
+     9329
+    ],
+    [
+     5,
+     8066
+    ],
+    [
+     3,
+     4526
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     2,
+     3576
+    ],
+    [
+     5,
+     4599
+    ],
+    [
+     4,
+     8154
+    ],
+    [
+     5,
+     1583
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     5,
+     8293
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     5,
+     433
+    ],
+    [
+     2,
+     7237
+    ],
+    [
+     5,
+     8427
+    ],
+    [
+     3,
+     4328
+    ],
+    [
+     4,
+     8784
+    ],
+    [
+     5,
+     1528
+    ],
+    [
+     5,
+     9717
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     3,
+     4706
+    ],
+    [
+     3,
+     9476
+    ],
+    [
+     5,
+     7700
+    ]
+   ],
+   "random": [
+    [
+     5,
+     8082
+    ],
+    [
+     4,
+     6452
+    ],
+    [
+     5,
+     9872
+    ],
+    [
+     4,
+     6653
+    ],
+    [
+     5,
+     4888
+    ],
+    [
+     4,
+     8513
+    ],
+    [
+     5,
+     7398
+    ],
+    [
+     5,
+     5025
+    ],
+    [
+     5,
+     1012
+    ],
+    [
+     4,
+     3052
+    ],
+    [
+     5,
+     5719
+    ],
+    [
+     4,
+     1243
+    ],
+    [
+     4,
+     6488
+    ],
+    [
+     5,
+     10683
+    ],
+    [
+     4,
+     541
+    ],
+    [
+     3,
+     4685
+    ],
+    [
+     5,
+     10930
+    ],
+    [
+     5,
+     10485
+    ],
+    [
+     5,
+     10503
+    ],
+    [
+     4,
+     1290
+    ],
+    [
+     3,
+     10839
+    ],
+    [
+     4,
+     3102
+    ],
+    [
+     5,
+     6548
+    ],
+    [
+     4,
+     848
+    ],
+    [
+     3,
+     1638
+    ],
+    [
+     5,
+     4501
+    ],
+    [
+     5,
+     8494
+    ],
+    [
+     5,
+     10987
+    ],
+    [
+     5,
+     8426
+    ],
+    [
+     3,
+     5318
+    ],
+    [
+     4,
+     9621
+    ],
+    [
+     2,
+     5090
+    ],
+    [
+     5,
+     4001
+    ],
+    [
+     4,
+     6330
+    ],
+    [
+     5,
+     6848
+    ],
+    [
+     3,
+     7108
+    ],
+    [
+     5,
+     10845
+    ],
+    [
+     5,
+     9113
+    ],
+    [
+     5,
+     8707
+    ],
+    [
+     5,
+     4164
+    ],
+    [
+     2,
+     10047
+    ],
+    [
+     5,
+     4644
+    ],
+    [
+     3,
+     6457
+    ],
+    [
+     4,
+     7517
+    ],
+    [
+     5,
+     3255
+    ],
+    [
+     5,
+     2989
+    ],
+    [
+     4,
+     6071
+    ],
+    [
+     3,
+     2024
+    ],
+    [
+     3,
+     10289
+    ],
+    [
+     5,
+     8228
+    ]
+   ],
+   "K_c2": [
+    [
+     5,
+     4191
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     10107
+    ],
+    [
+     5,
+     9061
+    ],
+    [
+     4,
+     10999
+    ],
+    [
+     5,
+     8330
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4870
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     2,
+     1308
+    ],
+    [
+     3,
+     8382
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     2732
+    ],
+    [
+     4,
+     8522
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     1499
+    ],
+    [
+     1,
+     1534
+    ],
+    [
+     5,
+     1744
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     4,
+     491
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1080
+    ],
+    [
+     5,
+     404
+    ],
+    [
+     5,
+     5186
+    ],
+    [
+     3,
+     618
+    ],
+    [
+     3,
+     9376
+    ],
+    [
+     5,
+     5503
+    ],
+    [
+     4,
+     3057
+    ],
+    [
+     5,
+     10670
+    ],
+    [
+     5,
+     605
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     3,
+     7666
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     4,
+     4468
+    ],
+    [
+     4,
+     2022
+    ],
+    [
+     4,
+     8145
+    ],
+    [
+     4,
+     9334
+    ],
+    [
+     3,
+     4468
+    ],
+    [
+     3,
+     4633
+    ],
+    [
+     1,
+     9155
+    ],
+    [
+     5,
+     4208
+    ],
+    [
+     5,
+     3358
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     3,
+     4612
+    ],
+    [
+     3,
+     8495
+    ]
+   ],
+   "K_c3": [
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     1,
+     6657
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     6771
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     7443
+    ],
+    [
+     5,
+     4083
+    ],
+    [
+     4,
+     10120
+    ],
+    [
+     3,
+     319
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     4,
+     8698
+    ],
+    [
+     5,
+     535
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     5,
+     7070
+    ],
+    [
+     4,
+     2037
+    ],
+    [
+     5,
+     5335
+    ],
+    [
+     5,
+     7853
+    ],
+    [
+     5,
+     6234
+    ],
+    [
+     1,
+     10480
+    ],
+    [
+     4,
+     7768
+    ],
+    [
+     5,
+     3739
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     1551
+    ],
+    [
+     3,
+     9055
+    ],
+    [
+     5,
+     8568
+    ],
+    [
+     5,
+     5854
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     5,
+     5547
+    ],
+    [
+     5,
+     2276
+    ],
+    [
+     4,
+     10348
+    ],
+    [
+     5,
+     7773
+    ],
+    [
+     5,
+     6186
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     1200
+    ],
+    [
+     5,
+     2885
+    ],
+    [
+     5,
+     9562
+    ],
+    [
+     2,
+     7392
+    ],
+    [
+     5,
+     2240
+    ],
+    [
+     5,
+     3784
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 1,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "crossK_c3",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5562201386060296,
+     "crossO": 0.3269548966762411,
+     "crossK_c2": 0.21077318897772299,
+     "crossK_c3": 0.3033943144683845,
+     "random": 0.0035017051435834814
+    },
+    "contexts": [
+     {
+      "tok": 14518277,
+      "prompt": "<|endoftext|>\n\nHow to Pack and ship",
+      "marked_token": " ship",
+      "n_tokens": 7,
+      "a_before": 28.358877182006836,
+      "a_after": {
+       "identity": 28.358877182006836,
+       "own": 14.233959197998047,
+       "crossO": 22.788177490234375,
+       "crossK_c2": 24.056655883789062,
+       "crossK_c3": 22.788177490234375,
+       "random": 28.199079513549805
+      }
+     },
+     {
+      "tok": 7496655,
+      "prompt": "<|endoftext|>Q, promises further growth for 2017. The \u0160KODA KAROQ will also provide impetus for growth. The company is currently introducing the compact SUV to the markets, thereby continuing its SUV campaign.\n\u0160KODA\u2019s award-winning Kodiaq range is set to earn its badges with the arrival of a new Scout model. Priced from \u00a332,330 and positioned between the SE L and Edition models, the Scout is the first new addition to the Kodiaq range since the seven-seater SUV arrived earlier this year.<|endoftext|>\nTransport of Hazardous Materials (HazMat) and Dangerous Goods -- U.S./EU/International\n\nCrucial to the production and marketing of industrial chemicals, fuels, and agricultural chemical products is the ability to move the precursors and products safely and compliantly through the supply chain. The transport of such goods is governed by a complex network of national and international regulations, programs that have extremely broad applicability across many industries. Any company involved in transporting dangerous or hazardous materials, even at very small quantities, is required to comply with the regulations or seek a waiver. Bergeson & Campbell, P.C.'s (B&C\u00ae) regulatory experts help clients identify, classify, label, and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.046295166015625,
+      "a_after": {
+       "identity": 18.046295166015625,
+       "own": 7.396982192993164,
+       "crossO": 12.204899787902832,
+       "crossK_c2": 16.489797592163086,
+       "crossK_c3": 10.867234230041504,
+       "random": 17.775239944458008
+      }
+     },
+     {
+      "tok": 14301960,
+      "prompt": "<|endoftext|> the visionary efforts of Robert Moses, a pivotal figure in New York City's urban development. Moses' influence extended deeply into the transformation of the city's landscape, particularly through the creation of roads that also served as public parks. These parkways not only facilitated efficient vehicular movement but also significantly enriched the city's park system, offering residents new recreational spaces and routes for leisurely drives. This era of parkway construction under Moses' guidance marked a transformative period in urban planning, emphasizing the dual objectives of enhancing transportation networks and public park access in New York City.\n\n1936: Don Prudencio Unanue and his wife Carolina, both Spanish immigrants, founded Goya Foods. The business began in a modest storefront on Duane Street in Lower Manhattan, aiming to serve the local Hispanic community by distributing authentic Spanish products. The initial product lineup featured essentials such as olives, olive oil, and sardines, catering to the tastes and culinary traditions of the area's Latino families. This focus on providing high-quality, traditional foods quickly established Goya as a trusted name among consumers, setting the foundation for future growth.\n\nOver the decades, Goya Foods has grown to become the largest Hispanic-owned food company in the United States. As of today, Goya manufactures, packages",
+      "marked_token": " packages",
+      "n_tokens": 257,
+      "a_before": 2.5856781005859375,
+      "a_after": {
+       "identity": 2.5856781005859375,
+       "own": 0.46333882212638855,
+       "crossO": 0.25417986512184143,
+       "crossK_c2": 1.1974246501922607,
+       "crossK_c3": 0.6526877880096436,
+       "random": 2.6163382530212402
+      }
+     },
+     {
+      "tok": 9215202,
+      "prompt": "<|endoftext|> MALCOLM WARBRICK, Commander of the 4-133rd FA, presents 1LT Nickolas Leonard with the Bronze Star Medal at a ceremony in the Middle East for exceptionally meritorious service while serving as platoon leader commissioned officer in charge for Task Force Jordan, Special Operations Joint Task Force \u2013 Operation Inherent Resolve. 1LT Leonard relentlessly disrupted violent extremist organizations in southern Syria. His actions are in keeping with the finest traditions of military service.\n\nYoung Heroes of the Guard Toy Drive\n\nTHE ANNUAL \u201cYOUNG HEROES OF THE GUARD\u201d Toy Drive, benefitting Texas children\u2019s hospitals and battered women\u2019s shelters, is a Texas State Guard community service event that started in 2009. The initial goal of the toy drive was to provide toys to the children confined to hospitals in the Dallas/Fort Worth area to bring them comfort and joy during the holidays.\n\nSince 2009, the toy drive\u2019s reach has expanded state-wide, encompassing thousands of children who are hospitalized over the holidays or otherwise don\u2019t have a place to truly call \u201chome.\u201d\n\nWill you join us in this mission to bring happiness to Texas children? You can help by donating toys or funds; hosting a collection box; or volunteering your time to sort, package",
+      "marked_token": " package",
+      "n_tokens": 257,
+      "a_before": 8.8787260055542,
+      "a_after": {
+       "identity": 8.8787260055542,
+       "own": 4.293809413909912,
+       "crossO": 4.907613277435303,
+       "crossK_c2": 6.333367824554443,
+       "crossK_c3": 5.277831077575684,
+       "random": 8.800684928894043
+      }
+     },
+     {
+      "tok": 12641306,
+      "prompt": "<|endoftext|> to outstanding web design services, we also offer top-tier SEO practices. So it serves to optimize your website for SEO and Adwords on all platforms.<|endoftext|>Opinion Piece \u2013 The FMCG Main Market \u2013 Deploying Technology in the New Normal\n\nBy Andrew Dawson, MD at MACmobile\n\nGlobally, the fast-moving consumer goods (FMCG) market had to quickly adjust to the challenges that came with conducting a business in a world of social distancing, hand sanitiser and masks.\n\nToday, most formal retail outlets operate effectively within the parameters of prescribed health protocols and measures. However, for the informal sector, also known as the main market and its suppliers, the transition is more complicated.\n\nThe multi-supplier challenge\n\nThe very nature of main market business is personal; it\u2019s built on the interaction between manufacturers, sales representatives and owners which rely heavily on forged relationships throughout the distribution channel.\n\nThe challenge, therefore, is how do you keep servicing the main market, which is also known as informal markets such as street vendors and spaza shops, whilst meeting social distancing and other protocol requirements?\u00a0\n\nBreak bulk buyers that requires smaller stock volumes face similar challenges. These companies provide an important service to main market retailers, spaza shops and other businesses. They purchase and repackage",
+      "marked_token": "package",
+      "n_tokens": 257,
+      "a_before": 14.459235191345215,
+      "a_after": {
+       "identity": 14.459235191345215,
+       "own": 8.376102447509766,
+       "crossO": 10.746809005737305,
+       "crossK_c2": 10.72402286529541,
+       "crossK_c3": 12.577370643615723,
+       "random": 14.54233455657959
+      }
+     },
+     {
+      "tok": 14444967,
+      "prompt": "<|endoftext|>heavy duty engines, boat engines...). HY-CARBON is an ecological technology because it does not use chemicals: we inject hydrogen directly into the engine to clean it thoroughly. Moreover, our machines require no consumables, no labour and above all no maintenance. We are recognised as the leader in our sector of activity, and we continue to gain the trust of numerous partners such as the Auto-Distribution, Midas and Point S networks. In addition, the descaling market is a growing and very profitable market. So do not hesitate to join us! For more information, visit our website or contact us.\n\n    We, RCP, are a contract manufacturer and packer for major FMCG brands, retailers and discounters with whom we jointly develop innovative, sustainable, high-quality consumer packaged goods for the Personal Care and Household & Laundry Care categories. Based on 70 years of experience and multiple high-performance production lines, we are the leading European contract manufacturer for individually wrapped wet wipes and also offer diverse high-quality packaging solutions (sachets, stand-up pouches, jars) which can be filled with various bulks (liquid, powder and/or pieced goods) supplied either by the customers or mixed in-house to customer specification. Some of the products we currently manufacture and pack",
+      "marked_token": " pack",
+      "n_tokens": 257,
+      "a_before": 8.41118049621582,
+      "a_after": {
+       "identity": 8.41118049621582,
+       "own": 3.7623400688171387,
+       "crossO": 4.977628231048584,
+       "crossK_c2": 5.990032196044922,
+       "crossK_c3": 5.027587413787842,
+       "random": 8.346199989318848
+      }
+     },
+     {
+      "tok": 11934105,
+      "prompt": "<|endoftext|> and packaging.\n  5. Align the new toner cartridge properly with the tracks inside the device.\n  6. Install the new cartridge into the device until it is completely seated.\n  7. Repeat steps 3-6 if replacing multiple cartridges.\n  8. Close the transfer unit, then close the covers of the printer.\n\nFrequently Asked Questions\n\nIs there any way to prolong the life of my unopened toner cartridge?\n\nWith proper storage, you can extend the life of your unopened toner cartridges. Keep them in a dry, dark, and climate-controlled space. Make sure they're not stored along with gaseous cleaning materials, as well. This way, you'll avoid degrading the toner's composition.\n\nWhat's the difference between toner and ink cartridges?\n\nToner cartridges are generally used in laser printers like the HP Color LaserJet 4730x MFP. Ink cartridges, however, are used in inkjet printers.\n\nHow soon can I get my remanufactured toner cartridges?\n\nIf you're interested in our HP 644A Remanufactured 4-Piece Combo Pack, just complete your order before 3pm Pacific Time (except Fridays, weekends and holidays) and we'll box and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 29.330354690551758,
+      "a_after": {
+       "identity": 29.330354690551758,
+       "own": 14.807199478149414,
+       "crossO": 25.481098175048828,
+       "crossK_c2": 26.71889877319336,
+       "crossK_c3": 23.828088760375977,
+       "random": 29.137392044067383
+      }
+     },
+     {
+      "tok": 12944631,
+      "prompt": "<|endoftext|> 2014\u00a0Release here. This 2nd edition Loch Gorm is 100% sherry-cask matured like the 1st edition, however this time it was matured in refill butts and hogsheads, imparting a lot lighter sherry influence \u2013 balanced by the slightly more mature nature of the Kilchoman matured spirit.\n\nKilchoman Small Batch Release\n\nKilchoman Small Batch Release\u00a0(Official Bottling)\n\nScore: 87/100\n\nColour: Amber gold\n\nNose: Delicate vanilla, rose and lemon Turkish delight\n\nPalate: Fruity, vanilla, butterscotch, cr\u00e8me brulee and caramelised Demerara sugar\n\nThis small batch release from Kilchoman is essentially a cask strength version of the Machir Bay expression. Bottled at 58.2% ABV it has been matured in 3 1st fill Buffalo Trace bourbon casks before an 8 week finish in Oloroso Sherry casks. James explained how in the beginning they had experimented at Kilchoman with a variety of bourbon casks, but ex Buffalo Trace casks gave them the required maturation with a high uniformity. Kilchoman now buy and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 17.97342300415039,
+      "a_after": {
+       "identity": 17.97342300415039,
+       "own": 8.24362850189209,
+       "crossO": 15.497246742248535,
+       "crossK_c2": 17.180931091308594,
+       "crossK_c3": 16.68445587158203,
+       "random": 17.887834548950195
+      }
+     },
+     {
+      "tok": 7502445,
+      "prompt": "<|endoftext|> have a multi-item order, each item may be shipped from the a different international warehouse, depending on which one has them available the fastest. Alternatively, if an item is popular and on a bit of a back order, we might ship your items at different times, in different packages, to prevent holding up your order and to get it to you as fast as possible!\u00a0\n\nWe provide tracking for every order. Tracking will be available once your product is shipped. Each individual product may be shipped from different fulfillment centers across the globe as our product research team spends the time to source for quality yet affordable products.\n\nOrders are shipped out directly from any of our many domestic & international warehouses located in different regions around the world. This strategic distribution allows us to serve you better and expedite your order efficiently.\n\nOur Warehouse Locations:\n\n  \u2022 Vietnam Office: 29 Nguyen Co Thach, Nam Tu Liem, Ha Noi 100000\n  \u2022 Singapore Office: 1 Raffles Place #40-02 One Raffles Place, Singapore (048616)\n  \u2022 UK Office: MERCHIZE LIMITED, 27 Old Gloucester Street, WC1N 3AX, London, United Kingdom\n\nOrder Handling Time: We have a dedicated team working diligently to prepare and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 16.240564346313477,
+      "a_after": {
+       "identity": 16.240564346313477,
+       "own": 8.438945770263672,
+       "crossO": 14.598908424377441,
+       "crossK_c2": 14.539867401123047,
+       "crossK_c3": 14.06878662109375,
+       "random": 16.103513717651367
+      }
+     },
+     {
+      "tok": 4224594,
+      "prompt": "<|endoftext|> into the inventory sheet and compiles the items we need as well as their locations.\n\n    \u20ac32 (Avg Bid)\n    \u20ac32 Gns Bud\n    6 bud\n    Clean a list 2 Udl\u00f8bet left\n\n    ...inform, strongly, is that it, notable, metric, potentially, anxiety, their lives, minds, spectrum, investigate, reach, fever, to call, writes, inspection, april, to follow, warehouse, versus, wolf, the reason, measuring, logic, andy, sean, constantly, at a time, compilation, begin, occurred, creature, a month, category, mobile, shadow, answered, worry\n\n    \u20ac114 (Avg Bid)\n    \u20ac114 Gns Bud\n    12 bud\n\n    ...collection and utilization) Able to implement secure cloud-based Business Intelligence/Business Analytic solutions Develop and implement data warehouse(s) Gather, analyze and integrate multiple data sets (from data warehouse and nonstandard sources) and determine how to effectively display and share information for end user reporting, Key Performance Indicators\n\n    \u20ac33 / hr (Avg Bid)\n    \u20ac33 / hr Gns Bud\n    19 bud\n\n    We want you to develop a warehouse app which is going to receive, ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.587017059326172,
+      "a_after": {
+       "identity": 18.587017059326172,
+       "own": 6.570004463195801,
+       "crossO": 11.795124053955078,
+       "crossK_c2": 13.714054107666016,
+       "crossK_c3": 11.875362396240234,
+       "random": 18.667457580566406
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.4294821732198448,
+     "reverse_c2": 0.13865557678980134
+    },
+    "contexts": [
+     {
+      "tok": 11432093,
+      "prompt": "<|endoftext|> shine ourselves in doing enormous things. In addition to helping you get started, such notes and blueprints will help you to keep moving. Let's find out how can help you pass each of them fast and easily. Business plan software with performance tracking liveplan. What if my husband answered the complaint for divorce and i don't agree. 'my time has come' the undertaker retires after 30-years as paul bearer returns as religous education homework help hologram. It includes our revolutionary 'thoughts canvas' technology to harness your creativity - helping deliver clear, consistent, quality writing. Ielts - ielts practice tests and preparation tips. The essay is the most common written assignment at college. Not only is it affordable and fun, it's also extremely easy. Highlight-and-print",
+      "marked_token": "-print",
+      "n_tokens": 159,
+      "a_before": 6.65447473526001,
+      "a_after": {
+       "Kown_c2": 4.5522990226745605,
+       "reverse_c2": 4.122572898864746
+      }
+     },
+     {
+      "tok": 11668062,
+      "prompt": "<|endoftext|>well (NYSE: HON) today announced the new Extended FlexRange\u2122 EX30 2D Scan Engine that offers the most flexible solution for OEM applications whether you need to scan near or far. The new EX30 has a slim form factor, is easy to integrate and is perfectly positioned for the next generation of mobile devices, handheld scanners, kiosks or medical diagnostic devices.\n\n    It allows operations to seamlessly read barcodes or packaging labels from as close as 4 inches and up to 66 feet away using an innovative auto-focus lens mechanism that enables it to change focus within milliseconds.\n\n    The\u00a0Extended FlexRange EX30 2D Scan Engine\u00a0uses the latest technology for a fast auto-focus lens mechanism that allows for the quick capture of near and far range images without latency. By enabling fast, accurate and efficient scanning, seamlessly between distances, this new scan engine helps improve user workflow performance and allows for efficient execution of a variety of tasks from one device.\n\n    \u201cAs workers in retail, healthcare and the supply chain increasingly rely on using mobile devices to maximize productivity, scan engine technology is providing the flexibility of using a single device for all data capture needs. The new EX30 scan engine has an embedded auto-focus lens mechanism that enables fast, aim-and-scan",
+      "marked_token": "can",
+      "n_tokens": 257,
+      "a_before": 7.954151630401611,
+      "a_after": {
+       "Kown_c2": 5.700138568878174,
+       "reverse_c2": 6.163025856018066
+      }
+     },
+     {
+      "tok": 18714631,
+      "prompt": "<|endoftext|>11/30/stop_and_frisk",
+      "marked_token": "isk",
+      "n_tokens": 9,
+      "a_before": 12.036608695983887,
+      "a_after": {
+       "Kown_c2": 8.02329158782959,
+       "reverse_c2": 9.227468490600586
+      }
+     },
+     {
+      "tok": 2556226,
+      "prompt": "<|endoftext|> marinade over a three day period before it hits the flat top.\n\nThe sweetly caramelized meat is dressed with \"Filipino Big Mac sauce,\" slices of salted tomatoes and atchara, a savoury papaya slaw.\n\nThe aforementioned ice cream sundae is a must. A scoop of ube ice cream and a scoop of halo halo (or macapuno, or jackfruit) is smothered in mango condensed milk and decorated with plantain chip crumble, hot ube-plantain spring rolls and few pillowy ube cookies.\n\nPhotos by Hector Vasquez.\n\nLatest Reviews\n\nOld Avenue\n\nAP Restaurant\n\nLamb Soup Noodle House<|endoftext|>\ufeff Lemon Olive Oil Cakes with Blueberries | Recipes & Tips\n\nOlive Oil Mini Cakes: Your Fancy New Snack\n\nVery common in Italy, this simple cake lets the fruity flavors of olive oil shine.\n\nIt\u2019s easy to take olive oil, our number one pantry must-have, for granted. That\u2019s why this month we are honoring olive oil, partnering with Sara Forte of Sprouted Kitchen to share tips, insights and recipes featuring olive oil.\n\nThere is a time and a place for an extravagant dessert, but these bite-sized treats defy dessert stereotypes. These pop-able",
+      "marked_token": "able",
+      "n_tokens": 257,
+      "a_before": 4.873741626739502,
+      "a_after": {
+       "Kown_c2": 2.1099421977996826,
+       "reverse_c2": 5.095901966094971
+      }
+     },
+     {
+      "tok": 252630,
+      "prompt": "<|endoftext|>lected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed. On through Nov 12 Sun at Blain|Southern.\n\nThe Berlin-based Shiota was dubbed the \u201cmost Instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 16.5845947265625,
+      "a_after": {
+       "Kown_c2": 6.339420318603516,
+       "reverse_c2": 16.120887756347656
+      }
+     },
+     {
+      "tok": 252605,
+      "prompt": "<|endoftext|> going to come out of a nook or cranny and belt poetry at any moment...)\n\nNearly every detail was designed/collected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 22.922927856445312,
+      "a_after": {
+       "Kown_c2": 10.1417875289917,
+       "reverse_c2": 22.769617080688477
+      }
+     },
+     {
+      "tok": 14171114,
+      "prompt": "<|endoftext|> partnership with a friend, Henry D. Gardiner, and traveled with him to Kansas to consider purchasing land and setting up a law practice there.[38] At that time, the state was the scene of a brutal struggle between pro-slavery and anti-slavery forces, and Arthur lined up firmly with the latter.[41] The rough frontier life did not agree with the genteel New Yorkers; after three or four months the two young lawyers returned to New York City, where Arthur comforted his fianc\u00e9e after her father was lost at sea in the wreck of the SS Central America.[41] In 1859, they were married at Calvary Episcopal Church in Manhattan.[42] After his marriage, Arthur devoted his efforts to building his law practice, but also found time to engage in Republican party politics. In addition, he indulged his military interest by becoming Judge Advocate General for the Second Brigade of the New York Militia.[43]\n\nCivil War\n\nIn 1861, Arthur was appointed to the military staff of Governor Edwin D. Morgan as engineer-in-chief.[43] The office was a patronage appointment of minor importance until the outbreak of the Civil War in April 1861, when New York and the other northern states were faced with raising and equipping",
+      "marked_token": "ipping",
+      "n_tokens": 257,
+      "a_before": 8.689349174499512,
+      "a_after": {
+       "Kown_c2": 5.810851573944092,
+       "reverse_c2": 7.451303005218506
+      }
+     }
+    ]
+   },
+   "K_c3": {
+    "cluster": 3,
+    "arms": [
+     "Kown_c3",
+     "reverse_c3"
+    ],
+    "falls": {
+     "Kown_c3": 0.3583670048009222,
+     "reverse_c3": 0.17591953251120296
+    },
+    "contexts": [
+     {
+      "tok": 301894,
+      "prompt": "<|endoftext|> steps; interaction between me and the material, interaction between the object and the audience, and the interaction between me and the audience.\nI am fascinated by how people understand different materialities and have applied that knowledge to build sturdy structures throughout history. I am interested in studying efficient structural form with its own beauty. The ideal role of my works is to fulfill people\u2019s life emotionally and spiritually with its own beauty. Whether it is utilitarian or not, I want my works to be a psychological tools that forms and deliver people good memories and value.\n\nWood-Furniture\n\nAmbrosia Maple, Cherry\n\n30\" X 73\" X 36\"<|endoftext|>Broadcast Commercials : Animatics : Quick & Rough : Corporate : Motion Graphics : Audio\n\nEmail us: info@mgv.co.uk Phone us: 0207 287 2176\n\nANIMATICS : MGV collaborate with agency teams, visualising animatic and test film scripts in a vast range of styles.\n\nIn this example, traditional artists created the storyboard images and mgv motion graphics artists finished the animatic to agency team's brief.\n\nThis is still the fastest and most flexible way to create an animatic and send to research groups and clients.\n\nBROADCAST : Clips from commercial series we filmed and animated",
+      "marked_token": " animated",
+      "n_tokens": 257,
+      "a_before": 12.016125679016113,
+      "a_after": {
+       "Kown_c3": 4.483615398406982,
+       "reverse_c3": 10.70807933807373
+      }
+     },
+     {
+      "tok": 13019575,
+      "prompt": "<|endoftext|>: pork (69%), water, beef (11%), bacon, spices and spice extracts, animal pork protein, lactic protein, salt, stabilizers (diphosphates), sugars (dextrose), antioxidant (acid ascorbic acid), natural flavors, natural smoke flavors, garlic, dye (carmine), preservative (sodium nitrite).\n\nAllergens: milk.\n\nNutritional information / 100g product: energy value 1504 kj / 364 kcal 100g of which: fats 33 g, saturated fatty acids 14 g, carbohydrates 0,8 g, sugars 0.8 g, protein 15 g, salt 2,32 g.\n\nOther information: Store at a temperature between 6 and 8 degrees Celsius. Boiled and double-smoked meat product.\nInedible artificial membrane. Vacuum product, protected by high pressure technology.\nStore at a temperature of: + 5-8oC\nTo be consumed preferably within 3 days from the opening of the package. For the smoking of this product natural beech wood smoke was used. Without soy,\nGluten free,\nNo artificial flavors,\nNo added sodium monoglutamat<|endoftext|>Mulberry-Honey Old Fashioned\n\nWe picked and froze",
+      "marked_token": " froze",
+      "n_tokens": 257,
+      "a_before": 4.665348052978516,
+      "a_after": {
+       "Kown_c3": 3.4999866485595703,
+       "reverse_c3": 3.1312739849090576
+      }
+     },
+     {
+      "tok": 1265318,
+      "prompt": "<|endoftext|> the precision controls, adjust the temperature to your preference. You can make incremental adjustments (1 or 10-degree increments) or use one of five preset settings.\n  7. Heating: The Solo III heats up quickly, requiring only 5-15 seconds to achieve the required temperature.\n  8. Vaping: Once heated, slowly inhale to experience the smooth, tasty vapor created by the hybrid heating mechanism.\n  9. Cleaning: After each usage, clean the gadget and the glass tubes to ensure top performance and longevity.\n\nKey Features:\n\n  \u2022 Convection: Focused Hybrid Heater: 80% convection and 20% conduction for efficient, flavorful vapor.\n  \u2022 Dual Modes: Choose between Session Mode (1-20 minutes) and On-demand Mode for quick hits.\n  \u2022 Fast Heat-Up: Ready in just 15 seconds.\n  \u2022 Water Pipe Compatibility: Connect to your favorite glass bubbler with the included 14mm Frosted Glass Aroma Tube.\n  \u2022 XL Stem System: Bigger bowl and better airflow with new XL Pod System.\n  \u2022 Long Battery Life: Up to 3 hours in Session Mode or 100+ draws in On-demand Mode per charge.\n  \u2022 USB-C Passthrough Charging: Charge and vape",
+      "marked_token": " vape",
+      "n_tokens": 257,
+      "a_before": 7.7312774658203125,
+      "a_after": {
+       "Kown_c3": 3.8101444244384766,
+       "reverse_c3": 5.950692653656006
+      }
+     },
+     {
+      "tok": 16618559,
+      "prompt": "<|endoftext|> sync until the final cutover.\u00a0\u00a0\n\nIn this blog, you will learn:\u202f\u00a0\n\n  \u2022 What you need to consider when retrofitting SAP changes\u202f\u00a0\n  \u2022 Why an automated retrofit approach is critical until you switch on your SAP S/4HANA system\u00a0\n  \u2022 How to automate you retrofit process and accelerate your SAP S/4HANA migration with Rev-Trac Platinum\u00a0\n\nKeeping your legacy and SAP S/4HANA environments in sync helps to avoid costly downtime\n\nWhy retrofit automation is the key to a successful SAP S/4HANA migration\u202f\u00a0\n\nThe challenge lies in balancing the upkeep of your legacy system while pivoting towards your migration to SAP S/4HANA. How do you overcome the challenge? The short answer is automated change synchronization.\u00a0\u00a0\n\nWhen faced with the challenge of supporting an ECC system and building the new SAP S/4HANA environment, anything you can automate, you should. That includes automating the retrofit of your SAP changes to ensure dual maintenance while navigating your SAP S/4HANA journey.\u00a0\u00a0\n\nSystem downgrades commonly occur when introducing changes or new functionality to the legacy system during an SAP S/4HANA migration. Transitioning is not a simple lift and shift",
+      "marked_token": " shift",
+      "n_tokens": 257,
+      "a_before": 11.30220890045166,
+      "a_after": {
+       "Kown_c3": 9.22851276397705,
+       "reverse_c3": 10.525059700012207
+      }
+     },
+     {
+      "tok": 14503372,
+      "prompt": "<|endoftext|> star wheels. The star-wheel at the blowmoulder outlet is equipped with grippers electronically synchronised with the brackets of the starwheel at the filler inlet.\n\nOnce the filling station is reached, a gripper grabs the bottle by the neck and places it under the filling valve. The product to be filled is positioned in an external manifold, from which it is conveyed to the filling valve through a specific pump. The electronic volumetric filling process is carried out through magnetic flow meters, placed upstream of each filling valve. During the filling process, the flow meter detects the amount of product that goes through the valve. The measurement is based on pulses, that are compared to the ones set for the format in use. When the set value is reached, the closure sign is sent to the filling valve. At this stage the filled bottle is transferred to the capper.\n\nA shaped star wheel allows to center the bottle under its capping station. The cap coming from the feeding system is picked by a transfer star wheel called \u201cpick and place\u201d. The capping head picks the cap from the star wheels and applies it to the bottle. According to the cap to be applied (plastic screw cap or pressure cap), the capping system can operate by rotation or pressure. The filled and capped",
+      "marked_token": " capped",
+      "n_tokens": 257,
+      "a_before": 7.016706466674805,
+      "a_after": {
+       "Kown_c3": 4.026866436004639,
+       "reverse_c3": 6.05253267288208
+      }
+     },
+     {
+      "tok": 13202426,
+      "prompt": "<|endoftext|> a lobster head?\n\nAlso known as the tomalley, lobster paste and crab fat, this gooey mass inside the lobster\u2019s body cavity is what serves as part of the crustacean\u2019s digestive system. This mass works as the lobster\u2019s liver and pancreas, and is called the hepatopancreas in lobsters and other other arthropods.\n\nWhen should you not eat lobster?\n\nDiscolored meat: Take a good look at your lobster. If your meat is discolored, even turning green or white in places, then it\u2019s definitely gone bad.\n\nWhy are lobsters so expensive now?\n\nLobster is more expensive than usual this season due to a limited supply, high demand and the reopening of the economy as the nation moves past the coronavirus pandemic. Consumers are headed back to seafood restaurants and markets for the first time in months, and the lobsters there to greet them are at a premium.\n\nWhat is a good price for lobster tails?\n\nOn average, a pound of lobster tail is going to cost anywhere from $20 to $30 per pound. With the average lobster tail weighing about six ounces, be prepared to spend about $25 for two tails at a local grocery store or online.\n\nCan you eat a dead lobster?\n\nShould You Cook and Eat",
+      "marked_token": " Eat",
+      "n_tokens": 257,
+      "a_before": 9.538309097290039,
+      "a_after": {
+       "Kown_c3": 6.4702067375183105,
+       "reverse_c3": 7.718691825866699
+      }
+     },
+     {
+      "tok": 17717688,
+      "prompt": "<|endoftext|> Keep in mind that your vehicle and car restorer will be in that space for a long time, so make sure that the work area is not obstructed and that it won\u2019t block any passageways in your home or garage.\nTake lots of pictures and share your research or desired look beforehand. Make sure that you and your tasker are aligned in terms of how you want your car to look.\nYour tasker will start removing your car\u2019s gas tank, battery, chrome and stainless steel pieces, glass parts, and seats. After this, your car\u2019s headliner, door trim, interior trim, and carpet will be removed. Your car\u2019s dashboard instruments will have their wire positions marked before removal. Finally, your tasker will remove the boot and bonnet lids, the doors, engine, transmission, body, and suspensions.\n\nDo note that the whole disassembly process will take around 40 hours alone.\nThe main event: Car restoration\nYour car restoration expert will then clean, repaint, re-plate, and re-chrome your car\u2019s parts and accessories. They will also handle repair work that needs to be done. Depending on the need, they can even replace any parts or re-upholster the seats. They can strip, clean, and repaint",
+      "marked_token": " repaint",
+      "n_tokens": 257,
+      "a_before": 9.638727188110352,
+      "a_after": {
+       "Kown_c3": 7.411396026611328,
+       "reverse_c3": 7.526552677154541
+      }
+     },
+     {
+      "tok": 2967501,
+      "prompt": "<|endoftext|> as another skill on his skill line, he adds plus attack and March speed on his third skill I believe. He has everything that\u2019s good for Cavs.\n  \u2022 Baibars: You can interchange them as well because they both have Cav-Skill lines. The Latent Power skill doesn\u2019t necessarily apply to Baibars because he is an AoE nuker but he does not have any additional damage.\n  \u2022 Belisarius is another option after Baibars for me. Belisarius is tankier than Baibars. Make sure he is secondary because he does not have the skill talent path. He\u2019s got mobility so he\u2019s basically the free-to-play version of Cao Cao.\n  \u2022 Frederick is kind of a universal Nuker commander. He does offer an additional troop capacity bonus which is always beneficial when you\u2019re on the battlefield, especially with PvP. He does a great nuke, that\u2019s affected by all the skill path. He\u2019s got a heal as well. Pairing that heal up with Pelagius would actually be pretty solid. Double heal regen + nuke damage, that\u2019s a pretty good combo!\nNotify of\n\nInline Feedbacks\nView all comments\nPlay Rise of Kingdoms on PC\n\nDownload & Play",
+      "marked_token": " Play",
+      "n_tokens": 257,
+      "a_before": 22.97970962524414,
+      "a_after": {
+       "Kown_c3": 15.608327865600586,
+       "reverse_c3": 20.146522521972656
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L06N6273-:c2": {
+  "pole": "L06N6273-",
+  "layer": 6,
+  "c": 2,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 1,
+    "sibling": true
+   },
+   {
+    "c": 3,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     5,
+     4191
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     10107
+    ],
+    [
+     5,
+     9061
+    ],
+    [
+     4,
+     10999
+    ],
+    [
+     5,
+     8330
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4870
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     2,
+     1308
+    ],
+    [
+     3,
+     8382
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     2732
+    ],
+    [
+     4,
+     8522
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     1499
+    ],
+    [
+     1,
+     1534
+    ],
+    [
+     5,
+     1744
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     4,
+     491
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1080
+    ],
+    [
+     5,
+     404
+    ],
+    [
+     5,
+     5186
+    ],
+    [
+     3,
+     618
+    ],
+    [
+     3,
+     9376
+    ],
+    [
+     5,
+     5503
+    ],
+    [
+     4,
+     3057
+    ],
+    [
+     5,
+     10670
+    ],
+    [
+     5,
+     605
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     3,
+     7666
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     4,
+     4468
+    ],
+    [
+     4,
+     2022
+    ],
+    [
+     4,
+     8145
+    ],
+    [
+     4,
+     9334
+    ],
+    [
+     3,
+     4468
+    ],
+    [
+     3,
+     4633
+    ],
+    [
+     1,
+     9155
+    ],
+    [
+     5,
+     4208
+    ],
+    [
+     5,
+     3358
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     3,
+     4612
+    ],
+    [
+     3,
+     8495
+    ]
+   ],
+   "O": [
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     7004
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     4,
+     340
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1743
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     3892
+    ],
+    [
+     5,
+     9914
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     3,
+     8505
+    ],
+    [
+     4,
+     10300
+    ],
+    [
+     5,
+     7413
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     3,
+     9513
+    ],
+    [
+     5,
+     2923
+    ],
+    [
+     5,
+     8507
+    ],
+    [
+     5,
+     9329
+    ],
+    [
+     5,
+     8066
+    ],
+    [
+     3,
+     4526
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     2,
+     3576
+    ],
+    [
+     5,
+     4599
+    ],
+    [
+     4,
+     8154
+    ],
+    [
+     5,
+     1583
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     5,
+     8293
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     5,
+     433
+    ],
+    [
+     2,
+     7237
+    ],
+    [
+     5,
+     8427
+    ],
+    [
+     3,
+     4328
+    ],
+    [
+     4,
+     8784
+    ],
+    [
+     5,
+     1528
+    ],
+    [
+     5,
+     9717
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     3,
+     4706
+    ],
+    [
+     3,
+     9476
+    ],
+    [
+     5,
+     7700
+    ]
+   ],
+   "random": [
+    [
+     5,
+     8082
+    ],
+    [
+     4,
+     6452
+    ],
+    [
+     5,
+     9872
+    ],
+    [
+     4,
+     6653
+    ],
+    [
+     5,
+     4888
+    ],
+    [
+     4,
+     8513
+    ],
+    [
+     5,
+     7398
+    ],
+    [
+     5,
+     5025
+    ],
+    [
+     5,
+     1012
+    ],
+    [
+     4,
+     3052
+    ],
+    [
+     5,
+     5719
+    ],
+    [
+     4,
+     1243
+    ],
+    [
+     4,
+     6488
+    ],
+    [
+     5,
+     10683
+    ],
+    [
+     4,
+     541
+    ],
+    [
+     3,
+     4685
+    ],
+    [
+     5,
+     10930
+    ],
+    [
+     5,
+     10485
+    ],
+    [
+     5,
+     10503
+    ],
+    [
+     4,
+     1290
+    ],
+    [
+     3,
+     10839
+    ],
+    [
+     4,
+     3102
+    ],
+    [
+     5,
+     6548
+    ],
+    [
+     4,
+     848
+    ],
+    [
+     3,
+     1638
+    ],
+    [
+     5,
+     4501
+    ],
+    [
+     5,
+     8494
+    ],
+    [
+     5,
+     10987
+    ],
+    [
+     5,
+     8426
+    ],
+    [
+     3,
+     5318
+    ],
+    [
+     4,
+     9621
+    ],
+    [
+     2,
+     5090
+    ],
+    [
+     5,
+     4001
+    ],
+    [
+     4,
+     6330
+    ],
+    [
+     5,
+     6848
+    ],
+    [
+     3,
+     7108
+    ],
+    [
+     5,
+     10845
+    ],
+    [
+     5,
+     9113
+    ],
+    [
+     5,
+     8707
+    ],
+    [
+     5,
+     4164
+    ],
+    [
+     2,
+     10047
+    ],
+    [
+     5,
+     4644
+    ],
+    [
+     3,
+     6457
+    ],
+    [
+     4,
+     7517
+    ],
+    [
+     5,
+     3255
+    ],
+    [
+     5,
+     2989
+    ],
+    [
+     4,
+     6071
+    ],
+    [
+     3,
+     2024
+    ],
+    [
+     3,
+     10289
+    ],
+    [
+     5,
+     8228
+    ]
+   ],
+   "K_c1": [
+    [
+     5,
+     5032
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     9115
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     1,
+     7461
+    ],
+    [
+     5,
+     10609
+    ],
+    [
+     4,
+     9474
+    ],
+    [
+     5,
+     818
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     9517
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5821
+    ],
+    [
+     4,
+     8311
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     5,
+     10773
+    ],
+    [
+     3,
+     1091
+    ],
+    [
+     3,
+     2139
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     1,
+     1961
+    ],
+    [
+     5,
+     10961
+    ],
+    [
+     4,
+     10010
+    ],
+    [
+     5,
+     8543
+    ],
+    [
+     5,
+     3091
+    ],
+    [
+     5,
+     1340
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     5,
+     2146
+    ],
+    [
+     3,
+     9241
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4945
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     3,
+     3352
+    ],
+    [
+     4,
+     5663
+    ],
+    [
+     4,
+     9858
+    ],
+    [
+     4,
+     8840
+    ],
+    [
+     3,
+     6183
+    ],
+    [
+     4,
+     3633
+    ],
+    [
+     4,
+     5407
+    ],
+    [
+     3,
+     10044
+    ],
+    [
+     3,
+     3399
+    ],
+    [
+     5,
+     3718
+    ],
+    [
+     4,
+     6775
+    ],
+    [
+     4,
+     7766
+    ],
+    [
+     1,
+     9377
+    ]
+   ],
+   "K_c3": [
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     1,
+     6657
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     6771
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     7443
+    ],
+    [
+     5,
+     4083
+    ],
+    [
+     4,
+     10120
+    ],
+    [
+     3,
+     319
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     4,
+     8698
+    ],
+    [
+     5,
+     535
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     5,
+     7070
+    ],
+    [
+     4,
+     2037
+    ],
+    [
+     5,
+     5335
+    ],
+    [
+     5,
+     7853
+    ],
+    [
+     5,
+     6234
+    ],
+    [
+     1,
+     10480
+    ],
+    [
+     4,
+     7768
+    ],
+    [
+     5,
+     3739
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     1551
+    ],
+    [
+     3,
+     9055
+    ],
+    [
+     5,
+     8568
+    ],
+    [
+     5,
+     5854
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     5,
+     5547
+    ],
+    [
+     5,
+     2276
+    ],
+    [
+     4,
+     10348
+    ],
+    [
+     5,
+     7773
+    ],
+    [
+     5,
+     6186
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     1200
+    ],
+    [
+     5,
+     2885
+    ],
+    [
+     5,
+     9562
+    ],
+    [
+     2,
+     7392
+    ],
+    [
+     5,
+     2240
+    ],
+    [
+     5,
+     3784
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 2,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c1",
+     "crossK_c3",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.4294821732198448,
+     "crossO": 0.18951083969786925,
+     "crossK_c1": 0.13865557678980134,
+     "crossK_c3": 0.1448258806860358,
+     "random": 0.006002716775559302
+    },
+    "contexts": [
+     {
+      "tok": 11432093,
+      "prompt": "<|endoftext|> shine ourselves in doing enormous things. In addition to helping you get started, such notes and blueprints will help you to keep moving. Let's find out how can help you pass each of them fast and easily. Business plan software with performance tracking liveplan. What if my husband answered the complaint for divorce and i don't agree. 'my time has come' the undertaker retires after 30-years as paul bearer returns as religous education homework help hologram. It includes our revolutionary 'thoughts canvas' technology to harness your creativity - helping deliver clear, consistent, quality writing. Ielts - ielts practice tests and preparation tips. The essay is the most common written assignment at college. Not only is it affordable and fun, it's also extremely easy. Highlight-and-print",
+      "marked_token": "-print",
+      "n_tokens": 159,
+      "a_before": 6.65447473526001,
+      "a_after": {
+       "identity": 6.65447473526001,
+       "own": 4.5522990226745605,
+       "crossO": 2.8770835399627686,
+       "crossK_c1": 4.122572898864746,
+       "crossK_c3": 3.913149118423462,
+       "random": 6.542622089385986
+      }
+     },
+     {
+      "tok": 11668062,
+      "prompt": "<|endoftext|>well (NYSE: HON) today announced the new Extended FlexRange\u2122 EX30 2D Scan Engine that offers the most flexible solution for OEM applications whether you need to scan near or far. The new EX30 has a slim form factor, is easy to integrate and is perfectly positioned for the next generation of mobile devices, handheld scanners, kiosks or medical diagnostic devices.\n\n    It allows operations to seamlessly read barcodes or packaging labels from as close as 4 inches and up to 66 feet away using an innovative auto-focus lens mechanism that enables it to change focus within milliseconds.\n\n    The\u00a0Extended FlexRange EX30 2D Scan Engine\u00a0uses the latest technology for a fast auto-focus lens mechanism that allows for the quick capture of near and far range images without latency. By enabling fast, accurate and efficient scanning, seamlessly between distances, this new scan engine helps improve user workflow performance and allows for efficient execution of a variety of tasks from one device.\n\n    \u201cAs workers in retail, healthcare and the supply chain increasingly rely on using mobile devices to maximize productivity, scan engine technology is providing the flexibility of using a single device for all data capture needs. The new EX30 scan engine has an embedded auto-focus lens mechanism that enables fast, aim-and-scan",
+      "marked_token": "can",
+      "n_tokens": 257,
+      "a_before": 7.954151630401611,
+      "a_after": {
+       "identity": 7.954151630401611,
+       "own": 5.700138568878174,
+       "crossO": 5.163655757904053,
+       "crossK_c1": 6.163025856018066,
+       "crossK_c3": 5.848084926605225,
+       "random": 7.9998650550842285
+      }
+     },
+     {
+      "tok": 18714631,
+      "prompt": "<|endoftext|>11/30/stop_and_frisk",
+      "marked_token": "isk",
+      "n_tokens": 9,
+      "a_before": 12.036608695983887,
+      "a_after": {
+       "identity": 12.036608695983887,
+       "own": 8.02329158782959,
+       "crossO": 9.28530502319336,
+       "crossK_c1": 9.227468490600586,
+       "crossK_c3": 9.647971153259277,
+       "random": 11.685446739196777
+      }
+     },
+     {
+      "tok": 2556226,
+      "prompt": "<|endoftext|> marinade over a three day period before it hits the flat top.\n\nThe sweetly caramelized meat is dressed with \"Filipino Big Mac sauce,\" slices of salted tomatoes and atchara, a savoury papaya slaw.\n\nThe aforementioned ice cream sundae is a must. A scoop of ube ice cream and a scoop of halo halo (or macapuno, or jackfruit) is smothered in mango condensed milk and decorated with plantain chip crumble, hot ube-plantain spring rolls and few pillowy ube cookies.\n\nPhotos by Hector Vasquez.\n\nLatest Reviews\n\nOld Avenue\n\nAP Restaurant\n\nLamb Soup Noodle House<|endoftext|>\ufeff Lemon Olive Oil Cakes with Blueberries | Recipes & Tips\n\nOlive Oil Mini Cakes: Your Fancy New Snack\n\nVery common in Italy, this simple cake lets the fruity flavors of olive oil shine.\n\nIt\u2019s easy to take olive oil, our number one pantry must-have, for granted. That\u2019s why this month we are honoring olive oil, partnering with Sara Forte of Sprouted Kitchen to share tips, insights and recipes featuring olive oil.\n\nThere is a time and a place for an extravagant dessert, but these bite-sized treats defy dessert stereotypes. These pop-able",
+      "marked_token": "able",
+      "n_tokens": 257,
+      "a_before": 4.873741626739502,
+      "a_after": {
+       "identity": 4.873741626739502,
+       "own": 2.1099421977996826,
+       "crossO": 4.794717311859131,
+       "crossK_c1": 5.095901966094971,
+       "crossK_c3": 4.925482273101807,
+       "random": 4.772923469543457
+      }
+     },
+     {
+      "tok": 252630,
+      "prompt": "<|endoftext|>lected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed. On through Nov 12 Sun at Blain|Southern.\n\nThe Berlin-based Shiota was dubbed the \u201cmost Instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 16.5845947265625,
+      "a_after": {
+       "identity": 16.5845947265625,
+       "own": 6.339420318603516,
+       "crossO": 16.28209686279297,
+       "crossK_c1": 16.120887756347656,
+       "crossK_c3": 16.159770965576172,
+       "random": 16.565418243408203
+      }
+     },
+     {
+      "tok": 252605,
+      "prompt": "<|endoftext|> going to come out of a nook or cranny and belt poetry at any moment...)\n\nNearly every detail was designed/collected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 22.922927856445312,
+      "a_after": {
+       "identity": 22.922927856445312,
+       "own": 10.1417875289917,
+       "crossO": 23.90254020690918,
+       "crossK_c1": 22.769617080688477,
+       "crossK_c3": 24.18895149230957,
+       "random": 23.020889282226562
+      }
+     },
+     {
+      "tok": 14171114,
+      "prompt": "<|endoftext|> partnership with a friend, Henry D. Gardiner, and traveled with him to Kansas to consider purchasing land and setting up a law practice there.[38] At that time, the state was the scene of a brutal struggle between pro-slavery and anti-slavery forces, and Arthur lined up firmly with the latter.[41] The rough frontier life did not agree with the genteel New Yorkers; after three or four months the two young lawyers returned to New York City, where Arthur comforted his fianc\u00e9e after her father was lost at sea in the wreck of the SS Central America.[41] In 1859, they were married at Calvary Episcopal Church in Manhattan.[42] After his marriage, Arthur devoted his efforts to building his law practice, but also found time to engage in Republican party politics. In addition, he indulged his military interest by becoming Judge Advocate General for the Second Brigade of the New York Militia.[43]\n\nCivil War\n\nIn 1861, Arthur was appointed to the military staff of Governor Edwin D. Morgan as engineer-in-chief.[43] The office was a patronage appointment of minor importance until the outbreak of the Civil War in April 1861, when New York and the other northern states were faced with raising and equipping",
+      "marked_token": "ipping",
+      "n_tokens": 257,
+      "a_before": 8.689349174499512,
+      "a_after": {
+       "identity": 8.689349174499512,
+       "own": 5.810851573944092,
+       "crossO": 7.057405948638916,
+       "crossK_c1": 7.451303005218506,
+       "crossK_c3": 7.135383605957031,
+       "random": 8.826517105102539
+      }
+     }
+    ]
+   },
+   "K_c1": {
+    "cluster": 1,
+    "arms": [
+     "Kown_c1",
+     "reverse_c1"
+    ],
+    "falls": {
+     "Kown_c1": 0.5562201386060296,
+     "reverse_c1": 0.21077318897772299
+    },
+    "contexts": [
+     {
+      "tok": 14518277,
+      "prompt": "<|endoftext|>\n\nHow to Pack and ship",
+      "marked_token": " ship",
+      "n_tokens": 7,
+      "a_before": 28.358877182006836,
+      "a_after": {
+       "Kown_c1": 14.233959197998047,
+       "reverse_c1": 24.056655883789062
+      }
+     },
+     {
+      "tok": 7496655,
+      "prompt": "<|endoftext|>Q, promises further growth for 2017. The \u0160KODA KAROQ will also provide impetus for growth. The company is currently introducing the compact SUV to the markets, thereby continuing its SUV campaign.\n\u0160KODA\u2019s award-winning Kodiaq range is set to earn its badges with the arrival of a new Scout model. Priced from \u00a332,330 and positioned between the SE L and Edition models, the Scout is the first new addition to the Kodiaq range since the seven-seater SUV arrived earlier this year.<|endoftext|>\nTransport of Hazardous Materials (HazMat) and Dangerous Goods -- U.S./EU/International\n\nCrucial to the production and marketing of industrial chemicals, fuels, and agricultural chemical products is the ability to move the precursors and products safely and compliantly through the supply chain. The transport of such goods is governed by a complex network of national and international regulations, programs that have extremely broad applicability across many industries. Any company involved in transporting dangerous or hazardous materials, even at very small quantities, is required to comply with the regulations or seek a waiver. Bergeson & Campbell, P.C.'s (B&C\u00ae) regulatory experts help clients identify, classify, label, and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.046295166015625,
+      "a_after": {
+       "Kown_c1": 7.396982192993164,
+       "reverse_c1": 16.489797592163086
+      }
+     },
+     {
+      "tok": 14301960,
+      "prompt": "<|endoftext|> the visionary efforts of Robert Moses, a pivotal figure in New York City's urban development. Moses' influence extended deeply into the transformation of the city's landscape, particularly through the creation of roads that also served as public parks. These parkways not only facilitated efficient vehicular movement but also significantly enriched the city's park system, offering residents new recreational spaces and routes for leisurely drives. This era of parkway construction under Moses' guidance marked a transformative period in urban planning, emphasizing the dual objectives of enhancing transportation networks and public park access in New York City.\n\n1936: Don Prudencio Unanue and his wife Carolina, both Spanish immigrants, founded Goya Foods. The business began in a modest storefront on Duane Street in Lower Manhattan, aiming to serve the local Hispanic community by distributing authentic Spanish products. The initial product lineup featured essentials such as olives, olive oil, and sardines, catering to the tastes and culinary traditions of the area's Latino families. This focus on providing high-quality, traditional foods quickly established Goya as a trusted name among consumers, setting the foundation for future growth.\n\nOver the decades, Goya Foods has grown to become the largest Hispanic-owned food company in the United States. As of today, Goya manufactures, packages",
+      "marked_token": " packages",
+      "n_tokens": 257,
+      "a_before": 2.5856781005859375,
+      "a_after": {
+       "Kown_c1": 0.46333882212638855,
+       "reverse_c1": 1.1974246501922607
+      }
+     },
+     {
+      "tok": 9215202,
+      "prompt": "<|endoftext|> MALCOLM WARBRICK, Commander of the 4-133rd FA, presents 1LT Nickolas Leonard with the Bronze Star Medal at a ceremony in the Middle East for exceptionally meritorious service while serving as platoon leader commissioned officer in charge for Task Force Jordan, Special Operations Joint Task Force \u2013 Operation Inherent Resolve. 1LT Leonard relentlessly disrupted violent extremist organizations in southern Syria. His actions are in keeping with the finest traditions of military service.\n\nYoung Heroes of the Guard Toy Drive\n\nTHE ANNUAL \u201cYOUNG HEROES OF THE GUARD\u201d Toy Drive, benefitting Texas children\u2019s hospitals and battered women\u2019s shelters, is a Texas State Guard community service event that started in 2009. The initial goal of the toy drive was to provide toys to the children confined to hospitals in the Dallas/Fort Worth area to bring them comfort and joy during the holidays.\n\nSince 2009, the toy drive\u2019s reach has expanded state-wide, encompassing thousands of children who are hospitalized over the holidays or otherwise don\u2019t have a place to truly call \u201chome.\u201d\n\nWill you join us in this mission to bring happiness to Texas children? You can help by donating toys or funds; hosting a collection box; or volunteering your time to sort, package",
+      "marked_token": " package",
+      "n_tokens": 257,
+      "a_before": 8.8787260055542,
+      "a_after": {
+       "Kown_c1": 4.293809413909912,
+       "reverse_c1": 6.333367824554443
+      }
+     },
+     {
+      "tok": 12641306,
+      "prompt": "<|endoftext|> to outstanding web design services, we also offer top-tier SEO practices. So it serves to optimize your website for SEO and Adwords on all platforms.<|endoftext|>Opinion Piece \u2013 The FMCG Main Market \u2013 Deploying Technology in the New Normal\n\nBy Andrew Dawson, MD at MACmobile\n\nGlobally, the fast-moving consumer goods (FMCG) market had to quickly adjust to the challenges that came with conducting a business in a world of social distancing, hand sanitiser and masks.\n\nToday, most formal retail outlets operate effectively within the parameters of prescribed health protocols and measures. However, for the informal sector, also known as the main market and its suppliers, the transition is more complicated.\n\nThe multi-supplier challenge\n\nThe very nature of main market business is personal; it\u2019s built on the interaction between manufacturers, sales representatives and owners which rely heavily on forged relationships throughout the distribution channel.\n\nThe challenge, therefore, is how do you keep servicing the main market, which is also known as informal markets such as street vendors and spaza shops, whilst meeting social distancing and other protocol requirements?\u00a0\n\nBreak bulk buyers that requires smaller stock volumes face similar challenges. These companies provide an important service to main market retailers, spaza shops and other businesses. They purchase and repackage",
+      "marked_token": "package",
+      "n_tokens": 257,
+      "a_before": 14.459235191345215,
+      "a_after": {
+       "Kown_c1": 8.376102447509766,
+       "reverse_c1": 10.72402286529541
+      }
+     },
+     {
+      "tok": 14444967,
+      "prompt": "<|endoftext|>heavy duty engines, boat engines...). HY-CARBON is an ecological technology because it does not use chemicals: we inject hydrogen directly into the engine to clean it thoroughly. Moreover, our machines require no consumables, no labour and above all no maintenance. We are recognised as the leader in our sector of activity, and we continue to gain the trust of numerous partners such as the Auto-Distribution, Midas and Point S networks. In addition, the descaling market is a growing and very profitable market. So do not hesitate to join us! For more information, visit our website or contact us.\n\n    We, RCP, are a contract manufacturer and packer for major FMCG brands, retailers and discounters with whom we jointly develop innovative, sustainable, high-quality consumer packaged goods for the Personal Care and Household & Laundry Care categories. Based on 70 years of experience and multiple high-performance production lines, we are the leading European contract manufacturer for individually wrapped wet wipes and also offer diverse high-quality packaging solutions (sachets, stand-up pouches, jars) which can be filled with various bulks (liquid, powder and/or pieced goods) supplied either by the customers or mixed in-house to customer specification. Some of the products we currently manufacture and pack",
+      "marked_token": " pack",
+      "n_tokens": 257,
+      "a_before": 8.41118049621582,
+      "a_after": {
+       "Kown_c1": 3.7623400688171387,
+       "reverse_c1": 5.990032196044922
+      }
+     },
+     {
+      "tok": 11934105,
+      "prompt": "<|endoftext|> and packaging.\n  5. Align the new toner cartridge properly with the tracks inside the device.\n  6. Install the new cartridge into the device until it is completely seated.\n  7. Repeat steps 3-6 if replacing multiple cartridges.\n  8. Close the transfer unit, then close the covers of the printer.\n\nFrequently Asked Questions\n\nIs there any way to prolong the life of my unopened toner cartridge?\n\nWith proper storage, you can extend the life of your unopened toner cartridges. Keep them in a dry, dark, and climate-controlled space. Make sure they're not stored along with gaseous cleaning materials, as well. This way, you'll avoid degrading the toner's composition.\n\nWhat's the difference between toner and ink cartridges?\n\nToner cartridges are generally used in laser printers like the HP Color LaserJet 4730x MFP. Ink cartridges, however, are used in inkjet printers.\n\nHow soon can I get my remanufactured toner cartridges?\n\nIf you're interested in our HP 644A Remanufactured 4-Piece Combo Pack, just complete your order before 3pm Pacific Time (except Fridays, weekends and holidays) and we'll box and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 29.330354690551758,
+      "a_after": {
+       "Kown_c1": 14.807199478149414,
+       "reverse_c1": 26.71889877319336
+      }
+     },
+     {
+      "tok": 12944631,
+      "prompt": "<|endoftext|> 2014\u00a0Release here. This 2nd edition Loch Gorm is 100% sherry-cask matured like the 1st edition, however this time it was matured in refill butts and hogsheads, imparting a lot lighter sherry influence \u2013 balanced by the slightly more mature nature of the Kilchoman matured spirit.\n\nKilchoman Small Batch Release\n\nKilchoman Small Batch Release\u00a0(Official Bottling)\n\nScore: 87/100\n\nColour: Amber gold\n\nNose: Delicate vanilla, rose and lemon Turkish delight\n\nPalate: Fruity, vanilla, butterscotch, cr\u00e8me brulee and caramelised Demerara sugar\n\nThis small batch release from Kilchoman is essentially a cask strength version of the Machir Bay expression. Bottled at 58.2% ABV it has been matured in 3 1st fill Buffalo Trace bourbon casks before an 8 week finish in Oloroso Sherry casks. James explained how in the beginning they had experimented at Kilchoman with a variety of bourbon casks, but ex Buffalo Trace casks gave them the required maturation with a high uniformity. Kilchoman now buy and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 17.97342300415039,
+      "a_after": {
+       "Kown_c1": 8.24362850189209,
+       "reverse_c1": 17.180931091308594
+      }
+     },
+     {
+      "tok": 7502445,
+      "prompt": "<|endoftext|> have a multi-item order, each item may be shipped from the a different international warehouse, depending on which one has them available the fastest. Alternatively, if an item is popular and on a bit of a back order, we might ship your items at different times, in different packages, to prevent holding up your order and to get it to you as fast as possible!\u00a0\n\nWe provide tracking for every order. Tracking will be available once your product is shipped. Each individual product may be shipped from different fulfillment centers across the globe as our product research team spends the time to source for quality yet affordable products.\n\nOrders are shipped out directly from any of our many domestic & international warehouses located in different regions around the world. This strategic distribution allows us to serve you better and expedite your order efficiently.\n\nOur Warehouse Locations:\n\n  \u2022 Vietnam Office: 29 Nguyen Co Thach, Nam Tu Liem, Ha Noi 100000\n  \u2022 Singapore Office: 1 Raffles Place #40-02 One Raffles Place, Singapore (048616)\n  \u2022 UK Office: MERCHIZE LIMITED, 27 Old Gloucester Street, WC1N 3AX, London, United Kingdom\n\nOrder Handling Time: We have a dedicated team working diligently to prepare and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 16.240564346313477,
+      "a_after": {
+       "Kown_c1": 8.438945770263672,
+       "reverse_c1": 14.539867401123047
+      }
+     },
+     {
+      "tok": 4224594,
+      "prompt": "<|endoftext|> into the inventory sheet and compiles the items we need as well as their locations.\n\n    \u20ac32 (Avg Bid)\n    \u20ac32 Gns Bud\n    6 bud\n    Clean a list 2 Udl\u00f8bet left\n\n    ...inform, strongly, is that it, notable, metric, potentially, anxiety, their lives, minds, spectrum, investigate, reach, fever, to call, writes, inspection, april, to follow, warehouse, versus, wolf, the reason, measuring, logic, andy, sean, constantly, at a time, compilation, begin, occurred, creature, a month, category, mobile, shadow, answered, worry\n\n    \u20ac114 (Avg Bid)\n    \u20ac114 Gns Bud\n    12 bud\n\n    ...collection and utilization) Able to implement secure cloud-based Business Intelligence/Business Analytic solutions Develop and implement data warehouse(s) Gather, analyze and integrate multiple data sets (from data warehouse and nonstandard sources) and determine how to effectively display and share information for end user reporting, Key Performance Indicators\n\n    \u20ac33 / hr (Avg Bid)\n    \u20ac33 / hr Gns Bud\n    19 bud\n\n    We want you to develop a warehouse app which is going to receive, ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.587017059326172,
+      "a_after": {
+       "Kown_c1": 6.570004463195801,
+       "reverse_c1": 13.714054107666016
+      }
+     }
+    ]
+   },
+   "K_c3": {
+    "cluster": 3,
+    "arms": [
+     "Kown_c3",
+     "reverse_c3"
+    ],
+    "falls": {
+     "Kown_c3": 0.3583670048009222,
+     "reverse_c3": 0.10386980169309327
+    },
+    "contexts": [
+     {
+      "tok": 301894,
+      "prompt": "<|endoftext|> steps; interaction between me and the material, interaction between the object and the audience, and the interaction between me and the audience.\nI am fascinated by how people understand different materialities and have applied that knowledge to build sturdy structures throughout history. I am interested in studying efficient structural form with its own beauty. The ideal role of my works is to fulfill people\u2019s life emotionally and spiritually with its own beauty. Whether it is utilitarian or not, I want my works to be a psychological tools that forms and deliver people good memories and value.\n\nWood-Furniture\n\nAmbrosia Maple, Cherry\n\n30\" X 73\" X 36\"<|endoftext|>Broadcast Commercials : Animatics : Quick & Rough : Corporate : Motion Graphics : Audio\n\nEmail us: info@mgv.co.uk Phone us: 0207 287 2176\n\nANIMATICS : MGV collaborate with agency teams, visualising animatic and test film scripts in a vast range of styles.\n\nIn this example, traditional artists created the storyboard images and mgv motion graphics artists finished the animatic to agency team's brief.\n\nThis is still the fastest and most flexible way to create an animatic and send to research groups and clients.\n\nBROADCAST : Clips from commercial series we filmed and animated",
+      "marked_token": " animated",
+      "n_tokens": 257,
+      "a_before": 12.016125679016113,
+      "a_after": {
+       "Kown_c3": 4.483615398406982,
+       "reverse_c3": 10.407684326171875
+      }
+     },
+     {
+      "tok": 13019575,
+      "prompt": "<|endoftext|>: pork (69%), water, beef (11%), bacon, spices and spice extracts, animal pork protein, lactic protein, salt, stabilizers (diphosphates), sugars (dextrose), antioxidant (acid ascorbic acid), natural flavors, natural smoke flavors, garlic, dye (carmine), preservative (sodium nitrite).\n\nAllergens: milk.\n\nNutritional information / 100g product: energy value 1504 kj / 364 kcal 100g of which: fats 33 g, saturated fatty acids 14 g, carbohydrates 0,8 g, sugars 0.8 g, protein 15 g, salt 2,32 g.\n\nOther information: Store at a temperature between 6 and 8 degrees Celsius. Boiled and double-smoked meat product.\nInedible artificial membrane. Vacuum product, protected by high pressure technology.\nStore at a temperature of: + 5-8oC\nTo be consumed preferably within 3 days from the opening of the package. For the smoking of this product natural beech wood smoke was used. Without soy,\nGluten free,\nNo artificial flavors,\nNo added sodium monoglutamat<|endoftext|>Mulberry-Honey Old Fashioned\n\nWe picked and froze",
+      "marked_token": " froze",
+      "n_tokens": 257,
+      "a_before": 4.665348052978516,
+      "a_after": {
+       "Kown_c3": 3.4999866485595703,
+       "reverse_c3": 4.100022792816162
+      }
+     },
+     {
+      "tok": 1265318,
+      "prompt": "<|endoftext|> the precision controls, adjust the temperature to your preference. You can make incremental adjustments (1 or 10-degree increments) or use one of five preset settings.\n  7. Heating: The Solo III heats up quickly, requiring only 5-15 seconds to achieve the required temperature.\n  8. Vaping: Once heated, slowly inhale to experience the smooth, tasty vapor created by the hybrid heating mechanism.\n  9. Cleaning: After each usage, clean the gadget and the glass tubes to ensure top performance and longevity.\n\nKey Features:\n\n  \u2022 Convection: Focused Hybrid Heater: 80% convection and 20% conduction for efficient, flavorful vapor.\n  \u2022 Dual Modes: Choose between Session Mode (1-20 minutes) and On-demand Mode for quick hits.\n  \u2022 Fast Heat-Up: Ready in just 15 seconds.\n  \u2022 Water Pipe Compatibility: Connect to your favorite glass bubbler with the included 14mm Frosted Glass Aroma Tube.\n  \u2022 XL Stem System: Bigger bowl and better airflow with new XL Pod System.\n  \u2022 Long Battery Life: Up to 3 hours in Session Mode or 100+ draws in On-demand Mode per charge.\n  \u2022 USB-C Passthrough Charging: Charge and vape",
+      "marked_token": " vape",
+      "n_tokens": 257,
+      "a_before": 7.7312774658203125,
+      "a_after": {
+       "Kown_c3": 3.8101444244384766,
+       "reverse_c3": 7.405536651611328
+      }
+     },
+     {
+      "tok": 16618559,
+      "prompt": "<|endoftext|> sync until the final cutover.\u00a0\u00a0\n\nIn this blog, you will learn:\u202f\u00a0\n\n  \u2022 What you need to consider when retrofitting SAP changes\u202f\u00a0\n  \u2022 Why an automated retrofit approach is critical until you switch on your SAP S/4HANA system\u00a0\n  \u2022 How to automate you retrofit process and accelerate your SAP S/4HANA migration with Rev-Trac Platinum\u00a0\n\nKeeping your legacy and SAP S/4HANA environments in sync helps to avoid costly downtime\n\nWhy retrofit automation is the key to a successful SAP S/4HANA migration\u202f\u00a0\n\nThe challenge lies in balancing the upkeep of your legacy system while pivoting towards your migration to SAP S/4HANA. How do you overcome the challenge? The short answer is automated change synchronization.\u00a0\u00a0\n\nWhen faced with the challenge of supporting an ECC system and building the new SAP S/4HANA environment, anything you can automate, you should. That includes automating the retrofit of your SAP changes to ensure dual maintenance while navigating your SAP S/4HANA journey.\u00a0\u00a0\n\nSystem downgrades commonly occur when introducing changes or new functionality to the legacy system during an SAP S/4HANA migration. Transitioning is not a simple lift and shift",
+      "marked_token": " shift",
+      "n_tokens": 257,
+      "a_before": 11.30220890045166,
+      "a_after": {
+       "Kown_c3": 9.22851276397705,
+       "reverse_c3": 11.352489471435547
+      }
+     },
+     {
+      "tok": 14503372,
+      "prompt": "<|endoftext|> star wheels. The star-wheel at the blowmoulder outlet is equipped with grippers electronically synchronised with the brackets of the starwheel at the filler inlet.\n\nOnce the filling station is reached, a gripper grabs the bottle by the neck and places it under the filling valve. The product to be filled is positioned in an external manifold, from which it is conveyed to the filling valve through a specific pump. The electronic volumetric filling process is carried out through magnetic flow meters, placed upstream of each filling valve. During the filling process, the flow meter detects the amount of product that goes through the valve. The measurement is based on pulses, that are compared to the ones set for the format in use. When the set value is reached, the closure sign is sent to the filling valve. At this stage the filled bottle is transferred to the capper.\n\nA shaped star wheel allows to center the bottle under its capping station. The cap coming from the feeding system is picked by a transfer star wheel called \u201cpick and place\u201d. The capping head picks the cap from the star wheels and applies it to the bottle. According to the cap to be applied (plastic screw cap or pressure cap), the capping system can operate by rotation or pressure. The filled and capped",
+      "marked_token": " capped",
+      "n_tokens": 257,
+      "a_before": 7.016706466674805,
+      "a_after": {
+       "Kown_c3": 4.026866436004639,
+       "reverse_c3": 6.054731369018555
+      }
+     },
+     {
+      "tok": 13202426,
+      "prompt": "<|endoftext|> a lobster head?\n\nAlso known as the tomalley, lobster paste and crab fat, this gooey mass inside the lobster\u2019s body cavity is what serves as part of the crustacean\u2019s digestive system. This mass works as the lobster\u2019s liver and pancreas, and is called the hepatopancreas in lobsters and other other arthropods.\n\nWhen should you not eat lobster?\n\nDiscolored meat: Take a good look at your lobster. If your meat is discolored, even turning green or white in places, then it\u2019s definitely gone bad.\n\nWhy are lobsters so expensive now?\n\nLobster is more expensive than usual this season due to a limited supply, high demand and the reopening of the economy as the nation moves past the coronavirus pandemic. Consumers are headed back to seafood restaurants and markets for the first time in months, and the lobsters there to greet them are at a premium.\n\nWhat is a good price for lobster tails?\n\nOn average, a pound of lobster tail is going to cost anywhere from $20 to $30 per pound. With the average lobster tail weighing about six ounces, be prepared to spend about $25 for two tails at a local grocery store or online.\n\nCan you eat a dead lobster?\n\nShould You Cook and Eat",
+      "marked_token": " Eat",
+      "n_tokens": 257,
+      "a_before": 9.538309097290039,
+      "a_after": {
+       "Kown_c3": 6.4702067375183105,
+       "reverse_c3": 8.404030799865723
+      }
+     },
+     {
+      "tok": 17717688,
+      "prompt": "<|endoftext|> Keep in mind that your vehicle and car restorer will be in that space for a long time, so make sure that the work area is not obstructed and that it won\u2019t block any passageways in your home or garage.\nTake lots of pictures and share your research or desired look beforehand. Make sure that you and your tasker are aligned in terms of how you want your car to look.\nYour tasker will start removing your car\u2019s gas tank, battery, chrome and stainless steel pieces, glass parts, and seats. After this, your car\u2019s headliner, door trim, interior trim, and carpet will be removed. Your car\u2019s dashboard instruments will have their wire positions marked before removal. Finally, your tasker will remove the boot and bonnet lids, the doors, engine, transmission, body, and suspensions.\n\nDo note that the whole disassembly process will take around 40 hours alone.\nThe main event: Car restoration\nYour car restoration expert will then clean, repaint, re-plate, and re-chrome your car\u2019s parts and accessories. They will also handle repair work that needs to be done. Depending on the need, they can even replace any parts or re-upholster the seats. They can strip, clean, and repaint",
+      "marked_token": " repaint",
+      "n_tokens": 257,
+      "a_before": 9.638727188110352,
+      "a_after": {
+       "Kown_c3": 7.411396026611328,
+       "reverse_c3": 7.359781265258789
+      }
+     },
+     {
+      "tok": 2967501,
+      "prompt": "<|endoftext|> as another skill on his skill line, he adds plus attack and March speed on his third skill I believe. He has everything that\u2019s good for Cavs.\n  \u2022 Baibars: You can interchange them as well because they both have Cav-Skill lines. The Latent Power skill doesn\u2019t necessarily apply to Baibars because he is an AoE nuker but he does not have any additional damage.\n  \u2022 Belisarius is another option after Baibars for me. Belisarius is tankier than Baibars. Make sure he is secondary because he does not have the skill talent path. He\u2019s got mobility so he\u2019s basically the free-to-play version of Cao Cao.\n  \u2022 Frederick is kind of a universal Nuker commander. He does offer an additional troop capacity bonus which is always beneficial when you\u2019re on the battlefield, especially with PvP. He does a great nuke, that\u2019s affected by all the skill path. He\u2019s got a heal as well. Pairing that heal up with Pelagius would actually be pretty solid. Double heal regen + nuke damage, that\u2019s a pretty good combo!\nNotify of\n\nInline Feedbacks\nView all comments\nPlay Rise of Kingdoms on PC\n\nDownload & Play",
+      "marked_token": " Play",
+      "n_tokens": 257,
+      "a_before": 22.97970962524414,
+      "a_after": {
+       "Kown_c3": 15.608327865600586,
+       "reverse_c3": 21.92747688293457
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L06N6273-:c3": {
+  "pole": "L06N6273-",
+  "layer": 6,
+  "c": 3,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 1,
+    "sibling": true
+   },
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     1,
+     6657
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     6771
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     7443
+    ],
+    [
+     5,
+     4083
+    ],
+    [
+     4,
+     10120
+    ],
+    [
+     3,
+     319
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     4,
+     8698
+    ],
+    [
+     5,
+     535
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     5,
+     7070
+    ],
+    [
+     4,
+     2037
+    ],
+    [
+     5,
+     5335
+    ],
+    [
+     5,
+     7853
+    ],
+    [
+     5,
+     6234
+    ],
+    [
+     1,
+     10480
+    ],
+    [
+     4,
+     7768
+    ],
+    [
+     5,
+     3739
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     1551
+    ],
+    [
+     3,
+     9055
+    ],
+    [
+     5,
+     8568
+    ],
+    [
+     5,
+     5854
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     5,
+     5547
+    ],
+    [
+     5,
+     2276
+    ],
+    [
+     4,
+     10348
+    ],
+    [
+     5,
+     7773
+    ],
+    [
+     5,
+     6186
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     1200
+    ],
+    [
+     5,
+     2885
+    ],
+    [
+     5,
+     9562
+    ],
+    [
+     2,
+     7392
+    ],
+    [
+     5,
+     2240
+    ],
+    [
+     5,
+     3784
+    ]
+   ],
+   "O": [
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     7004
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     4,
+     340
+    ],
+    [
+     4,
+     8275
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1743
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     3892
+    ],
+    [
+     5,
+     9914
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     3,
+     8505
+    ],
+    [
+     4,
+     10300
+    ],
+    [
+     5,
+     7413
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     3,
+     9513
+    ],
+    [
+     5,
+     2923
+    ],
+    [
+     5,
+     8507
+    ],
+    [
+     5,
+     9329
+    ],
+    [
+     5,
+     8066
+    ],
+    [
+     3,
+     4526
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     2,
+     3576
+    ],
+    [
+     5,
+     4599
+    ],
+    [
+     4,
+     8154
+    ],
+    [
+     5,
+     1583
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     5,
+     8293
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     5,
+     433
+    ],
+    [
+     2,
+     7237
+    ],
+    [
+     5,
+     8427
+    ],
+    [
+     3,
+     4328
+    ],
+    [
+     4,
+     8784
+    ],
+    [
+     5,
+     1528
+    ],
+    [
+     5,
+     9717
+    ],
+    [
+     4,
+     2197
+    ],
+    [
+     3,
+     4706
+    ],
+    [
+     3,
+     9476
+    ],
+    [
+     5,
+     7700
+    ]
+   ],
+   "random": [
+    [
+     5,
+     8082
+    ],
+    [
+     4,
+     6452
+    ],
+    [
+     5,
+     9872
+    ],
+    [
+     4,
+     6653
+    ],
+    [
+     5,
+     4888
+    ],
+    [
+     4,
+     8513
+    ],
+    [
+     5,
+     7398
+    ],
+    [
+     5,
+     5025
+    ],
+    [
+     5,
+     1012
+    ],
+    [
+     4,
+     3052
+    ],
+    [
+     5,
+     5719
+    ],
+    [
+     4,
+     1243
+    ],
+    [
+     4,
+     6488
+    ],
+    [
+     5,
+     10683
+    ],
+    [
+     4,
+     541
+    ],
+    [
+     3,
+     4685
+    ],
+    [
+     5,
+     10930
+    ],
+    [
+     5,
+     10485
+    ],
+    [
+     5,
+     10503
+    ],
+    [
+     4,
+     1290
+    ],
+    [
+     3,
+     10839
+    ],
+    [
+     4,
+     3102
+    ],
+    [
+     5,
+     6548
+    ],
+    [
+     4,
+     848
+    ],
+    [
+     3,
+     1638
+    ],
+    [
+     5,
+     4501
+    ],
+    [
+     5,
+     8494
+    ],
+    [
+     5,
+     10987
+    ],
+    [
+     5,
+     8426
+    ],
+    [
+     3,
+     5318
+    ],
+    [
+     4,
+     9621
+    ],
+    [
+     2,
+     5090
+    ],
+    [
+     5,
+     4001
+    ],
+    [
+     4,
+     6330
+    ],
+    [
+     5,
+     6848
+    ],
+    [
+     3,
+     7108
+    ],
+    [
+     5,
+     10845
+    ],
+    [
+     5,
+     9113
+    ],
+    [
+     5,
+     8707
+    ],
+    [
+     5,
+     4164
+    ],
+    [
+     2,
+     10047
+    ],
+    [
+     5,
+     4644
+    ],
+    [
+     3,
+     6457
+    ],
+    [
+     4,
+     7517
+    ],
+    [
+     5,
+     3255
+    ],
+    [
+     5,
+     2989
+    ],
+    [
+     4,
+     6071
+    ],
+    [
+     3,
+     2024
+    ],
+    [
+     3,
+     10289
+    ],
+    [
+     5,
+     8228
+    ]
+   ],
+   "K_c1": [
+    [
+     5,
+     5032
+    ],
+    [
+     3,
+     1664
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     5,
+     6069
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     9115
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     1,
+     7461
+    ],
+    [
+     5,
+     10609
+    ],
+    [
+     4,
+     9474
+    ],
+    [
+     5,
+     818
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     3,
+     9517
+    ],
+    [
+     4,
+     2219
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     5694
+    ],
+    [
+     5,
+     5821
+    ],
+    [
+     4,
+     8311
+    ],
+    [
+     4,
+     6606
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     5,
+     10773
+    ],
+    [
+     3,
+     1091
+    ],
+    [
+     3,
+     2139
+    ],
+    [
+     4,
+     9991
+    ],
+    [
+     1,
+     1961
+    ],
+    [
+     5,
+     10961
+    ],
+    [
+     4,
+     10010
+    ],
+    [
+     5,
+     8543
+    ],
+    [
+     5,
+     3091
+    ],
+    [
+     5,
+     1340
+    ],
+    [
+     5,
+     510
+    ],
+    [
+     5,
+     2146
+    ],
+    [
+     3,
+     9241
+    ],
+    [
+     4,
+     79
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4945
+    ],
+    [
+     5,
+     9875
+    ],
+    [
+     3,
+     3352
+    ],
+    [
+     4,
+     5663
+    ],
+    [
+     4,
+     9858
+    ],
+    [
+     4,
+     8840
+    ],
+    [
+     3,
+     6183
+    ],
+    [
+     4,
+     3633
+    ],
+    [
+     4,
+     5407
+    ],
+    [
+     3,
+     10044
+    ],
+    [
+     3,
+     3399
+    ],
+    [
+     5,
+     3718
+    ],
+    [
+     4,
+     6775
+    ],
+    [
+     4,
+     7766
+    ],
+    [
+     1,
+     9377
+    ]
+   ],
+   "K_c2": [
+    [
+     5,
+     4191
+    ],
+    [
+     5,
+     5032
+    ],
+    [
+     4,
+     147
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     5,
+     10107
+    ],
+    [
+     5,
+     9061
+    ],
+    [
+     4,
+     10999
+    ],
+    [
+     5,
+     8330
+    ],
+    [
+     4,
+     10335
+    ],
+    [
+     4,
+     4870
+    ],
+    [
+     5,
+     10698
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     2,
+     1308
+    ],
+    [
+     3,
+     8382
+    ],
+    [
+     5,
+     10763
+    ],
+    [
+     5,
+     9212
+    ],
+    [
+     4,
+     2732
+    ],
+    [
+     4,
+     8522
+    ],
+    [
+     3,
+     1289
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     5,
+     1499
+    ],
+    [
+     1,
+     1534
+    ],
+    [
+     5,
+     1744
+    ],
+    [
+     5,
+     1159
+    ],
+    [
+     4,
+     491
+    ],
+    [
+     5,
+     8385
+    ],
+    [
+     4,
+     1080
+    ],
+    [
+     5,
+     404
+    ],
+    [
+     5,
+     5186
+    ],
+    [
+     3,
+     618
+    ],
+    [
+     3,
+     9376
+    ],
+    [
+     5,
+     5503
+    ],
+    [
+     4,
+     3057
+    ],
+    [
+     5,
+     10670
+    ],
+    [
+     5,
+     605
+    ],
+    [
+     5,
+     8675
+    ],
+    [
+     3,
+     7666
+    ],
+    [
+     5,
+     7356
+    ],
+    [
+     4,
+     4468
+    ],
+    [
+     4,
+     2022
+    ],
+    [
+     4,
+     8145
+    ],
+    [
+     4,
+     9334
+    ],
+    [
+     3,
+     4468
+    ],
+    [
+     3,
+     4633
+    ],
+    [
+     1,
+     9155
+    ],
+    [
+     5,
+     4208
+    ],
+    [
+     5,
+     3358
+    ],
+    [
+     5,
+     10806
+    ],
+    [
+     3,
+     4612
+    ],
+    [
+     3,
+     8495
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c1",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.3583670048009222,
+     "crossO": 0.14984047448223087,
+     "crossK_c1": 0.17591953251120296,
+     "crossK_c2": 0.10386980169309327,
+     "random": -0.0011389128753198602
+    },
+    "contexts": [
+     {
+      "tok": 301894,
+      "prompt": "<|endoftext|> steps; interaction between me and the material, interaction between the object and the audience, and the interaction between me and the audience.\nI am fascinated by how people understand different materialities and have applied that knowledge to build sturdy structures throughout history. I am interested in studying efficient structural form with its own beauty. The ideal role of my works is to fulfill people\u2019s life emotionally and spiritually with its own beauty. Whether it is utilitarian or not, I want my works to be a psychological tools that forms and deliver people good memories and value.\n\nWood-Furniture\n\nAmbrosia Maple, Cherry\n\n30\" X 73\" X 36\"<|endoftext|>Broadcast Commercials : Animatics : Quick & Rough : Corporate : Motion Graphics : Audio\n\nEmail us: info@mgv.co.uk Phone us: 0207 287 2176\n\nANIMATICS : MGV collaborate with agency teams, visualising animatic and test film scripts in a vast range of styles.\n\nIn this example, traditional artists created the storyboard images and mgv motion graphics artists finished the animatic to agency team's brief.\n\nThis is still the fastest and most flexible way to create an animatic and send to research groups and clients.\n\nBROADCAST : Clips from commercial series we filmed and animated",
+      "marked_token": " animated",
+      "n_tokens": 257,
+      "a_before": 12.016125679016113,
+      "a_after": {
+       "identity": 12.016125679016113,
+       "own": 4.483615398406982,
+       "crossO": 11.168941497802734,
+       "crossK_c1": 10.70807933807373,
+       "crossK_c2": 10.407684326171875,
+       "random": 12.092978477478027
+      }
+     },
+     {
+      "tok": 13019575,
+      "prompt": "<|endoftext|>: pork (69%), water, beef (11%), bacon, spices and spice extracts, animal pork protein, lactic protein, salt, stabilizers (diphosphates), sugars (dextrose), antioxidant (acid ascorbic acid), natural flavors, natural smoke flavors, garlic, dye (carmine), preservative (sodium nitrite).\n\nAllergens: milk.\n\nNutritional information / 100g product: energy value 1504 kj / 364 kcal 100g of which: fats 33 g, saturated fatty acids 14 g, carbohydrates 0,8 g, sugars 0.8 g, protein 15 g, salt 2,32 g.\n\nOther information: Store at a temperature between 6 and 8 degrees Celsius. Boiled and double-smoked meat product.\nInedible artificial membrane. Vacuum product, protected by high pressure technology.\nStore at a temperature of: + 5-8oC\nTo be consumed preferably within 3 days from the opening of the package. For the smoking of this product natural beech wood smoke was used. Without soy,\nGluten free,\nNo artificial flavors,\nNo added sodium monoglutamat<|endoftext|>Mulberry-Honey Old Fashioned\n\nWe picked and froze",
+      "marked_token": " froze",
+      "n_tokens": 257,
+      "a_before": 4.665348052978516,
+      "a_after": {
+       "identity": 4.665348052978516,
+       "own": 3.4999866485595703,
+       "crossO": 3.5821125507354736,
+       "crossK_c1": 3.1312739849090576,
+       "crossK_c2": 4.100022792816162,
+       "random": 4.689080715179443
+      }
+     },
+     {
+      "tok": 1265318,
+      "prompt": "<|endoftext|> the precision controls, adjust the temperature to your preference. You can make incremental adjustments (1 or 10-degree increments) or use one of five preset settings.\n  7. Heating: The Solo III heats up quickly, requiring only 5-15 seconds to achieve the required temperature.\n  8. Vaping: Once heated, slowly inhale to experience the smooth, tasty vapor created by the hybrid heating mechanism.\n  9. Cleaning: After each usage, clean the gadget and the glass tubes to ensure top performance and longevity.\n\nKey Features:\n\n  \u2022 Convection: Focused Hybrid Heater: 80% convection and 20% conduction for efficient, flavorful vapor.\n  \u2022 Dual Modes: Choose between Session Mode (1-20 minutes) and On-demand Mode for quick hits.\n  \u2022 Fast Heat-Up: Ready in just 15 seconds.\n  \u2022 Water Pipe Compatibility: Connect to your favorite glass bubbler with the included 14mm Frosted Glass Aroma Tube.\n  \u2022 XL Stem System: Bigger bowl and better airflow with new XL Pod System.\n  \u2022 Long Battery Life: Up to 3 hours in Session Mode or 100+ draws in On-demand Mode per charge.\n  \u2022 USB-C Passthrough Charging: Charge and vape",
+      "marked_token": " vape",
+      "n_tokens": 257,
+      "a_before": 7.7312774658203125,
+      "a_after": {
+       "identity": 7.7312774658203125,
+       "own": 3.8101444244384766,
+       "crossO": 5.721999645233154,
+       "crossK_c1": 5.950692653656006,
+       "crossK_c2": 7.405536651611328,
+       "random": 7.743057727813721
+      }
+     },
+     {
+      "tok": 16618559,
+      "prompt": "<|endoftext|> sync until the final cutover.\u00a0\u00a0\n\nIn this blog, you will learn:\u202f\u00a0\n\n  \u2022 What you need to consider when retrofitting SAP changes\u202f\u00a0\n  \u2022 Why an automated retrofit approach is critical until you switch on your SAP S/4HANA system\u00a0\n  \u2022 How to automate you retrofit process and accelerate your SAP S/4HANA migration with Rev-Trac Platinum\u00a0\n\nKeeping your legacy and SAP S/4HANA environments in sync helps to avoid costly downtime\n\nWhy retrofit automation is the key to a successful SAP S/4HANA migration\u202f\u00a0\n\nThe challenge lies in balancing the upkeep of your legacy system while pivoting towards your migration to SAP S/4HANA. How do you overcome the challenge? The short answer is automated change synchronization.\u00a0\u00a0\n\nWhen faced with the challenge of supporting an ECC system and building the new SAP S/4HANA environment, anything you can automate, you should. That includes automating the retrofit of your SAP changes to ensure dual maintenance while navigating your SAP S/4HANA journey.\u00a0\u00a0\n\nSystem downgrades commonly occur when introducing changes or new functionality to the legacy system during an SAP S/4HANA migration. Transitioning is not a simple lift and shift",
+      "marked_token": " shift",
+      "n_tokens": 257,
+      "a_before": 11.30220890045166,
+      "a_after": {
+       "identity": 11.30220890045166,
+       "own": 9.22851276397705,
+       "crossO": 10.862144470214844,
+       "crossK_c1": 10.525059700012207,
+       "crossK_c2": 11.352489471435547,
+       "random": 11.474823951721191
+      }
+     },
+     {
+      "tok": 14503372,
+      "prompt": "<|endoftext|> star wheels. The star-wheel at the blowmoulder outlet is equipped with grippers electronically synchronised with the brackets of the starwheel at the filler inlet.\n\nOnce the filling station is reached, a gripper grabs the bottle by the neck and places it under the filling valve. The product to be filled is positioned in an external manifold, from which it is conveyed to the filling valve through a specific pump. The electronic volumetric filling process is carried out through magnetic flow meters, placed upstream of each filling valve. During the filling process, the flow meter detects the amount of product that goes through the valve. The measurement is based on pulses, that are compared to the ones set for the format in use. When the set value is reached, the closure sign is sent to the filling valve. At this stage the filled bottle is transferred to the capper.\n\nA shaped star wheel allows to center the bottle under its capping station. The cap coming from the feeding system is picked by a transfer star wheel called \u201cpick and place\u201d. The capping head picks the cap from the star wheels and applies it to the bottle. According to the cap to be applied (plastic screw cap or pressure cap), the capping system can operate by rotation or pressure. The filled and capped",
+      "marked_token": " capped",
+      "n_tokens": 257,
+      "a_before": 7.016706466674805,
+      "a_after": {
+       "identity": 7.016706466674805,
+       "own": 4.026866436004639,
+       "crossO": 6.298426151275635,
+       "crossK_c1": 6.05253267288208,
+       "crossK_c2": 6.054731369018555,
+       "random": 6.92899751663208
+      }
+     },
+     {
+      "tok": 13202426,
+      "prompt": "<|endoftext|> a lobster head?\n\nAlso known as the tomalley, lobster paste and crab fat, this gooey mass inside the lobster\u2019s body cavity is what serves as part of the crustacean\u2019s digestive system. This mass works as the lobster\u2019s liver and pancreas, and is called the hepatopancreas in lobsters and other other arthropods.\n\nWhen should you not eat lobster?\n\nDiscolored meat: Take a good look at your lobster. If your meat is discolored, even turning green or white in places, then it\u2019s definitely gone bad.\n\nWhy are lobsters so expensive now?\n\nLobster is more expensive than usual this season due to a limited supply, high demand and the reopening of the economy as the nation moves past the coronavirus pandemic. Consumers are headed back to seafood restaurants and markets for the first time in months, and the lobsters there to greet them are at a premium.\n\nWhat is a good price for lobster tails?\n\nOn average, a pound of lobster tail is going to cost anywhere from $20 to $30 per pound. With the average lobster tail weighing about six ounces, be prepared to spend about $25 for two tails at a local grocery store or online.\n\nCan you eat a dead lobster?\n\nShould You Cook and Eat",
+      "marked_token": " Eat",
+      "n_tokens": 257,
+      "a_before": 9.538309097290039,
+      "a_after": {
+       "identity": 9.538309097290039,
+       "own": 6.4702067375183105,
+       "crossO": 8.288484573364258,
+       "crossK_c1": 7.718691825866699,
+       "crossK_c2": 8.404030799865723,
+       "random": 9.488369941711426
+      }
+     },
+     {
+      "tok": 17717688,
+      "prompt": "<|endoftext|> Keep in mind that your vehicle and car restorer will be in that space for a long time, so make sure that the work area is not obstructed and that it won\u2019t block any passageways in your home or garage.\nTake lots of pictures and share your research or desired look beforehand. Make sure that you and your tasker are aligned in terms of how you want your car to look.\nYour tasker will start removing your car\u2019s gas tank, battery, chrome and stainless steel pieces, glass parts, and seats. After this, your car\u2019s headliner, door trim, interior trim, and carpet will be removed. Your car\u2019s dashboard instruments will have their wire positions marked before removal. Finally, your tasker will remove the boot and bonnet lids, the doors, engine, transmission, body, and suspensions.\n\nDo note that the whole disassembly process will take around 40 hours alone.\nThe main event: Car restoration\nYour car restoration expert will then clean, repaint, re-plate, and re-chrome your car\u2019s parts and accessories. They will also handle repair work that needs to be done. Depending on the need, they can even replace any parts or re-upholster the seats. They can strip, clean, and repaint",
+      "marked_token": " repaint",
+      "n_tokens": 257,
+      "a_before": 9.638727188110352,
+      "a_after": {
+       "identity": 9.638727188110352,
+       "own": 7.411396026611328,
+       "crossO": 7.620884895324707,
+       "crossK_c1": 7.526552677154541,
+       "crossK_c2": 7.359781265258789,
+       "random": 9.689180374145508
+      }
+     },
+     {
+      "tok": 2967501,
+      "prompt": "<|endoftext|> as another skill on his skill line, he adds plus attack and March speed on his third skill I believe. He has everything that\u2019s good for Cavs.\n  \u2022 Baibars: You can interchange them as well because they both have Cav-Skill lines. The Latent Power skill doesn\u2019t necessarily apply to Baibars because he is an AoE nuker but he does not have any additional damage.\n  \u2022 Belisarius is another option after Baibars for me. Belisarius is tankier than Baibars. Make sure he is secondary because he does not have the skill talent path. He\u2019s got mobility so he\u2019s basically the free-to-play version of Cao Cao.\n  \u2022 Frederick is kind of a universal Nuker commander. He does offer an additional troop capacity bonus which is always beneficial when you\u2019re on the battlefield, especially with PvP. He does a great nuke, that\u2019s affected by all the skill path. He\u2019s got a heal as well. Pairing that heal up with Pelagius would actually be pretty solid. Double heal regen + nuke damage, that\u2019s a pretty good combo!\nNotify of\n\nInline Feedbacks\nView all comments\nPlay Rise of Kingdoms on PC\n\nDownload & Play",
+      "marked_token": " Play",
+      "n_tokens": 257,
+      "a_before": 22.97970962524414,
+      "a_after": {
+       "identity": 22.97970962524414,
+       "own": 15.608327865600586,
+       "crossO": 19.430261611938477,
+       "crossK_c1": 20.146522521972656,
+       "crossK_c2": 21.92747688293457,
+       "random": 22.82651138305664
+      }
+     }
+    ]
+   },
+   "K_c1": {
+    "cluster": 1,
+    "arms": [
+     "Kown_c1",
+     "reverse_c1"
+    ],
+    "falls": {
+     "Kown_c1": 0.5562201386060296,
+     "reverse_c1": 0.3033943144683845
+    },
+    "contexts": [
+     {
+      "tok": 14518277,
+      "prompt": "<|endoftext|>\n\nHow to Pack and ship",
+      "marked_token": " ship",
+      "n_tokens": 7,
+      "a_before": 28.358877182006836,
+      "a_after": {
+       "Kown_c1": 14.233959197998047,
+       "reverse_c1": 22.788177490234375
+      }
+     },
+     {
+      "tok": 7496655,
+      "prompt": "<|endoftext|>Q, promises further growth for 2017. The \u0160KODA KAROQ will also provide impetus for growth. The company is currently introducing the compact SUV to the markets, thereby continuing its SUV campaign.\n\u0160KODA\u2019s award-winning Kodiaq range is set to earn its badges with the arrival of a new Scout model. Priced from \u00a332,330 and positioned between the SE L and Edition models, the Scout is the first new addition to the Kodiaq range since the seven-seater SUV arrived earlier this year.<|endoftext|>\nTransport of Hazardous Materials (HazMat) and Dangerous Goods -- U.S./EU/International\n\nCrucial to the production and marketing of industrial chemicals, fuels, and agricultural chemical products is the ability to move the precursors and products safely and compliantly through the supply chain. The transport of such goods is governed by a complex network of national and international regulations, programs that have extremely broad applicability across many industries. Any company involved in transporting dangerous or hazardous materials, even at very small quantities, is required to comply with the regulations or seek a waiver. Bergeson & Campbell, P.C.'s (B&C\u00ae) regulatory experts help clients identify, classify, label, and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.046295166015625,
+      "a_after": {
+       "Kown_c1": 7.396982192993164,
+       "reverse_c1": 10.867234230041504
+      }
+     },
+     {
+      "tok": 14301960,
+      "prompt": "<|endoftext|> the visionary efforts of Robert Moses, a pivotal figure in New York City's urban development. Moses' influence extended deeply into the transformation of the city's landscape, particularly through the creation of roads that also served as public parks. These parkways not only facilitated efficient vehicular movement but also significantly enriched the city's park system, offering residents new recreational spaces and routes for leisurely drives. This era of parkway construction under Moses' guidance marked a transformative period in urban planning, emphasizing the dual objectives of enhancing transportation networks and public park access in New York City.\n\n1936: Don Prudencio Unanue and his wife Carolina, both Spanish immigrants, founded Goya Foods. The business began in a modest storefront on Duane Street in Lower Manhattan, aiming to serve the local Hispanic community by distributing authentic Spanish products. The initial product lineup featured essentials such as olives, olive oil, and sardines, catering to the tastes and culinary traditions of the area's Latino families. This focus on providing high-quality, traditional foods quickly established Goya as a trusted name among consumers, setting the foundation for future growth.\n\nOver the decades, Goya Foods has grown to become the largest Hispanic-owned food company in the United States. As of today, Goya manufactures, packages",
+      "marked_token": " packages",
+      "n_tokens": 257,
+      "a_before": 2.5856781005859375,
+      "a_after": {
+       "Kown_c1": 0.46333882212638855,
+       "reverse_c1": 0.6526877880096436
+      }
+     },
+     {
+      "tok": 9215202,
+      "prompt": "<|endoftext|> MALCOLM WARBRICK, Commander of the 4-133rd FA, presents 1LT Nickolas Leonard with the Bronze Star Medal at a ceremony in the Middle East for exceptionally meritorious service while serving as platoon leader commissioned officer in charge for Task Force Jordan, Special Operations Joint Task Force \u2013 Operation Inherent Resolve. 1LT Leonard relentlessly disrupted violent extremist organizations in southern Syria. His actions are in keeping with the finest traditions of military service.\n\nYoung Heroes of the Guard Toy Drive\n\nTHE ANNUAL \u201cYOUNG HEROES OF THE GUARD\u201d Toy Drive, benefitting Texas children\u2019s hospitals and battered women\u2019s shelters, is a Texas State Guard community service event that started in 2009. The initial goal of the toy drive was to provide toys to the children confined to hospitals in the Dallas/Fort Worth area to bring them comfort and joy during the holidays.\n\nSince 2009, the toy drive\u2019s reach has expanded state-wide, encompassing thousands of children who are hospitalized over the holidays or otherwise don\u2019t have a place to truly call \u201chome.\u201d\n\nWill you join us in this mission to bring happiness to Texas children? You can help by donating toys or funds; hosting a collection box; or volunteering your time to sort, package",
+      "marked_token": " package",
+      "n_tokens": 257,
+      "a_before": 8.8787260055542,
+      "a_after": {
+       "Kown_c1": 4.293809413909912,
+       "reverse_c1": 5.277831077575684
+      }
+     },
+     {
+      "tok": 12641306,
+      "prompt": "<|endoftext|> to outstanding web design services, we also offer top-tier SEO practices. So it serves to optimize your website for SEO and Adwords on all platforms.<|endoftext|>Opinion Piece \u2013 The FMCG Main Market \u2013 Deploying Technology in the New Normal\n\nBy Andrew Dawson, MD at MACmobile\n\nGlobally, the fast-moving consumer goods (FMCG) market had to quickly adjust to the challenges that came with conducting a business in a world of social distancing, hand sanitiser and masks.\n\nToday, most formal retail outlets operate effectively within the parameters of prescribed health protocols and measures. However, for the informal sector, also known as the main market and its suppliers, the transition is more complicated.\n\nThe multi-supplier challenge\n\nThe very nature of main market business is personal; it\u2019s built on the interaction between manufacturers, sales representatives and owners which rely heavily on forged relationships throughout the distribution channel.\n\nThe challenge, therefore, is how do you keep servicing the main market, which is also known as informal markets such as street vendors and spaza shops, whilst meeting social distancing and other protocol requirements?\u00a0\n\nBreak bulk buyers that requires smaller stock volumes face similar challenges. These companies provide an important service to main market retailers, spaza shops and other businesses. They purchase and repackage",
+      "marked_token": "package",
+      "n_tokens": 257,
+      "a_before": 14.459235191345215,
+      "a_after": {
+       "Kown_c1": 8.376102447509766,
+       "reverse_c1": 12.577370643615723
+      }
+     },
+     {
+      "tok": 14444967,
+      "prompt": "<|endoftext|>heavy duty engines, boat engines...). HY-CARBON is an ecological technology because it does not use chemicals: we inject hydrogen directly into the engine to clean it thoroughly. Moreover, our machines require no consumables, no labour and above all no maintenance. We are recognised as the leader in our sector of activity, and we continue to gain the trust of numerous partners such as the Auto-Distribution, Midas and Point S networks. In addition, the descaling market is a growing and very profitable market. So do not hesitate to join us! For more information, visit our website or contact us.\n\n    We, RCP, are a contract manufacturer and packer for major FMCG brands, retailers and discounters with whom we jointly develop innovative, sustainable, high-quality consumer packaged goods for the Personal Care and Household & Laundry Care categories. Based on 70 years of experience and multiple high-performance production lines, we are the leading European contract manufacturer for individually wrapped wet wipes and also offer diverse high-quality packaging solutions (sachets, stand-up pouches, jars) which can be filled with various bulks (liquid, powder and/or pieced goods) supplied either by the customers or mixed in-house to customer specification. Some of the products we currently manufacture and pack",
+      "marked_token": " pack",
+      "n_tokens": 257,
+      "a_before": 8.41118049621582,
+      "a_after": {
+       "Kown_c1": 3.7623400688171387,
+       "reverse_c1": 5.027587413787842
+      }
+     },
+     {
+      "tok": 11934105,
+      "prompt": "<|endoftext|> and packaging.\n  5. Align the new toner cartridge properly with the tracks inside the device.\n  6. Install the new cartridge into the device until it is completely seated.\n  7. Repeat steps 3-6 if replacing multiple cartridges.\n  8. Close the transfer unit, then close the covers of the printer.\n\nFrequently Asked Questions\n\nIs there any way to prolong the life of my unopened toner cartridge?\n\nWith proper storage, you can extend the life of your unopened toner cartridges. Keep them in a dry, dark, and climate-controlled space. Make sure they're not stored along with gaseous cleaning materials, as well. This way, you'll avoid degrading the toner's composition.\n\nWhat's the difference between toner and ink cartridges?\n\nToner cartridges are generally used in laser printers like the HP Color LaserJet 4730x MFP. Ink cartridges, however, are used in inkjet printers.\n\nHow soon can I get my remanufactured toner cartridges?\n\nIf you're interested in our HP 644A Remanufactured 4-Piece Combo Pack, just complete your order before 3pm Pacific Time (except Fridays, weekends and holidays) and we'll box and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 29.330354690551758,
+      "a_after": {
+       "Kown_c1": 14.807199478149414,
+       "reverse_c1": 23.828088760375977
+      }
+     },
+     {
+      "tok": 12944631,
+      "prompt": "<|endoftext|> 2014\u00a0Release here. This 2nd edition Loch Gorm is 100% sherry-cask matured like the 1st edition, however this time it was matured in refill butts and hogsheads, imparting a lot lighter sherry influence \u2013 balanced by the slightly more mature nature of the Kilchoman matured spirit.\n\nKilchoman Small Batch Release\n\nKilchoman Small Batch Release\u00a0(Official Bottling)\n\nScore: 87/100\n\nColour: Amber gold\n\nNose: Delicate vanilla, rose and lemon Turkish delight\n\nPalate: Fruity, vanilla, butterscotch, cr\u00e8me brulee and caramelised Demerara sugar\n\nThis small batch release from Kilchoman is essentially a cask strength version of the Machir Bay expression. Bottled at 58.2% ABV it has been matured in 3 1st fill Buffalo Trace bourbon casks before an 8 week finish in Oloroso Sherry casks. James explained how in the beginning they had experimented at Kilchoman with a variety of bourbon casks, but ex Buffalo Trace casks gave them the required maturation with a high uniformity. Kilchoman now buy and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 17.97342300415039,
+      "a_after": {
+       "Kown_c1": 8.24362850189209,
+       "reverse_c1": 16.68445587158203
+      }
+     },
+     {
+      "tok": 7502445,
+      "prompt": "<|endoftext|> have a multi-item order, each item may be shipped from the a different international warehouse, depending on which one has them available the fastest. Alternatively, if an item is popular and on a bit of a back order, we might ship your items at different times, in different packages, to prevent holding up your order and to get it to you as fast as possible!\u00a0\n\nWe provide tracking for every order. Tracking will be available once your product is shipped. Each individual product may be shipped from different fulfillment centers across the globe as our product research team spends the time to source for quality yet affordable products.\n\nOrders are shipped out directly from any of our many domestic & international warehouses located in different regions around the world. This strategic distribution allows us to serve you better and expedite your order efficiently.\n\nOur Warehouse Locations:\n\n  \u2022 Vietnam Office: 29 Nguyen Co Thach, Nam Tu Liem, Ha Noi 100000\n  \u2022 Singapore Office: 1 Raffles Place #40-02 One Raffles Place, Singapore (048616)\n  \u2022 UK Office: MERCHIZE LIMITED, 27 Old Gloucester Street, WC1N 3AX, London, United Kingdom\n\nOrder Handling Time: We have a dedicated team working diligently to prepare and ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 16.240564346313477,
+      "a_after": {
+       "Kown_c1": 8.438945770263672,
+       "reverse_c1": 14.06878662109375
+      }
+     },
+     {
+      "tok": 4224594,
+      "prompt": "<|endoftext|> into the inventory sheet and compiles the items we need as well as their locations.\n\n    \u20ac32 (Avg Bid)\n    \u20ac32 Gns Bud\n    6 bud\n    Clean a list 2 Udl\u00f8bet left\n\n    ...inform, strongly, is that it, notable, metric, potentially, anxiety, their lives, minds, spectrum, investigate, reach, fever, to call, writes, inspection, april, to follow, warehouse, versus, wolf, the reason, measuring, logic, andy, sean, constantly, at a time, compilation, begin, occurred, creature, a month, category, mobile, shadow, answered, worry\n\n    \u20ac114 (Avg Bid)\n    \u20ac114 Gns Bud\n    12 bud\n\n    ...collection and utilization) Able to implement secure cloud-based Business Intelligence/Business Analytic solutions Develop and implement data warehouse(s) Gather, analyze and integrate multiple data sets (from data warehouse and nonstandard sources) and determine how to effectively display and share information for end user reporting, Key Performance Indicators\n\n    \u20ac33 / hr (Avg Bid)\n    \u20ac33 / hr Gns Bud\n    19 bud\n\n    We want you to develop a warehouse app which is going to receive, ship",
+      "marked_token": " ship",
+      "n_tokens": 257,
+      "a_before": 18.587017059326172,
+      "a_after": {
+       "Kown_c1": 6.570004463195801,
+       "reverse_c1": 11.875362396240234
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.4294821732198448,
+     "reverse_c2": 0.1448258806860358
+    },
+    "contexts": [
+     {
+      "tok": 11432093,
+      "prompt": "<|endoftext|> shine ourselves in doing enormous things. In addition to helping you get started, such notes and blueprints will help you to keep moving. Let's find out how can help you pass each of them fast and easily. Business plan software with performance tracking liveplan. What if my husband answered the complaint for divorce and i don't agree. 'my time has come' the undertaker retires after 30-years as paul bearer returns as religous education homework help hologram. It includes our revolutionary 'thoughts canvas' technology to harness your creativity - helping deliver clear, consistent, quality writing. Ielts - ielts practice tests and preparation tips. The essay is the most common written assignment at college. Not only is it affordable and fun, it's also extremely easy. Highlight-and-print",
+      "marked_token": "-print",
+      "n_tokens": 159,
+      "a_before": 6.65447473526001,
+      "a_after": {
+       "Kown_c2": 4.5522990226745605,
+       "reverse_c2": 3.913149118423462
+      }
+     },
+     {
+      "tok": 11668062,
+      "prompt": "<|endoftext|>well (NYSE: HON) today announced the new Extended FlexRange\u2122 EX30 2D Scan Engine that offers the most flexible solution for OEM applications whether you need to scan near or far. The new EX30 has a slim form factor, is easy to integrate and is perfectly positioned for the next generation of mobile devices, handheld scanners, kiosks or medical diagnostic devices.\n\n    It allows operations to seamlessly read barcodes or packaging labels from as close as 4 inches and up to 66 feet away using an innovative auto-focus lens mechanism that enables it to change focus within milliseconds.\n\n    The\u00a0Extended FlexRange EX30 2D Scan Engine\u00a0uses the latest technology for a fast auto-focus lens mechanism that allows for the quick capture of near and far range images without latency. By enabling fast, accurate and efficient scanning, seamlessly between distances, this new scan engine helps improve user workflow performance and allows for efficient execution of a variety of tasks from one device.\n\n    \u201cAs workers in retail, healthcare and the supply chain increasingly rely on using mobile devices to maximize productivity, scan engine technology is providing the flexibility of using a single device for all data capture needs. The new EX30 scan engine has an embedded auto-focus lens mechanism that enables fast, aim-and-scan",
+      "marked_token": "can",
+      "n_tokens": 257,
+      "a_before": 7.954151630401611,
+      "a_after": {
+       "Kown_c2": 5.700138568878174,
+       "reverse_c2": 5.848084926605225
+      }
+     },
+     {
+      "tok": 18714631,
+      "prompt": "<|endoftext|>11/30/stop_and_frisk",
+      "marked_token": "isk",
+      "n_tokens": 9,
+      "a_before": 12.036608695983887,
+      "a_after": {
+       "Kown_c2": 8.02329158782959,
+       "reverse_c2": 9.647971153259277
+      }
+     },
+     {
+      "tok": 2556226,
+      "prompt": "<|endoftext|> marinade over a three day period before it hits the flat top.\n\nThe sweetly caramelized meat is dressed with \"Filipino Big Mac sauce,\" slices of salted tomatoes and atchara, a savoury papaya slaw.\n\nThe aforementioned ice cream sundae is a must. A scoop of ube ice cream and a scoop of halo halo (or macapuno, or jackfruit) is smothered in mango condensed milk and decorated with plantain chip crumble, hot ube-plantain spring rolls and few pillowy ube cookies.\n\nPhotos by Hector Vasquez.\n\nLatest Reviews\n\nOld Avenue\n\nAP Restaurant\n\nLamb Soup Noodle House<|endoftext|>\ufeff Lemon Olive Oil Cakes with Blueberries | Recipes & Tips\n\nOlive Oil Mini Cakes: Your Fancy New Snack\n\nVery common in Italy, this simple cake lets the fruity flavors of olive oil shine.\n\nIt\u2019s easy to take olive oil, our number one pantry must-have, for granted. That\u2019s why this month we are honoring olive oil, partnering with Sara Forte of Sprouted Kitchen to share tips, insights and recipes featuring olive oil.\n\nThere is a time and a place for an extravagant dessert, but these bite-sized treats defy dessert stereotypes. These pop-able",
+      "marked_token": "able",
+      "n_tokens": 257,
+      "a_before": 4.873741626739502,
+      "a_after": {
+       "Kown_c2": 2.1099421977996826,
+       "reverse_c2": 4.925482273101807
+      }
+     },
+     {
+      "tok": 252630,
+      "prompt": "<|endoftext|>lected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed. On through Nov 12 Sun at Blain|Southern.\n\nThe Berlin-based Shiota was dubbed the \u201cmost Instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 16.5845947265625,
+      "a_after": {
+       "Kown_c2": 6.339420318603516,
+       "reverse_c2": 16.159770965576172
+      }
+     },
+     {
+      "tok": 252605,
+      "prompt": "<|endoftext|> going to come out of a nook or cranny and belt poetry at any moment...)\n\nNearly every detail was designed/collected/hand-crafted by the bride and her ensemble of friends and family who helped create this wonderland.\u00a0<|endoftext|>Listen on Spotify \u00a0 Listen on Apple Podcasts\n\nShow Notes\n\nI was so stoked to get Cennydd on the show. As a former designer myself Cennydd was always someone I looked up to. Not just because of his design chops, but also because he always came across as a very principled designer.\n\nWhen I looked him up recently in researching guests for the show I was therefore thrilled to see that he\u2019d completely shifted focus to evangelising ethical and future design.\n\nMy conversation with him did not disappoint.\n\nOn the practical level we cover some specific approaches to how designers can do their job better from a climate point of view. But we also discuss how these topics can lead to personal burnout and down periods and how to deal with them.\n\nHere are the direct links to resources mentioned in the episode:\n\nVideo Version<|endoftext|>  \u2022 Chiharu Shiota: Uncertain Journey\n\nChiharu Shiota: Uncertain Journey\n\nShiota returns to Berlin with an installation of red thread that begs to be instagrammed",
+      "marked_token": "med",
+      "n_tokens": 257,
+      "a_before": 22.922927856445312,
+      "a_after": {
+       "Kown_c2": 10.1417875289917,
+       "reverse_c2": 24.18895149230957
+      }
+     },
+     {
+      "tok": 14171114,
+      "prompt": "<|endoftext|> partnership with a friend, Henry D. Gardiner, and traveled with him to Kansas to consider purchasing land and setting up a law practice there.[38] At that time, the state was the scene of a brutal struggle between pro-slavery and anti-slavery forces, and Arthur lined up firmly with the latter.[41] The rough frontier life did not agree with the genteel New Yorkers; after three or four months the two young lawyers returned to New York City, where Arthur comforted his fianc\u00e9e after her father was lost at sea in the wreck of the SS Central America.[41] In 1859, they were married at Calvary Episcopal Church in Manhattan.[42] After his marriage, Arthur devoted his efforts to building his law practice, but also found time to engage in Republican party politics. In addition, he indulged his military interest by becoming Judge Advocate General for the Second Brigade of the New York Militia.[43]\n\nCivil War\n\nIn 1861, Arthur was appointed to the military staff of Governor Edwin D. Morgan as engineer-in-chief.[43] The office was a patronage appointment of minor importance until the outbreak of the Civil War in April 1861, when New York and the other northern states were faced with raising and equipping",
+      "marked_token": "ipping",
+      "n_tokens": 257,
+      "a_before": 8.689349174499512,
+      "a_after": {
+       "Kown_c2": 5.810851573944092,
+       "reverse_c2": 7.135383605957031
+      }
+     }
+    ]
+   }
+  }
+ }
+}

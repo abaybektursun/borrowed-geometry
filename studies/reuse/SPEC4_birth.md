@@ -259,4 +259,4 @@ One model, one run; the fresh set is 93 cases on 59 neurons, read at birth only.
 | 7. the birth as an object (third case set) | `SPEC8_birthobject.md`, tag `reuse-freeze-8` | run 2026-11-03; the drift branch | `results/REVIEW_birthobject.md`, Results 44–49 |
 | 8. the low layers | none | waits for a new harvest (no qualifying cases left; the lead did not survive the spec's rule) | `results/birthobject/explore_strata.json` |
 | 9. the same-weights null, then the ablation against the pole's other clusters | `SPEC9_sameweights.md` (tag `reuse-freeze-9`), `SPEC10_sharedinputs.md` (tag `reuse-freeze-10`) | run 2026-11-03; the headline restated in measured terms | `results/REVIEW_sameweights.md`, `results/REVIEW_sharedinputs.md`, Results 50–55 |
-| 10. the shared dependence at the birth checkpoints (siblings) | `SPEC11_sharedbirth.md` | in progress 2026-11-03 | — |
+| 10. the shared dependence at the birth checkpoints (siblings) | `SPEC11_sharedbirth.md`, tag `reuse-freeze-11` | run 2026-11-03; H_old-at-birth refuted on both sets; the old–new pairing dropped at the birth too | `results/REVIEW_sharedbirth.md`, Results 56–58 |

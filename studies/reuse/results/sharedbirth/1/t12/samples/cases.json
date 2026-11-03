@@ -1,0 +1,3273 @@
+{
+ "L08N9190+:c4": {
+  "pole": "L08N9190+",
+  "layer": 8,
+  "c": 4,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 1,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     6,
+     8554
+    ],
+    [
+     6,
+     2409
+    ],
+    [
+     5,
+     5503
+    ],
+    [
+     7,
+     2286
+    ],
+    [
+     7,
+     10362
+    ],
+    [
+     7,
+     1053
+    ],
+    [
+     7,
+     3243
+    ],
+    [
+     7,
+     4408
+    ],
+    [
+     1,
+     8029
+    ],
+    [
+     7,
+     6755
+    ],
+    [
+     5,
+     7805
+    ],
+    [
+     4,
+     3323
+    ],
+    [
+     5,
+     515
+    ],
+    [
+     7,
+     822
+    ],
+    [
+     5,
+     2575
+    ],
+    [
+     7,
+     5764
+    ],
+    [
+     5,
+     8812
+    ],
+    [
+     5,
+     2594
+    ],
+    [
+     4,
+     9656
+    ],
+    [
+     4,
+     8328
+    ],
+    [
+     7,
+     61
+    ],
+    [
+     4,
+     2473
+    ],
+    [
+     4,
+     1011
+    ],
+    [
+     5,
+     1359
+    ],
+    [
+     7,
+     7092
+    ],
+    [
+     6,
+     4847
+    ],
+    [
+     6,
+     8776
+    ],
+    [
+     7,
+     10095
+    ],
+    [
+     7,
+     234
+    ],
+    [
+     7,
+     8087
+    ],
+    [
+     4,
+     7095
+    ],
+    [
+     7,
+     1281
+    ],
+    [
+     4,
+     7219
+    ],
+    [
+     7,
+     338
+    ],
+    [
+     5,
+     5671
+    ],
+    [
+     6,
+     1708
+    ],
+    [
+     7,
+     1791
+    ],
+    [
+     6,
+     10783
+    ],
+    [
+     7,
+     2492
+    ],
+    [
+     4,
+     10506
+    ],
+    [
+     5,
+     8444
+    ],
+    [
+     7,
+     4336
+    ],
+    [
+     6,
+     1437
+    ],
+    [
+     6,
+     46
+    ],
+    [
+     7,
+     9037
+    ],
+    [
+     5,
+     8521
+    ],
+    [
+     2,
+     1375
+    ],
+    [
+     1,
+     3775
+    ],
+    [
+     7,
+     5734
+    ],
+    [
+     5,
+     372
+    ]
+   ],
+   "O": [
+    [
+     7,
+     2384
+    ],
+    [
+     5,
+     8111
+    ],
+    [
+     4,
+     3323
+    ],
+    [
+     7,
+     3243
+    ],
+    [
+     6,
+     1452
+    ],
+    [
+     3,
+     5588
+    ],
+    [
+     7,
+     338
+    ],
+    [
+     6,
+     8426
+    ],
+    [
+     7,
+     4076
+    ],
+    [
+     5,
+     5134
+    ],
+    [
+     5,
+     5784
+    ],
+    [
+     7,
+     8239
+    ],
+    [
+     7,
+     7799
+    ],
+    [
+     1,
+     6573
+    ],
+    [
+     7,
+     10389
+    ],
+    [
+     7,
+     822
+    ],
+    [
+     6,
+     9691
+    ],
+    [
+     5,
+     5671
+    ],
+    [
+     6,
+     9747
+    ],
+    [
+     1,
+     7749
+    ],
+    [
+     3,
+     10378
+    ],
+    [
+     1,
+     229
+    ],
+    [
+     6,
+     8636
+    ],
+    [
+     5,
+     8146
+    ],
+    [
+     7,
+     6414
+    ],
+    [
+     2,
+     4560
+    ],
+    [
+     4,
+     8616
+    ],
+    [
+     7,
+     6021
+    ],
+    [
+     6,
+     2865
+    ],
+    [
+     6,
+     3874
+    ],
+    [
+     6,
+     1173
+    ],
+    [
+     7,
+     5317
+    ],
+    [
+     4,
+     1941
+    ],
+    [
+     7,
+     2872
+    ],
+    [
+     5,
+     79
+    ],
+    [
+     6,
+     7076
+    ],
+    [
+     6,
+     1571
+    ],
+    [
+     5,
+     2575
+    ],
+    [
+     3,
+     6961
+    ],
+    [
+     6,
+     4838
+    ],
+    [
+     7,
+     10133
+    ],
+    [
+     1,
+     1831
+    ],
+    [
+     7,
+     2286
+    ],
+    [
+     1,
+     2902
+    ],
+    [
+     7,
+     6892
+    ],
+    [
+     5,
+     9601
+    ],
+    [
+     7,
+     10249
+    ],
+    [
+     7,
+     8392
+    ],
+    [
+     7,
+     3019
+    ],
+    [
+     6,
+     10947
+    ]
+   ],
+   "random": [
+    [
+     7,
+     3464
+    ],
+    [
+     5,
+     2918
+    ],
+    [
+     4,
+     438
+    ],
+    [
+     7,
+     5066
+    ],
+    [
+     6,
+     4869
+    ],
+    [
+     3,
+     1867
+    ],
+    [
+     7,
+     6259
+    ],
+    [
+     6,
+     8244
+    ],
+    [
+     7,
+     2932
+    ],
+    [
+     5,
+     2486
+    ],
+    [
+     5,
+     3402
+    ],
+    [
+     7,
+     5185
+    ],
+    [
+     7,
+     9540
+    ],
+    [
+     1,
+     7886
+    ],
+    [
+     7,
+     4063
+    ],
+    [
+     7,
+     2074
+    ],
+    [
+     6,
+     10795
+    ],
+    [
+     5,
+     10987
+    ],
+    [
+     6,
+     9469
+    ],
+    [
+     1,
+     6903
+    ],
+    [
+     3,
+     8387
+    ],
+    [
+     1,
+     7654
+    ],
+    [
+     6,
+     6835
+    ],
+    [
+     5,
+     9172
+    ],
+    [
+     7,
+     7679
+    ],
+    [
+     2,
+     4732
+    ],
+    [
+     4,
+     1889
+    ],
+    [
+     7,
+     966
+    ],
+    [
+     6,
+     6574
+    ],
+    [
+     6,
+     2199
+    ],
+    [
+     6,
+     10846
+    ],
+    [
+     7,
+     7390
+    ],
+    [
+     4,
+     5837
+    ],
+    [
+     7,
+     10102
+    ],
+    [
+     5,
+     9774
+    ],
+    [
+     6,
+     4897
+    ],
+    [
+     6,
+     3047
+    ],
+    [
+     5,
+     9437
+    ],
+    [
+     3,
+     10308
+    ],
+    [
+     6,
+     3186
+    ],
+    [
+     7,
+     3687
+    ],
+    [
+     1,
+     7848
+    ],
+    [
+     7,
+     2208
+    ],
+    [
+     1,
+     5159
+    ],
+    [
+     7,
+     1526
+    ],
+    [
+     5,
+     8012
+    ],
+    [
+     7,
+     278
+    ],
+    [
+     7,
+     5519
+    ],
+    [
+     7,
+     8022
+    ],
+    [
+     6,
+     10236
+    ]
+   ],
+   "K_c1": [
+    [
+     4,
+     3323
+    ],
+    [
+     6,
+     1452
+    ],
+    [
+     7,
+     3738
+    ],
+    [
+     3,
+     10378
+    ],
+    [
+     7,
+     2384
+    ],
+    [
+     7,
+     3243
+    ],
+    [
+     1,
+     7749
+    ],
+    [
+     3,
+     6961
+    ],
+    [
+     7,
+     6939
+    ],
+    [
+     6,
+     4838
+    ],
+    [
+     5,
+     5134
+    ],
+    [
+     7,
+     5664
+    ],
+    [
+     7,
+     9883
+    ],
+    [
+     3,
+     2886
+    ],
+    [
+     7,
+     6892
+    ],
+    [
+     6,
+     5864
+    ],
+    [
+     5,
+     5784
+    ],
+    [
+     7,
+     1396
+    ],
+    [
+     7,
+     100
+    ],
+    [
+     7,
+     6026
+    ],
+    [
+     1,
+     2269
+    ],
+    [
+     7,
+     1491
+    ],
+    [
+     6,
+     2865
+    ],
+    [
+     7,
+     2392
+    ],
+    [
+     3,
+     7805
+    ],
+    [
+     7,
+     1906
+    ],
+    [
+     7,
+     5263
+    ],
+    [
+     5,
+     2000
+    ],
+    [
+     7,
+     1053
+    ],
+    [
+     5,
+     7341
+    ],
+    [
+     6,
+     1433
+    ],
+    [
+     5,
+     7094
+    ],
+    [
+     4,
+     247
+    ],
+    [
+     6,
+     3874
+    ],
+    [
+     6,
+     6567
+    ],
+    [
+     4,
+     2354
+    ],
+    [
+     4,
+     5425
+    ],
+    [
+     4,
+     6241
+    ],
+    [
+     4,
+     4657
+    ],
+    [
+     1,
+     2902
+    ],
+    [
+     1,
+     9927
+    ],
+    [
+     7,
+     338
+    ],
+    [
+     5,
+     9683
+    ],
+    [
+     4,
+     10307
+    ],
+    [
+     4,
+     3253
+    ],
+    [
+     7,
+     629
+    ],
+    [
+     6,
+     1571
+    ],
+    [
+     5,
+     10647
+    ],
+    [
+     6,
+     6295
+    ],
+    [
+     7,
+     3721
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 4,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c1",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.6240693627595685,
+     "crossO": 0.24155069602943494,
+     "crossK_c1": 0.25830955845461173,
+     "random": 0.059549413767169504
+    },
+    "contexts": [
+     {
+      "tok": 13520075,
+      "prompt": "<|endoftext|>TO KNOW THAT YOU RE ACCESSING\u00a0THE DISK. YOU USELESS CRETINOUS\u00a0MORONS (Strangest sonsabon of dafevu\u00a0men Never mmj) How hard *\u2022 to\n\nanywy amgrt\n\nIts Sewer Shark Or. t you\u2019re not NnAar with that pancuiar Mega CO Me try\u00a0Space Hamer as a reference port You%\u00a0rto the icrten. 1000wng a\u00a0preOetermeted path (except at the\u00a0occasional OMvvstyto junction where\u00a0you cen choose one of several, afthou$ y>\u00a0it's usuaty two afferent routes i Waves d\n\nGam*: Microcosm Publisher: Psygnosis\u00a0Authors: Pete Marshall.\u00a0Richard Weekes. Stewart\u00a0Sargaison, Russell Bartley\u00a0and a cast of zillions\u00a0Price: \u00a344 99\u00a0Release: Out now\n\nIn body armour sland alert beside huge gun platlorms mounted on penlhouM\u00a0roots Inside, a nervous surgeon stands\u00a0seedy beside the motionless body ol a\u00a0Stoker-corporation s duel eiecutae. two\u00a0ttoawdy-buil",
+      "marked_token": "uil",
+      "n_tokens": 257,
+      "a_before": 0.08717209100723267,
+      "a_after": {
+       "identity": 0.08717209100723267,
+       "own": 0.02038867399096489,
+       "crossO": 0.002519678557291627,
+       "crossK_c1": -0.002120950957760215,
+       "random": 0.07330027967691422
+      }
+     },
+     {
+      "tok": 19433014,
+      "prompt": "<|endoftext|>-DOOR-JOHNNIES         COLONEL\n                            STEPHEN BUGEJA\n\nSTEPHEN BUGEJA, ROBERT MacARTHUR, WARREN FRY, ANDREW PIERCY\n\nDANCERS\n\nChoreography                JENNY SMITH, MAREE FORDHAM, MARSHA FORDHAM, JILL LAVERCOMBE\nCan-Can & Polka             MAREE FORDHAM, MARSHA FORDHAM, PAT ABEL, JILL LAVERCOMBE,\n                            LORRAINE McGEACHIN, BEV. MORRIS, CECILIA MEEHAN, LIZ. KER,\n                            MERILYN SHORES, GAYE LISTER, JUDY FORBES, PETER NANKERVIS,\n                            WARREN FRY, ALAN HUGHES, ANDREW PIERCY, MICHAEL RILEY\nWindy City Tap              MAREE FORDHAM, MARSHA FORDHAM, PAT ABEL, JILL LAVERCOMBE\n\nMUSICIANS\n\nOrgan                       TREVOR JONES\nPianos                      ROBERT BILSBOROUGH, BRIAN MURPHY\nRehe",
+      "marked_token": "he",
+      "n_tokens": 257,
+      "a_before": 0.033221110701560974,
+      "a_after": {
+       "identity": 0.033221110701560974,
+       "own": -0.0010174192721024156,
+       "crossO": 0.024882562458515167,
+       "crossK_c1": 0.01962810941040516,
+       "random": 0.029564309865236282
+      }
+     },
+     {
+      "tok": 3118401,
+      "prompt": "<|endoftext|> undian online.\n\nNegara-negara lain yang anti-perjudian termasuk Idaho, Hawaii, dan Wisconsin. Negara bagian ini memiliki iklim agama dan ekonomi yang mirip dengan negara bagian lainnya, jadi kemungkinan besar mereka tidak akan mendukung perjudian online.\n\nCategories: betting\n\nMeningkatkan Kemenangan Dari Data Sgp Valid\n\nDi seluruh AS, lotere online menawarkan cara sederhana untuk memainkan permainan peluang. Anda dapat memilih untuk membeli tiket untuk beberapa lotere yang berbeda sekaligus, meningkatkan peluang dari data sgp untuk memenangkan hadiah besar. Beberapa negara bagian baru-baru ini melegalkan lotere online. Yang lain masih berusaha melakukannya.\n\nSitus lotre berlisensi diatur oleh otoritas permainan negara bagian dan menawarkan perangkat lunak enkripsi SSL, opsi pembayaran yang aman, dan akun yang dilindungi kata sandi. Banyak situs togel online terbaik juga menawarkan berbagai macam permainan, promosi",
+      "marked_token": "osi",
+      "n_tokens": 257,
+      "a_before": 0.13497290015220642,
+      "a_after": {
+       "identity": 0.13497290015220642,
+       "own": 0.08189430832862854,
+       "crossO": 0.11617154628038406,
+       "crossK_c1": 0.10747329145669937,
+       "random": 0.13733312487602234
+      }
+     },
+     {
+      "tok": 10912395,
+      "prompt": "<|endoftext|> the life-like puppets of Ena Bunraku, to the stylized human actors of Kabuki.\n\nThese four distinctive traditions come from different regions of Japan and varied periods of history. They also vary in subject from mask to monkey to human. But despite their seeming differences, Watanabe links each subject through the commonalities between theatricality and portraiture, revealing the undeniable connection between appearance and performance.\n\nSarumawashi, literally \"monkey dancing\", evolved over a 1,000-year history in Japan. Ancient Japanese chronicles refer to it as a form of religious ritual designed to protect the horses of warriors. Today, Sarumawashi is ranked alongside Noh and Kabuki as one of the oldest and most traditional of Japan's performing arts. It features acrobatic stunts and comedic skits performed by highly trained macaque monkeys. The monkey and trainer perform as one unit to create a bond between man and primate.\n\nDerived from the Sino-Japanese word for \"skill\" or \"talent\"\u2014 Noh is a major form of classical Japanese musical drama that has been performed since the 13th century. Many characters are masked, with men playing both male and female roles. By tradition, Noh actors and musicians only rehe",
+      "marked_token": " rehe",
+      "n_tokens": 257,
+      "a_before": 1.1021370887756348,
+      "a_after": {
+       "identity": 1.1021370887756348,
+       "own": 0.5392850637435913,
+       "crossO": 1.1171436309814453,
+       "crossK_c1": 1.0747151374816895,
+       "random": 1.0985839366912842
+      }
+     },
+     {
+      "tok": 7228910,
+      "prompt": "<|endoftext|> materials used for the court surface: clay courts, hard courts, grass courts and carpet courts. The International Tennis Federation (ITF) lists different surfaces and properties and classifies surfaces into one of five pace settings:[5]\nGreat question. Thanks for asking it. Gut string really is great for tennis players that know how to use spin and other shot variations to their advantage. It also deadens the ball more than most other strings will so it helps prevent mishits too.We do not feel there is a synthetic string out there that will give you quite as a dramatic effect but that is changing a little. Some of the new synthetic types of tennis racquet strings that are coming out are getting close to the quality of gut string. So if you look in tennis pro shops or in tennis specialty stores you might be able to find a synthetic racquet string that is to your liking.\nExplanations: Tennis livescore service on Livescore.in provides bettors and tennis fans with livescore real-time score service for all ATP and WTA events. Livescore tennis lets you stay updated and be in the games with its ultimate tennis live scores service! Get notified about live tennis scores changes by sound or coloured alerts, or just select your favourite tennis games in the Selected section. Webmasters",
+      "marked_token": "masters",
+      "n_tokens": 257,
+      "a_before": 0.6931049227714539,
+      "a_after": {
+       "identity": 0.6931049227714539,
+       "own": 0.5281791687011719,
+       "crossO": 0.640417754650116,
+       "crossK_c1": 0.67342209815979,
+       "random": 0.7053572535514832
+      }
+     },
+     {
+      "tok": 1892826,
+      "prompt": "<|endoftext|> And I see he\u2019s been invited to perform at the Inauguration, along with Arethra Franklin. A political use of music, to send a message of universality.\n\n    As others have noted here, classical music, or at least well-known melodies, have been used in films and advertising for decades. That doesn\u2019t mean that the audience for professional concerts will broaden. I saw a charming children\u2019s cartoon on a German tv station last month \u2013 a farm scene, pigs were dancing to Bach, plants were growing, sprouting violins and horns. Cute, but it just means that some kids will have heard a Bach tune at some point. It will be part of their mental wallpaper, but it won\u2019t impact audience demographics in twenty years, any more than the classical ringtones on cell phones will mean anything. That\u2019s a totally different use of music, with Bach or Beethoven simply being another tune-fragment in people\u2019s heads.\n\n    The social role of music is the key here. Upper East Side folks (some of them) regard a Met subscription as part of their lifestyle, partly defining who they are, and providing a theater for their social interactions. A theater is really two stages: the scripted presentation when the curtain goes up, and the unscript",
+      "marked_token": "script",
+      "n_tokens": 257,
+      "a_before": 0.397688627243042,
+      "a_after": {
+       "identity": 0.397688627243042,
+       "own": 0.0110097024589777,
+       "crossO": 0.340133398771286,
+       "crossK_c1": 0.3316892385482788,
+       "random": 0.3685380518436432
+      }
+     },
+     {
+      "tok": 14447813,
+      "prompt": "<|endoftext|> pelagic and shellfish sectors. Our team, with extensive experience, has established us as a global reference in fish and seafood canning equipment, serving over 45 countries. Committed to innovation, we lead the sector with energy-efficient and easy-to-maintain industrial canning machinery, making us the preferred choice especially for complete processing lines.\n\n    The company MONDO SPECHIM, is a Manufacturer/ Producer, which operates in the Ecological housekeeping products industry. It also operates in the Cleaning and maintenance products, industrial, Glass and mirrors - cleaning products, Biodegradable maintenance product, Cleaning and maintenance products, industrial, water treatment, treatment of smells, Washing and soap products - professional, waste processing, and detergents for bathroom fixtures industries. It is based in Gembloux, Belgium.\n\n    Since 1979, working at its establishments in Valgreghentino (Lecco), Tecno Impianti Srl has been designing and building wire drawing machines and various related accessories for fastenings and chains, as well as cold laminating lines for the construction industry and various wire drawing systems for other sectors. We supply vertical and horizontal monoblock wire drawing machines, vertical and horizontal spoolers, automatic vertical double spoolers, sharpen",
+      "marked_token": " sharpen",
+      "n_tokens": 257,
+      "a_before": 0.4853936731815338,
+      "a_after": {
+       "identity": 0.4853936731815338,
+       "own": 0.26330822706222534,
+       "crossO": 0.42601248621940613,
+       "crossK_c1": 0.5088426470756531,
+       "random": 0.4338059425354004
+      }
+     }
+    ]
+   },
+   "K_c1": {
+    "cluster": 1,
+    "arms": [
+     "Kown_c1",
+     "reverse_c1"
+    ],
+    "falls": {
+     "Kown_c1": 0.5277915445744685,
+     "reverse_c1": 0.12387486053493761
+    },
+    "contexts": [
+     {
+      "tok": 13733337,
+      "prompt": "<|endoftext|> habits.\n\nAs you can see, there is a lot more to proper collagen based nutrition than most people think. It requires a lot of work and patience, but it will be worth it in the end to help improve your quality of life. By following the above tips, you are well on your way to improving your diet.\n\nFree homepage created with Beep.com website builder\nThe responsible person for the content of this web site is solely\nthe webmaster of this website, approachable via this form!<|endoftext|>employ calf massager\n\nDo I really need to employ calf massager?\n\nWould you locate better term for relaxing than having the foot massage? Treating yourself to your feet after a long time with the help of foot massage would be the better assistance for the people lately, because this would let you relax your body from your busy days. Simply sitting in your place by watching TV, you can take this massage. All you need to do is employ the best pro calf massager.\n\nIf you are novice to this term, you might not have the idea that it provides you. Here are some facts you can avail when you started employing the pro calf massager. Read on further to learn that what actually the massager would do for you. The massager would have designed",
+      "marked_token": " designed",
+      "n_tokens": 257,
+      "a_before": 0.1928841769695282,
+      "a_after": {
+       "Kown_c1": 0.12842845916748047,
+       "reverse_c1": 0.18556547164916992
+      }
+     },
+     {
+      "tok": 3384769,
+      "prompt": "<|endoftext|> utilizing MDA (Multi Directional Angling), the device gives supreme comfort and security. The SizeGenetics is a clinically tested gadget that has actually been assessed under the Medical Tool Regulation and also subsequently granted certification as a kind one medical tool. The SIzeGenetics has been advised by penis enhancement surgeons and leading male enhancement areas; featured in mags such as GQ as well as Guys\u2019s Health and wellness.\n\nThe SizeGenetics is a pills-free device originally developed to aid males with penis curvature as well as micro syndrome. The tool is known for its simpleness and thus best for wearing discretely under clothes for an extended period of time to make sure success. When gotten\u2013 the device is provided at your residence to make sure utmost discretion as well as personal privacy. So, never ever concession with your sex life\u2013 get the best penis extender as well as bring happiness in life.\n\nDoes a bigger penis dimension indicate better sex? Well, this is one of the most fascinating inquiries that has actually plunged guys across the globe for ages. The response to this inquiry is indeed\u2013 penis size does matter for a pleased sex-related relationship. Ladies get to orgasm more conveniently with guys having larger penises.\n\nHow Safe Are Penis Growth Pills\n\nPenis extender tools are created",
+      "marked_token": " created",
+      "n_tokens": 257,
+      "a_before": 0.8588648438453674,
+      "a_after": {
+       "Kown_c1": 0.20699262619018555,
+       "reverse_c1": 0.6886370182037354
+      }
+     },
+     {
+      "tok": 9486472,
+      "prompt": "<|endoftext|> including late changes, cancellations or delays; select one or more flights or make flight changes by way of the PDA input pad, then, upload the flight changes to the air carrier by data carried on an IR link from an airport kiosk. The display of travel-related information can therefore take place on the PDA screen or via a printed output. Other information that can be \"displayed\" include electronic tickets, which could be \"issued\" by data passed back to the air carrier upon which a traveler intends to fly from either the PDA directly or the server 108 and made available to the gate agent, at a gate adjacent to a kiosk where the arrangements were made",
+      "marked_token": " made",
+      "n_tokens": 138,
+      "a_before": 0.7809237241744995,
+      "a_after": {
+       "Kown_c1": 0.5014249086380005,
+       "reverse_c1": 0.7542553544044495
+      }
+     },
+     {
+      "tok": 11837355,
+      "prompt": "<|endoftext|> end depends on the value of products to be protected; the more that is invested in assets, the better the protection.\"\n\nSimply adding cameras, however, is not enough. Guards cannot continuously watch monitors; the likelihood, therefore, that they can spot intruders on displays featuring an expanded array of cameras is not good. Fence detectors and ground sensors are often too rudimentary because they cannot differentiate legitimate activities, such as ground tremors caused by passing vehicles and trains, wildlife and weather, and genuine alarm-worthy events. Any alarm from a system that does not provide visual confirmation would likely require a response that would consume valuable security staff resources (false alarms).\n\nEffective Solutions for Equipment Theft\n\nBlack & Decker has two products for the metal and equipment theft vertical. The first consists of a base unit with a vibration and infrared motion sensor. It also has a keypad, LCD display, siren, strobe light, battery backup and, most important, a cell phone and landline phone for sending out information on alarm status. Other sensors can be installed within 2,000 feet of the base unit; these communicate wirelessly when they sense an alarm condition. These wireless sensors include a typical door or window contact sensor, passive infrared (PIR) motion sensor and two specialized sensors developed",
+      "marked_token": " developed",
+      "n_tokens": 257,
+      "a_before": 0.5853538513183594,
+      "a_after": {
+       "Kown_c1": 0.31962794065475464,
+       "reverse_c1": 0.5462355613708496
+      }
+     },
+     {
+      "tok": 3384803,
+      "prompt": "<|endoftext|> Medical Tool Regulation and also subsequently granted certification as a kind one medical tool. The SIzeGenetics has been advised by penis enhancement surgeons and leading male enhancement areas; featured in mags such as GQ as well as Guys\u2019s Health and wellness.\n\nThe SizeGenetics is a pills-free device originally developed to aid males with penis curvature as well as micro syndrome. The tool is known for its simpleness and thus best for wearing discretely under clothes for an extended period of time to make sure success. When gotten\u2013 the device is provided at your residence to make sure utmost discretion as well as personal privacy. So, never ever concession with your sex life\u2013 get the best penis extender as well as bring happiness in life.\n\nDoes a bigger penis dimension indicate better sex? Well, this is one of the most fascinating inquiries that has actually plunged guys across the globe for ages. The response to this inquiry is indeed\u2013 penis size does matter for a pleased sex-related relationship. Ladies get to orgasm more conveniently with guys having larger penises.\n\nHow Safe Are Penis Growth Pills\n\nPenis extender tools are created to increase the size of the penis. They are put on for a set quantity of time during the day, in addition to everyday usage. Penis extender tools are designed",
+      "marked_token": " designed",
+      "n_tokens": 257,
+      "a_before": 0.42096570134162903,
+      "a_after": {
+       "Kown_c1": 0.1669936329126358,
+       "reverse_c1": 0.35418108105659485
+      }
+     },
+     {
+      "tok": 16705082,
+      "prompt": "<|endoftext|>) Hisense 1080p Media Player - reviewed here - stops it scoring more highly. \u00ae\n\nMore Media Player Reviews\n\nMedia Player\nC-200\n\nTransforming your business with flash storage\n\nViewsonic VMP74\n\nViewsonic VMP74 1080p media player\n\nBites off rather more than it can chew browser-wise, but don't let that and a few other niggles put you off. This is an impressive little piece of kit.\nPrice: \u00a3135<|endoftext|>Sign Up Free\nSocialwider is all about social networking, sharing with friends and millions of people.\n\nHow CoVid 19 Impacted Grocery Delivery Business\n\nThe CoVid 19 Corona Virus pandemic has crushed businesses all over the world. With people locked down within the premises of their own homes, there are many businesses have that not only been paralyzed but died a slow and agonizing death. However, life still goes on and humanity fights to reign supreme across the world. Regardless of the situation in the world, people will always need their grocery supplies in order to live. The Grocery Store Delivery App has therefore not only survived this pandemic but grown like never before during it.\n\nHow does the Grocery Store Delivery App Work?\n\nThe Grocery Store Delivery Apps are created",
+      "marked_token": " created",
+      "n_tokens": 257,
+      "a_before": 0.46493738889694214,
+      "a_after": {
+       "Kown_c1": 0.1896267831325531,
+       "reverse_c1": 0.38463982939720154
+      }
+     },
+     {
+      "tok": 5680998,
+      "prompt": "<|endoftext|>-fueled stove, dryer, or heater allows for a smaller inverter and battery bank.\n\nStaggering your electricity usage\u2014say, scheduling laundry and dishwashing at different times\u2014can also help lower peak power demand, easing the energy storage cost burden.\n\nBackup Solar Power Systems: Your Shield Against Blackouts\n\nIf grid living is your choice but power outage protection is a priority, backup solar power systems are your best bet.\n\nThese systems, while connected to the grid, operate as standard on-grid systems daily. However, they boast a backup battery stash that steps in during power outages.\n\nThe moment grid power trips, your inverter seamlessly switches to draw energy from your battery reserve, keeping your appliances humming along.\n\nThe rising popularity of backup systems is fueled by grid failure tales from Texas and wildfire-triggered outages in California. They\u2019re also a favored choice in storm-prone regions, offering a blackout buffer during hurricanes or tornadoes.\n\nAdditionally, if uninterrupted power is crucial for certain appliances, like a well pump, integrating backup power with your on-grid system ensures these crucial appliances stay powered during blackouts.\n\nTransitioning from On-Grid to Backup Solar?\n\nAbsolutely, but foresight for expansion is key. Conventional on-grid inverters like SMA Sunny Boy aren\u2019t crafted",
+      "marked_token": " crafted",
+      "n_tokens": 257,
+      "a_before": 0.4943331182003021,
+      "a_after": {
+       "Kown_c1": 0.2006693035364151,
+       "reverse_c1": 0.3961343765258789
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L09N10681+:c4": {
+  "pole": "L09N10681+",
+  "layer": 9,
+  "c": 4,
+  "o_star": 3,
+  "K": [
+   {
+    "c": 0,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     7,
+     10831
+    ],
+    [
+     4,
+     3852
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     8,
+     7219
+    ],
+    [
+     4,
+     10288
+    ],
+    [
+     8,
+     8186
+    ],
+    [
+     6,
+     6695
+    ],
+    [
+     8,
+     9357
+    ],
+    [
+     8,
+     1602
+    ],
+    [
+     6,
+     7567
+    ],
+    [
+     8,
+     7552
+    ],
+    [
+     5,
+     7444
+    ],
+    [
+     7,
+     303
+    ],
+    [
+     6,
+     3763
+    ],
+    [
+     7,
+     8251
+    ],
+    [
+     7,
+     1544
+    ],
+    [
+     8,
+     2120
+    ],
+    [
+     5,
+     5083
+    ],
+    [
+     8,
+     1868
+    ],
+    [
+     8,
+     10464
+    ],
+    [
+     8,
+     2606
+    ],
+    [
+     2,
+     398
+    ],
+    [
+     7,
+     9542
+    ],
+    [
+     3,
+     10745
+    ],
+    [
+     7,
+     4299
+    ],
+    [
+     7,
+     3027
+    ],
+    [
+     6,
+     738
+    ],
+    [
+     3,
+     4376
+    ],
+    [
+     5,
+     932
+    ],
+    [
+     5,
+     3759
+    ],
+    [
+     8,
+     9973
+    ],
+    [
+     8,
+     7729
+    ],
+    [
+     6,
+     1082
+    ],
+    [
+     8,
+     10403
+    ],
+    [
+     8,
+     6658
+    ],
+    [
+     6,
+     2949
+    ],
+    [
+     7,
+     3020
+    ],
+    [
+     3,
+     10829
+    ],
+    [
+     7,
+     9580
+    ],
+    [
+     7,
+     10992
+    ],
+    [
+     8,
+     6081
+    ],
+    [
+     8,
+     10856
+    ],
+    [
+     3,
+     6772
+    ],
+    [
+     5,
+     5039
+    ],
+    [
+     8,
+     9551
+    ],
+    [
+     4,
+     7028
+    ],
+    [
+     5,
+     853
+    ],
+    [
+     7,
+     1395
+    ],
+    [
+     7,
+     1168
+    ],
+    [
+     7,
+     6262
+    ]
+   ],
+   "O": [
+    [
+     7,
+     10565
+    ],
+    [
+     7,
+     4201
+    ],
+    [
+     8,
+     5249
+    ],
+    [
+     8,
+     10604
+    ],
+    [
+     8,
+     10856
+    ],
+    [
+     8,
+     8965
+    ],
+    [
+     7,
+     870
+    ],
+    [
+     5,
+     5158
+    ],
+    [
+     7,
+     10645
+    ],
+    [
+     7,
+     2486
+    ],
+    [
+     8,
+     9827
+    ],
+    [
+     8,
+     9655
+    ],
+    [
+     7,
+     163
+    ],
+    [
+     5,
+     9941
+    ],
+    [
+     8,
+     10449
+    ],
+    [
+     7,
+     8581
+    ],
+    [
+     8,
+     7593
+    ],
+    [
+     8,
+     1768
+    ],
+    [
+     8,
+     8905
+    ],
+    [
+     6,
+     4810
+    ],
+    [
+     7,
+     5072
+    ],
+    [
+     5,
+     3938
+    ],
+    [
+     7,
+     4940
+    ],
+    [
+     8,
+     3302
+    ],
+    [
+     5,
+     10870
+    ],
+    [
+     8,
+     7729
+    ],
+    [
+     6,
+     8344
+    ],
+    [
+     8,
+     4893
+    ],
+    [
+     8,
+     4801
+    ],
+    [
+     8,
+     687
+    ],
+    [
+     7,
+     9281
+    ],
+    [
+     8,
+     6104
+    ],
+    [
+     8,
+     68
+    ],
+    [
+     8,
+     7370
+    ],
+    [
+     7,
+     9274
+    ],
+    [
+     4,
+     2239
+    ],
+    [
+     5,
+     6025
+    ],
+    [
+     6,
+     5025
+    ],
+    [
+     7,
+     4729
+    ],
+    [
+     7,
+     7538
+    ],
+    [
+     7,
+     5960
+    ],
+    [
+     7,
+     2512
+    ],
+    [
+     8,
+     8029
+    ],
+    [
+     8,
+     1902
+    ],
+    [
+     4,
+     5216
+    ],
+    [
+     5,
+     10909
+    ],
+    [
+     8,
+     9488
+    ],
+    [
+     4,
+     4220
+    ],
+    [
+     7,
+     653
+    ],
+    [
+     5,
+     708
+    ]
+   ],
+   "random": [
+    [
+     7,
+     9796
+    ],
+    [
+     7,
+     6893
+    ],
+    [
+     8,
+     9145
+    ],
+    [
+     8,
+     4773
+    ],
+    [
+     8,
+     947
+    ],
+    [
+     8,
+     419
+    ],
+    [
+     7,
+     1650
+    ],
+    [
+     5,
+     2262
+    ],
+    [
+     7,
+     6028
+    ],
+    [
+     7,
+     9422
+    ],
+    [
+     8,
+     4407
+    ],
+    [
+     8,
+     2792
+    ],
+    [
+     7,
+     10715
+    ],
+    [
+     5,
+     4827
+    ],
+    [
+     8,
+     5344
+    ],
+    [
+     7,
+     1100
+    ],
+    [
+     8,
+     4740
+    ],
+    [
+     8,
+     1503
+    ],
+    [
+     8,
+     3891
+    ],
+    [
+     6,
+     7246
+    ],
+    [
+     7,
+     2265
+    ],
+    [
+     5,
+     10256
+    ],
+    [
+     7,
+     4468
+    ],
+    [
+     8,
+     1711
+    ],
+    [
+     5,
+     3656
+    ],
+    [
+     8,
+     7323
+    ],
+    [
+     6,
+     2763
+    ],
+    [
+     8,
+     3398
+    ],
+    [
+     8,
+     2033
+    ],
+    [
+     8,
+     6309
+    ],
+    [
+     7,
+     7035
+    ],
+    [
+     8,
+     7140
+    ],
+    [
+     8,
+     10510
+    ],
+    [
+     8,
+     7699
+    ],
+    [
+     7,
+     2568
+    ],
+    [
+     4,
+     6341
+    ],
+    [
+     5,
+     9889
+    ],
+    [
+     6,
+     10866
+    ],
+    [
+     7,
+     6633
+    ],
+    [
+     7,
+     3935
+    ],
+    [
+     7,
+     739
+    ],
+    [
+     7,
+     4599
+    ],
+    [
+     8,
+     2652
+    ],
+    [
+     8,
+     3333
+    ],
+    [
+     4,
+     8024
+    ],
+    [
+     5,
+     7864
+    ],
+    [
+     8,
+     7923
+    ],
+    [
+     4,
+     9919
+    ],
+    [
+     7,
+     10989
+    ],
+    [
+     5,
+     10735
+    ]
+   ],
+   "K_c0": [
+    [
+     6,
+     7858
+    ],
+    [
+     6,
+     3763
+    ],
+    [
+     8,
+     9551
+    ],
+    [
+     6,
+     1481
+    ],
+    [
+     7,
+     8607
+    ],
+    [
+     4,
+     3871
+    ],
+    [
+     8,
+     1847
+    ],
+    [
+     8,
+     8567
+    ],
+    [
+     4,
+     4971
+    ],
+    [
+     7,
+     1129
+    ],
+    [
+     6,
+     6628
+    ],
+    [
+     5,
+     2787
+    ],
+    [
+     8,
+     9201
+    ],
+    [
+     7,
+     9542
+    ],
+    [
+     7,
+     10056
+    ],
+    [
+     8,
+     10919
+    ],
+    [
+     8,
+     2120
+    ],
+    [
+     7,
+     1831
+    ],
+    [
+     8,
+     10104
+    ],
+    [
+     8,
+     9678
+    ],
+    [
+     7,
+     1395
+    ],
+    [
+     7,
+     4534
+    ],
+    [
+     2,
+     9261
+    ],
+    [
+     7,
+     5384
+    ],
+    [
+     3,
+     2522
+    ],
+    [
+     5,
+     5259
+    ],
+    [
+     8,
+     8718
+    ],
+    [
+     8,
+     980
+    ],
+    [
+     8,
+     1855
+    ],
+    [
+     8,
+     9973
+    ],
+    [
+     8,
+     10203
+    ],
+    [
+     6,
+     3189
+    ],
+    [
+     8,
+     7260
+    ],
+    [
+     6,
+     4602
+    ],
+    [
+     7,
+     9664
+    ],
+    [
+     8,
+     465
+    ],
+    [
+     6,
+     3896
+    ],
+    [
+     8,
+     7694
+    ],
+    [
+     2,
+     7489
+    ],
+    [
+     8,
+     7593
+    ],
+    [
+     6,
+     1603
+    ],
+    [
+     8,
+     1023
+    ],
+    [
+     7,
+     4352
+    ],
+    [
+     4,
+     1692
+    ],
+    [
+     8,
+     5415
+    ],
+    [
+     8,
+     687
+    ],
+    [
+     8,
+     9306
+    ],
+    [
+     7,
+     5076
+    ],
+    [
+     7,
+     4666
+    ],
+    [
+     7,
+     1432
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 4,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c0",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5152126396802865,
+     "crossO": 0.07408311908944719,
+     "crossK_c0": 0.1171899945590156,
+     "random": -0.007063159485932125
+    },
+    "contexts": [
+     {
+      "tok": 16095852,
+      "prompt": "<|endoftext|> SKM1 (#ACC 547) and 5637 (#ACC 35) were purchased from the Leibniz-Institut DSMZ-German collection of microorganisms and cell cultures (Germany). IMS-M2 were previously reported in85. U937T and U937T_E10 were a kind gift from the Rotraud Wieser laboratory (University of Vienna, Clinic of Medicine I, Waehringer Guertel 18-20, 1090 Vienna, Austria). Cells were cultured in RPMI 1640 (Thermo Fisher Scientific, Waltham, MA, USA, #31870074) with 10% or 20% fetal bovine serum (FBS) (Thermo Fisher Scientific, #10270106) and 1% penicillin-streptomycin (EuroClone, Pero-Milan, Italy, #ECB3001D). UCSD/AML1 medium was supplemented with 10\u2009ng/mL rhGM-CSF (ProteinTech Group, Rosemont, IL, USA, #HZ-1002). MUTZ-3 cells were maintained in DMEM (Thermo Fisher Scientific, #11965118) with 20% FBS, 20% 5637 conditioned",
+      "marked_token": " conditioned",
+      "n_tokens": 257,
+      "a_before": 1.2754130363464355,
+      "a_after": {
+       "identity": 1.2754130363464355,
+       "own": 0.28752127289772034,
+       "crossO": 1.1880748271942139,
+       "crossK_c0": 1.192003607749939,
+       "random": 1.2803291082382202
+      }
+     },
+     {
+      "tok": 12588083,
+      "prompt": "<|endoftext|> criticised when a honey scandal erupted on Monday.\n\nCapilano, which is the subject of a takeover bid from a consortium of private equity investors, and a possible counter offer by Bega Cheese, was due to hold a board meeting on Tuesday night to discuss a range of issues including the fake honey scandal in its Allowrie brand.\n\nCapilano is one of Australia's most popular honey brands.\n\nCapilano is one of Australia's most popular honey brands.Credit:James Alcock\n\nAn industry that sells a product that can so easily be faked has a serious problem on its hands.\n\nGiven the ease with which these big vats of syrup can be bought, it is little wonder why almost half the samples of well-known blended local and imported honey brands bought from Australian supermarket shelves were \u201cadulterated\u201d, meaning it had been mixed with other substances.\n\nThe results of the samples tested have rocked consumers. But it hasn\u2019t shocked the bee keeping industry. It has been a well kept secret for years.\n\nThe samples, sent to Germany\u2019s Quality Services International (QSI) lab and commissioned by law firm King & Wood Mallesons on behalf of horticulturalist Robert Costa, found almost half the 28 samples of blended local and imported honey purchased from Australian supermarkets",
+      "marked_token": " supermarkets",
+      "n_tokens": 257,
+      "a_before": 0.8338840007781982,
+      "a_after": {
+       "identity": 0.8338840007781982,
+       "own": 0.6007863879203796,
+       "crossO": 0.801969051361084,
+       "crossK_c0": 0.7192907333374023,
+       "random": 0.8308082222938538
+      }
+     },
+     {
+      "tok": 16943052,
+      "prompt": "<|endoftext|> \u2022 3+ years relevant professional development experience, preferably in a LINUX environment\n    \u2022 Proficiency in Java, C++, or C#\n    \u2022 Experience with big data tools like Hadoop, Spark, EMR (Amazon Elastic Map Reduce)\n    \u2022 Strong problem solving skills\n    \u2022 Strong skills in data structures, algorithms and object oriented design\n    \u2022 History of delivering high quality production systems/services\n\n    Preferred Qualifications\n\n    \u2022 Master\u2019s degree in Computer Science\n    \u2022 5+ years professional software development experience\n    \u2022 Exposure to column-oriented databases such as Amazon Redshift and NoSQL databases such as Amazon DynamoDB\n    \u2022 Knowledge in Machine Learning, natural language processing, data mining, or information extraction\n    \u2022 Familiarity with AWS\n    \u2022 Knowledge of and expertise in software engineering best practices for the full software development life cycle, including requirements gathering, design, coding standards, code reviews, source control management, build processes, testing, and operations\n    \u2022 Ability to communicate effectively with users, technical teams, and management\n    Amazon is an Equal Opportunity-Affirmative Action Employer \u2013 Minority / Female / Disability / Veteran / Gender Identity / Sexual Orientation\n    Sorry the Share function is not working properly at this moment. Please refresh the page",
+      "marked_token": " page",
+      "n_tokens": 257,
+      "a_before": 1.1240119934082031,
+      "a_after": {
+       "identity": 1.1240119934082031,
+       "own": 0.5558421611785889,
+       "crossO": 1.0998680591583252,
+       "crossK_c0": 1.088740348815918,
+       "random": 1.1119049787521362
+      }
+     },
+     {
+      "tok": 1505475,
+      "prompt": "<|endoftext|> munchy break from work. With a simple swipe, without unlocking your device and searching for any entertainment app, you can relish entertainment content based on your preferences. With Glance, you can never miss out on the trending movie trailers of your favourite movie star.\u00a0\n\nKnowledge Hub\n\nNot just entertainment, Glance also works to quench your thirst for knowledge. It gives you personalised updates on your passionate domains. Whether scientific facts, recent discoveries, historical insights, literary nuggets, or space inventions, Glance offers valuable educational content to upskill yourself, making your idle moment worthwhile. As with visually stimulating images, Glance shows interactive and captivating subjects, making you eager to learn without unlocking the phone and paying for educational apps. Acquire a new skill or knowledge effortlessly on the go with the Glance converting your smartphone into an educational portal.\u00a0\n\nFascinating Gaming World\n\nIf you are a game-lover, consider revising your decision to switch off Gl",
+      "marked_token": " Gl",
+      "n_tokens": 197,
+      "a_before": 0.4561409056186676,
+      "a_after": {
+       "identity": 0.4561409056186676,
+       "own": 0.3929498791694641,
+       "crossO": 0.4498729705810547,
+       "crossK_c0": 0.4724965989589691,
+       "random": 0.4485348165035248
+      }
+     },
+     {
+      "tok": 11127097,
+      "prompt": "<|endoftext|> world. As a result, the ridiculous untruth about discrimination of Gypsies in Eastern Europe caught on and wrongfully painted Slavs as racist bigots. The very group of people who were the victims and themselves discriminated against became the target of international criticism all because wits-lacking sheep sided with manipulators. It\u2019s the nature of the sheep to ignore the real issue if it lacks shock value (seen really well in the above described child sex tourism article).\n\nThere are many instances when I wish I could slap sense into a sheep, but when they take victims and label them racists, I just want to kick them in the nut-sack so hard they can\u2019t bleep no more.\n\nHistory of Gypsies in Eastern Europe\n\nWould it surprise anyone to learn that history of the Eastern European (Slavic) nations is a history of peace? Slavs have always been non violent, hard working people who would rather sing folk songs and dance to beautiful music than march to war against another nation. This inherently non violent nature presented them with many challenges as other, more power hungry nations took them for an easy target, but it changed nothing on their desire to live in peace and grant the same to the others.\n\nAnyone who\u2019s ever worked with people from Eastern Europe",
+      "marked_token": " Europe",
+      "n_tokens": 257,
+      "a_before": 0.9500067234039307,
+      "a_after": {
+       "identity": 0.9500067234039307,
+       "own": 0.4390775263309479,
+       "crossO": 1.0049400329589844,
+       "crossK_c0": 0.9376689791679382,
+       "random": 0.941125750541687
+      }
+     },
+     {
+      "tok": 17168986,
+      "prompt": "<|endoftext|>py/applications/eden\ngit remote set-url origin git@github.com:GITHUB_USERNAME/eden.git\n  1. Test that you can push code back to your \"origin\" GitHub repository:\n    git push\n  2. Add Sahana Eden Trunk as a remote \"upstream\" repository so that you can pull updates from it:\n    cd eden\n    git remote add upstream git@github.com:sahana/eden.git\n\nhttps://docs.google.com/drawings/d/1TppJKr9Qrq6I2KpkljRixx5gYh1seRqCXk8KDWdeIF0/edit\n\nOngoing Coding\n\nSummary of coding workflow using git\n\ncd web2py/applications/eden\n\n# Update your local repository with latest code from the trunk repository on GitHub\ngit pull --rebase upstream\n\n# Write Code\n\n# Quick review of code (no test code left in, etc)\ngit diff\n\n# Check for any new files which need adding\ngit status\ngit add .\n\n# Commit Code (Note, no pushes to GitHub here)\ngit commit -am \"My Changes: Part 1\"\ngit commit -am \"My Changes: Part N\"\n\n# Pull",
+      "marked_token": " Pull",
+      "n_tokens": 257,
+      "a_before": 0.38884982466697693,
+      "a_after": {
+       "identity": 0.38884982466697693,
+       "own": 0.16946862637996674,
+       "crossO": 0.3720167279243469,
+       "crossK_c0": 0.15399257838726044,
+       "random": 0.3949151933193207
+      }
+     },
+     {
+      "tok": 7229795,
+      "prompt": "<|endoftext|> court was 90\u00a0ft (pieds du roi) in total with 45\u00a0ft on each side. When the server scored, he or she moved forward 15\u00a0ft. If the server scored again, he or she would move another 15\u00a0ft. If the server scored a third time, he or she could only move 10\u00a0ft closer.[7]\nA tennis match is composed of points, games, and sets. A set consists of a number of games (a minimum of six), which in turn each consist of points. A set is won by the first side to win 6 games, with a margin of at least 2 games over the other side (e.g. 6\u20133 or 7\u20135). If the set is tied at six games each, a tie-break is usually played to decide the set. A match is won when a player or a doubles team has won the majority of the prescribed number of sets. Matches employ either a best-of-three (first to two sets wins) or best-of-five (first to three sets wins) set format. The best-of-five set format is usually only used in the men's singles or doubles matches at Grand Slam and Davis Cup matches.\n\nIf you've tuned in",
+      "marked_token": " in",
+      "n_tokens": 257,
+      "a_before": 0.2917127311229706,
+      "a_after": {
+       "identity": 0.2917127311229706,
+       "own": 0.21930931508541107,
+       "crossO": 0.2707952558994293,
+       "crossK_c0": 0.25443002581596375,
+       "random": 0.2960653305053711
+      }
+     },
+     {
+      "tok": 17215418,
+      "prompt": "<|endoftext|> circles , place can any one tell me how can i do this. thanks Prasanna![alt text][1] [1]: /storage/temp/4694-untitled.png controller circles Sun, 04 Nov 2012 15:07:59 GMT prasantha60<|endoftext|>public static bool autoSyncTransforms ;\n\n\u8aac\u660e\n\nWhether or not to automatically sync transform changes with the physics system whenever a Transform component changes.\n\nWhen a Transform component changes, any Rigidbody2D or Collider2D on that Transform or its children may need to be repositioned, rotated or scaled depending on the change to the Transform. You can control if the changes made to the Transform are automatically applied to the correct components by setting this property true. When set to false, synchronization only occurs prior to the physics simulation step during the Fixed Update. You can also manually synchronize transform changes using Physics2D.SyncTransforms.\n\nNote: When autoSyncTransforms is set to true, repeatedly changing a Transform and then performing a physics query can cause performance loss. To avoid affecting performance, set autoSyncTransforms to false if you want to perform multiple Transform changes and queries in succession. You should only set autoSyncTransforms to true for physics backwards compatibility in existing projects made before",
+      "marked_token": " before",
+      "n_tokens": 257,
+      "a_before": 0.5801532864570618,
+      "a_after": {
+       "identity": 0.5801532864570618,
+       "own": 0.3288729786872864,
+       "crossO": 0.5050263404846191,
+       "crossK_c0": 0.5339486002922058,
+       "random": 0.5801532864570618
+      }
+     },
+     {
+      "tok": 13655394,
+      "prompt": "<|endoftext|> play a role in helping you find a suitable partner.\n\nFor example, if you\u2019ve ever found yourself inexplicably attracted to a stranger you\u2019ve just met, it could very well be their chemical signals that you find irresistible. Humans tend to be attracted to those with a dissimilar genetic make-up to themselves, which is signaled by subtle odors. This ensures genetic diversity for the species.\n\nResearchers have actually confirmed the presence of a \u201csecret sex nerve\u201d (Nerve \u201cO\u201d), which has endings in your nasal cavity. Nerve O\u2019s fibers go directly to the sexual regions of your brain, and because Nerve O bypasses the olfactory cortex, it does not register a conscious smell, but rather identifies chemical sexual cues.\n\nAs you might suspect, researchers are very interested in developing pheromone-based fragrances that promise to make you more sexually attractive.\n\nSome studies have actually found that people wearing such scents are more interesting to the opposite sex, but this could simply be a placebo effect, where the person believes they will be more attractive, and therefore are.\n\nChemical signals like pheromones are not only about sexuality, however. They influence a complex array of biological processes and human relationships. For instance:\n\n  \u2022 Women who sniffed fear-induced sweat",
+      "marked_token": " sweat",
+      "n_tokens": 257,
+      "a_before": 0.2704208791255951,
+      "a_after": {
+       "identity": 0.2704208791255951,
+       "own": 0.05602548271417618,
+       "crossO": 0.1830575317144394,
+       "crossK_c0": 0.28032591938972473,
+       "random": 0.2895406186580658
+      }
+     },
+     {
+      "tok": 5345321,
+      "prompt": "<|endoftext|> samples reseeded at a density of either 1 \u00d7 105 or 5 \u00d7 105 per well in six-well plates and cultured in 2 ml medium for 24 h. Supernatants",
+      "marked_token": "ants",
+      "n_tokens": 43,
+      "a_before": 0.5942856669425964,
+      "a_after": {
+       "identity": 0.5942856669425964,
+       "own": 0.07258355617523193,
+       "crossO": 0.5413179397583008,
+       "crossK_c0": 0.48388469219207764,
+       "random": 0.5978735685348511
+      }
+     }
+    ]
+   },
+   "K_c0": {
+    "cluster": 0,
+    "arms": [
+     "Kown_c0",
+     "reverse_c0"
+    ],
+    "falls": {
+     "Kown_c0": 0.7560320950747998,
+     "reverse_c0": 0.3095620385049646
+    },
+    "contexts": [
+     {
+      "tok": 16965679,
+      "prompt": "<|endoftext|> part of the effort to\nstabilise it.  Recently however we've noticed that the runtime has been\nvery unstable, in particular using the _Boehm_ GC.\n\nI can start our server with this morning's git head",
+      "marked_token": " head",
+      "n_tokens": 49,
+      "a_before": 2.3932132720947266,
+      "a_after": {
+       "Kown_c0": 0.18652668595314026,
+       "reverse_c0": 1.3385519981384277
+      }
+     },
+     {
+      "tok": 6737616,
+      "prompt": "<|endoftext|>Actual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide and it blows\nup because it runs out of memory, not because the lv is inactive.  Can you test\nagain with current rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 1.7952632904052734,
+      "a_after": {
+       "Kown_c0": 0.7367699146270752,
+       "reverse_c0": 1.5192508697509766
+      }
+     },
+     {
+      "tok": 6737587,
+      "prompt": "<|endoftext|>\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 0.5695957541465759,
+      "a_after": {
+       "Kown_c0": 0.17912842333316803,
+       "reverse_c0": 0.4850403070449829
+      }
+     },
+     {
+      "tok": 6737665,
+      "prompt": "<|endoftext|>.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide and it blows\nup because it runs out of memory, not because the lv is inactive.  Can you test\nagain with current rawhide and see if behavior persists.\n\nComment 3 Bug Zapper 2008-04-04 13:24:44 Joel Andres Granados 2008-04-07 14:46:29 UTC\nRechecked on rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 0.8680089116096497,
+      "a_after": {
+       "Kown_c0": 0.3328155279159546,
+       "reverse_c0": 0.6866059303283691
+      }
+     },
+     {
+      "tok": 6737424,
+      "prompt": "<|endoftext|>8-04-07 14:46:29 UTC\nMount Type: ---\nVerified Versions:\noVirt Team: ---\nRHEL 7.3 requirements from Atomic Host:\nCloudforms Team: ---\n\nAttachments (Terms of Use)\n\nDescription Elliot Peele 2007-07-19 14:49:21 UTC\nDescription of problem:\nAnaconda gives a fatal error saying that it can't format a logical volume and\n\nVersion-Release number of selected component (if applicable):\n\nHow reproducible:\nevery time\n\nSteps to Reproduce:\n1. Start an install on a machine with 256MB of memory.\n2. Create a partition scheme that uses lvm, but doesn't have swap.\n3. When asked anaconda prompts you to enable swap (even though you don't have a\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head",
+      "marked_token": " head",
+      "n_tokens": 257,
+      "a_before": 1.5626949071884155,
+      "a_after": {
+       "Kown_c0": 0.17996443808078766,
+       "reverse_c0": 0.8848997354507446
+      }
+     },
+     {
+      "tok": 16965589,
+      "prompt": "<|endoftext|> are already awash in structured and unstructured data.\n\nDespite these ongoing operational issues, 52 percent of survey respondents said they still consider microservices to be a \u201cflexible framework\u201d with advantages that outweigh operational challenges. The remainder were evenly split in their view that microservices represented the \u201cWild West\u201d of application delivery or, conversely, provided \u201cestablished standards\u201d for deployment.\n\nEarly proponents of microservices such as Red Hat (NYSE: RHT) also promote the architecture\u2019s dual-use capabilities. In a separate survey\u00a0released earlier this year, Red Hat found that early adopters are using the approach to deploy new applications while reworking existing apps.\n\nContinuous integration and deployment were cited in the Red Hat survey as the top benefit delivered by microservices, following by IT agility and the ability to scale.\n\nAbout the author: George Leopold\n\nGeorge Leopold has written about science and technology for more than 30 years, focusing on electronics and aerospace technology. He previously served as executive editor of Electronic Engineering Times. Leopold is the author of \"Calculated Risk: The Supersonic Life and Times of Gus Grissom\" (Purdue University Press, 2016).\n\nAdd a Comment<|endoftext|>[Mono-dev] Stability regression on recent git head",
+      "marked_token": " head",
+      "n_tokens": 257,
+      "a_before": 1.241105079650879,
+      "a_after": {
+       "Kown_c0": 0.09664832800626755,
+       "reverse_c0": 0.751592218875885
+      }
+     },
+     {
+      "tok": 6737423,
+      "prompt": "<|endoftext|>2008-04-07 14:46:29 UTC\nMount Type: ---\nVerified Versions:\noVirt Team: ---\nRHEL 7.3 requirements from Atomic Host:\nCloudforms Team: ---\n\nAttachments (Terms of Use)\n\nDescription Elliot Peele 2007-07-19 14:49:21 UTC\nDescription of problem:\nAnaconda gives a fatal error saying that it can't format a logical volume and\n\nVersion-Release number of selected component (if applicable):\n\nHow reproducible:\nevery time\n\nSteps to Reproduce:\n1. Start an install on a machine with 256MB of memory.\n2. Create a partition scheme that uses lvm, but doesn't have swap.\n3. When asked anaconda prompts you to enable swap (even though you don't have a\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs",
+      "marked_token": " cvs",
+      "n_tokens": 257,
+      "a_before": 1.0710909366607666,
+      "a_after": {
+       "Kown_c0": 0.3635593056678772,
+       "reverse_c0": 0.771037220954895
+      }
+     },
+     {
+      "tok": 16965678,
+      "prompt": "<|endoftext|> part of the effort to\nstabilise it.  Recently however we've noticed that the runtime has been\nvery unstable, in particular using the _Boehm_ GC.\n\nI can start our server with this morning's git",
+      "marked_token": " git",
+      "n_tokens": 48,
+      "a_before": 1.315871238708496,
+      "a_after": {
+       "Kown_c0": 0.3066435754299164,
+       "reverse_c0": 0.7680249214172363
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L12N5641+:c3": {
+  "pole": "L12N5641+",
+  "layer": 12,
+  "c": 3,
+  "o_star": 5,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     11,
+     10120
+    ],
+    [
+     9,
+     3973
+    ],
+    [
+     8,
+     10804
+    ],
+    [
+     11,
+     7901
+    ],
+    [
+     6,
+     3009
+    ],
+    [
+     10,
+     2419
+    ],
+    [
+     5,
+     4475
+    ],
+    [
+     11,
+     7784
+    ],
+    [
+     11,
+     4238
+    ],
+    [
+     11,
+     3238
+    ],
+    [
+     10,
+     9460
+    ],
+    [
+     10,
+     5367
+    ],
+    [
+     8,
+     2208
+    ],
+    [
+     10,
+     4706
+    ],
+    [
+     11,
+     7200
+    ],
+    [
+     8,
+     1417
+    ],
+    [
+     10,
+     3476
+    ],
+    [
+     11,
+     3293
+    ],
+    [
+     10,
+     4367
+    ],
+    [
+     9,
+     3872
+    ],
+    [
+     10,
+     856
+    ],
+    [
+     9,
+     5018
+    ],
+    [
+     10,
+     9681
+    ],
+    [
+     7,
+     8213
+    ],
+    [
+     10,
+     9032
+    ],
+    [
+     11,
+     3619
+    ],
+    [
+     11,
+     918
+    ],
+    [
+     6,
+     9400
+    ],
+    [
+     11,
+     4483
+    ],
+    [
+     8,
+     619
+    ],
+    [
+     8,
+     4731
+    ],
+    [
+     9,
+     9794
+    ],
+    [
+     11,
+     1797
+    ],
+    [
+     6,
+     2915
+    ],
+    [
+     11,
+     4862
+    ],
+    [
+     11,
+     6605
+    ],
+    [
+     10,
+     6979
+    ],
+    [
+     7,
+     6302
+    ],
+    [
+     11,
+     1421
+    ],
+    [
+     10,
+     8112
+    ],
+    [
+     11,
+     6514
+    ],
+    [
+     11,
+     6512
+    ],
+    [
+     10,
+     7808
+    ],
+    [
+     11,
+     3211
+    ],
+    [
+     9,
+     6869
+    ],
+    [
+     8,
+     2199
+    ],
+    [
+     11,
+     882
+    ],
+    [
+     10,
+     202
+    ],
+    [
+     9,
+     6556
+    ],
+    [
+     9,
+     4140
+    ]
+   ],
+   "O": [
+    [
+     11,
+     4483
+    ],
+    [
+     7,
+     7800
+    ],
+    [
+     5,
+     4475
+    ],
+    [
+     11,
+     1654
+    ],
+    [
+     6,
+     9362
+    ],
+    [
+     9,
+     2975
+    ],
+    [
+     6,
+     10924
+    ],
+    [
+     11,
+     4332
+    ],
+    [
+     6,
+     9400
+    ],
+    [
+     11,
+     9459
+    ],
+    [
+     9,
+     4140
+    ],
+    [
+     4,
+     7132
+    ],
+    [
+     5,
+     3285
+    ],
+    [
+     7,
+     5416
+    ],
+    [
+     11,
+     4085
+    ],
+    [
+     11,
+     3436
+    ],
+    [
+     7,
+     4073
+    ],
+    [
+     11,
+     1666
+    ],
+    [
+     11,
+     9023
+    ],
+    [
+     7,
+     5187
+    ],
+    [
+     9,
+     8804
+    ],
+    [
+     11,
+     1002
+    ],
+    [
+     8,
+     5726
+    ],
+    [
+     9,
+     5018
+    ],
+    [
+     9,
+     5104
+    ],
+    [
+     10,
+     6373
+    ],
+    [
+     11,
+     7351
+    ],
+    [
+     11,
+     3238
+    ],
+    [
+     8,
+     7247
+    ],
+    [
+     5,
+     3377
+    ],
+    [
+     7,
+     7178
+    ],
+    [
+     8,
+     4219
+    ],
+    [
+     10,
+     4784
+    ],
+    [
+     9,
+     3002
+    ],
+    [
+     5,
+     10142
+    ],
+    [
+     8,
+     628
+    ],
+    [
+     3,
+     571
+    ],
+    [
+     4,
+     8047
+    ],
+    [
+     7,
+     10180
+    ],
+    [
+     11,
+     6002
+    ],
+    [
+     10,
+     7472
+    ],
+    [
+     8,
+     25
+    ],
+    [
+     8,
+     6423
+    ],
+    [
+     4,
+     5589
+    ],
+    [
+     9,
+     10201
+    ],
+    [
+     6,
+     2507
+    ],
+    [
+     10,
+     8166
+    ],
+    [
+     10,
+     6003
+    ],
+    [
+     9,
+     8869
+    ],
+    [
+     4,
+     1880
+    ]
+   ],
+   "random": [
+    [
+     11,
+     5586
+    ],
+    [
+     7,
+     1239
+    ],
+    [
+     5,
+     4527
+    ],
+    [
+     11,
+     913
+    ],
+    [
+     6,
+     5466
+    ],
+    [
+     9,
+     3876
+    ],
+    [
+     6,
+     7625
+    ],
+    [
+     11,
+     3081
+    ],
+    [
+     6,
+     7095
+    ],
+    [
+     11,
+     5484
+    ],
+    [
+     9,
+     4733
+    ],
+    [
+     4,
+     9982
+    ],
+    [
+     5,
+     1554
+    ],
+    [
+     7,
+     3551
+    ],
+    [
+     11,
+     6147
+    ],
+    [
+     11,
+     6163
+    ],
+    [
+     7,
+     2993
+    ],
+    [
+     11,
+     4435
+    ],
+    [
+     11,
+     3766
+    ],
+    [
+     7,
+     4298
+    ],
+    [
+     9,
+     3502
+    ],
+    [
+     11,
+     4666
+    ],
+    [
+     8,
+     4273
+    ],
+    [
+     9,
+     2706
+    ],
+    [
+     9,
+     9622
+    ],
+    [
+     10,
+     10324
+    ],
+    [
+     11,
+     945
+    ],
+    [
+     11,
+     3198
+    ],
+    [
+     8,
+     863
+    ],
+    [
+     5,
+     6872
+    ],
+    [
+     7,
+     7105
+    ],
+    [
+     8,
+     6936
+    ],
+    [
+     10,
+     8689
+    ],
+    [
+     9,
+     7120
+    ],
+    [
+     5,
+     5962
+    ],
+    [
+     8,
+     2897
+    ],
+    [
+     3,
+     800
+    ],
+    [
+     4,
+     944
+    ],
+    [
+     7,
+     7601
+    ],
+    [
+     11,
+     8174
+    ],
+    [
+     10,
+     909
+    ],
+    [
+     8,
+     6419
+    ],
+    [
+     8,
+     760
+    ],
+    [
+     4,
+     1075
+    ],
+    [
+     9,
+     719
+    ],
+    [
+     6,
+     9305
+    ],
+    [
+     10,
+     176
+    ],
+    [
+     10,
+     10781
+    ],
+    [
+     9,
+     2248
+    ],
+    [
+     4,
+     3195
+    ]
+   ],
+   "K_c2": [
+    [
+     9,
+     3973
+    ],
+    [
+     11,
+     10120
+    ],
+    [
+     10,
+     8112
+    ],
+    [
+     9,
+     9803
+    ],
+    [
+     7,
+     10471
+    ],
+    [
+     7,
+     6699
+    ],
+    [
+     8,
+     10804
+    ],
+    [
+     8,
+     2686
+    ],
+    [
+     10,
+     856
+    ],
+    [
+     9,
+     5875
+    ],
+    [
+     6,
+     7223
+    ],
+    [
+     10,
+     7086
+    ],
+    [
+     11,
+     1492
+    ],
+    [
+     10,
+     2419
+    ],
+    [
+     9,
+     10027
+    ],
+    [
+     10,
+     845
+    ],
+    [
+     11,
+     8380
+    ],
+    [
+     10,
+     5687
+    ],
+    [
+     11,
+     1480
+    ],
+    [
+     7,
+     7956
+    ],
+    [
+     10,
+     7903
+    ],
+    [
+     5,
+     8255
+    ],
+    [
+     10,
+     3773
+    ],
+    [
+     11,
+     7901
+    ],
+    [
+     10,
+     3017
+    ],
+    [
+     8,
+     1684
+    ],
+    [
+     11,
+     2263
+    ],
+    [
+     10,
+     9219
+    ],
+    [
+     11,
+     8703
+    ],
+    [
+     8,
+     21
+    ],
+    [
+     6,
+     11000
+    ],
+    [
+     6,
+     3009
+    ],
+    [
+     8,
+     6612
+    ],
+    [
+     6,
+     4825
+    ],
+    [
+     5,
+     6936
+    ],
+    [
+     11,
+     8910
+    ],
+    [
+     10,
+     9617
+    ],
+    [
+     9,
+     2882
+    ],
+    [
+     11,
+     4627
+    ],
+    [
+     7,
+     245
+    ],
+    [
+     7,
+     580
+    ],
+    [
+     7,
+     8213
+    ],
+    [
+     11,
+     6270
+    ],
+    [
+     10,
+     8693
+    ],
+    [
+     6,
+     9081
+    ],
+    [
+     11,
+     6411
+    ],
+    [
+     10,
+     3284
+    ],
+    [
+     10,
+     9032
+    ],
+    [
+     7,
+     5587
+    ],
+    [
+     10,
+     8984
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5261366980324058,
+     "crossO": 0.09427332570805057,
+     "crossK_c2": 0.2340528827569621,
+     "random": -0.00299922952356426
+    },
+    "contexts": [
+     {
+      "tok": 6907473,
+      "prompt": "<|endoftext|>Some of the features of Chef Provisioning:\n\n* Describe your application cluster with a set of `machine` resources\n* Deploy many copies of your application cluster (test, integration, production \u2026)\n* Spread your cluster across different clouds and machines for redundancy and availability\n* Orchestrate your deployments, making sure (for example) the database primary comes up before any secondaries\n* Speed up your deployments by parallelizing machines with `machine_batch`\n* Standardize your fleet, and speed up rollouts by creating images without losing the power to patch, using `machine_image`\n* Scale your services effortlessly with `load_balancer` and the `machine` resource.\n\nMachines: Dead Simple\n\nThis is the recipe to deploy a database machine with mysql on it. Stick this in a file if you want to follow along.\n\n[code language=\u201druby\u201d]# mycluster.rb\nrequire \u2018chef/provisioning\u2019\nmachine \u2018db\u2019 do\nrecipe \u2018mysql\u2019\n\nTo run this, we\u2019ll need to install Chef and Provisioning, set `CHEF_DRIVER` to our cloud provider, and run the recipe. That\u2019s all there is to it.\n\nChef Provisioning release candidate is included with the ChefDK! So install that first.\n\n#### Pick a Cloud, Any",
+      "marked_token": " Any",
+      "n_tokens": 257,
+      "a_before": 1.9657580852508545,
+      "a_after": {
+       "identity": 1.9657580852508545,
+       "own": 0.07290326803922653,
+       "crossO": 1.921761155128479,
+       "crossK_c2": 0.30943384766578674,
+       "random": 1.9432333707809448
+      }
+     },
+     {
+      "tok": 499381,
+      "prompt": "<|endoftext|>, in China, Korea, and Japan, copying has long been considered a valuable practice. Through works of art spanning ancient to contemporary times, \"Copies and Invention in East Asia\" challenges our understanding of originality, and presents copying as an act of imaginative interpretation. The exhibition includes burial goods that conjure a world for the deceased; Buddhist sculptures produced in multiples to amplify religious experience and meaning; paintings in which a master\u2019s brushstrokes are faithfully duplicated as a way of shaping the self; and contemporary works that address multiplicity and duplication in the modern world.\n\nPrice: free<|endoftext|>\nVaraluz 293M01ZG Fascination 1-Light Hex Mini Pendant - Zen Gold Finish with Recycled Champagne Glass\n\nBreathtaking\u2026that's what came to mind when we saw the ruins of an old Nevada mine at sunset. The walls had been constructed of wine bottles and mud. All those old bottles arranged so perfectly and capturing the sunlight, what better inspiration for a lighting family? We mimicked the bottle ends with recycled steel circles of varying sizes filled with recycled glass discs. Rarely before has a design based in \"old\" seemed so powerfully new.<|endoftext|>Engagement Invitation Card Maker Template\n\n21 * 29.7 cm\n\nCustomize",
+      "marked_token": "ize",
+      "n_tokens": 257,
+      "a_before": 1.3991003036499023,
+      "a_after": {
+       "identity": 1.3991003036499023,
+       "own": 0.48832839727401733,
+       "crossO": 1.3897730112075806,
+       "crossK_c2": 0.7532150745391846,
+       "random": 1.3991003036499023
+      }
+     },
+     {
+      "tok": 4476874,
+      "prompt": "<|endoftext|> Terms. literarily, the prevailing atmosphere or emotional aura of a word. narrative. an adjective that describes words, phrases,.In medieval England there were nomadic mercenaries who wandered the.Kids can learn 12 feelings, emotions and other adjectives in this upbeat, fun preschool kids learning video.\n\nMiddle English Verbs of Emotion and Impersonal\n\nGerman does seem to have a lot of evocative words for emotions \u2014 which.An A-Z list of emotions in English to describe your positive or negative feelings,.In this paper I will show to what extent the same embodied expressions underlie the expression of Old English emotions in both the language and the visual modes.\n\nCan you decode these emotions? | Body language, Facial\n\nWriting Medieval Dialogue - Lisa Shea\n\nSpinner\u2014Print the pictures representing feeling words and paste them on a.These are what I call High Emotion Words. 380 High Emotion Words Guaranteed to Make You more.\n\nHow to Speak Old English in the Medieval Times\n\nMiddle English Word List for the West Midlands and Northumbria.\n\nFree thesaurus definition of feeling or expressing strong emotions from the Macmillan English Dictionary - a free English dictionary online with thesaurus and with.View the Word List that Spotlight programs use Toggle navigation.\n\nGamut | Define",
+      "marked_token": " Define",
+      "n_tokens": 257,
+      "a_before": 0.8357654809951782,
+      "a_after": {
+       "identity": 0.8357654809951782,
+       "own": 0.6042793989181519,
+       "crossO": 0.8766569495201111,
+       "crossK_c2": 0.754535973072052,
+       "random": 0.8254691958427429
+      }
+     },
+     {
+      "tok": 1020637,
+      "prompt": "<|endoftext|>.\n\nDisruptive Inquiry. Asking great questions is one sure way to get people to think differently, especially when it flies in the face of obvious long-held opinions and attitudes. A disruptive question is one that shocks people into new avenues of thinking that would otherwise not surface at all. Sometimes it\u2019s just asking a question that hasn\u2019t been asked in a long time because they answer seems so obvious. For example, if you asked what could our rivals do that would really hurt our company? The creative answers you get could very well form the basis for a new strategic plan of what your company needs to do. Disruptive inquiry is about asking questions that make people curious to explore the answers, which can be very revealing. This can drive both innovation and solutions.\n\nProblem-Solving. But this isn\u2019t your average, run-of-the-mill problem solve. What\u2019s needed in the 21st century organizational environment is highly creative problem-solving that can find solutions in unexpected and surprising places. Once again it\u2019s about breaking habitual or traditional lines of thought in order to see solutions wherever they may be, often from sources that seem only tangentially related to your company, if at all. It\u2019s about seeing the whole world with fresh eyes.\n\nNimbleness. Jack be nimble",
+      "marked_token": "ble",
+      "n_tokens": 257,
+      "a_before": 1.790079116821289,
+      "a_after": {
+       "identity": 1.790079116821289,
+       "own": 0.5906527042388916,
+       "crossO": 1.744051456451416,
+       "crossK_c2": 0.8677605390548706,
+       "random": 1.790079116821289
+      }
+     },
+     {
+      "tok": 16898064,
+      "prompt": "<|endoftext|> agile methodologies here so I have specific ta...\n\n    \u20ac159 - \u20ac476\n   ",
+      "marked_token": "   ",
+      "n_tokens": 18,
+      "a_before": 0.8479481935501099,
+      "a_after": {
+       "identity": 0.8479481935501099,
+       "own": 0.5202454328536987,
+       "crossO": 0.8450247049331665,
+       "crossK_c2": 0.6865081787109375,
+       "random": 0.871680498123169
+      }
+     },
+     {
+      "tok": 16898063,
+      "prompt": "<|endoftext|> agile methodologies here so I have specific ta...\n\n    \u20ac159 - \u20ac476\n",
+      "marked_token": "\n",
+      "n_tokens": 17,
+      "a_before": 0.8808624744415283,
+      "a_after": {
+       "identity": 0.8808624744415283,
+       "own": 0.4476300776004791,
+       "crossO": 0.7180724740028381,
+       "crossK_c2": 0.6650426983833313,
+       "random": 0.9107778072357178
+      }
+     },
+     {
+      "tok": 820038,
+      "prompt": "<|endoftext|> 000 INR salary.\n\nSalary: Data Manager in Andhra Pradesh\n\nProfession Data Manager is the highly paid in Andhra Pradesh. The wage is 500000 INR. Next comes Maharashtra and Karnataka.\n\nSimilar vacancies rating by salary in Andhra Pradesh\n\nAmong similar professions in Andhra Pradesh the highest-paid are considered to be Website Manager. According to our website the average salary is 2100000 INR. In the second place is Content Manager with a salary 308333 INR, and the third - It Infrastructure Manager with a salary 116690 INR.\n\nSimilar jobs\n\nData Management 10 Lakh / Yr\nSampoorna Consultants Pvt. Ltd, Hyderabad\nProcess and Data Management Analyst\nJPMorgan Chase, Hyderabad,Andhra Pradesh\nData Specialist Master Data Management\nIBM India Pvt Ltd, Hyderabad/ Secunderabad\nData Management Associate 18000 to 20000 per months\nMarathon Electric India<|endoftext|>Event LIFT-NL Conference 2022 starts on September 23, 2022 at 8:30:00 AM -0330\nSessions: Reading Conferences: Powerful Goal-Directed Instruction Using Skill Progressions\nLocation: Salon D - 9/23/22, 11:00 AM -",
+      "marked_token": " -",
+      "n_tokens": 257,
+      "a_before": 0.7171719074249268,
+      "a_after": {
+       "identity": 0.7171719074249268,
+       "own": 0.35944029688835144,
+       "crossO": 0.4084474444389343,
+       "crossK_c2": 0.7448071241378784,
+       "random": 0.7087839245796204
+      }
+     },
+     {
+      "tok": 7723630,
+      "prompt": "<|endoftext|> income money for apples?\n\u2022 Milk2cheese\nFrom 40 liters of milk is produced 8 kg of cheese how many liters of milk are needed to produce 2 kg of cheese?\n\u2022 DIY press\nUnder socialism regime was in some socialist countries to own a typewriter requires special permission. That has hindered the spread of DIY literature (manually transcribed through carbon copy paper for typewriters). Calculate how many typewriters today c\n\u2022 Watering can\nA watering can full of water weighs 11 kg, the weight of water is 10 kg greater than the weight of an empty watering can, how much is the weight of the watering can?\n\u2022 Water container\nContainer with water weighs 1.48 kg. When we cast 75% of water container of water weight 0.73 kg. How heavy is an empty container?\n\u2022 Warehouses\nTo four warehouses is going cement in 25 kg bags. To first one third, to second quarter of the total. The third store got two thirds of the rest, and the last 310 tons came to fourth. How many cement is in all warehouses and how much got every one?<|endoftext|># elementary\n\n[\u02ccel\u026a\u02c8m\u025bnt\u0259ri]\n\n",
+      "marked_token": "]\n\n",
+      "n_tokens": 257,
+      "a_before": 0.45299121737480164,
+      "a_after": {
+       "identity": 0.45299121737480164,
+       "own": 0.3297951817512512,
+       "crossO": 0.4250587224960327,
+       "crossK_c2": 0.538411021232605,
+       "random": 0.45299121737480164
+      }
+     },
+     {
+      "tok": 4110851,
+      "prompt": "<|endoftext|>Z Series Conical Drum Powder Sifter. 1.Type: Pre-cleaner. 2.Model: SCQZ Series. 3.power: 5.5/11kw. 4.Application: breaking the agglomerate effectively and separating large impurities such as straw, rope, paper, stones and so on from the powdery material.\n\nCustomized Stainless Steel Cone Strainer, Stainless Steel ...\n\n2019-7-4\u2002\u00b7\u2002If you are finding wire mesh cone strainer filter, wire mesh conical strainer, pipeline cone strainers, cone shaped stainless steel mesh sieve or conical line strainer factory in China, we will be your best choose! We have our own factory, so we can give you a cheap price!\n\nSorting Out Strainers: Colanders vs. Sieves\n\n2021-9-22\u2002\u00b7\u2002A classic conical shaped French sieve, called a chinois (pronounced sheen-WAH), has a double layer of fine mesh (which can withstand the pressure of a wooden spoon or pestle forcing solids through it) and is generally considered the Rolls-Royce of sieves. A French sieve, or chinois (top) and a single-mesh sieve \u2026\n\nCo Mill,",
+      "marked_token": ",",
+      "n_tokens": 257,
+      "a_before": 2.9348762035369873,
+      "a_after": {
+       "identity": 2.9348762035369873,
+       "own": 1.631886601448059,
+       "crossO": 3.01167893409729,
+       "crossK_c2": 2.868617057800293,
+       "random": 2.9195103645324707
+      }
+     },
+     {
+      "tok": 13503487,
+      "prompt": "<|endoftext|>k jumping\u00a0mto it will emerge as a slightly more\u00a0intelligent, slightly less c>ap coloured gonk\u00a0at the bottom Why does this happen \u00a0Beals me. but it works all the same\u00a0NB: Does not work with Worbench 1.3.\n\nAuthors: Digital Illusions\n\nOr. to give it its proper title - Micro fkshfiaca. because ust like US Gold's\u00a0awesome graphic adventure, its a tale ol\u00a0one man and fits piatlomis. only ihns lime\u00a0there tsn t any ot that tiresome storyline\u00a0business And the gtaphes are much,\u00a0much smaller ol course\n\nPsygnosis have presented us with this small but perfectly formed demo\u00a0consisting ot a selection ol levels Horn\u00a0their up-and-coming release We've\u00a0dscovered that there's a certain credibility\u00a0gap between when Psygnoss say a game\u00a0will be ou1 and when it actually manages\u00a0lo hit the streets (just look at Hied Guns\u00a0or Combat AirPairoitoi eiampie) so let s\u00a0just avoid embarrasment all round and say\u00a0el be out laler I tvs year Probably\n\nWhat to do ihent Weil, tor Mile or no",
+      "marked_token": " no",
+      "n_tokens": 257,
+      "a_before": 3.4803237915039062,
+      "a_after": {
+       "identity": 3.4803237915039062,
+       "own": 0.964293360710144,
+       "crossO": 3.419259786605835,
+       "crossK_c2": 1.5687055587768555,
+       "random": 3.4918060302734375
+      }
+     },
+     {
+      "tok": 8866936,
+      "prompt": "<|endoftext|> of Search D21/59, 148, 168, D21/155; 446/450, 451, 269\n\nReferences Cited\n\nU.S. PATENT DOCUMENTS\nD. 208,641 9/1967 Strauss D21/155 X\nD. 368,120 3/1996 Hamlin D21/59\n800,741 10/1905 Howard 446/269\n4,921,458 5/1990 Greenwood 446/269 X\n\nThe ornamental design for a free wheeling toy, as shown.\n\nDESCRIPTION\n\nFIG. 1 is a perspective view of a free wheeling toy showing my new design;\nFIG. 2 is a front-elevational view thereof;\nFIG. 3 is a right-hand, side-elevational view thereof;\nFIG. 4 is a left-hand, side-elevational view thereof;\nFIG. 5 is a rear view thereof;\nFIG. 6 is a top view thereof;\nFIG. 7 is a bottom view thereof;\nFIG. 8 is a perspective view of the left portion thereof, shown separately for clarity of illustration; and,\nFIG. 9 is a cross-sectional view taken along lines 9\u2014",
+      "marked_token": "\u2014",
+      "n_tokens": 257,
+      "a_before": 1.1087197065353394,
+      "a_after": {
+       "identity": 1.1087197065353394,
+       "own": 0.3883110284805298,
+       "crossO": 0.8168660998344421,
+       "crossK_c2": 1.0632835626602173,
+       "random": 1.090317726135254
+      }
+     },
+     {
+      "tok": 17080094,
+      "prompt": "<|endoftext|> going back several generations and was very knowledgable. We signed a contract to the effect that if we were ever to surrender the dog it would be into the breeder\u2019s care: and that was that.</p> <p>We were selective when we met the puppies: carefully observing their demeanor. Being new dog caregivers, we felt that a low-key, even-tempered dog would be best for us and our new canine companion. Bowie seemed like the calmest puppy of the whole litter \u2013 he adorably fell asleep in our laps \u2013 twice. The day we were going to pick Bowie up and take him home, we were greeted by a Bowie I\u2019d not seen in our visits to that point \u2013 running around the house at full speed! Shaking his toys with no small amount of faux puppy violence! Prancing! It never occurred to me until that moment that a puppy\u2019s demeanor could vary so drastically from one hour of the day to the next.</p> <figure class=\"narrow-figure\"> <video src=\"https://photos.tylercipriani.com/videos/2019-09-16_bowie.mp4\" webkit-playsinline=\"true\" playsinline=\"true\" autoplay=\"true\" muted=\"true\" loop=\"true\"></",
+      "marked_token": "\"></",
+      "n_tokens": 257,
+      "a_before": 1.2867448329925537,
+      "a_after": {
+       "identity": 1.2867448329925537,
+       "own": 0.9174302816390991,
+       "crossO": 1.0416942834854126,
+       "crossK_c2": 1.1955735683441162,
+       "random": 1.322837233543396
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.6988193131230468,
+     "reverse_c2": 0.410365081532915
+    },
+    "contexts": [
+     {
+      "tok": 17432014,
+      "prompt": "<|endoftext|> strikeouts.\n\nWho\u2019s hot?\n\nEdwin Encarnacion (DH) .290 AVG, .937 OPS, 17 HR, 44 RBI\n\nJose Bautista (RF) .288, 1.037 OPS, 12 HR, 28 RBI (in his last 30 games)\n\nDarren Oliver (RP) 1.71 ERA, 22 SO in 21.0 IP (hasn\u2019t given up a hit in his last four appearances)\n\nWho\u2019s not?\n\nJP Arencibia (C) .227 AVG, .264 OBP, 55 SO\n\nFrancisco Cordero (RP) 5.70 ERA, .330 AVG, 2/5 S/SVO, 4 Losses\n\nProbable starters\n\nEdwin Jackson (2-3, 3.11 ERA) vs. Brandon Morrow (7-3, 2.90 ERA)\n\nChien-Ming Wang (1-2, 5.11 ERA) vs. Henderson Alvarez (3-5, 3.76 ERA)\n\nStephen Strasburg (7-1, 2.41 ERA) vs. Kyle Drabek (4-6, 4.43 ERA)\n\nYou Might Like...<|endoftext|>TNA Wrestling logo",
+      "marked_token": " logo",
+      "n_tokens": 257,
+      "a_before": 0.9186873435974121,
+      "a_after": {
+       "Kown_c2": 0.6146883964538574,
+       "reverse_c2": 0.8566548824310303
+      }
+     },
+     {
+      "tok": 17587541,
+      "prompt": "<|endoftext|> Twitter site to its official look. But the hackers had been able to swap out the official background image of a Jeep with a Cadillac logo and an old sedan that was \"painted\" with McDonald's logo and colors. That specific \"creative\" would imply that the same party may have hacked Jeep and Burger King.\n\nThe Jalopnik news site attributed the Jeep hack, like the McDonald's violation on Monday, to the Anonymous-affiliated LulzSec \"faction\" of digiterati.\n\nA\u00a0couple of tweets from the hackers read \"#BOOTYGANG #ITHUG\" and \"We got sold to @Cadillac because we caught our employees doing these in the bathroom =[,\" with a photo attached of a man holding a bottle of pills.\n\nWhile it isn't clear whether the hackers knew of it, Chrysler fired 13 Jeep workers from its Detroit plant in September 2010 after a local TV-news report showed them drinking alcohol and smoking marijuana over their shift breaks for a few days. The company reinstated them last fall after a third-party arbitrator sided with the United Auto Workers, which had filed a grievance on their behalf.\n\nCadillac said that it wasn't responsible for the Jeep hack.<|endoftext|>Peace Bridge Essay\n\nopinion Essay\n1195 words\n",
+      "marked_token": "\n",
+      "n_tokens": 257,
+      "a_before": 0.47763100266456604,
+      "a_after": {
+       "Kown_c2": 0.3226451277732849,
+       "reverse_c2": 0.4437244236469269
+      }
+     },
+     {
+      "tok": 11293974,
+      "prompt": "<|endoftext|>\u2019re more likely to come across as an engaging and personable individual.\n\n6. Watch your speed \u2013 Be conscious of the pace at which you are speaking. I find that my mind races when I\u2019m nervous and the affect that this has in a phone interview could cost you an opportunity of a face to face meeting or a job offer.Remember that a moment silence is ok! It probably feels like a lifetime but, in reality, it\u2019s probably only a matter of seconds. Take a breath, gather your thoughts and calm your nerves before continuing.\n\n7. No distractions \u2013 Put your phone away and out of sight, ensure the TV is completely off, and sit in a quiet space without others coming in and out of the room. It doesn\u2019t take much to get distracted and lose your train of thought.\n\nWith the right preparation, your initial phone or Skype interview can give you the opportunity to make a great first impression with your new employer and take you one step closer to securing an exciting new role.\n\nBy following the tips above, I hope you\u2019ll feel more comfortable and better prepared the next time you\u2019re invited to interview.<|endoftext|>\nWhen you're looking for a job, social media can help you meet people, renew contacts and find employers\n\nDan Klamm / Syracuse University By",
+      "marked_token": " By",
+      "n_tokens": 257,
+      "a_before": 2.12408709526062,
+      "a_after": {
+       "Kown_c2": 0.6803663969039917,
+       "reverse_c2": 1.5141934156417847
+      }
+     },
+     {
+      "tok": 13853823,
+      "prompt": "<|endoftext|> Institute of Remote Sensing & GIS Research at Peking University and as a senior transportation planner and GIS analyst with the Los Angeles County Metropolitan Transportation Authority.\n\nDr. Xu's publications include:\n\n  \u2022 Gao Y, Liu J, Xu Y, Mu L, Liu Y. A Spatiotemporal Constraint Non-Negative Matrix Factorization Model to Discover Intra-Urban Mobility Patterns from Taxi Trips. Sustainability. 2019; 11(15):4214. https://doi.org/10.3390/su11154214\n  \u2022 Gao Y, Jiang D, Xu Y. Optimize taxi driving strategies based on reinforcement learning. International Journal of Geographical Information Science. 2018; 32:8, 1677-1696, DOI: 10.1080/13658816.2018.1458984.\n\nShe is a post-doctoral fellow with Dr. Rima Habre in the USC MADRES Center.<|endoftext|>Trauma center vows never to leave the emotionally wounded behind\n\nPTSD, which can permanently disrupt sufferers\u2019 lives, is still considered shameful in Israeli society.\n\nShir Peled (inset) at an 'Epoch Times' magazine business convention in Israel (photo credit: Courtesy)\n",
+      "marked_token": ")\n",
+      "n_tokens": 257,
+      "a_before": 1.5503902435302734,
+      "a_after": {
+       "Kown_c2": 0.5043610334396362,
+       "reverse_c2": 0.9264124631881714
+      }
+     },
+     {
+      "tok": 17702029,
+      "prompt": "<|endoftext|> a dangerous condition for pets or kids kenneled in the back. And although kennels are ventilated, body heat and perspiration can collect inside, boosting temperatures even higher.\n\nFortunately, the children emerged from the kennels unharmed. Cheeks told police that she checked in on them regularly to make sure they were okay\u2014at least, as okay as one can be in a dog kennel.\n\nChildren should always ride in an NHTSA-approved child seat until they're old enough and big enough to use regular seat belts. The last time we checked, no dog kennels have been certified for use with children.\n\nThe NHTSA Revises Safety Standards\nThe Drive<|endoftext|>\nTwo containers each contain equal amounts of gas in\nidentical volumes. The containers are completely\ninsulated from their surroundings and are fitted\nwith pistons. The gas in container 1 at a higher\ntemperature than the gas in container 2. The gasses\nare allowed to expand and move their pistons until\nthe containers each have twice their initial volume.\nWhich expansion does more work?\n\nA) Container 1\nB) Container 2\nC) There is equal work done in each case.\n\nGet this answer with Chegg Study<|endoftext|>To Helmet or Not To",
+      "marked_token": " To",
+      "n_tokens": 257,
+      "a_before": 3.879265546798706,
+      "a_after": {
+       "Kown_c2": 0.921749472618103,
+       "reverse_c2": 2.2214314937591553
+      }
+     },
+     {
+      "tok": 11263845,
+      "prompt": "<|endoftext|>urban-low-income-youths-academic-outcomes/\nhttps://www.inegi.org.mx/contenidos/saladeprensa/boletines/2020/OtrTemEcon/ENDUTIH_2019.pdf\nhttps://www.unicef.org/press-releases/unequal-access-remote-schooling-amid-covid-19-threatens-deepen-global-learning\n\nAna Vignon, Highlands International School M\u00e9xico\nAna Luisa Coello de la Cruz, Highlands International School Mexico\nMonserrat Dom\u00ednguez Garc\u00eda, Highlands International School Mexico\nVer\u00f3nica L\u00f3pez Hoyo, Highlands International School M\u00e9xico\n\nI have been a Physics teacher for Middle and Highschool for the last 18 years, and each year seems like the firs one. Each year is a new challenge full with excitement. Each year I get to learn more from my students. I am an Industrial Engineer with a Master in Education. I am married and have two sons. My students have been presenters as ISTE four times.\n\nPeople also viewed\n\n5 Tips for Digital Portfolios in the Classroom\nClick Here: Using Online Tools to Elevate Your Teaching\nVirtual Reality Scavenger Hunts ... Make Your Own!!<|endoftext|>Seaview Mandarin Tutors &",
+      "marked_token": " &",
+      "n_tokens": 257,
+      "a_before": 0.9113513827323914,
+      "a_after": {
+       "Kown_c2": 0.557574987411499,
+       "reverse_c2": 0.5264210104942322
+      }
+     },
+     {
+      "tok": 12531260,
+      "prompt": "<|endoftext|> digital services\n  \u2022 customer experience\n\nAs with everything regarding digital transformation, the metrics should mirror the organization\u2019s structure and needs.\n\nTransport, finance, government, society, medicine \u2013 all of the major industries are welcoming digital innovations. Customers are looking for companies and products that provide a comfortable digital experience. And companies are looking for ways to leverage technology. The time for digital transformation is now.\n\nAre you interested in news from the world of software development? Subscribe to our newsletter and receive a list of the most interesting information.\n\n    COMMENTS (1) comments arrow\n\n    1. Woah! I\u2019m really enjoying the template/theme of this blog.\n      It\u2019s simple, yet effective. A lot of times it\u2019s difficult to get that \u201cperfect balance\u201d\n      between superb usability and visual appeal. I must say that you\u2019ve done a fantastic job with this.\n\n      Additionally, the blog loads extremely fast for me on Safari.\n      Excellent Blog!<|endoftext|>Helen Twose\n\nHelen Twose on KiwiSaver and you\n\nHelen Twose: Who's in KiwiSaver line when death strikes?\n\nAdd a comment\n\nWhen deceased doesn't leave a will a number of people can apply for payment of the balance of the account.\n\nPhoto / Thinkstock\n",
+      "marked_token": "\n",
+      "n_tokens": 257,
+      "a_before": 0.2133660912513733,
+      "a_after": {
+       "Kown_c2": -0.013601895421743393,
+       "reverse_c2": 0.10230835527181625
+      }
+     },
+     {
+      "tok": 3745199,
+      "prompt": "<|endoftext|> York, the sinking of the Titanic, the 1918 flu pandemic, the Dust Bowl, the 2004 tsunami and Hurricane Katrina.\n\nShe offers eyewitness accounts and lively anecdotes: a survivor clinging to a barn roof as floodwaters full of debris wiped out Johnstown, Pa., or a man saving his children from the Chicago fire by burying them in beach sand.\n\nEqually fascinating is her exploration of the causes of each disaster. For example, Chicago was built on swampland and elevated on a framework of wooden sidewalks and bridges. Those, along with oxygen in underground tunnels, helped fuel the inferno. And how interesting that library philanthropist Andrew Carnegie was a member of the private fishing club whose faulty dam was to blame for the Johnstown flood.\n\n-- Jean Westmoore\n\nHave lunch with Santa from 11 a.m. to noon Saturday at the Herschell Carrousel Factory Museum, 180 Thompson St., North Tonawanda. Mrs. Clause will tell stories at 1 p.m. Cost is $8. Call 693-1885 for information.\n\nHeating a sponge in a microwave for two minutes can kill the bacteria that can settle on the sponge.\n\n-- From \"TIME for Kids Big Book of Why\"<|endoftext|>\n\nPublished on",
+      "marked_token": " on",
+      "n_tokens": 257,
+      "a_before": 0.1989847719669342,
+      "a_after": {
+       "Kown_c2": 0.17611078917980194,
+       "reverse_c2": 0.1362185776233673
+      }
+     },
+     {
+      "tok": 17426797,
+      "prompt": "<|endoftext|> full article\nMore Free agency<|endoftext|>Hira Industries\nGood to float... From construction and building materials Hira Industries has ventured forth into newer territories. Image Credit: Supplied\n\nHira industries, which cuts its teeth in the construction sector, has launched a new product line \u2013 'AeroFun' that specializes in durable and lightweight\u00a0fitness and leisure aqua and outdoor products. These\u00a0are meant to provide\u00a0 fun and safe options for individuals to work out or take to water.\n\nThese consist of consists of water mats, rubber dumbbells and yoga mats. Umesh Unni, General Manager,\u00a0said the introduction was the result of a growing demand for aqua and outdoor sports. \u201cWe saw an area of our business that had room to grow and decided to launch this new range of products,\" he said.\n\n\"While this is the first time we have ventured in this new line of business, we are excited to introduce a never-before-seen water training technology that is perfect for fitness routines, to boost holistic health.\u201d\n\nWater training offers massive benefits for form, function and fitness. Aquatic exercise is recommended for boosting circulation, reducing stress and pressure on bones and joints, reducing recovery between workouts, and much more.<|endoftext|>99\u00a2 per month. Save 90%\n",
+      "marked_token": "%\n",
+      "n_tokens": 257,
+      "a_before": 0.08263978362083435,
+      "a_after": {
+       "Kown_c2": -0.0977792963385582,
+       "reverse_c2": -0.03760808706283569
+      }
+     },
+     {
+      "tok": 4951530,
+      "prompt": "<|endoftext|> he has sought to uncover information about, and encourage investigations into, Mr. Trump\u2019s rivals, including Mr. Biden.\n\nMr. Parnas, who has known Mr. Giuliani for years, worked with Mr. Fruman to connect Mr. Giuliani to Ukrainian prosecutors who provided information to Mr. Giuliani, as The Times revealed in May.\n\nMr. Parnas and Mr. Fruman are based in South Florida, and are executives of an energy company that donated $325,000 to a pro-Trump super PAC last year, prompting a Federal Election Commission complaint by a nonpartisan campaign finance watchdog accusing the men and the company of violating campaign finance laws.\n\nLast month, Mr. Giuliani sought to minimize the significance of the campaign finance inquiry into the two men.\n\n\u201cThey had a campaign finance issue,\u201d he said in an interview late last month. \u201cI referred them to a campaign finance expert who pretty much resolved it.\u201d\n\nTheir lawyer, John M. Dowd, who previously represented Mr. Trump against the special counsel\u2019s inquiry, did not immediately respond to a request for comment about the arrest.\n\nThis is a developing story. Check back for updates.\n\nNicholas Fandos and Kenneth P. Vogel contributed reporting.\n\nSource link<|endoftext|>99\u00a2 per month. Save 90%\n",
+      "marked_token": "%\n",
+      "n_tokens": 257,
+      "a_before": -0.038008011877536774,
+      "a_after": {
+       "Kown_c2": -0.17110711336135864,
+       "reverse_c2": -0.11894778907299042
+      }
+     },
+     {
+      "tok": 17702028,
+      "prompt": "<|endoftext|>, a dangerous condition for pets or kids kenneled in the back. And although kennels are ventilated, body heat and perspiration can collect inside, boosting temperatures even higher.\n\nFortunately, the children emerged from the kennels unharmed. Cheeks told police that she checked in on them regularly to make sure they were okay\u2014at least, as okay as one can be in a dog kennel.\n\nChildren should always ride in an NHTSA-approved child seat until they're old enough and big enough to use regular seat belts. The last time we checked, no dog kennels have been certified for use with children.\n\nThe NHTSA Revises Safety Standards\nThe Drive<|endoftext|>\nTwo containers each contain equal amounts of gas in\nidentical volumes. The containers are completely\ninsulated from their surroundings and are fitted\nwith pistons. The gas in container 1 at a higher\ntemperature than the gas in container 2. The gasses\nare allowed to expand and move their pistons until\nthe containers each have twice their initial volume.\nWhich expansion does more work?\n\nA) Container 1\nB) Container 2\nC) There is equal work done in each case.\n\nGet this answer with Chegg Study<|endoftext|>To Helmet or Not",
+      "marked_token": " Not",
+      "n_tokens": 257,
+      "a_before": 5.163088798522949,
+      "a_after": {
+       "Kown_c2": 1.427239179611206,
+       "reverse_c2": 2.947047710418701
+      }
+     },
+     {
+      "tok": 11269716,
+      "prompt": "<|endoftext|> calling to follow up and see if their strategic plans have changed and they will need your help in the next few months.\u00a0 Then send a note thanking them for their time.\u00a0 The follow up note is as important as the call.\u00a0 It gives them something to file away to contact you later.\u00a0 Make this single call to each of the 3 people you contacted at the company every 3 months. You are establishing yourself as a candidate who needs to be called.\n\nScary?\u00a0 For many people it is. If you really want to work for a company at a particular job, it is the best way to be considered for that job that I know of.\n\nSomething To Do Today\n\nIf you really are qualified for a job at those companies, write down your accomplishments so that you have crib notes.\u00a0 Now introduce yourself to the big boss who can give you a job.\n\nTomorrow:\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 Intelligent use of recruiters\n\nLater:\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 Get famous, get a job\n\nSneaky no good cops set a trap for me\n\nKatrina, FEMA and who\u2019s in charge of you\n\nA surprisingly great trumpet appeared\n\nBrass knuckles and the law<|endoftext|>Education and the Production of Space : Political Pedagogy, Geography, and Urban Revolution book cover",
+      "marked_token": " cover",
+      "n_tokens": 257,
+      "a_before": 0.7360506057739258,
+      "a_after": {
+       "Kown_c2": 0.41131195425987244,
+       "reverse_c2": 0.6507073044776917
+      }
+     }
+    ]
+   }
+  }
+ }
+}

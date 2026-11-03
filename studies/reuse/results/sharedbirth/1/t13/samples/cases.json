@@ -1,0 +1,3654 @@
+{
+ "L06N10970-:c3": {
+  "pole": "L06N10970-",
+  "layer": 6,
+  "c": 3,
+  "o_star": 2,
+  "K": [
+   {
+    "c": 0,
+    "sibling": false
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     4,
+     2277
+    ],
+    [
+     3,
+     10754
+    ],
+    [
+     4,
+     9352
+    ],
+    [
+     4,
+     2767
+    ],
+    [
+     5,
+     2980
+    ],
+    [
+     4,
+     10062
+    ],
+    [
+     4,
+     2017
+    ],
+    [
+     3,
+     1326
+    ],
+    [
+     5,
+     3318
+    ],
+    [
+     3,
+     1741
+    ],
+    [
+     5,
+     486
+    ],
+    [
+     5,
+     10200
+    ],
+    [
+     2,
+     202
+    ],
+    [
+     4,
+     2489
+    ],
+    [
+     5,
+     1690
+    ],
+    [
+     5,
+     5540
+    ],
+    [
+     5,
+     1344
+    ],
+    [
+     5,
+     10380
+    ],
+    [
+     4,
+     4962
+    ],
+    [
+     5,
+     9991
+    ],
+    [
+     4,
+     7156
+    ],
+    [
+     5,
+     9193
+    ],
+    [
+     5,
+     6102
+    ],
+    [
+     3,
+     3445
+    ],
+    [
+     5,
+     3785
+    ],
+    [
+     3,
+     10964
+    ],
+    [
+     5,
+     1864
+    ],
+    [
+     2,
+     1550
+    ],
+    [
+     1,
+     7402
+    ],
+    [
+     2,
+     8890
+    ],
+    [
+     2,
+     2698
+    ],
+    [
+     3,
+     4972
+    ],
+    [
+     5,
+     6710
+    ],
+    [
+     3,
+     4382
+    ],
+    [
+     2,
+     7806
+    ],
+    [
+     4,
+     8113
+    ],
+    [
+     5,
+     1227
+    ],
+    [
+     2,
+     826
+    ],
+    [
+     4,
+     10964
+    ],
+    [
+     5,
+     5865
+    ],
+    [
+     5,
+     4496
+    ],
+    [
+     5,
+     976
+    ],
+    [
+     5,
+     533
+    ],
+    [
+     5,
+     3292
+    ],
+    [
+     3,
+     7647
+    ],
+    [
+     4,
+     2659
+    ],
+    [
+     1,
+     14
+    ],
+    [
+     4,
+     768
+    ],
+    [
+     4,
+     6625
+    ],
+    [
+     2,
+     7569
+    ]
+   ],
+   "O": [
+    [
+     5,
+     8887
+    ],
+    [
+     2,
+     3184
+    ],
+    [
+     3,
+     90
+    ],
+    [
+     3,
+     9399
+    ],
+    [
+     5,
+     128
+    ],
+    [
+     4,
+     6556
+    ],
+    [
+     5,
+     4332
+    ],
+    [
+     2,
+     3347
+    ],
+    [
+     4,
+     592
+    ],
+    [
+     4,
+     466
+    ],
+    [
+     4,
+     8738
+    ],
+    [
+     3,
+     3082
+    ],
+    [
+     2,
+     7159
+    ],
+    [
+     5,
+     2234
+    ],
+    [
+     2,
+     9794
+    ],
+    [
+     3,
+     7784
+    ],
+    [
+     5,
+     5158
+    ],
+    [
+     5,
+     1787
+    ],
+    [
+     3,
+     7662
+    ],
+    [
+     3,
+     9556
+    ],
+    [
+     5,
+     3719
+    ],
+    [
+     4,
+     6650
+    ],
+    [
+     4,
+     9064
+    ],
+    [
+     5,
+     5999
+    ],
+    [
+     2,
+     5500
+    ],
+    [
+     5,
+     2784
+    ],
+    [
+     5,
+     3844
+    ],
+    [
+     4,
+     3903
+    ],
+    [
+     5,
+     9941
+    ],
+    [
+     3,
+     9389
+    ],
+    [
+     5,
+     8005
+    ],
+    [
+     5,
+     7469
+    ],
+    [
+     4,
+     10618
+    ],
+    [
+     3,
+     10299
+    ],
+    [
+     5,
+     4051
+    ],
+    [
+     5,
+     10361
+    ],
+    [
+     5,
+     1330
+    ],
+    [
+     3,
+     6843
+    ],
+    [
+     4,
+     7402
+    ],
+    [
+     1,
+     9265
+    ],
+    [
+     5,
+     7109
+    ],
+    [
+     5,
+     6175
+    ],
+    [
+     2,
+     2601
+    ],
+    [
+     3,
+     7099
+    ],
+    [
+     5,
+     6633
+    ],
+    [
+     3,
+     9091
+    ],
+    [
+     4,
+     9268
+    ],
+    [
+     5,
+     9250
+    ],
+    [
+     5,
+     432
+    ],
+    [
+     5,
+     10620
+    ]
+   ],
+   "random": [
+    [
+     5,
+     1676
+    ],
+    [
+     2,
+     2604
+    ],
+    [
+     3,
+     6310
+    ],
+    [
+     3,
+     5092
+    ],
+    [
+     5,
+     4369
+    ],
+    [
+     4,
+     8405
+    ],
+    [
+     5,
+     4778
+    ],
+    [
+     2,
+     4938
+    ],
+    [
+     4,
+     1899
+    ],
+    [
+     4,
+     9704
+    ],
+    [
+     4,
+     6968
+    ],
+    [
+     3,
+     2138
+    ],
+    [
+     2,
+     3336
+    ],
+    [
+     5,
+     993
+    ],
+    [
+     2,
+     9124
+    ],
+    [
+     3,
+     8859
+    ],
+    [
+     5,
+     9208
+    ],
+    [
+     5,
+     2978
+    ],
+    [
+     3,
+     6368
+    ],
+    [
+     3,
+     2293
+    ],
+    [
+     5,
+     7580
+    ],
+    [
+     4,
+     10756
+    ],
+    [
+     4,
+     9390
+    ],
+    [
+     5,
+     7515
+    ],
+    [
+     2,
+     4445
+    ],
+    [
+     5,
+     2880
+    ],
+    [
+     5,
+     9419
+    ],
+    [
+     4,
+     9941
+    ],
+    [
+     5,
+     7797
+    ],
+    [
+     3,
+     6464
+    ],
+    [
+     5,
+     7710
+    ],
+    [
+     5,
+     10998
+    ],
+    [
+     4,
+     9518
+    ],
+    [
+     3,
+     5365
+    ],
+    [
+     5,
+     10433
+    ],
+    [
+     5,
+     1953
+    ],
+    [
+     5,
+     2767
+    ],
+    [
+     3,
+     4501
+    ],
+    [
+     4,
+     8608
+    ],
+    [
+     1,
+     10467
+    ],
+    [
+     5,
+     8434
+    ],
+    [
+     5,
+     8059
+    ],
+    [
+     2,
+     4877
+    ],
+    [
+     3,
+     10374
+    ],
+    [
+     5,
+     8324
+    ],
+    [
+     3,
+     915
+    ],
+    [
+     4,
+     5124
+    ],
+    [
+     5,
+     7371
+    ],
+    [
+     5,
+     8063
+    ],
+    [
+     5,
+     8415
+    ]
+   ],
+   "K_c0": [
+    [
+     5,
+     2784
+    ],
+    [
+     5,
+     8887
+    ],
+    [
+     4,
+     9461
+    ],
+    [
+     4,
+     9181
+    ],
+    [
+     4,
+     10482
+    ],
+    [
+     2,
+     5389
+    ],
+    [
+     5,
+     5999
+    ],
+    [
+     5,
+     9514
+    ],
+    [
+     4,
+     8676
+    ],
+    [
+     5,
+     6483
+    ],
+    [
+     5,
+     1156
+    ],
+    [
+     5,
+     8094
+    ],
+    [
+     4,
+     5351
+    ],
+    [
+     5,
+     9941
+    ],
+    [
+     5,
+     9242
+    ],
+    [
+     4,
+     4474
+    ],
+    [
+     3,
+     3445
+    ],
+    [
+     5,
+     6508
+    ],
+    [
+     5,
+     5790
+    ],
+    [
+     5,
+     5158
+    ],
+    [
+     3,
+     9091
+    ],
+    [
+     4,
+     1460
+    ],
+    [
+     4,
+     994
+    ],
+    [
+     4,
+     7587
+    ],
+    [
+     5,
+     2912
+    ],
+    [
+     5,
+     2594
+    ],
+    [
+     4,
+     8171
+    ],
+    [
+     4,
+     1139
+    ],
+    [
+     5,
+     2234
+    ],
+    [
+     3,
+     6652
+    ],
+    [
+     5,
+     3273
+    ],
+    [
+     5,
+     4926
+    ],
+    [
+     4,
+     6688
+    ],
+    [
+     4,
+     5340
+    ],
+    [
+     4,
+     7092
+    ],
+    [
+     4,
+     6322
+    ],
+    [
+     4,
+     10366
+    ],
+    [
+     3,
+     5987
+    ],
+    [
+     4,
+     4378
+    ],
+    [
+     3,
+     5885
+    ],
+    [
+     4,
+     7847
+    ],
+    [
+     4,
+     6435
+    ],
+    [
+     1,
+     3199
+    ],
+    [
+     5,
+     9853
+    ],
+    [
+     4,
+     2783
+    ],
+    [
+     5,
+     7514
+    ],
+    [
+     4,
+     5810
+    ],
+    [
+     5,
+     5565
+    ],
+    [
+     4,
+     1340
+    ],
+    [
+     4,
+     6401
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c0",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.361425005441862,
+     "crossO": 0.13045130901390645,
+     "crossK_c0": 0.04998554372943295,
+     "random": 0.11021324571149871
+    },
+    "contexts": [
+     {
+      "tok": 15806927,
+      "prompt": "<|endoftext|>; David's picture of Signe, at home in Norway, still hangs in Signy Base.\n\nAfter his return to Britain in 1977, David was soon offered a permanent post at Bas, leading soil microbiology research. This provided a springboard to make 10 further summer visits to Antarctica, with colleagues from New Zealand, America and Italy.\n\nHaving initially studied how freeze/thaw events controlled microbial respiration processes, his research led him to believe that moisture - not temperature - was the key controlling factor in these extreme environments. His work was recognised with the award of a Polar Medal in 1980 for outstanding contributions to Antarctic research.\n\nDavid became increasingly fascinated with the structure of microbial communities, and developed image analysis approaches that allowed him to visualise the three-dimensional structure of soil microbial communities, and to study the patterns of colonisation in these harsh environments. He subsequently used colonisation of Antarctica as a central element of an international research programme on terrestrial polar ecosystems (Biotas), of which he was a dynamic co-organiser.\n\nDuring the 1990s, after he became head of terrestrial ecology at Bas, he found himself promoting Antarctica and its micro-organisms as analogues for extraterrestial life and wrote a number of important reviews on ultra-violet",
+      "marked_token": "iolet",
+      "n_tokens": 257,
+      "a_before": 0.7384585738182068,
+      "a_after": {
+       "identity": 0.7384585738182068,
+       "own": 0.3627335727214813,
+       "crossO": 0.6416235566139221,
+       "crossK_c0": 0.6738839745521545,
+       "random": 0.6797913312911987
+      }
+     },
+     {
+      "tok": 11216977,
+      "prompt": "<|endoftext|> A barrel-chested cop with a round face and round, gold-rimmed glasses, Gomez reaches for his pager as he sits in his patrol car at the front entrance of Ruben Dario Middle School in West Miami-Dade. His position as chief steward of the Teamsters has made him something of a lightning rod for the ire of disgruntled officers; he turns on the light of his beeper",
+      "marked_token": "eper",
+      "n_tokens": 83,
+      "a_before": 0.3341918885707855,
+      "a_after": {
+       "identity": 0.3341918885707855,
+       "own": 0.22340866923332214,
+       "crossO": 0.274076372385025,
+       "crossK_c0": 0.32195472717285156,
+       "random": 0.30764904618263245
+      }
+     },
+     {
+      "tok": 7663479,
+      "prompt": "<|endoftext|>. The trip takes two to three hours. There is also a car ferry that departs once a day.\n\nDirect flights connect Osaka and Fukuoka to Yakushima once per day.\n\nKuchinoerabu Island can be reached by ferry from Yakushima. Ferries are regular, and they take approximately an hour.\n\nRemarkable ancient forests\n\nThe terrain of Yakushima is steep, and it is home to some of the highest peaks in Kyushu, reaching over 1,900 meters. The island's forests are full of ancient trees, including the legendary Jomon Sugi, estimated to be between 2,000 and 7,000 years old. In 1993, the island was declared a UNESCO World Heritage site .\n\nExploring the island via the many hiking trails is the best way to see the beautiful streams, waterfalls, trees, and mosses that cover the forests.\n\nDiverse wildlife among stunning nature\n\nThe island is home to the Yakushima macaque monkey and the Yaku deer, smaller versions of their counterparts on Japan's main islands. Various types of indigenous birds inhabit the island, and loggerhead turtles crawl ashore to lay their eggs in the summer.\n\nThere are also great opportunities for snorkeling here, and activities like sea kay",
+      "marked_token": " kay",
+      "n_tokens": 257,
+      "a_before": 0.16803325712680817,
+      "a_after": {
+       "identity": 0.16803325712680817,
+       "own": 0.14752605557441711,
+       "crossO": 0.15539239346981049,
+       "crossK_c0": 0.16606009006500244,
+       "random": 0.15819358825683594
+      }
+     },
+     {
+      "tok": 15826580,
+      "prompt": "<|endoftext|> the deep-water hake, Merluccius paradoxus,55,67 between Namibia and South Africa, as well as between individuals within South Africa. However, as M. paradoxus was shown to only have population genetic structuring with adult fishes and no structure for juvenile non-spawning fish,67 the focus to date has been on understanding the structuring of adult fishes. One study has examined the distribution of the eggs and larvae of M. paradoxus and those of its shallow-water sister taxon M. capensis (which in the early stages are morphologically identical) and found that spawning depth differs signficantly, but that most larvae of a certain size are found on the continental shelf at depths of about 200 m.68 Several other studies have used molecular techniques on offshore marine species in southern Africa; for example, the lanternfish, Lampanyctodes hectoris, showed no significant genetic differentiation between South African and Namibian stocks.69 There also appears to be no differentiation in the squid Loligo vulgaris between disparate spawning areas in South Africa.70 In contrast, horse mackerels, Trachurus capensis, show slight differentiation between Namibia and South Africa based on allozyme loci.11 Preliminary research using allozym",
+      "marked_token": "zym",
+      "n_tokens": 257,
+      "a_before": 0.3001181185245514,
+      "a_after": {
+       "identity": 0.3001181185245514,
+       "own": 0.0759744718670845,
+       "crossO": 0.30800536274909973,
+       "crossK_c0": 0.32237330079078674,
+       "random": 0.280036062002182
+      }
+     },
+     {
+      "tok": 7601975,
+      "prompt": "<|endoftext|> with delight when it began. By the time we reached the top of the cathedral more snow had come in and it was truly magical. It was also John\u2019s first time seeing falling snow.\n\nTo warm up we found tea and hot gaufres (waffles) at a nearby cafe while the snow kept falling outside. Honestly, this was the stuff of my dreams being in snowy Paris with my husband!\n\nL\u2019Arc de Triomphe was also well worth the admission. There\u2019s not quite as many stairs to climb here but the 360 degree view is truly spectacular, as you watch cars zoom dangerously around the ginormous roundabout and check out the sights down the twelve main streets that lead from it. On a clear day I\u2019m sure you could see a long way off, but on our visit we had to embrace the smog adding to the atmosphere of our photos.\n\nThere are a couple of places I just love in Paris and I was excited to see them again and show these to John. The first was Shakespeare and Co. I spent ages in here on my last visit. Much to my delight John fell just as in love with it as I did and we had a great time picking out a couple of books to take home, playing on the typewriters",
+      "marked_token": "riters",
+      "n_tokens": 257,
+      "a_before": 0.482162743806839,
+      "a_after": {
+       "identity": 0.482162743806839,
+       "own": 0.25796064734458923,
+       "crossO": 0.41851484775543213,
+       "crossK_c0": 0.4622359573841095,
+       "random": 0.42970508337020874
+      }
+     },
+     {
+      "tok": 15826569,
+      "prompt": "<|endoftext|> stocks. Interestingly, there appears to be genetic structure in the deep-water hake, Merluccius paradoxus,55,67 between Namibia and South Africa, as well as between individuals within South Africa. However, as M. paradoxus was shown to only have population genetic structuring with adult fishes and no structure for juvenile non-spawning fish,67 the focus to date has been on understanding the structuring of adult fishes. One study has examined the distribution of the eggs and larvae of M. paradoxus and those of its shallow-water sister taxon M. capensis (which in the early stages are morphologically identical) and found that spawning depth differs signficantly, but that most larvae of a certain size are found on the continental shelf at depths of about 200 m.68 Several other studies have used molecular techniques on offshore marine species in southern Africa; for example, the lanternfish, Lampanyctodes hectoris, showed no significant genetic differentiation between South African and Namibian stocks.69 There also appears to be no differentiation in the squid Loligo vulgaris between disparate spawning areas in South Africa.70 In contrast, horse mackerels, Trachurus capensis, show slight differentiation between Namibia and South Africa based on allozym",
+      "marked_token": "zym",
+      "n_tokens": 257,
+      "a_before": 0.30889180302619934,
+      "a_after": {
+       "identity": 0.30889180302619934,
+       "own": 0.06371048092842102,
+       "crossO": 0.3100825846195221,
+       "crossK_c0": 0.33015167713165283,
+       "random": 0.27392324805259705
+      }
+     },
+     {
+      "tok": 567674,
+      "prompt": "<|endoftext|> use of materials is also particularly relevant. It means that elements can be reused multiple times for different purposes. In the case of wood, solid pieces can ben reused as such and then be recycled into chipboard than can be further recycled, before entering a chemical digestion stage and finally energy recovery, when its products can be further used as fertilizer additives.\u00a0\n\nCascade use for wood in the construction sector\n\nTraditionally a vast percentage of former building material, mostly mineral components like concrete and stone have been recycled, but with significant loss of quality in the process of its reuse. Mineral elements usually would be ground and used as low grade filling material in foundations and landscaping. Also, the process of producing and demolishing mineral structures increases global carbon emissions significantly.\n\nUrban mining, by contrast, intends to reuse the existing building material and to retain its quality and value at the same time. To put this into practice, buildings need to be designed in a way that allows for their easy disassembly as it is the only way, the material can be extracted again without it being damaged or their quality being reduced drastically. Thus, the city becomes a material bank that can be accessed at any time to build new structures.\u00a0\n\nReclaimed timber\n\n*see: 1)\u00a0 https://www.um",
+      "marked_token": ".um",
+      "n_tokens": 257,
+      "a_before": 0.04061724990606308,
+      "a_after": {
+       "identity": 0.04061724990606308,
+       "own": 0.04482486844062805,
+       "crossO": 0.02511942759156227,
+       "crossK_c0": 0.026164423674345016,
+       "random": 0.02905513532459736
+      }
+     },
+     {
+      "tok": 9440508,
+      "prompt": "<|endoftext|> get started.\n\nLinks<|endoftext|>Shark Bay is in a transition zone between temperate and tropical waters. There are at least 320 fish species, many of them tropical, and more than 80 coral species in Shark Bay.\nThe marine reserves of Shark Bay are most famous for the dolphins that visit the beach at Monkey Mia. People come from all over the world to see them. It is also a popular fishing destination but there is much more to Shark Bay Marine Park and Hamelin Pool Marine Nature Reserve.\n\nThe many bays, inlets and islands in Shark Bay Marine Park support an abundance of turtles, dugongs, sea snakes and sharks. There are also communities of seagrasses, corals, sponges and other invertebrates, together with a mixture of tropical and temperate fish species.\n\nMarine protected areas\nShark Bay's marine reserves are part of a network of marine protected areas along the coast of Western Australia. This network protects key areas and values including assets important to commercial and recreational fishers, such as schooling sites, nursery areas, spawning and breeding grounds, and culturally significant places from Aboriginal sites to historic shipwrecks.\n\nThe marine reserve network also supports tourism activities like whale watching, dolphin viewing, scuba diving, snorkelling, kay",
+      "marked_token": " kay",
+      "n_tokens": 257,
+      "a_before": 0.3324317932128906,
+      "a_after": {
+       "identity": 0.3324317932128906,
+       "own": 0.3062993288040161,
+       "crossO": 0.3184543550014496,
+       "crossK_c0": 0.3200540542602539,
+       "random": 0.2996112108230591
+      }
+     },
+     {
+      "tok": 8934722,
+      "prompt": "<|endoftext|> the image appear. Try not to rock or slide the stamp.\n4. Place your chick stamp on your inking pad, pressing down using the same method you did in Steps 2 and 3 to stamp the center of the tag.\n5. With your detail scissors, cut out the stamped tag and punch a hole at the top of the tag. Run the yarn through the hole if you like.\n6. Place the pieces you stamped onto your layout.<|endoftext|>Web Scraping Housing Prices in Real-time: the Covid-19 Crisis in the UK\n\nJean-Charles Bricongne\u00b9, Baptiste Meunier\u00b2 and Sylvain Pouget\u00b3\n\nAugust 2021, WP #827\n\nABSTRACT\n\nWhile official statistics provide lagged and aggregate information on the housing market, extensive information is available publicly on real-estate websites. By web scraping them for the UK on a daily basis, this paper extracts a large database from which we build timelier and highly granular indicators. One originality of the dataset is to provide the sellers\u2019 perspective, allowing to compute innovative indicators of the housing market such as the number of new posted offers or how prices fluctuate over time for existing offers. Matching selling prices in our dataset with transacted prices from the notarial",
+      "marked_token": "arial",
+      "n_tokens": 257,
+      "a_before": 0.3447228670120239,
+      "a_after": {
+       "identity": 0.3447228670120239,
+       "own": 0.0876249298453331,
+       "crossO": 0.3039965033531189,
+       "crossK_c0": 0.34851565957069397,
+       "random": 0.3203064501285553
+      }
+     },
+     {
+      "tok": 3575880,
+      "prompt": "<|endoftext|> technique. For study III and IV, a retrospective cohort was created by contacting consecutive long-term adult survivors, starting with the first adult survivor treated at the centre. Thirty-eight patients treated with ECMO for respiratory failure were investigated. This included magnetic resonance imaging of the brain and extensive neurocognitive tests (study III), followed by computed tomography of the lungs, spi",
+      "marked_token": " spi",
+      "n_tokens": 74,
+      "a_before": 0.2066558599472046,
+      "a_after": {
+       "identity": 0.2066558599472046,
+       "own": 0.19769060611724854,
+       "crossO": 0.17674458026885986,
+       "crossK_c0": 0.19619417190551758,
+       "random": 0.17569153010845184
+      }
+     },
+     {
+      "tok": 17941908,
+      "prompt": "<|endoftext|> turned to looks of sheer terror as Ian, ginger hair and beard matted with sweat, emerged gasping from below the costume's massive head.\n\n\"Skiing in a forced squat wearing a sleeping bag the wrong way and strapping tupperware to your face instead of goggles,\" Ian says of the experience. \"9.5/10 would do it again.\"\n\nThat night we fired up my grill on the cabin's front porch, threw logs into the fireplace and trekked a few yards up the road to soak our muscles in a hot springs teeming with locals and fellow visitors.\n\nAs the next season approached, the call to return to Maverick was unanimous. We rented the same cabin, rode the same lift and chattered through the icy chop on Sleepy Hollow. Mike Gerrity and I had planned to explore the storied backcountry on Maverick's backside, but sketchy late-season conditions across Montana convinced us to stick to groomers between rounds of craft beer from Dillon's Beaverhead Brewing Company. We capped off the day with a few to-go pizzas from Polaris' Grasshopper Inn, and spent a good hour digging our friend John Cribb's Toyota FJ out of the snow after an ill-fated wrong turn into a snowmobile",
+      "marked_token": "mobile",
+      "n_tokens": 257,
+      "a_before": 0.09327483922243118,
+      "a_after": {
+       "identity": 0.09327483922243118,
+       "own": 0.03371916338801384,
+       "crossO": 0.05924287065863609,
+       "crossK_c0": 0.09727530181407928,
+       "random": 0.07596305012702942
+      }
+     },
+     {
+      "tok": 6763655,
+      "prompt": "<|endoftext|> demo applications can be useful for reference, you\u2019ll almost always find yourself consulting the official framework docs to find out what its API supports, how common tasks or components can be created with it and what the gotchas worth noting are. Any framework worth it\u2019s salt should have a detailed set of documentation which will help guide developers using it. Without this, you can find yourself heavily relying on IRC channels, groups and self-discovery, which can be fine, but are often overly time-consuming when compared to a great set of docs provided upfront.\n  \u2022 What is the total size of the framework, factoring in minification, gzipping and any modular building that it supports?\n    What dependencies does the framework have? Frameworks tend to only list the total filesize of the base library itself, but don\u2019t list the sizes of the librarys dependencies. This can mean the difference between opting for a library that initially looks quite small, but could be relatively large if it say, depends on jQuery and other libraries.\n  \u2022 Have you reviewed the community around the framework?\n    Is there an active community of project contributors and users who would be able to assist if you run into issues? Have enough developers been using the framework that there are existing reference applications, tutorials and maybe even screenc",
+      "marked_token": "enc",
+      "n_tokens": 257,
+      "a_before": 0.03666894510388374,
+      "a_after": {
+       "identity": 0.03666894510388374,
+       "own": 0.037898506969213486,
+       "crossO": 0.035716988146305084,
+       "crossK_c0": 0.030219661071896553,
+       "random": 0.03569496050477028
+      }
+     }
+    ]
+   },
+   "K_c0": {
+    "cluster": 0,
+    "arms": [
+     "Kown_c0",
+     "reverse_c0"
+    ],
+    "falls": {
+     "Kown_c0": 0.7083918189236977,
+     "reverse_c0": -0.018980610456732713
+    },
+    "contexts": [
+     {
+      "tok": 15960055,
+      "prompt": "<|endoftext|>imura, director of the NPO Institute of the Solar Boat.\n\nThe solar boat is the world's oldest large wooden boat. It was designed to carry the spirit of ancient Egyptian pharaohs on a never-ending journey throughout the heavens. On June 22nd, the excavation team started work to remove stone lids (average weight of 17 tons, total of approximately 40 lids) which cover the pit of the boat. The pit measures 5 meter in width, 30 meters in length and 3.5 meters in depth. After removing one stone lid per day, the team will perform sampling of materials used in the \"2nd solar boat,\" which has been dismantled and buried. Then, after performing a survey and analysis, the team will start full-scale preservation work. Complete excavation and restoration is scheduled to take about 4 years.\n\nThe \"1st solar boat\" has been excavated and restored by the Egyptian government. It is currently displayed in a museum near the pyramids.<|endoftext|>Factors affecting delivery of DREB1A gene in maize B73 split-seeds via biolistic system\n\nImmature embryos as a choice tissue for genetic transformation of maize have a few limitations, such as genotype dependence, time-consuming and requiring a well-equipped greenhouse",
+      "marked_token": " greenhouse",
+      "n_tokens": 257,
+      "a_before": 0.7991636395454407,
+      "a_after": {
+       "Kown_c0": 0.07495345175266266,
+       "reverse_c0": 0.8141193985939026
+      }
+     },
+     {
+      "tok": 14549517,
+      "prompt": "<|endoftext|> development in this vibrant industry.\n\n\u201cIt was not a difficult decision to enter into this commercial arrangement with United Exports, yes the genetics are simply class leading globally, but working with such a dynamic and committed team of people makes all that more exciting\u201d, commented Sebastian.\n\nAbout Nature Select\nDave and Leasa Mazzardis established their Nature Select breeding program with aim of producing superior blueberry genetics that are commercially viable for growers, with the focus of making their blueberries the number one choice for consumer consumption globally.While their breeding program\u2019s genetics are now grown commercially in over 19 countries, they are continuing to develop and further their varieties and market them under the OZblu brand.\n\nAbout Consultora Agr\u00edcola y Comercial Santa Mar\u00eda SPA.\nSanta Mar\u00eda is a company, owned by Sebasti\u00e1n Ochoa M\u00fcnzenmayer a qualified Agronomist (MBA, Master in Tech). The company specializes in the blueberry industry worldwide with more than 10,000 hectares advised on 4 continents (America, Africa, Asia and Oceania), dedicated to technical advice (project development from economic evaluation to post-harvest of fruit , integrating all areas of the production chain, in conventional, organic, biodynamic, soil and hydroponics, greenhouse",
+      "marked_token": " greenhouse",
+      "n_tokens": 257,
+      "a_before": 0.92947918176651,
+      "a_after": {
+       "Kown_c0": 0.23299692571163177,
+       "reverse_c0": 0.9315956234931946
+      }
+     },
+     {
+      "tok": 15699661,
+      "prompt": "<|endoftext|> they may not be designed for this purpose but you can try to make them all work together,\u201d said Maher, a research biologist at NOAA Fisheries\u2019\u00a0Northwest Fisheries Science Center\u00a0in Seattle. \u201cThere wasn\u2019t a blueprint or a kit you could order because nobody had really been trying to do this kind of thing before.\u201d\n\nThe system that Maher and the ocean acidification research team built in the Science Center\u2019s parking lot has provided new insight into the impacts of future ocean conditions on marine species. Researchers used it to examine what happens to small marine snails from Puget Sound when exposed to both current ocean conditions and the acidified conditions expected in the future. The research is described in a\u00a0new paper\u00a0in the online journal\u00a0PLOS ONE\u00a0reporting that current West Coast ocean waters are acidified enough to dissolve the shells of the snails, called pteropods.\n\nThe finding is not a surprise: Another NOAA-led team\u00a0reported in April\u00a0that shells of pteropods in near-shore habitat on the West Coast show signs of dissolution due to acidified waters. What is important about the new research is that it measured the extent of shell damage at escalating carbon dioxide concentrations, each translating to a different degree of acidification, in a controlled laboratory",
+      "marked_token": " laboratory",
+      "n_tokens": 257,
+      "a_before": 0.9234815835952759,
+      "a_after": {
+       "Kown_c0": 0.41177603602409363,
+       "reverse_c0": 0.9632169008255005
+      }
+     },
+     {
+      "tok": 5625268,
+      "prompt": "<|endoftext|>1420-9101.2003.00518.x. 10.1046/j.1420-9101.2003.00518.x14635870\nTing L., J. Yuhan, Z. Man, S. Sha, and L. Minzan 2017, Universality of an improved photosynthesis prediction model based on PSO-SVM at all growth stages of tomato. Int J Agric Biol Eng 10:63-73. doi:10.3965/j.ijabe.20171002.2580 10.3965/j.ijabe.20171002.2580\nUm Y.C., Y.A. Jang, J.G. Lee, S.Y. Kim, S.R. Cheong, S.S. Oh, S.H. Cha, and S.C. Hong 2009, Effects of selective light sources on seedling quality of tomato and cucumber in closed nursery system. J Bio-Env Con 18:370-376. (in Korean)\nWang W.Z., M. Zhang, C.H. Liu, M.Z. Li, and G. Liu 2013, Real-time monitoring of environmental information and modeling of the photosynthetic rate of tomato plants under greenhouse",
+      "marked_token": " greenhouse",
+      "n_tokens": 257,
+      "a_before": 0.7998044490814209,
+      "a_after": {
+       "Kown_c0": 0.02577260136604309,
+       "reverse_c0": 0.8172345161437988
+      }
+     },
+     {
+      "tok": 5563782,
+      "prompt": "<|endoftext|> plaque. I moline would imagine that i have east cleveland start and end dates in a particular format so that i can use an sumif function to calculate the sum of bikes in a particular week. Men on the other hand generally speaking are hetero-normatively encouraged to look santa rosa neat and groomed ames without indulging too far into vanity. Lin ramsey mao-hsien, associate professor at the department of taiwanese languages and literature of national taichung university, has chatham-kent joined the mazu pilgrimage for the past 26 years. For more newbury information banff on the wildflower ecovillage, its farming opportunities, internships, classes and scholarships to young farmers, contact jensen at village outlook.<|endoftext|>EPPO Global Database\n\nEPPO Reporting Service no. 01 - 2011 Num. article: 2011/015\n\nUpdate on the situation of Tomato torrado virus in Hungary\n\nTomato torrado virus (ToTV \u2013 EPPO Alert List) was first found in Hungary in a commercial tomato glasshouse in October 2007 (EPPO RS 2008/129). Two other outbreaks were also reported by Alfaro-Fern\u00e1ndez et al. (2009) in glasshouses",
+      "marked_token": "houses",
+      "n_tokens": 257,
+      "a_before": 1.06583571434021,
+      "a_after": {
+       "Kown_c0": 0.3214418292045593,
+       "reverse_c0": 1.082481861114502
+      }
+     },
+     {
+      "tok": 4360335,
+      "prompt": "<|endoftext|> are offered to city folk who can stay with a suburban farm family.\n\nHere are some farms in the far-flung suburbs where people can lease a plot of land for farming, pay a farmer to tend it and visit on weekends. They can also enjoy other aspects of country life. These farms offer produce that is organic, or as close as possible.\n\nDreamy Farm\n\nFounded in 2009 by two young professionals in the banking and IT industries, the family-style farm is a combo of eco-green planting and farm tourism that covers 3.3 hectares.\n\nThe farm, which offers memberships, cooperates with the Agriculture and Bio-tech College of Zhejiang University. All farming is done in fields, not greenhouses",
+      "marked_token": "houses",
+      "n_tokens": 145,
+      "a_before": 0.42294660210609436,
+      "a_after": {
+       "Kown_c0": 0.052652738988399506,
+       "reverse_c0": 0.4140678346157074
+      }
+     },
+     {
+      "tok": 14570938,
+      "prompt": "<|endoftext|> the animal agriculture industry, with a long history of directing and supporting both university and on-farm research initiatives. Founded on the principal of \u201cReal Science,\u201d Balchem is concentrating on the areas of animal nutrition and health to improve overall animal performance and well-being.\n\nSource: Balchem Animal Nutrition & Health\n\nNew Clover Has Multiple Disease Resistance\n\nBlackhawk-seed-HR-1024x633Texas A&M AgriLife Research recently released Blackhawk, a new arrowleaf clover promising high forage production with improved disease resistance.\n\nDr. Gerald Smith, Texas A&M AgriLife Research forage breeder, said he developed Blackhawk from lines with natural resistance to the fungal soil pathogen Pythium ultimum and for tolerance to bean yellow mosaic virus.\n\nDeveloped at the Texas A&M AgriLife Research and Extension Center at Overton, Blackhawk traces its lineage back to dark-seeded lines from 1984 field selections of arrowleaf cultivars Yuchi, Amclo and Meechee, Smith said.\n\nSoil pathogens such as Pythium ultimum kill or damage germinating seed and emerging arrowleaf clover seedlings, Smith said. Both Apache and Yuchi arrowleaf clover are susceptible to this seedling disease, and in laboratory",
+      "marked_token": " laboratory",
+      "n_tokens": 257,
+      "a_before": 0.7366704344749451,
+      "a_after": {
+       "Kown_c0": 0.4094689190387726,
+       "reverse_c0": 0.7535719275474548
+      }
+     },
+     {
+      "tok": 5622594,
+      "prompt": "<|endoftext|> Fork Street at Freeway 39 was shut along with Glendora Hill as well as Glendora Ridge roads. The California Road Watch additionally finalized Road 39 at the oral cavity of the gulch as a result of car congestion. Mount Baldy Roadway was likewise shut at Shinn Road.Forest website visitors were being expelled coming from the region, the Angeles National Forest announced on social media.Air premium in the San Gabriel Lowland as well as the Inland Realm, as a result of the Link Fire and the nearby Pipe Fire, was actually labeled as \"undesirable.\" Citizens were prompted to remain indoors or put on a cover-up when outdoors.No accidents were actually reported. The reason for the fire was actually certainly not right away known.City Updates Solution, Inc. helped in this report.Copyright u00a9 2024 KABC Tv, LLC. All liberties booked.\n\nArticles You Can Be Interested In<|endoftext|>All Issue\n\n2023 Vol.32, Issue 4\n\nOriginal Articles\n\n31 October 2023. pp. 257-266\nAhn C.K., Y.W. Choi, B.G. Son, and J.S. Kang 2003, Production of high quality tomato seedlings by CO2 and temperature control in glass house",
+      "marked_token": " house",
+      "n_tokens": 257,
+      "a_before": 0.8000093698501587,
+      "a_after": {
+       "Kown_c0": 0.11084223538637161,
+       "reverse_c0": 0.8000093698501587
+      }
+     },
+     {
+      "tok": 14574978,
+      "prompt": "<|endoftext|> the first time that scientists have successfully altered the protein composition of milk before it leaves the cow, says Mike Van Amburgh, Ph.D., an associate professor of animal science at Cornell University, in Ithaca, New York.\n\nIf bred in sufficient numbers, this type of genetically modified cow could one day provide milk for allergic infants and adults, according to the researchers in New Zealand who bred the calf. The team was led by Anower Jabed, Ph.D., a pharmacologist at the University of Auckland and a fellow at AgResearch, a government-funded institute for agriculture and food research.\n\nAlthough this calf may hold the key to circumventing milk allergies, much more work remains to be done before hypoallergenic milk from genetically modified cows appears on supermarket shelves.\n\nSource: CNN.com\n\nManaging Soil Copper Buildup\n\nMany of Idaho\u2019s dairy cows wade through copper sulfate baths like this to help prevent foot infections. Photo by Ernest Hovingh, Penn State University.\n\nGetting a head start on stopping soil copper buildup will now be a bit easier, thanks to studies by USDA scientists. This research could help Pacific Northwest farmers develop long-term irrigation management strategies to protect crops from potentially dangerous soil copper levels.\n\nScientists with USDA\u2019s Agricultural Research Service (ARS) conducted a laboratory",
+      "marked_token": " laboratory",
+      "n_tokens": 257,
+      "a_before": 0.4042488932609558,
+      "a_after": {
+       "Kown_c0": 0.2720237672328949,
+       "reverse_c0": 0.42370036244392395
+      }
+     },
+     {
+      "tok": 5842551,
+      "prompt": "<|endoftext|> it\u2019s generating content, answering questions, or performing complex tasks, the success of AI applications increasingly depends on the ability to craft effective prompts.\n\nConclusion: The Evolution of AI and the Future of Prompt Engineering\n\nThe evolution of AI from rule-based systems to machine learning and deep learning has been driven by the need to create more flexible, scalable, and powerful systems. The development of Transformer models like GPT has further accelerated this progress, enabling AI to perform tasks that were once thought impossible. Prompt engineering represents the latest chapter in this ongoing evolution. As AI models continue to advance, the ability to guide and optimize their behaviour through prompt engineering will become increasingly important. In the next posts of this series, we\u2019ll explore the techniques, tools, and strategies that make prompt engineering a vital skill for anyone working with AI.<|endoftext|>January 19th, 2013 22:53\n\nIt\u2019s Not the Heat. It\u2019s the Humidity\n\nClimatologists pay too little attention to the role water plays in earth\u2019s energy system, including the way water vapor affects air temperature. Water\u2019s potential to affect air temperature is well established in science. As I have noted in previous posts the ability of CO2 to affect temperature is highly questionable.\n\nThose who spend much time in greenhouses",
+      "marked_token": "houses",
+      "n_tokens": 257,
+      "a_before": 0.8267732858657837,
+      "a_after": {
+       "Kown_c0": 0.24813231825828552,
+       "reverse_c0": 0.8584455251693726
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L09N10681+:c6": {
+  "pole": "L09N10681+",
+  "layer": 9,
+  "c": 6,
+  "o_star": 4,
+  "K": [
+   {
+    "c": 0,
+    "sibling": false
+   },
+   {
+    "c": 3,
+    "sibling": false
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     7,
+     3672
+    ],
+    [
+     8,
+     6104
+    ],
+    [
+     7,
+     1544
+    ],
+    [
+     7,
+     9274
+    ],
+    [
+     8,
+     974
+    ],
+    [
+     7,
+     7220
+    ],
+    [
+     5,
+     5563
+    ],
+    [
+     7,
+     10741
+    ],
+    [
+     8,
+     687
+    ],
+    [
+     7,
+     6603
+    ],
+    [
+     8,
+     10003
+    ],
+    [
+     5,
+     2870
+    ],
+    [
+     8,
+     5898
+    ],
+    [
+     8,
+     10604
+    ],
+    [
+     6,
+     6031
+    ],
+    [
+     7,
+     10236
+    ],
+    [
+     6,
+     7567
+    ],
+    [
+     4,
+     4066
+    ],
+    [
+     5,
+     5524
+    ],
+    [
+     5,
+     9580
+    ],
+    [
+     5,
+     1522
+    ],
+    [
+     6,
+     8672
+    ],
+    [
+     7,
+     1542
+    ],
+    [
+     8,
+     10749
+    ],
+    [
+     8,
+     1033
+    ],
+    [
+     8,
+     2606
+    ],
+    [
+     7,
+     3638
+    ],
+    [
+     2,
+     2061
+    ],
+    [
+     6,
+     8297
+    ],
+    [
+     7,
+     1746
+    ],
+    [
+     6,
+     10346
+    ],
+    [
+     7,
+     5855
+    ],
+    [
+     5,
+     10048
+    ],
+    [
+     8,
+     1205
+    ],
+    [
+     8,
+     3719
+    ],
+    [
+     6,
+     3667
+    ],
+    [
+     6,
+     5317
+    ],
+    [
+     7,
+     3066
+    ],
+    [
+     6,
+     6602
+    ],
+    [
+     8,
+     3037
+    ],
+    [
+     7,
+     3144
+    ],
+    [
+     7,
+     1618
+    ],
+    [
+     5,
+     227
+    ],
+    [
+     7,
+     8911
+    ],
+    [
+     8,
+     8273
+    ],
+    [
+     5,
+     2899
+    ],
+    [
+     4,
+     8078
+    ],
+    [
+     3,
+     2802
+    ],
+    [
+     7,
+     7110
+    ],
+    [
+     7,
+     5270
+    ]
+   ],
+   "O": [
+    [
+     7,
+     10831
+    ],
+    [
+     4,
+     3852
+    ],
+    [
+     8,
+     1602
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     6,
+     7567
+    ],
+    [
+     7,
+     931
+    ],
+    [
+     8,
+     8186
+    ],
+    [
+     4,
+     10288
+    ],
+    [
+     8,
+     2120
+    ],
+    [
+     5,
+     853
+    ],
+    [
+     7,
+     5345
+    ],
+    [
+     7,
+     10464
+    ],
+    [
+     5,
+     4687
+    ],
+    [
+     8,
+     1033
+    ],
+    [
+     7,
+     1544
+    ],
+    [
+     8,
+     7219
+    ],
+    [
+     8,
+     9201
+    ],
+    [
+     8,
+     9189
+    ],
+    [
+     8,
+     10464
+    ],
+    [
+     7,
+     5072
+    ],
+    [
+     3,
+     6349
+    ],
+    [
+     7,
+     8049
+    ],
+    [
+     7,
+     1736
+    ],
+    [
+     6,
+     1139
+    ],
+    [
+     8,
+     1807
+    ],
+    [
+     5,
+     5083
+    ],
+    [
+     6,
+     537
+    ],
+    [
+     6,
+     1538
+    ],
+    [
+     7,
+     9274
+    ],
+    [
+     5,
+     2870
+    ],
+    [
+     7,
+     1395
+    ],
+    [
+     8,
+     1868
+    ],
+    [
+     3,
+     10745
+    ],
+    [
+     7,
+     3295
+    ],
+    [
+     7,
+     303
+    ],
+    [
+     8,
+     10449
+    ],
+    [
+     3,
+     1219
+    ],
+    [
+     2,
+     5953
+    ],
+    [
+     4,
+     7360
+    ],
+    [
+     8,
+     7711
+    ],
+    [
+     4,
+     10388
+    ],
+    [
+     8,
+     5470
+    ],
+    [
+     8,
+     4452
+    ],
+    [
+     7,
+     7229
+    ],
+    [
+     6,
+     3133
+    ],
+    [
+     8,
+     9895
+    ],
+    [
+     7,
+     7848
+    ],
+    [
+     6,
+     2317
+    ],
+    [
+     8,
+     2606
+    ],
+    [
+     8,
+     6658
+    ]
+   ],
+   "random": [
+    [
+     7,
+     2383
+    ],
+    [
+     4,
+     9741
+    ],
+    [
+     8,
+     1573
+    ],
+    [
+     6,
+     5467
+    ],
+    [
+     6,
+     1537
+    ],
+    [
+     7,
+     8465
+    ],
+    [
+     8,
+     5247
+    ],
+    [
+     4,
+     437
+    ],
+    [
+     8,
+     8854
+    ],
+    [
+     5,
+     3203
+    ],
+    [
+     7,
+     325
+    ],
+    [
+     7,
+     9017
+    ],
+    [
+     5,
+     1750
+    ],
+    [
+     8,
+     9241
+    ],
+    [
+     7,
+     8906
+    ],
+    [
+     8,
+     683
+    ],
+    [
+     8,
+     5544
+    ],
+    [
+     8,
+     1567
+    ],
+    [
+     8,
+     5104
+    ],
+    [
+     7,
+     2803
+    ],
+    [
+     3,
+     8345
+    ],
+    [
+     7,
+     8462
+    ],
+    [
+     7,
+     2083
+    ],
+    [
+     6,
+     1530
+    ],
+    [
+     8,
+     4076
+    ],
+    [
+     5,
+     6737
+    ],
+    [
+     6,
+     3860
+    ],
+    [
+     6,
+     5155
+    ],
+    [
+     7,
+     9262
+    ],
+    [
+     5,
+     8002
+    ],
+    [
+     7,
+     8272
+    ],
+    [
+     8,
+     10441
+    ],
+    [
+     3,
+     1158
+    ],
+    [
+     7,
+     3546
+    ],
+    [
+     7,
+     10829
+    ],
+    [
+     8,
+     7947
+    ],
+    [
+     3,
+     3096
+    ],
+    [
+     2,
+     1548
+    ],
+    [
+     4,
+     4533
+    ],
+    [
+     8,
+     4097
+    ],
+    [
+     4,
+     2866
+    ],
+    [
+     8,
+     3771
+    ],
+    [
+     8,
+     67
+    ],
+    [
+     7,
+     2062
+    ],
+    [
+     6,
+     7069
+    ],
+    [
+     8,
+     254
+    ],
+    [
+     7,
+     7511
+    ],
+    [
+     6,
+     442
+    ],
+    [
+     8,
+     7850
+    ],
+    [
+     8,
+     10047
+    ]
+   ],
+   "K_c0": [
+    [
+     6,
+     1481
+    ],
+    [
+     8,
+     9551
+    ],
+    [
+     7,
+     10056
+    ],
+    [
+     4,
+     4971
+    ],
+    [
+     8,
+     9201
+    ],
+    [
+     6,
+     7858
+    ],
+    [
+     7,
+     1831
+    ],
+    [
+     8,
+     2120
+    ],
+    [
+     6,
+     6628
+    ],
+    [
+     8,
+     3195
+    ],
+    [
+     7,
+     4352
+    ],
+    [
+     7,
+     8261
+    ],
+    [
+     8,
+     1847
+    ],
+    [
+     7,
+     9664
+    ],
+    [
+     8,
+     4097
+    ],
+    [
+     6,
+     1603
+    ],
+    [
+     8,
+     10104
+    ],
+    [
+     4,
+     2123
+    ],
+    [
+     8,
+     8718
+    ],
+    [
+     8,
+     9054
+    ],
+    [
+     8,
+     9678
+    ],
+    [
+     8,
+     5352
+    ],
+    [
+     7,
+     9121
+    ],
+    [
+     8,
+     3203
+    ],
+    [
+     4,
+     1692
+    ],
+    [
+     3,
+     2522
+    ],
+    [
+     8,
+     8567
+    ],
+    [
+     8,
+     2335
+    ],
+    [
+     6,
+     3189
+    ],
+    [
+     8,
+     1855
+    ],
+    [
+     6,
+     4602
+    ],
+    [
+     4,
+     3871
+    ],
+    [
+     7,
+     1651
+    ],
+    [
+     8,
+     1033
+    ],
+    [
+     7,
+     4784
+    ],
+    [
+     7,
+     4027
+    ],
+    [
+     8,
+     4992
+    ],
+    [
+     5,
+     9434
+    ],
+    [
+     6,
+     7367
+    ],
+    [
+     7,
+     7132
+    ],
+    [
+     8,
+     9973
+    ],
+    [
+     5,
+     10961
+    ],
+    [
+     3,
+     5978
+    ],
+    [
+     6,
+     10029
+    ],
+    [
+     7,
+     8607
+    ],
+    [
+     7,
+     9174
+    ],
+    [
+     5,
+     1661
+    ],
+    [
+     4,
+     2303
+    ],
+    [
+     8,
+     10919
+    ],
+    [
+     7,
+     9278
+    ]
+   ],
+   "K_c3": [
+    [
+     7,
+     10565
+    ],
+    [
+     7,
+     4201
+    ],
+    [
+     8,
+     9827
+    ],
+    [
+     8,
+     8965
+    ],
+    [
+     5,
+     9941
+    ],
+    [
+     5,
+     5158
+    ],
+    [
+     8,
+     10604
+    ],
+    [
+     8,
+     6104
+    ],
+    [
+     8,
+     10856
+    ],
+    [
+     7,
+     8581
+    ],
+    [
+     4,
+     5216
+    ],
+    [
+     5,
+     3938
+    ],
+    [
+     8,
+     10449
+    ],
+    [
+     8,
+     7593
+    ],
+    [
+     7,
+     5072
+    ],
+    [
+     7,
+     10213
+    ],
+    [
+     8,
+     5249
+    ],
+    [
+     8,
+     1768
+    ],
+    [
+     5,
+     10870
+    ],
+    [
+     8,
+     1033
+    ],
+    [
+     8,
+     3302
+    ],
+    [
+     5,
+     10812
+    ],
+    [
+     7,
+     2512
+    ],
+    [
+     7,
+     9274
+    ],
+    [
+     7,
+     1544
+    ],
+    [
+     5,
+     6161
+    ],
+    [
+     8,
+     9655
+    ],
+    [
+     3,
+     2506
+    ],
+    [
+     6,
+     634
+    ],
+    [
+     7,
+     4940
+    ],
+    [
+     6,
+     6457
+    ],
+    [
+     6,
+     2552
+    ],
+    [
+     4,
+     2239
+    ],
+    [
+     8,
+     974
+    ],
+    [
+     7,
+     7257
+    ],
+    [
+     7,
+     2486
+    ],
+    [
+     5,
+     5790
+    ],
+    [
+     8,
+     68
+    ],
+    [
+     7,
+     2057
+    ],
+    [
+     8,
+     6464
+    ],
+    [
+     6,
+     5025
+    ],
+    [
+     6,
+     6714
+    ],
+    [
+     8,
+     10927
+    ],
+    [
+     7,
+     7538
+    ],
+    [
+     4,
+     6798
+    ],
+    [
+     8,
+     4478
+    ],
+    [
+     6,
+     1986
+    ],
+    [
+     4,
+     2351
+    ],
+    [
+     8,
+     3037
+    ],
+    [
+     6,
+     8881
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 6,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c0",
+     "crossK_c3",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.6010262402837038,
+     "crossO": 0.1418171636418023,
+     "crossK_c0": 0.018189553932681884,
+     "crossK_c3": 0.27955267091964126,
+     "random": 0.01097053582458469
+    },
+    "contexts": [
+     {
+      "tok": 2521842,
+      "prompt": "<|endoftext|> equal boring.\n\nAll I can say is that this journey has been revolutionary. My body thanks me every day\u2014I feel light as air. After all, it doesn\u2019t have to deal with all those useless toxins anymore.\n\nAnd minding what I eat has not been a problem. In fact it has been quite enjoyable, giving me a sense of control.\n\nOf course I\u2019m no fanatic. I do have an occasional slice of cake at parties. I can still enjoy a juicy burger with all the trimmings at my favorite burger joint, Hamborgarab\u00fallan. This is a lifestyle choice, not some strict diet. And, after all, life is supposed to be enjoyed.\n\nMore and more Icelanders are catching on to the benefits of mindful eating. I guarantee you that in 2022, we will be well on our way to reaching all the recommended nutrition goals.\n\nOne healthy bite at a time.\n\n\u00c1sta Andr\u00e9sd\u00f3ttir \u2013 asta@icelandreview.com\n\nViews expressed here are the author's own and do not necessarily reflect the opinions of Iceland Review.<|endoftext|>Start Your Order\n\nXS App Module\n\nAll Deliveries are Contactless.\n\nDomino\u2019s National Coupons\n\nSorry, there are no offers available at this time. Check back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 0.9355159401893616,
+      "a_after": {
+       "identity": 0.9355159401893616,
+       "own": 0.2622580826282501,
+       "crossO": 0.6990525722503662,
+       "crossK_c0": 0.9355159401893616,
+       "crossK_c3": 0.6480698585510254,
+       "random": 0.9245612621307373
+      }
+     },
+     {
+      "tok": 4640510,
+      "prompt": "<|endoftext|> had he heard his grandmother say those words? It was years before he knew where the quote originated or that it was metaphorical, not literal.\n\nA twinge of excitement ran through him as the moon began turning a coppery hue. Astronomers called this the Super Blue Blood Moon\u2014a rare trifecta of the second full moon of the month, its close proximity to earth, and a total eclipse.\n\nAn eerie stillness surrounded him. His pulse quickened \u2013 not from fear, but in anticipation of what was soon to come. Part of him wanted to go ahead with his plans. Too bad he hadn\u2019t thought of it before now. A killing taking place during the blood moon would have been perfect.\n\nBlood Moon\nA Lunar Eclipse. Often called a Blood Moon because of the reddish tint. (Creative Commons photo by Adege)\n\nBut no, he had to bide his time. Wait for the natural course of events. He\u2019d waited thirty-eight years for this. Another couple of weeks wouldn\u2019t matter.\n\nIntrigued? Look for more about Cold Dark Night and its short-story prequel, House of Sorrow, in the next few weeks.\n\nCurious to know more about full moons, their names, and some legends behind them? Check back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 1.5003044605255127,
+      "a_after": {
+       "identity": 1.5003044605255127,
+       "own": 0.4964364469051361,
+       "crossO": 1.3707466125488281,
+       "crossK_c0": 1.4581050872802734,
+       "crossK_c3": 1.121543526649475,
+       "random": 1.4659159183502197
+      }
+     },
+     {
+      "tok": 4469716,
+      "prompt": "<|endoftext|> time with them now and then.\n\nConnected to my penchant for glomming onto the computer is my reluctance to change out of pajamas. Why get dressed, I reason, when nobody sees me except the computer? Oh,\u00a0and of course my husband, Joe. This habit of mine drives him nuts. He was brought up to believe that naught but worthless slugs lounge through the day in PJs. It\u2019s no use bringing up Proust. Joe will only point out that he\u2019s not married to Proust, he\u2019s married to me, and I should get dressed. NOW! So I put some thought into collecting an at-home wardrobe of pajama-like attire: yoga pants and sweatpants and baggy shorts, oversize T-shirts, and caftans. I even found that mythical garment, the comfortable bra.\n\nBut I have no intention of lounging through the day. I have novels to write.\n\nPhoto by Casey Sutherland\n\nMy thanks to author Cherie Reich for hosting her 2nd Annual Flash Fiction Blogfest. The contest rules required a story of 300 words or less beginning with the words \u201clightning flashed.\u201d If you haven\u2019t already read the six finalists and voted for your favorite, please click HERE and then come back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 0.8705583810806274,
+      "a_after": {
+       "identity": 0.8705583810806274,
+       "own": 0.07864518463611603,
+       "crossO": 0.604753851890564,
+       "crossK_c0": 0.8613278865814209,
+       "crossK_c3": 0.49250707030296326,
+       "random": 0.8551755547523499
+      }
+     },
+     {
+      "tok": 11625913,
+      "prompt": "<|endoftext|>, Go to Settings\u2013> Connections Tab\u2013> Connections\n\n2. Select \u201cAdd a new modem connection\u201d under My ISP\n\n3. Enter a preferred name for your connection, e.g. \u201cMy O2 GPRS\n\n4. Select Cellular Line (GPRS) option under \u201cselect a modem\u201d and click \u201cNext\u201d\n\n5. Enter the Access Point Name, for O2 it is \u201cmobile.o2.co.uk \u201d and click \u201cNext\u201d\n\n6. For Username, for O2 enter \u201cmobileweb\n\n7. For Password, for O2 enter \u201cpassword\n\n8. Leave the domain blank and click on the \u201cAdvanced\u2026\u201d button\n\n9. Make sure option \u201cUse server-assigned IP address\u201d is selected\n\n10. Also make sure that options \u201cUse software compression\u201d and \u201cUse IP header compression\u201d are unselected\n\n11. Click on the \u201cServers\u201d\u00a0tab and ensure that \u201cUser server assigned addresses\u201d is checked\n\n12. Click \u201cOK\u201d on the top right of the screen and then Click \u201cFinish\n\nAn easy way to test if GPRS is connecting is to load up Internet Explorer and browse to \u201cm.google.co.uk\u201d\n\nI\u2019ll write the settings for all the UK GPRS networks in the next post.\n\nCheck back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 1.4108256101608276,
+      "a_after": {
+       "identity": 1.4108256101608276,
+       "own": 0.5154118537902832,
+       "crossO": 1.3007395267486572,
+       "crossK_c0": 1.4028198719024658,
+       "crossK_c3": 1.031966209411621,
+       "random": 1.4108256101608276
+      }
+     },
+     {
+      "tok": 14740334,
+      "prompt": "<|endoftext|> your exact costs, how do you know your profit margin? You could be selling stacks of product, but if your costs are out of control, then a lot of hard work is going to waste.\n\nIt may be a clich\u00e9 but is so for a reason:\u00a0\n\nAre you sinking profits into undefined costs? Here we discuss what is manufacturing cost and how to calculate the total manufacturing cost for your small business.\n\n\u201cTurnover is vanity, profit is sanity.\u201d\n\nDon't leave gaps on your financial statement.\u00a0Accurately track all your costs, so you can keep meaningful\u00a0records and make informed decisions.\n\nIf\u00a0you know the value of your current inventory\u00a0and cost of goods sold, you can calculate your sales margins. Maybe there\u2019s room to lean-up your manufacturing by cutting down on hidden costs to your business.\u00a0\n\nBut how do you know where to start? What are manufacturing expenses beyond basic raw materials? What do you need to do to reduce these costs?\n\nDon\u2019t worry!\n\nEverything will become clear in the next couple of minutes.\u00a0\n\nDon\u2019t make the mistake of underestimating your expenses. Even small miscalculations can snowball into major issues for your business.\u00a0\n\nWe have the answers to all your questions, so keep reading",
+      "marked_token": " reading",
+      "n_tokens": 257,
+      "a_before": 1.36532723903656,
+      "a_after": {
+       "identity": 1.36532723903656,
+       "own": 0.9736264944076538,
+       "crossO": 1.36532723903656,
+       "crossK_c0": 1.3462761640548706,
+       "crossK_c3": 1.1061137914657593,
+       "random": 1.3834912776947021
+      }
+     },
+     {
+      "tok": 3402346,
+      "prompt": "<|endoftext|> the vaccine, I thought we were going to be good to go. I didn't see this being a problem. But here we are,\" Taillon said. \"I have a brother in the medical field. He's a critical care doctor down in Fort Myers. So I've talked to him a little bit. He said it is obviously possible to contract the virus, but the vaccine does protect the severe symptoms and the hospitalization rates and all that.\u00a0\n\n\"I still think it's a really good thing, obviously, that our guys are vaccinated, even if we're testing positive. Seems like everyone's symptoms are okay and everyone's doing fine.\"\n\nAsked what the biggest challenge of this developing situation has been, Boone referenced the uncertainty of what's gone on over the last few days while everyone has been attempting to make sense of it all.\n\nDespite all these additional tests and a \"scary\" situation, the Yankees were able to defeat their division rival, the Tampa Bay Rays, on Tuesday night. They'll do their best to replicate that performance on Wednesday night with ace Gerrit Cole on the mound.\n\nFollow Max Goodman on Twitter (@MaxTGoodman), on Facebook (also @MaxTGoodman), be sure to bookmark Inside The Pinstripes and check back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 0.949987530708313,
+      "a_after": {
+       "identity": 0.949987530708313,
+       "own": 0.4431867301464081,
+       "crossO": 0.8132768869400024,
+       "crossK_c0": 0.9264910817146301,
+       "crossK_c3": 0.6463497877120972,
+       "random": 0.9341426491737366
+      }
+     },
+     {
+      "tok": 16767741,
+      "prompt": "<|endoftext|>.\n\nHow do you check for malware?\n\nYou can also head to Settings > Update & Security > Windows Security > Open Windows Security. To perform an anti- malware scan, click \u201cVirus & threat protection.\u201d Click \u201cQuick Scan \u201d to scan your system for malware. Windows Security will perform a scan and give you the results.\n\nHow do I know Bitdefender is working?\n\nUnder System and Security, click Review your computer\u2019s status. Click Security to expand this section. Click the link View in Windows Security, under Virus protection. In the Virus & threat protection window you should see Bitdefender Antivirus with green check-marks.<|endoftext|>What Is RTT Call On Android Explained In Detail\n\nWhat is rtt call on android as explained in Detail Android users always face one issue they won\u2019t call and text messages at the same time. Let\u2019s assume that I will say your mobile has a feature that you do voice calls and text messages at the same time. Sound cool! Yes, you read it and write that it is what exactly RTT is.\n\nIn this post, I am going to discuss everything that what is RRT and how you can use it, how to turn off it, and at last how to take advantage of it. So stay with us",
+      "marked_token": " us",
+      "n_tokens": 257,
+      "a_before": 1.0991448163986206,
+      "a_after": {
+       "identity": 1.0991448163986206,
+       "own": 0.6823614835739136,
+       "crossO": 1.1156926155090332,
+       "crossK_c0": 1.0583977699279785,
+       "crossK_c3": 0.9412779808044434,
+       "random": 1.0745986700057983
+      }
+     },
+     {
+      "tok": 13230023,
+      "prompt": "<|endoftext|> of our work has been the implementation of its complex story. The flowchart below provides a high-level overview over all the scenes, cases, central clues, and ways in which the player may influence the development and outcome of the story. I blurred it to avoid spoilers:\n\nStory overview\n\nThe very first version of the story existed all the way back in 2015, and the chart has evolved alongside it ever since, finally hitting version 1.0 the other day. Now all that's left is some fine-tuning like tweaking the wording, refining the character arcs, and sneaking some more world building into the dialogs.\n\nIn terms of the story's implementation, we have good news to share as well: It's all in the game already except for the finale and epilog! We're expecting to finish the story's implementation up within the next three months, with a projected word count of about 60.000.\n\nDemo early 2021\n\nThat's right: Lacuna will get a free demo! It's hitting Steam in early 2021 and will be available in English, German, Korean, Simplified Chinese and possibly more languages at launch. In fact, its translation is already in the works. If you don't want to miss it, come back",
+      "marked_token": " back",
+      "n_tokens": 257,
+      "a_before": 1.2882777452468872,
+      "a_after": {
+       "identity": 1.2882777452468872,
+       "own": 0.41799578070640564,
+       "crossO": 0.9234223961830139,
+       "crossK_c0": 1.2556157112121582,
+       "crossK_c3": 0.8749966621398926,
+       "random": 1.2757091522216797
+      }
+     }
+    ]
+   },
+   "K_c0": {
+    "cluster": 0,
+    "arms": [
+     "Kown_c0",
+     "reverse_c0"
+    ],
+    "falls": {
+     "Kown_c0": 0.8142897367498186,
+     "reverse_c0": 0.02548065852552307
+    },
+    "contexts": [
+     {
+      "tok": 16965679,
+      "prompt": "<|endoftext|> part of the effort to\nstabilise it.  Recently however we've noticed that the runtime has been\nvery unstable, in particular using the _Boehm_ GC.\n\nI can start our server with this morning's git head",
+      "marked_token": " head",
+      "n_tokens": 49,
+      "a_before": 3.7460827827453613,
+      "a_after": {
+       "Kown_c0": 0.7804294228553772,
+       "reverse_c0": 3.5484657287597656
+      }
+     },
+     {
+      "tok": 6737616,
+      "prompt": "<|endoftext|>Actual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide and it blows\nup because it runs out of memory, not because the lv is inactive.  Can you test\nagain with current rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 2.821302890777588,
+      "a_after": {
+       "Kown_c0": 0.7883462309837341,
+       "reverse_c0": 2.75312876701355
+      }
+     },
+     {
+      "tok": 6737587,
+      "prompt": "<|endoftext|>\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 1.7484536170959473,
+      "a_after": {
+       "Kown_c0": 0.22526538372039795,
+       "reverse_c0": 1.6819063425064087
+      }
+     },
+     {
+      "tok": 6737665,
+      "prompt": "<|endoftext|>.\n\nAdditional info:\nThis was with a version of anaconda from cvs head 07/10/2007.\n\nComment 1 Joel Andres Granados 2007-08-22 10:27:59 UTC\nRan a few tests and the bug report is pretty consistent with what I see. \nHowever in all my tests anaconda did not ask to enable swap.  It simple stated\nthat swap was not activated and it might be useful.  In the same window it asks\nthe user if he/she wishes to continue.  \nFinally when anaconda begins to format partitions it spits out a error messages\nstating that the installation must stop and forces a reboot.\n\nComment 2 Joel Andres Granados 2007-08-22 12:07:03 UTC\nComment #1 was tested on f7.  Did some subsequent tests on rawhide and it blows\nup because it runs out of memory, not because the lv is inactive.  Can you test\nagain with current rawhide and see if behavior persists.\n\nComment 3 Bug Zapper 2008-04-04 13:24:44 Joel Andres Granados 2008-04-07 14:46:29 UTC\nRechecked on rawhide",
+      "marked_token": "hide",
+      "n_tokens": 257,
+      "a_before": 1.3596665859222412,
+      "a_after": {
+       "Kown_c0": 0.3433096408843994,
+       "reverse_c0": 1.3350685834884644
+      }
+     },
+     {
+      "tok": 6737424,
+      "prompt": "<|endoftext|>8-04-07 14:46:29 UTC\nMount Type: ---\nVerified Versions:\noVirt Team: ---\nRHEL 7.3 requirements from Atomic Host:\nCloudforms Team: ---\n\nAttachments (Terms of Use)\n\nDescription Elliot Peele 2007-07-19 14:49:21 UTC\nDescription of problem:\nAnaconda gives a fatal error saying that it can't format a logical volume and\n\nVersion-Release number of selected component (if applicable):\n\nHow reproducible:\nevery time\n\nSteps to Reproduce:\n1. Start an install on a machine with 256MB of memory.\n2. Create a partition scheme that uses lvm, but doesn't have swap.\n3. When asked anaconda prompts you to enable swap (even though you don't have a\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs head",
+      "marked_token": " head",
+      "n_tokens": 257,
+      "a_before": 2.239049196243286,
+      "a_after": {
+       "Kown_c0": 0.38386791944503784,
+       "reverse_c0": 2.2075133323669434
+      }
+     },
+     {
+      "tok": 16965589,
+      "prompt": "<|endoftext|> are already awash in structured and unstructured data.\n\nDespite these ongoing operational issues, 52 percent of survey respondents said they still consider microservices to be a \u201cflexible framework\u201d with advantages that outweigh operational challenges. The remainder were evenly split in their view that microservices represented the \u201cWild West\u201d of application delivery or, conversely, provided \u201cestablished standards\u201d for deployment.\n\nEarly proponents of microservices such as Red Hat (NYSE: RHT) also promote the architecture\u2019s dual-use capabilities. In a separate survey\u00a0released earlier this year, Red Hat found that early adopters are using the approach to deploy new applications while reworking existing apps.\n\nContinuous integration and deployment were cited in the Red Hat survey as the top benefit delivered by microservices, following by IT agility and the ability to scale.\n\nAbout the author: George Leopold\n\nGeorge Leopold has written about science and technology for more than 30 years, focusing on electronics and aerospace technology. He previously served as executive editor of Electronic Engineering Times. Leopold is the author of \"Calculated Risk: The Supersonic Life and Times of Gus Grissom\" (Purdue University Press, 2016).\n\nAdd a Comment<|endoftext|>[Mono-dev] Stability regression on recent git head",
+      "marked_token": " head",
+      "n_tokens": 257,
+      "a_before": 3.186410665512085,
+      "a_after": {
+       "Kown_c0": 0.5242426991462708,
+       "reverse_c0": 3.026156425476074
+      }
+     },
+     {
+      "tok": 6737423,
+      "prompt": "<|endoftext|>2008-04-07 14:46:29 UTC\nMount Type: ---\nVerified Versions:\noVirt Team: ---\nRHEL 7.3 requirements from Atomic Host:\nCloudforms Team: ---\n\nAttachments (Terms of Use)\n\nDescription Elliot Peele 2007-07-19 14:49:21 UTC\nDescription of problem:\nAnaconda gives a fatal error saying that it can't format a logical volume and\n\nVersion-Release number of selected component (if applicable):\n\nHow reproducible:\nevery time\n\nSteps to Reproduce:\n1. Start an install on a machine with 256MB of memory.\n2. Create a partition scheme that uses lvm, but doesn't have swap.\n3. When asked anaconda prompts you to enable swap (even though you don't have a\nswap partition) select yes.\n4. When anacond goes to format the logical volume it blows up because the volume\ngroup is inactive.\nActual results:\nfatal error in anaconda, it doesn't install but it already formated part of the\n\nExpected results:\n1. Should not prompt to enable swap when there is no swap partition specified.\n2. Volume group should not be inactive.\n\nAdditional info:\nThis was with a version of anaconda from cvs",
+      "marked_token": " cvs",
+      "n_tokens": 257,
+      "a_before": 1.0874378681182861,
+      "a_after": {
+       "Kown_c0": 0.10747691988945007,
+       "reverse_c0": 1.0970276594161987
+      }
+     },
+     {
+      "tok": 16965678,
+      "prompt": "<|endoftext|> part of the effort to\nstabilise it.  Recently however we've noticed that the runtime has been\nvery unstable, in particular using the _Boehm_ GC.\n\nI can start our server with this morning's git",
+      "marked_token": " git",
+      "n_tokens": 48,
+      "a_before": 1.0709325075149536,
+      "a_after": {
+       "Kown_c0": 0.19468416273593903,
+       "reverse_c0": 1.0546355247497559
+      }
+     }
+    ]
+   },
+   "K_c3": {
+    "cluster": 3,
+    "arms": [
+     "Kown_c3",
+     "reverse_c3"
+    ],
+    "falls": {
+     "Kown_c3": 0.534187737077872,
+     "reverse_c3": 0.10126739463153457
+    },
+    "contexts": [
+     {
+      "tok": 15900093,
+      "prompt": "<|endoftext|> is created by combining ammonia, NH3, and ammonium ions, NH4+.\n\nThe pH heavily influences the concentrations of both of those ammonium compounds. So, in water where the pH is above 7.0, conditions are alkaline and more ammonia is present. When the pH is below 7.0, you have acidic water and there are more ammonium ions. Of those two compounds, it\u2019s ammonia that\u2019s most dangerous to your fish.\n\nSo, if you accidentally raise the pH, you\u2019re making the water more toxic for your fish. For that reason, you should never tinker with the pH while you\u2019re cycling a new tank. Once the tank has finished cycling, there should be no ammonia present in the water, making it safe to adjust the pH.\n\nWhat\u2019s The pH Of Tap Water?\n\nMost aquarium fish keepers use tap water to top up their aquariums. Of course, tap water has a pH value, and that can vary, depending on where you live. So, how do you find out the pH of your domestic water supply?\n\nTo find the true pH of tap water \u2026\n\n  \u2022 Run a tap water sample into a bucket, and oxygenate the water with an air stone.\n  \u2022 Allow the bucket to \u201crest",
+      "marked_token": "rest",
+      "n_tokens": 257,
+      "a_before": 0.9320288300514221,
+      "a_after": {
+       "Kown_c3": 0.3908754587173462,
+       "reverse_c3": 0.8236470222473145
+      }
+     },
+     {
+      "tok": 7024286,
+      "prompt": "<|endoftext|> transactional log-based Change Data Capture for a variety of databases. The problem is, the idea to go to the transaction log and get change events from there, that's great, but unfortunately, there is no single API, no single way we could do this for all of the databases. Instead, we need to figure out, how do we get changes out of Postgres? How do we get them out of MySQL? That's an original engineering effort all the time, and this is what Debezium is doing. We figured this out. How do we get changes out of those different databases, then we produce change events, which are rather abstract, rather generic, so you as a consumer, if you go to Kafka, you don't have to care too much from which particular database this is coming from.\n\nThere's many more things which could be said around it. I just want to quickly mention this notion of snapshotting. This means that the transaction logs exist in the database, not for our purposes. They exist essentially for two things, for two reasons, which would be transaction recovery and replication. This means if the database figures, \"I don't need those logs anymore,\" it will discard them. This means if your database has been running for some time",
+      "marked_token": " time",
+      "n_tokens": 257,
+      "a_before": 0.7324925661087036,
+      "a_after": {
+       "Kown_c3": 0.4031588137149811,
+       "reverse_c3": 0.7412136793136597
+      }
+     },
+     {
+      "tok": 1268089,
+      "prompt": "<|endoftext|> avg 48 sol/s\ngtx 1070 avg 42 sol/s\ngtx 1060 6gb avg 27 to 28 sol/s\n\nFor more information and to download the solver visit my github repository.\n\nHi! What are your OC settings?\n\nNice rig!\n\nHave you ever done testing to see whether it\u2019s more profitable to reduce your cooling fan speed a little even if you reduce the mining slightly? (You would need to be able to measure your power draw for the rig at the wall.)\n\nI\u2019ve found that running GPU fans too hard (past 70% or so) increases the noise and power without increasing the cooling. I don\u2019t use many auxiliary fans, but I suspect the same is true for them. Depending on your power costs, you may find tweaking your fan power to keep them efficient to be profitable.\n\nThe reported sol/s are without Over Clocking.\n\nHowever the sol/s change all the time, this is due to the\nstatistical nature of equihash. Each job supplied by the\npool has different number of sols within. Thus you will\nsee the numbers change in a range of about 5 sol/s per\nsecond sometimes above and sometimes bellow the avg.\nYou should run the miner a full day",
+      "marked_token": " day",
+      "n_tokens": 257,
+      "a_before": 0.4814441502094269,
+      "a_after": {
+       "Kown_c3": 0.2788645327091217,
+       "reverse_c3": 0.4787842333316803
+      }
+     },
+     {
+      "tok": 16055053,
+      "prompt": "<|endoftext|> by visible blue light, avoiding harmful radiation, and contain camphorquinone as a photo-initiator, enhancing color stability. However, discoloration remains a primary concern.\n\nLight Curing Systems in Dentistry\n\nTwo prevalent light curing systems are used in dentistry: Quartz Tungsten Halogen (QTH) and Light Emitting Diode (LED). QTH systems emit a broad spectrum of light, requiring filters to dissipate heat and transmit only the necessary wavelengths for curing. Despite their effectiveness, they have drawbacks such as longer curing times and the need for cooling mechanisms. On the other hand, LED systems are compact, cordless, and efficient, with a consistent light output that fully utilizes the emitted light without additional filters or cooling fans. However, they come with a higher initial cost and require battery recharging.\n\nComparative Studies on Curing Light Performance\n\nWhile mechanical differences between QTH and LED systems are minimal, QTH tends to cause more yellowing upon curing. LED systems are often considered superior in terms of polymerization, shrinkage, micro-leakage, wear rate, flexural properties, and hardness. Despite these findings, there is a lack of comprehensive studies comparing the color stability of composites cured with QTH and LED systems when aged",
+      "marked_token": " aged",
+      "n_tokens": 257,
+      "a_before": 1.5116769075393677,
+      "a_after": {
+       "Kown_c3": 0.8342530131340027,
+       "reverse_c3": 1.466933012008667
+      }
+     },
+     {
+      "tok": 14625523,
+      "prompt": "<|endoftext|> power electronics.\n\nThe new electronic adhesive is a one-component, heat-curing epoxy resin. Due to its ceramic filler, aluminium nitride, it gives very high thermal conductivity of 1.7W/(m\u2219K) (measured by the criteria of ASTM D5470). This is comparable with silver-filled isotropic conductive adhesives (ICA), that has a thermal conductivity of ~1.5-2W/(m\u2219K).\n\nDELO MONOPOX TC2270 provides an advantage over ICA in that it also gives electrical insulation. The adhesive, therefore, assures both reliable heat dissipation and electrical insulation of assemblies. Adopting the new electronic adhesive further enables proportionate component costs to be lessened.\n\nIn cured condition, the adhesive has a compression shear strength of 34MPa on the FR4 composite material and of 11MPa on high-performance LCP plastics. When bonding microchips, the electronic adhesive reaches values of 60N in the die shear test (1 x 1mm2 silicon dies on gold surface). Even after standardised humidity tests, the adhesive displays good strength. To ascertain the moisture sensitivity level (MSL 1), silicon dies were bonded to different PCB materials, stored for one week",
+      "marked_token": " week",
+      "n_tokens": 257,
+      "a_before": 1.6562751531600952,
+      "a_after": {
+       "Kown_c3": 0.6707803606987,
+       "reverse_c3": 1.596265435218811
+      }
+     },
+     {
+      "tok": 11822960,
+      "prompt": "<|endoftext|> .\n- It's 100% free, no registration required.\n\nSuggested Questions/Answers :\n\nI have just got my acer laptop and i have looked on acer arcade deluxe and when i go on webcam it just has a question mark , what do i have to do to make it work ?\n\nHttp://support.acer-euro.com/drivers/notebook/as_5610.html\\015\\012The above link has Your drivers for windows xp and Vista select the ca ... Acer Aspire 5610-4648 Notebook\n\nRe: Errors being experienced with the ACER ASPIRE 5100-5758, OS VISTA. Error dealing with BUS:06, DEVICE:04, FUNCTION:00 AND ON TO FUNCTION:03\n\nHi, Nice report. We don't see these too often. You've had quite a few tech inclined people on your machine. My first hunch was memory timings and that could still be the problem. However, there is also memory on the display ad ... Acer Aspire 5100 Notebook\n\nAcer Aspire 9300 Vista Lock Up Issues\n\nSounds like a over heating issue, try using caned air to blow and dust out of your fan area, then make sure when the system has ran for a while",
+      "marked_token": " while",
+      "n_tokens": 257,
+      "a_before": 0.8898898363113403,
+      "a_after": {
+       "Kown_c3": 0.3949888050556183,
+       "reverse_c3": 0.8874488472938538
+      }
+     },
+     {
+      "tok": 4126574,
+      "prompt": "<|endoftext|> to grow at a cagr of xx during the forecast period. european market growth is mainly depending upon the countries such as italy, germany, u.k, spain and france and others. the european market is facing an economic slowdown in the recent years due to the unusual demand.\n\nEurope Construction Machinery Rental Market Growth\n\nEurope Construction Machinery Rental Market Growth\n\nthe europe construction machinery rental is anticipated to register a cagr of about 3.21 during the forecast period (2020 2025). renting and leasing of construction machinery is on the rise. buying a new equipments involves a high cost, maintenance and storage related issues. renting is becoming a viable possibility for newer business\n\nEuropean construction equipment industry withstands\n\nEuropean Construction Equipment Industry Withstands\n\neuropean construction equipment industry withstands uncertainties. . . sales of construction equipment in europe grew by 15 in 2017. after a very strong first quarter growth slowed down in the second quarter, before taking off again in q3 and q4. current levels of sales are on par with the levels seen in 2006 and 2008, but the industry is\n\nAuction sale Europeconstructionequipment\n\nAuction Sale Europeconstructionequipment\n\nto acquire quality machinery for your construction sites at reduced prices, consult our site regularly",
+      "marked_token": " regularly",
+      "n_tokens": 257,
+      "a_before": 1.8976095914840698,
+      "a_after": {
+       "Kown_c3": 1.2378802299499512,
+       "reverse_c3": 1.117465615272522
+      }
+     },
+     {
+      "tok": 4253313,
+      "prompt": "<|endoftext|> RPM until the engine oil pressure gauge rises and stabilizes for several seconds.\n\nTesting Engine Oil\n\nWhether they have fleet vehicles or tractors, many operators will test their oil to see if they contain any antifreeze, soot, fuel, chrome, or other contaminants that can damage the engine and affect oil performance. What you find in an oil sample analysis allows you to determine whether to change your engine oil and filters earlier or later based on the oil\u2019s condition.\n\nYou can also use test results to identify a potential problem before it becomes a costly one. For example, if a test reveals that the oil contains chrome, then that may indicate abnormal wear with bearings.\n\nContact your oil supplier to determine if they will test oil or recommend someone who can.\n\nEngineers measure how an engine oil flows across a range of operating temperatures by assigning it a Viscosity Index (VI) rating. Viscosity measures the time it takes for oil to flow through a standard opening such as an orifice or capillary. Left unaltered, an oil can flow like water (low viscosity) when it is at high temperatures, or it can flow like syrup (high viscosity) when it is at cold temperatures.\n\nViscosity of Ordinary Materials\n\nThink of pouring honey after letting it sit",
+      "marked_token": " sit",
+      "n_tokens": 257,
+      "a_before": 0.8172821998596191,
+      "a_after": {
+       "Kown_c3": 0.1405564397573471,
+       "reverse_c3": 0.6965174078941345
+      }
+     },
+     {
+      "tok": 16791214,
+      "prompt": "<|endoftext|> assuming it was part of the blog comment, you can contact The Big Cheese though using the Business Development address here http://www.firetrust.com/en/company\n\nGREAT 1st piracy attempt\n\nGREAT 1st piracy attempt conversion ad. Not surprised it worked best. Still makin' me laugh. Your conversions on this is probably due to the dudes realizing that you and your company are cool with an awesome sense of humor. Of course we all want an excellent product... but when you like or get a kick outta the people makin the stuff?...$'s are more likely.\n\nYeah... blah, blah. I've had Mailwasher since the free days and only paid for Pro after reading your pages about even taking trades. (ok... and I got tired of the Free allowing only 2 email addresses) Great idea... I sent cash instead, but the funny a$$ stories are what finally did it for me to want to pay for the Pro.\n\nGood job.\n\nAwesome, thanks Will :)\n\nAwesome, thanks Will :)\n\nAfter reading the Chris blog\n\nAfter reading the Chris blog dated, Wed. 11/29/2009, I take it I am the only one that has a legit copy of MP in the USA. If i had waited awhile",
+      "marked_token": " awhile",
+      "n_tokens": 257,
+      "a_before": 0.9778114557266235,
+      "a_after": {
+       "Kown_c3": 0.40898483991622925,
+       "reverse_c3": 0.8076282143592834
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L09N2031-:c0": {
+  "pole": "L09N2031-",
+  "layer": 9,
+  "c": 0,
+  "o_star": 1,
+  "K": [
+   {
+    "c": 2,
+    "sibling": false
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     8,
+     6717
+    ],
+    [
+     4,
+     4698
+    ],
+    [
+     5,
+     6912
+    ],
+    [
+     8,
+     374
+    ],
+    [
+     6,
+     5065
+    ],
+    [
+     4,
+     3482
+    ],
+    [
+     8,
+     10078
+    ],
+    [
+     6,
+     8805
+    ],
+    [
+     7,
+     5554
+    ],
+    [
+     6,
+     5629
+    ],
+    [
+     8,
+     8125
+    ],
+    [
+     6,
+     9095
+    ],
+    [
+     8,
+     6387
+    ],
+    [
+     8,
+     1262
+    ],
+    [
+     8,
+     9462
+    ],
+    [
+     7,
+     5936
+    ],
+    [
+     8,
+     2251
+    ],
+    [
+     5,
+     253
+    ],
+    [
+     4,
+     9315
+    ],
+    [
+     7,
+     6875
+    ],
+    [
+     8,
+     6054
+    ],
+    [
+     7,
+     3942
+    ],
+    [
+     7,
+     1763
+    ],
+    [
+     7,
+     10602
+    ],
+    [
+     6,
+     4924
+    ],
+    [
+     7,
+     46
+    ],
+    [
+     6,
+     5667
+    ],
+    [
+     7,
+     9375
+    ],
+    [
+     4,
+     7151
+    ],
+    [
+     7,
+     7371
+    ],
+    [
+     6,
+     2608
+    ],
+    [
+     3,
+     4997
+    ],
+    [
+     6,
+     3559
+    ],
+    [
+     6,
+     8821
+    ],
+    [
+     6,
+     2594
+    ],
+    [
+     7,
+     9034
+    ],
+    [
+     7,
+     7286
+    ],
+    [
+     4,
+     9736
+    ],
+    [
+     7,
+     4395
+    ],
+    [
+     6,
+     10103
+    ],
+    [
+     3,
+     3244
+    ],
+    [
+     7,
+     4218
+    ],
+    [
+     7,
+     8866
+    ],
+    [
+     8,
+     4583
+    ],
+    [
+     8,
+     8920
+    ],
+    [
+     7,
+     8615
+    ],
+    [
+     8,
+     35
+    ],
+    [
+     7,
+     10536
+    ],
+    [
+     8,
+     7548
+    ],
+    [
+     3,
+     7901
+    ]
+   ],
+   "O": [
+    [
+     8,
+     316
+    ],
+    [
+     8,
+     6308
+    ],
+    [
+     7,
+     10912
+    ],
+    [
+     8,
+     374
+    ],
+    [
+     6,
+     6737
+    ],
+    [
+     7,
+     541
+    ],
+    [
+     7,
+     5758
+    ],
+    [
+     3,
+     9657
+    ],
+    [
+     8,
+     963
+    ],
+    [
+     1,
+     9097
+    ],
+    [
+     7,
+     349
+    ],
+    [
+     6,
+     10103
+    ],
+    [
+     8,
+     7807
+    ],
+    [
+     7,
+     3270
+    ],
+    [
+     7,
+     810
+    ],
+    [
+     7,
+     7073
+    ],
+    [
+     4,
+     1166
+    ],
+    [
+     6,
+     4626
+    ],
+    [
+     8,
+     2179
+    ],
+    [
+     5,
+     3687
+    ],
+    [
+     8,
+     5235
+    ],
+    [
+     8,
+     545
+    ],
+    [
+     7,
+     934
+    ],
+    [
+     8,
+     10033
+    ],
+    [
+     8,
+     7978
+    ],
+    [
+     5,
+     7609
+    ],
+    [
+     8,
+     2329
+    ],
+    [
+     5,
+     5928
+    ],
+    [
+     7,
+     9517
+    ],
+    [
+     8,
+     6167
+    ],
+    [
+     5,
+     9123
+    ],
+    [
+     4,
+     1312
+    ],
+    [
+     5,
+     1901
+    ],
+    [
+     4,
+     6204
+    ],
+    [
+     5,
+     10735
+    ],
+    [
+     8,
+     9706
+    ],
+    [
+     7,
+     3284
+    ],
+    [
+     6,
+     1605
+    ],
+    [
+     7,
+     8366
+    ],
+    [
+     7,
+     5195
+    ],
+    [
+     5,
+     40
+    ],
+    [
+     8,
+     2446
+    ],
+    [
+     7,
+     7982
+    ],
+    [
+     7,
+     7417
+    ],
+    [
+     8,
+     5516
+    ],
+    [
+     5,
+     1981
+    ],
+    [
+     6,
+     3691
+    ],
+    [
+     6,
+     428
+    ],
+    [
+     7,
+     46
+    ],
+    [
+     7,
+     6956
+    ]
+   ],
+   "random": [
+    [
+     8,
+     1836
+    ],
+    [
+     8,
+     1349
+    ],
+    [
+     7,
+     10847
+    ],
+    [
+     8,
+     2203
+    ],
+    [
+     6,
+     2851
+    ],
+    [
+     7,
+     9006
+    ],
+    [
+     7,
+     9665
+    ],
+    [
+     3,
+     9120
+    ],
+    [
+     8,
+     5466
+    ],
+    [
+     1,
+     6800
+    ],
+    [
+     7,
+     5271
+    ],
+    [
+     6,
+     2575
+    ],
+    [
+     8,
+     2551
+    ],
+    [
+     7,
+     8021
+    ],
+    [
+     7,
+     9881
+    ],
+    [
+     7,
+     250
+    ],
+    [
+     4,
+     5611
+    ],
+    [
+     6,
+     10356
+    ],
+    [
+     8,
+     8291
+    ],
+    [
+     5,
+     10429
+    ],
+    [
+     8,
+     8158
+    ],
+    [
+     8,
+     7214
+    ],
+    [
+     7,
+     3788
+    ],
+    [
+     8,
+     835
+    ],
+    [
+     8,
+     8025
+    ],
+    [
+     5,
+     7177
+    ],
+    [
+     8,
+     10897
+    ],
+    [
+     5,
+     7765
+    ],
+    [
+     7,
+     7484
+    ],
+    [
+     8,
+     529
+    ],
+    [
+     5,
+     9379
+    ],
+    [
+     4,
+     1355
+    ],
+    [
+     5,
+     6017
+    ],
+    [
+     4,
+     6321
+    ],
+    [
+     5,
+     1469
+    ],
+    [
+     8,
+     8201
+    ],
+    [
+     7,
+     7410
+    ],
+    [
+     6,
+     8472
+    ],
+    [
+     7,
+     9316
+    ],
+    [
+     7,
+     643
+    ],
+    [
+     5,
+     4250
+    ],
+    [
+     8,
+     3361
+    ],
+    [
+     7,
+     84
+    ],
+    [
+     7,
+     6070
+    ],
+    [
+     8,
+     3887
+    ],
+    [
+     5,
+     6496
+    ],
+    [
+     6,
+     7228
+    ],
+    [
+     6,
+     2087
+    ],
+    [
+     7,
+     10028
+    ],
+    [
+     7,
+     1533
+    ]
+   ],
+   "K_c2": [
+    [
+     5,
+     4702
+    ],
+    [
+     6,
+     5915
+    ],
+    [
+     4,
+     10980
+    ],
+    [
+     7,
+     7850
+    ],
+    [
+     5,
+     8555
+    ],
+    [
+     8,
+     7732
+    ],
+    [
+     7,
+     10441
+    ],
+    [
+     7,
+     7780
+    ],
+    [
+     7,
+     219
+    ],
+    [
+     8,
+     3006
+    ],
+    [
+     7,
+     9198
+    ],
+    [
+     6,
+     5048
+    ],
+    [
+     7,
+     8624
+    ],
+    [
+     7,
+     5554
+    ],
+    [
+     7,
+     8366
+    ],
+    [
+     6,
+     4435
+    ],
+    [
+     5,
+     8861
+    ],
+    [
+     6,
+     6323
+    ],
+    [
+     7,
+     2119
+    ],
+    [
+     7,
+     1763
+    ],
+    [
+     3,
+     10190
+    ],
+    [
+     5,
+     2311
+    ],
+    [
+     6,
+     4471
+    ],
+    [
+     4,
+     9968
+    ],
+    [
+     6,
+     4114
+    ],
+    [
+     6,
+     6538
+    ],
+    [
+     8,
+     5358
+    ],
+    [
+     4,
+     7304
+    ],
+    [
+     7,
+     614
+    ],
+    [
+     7,
+     4745
+    ],
+    [
+     8,
+     8540
+    ],
+    [
+     7,
+     6971
+    ],
+    [
+     7,
+     8987
+    ],
+    [
+     7,
+     10800
+    ],
+    [
+     7,
+     821
+    ],
+    [
+     7,
+     979
+    ],
+    [
+     8,
+     5845
+    ],
+    [
+     6,
+     10474
+    ],
+    [
+     7,
+     5130
+    ],
+    [
+     6,
+     7830
+    ],
+    [
+     5,
+     2291
+    ],
+    [
+     4,
+     7887
+    ],
+    [
+     7,
+     3700
+    ],
+    [
+     8,
+     8125
+    ],
+    [
+     8,
+     10103
+    ],
+    [
+     4,
+     9594
+    ],
+    [
+     6,
+     3817
+    ],
+    [
+     8,
+     9462
+    ],
+    [
+     8,
+     963
+    ],
+    [
+     5,
+     8482
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 0,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.35919035010601585,
+     "crossO": 0.062019471393740366,
+     "crossK_c2": 0.05382081451354401,
+     "random": 0.005273585076906687
+    },
+    "contexts": [
+     {
+      "tok": 10603028,
+      "prompt": "<|endoftext|> for the ride she had just taken on my manhood.\n\n\"No problem and sorry I had to cancel our evening after happy hour tonight. I will make it up to you Monday evening in Mom's garden; I promise.\" I gave her a knowing smile and tucked back in my shirt. As she was straightening her hair and smoothing out her skirt and blouse someone knocked on her office door. Catching our collective breath I went over and let her secretary in and walked to my office.\n\nThe rest of the day seemed to creep by. I didn't really like these happy hour get togethers and was dreading it even more as someone I didn't really know was taking me. The ride over to the bar would be a big strain as I hated small talk. Jessica was a foxy lady but I only knew her from saying hello as we passed in the hall and we had been to a couple of training sessions together.\n\nIf Jessica had been white I probably would have made a point of getting to know her. But it was 1978 and there was still a taboo about inter-racial dating. She was undoubtedly the sexiest lady in our building at five feet five inches tall and 140 pounds. All of the men ogled her boobs which were D cups",
+      "marked_token": " cups",
+      "n_tokens": 257,
+      "a_before": 1.0897459983825684,
+      "a_after": {
+       "identity": 1.0897459983825684,
+       "own": 0.25007012486457825,
+       "crossO": 1.0493252277374268,
+       "crossK_c2": 1.097018837928772,
+       "random": 1.0826473236083984
+      }
+     },
+     {
+      "tok": 10601656,
+      "prompt": "<|endoftext|> cost. Readers should feel free to share this story with friends via of this web site and links provided by this web site.\n\nOf all the luck my car had to break down on that day. Not only was it snowing heavily but there was a company happy hour after work that night. Happy hours seemed to be important at the company as it was a chance to get to know the big wigs and besides those who didn't go did not get promotions or the best assignments. So, not only did I have to figure out how to get home but to and from the bar.\n\nAs soon as I got to work I went and asked my sister for a ride. I figured I had it made as she and I would be getting together after happy hour anyway. She worked just down the hall from my office. Poking my head in the door I asked, \"Hey Beth my car is in the shop; can you give a ride to this hard up man?\"\n\n\"Oh, Matt, I was about to call you and cancel for this evening as some old college friends are in town. But, come in and shut the door and we'll see what we can figure out together.\" My sister is absolutely gorgeous at five feet four inches tall and 125 pounds with beautiful D cup",
+      "marked_token": " cup",
+      "n_tokens": 257,
+      "a_before": 1.0962872505187988,
+      "a_after": {
+       "identity": 1.0962872505187988,
+       "own": 0.10023001581430435,
+       "crossO": 1.0482203960418701,
+       "crossK_c2": 1.1071468591690063,
+       "random": 1.0962872505187988
+      }
+     },
+     {
+      "tok": 10554448,
+      "prompt": "<|endoftext|> matures torture art drawings hairy leukoplakia, anal torture.fleshlight sex toy\u00a0 fleshlight sale In fact, there is everything on Craigslist, the low tech Internet site that is outdrawing, outperforming, and outshining its high tech counterparts. It is fast. It is free. He moves the ball well when running at defenders and, when the tackler approaches, is clever enough to get sideways on and drag the ball away from the defender with the movement of his left foot. I also feel he has the footballing brain to be appreciated alongside more senior players. I particularly like the way he made himself available to receive the ball when his team were under the cosh..fleshlight sale\u00a0 male fleshlight They found the third boy, 15 years old, near Ohlone Park. All three were arrested on suspicion of robbery and possession of stolen property, according to police. Their names were not released because they are minors.. His cock is porn star big. Not freakshow \"I CAN BELIEVE I TOOK THE WHOLE THING 43\" porn big, but I have yet to come across anything similarly sized in person, and it most definitely above average. The only condoms that we found that fit him are Trojan Magnums",
+      "marked_token": "nums",
+      "n_tokens": 257,
+      "a_before": 0.4617804288864136,
+      "a_after": {
+       "identity": 0.4617804288864136,
+       "own": 0.2200034111738205,
+       "crossO": 0.4689739942550659,
+       "crossK_c2": 0.452950656414032,
+       "random": 0.4550476670265198
+      }
+     },
+     {
+      "tok": 14077770,
+      "prompt": "<|endoftext|>, 1932.\nWalsh, Raoul. The Red Dance. United States: Fox Film Corporation, 1928.\nWard, Mary Humphry. Fields of Victory. New York: Charles Scribner's Sons, 1919.\nWard, Mary Humphry. Towards the Goal. New York: Charles Scribner's Sons, 1917.\nWard, Mary Humphry. England's Effort: Letters to an American Friend. New York: Charles Scribner's Sons, 1916.\nWharton, Edith. Fighting France: From Dunkerque to Belfort. New York: Charles Scribner's Sons, 1915.\nSnell, Hannah, and Robert Walker. The Female Soldier: Or, the Surprising Life and Adventures of Hannah Snell. London: R. Walker, 1750.<|endoftext|>Isle of Albion\nUpdate (24.02.2018): Refreshed the image selection. Now features photographs taken during February 2007 and and July 2008.\nFirst Photographed: Friday 13th February 2004\nLast Photographed: Tuesday 15th July 2008\nSite rating:\u00a0\u00a0\n\nLlanthony Priory is an Augustinian",
+      "marked_token": "ian",
+      "n_tokens": 257,
+      "a_before": 0.7965909838676453,
+      "a_after": {
+       "identity": 0.7965909838676453,
+       "own": 0.2397594302892685,
+       "crossO": 0.7695645689964294,
+       "crossK_c2": 0.800115704536438,
+       "random": 0.800115704536438
+      }
+     },
+     {
+      "tok": 3511721,
+      "prompt": "<|endoftext|>:46\n\nManage episode 270782527 series 2478543\n\u0628\u0648\u0627\u0633\u0637\u0629 Kieran Hedley\u060c \u0627\u0643\u062a\u0634\u0641\u0647 Player FM \u0648\u0645\u062c\u062a\u0645\u0639\u0646\u0627 \u0640 \u062d\u0642\u0648\u0642 \u0627\u0644\u0637\u0628\u0639 \u0648\u0627\u0644\u0646\u0634\u0631 \u0645\u0645\u0644\u0648\u0643\u0629 \u0644\u0644\u0646\u0627\u0634\u0631 \u0648\u0644\u064a\u0633 \u0644\u0640Player FM\u060c \u0648\u0627\u0644\u0635\u0648\u062a \u064a\u0628\u062b \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 \u062e\u0648\u0627\u062f\u0645\u0647. \u0627\u0636\u063a\u0637 \u0632\u0631 \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643 \u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u0627\u062a \u0641\u064a Player FM\u060c \u0623\u0648 \u0623\u0644\u0635\u0642 \u0631\u0627\u0628\u0637 \u0627\u0644\u062a\u063a\u0630\u064a\u0629 \u0627\u0644\u0631\u0627\u062c\u0639\u0629 \u0641\u064a \u0623\u064a \u062a\u0637\u0628\u064a\u0642 \u0628\u0648\u062f\u0643\u0627\u0633\u062a \u0622\u062e\u0631.\nFrom divorce, issues with alcohol and drugs, sleeping on the couch and struggling with his mental health, Troy Casey (aka. The Certified Health Nut) transformed his life with certain aspects of enhancement. Troy has lived and worked in the Amazon rainforest with local tribes for over 8 years, practiced natural medicine and healing, learned from Maori healers, studied Vipassana meditation in 111 days of silence and has trained in Ashtanga",
+      "marked_token": "anga",
+      "n_tokens": 257,
+      "a_before": 0.5291844010353088,
+      "a_after": {
+       "identity": 0.5291844010353088,
+       "own": 0.4763072729110718,
+       "crossO": 0.5013015270233154,
+       "crossK_c2": 0.47816455364227295,
+       "random": 0.5171574354171753
+      }
+     },
+     {
+      "tok": 19809390,
+      "prompt": "<|endoftext|>                        if (ContainsWord(ln.Substring(ln.IndexOf(\"(\")), \"-\"))\n                        {\n                            //string x= ln.Substring(0, ln.IndexOf(\"(\")) + (ln.Substring(ln.IndexOf(\"(\")).Replace(\"-\", \"\"));\n                            fileLines[i] = ln.Substring(0,ln.IndexOf(\"(\"))+(ln.Substring(ln.IndexOf(\"(\")).Replace(\"-\", \"\"));\n                        }\n                        else\n                        {\n                            fileLines[i] = ln.Replace(\"(\", \"(-\");\n                        }\n                    }\n                }\n            }\n\n         \n\n            Saveconverted(targetpath, fileLines);\n\n        }\n\n\n\n        private void Saveconverted(string targetpath, List<string> fileLines)\n        {\n            try\n            {\n                File.WriteAllLines(targetpath, fileLines);\n                MessageBox.Show(\"Export Converted File Succedded\");\n                string dir = Path.GetDirectoryName(targetpath);\n                Process.Start(dir);\n            }\n            catch (Exception e)\n            {\n                MessageBox.Show(\"error : \" + e.Message);\n            }\n\n        }\n\n\n        private bool ContainsWord(string ln, string word)\n        {\n            return ln.ToLower().Contains(word);\n        }\n\n        private bool endswithsemi(string ln)\n        {\n\n\n            return ln.Length > 0 ? ln.ElementAt(ln.Length - 1).Equals(';') : false;\n\n        }\n    }\n}\n<|endoftext|>\ufeffusing System;\n\nnamespace Mediator",
+      "marked_token": "iator",
+      "n_tokens": 257,
+      "a_before": 0.8443669080734253,
+      "a_after": {
+       "identity": 0.8443669080734253,
+       "own": 0.7506387233734131,
+       "crossO": 0.8348796367645264,
+       "crossK_c2": 0.863621711730957,
+       "random": 0.8443669080734253
+      }
+     },
+     {
+      "tok": 19813422,
+      "prompt": "<|endoftext|> var json = JsonConvert.SerializeObject(data);\n            var payload = new StringContent(json, Encoding.UTF8, \"application/json\");\n            var response = new HttpResponseMessage();\n            RetryOnException(maxRetryAttempts, pauseBetweenFailures, async () =>\n            {\n                response = await apiClient.PutAsync(endPointUrl, payload);\n            });\n            if (response.IsSuccessStatusCode)\n            {\n                return await response.Content.ReadAsAsync<T>();\n            }\n            if (response.StatusCode == HttpStatusCode.Unauthorized)\n            {\n                throw new UnauthorizedException();\n            }\n            if (response.StatusCode == HttpStatusCode.NotFound)\n            {\n                throw new NotFoundException();\n            }\n            if (response.StatusCode == HttpStatusCode.Forbidden)\n            {\n                throw new UnauthorizedException();\n            }\n            else\n            {\n                throw new Exception(\"Exception!\");\n            }\n        }\n\n        private  void RetryOnException(int times, TimeSpan delay, Action operation)\n        {\n            var attempts = 0;\n            do\n            {\n                try\n                {\n                    attempts++;\n                    operation();\n                    break; // Sucess! Lets exit the loop!\n                }\n                catch (Exception)\n                {\n                    Task.Delay(delay).Wait();\n                }\n            } while (attempts <= times);\n        }\n    }\n}\n<|endoftext|>\ufeff//-----------------------------------------------------------------------\n// <copyright file=\"SelectionSort",
+      "marked_token": "Sort",
+      "n_tokens": 257,
+      "a_before": 0.5577091574668884,
+      "a_after": {
+       "identity": 0.5577091574668884,
+       "own": 0.5133473873138428,
+       "crossO": 0.48147886991500854,
+       "crossK_c2": 0.5116370320320129,
+       "random": 0.5541878938674927
+      }
+     },
+     {
+      "tok": 12847323,
+      "prompt": "<|endoftext|> you put all the cards are on the table, Maker's Mark cigars are a real treat.\n\nThe 10th Anniversary is crafted with a Connecticut-shade wrapper, then imbued with a top-secret blend of Maker\u2019s Mark. Easily distinguished by the silver 10th Anniversary tag.\n\nPack In Stock MSRP Price Qty Cart\n\"10th Anniversary\"\u00a0(Toro)\u00a0(6.0\"x50)\nBOX OF 25 Backordered $350.00 $216.99\n\"10th Anniversary\"\u00a0(Toro)\u00a0(6.0\"x50)\n5-PACK Backordered $46.00\n\"The Original 650\"\u00a0(Toro)\u00a0(6.0\"x50)\nBOX OF 25 Backordered $300.00 $185.99\n\"The Original 650\"\u00a0(Toro)\u00a0(6.0\"x50)\n5-PACK Backordered $40.00\n\"The Original 650\"\u00a0(Toro)\u00a0(6.0\"x50)\n3-PACK Out of Stock $36.00 $25.00 \u00a0 \u00a0\n538 Petit Corona",
+      "marked_token": " Corona",
+      "n_tokens": 221,
+      "a_before": 0.45223814249038696,
+      "a_after": {
+       "identity": 0.45223814249038696,
+       "own": 0.29349374771118164,
+       "crossO": 0.34738627076148987,
+       "crossK_c2": 0.3592856228351593,
+       "random": 0.4440346658229828
+      }
+     },
+     {
+      "tok": 12221295,
+      "prompt": "<|endoftext|> believe that he to may have gone into some kind of witness protection program, after betraying Al Qaeda, and numerous Middle East leaders, to the American government. Let\u2019s face it, the walls were closing in on him, and he was desperate to deal his way out. So once he\u2019d outlived his usefulness as an Agency double cross agent, his death had to be faked up to make sure everyone was convinced, and so that George W Bush wouldn\u2019t get embarrassed by too many unanswered questions.\n\nNow this isn\u2019t the first time some American shill got into the witness protection program via fake death. Supposedly the same thing happened to Saddam Hussein. Hussein was a CIA asset for years. So when the time came for his retirement package he was whisked away to parts unknown. Meanwhile one of his many body doubles was substituted for the trial and execution.\n\nNow this would\u2019ve went off without a hitch except that the authorities made the big mistake of letting Hussein\u2019s wife into see him. They weren\u2019t gonna but Mrs Saddam went to the Red Cross and forced the issue. After emerging from the jail cell after her visit she insisted that the man in custody wasn\u2019t her husband. For one thing the real Saddam had pretty good teeth. The prisoner had an overbite",
+      "marked_token": "bite",
+      "n_tokens": 257,
+      "a_before": 0.7311831712722778,
+      "a_after": {
+       "identity": 0.7311831712722778,
+       "own": 0.5699337720870972,
+       "crossO": 0.7464296817779541,
+       "crossK_c2": 0.7271435260772705,
+       "random": 0.739262580871582
+      }
+     },
+     {
+      "tok": 16940404,
+      "prompt": "<|endoftext|>    $424 Oferta Promedio\n    51 ofertas\n\n    Hi, i am looking a chinese and english speaking sourcing agent for finding products manufacturer contact details and sourcing\n\n    $6 / hr (Avg Bid)\n    $6 / hr Oferta Promedio\n    21 ofertas\n\n    I represent a Chinese floor manufacturer, and am looking for someone who lives in Hannover to help us collect business cards on an Exhibition (from January 10 to January 13, 2020). Detail will be provided later! Welcome to bid my task. And contact me if you have any questions.\n\n    $188 (Avg Bid)\n    $188 Oferta Promedio\n    4 ofertas\n    Magento 2 website not working 5 d\u00edas left\n\n    Have changed admin setting serve on client side and now magento 2 website not working\n\n    $83 (Avg Bid)\n    $83 Oferta Promedio\n    40 ofertas\n\n    Need a Magento 2 developer for custom work. continue ongoing projects. no agencies\n\n    $5 / hr (Avg Bid)\n    $5 / hr Oferta Promedio\n    9 ofertas\n\n    Install Following Extensions and Configure them so they work properly : 1. Amasty",
+      "marked_token": "asty",
+      "n_tokens": 257,
+      "a_before": 0.25156718492507935,
+      "a_after": {
+       "identity": 0.25156718492507935,
+       "own": 0.24145381152629852,
+       "crossO": 0.24430564045906067,
+       "crossK_c2": 0.25375673174858093,
+       "random": 0.25508785247802734
+      }
+     },
+     {
+      "tok": 10736320,
+      "prompt": "<|endoftext|> since his Elementary School days. To him, using a can of paint is a lot like dancing to one of your favorite songs. \"Flow and style for days!\" Pecos feels lucky to have lots of amazing influence in the real hip hop community, and is very thankful for everything in regards to that.\n\nBoth these local artists have distinct styles, with colorful, cultural, and societal influences apparent in their works. Come feast your eyes on the myriad of works on canvas, wood, skate decks, and vinyl records. Light refreshments will be served.<|endoftext|>\nLizzie Oliver\n\n  \u2022 Manager of Individual Giving\n(804) 353-0094, ext. 227\n\nLizzie Carter Oliver managed VisArts\u2019 special events for four years before taking on her current role. She grew up in Roanoke, Virginia and graduated from Randolph-Macon Woman\u2019s College where she studied studio art and communications. She received her M.F.A. in painting from Boston University, where she studied with abstract painter John Walker.\u00a0Lizzie is a regular in Tommy Van Auken\u2019s painting class and is also exploring the darkroom in Shane Brown\u2019s Introduction to Photography course. Outside of VisArts, you can find Lizzie in her studio, practicing Ashtanga",
+      "marked_token": "anga",
+      "n_tokens": 257,
+      "a_before": 0.505670428276062,
+      "a_after": {
+       "identity": 0.505670428276062,
+       "own": 0.4732276499271393,
+       "crossO": 0.4631059169769287,
+       "crossK_c2": 0.45402541756629944,
+       "random": 0.5010724067687988
+      }
+     },
+     {
+      "tok": 2698721,
+      "prompt": "<|endoftext|> a status and brand around the chef himself, like chefs of French cuisine. Hatano has big dreams to take his sushi to California, London, France, Spain and Singapore, to name a few. He dreams of a life where he serves sushi at each of his restaurants for a month in a rotation that takes him around the globe.\n\nFor Hatano, the compliment oishii is meaningful, but equally so is hearing his customers say tanoshii, a sign that the whole dining experience has been fun. His wish is that they enjoy his company and come back again regularly to build long-lasting relationships. Being open and willing to listen and learn makes customers happy, and in turn brings happiness to Hatano too.\n\nAs with the sushi at Hatano Yoshiki, the beverage pairings are unique. Chef Hatano likes to serve new world wines and offers the unconventional pairing of red wine with his sushi. Drawn to U.S. winemakers who are free to make wines how they like, unlike their European counterparts who are often bound by many restrictions, Hatano especially loves California wines. He pairs a nicely chilled Sonoma Coast Pinot Noir with maguro, fatty tuna and eel. In terms of sake, Hatano loves the fruity aromas of Daiginjo",
+      "marked_token": "jo",
+      "n_tokens": 257,
+      "a_before": 1.4981697797775269,
+      "a_after": {
+       "identity": 1.4981697797775269,
+       "own": 0.835659921169281,
+       "crossO": 1.3179441690444946,
+       "crossK_c2": 1.2179771661758423,
+       "random": 1.475121021270752
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.697739282336101,
+     "reverse_c2": 0.06047321332143628
+    },
+    "contexts": [
+     {
+      "tok": 9547509,
+      "prompt": "<|endoftext|> | |</p>\n<table>\n<thead>\n<tr>\n<th></th>\n<th></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>3.</td>\n<td>The term of office of the Members of the Board shall be two years.</td>\n</tr>\n<tr>\n<td>4.</td>\n<td>The Board shall meet at least twice a year, with each meeting being convened with at least a two months\u2019 notice.</td>\n</tr>\n<tr>\n<td>5.</td>\n<td>If events requiring immediate action occur, the Secretary-General may, in consultation with the Chair, convene the Board in emergency session, the date and place of which shall be fixed by the Secretary-General.</td>\n</tr>\n<tr>\n<td>6.</td>\n<td>The provisional agenda of the meetings of the Board shall be established by the Secretary-General in consultation with the Chair. The Members of the Board can propose to the Chair topics for the provisional Agenda.</td>\n</tr>\n<tr>\n<td>7.</td>\n<td>The presence of a majority of the Members shall be necessary to constitute a quorum at meetings of the Board.</td>\n</tr>\n<tr>\n<td>8.</td>\n<td>The decisions in the Board shall be adopted by simple majority",
+      "marked_token": " majority",
+      "n_tokens": 257,
+      "a_before": 0.9774936437606812,
+      "a_after": {
+       "Kown_c2": 0.057729292660951614,
+       "reverse_c2": 0.9573339223861694
+      }
+     },
+     {
+      "tok": 9541840,
+      "prompt": "<|endoftext|> its Chair and First and Second Vice-Chairs. All Members of the Board shall be elected in accordance with Articles 8 and 9 of these Rules of Procedure and shall be bound by the Code of Conduct under paragraph 10 below.\n\n3. The term of office of the Members of the Board shall be two years.\n\n4. The Board shall meet at least twice a year, with each meeting being convened with at least a two months\u2019 notice.\n\n5. If events requiring immediate action occur, the Secretary-General may, in consultation with the Chair, convene the Board in emergency session, the date and place of which shall be fixed by the Secretary-General.\n\n6. The provisional agenda of the meetings of the Board shall be established by the Secretary-General in consultation with the Chair. The Members of the Board can propose to the Chair topics for the provisional Agenda.\n\n7. The presence of a majority of the Members shall be necessary to constitute a quorum at meetings of the Board.\n\n8. The decisions in the Board shall be adopted by simple majority",
+      "marked_token": " majority",
+      "n_tokens": 210,
+      "a_before": 0.9685308337211609,
+      "a_after": {
+       "Kown_c2": 0.058878544718027115,
+       "reverse_c2": 0.9429135918617249
+      }
+     },
+     {
+      "tok": 11356270,
+      "prompt": "<|endoftext|>ial learning opportunities and producing influential research. She has co-authored reports including \u201cFour for Women,\u201d \u201cCan Investing in Public Equities Improve the Lives of Women?,\u201d \u201cProject Sage,\u201d and \u201cProject Sage 2.0.\u201d She is a host of the social impact podcast, \u201cDollars & Change,\u201d and has served as an investment committee member and judge for many impact groups and competitions. Prior to joining WSII, Sandi worked in consulting at Accenture and served as Vice President of Operations at Back on My Feet. She graduated with honors",
+      "marked_token": " honors",
+      "n_tokens": 112,
+      "a_before": 0.847379744052887,
+      "a_after": {
+       "Kown_c2": 0.5396648645401001,
+       "reverse_c2": 0.7532823085784912
+      }
+     },
+     {
+      "tok": 9181847,
+      "prompt": "<|endoftext|>.S. during 1868\u20131928.\n\n4 Our analysis primarily concerns traditional, large-scale media such as newspapers and TV-channels. Obviously, social media play an important role in modern elections (Allcott and Gentzkow, 2017; Smith and Anderson, 2018). Yet, traditional media are still major players. For instance, Kennedy and Prat (2019) examine the media consumption of people across 36 countries and estimate, for a wide variety of news sources, their attention shares and influential power on election outcomes. They conclude that \u201cOf the 88 [most powerful] distinct media organizations, 72 specialize in some form of television programming, 12 are primarily print sources, and only 4 are pure Internet players\u201d.\n\nMethodologically, we model the electorate by a canonical pivotal voter framework with a Poisson distributed population (Myerson, 2000) and analytically derive voting equilibria in large elections. Subsequently, we model the interaction between media and voters via a sender-receiver game, and derive communication equilibria under both cheap talk (Crawford and Sobel, 1982) and Bayesian persuasion (Kamenica and Gentzkow, 2011).\n\nWe consider an election (under simple majority",
+      "marked_token": " majority",
+      "n_tokens": 257,
+      "a_before": 0.6536020040512085,
+      "a_after": {
+       "Kown_c2": 0.1716548204421997,
+       "reverse_c2": 0.5906467437744141
+      }
+     },
+     {
+      "tok": 9550560,
+      "prompt": "<|endoftext|> engage in global and regional debates on strategies and emerging issues in the Tourism field, network with Tourism regulators, policy-makers and experts from industry and academia and contribute to global standards and best practices.\n\n---\n\n**CHAPTER V**\n\n**AMENDMENT OF THE RULES OF PROCEDURE**\n\n**Article 13. Amendment of the Rules of Procedure**\n\n1. The initiative to amend the present Rules of Procedure is the competence of the Board of the Affiliate Members or of the Secretary-General.\n\n2. Any proposed amendment by the Board of the Affiliate Members shall be submitted to the Secretary-General at least four months before the\n<table>\n<thead>\n<tr>\n<th>Plenary session so as to be distributed in advance to all Affiliate Members.</th>\n<th>Plenary session to be distributed in advance to all Affiliate Members.</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>3. If it is upon the initiative of the Secretary-General, he/she shall communicate it to the Board of the Affiliate Members.</td>\n<td>3. If it is upon the initiative of the Secretary-General, he/she shall communicate it to the Board of the Affiliate Members.</td>\n</tr>\n<tr>\n<td>4. Amendments to the Rules of the Procedure must be approved by a two-thirds majority",
+      "marked_token": " majority",
+      "n_tokens": 257,
+      "a_before": 0.5804755687713623,
+      "a_after": {
+       "Kown_c2": 0.03759477287530899,
+       "reverse_c2": 0.5541725158691406
+      }
+     },
+     {
+      "tok": 19193121,
+      "prompt": "<|endoftext|>. **At-Large Stakeholder Board Member** \u2013 Open to Stakeholders at least eighteen (18) years of age. At-Large stakeholders shall be defined as those who live, work or own real property in the neighborhood and also to those who declare a stake in the neighborhood as a community interest stakeholder, defined as a person who affirms a substantial and ongoing participation within the Neighborhood Council\u2019s boundaries and who may be in a community organization such as, but not limited to, educational, non-profit and/or religious organizations (5%). The At-Large Director shall be elected by anyone who holds any Stakeholdership in Downtown.\n\n**Alternate Board Directors** -- Each Director shall have the ability to appoint their alternate with approval by the Board. The Alternate will have voting authority when the Director is absent from board. It is the responsibility of each Director to inform his or her Alternate in advance if the Alternate needs to attend any meeting. Alternates are required to meet eligibility requirements for that Director\u2019s seat. Upon the resignation of a Director, their seat shall be deemed vacant and their Alternate\u2019s status shall be invalidated.\n\n**Section 2: Quorum** \u2013 Thirteen (13) Directors shall constitute a quorum.\n\n**Section 3: Official Actions** - A simple majority",
+      "marked_token": " majority",
+      "n_tokens": 257,
+      "a_before": 0.6592704653739929,
+      "a_after": {
+       "Kown_c2": 0.012597120366990566,
+       "reverse_c2": 0.6458955407142639
+      }
+     },
+     {
+      "tok": 9186706,
+      "prompt": "<|endoftext|> For this reason, we refer to $\\chi_m$ as the media bias. We distinguish between two types of communication protocols, cheap talk and Bayesian persuasion. In the former case media outlets cannot commit to any reporting strategy before observing the realized state $k$, while in the latter case they can. We primarily focus on the cheap talk in deriving the comparative statics of media influence on elections, and compare equilibrium information transmission behavior under cheap talk and Bayesian persuasion in Section 6.\n\nTiming and equilibrium concept. The timing of the game is as follows:\n\n1. (Bayesian persuasion only) Each outlet $m \\in M$ commits to a reporting strategy $\\sigma_m : [-1, 1] \\mapsto \\Delta(S)$.\n\n2. Nature draws the realizations of $k$, $N$ and the profile of voter types $\\{(v_i, c_i)\\}_{i \\in N}$.\n\n3. Observing $k$, outlets $m \\in M$ simultaneously send public messages $s_m \\in S$.\n\n4. Observing the message profile $\\{s_m\\}_{m \\in M}$, voters simultaneously make their voting decisions (vote for A, for B, or abstain).\n\n5. The winning candidate is determined by simple majority",
+      "marked_token": " majority",
+      "n_tokens": 257,
+      "a_before": 0.800943911075592,
+      "a_after": {
+       "Kown_c2": 0.14339812099933624,
+       "reverse_c2": 0.748622715473175
+      }
+     },
+     {
+      "tok": 5032437,
+      "prompt": "<|endoftext|> from his wallet and paid for the both of us! I would not have believed such a thing, if I had not been present in the restaurant myself! He had said earlier, I must add, that he had a part-time job as a Delivery Person which for that he gets paid in cash!\u00a0\nHe then drop me when I had parked and we split after saying that we would do that again. He also said that I could go to India with him if I wanted to and he would help me to go around and everything, something that I would very much like to do. I'll see where the next meeting would go.\n\nWednesday, February 19, 2020\n\nWhat Have Aboriginal People Done for Canada??!!\n\nCanada, as I have written previously, is nothing but a big dumpster that everyone throws their garbage\u00a0in! No offence to Canadians as I have found many nice and respectful people in this country but criminals, retards, lazy asses, liar, you name it, from all around the world make up a story to land in Canada and benefit from it. I, on the contrary, had to wait more than 5 years to receive my visa and this is my situation after all these years: Working a labour job with a wage not higher than minimum",
+      "marked_token": " minimum",
+      "n_tokens": 257,
+      "a_before": 0.10237890481948853,
+      "a_after": {
+       "Kown_c2": 0.08882936090230942,
+       "reverse_c2": 0.08581089228391647
+      }
+     },
+     {
+      "tok": 17105164,
+      "prompt": "<|endoftext|>alama Teklif\n    39 teklifler\n\n    ...independent expert programmer to work on technologies mentioned to make a web application which is combination of Java and Angular 4 or above. Exchange data between Java and Angular using single session management. You would need to submit a sample application, which manages data / user session in Java and Angular. e.g. Create Java CRUD app where user logs\n\n    \u20ac71 (Avg Bid)\n    \u20ac71 Ortalama Teklif\n    18 teklifler\n\n    I have an ongoing project for a web app based on Node and Mongo on the back-end and React/Redux on the front-end in which the programmer I've hired to take care of the back-end simply vanished. We're already late with this delivery and so we'd need to start this right away. Our budget is a bit limited, we have up to US$ 350 to spend with this, sorry\n\n    \u20ac349 (Avg Bid)\n    \u20ac349 Ortalama Teklif\n    16 teklifler\n\n    Looking for a developer who has the skills to build an exciting web app, which is based on node.js and will be integration Coinhive API. Backend skills required: - Mid to Senior",
+      "marked_token": " Senior",
+      "n_tokens": 257,
+      "a_before": 0.6063529253005981,
+      "a_after": {
+       "Kown_c2": 0.5015892386436462,
+       "reverse_c2": 0.5955505967140198
+      }
+     },
+     {
+      "tok": 9543759,
+      "prompt": "<|endoftext|>. Any proposed amendment by the Board of the Affiliate Members shall be submitted to the Secretary-General at least four months before the Plenary session to be distributed in advance to all Affiliate Members.\n\n3. If it is upon the initiative of the Secretary-General, he/she shall communicate it to the Board of the Affiliate Members.\n\n4. Amendments to the Rules of the Procedure must be adopted by a two-thirds majority",
+      "marked_token": " majority",
+      "n_tokens": 81,
+      "a_before": 0.5468219518661499,
+      "a_after": {
+       "Kown_c2": 0.024869069457054138,
+       "reverse_c2": 0.5251007676124573
+      }
+     }
+    ]
+   }
+  }
+ }
+}
