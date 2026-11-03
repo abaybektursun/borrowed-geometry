@@ -21,6 +21,10 @@ metrics.json is rewritten after every case; status done at the end.
 --stage scale (SPEC5 amendment 5b), at any load: the known number and completeness, the capture identity, then only the scale capture above for
 every distinct pole (scale/<pole>.npz; in metrics.json the median a_P beside the items' s_P at this load, and n_done.scale_poles); no case captures,
 no background. 183 poles x 50 contexts = 9,150 captures per load plus the identity's 2 x 20.
+--stage scale --abar (SPEC8 §2, §3): after the scale capture, background() at this load (ā over UNITE's 200 e1 positions of this checkpoint on layers
+0..n_layers-2: abar.npz, background.json, high_background.json), the global scale g_l(t) = the layer's median |ā|.
+--stage dating+scale (SPEC8's pipeline): one model load runs the dating stage into --out, unchanged, then the scale stage (with --abar if given) into
+<out>/scale_stage; the second stage's metrics.json records download and load seconds as 0 (the load is the first stage's).
 """
 from __future__ import annotations
 
@@ -271,6 +275,8 @@ class Job(JR.Job):
             self.m["n_done"] = {"cases": 0, "scale_poles": 0}
             self.scale()
             self.m["n_done"]["scale_poles"] = len(self.m["scale"])
+            if self.a.abar:
+                self.background()
         else:
             t0 = time.time()
             tok0 = self.m["tokens_forwarded"]
@@ -298,7 +304,8 @@ class Job(JR.Job):
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--stage", required=True, choices=["dating", "scale"])
+    ap.add_argument("--stage", required=True, choices=["dating", "scale", "dating+scale"])
+    ap.add_argument("--abar", action="store_true", help="scale stage: background() (ā, g_l(t)) at this load too")
     ap.add_argument("--t", required=True)
     ap.add_argument("--items", required=True)
     ap.add_argument("--corpus", default=None)
@@ -316,6 +323,8 @@ def parser():
 def main():
     a = parser().parse_args()
     assert REVISION[a.t] == a.revision, f"{a.t} is {REVISION[a.t]}, not {a.revision}"
+    stages = a.stage.split("+")
+    assert not a.abar or "scale" in stages, "--abar belongs to the scale stage"
     from infra.aws_pg.jobs.neurons_harvest import download, fetch, fetch_corpus
     from infra.pg import neurons_corpus as NC
     from infra.pg.diff_harvest import hf_online_setup
@@ -333,16 +342,19 @@ def main():
     RB.memory_start("cuda")
     model, tok = NH.load_model(local, "O7")
     model.requires_grad_(False)
-    job = Job(a.out, a, items, model, tok, corpus, "cuda")
-    job.m.update({"download": rec, "download_and_corpus_s": round(t1 - t0, 1), "load_s": round(time.time() - t1, 1), "sha": sha,
-                  "device_name": torch.cuda.get_device_name(0), "transformers": __import__("transformers").__version__, "torch": torch.__version__,
-                  "cuda": torch.version.cuda, "gpu_memory_total_gb": torch.cuda.get_device_properties(0).total_memory / 1e9})
-    job.m["driver"] = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], capture_output=True, text=True, check=True).stdout.strip()
-    job.write()
-    job.run()
-    job.m["timing_s"]["wall_after_load"] = round(time.time() - t1, 1)
-    job.m["memory_max_allocated_gb"] = RB.memory_gb("cuda")
-    job.write()
+    for i, st in enumerate(stages):
+        sa = argparse.Namespace(**{**vars(a), "stage": st})
+        t_st = time.time() if i else t1
+        job = Job(pathlib.Path(a.out) / "scale_stage" if i else a.out, sa, items, model, tok, corpus, "cuda")
+        job.m.update({"download": rec, "download_and_corpus_s": 0.0 if i else round(t1 - t0, 1), "load_s": 0.0 if i else round(time.time() - t1, 1), "sha": sha,
+                      "device_name": torch.cuda.get_device_name(0), "transformers": __import__("transformers").__version__, "torch": torch.__version__,
+                      "cuda": torch.version.cuda, "gpu_memory_total_gb": torch.cuda.get_device_properties(0).total_memory / 1e9})
+        job.m["driver"] = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], capture_output=True, text=True, check=True).stdout.strip()
+        job.write()
+        job.run()
+        job.m["timing_s"]["wall_after_load"] = round(time.time() - t_st, 1)
+        job.m["memory_max_allocated_gb"] = RB.memory_gb("cuda")
+        job.write()
     del model
     torch.cuda.empty_cache()
     repo_dir = pathlib.Path(os.environ["HF_HUB_CACHE"]) / "models--allenai--Olmo-3-1025-7B"
