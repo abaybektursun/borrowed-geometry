@@ -37,19 +37,19 @@ def main():
               ("E2: J's contexts jump\ntogether minus mixed", iv(R["E2"]), iv(S5["E2"]), None, None, 0.0)]
     x = np.arange(3); w = 0.34
     for i, (name, low, deep, nl, nd, line) in enumerate(panels):
-        for j, (val, col, lab) in enumerate(((low, LOW, "new low-layer set (84 cases, 41 neurons)"), (deep, DEEP, "SPEC5 deeper cases (240, layers 4 to 31)"))):
+        for j, (val, col, lab) in enumerate(((low, LOW, "new low-layer set (84 cases, 41 neurons)"), (deep, DEEP, "SPEC5 deeper cases (240; E2 on 231; layers 4 to 31)"))):
             v, lo, hi = val; xx = x[i] + (j - 0.5) * w
             ax.bar(xx, v, w * 0.92, color=col, alpha=0.9, label=lab if i == 0 else None)
             ax.errorbar(xx, v, yerr=[[v - lo], [hi - v]], fmt="none", ecolor=INK, lw=1)
             ax.text(xx, hi + 0.03, f"{v:.2f}", ha="center", fontsize=7, color=INK)
         if nl is not None:
             ax.hlines(nl, x[i] - w, x[i], colors=LINE, linestyles="--", lw=1); ax.hlines(nd, x[i], x[i] + w, colors=LINE, linestyles="--", lw=1)
-            ax.text(x[i], max(nl, nd) + 0.12, f"within-set null 95th pct\n{nl:.2f} / {nd:.2f}", ha="center", fontsize=6.5, color=LINE)
+            ax.text(x[i], 0.78, f"within-set null 95th pct\n{nl:.2f} / {nd:.2f}", ha="center", fontsize=6.5, color=LINE)
         if line is not None:
             ax.hlines(line, x[i] - w, x[i] + w, colors=LINE, linestyles="--", lw=1); ax.text(x[i] + w, line + 0.03, f"line {line:g}", fontsize=6.5, color=LINE, ha="right")
-    ax.set_xticks(x); ax.set_xticklabels([p[0] for p in panels], fontsize=7.5); ax.set_ylim(-0.1, 1.95)
+    ax.set_xticks(x); ax.set_xticklabels([p[0] for p in panels], fontsize=7.5); ax.set_ylim(-0.1, 2.3)
     ax.set_title(f"low-layer births: E1 {R['E1']['reading']}, the gain {R['gain']['reading']}, E2 above 0;\nH_token-event {V['readings']['H_token-event']}, H_context-event {V['readings']['H_context-event']}", color=INK, fontsize=8.5)
-    ax.legend(fontsize=7, loc="upper left", frameon=False)
+    ax.legend(fontsize=7, loc="upper right", frameon=False)
     for s_ in ("top", "right"):
         ax.spines[s_].set_visible(False)
     ax.grid(True, color=GRID, linewidth=0.6, axis="y"); ax.set_axisbelow(True); ax.tick_params(colors=MUTED, labelsize=8)
@@ -58,7 +58,7 @@ def main():
     ax.plot(xs, ys, "-o", color=LOW, ms=4, lw=1.5)
     for xv, yv, n in zip(xs, ys, ns):
         ax.text(xv, yv + 0.03, str(n), fontsize=6, color=MUTED, ha="center")
-    ax.axvline(0, color=LINE, lw=1, ls="--"); ax.text(0.1, 0.95, "UNITE's birth t_b", color=LINE, fontsize=7, transform=ax.get_xaxis_transform())
+    ax.axvline(0, color=LINE, lw=1, ls="--"); ax.text(-0.15, 0.55, "UNITE's birth t_b", color=LINE, fontsize=7, transform=ax.get_xaxis_transform(), ha="right")
     ax.set_xlabel("grid steps from the birth", color=INK, fontsize=8); ax.set_ylabel("median J/O* over the live cases (n above each point)", color=INK, fontsize=8)
     ax.set_title("the new cluster over the older one, aligned to the birth\n(reported, no rule)", color=INK, fontsize=8.5)
     for s_ in ("top", "right"):

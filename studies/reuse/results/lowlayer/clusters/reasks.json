@@ -7,5 +7,5 @@
  ],
  "updated_utc": "2026-11-03T13:00:00Z",
  "note": "final: 2 of 256 answers withheld before import (their agents' reported context-#49 words sat in contexts #29 and #31, a cut Read) and re-asked once; both re-asks passed the proof and the structural checks; 0 answers rejected by the explain study's reject step",
- "answering_record": "manual_answering_models.jsonl (the harness's per-agent meta records: model, description, finished), 53 chunk agents plus the re-ask agent"
+ "answering_record": "manual_answering_models.jsonl (the harness's per-agent meta records: model alias `sonnet`, description, finished): 52 chunk agents (26 per sample) plus 1 re-ask agent; the full model name claude-sonnet-5-5 appears in calls.jsonl from the requests"
 }
