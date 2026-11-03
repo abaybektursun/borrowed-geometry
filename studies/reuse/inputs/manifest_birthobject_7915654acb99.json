@@ -1,0 +1,493 @@
+{
+ "sha12": "7915654acb99",
+ "script": "studies/reuse/scripts/build_items_birthobject.py",
+ "s3": "s3://pg-lineage-769063704696/results/reuse/birthobject/inputs/birthobject_items.json",
+ "files": {
+  "birthobject_items.json": {
+   "sha256": "f31c40420c0bf7faf4dadf4367ed599a146bb74b3fc7b1989094c8910e6d8a11",
+   "bytes": 290604
+  }
+ },
+ "counts": {
+  "cases": 127,
+  "neurons": 65,
+  "distinct_poles": 80,
+  "target_cases": 150,
+  "target_neurons": 80,
+  "meets_target": false,
+  "candidates_on_new_neurons": 249,
+  "candidate_neurons": 88,
+  "dropped_by_filter_overlapping": {
+   "J_under_6": 87,
+   "O_under_6": 47,
+   "L_over_30": 3
+  },
+  "by_tercile": [
+   74,
+   19,
+   34
+  ],
+  "shares_document": 76,
+  "flagged": 12,
+  "J_capped_counts": {
+   "6": 19,
+   "7": 8,
+   "8": 12,
+   "9": 16,
+   "10": 10,
+   "11": 9,
+   "12": 53
+  },
+  "O_capped_counts": {
+   "6": 3,
+   "7": 4,
+   "8": 9,
+   "9": 9,
+   "10": 8,
+   "11": 7,
+   "12": 87
+  },
+  "birth": {
+   "third": {
+    "T_4": 2,
+    "T_5": 1,
+    "T_6": 3,
+    "T_7": 5,
+    "T_8": 8,
+    "T_9": 7,
+    "T_10": 17,
+    "T_11": 21,
+    "T_12": 30,
+    "T_13": 33
+   },
+   "primary": {
+    "T_6": 2,
+    "T_7": 3,
+    "T_8": 9,
+    "T_9": 18,
+    "T_10": 13,
+    "T_11": 28,
+    "T_12": 42,
+    "T_13": 35
+   },
+   "fresh": {
+    "T_6": 2,
+    "T_7": 3,
+    "T_8": 3,
+    "T_9": 4,
+    "T_10": 16,
+    "T_11": 10,
+    "T_12": 25,
+    "T_13": 30
+   }
+  },
+  "layer": {
+   "third": {
+    "0": 11,
+    "1": 19,
+    "2": 13,
+    "3": 25,
+    "4": 3,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "11": 3,
+    "13": 5,
+    "15": 1,
+    "16": 2,
+    "18": 1,
+    "19": 1,
+    "20": 6,
+    "23": 5,
+    "24": 6,
+    "26": 6,
+    "27": 2,
+    "28": 6,
+    "29": 6,
+    "30": 3
+   },
+   "primary": {
+    "4": 5,
+    "5": 4,
+    "6": 10,
+    "7": 4,
+    "8": 8,
+    "9": 10,
+    "10": 9,
+    "11": 2,
+    "12": 9,
+    "13": 3,
+    "14": 2,
+    "15": 3,
+    "16": 3,
+    "17": 4,
+    "18": 9,
+    "19": 6,
+    "20": 3,
+    "21": 6,
+    "22": 8,
+    "23": 5,
+    "24": 3,
+    "25": 5,
+    "26": 7,
+    "27": 5,
+    "28": 5,
+    "29": 1,
+    "30": 3,
+    "31": 8
+   },
+   "fresh": {
+    "4": 3,
+    "5": 1,
+    "6": 4,
+    "7": 8,
+    "9": 2,
+    "10": 6,
+    "11": 1,
+    "12": 3,
+    "13": 2,
+    "14": 5,
+    "15": 1,
+    "16": 2,
+    "17": 3,
+    "18": 7,
+    "19": 1,
+    "20": 3,
+    "21": 5,
+    "22": 7,
+    "23": 2,
+    "24": 5,
+    "25": 6,
+    "26": 1,
+    "27": 5,
+    "28": 2,
+    "29": 3,
+    "30": 4,
+    "31": 1
+   }
+  },
+  "tercile": {
+   "third": [
+    74,
+    19,
+    34
+   ],
+   "primary": [
+    50,
+    50,
+    50
+   ],
+   "fresh": [
+    24,
+    33,
+    36
+   ]
+  },
+  "neurons_by_set": {
+   "third": 65,
+   "primary": 104,
+   "fresh": 59
+  },
+  "cases_by_set": {
+   "third": 127,
+   "primary": 150,
+   "fresh": 93
+  },
+  "checkpoints": 16,
+  "known_checkpoints": [
+   "T_0",
+   "T_1",
+   "T_2",
+   "T_3",
+   "T_4",
+   "T_5",
+   "T_6",
+   "T_7",
+   "T_8",
+   "T_9",
+   "T_10",
+   "T_11",
+   "T_12",
+   "T_13",
+   "T_14",
+   "T_15"
+  ],
+  "scales_nonpositive_by_t": {
+   "T_0": 59,
+   "T_1": 37,
+   "T_2": 34,
+   "T_3": 27,
+   "T_4": 27,
+   "T_5": 22,
+   "T_6": 18,
+   "T_7": 16,
+   "T_8": 8,
+   "T_9": 7,
+   "T_10": 8,
+   "T_11": 3,
+   "T_12": 0,
+   "T_13": 0,
+   "T_14": 0,
+   "T_15": 0
+  },
+  "scales_nonpositive_T15": 0,
+  "captures_per_load": {
+   "dating_stage": 2733,
+   "dating_stage_T15_extra": 4200,
+   "scale_stage_abar": 4288,
+   "total_per_load": 7021,
+   "note": "known 3 x 16 and identity 2 x 20 in each stage; \u0101 200 positions in the scale stage; the T_15 dating stage adds its own scale capture, \u0101 and the 1M-token pass (2,000 windows of 512 tokens)"
+  }
+ },
+ "sources": {
+  "birth_items.json": {
+   "path": "studies/reuse/inputs/birth_items.json",
+   "sha256": "918c94abe22c0a783d830705ac274bb7054c483ac522aaba216df187b28d0fd6"
+  },
+  "dating_items.json": {
+   "path": "studies/reuse/inputs/dating_items.json",
+   "sha256": "bbe55a410bd874ac41f4ed19973f57828835781baeef7290079c1338af14034e"
+  },
+  "positions.npz": {
+   "path": "interp_research-neurons-explain/bank/w4/o7_s_v2/explain/positions.npz",
+   "sha256": "965c88e55ad5f2d9085757f1fdf6465d6fe8aad0937337968efde60dce85c682"
+  },
+  "positions_poles.json": {
+   "path": "interp_research-neurons-explain/bank/w4/o7_s_v2/explain/positions_poles.json",
+   "sha256": "8d7589e7d9326fb98d9f014cd50de6d7f2a54248f45a6e3e2e27e6e23fb7a431"
+  },
+  "poles.json": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/poles/poles.json",
+   "sha256": "988783565892934188f2b3a6fe2d45060a0b98b17f926c940ceb8f681377e00d"
+  },
+  "positions_T15.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/poles/positions.npz",
+   "sha256": "952c82fde050c919a9b9a794c0b5378f28af0cf9d96c59d19f0a146458275cb6"
+  },
+  "doc_offsets.npy": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus/tok/olmo3/doc_offsets.npy",
+   "sha256": "a5d70efce54275679ae5e78d35f294ac10fb32895161fc6ff71c45df42cd0154"
+  },
+  "exemplar_a_T0.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t00_step0/poles/exemplar_a.npz",
+   "sha256": "30c424c37f2e16b00648fa9e710dd991c682990eab9859b71be05ba9d015de74"
+  },
+  "exemplar_a_T1.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t01_step1000/poles/exemplar_a.npz",
+   "sha256": "1b25209ebad148c4df0eefbc579affd7e6133591fe889193d78e90732a43cfe2"
+  },
+  "exemplar_a_T2.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t02_step2000/poles/exemplar_a.npz",
+   "sha256": "9fb744bd4b06161056eff98b0b871efab587a65d4d50b03515121cb6cbdc2211"
+  },
+  "exemplar_a_T3.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t03_step3000/poles/exemplar_a.npz",
+   "sha256": "7dea0b22fde45a486208a96fa6220474c84fc4d4c7df162593b59636200a1b40"
+  },
+  "exemplar_a_T4.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t04_step5000/poles/exemplar_a.npz",
+   "sha256": "e75de996b2dcb85bc81aec805ed57c57d9c16081e86b344d5e75d256f481cd59"
+  },
+  "exemplar_a_T5.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t05_step8000/poles/exemplar_a.npz",
+   "sha256": "267fcec9cf28dc754156297bd1788a7c7704e7e53b6f836dac197d016bccdf3d"
+  },
+  "exemplar_a_T6.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t06_step12000/poles/exemplar_a.npz",
+   "sha256": "ec9743010cce40da2a94bc165629d165e3084a58aaae6da2dea402035b047bb2"
+  },
+  "exemplar_a_T7.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t07_step20000/poles/exemplar_a.npz",
+   "sha256": "ab9d78e05307d32c0e7315ab1f848986f9b90203e82de5af2c8e3282e45e70fe"
+  },
+  "exemplar_a_T8.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t08_step35000/poles/exemplar_a.npz",
+   "sha256": "de72e1de5977f37ecb7e439e51397b5a6781fde8709fd38e0bc1ab35be86f7a3"
+  },
+  "exemplar_a_T9.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t09_step60000/poles/exemplar_a.npz",
+   "sha256": "8b1bad79aa8e635eb2ab54f4c5210193b00f11044784854e4e507e14db2096f2"
+  },
+  "exemplar_a_T10.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t10_step100000/poles/exemplar_a.npz",
+   "sha256": "9e79b4209c37e84c362602aecb50a8eef3016a3d73224dddfbe70ff601293989"
+  },
+  "exemplar_a_T11.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t11_step180000/poles/exemplar_a.npz",
+   "sha256": "27569b4b8210973491a9b59cd075eca7da8ed77049f112cc28d0a45142174b3a"
+  },
+  "exemplar_a_T12.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t12_step320000/poles/exemplar_a.npz",
+   "sha256": "6e015a60d7e6719d7a3e6825a36c710bdfe11838a0a5cd7ae9896116b1b7d6bc"
+  },
+  "exemplar_a_T13.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t13_step560000/poles/exemplar_a.npz",
+   "sha256": "7976ca719702c6cdb1dc7db5ea95c296e43893be76438c3f9c2173c257e35d8d"
+  },
+  "exemplar_a_T14.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1b/out/t14_step1000000/poles/exemplar_a.npz",
+   "sha256": "9fabd78be6d81b5c4cecbc52e9ca883ec9a0ea3db5f2a8067c86e8e25c37e09e"
+  },
+  "exemplar_a_T15.npz": {
+   "path": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/poles/exemplar_a.npz",
+   "sha256": "84bd59fdaf6b45727778b86ae82602b6815d4b8cda591a1237f022aa09ace300"
+  },
+  "j4c_items": {
+   "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/inputs/j4c_items.json",
+   "sha256": "96d8a72a4fef2a5a425f3a13e09c96a98b5d3d2efeea0b6ac7ef70676eea9a62"
+  },
+  "grid": [
+   "t00_step0",
+   "t01_step1000",
+   "t02_step2000",
+   "t03_step3000",
+   "t04_step5000",
+   "t05_step8000",
+   "t06_step12000",
+   "t07_step20000",
+   "t08_step35000",
+   "t09_step60000",
+   "t10_step100000",
+   "t11_step180000",
+   "t12_step320000",
+   "t13_step560000",
+   "t14_step1000000",
+   "t15_step1413814"
+  ],
+  "birth_manifest": {
+   "path": "studies/reuse/inputs/manifest_birth_31706fd1fdbe.json",
+   "sha12": "31706fd1fdbe"
+  }
+ },
+ "case_rule": "UNITE primary jobs whose neuron carries no case of SPEC4's primary or fresh set; |J| >= 6, |O*| >= 6, no shared marked token, L <= 30; the REUSE pool's L >= 4 and shared-document filters dropped (ablation-only); sorted by job id, the first case with L >= 1 and |J| + |O*| >= 20 moved first (the job's capture identity); J and O* capped at 12 by rank; every qualifying case",
+ "scale_rule": "s_P(t) = median over the pole's 50 top contexts (positions.npz row) of sign * exemplar_a[t] (the harvest's a = silu(g) u at T_t on the T_15 exemplar contexts), as build_items_dating",
+ "job_ids": [
+  "L01N10284-:c0",
+  "L00N1929+:c1",
+  "L00N1929+:c3",
+  "L00N3387+:c3",
+  "L00N3387+:c5",
+  "L00N5623+:c0",
+  "L00N5623+:c3",
+  "L00N5623+:c4",
+  "L00N5623-:c0",
+  "L00N8952-:c1",
+  "L00N8952-:c6",
+  "L00N9356-:c5",
+  "L01N10284-:c3",
+  "L01N3050-:c1",
+  "L01N3050-:c3",
+  "L01N3050-:c6",
+  "L01N369+:c0",
+  "L01N369+:c1",
+  "L01N369+:c2",
+  "L01N369+:c4",
+  "L01N4337+:c0",
+  "L01N4337+:c3",
+  "L01N4337-:c2",
+  "L01N4337-:c4",
+  "L01N7380+:c2",
+  "L01N7380+:c3",
+  "L01N7380-:c0",
+  "L01N9435+:c0",
+  "L01N9435+:c1",
+  "L01N9435+:c3",
+  "L02N1367+:c0",
+  "L02N4436+:c1",
+  "L02N4436-:c0",
+  "L02N4649-:c1",
+  "L02N4649-:c2",
+  "L02N5291-:c0",
+  "L02N5291-:c2",
+  "L02N5291-:c3",
+  "L02N5785+:c3",
+  "L02N5785-:c2",
+  "L02N5785-:c3",
+  "L02N7124-:c7",
+  "L02N91+:c3",
+  "L03N10451+:c2",
+  "L03N10451+:c3",
+  "L03N1487+:c0",
+  "L03N1487+:c1",
+  "L03N4280+:c2",
+  "L03N6372-:c2",
+  "L03N7155+:c0",
+  "L03N7155+:c1",
+  "L03N7155+:c2",
+  "L03N7540-:c1",
+  "L03N7574+:c2",
+  "L03N7574+:c3",
+  "L03N7574-:c0",
+  "L03N7574-:c3",
+  "L03N7574-:c6",
+  "L03N7746+:c2",
+  "L03N9245+:c0",
+  "L03N9245+:c3",
+  "L03N9245-:c1",
+  "L03N9245-:c2",
+  "L03N9631+:c0",
+  "L03N9631+:c1",
+  "L03N9631+:c3",
+  "L03N9631+:c4",
+  "L03N9631-:c4",
+  "L04N6542-:c2",
+  "L04N7919-:c2",
+  "L04N7919-:c4",
+  "L06N8439-:c0",
+  "L07N8409-:c1",
+  "L08N10397-:c1",
+  "L11N1636-:c0",
+  "L11N445+:c1",
+  "L11N445-:c2",
+  "L13N2306-:c1",
+  "L13N2659+:c0",
+  "L13N2659+:c2",
+  "L13N9773+:c1",
+  "L13N9773+:c2",
+  "L15N10390-:c1",
+  "L16N5767-:c1",
+  "L16N5767-:c4",
+  "L18N8942+:c1",
+  "L19N10961-:c2",
+  "L20N10809+:c0",
+  "L20N10809+:c2",
+  "L20N10809-:c0",
+  "L20N8272+:c1",
+  "L20N8272-:c0",
+  "L20N8604+:c0",
+  "L23N10037+:c0",
+  "L23N10037-:c1",
+  "L23N6535+:c1",
+  "L23N809-:c3",
+  "L23N8425+:c2",
+  "L24N269+:c0",
+  "L24N269+:c2",
+  "L24N3498+:c2",
+  "L24N3498+:c3",
+  "L24N5586+:c0",
+  "L24N5586+:c2",
+  "L26N10050+:c1",
+  "L26N10050+:c2",
+  "L26N10050+:c3",
+  "L26N6019+:c3",
+  "L26N6019-:c2",
+  "L26N9188-:c1",
+  "L27N10663+:c1",
+  "L27N8684+:c2",
+  "L28N10177-:c1",
+  "L28N3+:c1",
+  "L28N3-:c0",
+  "L28N4785+:c1",
+  "L28N4785-:c0",
+  "L28N8194-:c0",
+  "L29N4563-:c0",
+  "L29N4563-:c1",
+  "L29N4666-:c1",
+  "L29N4666-:c2",
+  "L29N4666-:c4",
+  "L29N4666-:c5",
+  "L30N10031-:c0",
+  "L30N10031-:c2",
+  "L30N1510-:c2"
+ ]
+}
