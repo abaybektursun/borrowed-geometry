@@ -2096,3 +2096,23 @@ The remaining queue (`NEXT.md` items 2, 5, 6, 7) is run in the order that decide
 ## 2026-11-02 21:35 CST, Phase 0 literature for the dating object banked (coordinator; Opus literature agent)
 
 `results/review6/LIT_dating.md` (30 papers opened, 9 with arXiv ids read in full for the specific claim; queries in `QUERIES_dating.md`). The field's terms for our objects are recorded in `NEXT.md` item 7. What bears on SPEC5's outcome: a threshold-crossing birth rule is the discontinuous-metric case of Schaeffer et al. 2023, which predicts no jump in a continuous quantity read at the dated birth; SAE-Track (2412.17626) ran the same backward design and reports gradual formation; Quirke et al. (2311.00863) report one neuron's late function growing gradually and its early one forming with warm-up; the jump-reporting results are on heads, on counts over thresholds, on single samples, on toy models or in the first percent of training. The refuting observations for "drift" that the next spec must carry come from Michaud et al. 2023, Kangaslahti et al. 2025 and Chen et al. 2024: single contexts may jump at different times while their mean ramps; break(f, Δ) dates an event without a threshold; a real event survives a continuous x-axis. Scale: Moskvoretskii et al. 2026 normalise Olmo-3-1025-7B activations by the layer's mean norm per checkpoint; Xu 2026 shows robust quantiles stable across checkpoints where maxima are not. None of the thirty measured a neuron's second cluster. Merged into research/reuse at `1aee49243`.
+
+## 2026-11-02 22:05 CST, SPEC6 frozen and launched (coordinator)
+
+Builder's report: four commits on `research/normheld` (`d257e4e62`..`d9a6cee9b`); `infra/pg/reuse_generic.py` (the held-scale hooks on `post_feedforward_layernorm`, an independent probe for the completeness gate, the 3% and per-layer cuts, the members-alone and single-largest-member arms; its self-check puts the held norm within 6.8e-8 of a float64 hand computation in fp32 and the empty set exactly on the clean output), `infra/aws_pg/jobs/reuse_generic.py` and its steps file (one T_15 load: 150 cases, 129 ceiling splits, 56 pairs; the two held gates run before any unit and stop the job if they fail; about 46,200 forwards and 11.1 M tokens), `studies/reuse/scripts/verdict_generic.py` (gates with six failing inputs, N1 to N4 and W1, `GRID6.md`), dry-run part 10 (a real tiny OLMo 3 decoder layer against the hand computation; the generic job against SPEC4's T_15 code on a tiny bf16 model, same sets and same a_P exactly; the verdict at exit 4, 0 and 1 under each failing input). Three things not buildable as written went into `results/review6/BUILD_NOTES_generic.md` and into the spec as dated pre-freeze amendments (known number (a)'s failing input is SPEC5's T_14 dating bank, since SPEC4 has no T_14 load; the 20 gate contexts are one case's J then O*; the completeness probe casts to the output dtype). My own dry run on the merged tree: part 10 green and all parts green (`REUSE_DRYRUN_OK`, 13 PASS lines). Freeze 6: tag `reuse-freeze-6` at `06c5ae29d`. Steps uploaded to `s3://pg-lineage-769063704696/results/reuse/generic/1/steps.json`; launched on a g6e.4xlarge (g6e.2xlarge had no capacity): instance `i-0b92279f06409538e`, budget 150 min, reaper 05:25:40Z. `pg watch` under a background shell; nothing scored before `STATUS`; samples opened first. SPEC6 §7, restated verbatim from the frozen file before the verdict runs:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| Δ_held, unexcluded null (N1) | 0.06 [0.03, 0.09] | outside [0.00, 0.15] |
+| Δ_held, 1%-excluded null | 0.01 [0.00, 0.03] | outside [−0.02, 0.06] |
+| Δ_cut (N2) | 0.015 [0.00, 0.03] | outside [−0.02, 0.06] |
+| null′_perlayer_free − null′_1%_free (N3) | 0.00 [−0.02, 0.02] | outside [−0.05, 0.05] |
+| own′_held | 0.50 [0.42, 0.56] | outside [0.25, 0.70] |
+| I′_held (N4) | 0.27 [0.20, 0.33] | outside [0.10, 0.45] |
+| null′_1%_held | 0.05 [0.03, 0.08] | outside [0.00, 0.12] |
+| members-alone fall, free; norm share 1 − held/free | 0.08; 0.6 | outside [0.02, 0.20]; outside [0.2, 0.9] |
+| W1 weights-only overlap at T_15 | 0.08 [0.05, 0.11] | outside [0.00, 0.25] |
+| proxy overlap at T_15 (reported) | 0.60 [0.5, 0.7] | outside [0.3, 0.9] |
+| GPU hours (one load) | 1.0 [0.7, 1.5] | over 2.5 |
+
+Cap: a further deviation of about 1 h on the AWS lane, the coordinator's decision under the standing instruction; recorded here and in the operations record when the run ends.
