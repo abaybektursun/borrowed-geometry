@@ -1,8 +1,9 @@
 """Weight-free dry run of REUSE (studies/reuse/SPEC.md §9). Nothing is downloaded.
 
-    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir>              (parts 1-8)
+    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir>              (parts 1-10)
     python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 8     (part 8 alone; it builds every bank it reads)
     python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 9     (part 9 alone; it builds every bank it reads)
+    python -m infra.aws_pg.jobs.reuse_dryrun --out <dir> --part 10    (part 10 alone; it builds every bank it reads)
 
 1. Pure logic on random tensors (`reuse_ablate.selfcheck`): fall, random_matched, top_m, linfit, the freeze rule, the cancel rule.
 2. The sniper job end to end (`reuse_ablate.Job.run`) on a tiny random OLMo 3: S1 at "T_15" with every arm, planted pair and ceiling split, then
@@ -58,6 +59,16 @@
    every pole's median within 1e-4 of the model's own reference median at that load); then verdict_dating.py --scale-run: exit 4 on a scale bank
    without t13; green (exit 0) with s_P(t) the scale run's medians, the flat cases' r_J unchanged and the growing cases' doubling gone (their scale
    moves with the pole); exit 1 under each failing input (the scale one now the next pole's dating-run T_15 median).
+
+10. SPEC6 GENERIC (studies/reuse/SPEC6_generic.md §9 step 1): reuse_generic.selfcheck (the held norm against a float64 hand computation in fp32 and
+   bf16, positions before the window start left to the model, the empty set exact, the shifted inv not, the recorded-shape assertion firing, the
+   probe; the g1, g3 and per-layer cuts; the members-alone and single-largest arms); the held scale through the real decoder layer of a tiny fp32
+   OLMo 3 (layer output = MLP input + weight y_ablated inv_clean by hand) and the bf16 empty set exact through the readout; then the generic job
+   (jobs.reuse_generic.Job.run) on a tiny bf16 OLMo 3 against SPEC4's birth_t15 load on the same model (the free g1 arms' sets and a_P equal, so
+   known_spec4_a and known_spec4_b read 0) and a T_14 bank from another model, every held gate passing with its failing input failing, every unit
+   and (arm, exclusion, scale) banked; verdict_generic reads that bank (exit 0 or 1). Then verdict_generic on a constructed bank (jobs.reuse_generic
+   .bank_arm, known falls, sets and Part A arrays): exit 4 without one npz, exit 0 with the known answers (W1 0.30, the unexcluded null 0.16, N1
+   0.06), exit 1 under each failing input with its target failed.
 
 Writes metrics.json and samples/arms.jsonl into --out. Prints REUSE_DRYRUN_OK only if: identity fall is exactly 0 on every context at every load;
 ablating the sole driver gives the predicted fall; random_matched returns the right count and excludes the forbidden sets; the primary loads read
@@ -1466,6 +1477,388 @@ def part_dating(out: pathlib.Path) -> dict:
             "r_J_5b": {x: r_["r_J"] for x, r_ in rows5.items()}, "s_P_5b": {x: r_["s_P"] for x, r_ in rows5.items()}}
 
 
+# ------------------------------------------------------------------------------------------ SPEC6 GENERIC: held scale, cuts, arms, the generic job and verdict_generic (part 10)
+# The tiny-model run checks the job against SPEC4's code on the same model: the free-scale arms under g1 must reproduce the birth_t15 load's sets and
+# a_P exactly (known_spec4_a and known_spec4_b read 0). Its gates whose lines are set for the 7B model (the known null 0.163, the room) are not
+# expected to pass on a 128-wide random model, so verdict_generic is run on it only to show it reads the job's bank (exit 0 or 1, never 3 or 4).
+# The verdict's green run and its failing inputs use a constructed bank (G10 below) written through jobs.reuse_generic.bank_arm, whose falls,
+# sets and Part A arrays are chosen so that every gate passes and each failing input makes its target fail.
+G10_LAYERS, G10_W, G10_N = 32, 200, 10
+G10_CASE_L = (4, 6, 8, 10, 12, 14, 16, 18, 24, 26, 28, 30)
+G10_PAIR_L = (5, 5, 5, 15, 15, 15, 26, 26, 26)
+G10_PAIR_I = {("none", "free"): 0.16, ("none", "held"): 0.10, ("g1", "free"): 0.06, ("g1", "held"): 0.05, ("g3", "free"): 0.045, ("g3", "held"): 0.04,
+              ("pl1", "free"): 0.065, ("pl1", "held"): 0.055}
+G10_W1_SHARED = 15        # members of D'(J) taken from the omega top 50: W1 reads 0.30 on every case
+
+
+def held_decoder_check() -> dict:
+    """A tiny fp32 OLMo 3 and the real decoder layer: with ten layer-1 neurons zeroed and layer 1 held, layer 1's output equals its MLP input plus
+    weight * y_ablated / sqrt(mean(y_clean^2) + eps) at positions >= 1, by hand from captured tensors; free differs. On the bf16 model the
+    held-scale readout of the empty set equals the clean a_P exactly, and the shifted inv does not."""
+    from infra.pg import reuse_generic as RG
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    toks = np.array([w * WINDOW + 60 + w for w in range(6)])
+    kw = dict(tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    out = {}
+    model = tiny_model("olmo3", seed=3, dtype=torch.float32, n_layers=N_LAYERS).requires_grad_(False)
+    tower = NH.text_tower(model)
+    layers = list(tower.layers)
+    L, l, start = 3, 1, 1
+    abl = RA.ablation_dict([(l, k) for k in range(10)], "zero", torch.zeros(L, 128), L, "cpu")
+    x, _ = UR.pack(tokens, toks, RA.LENGTH, tok.bos_token_id, WINDOW, "cpu")
+    rec = {}
+    hs_ = [layers[l].mlp.register_forward_pre_hook(lambda m, a: rec.__setitem__("h1", a[0].clone())),
+           layers[l].mlp.register_forward_hook(lambda m, a, o: rec.__setitem__("y", o.clone())),
+           layers[l].register_forward_hook(lambda m, a, o: rec.__setitem__("out", (o[0] if isinstance(o, tuple) else o).clone()))]
+    with torch.no_grad(), RG.held_scale(layers, [l], start) as hs, UR.upto_layer(tower, L):
+        hs.record()
+        NH.forward(model, x, False)
+        y_clean = rec["y"]
+        hs.hold()
+        with RA.replaced(layers, abl, start):
+            NH.forward(model, x, False)
+        hs.done()
+        held = {k: v.clone() for k, v in rec.items()}
+        hs.free()
+        with RA.replaced(layers, abl, start):
+            NH.forward(model, x, False)
+        free_out = rec["out"].clone()
+    for h in hs_:
+        h.remove()
+    norm = layers[l].post_feedforward_layernorm
+    eps = norm.variance_epsilon
+    hand = held["h1"].double() + norm.weight.detach().double() * held["y"].double() / torch.sqrt(y_clean.double().pow(2).mean(-1, keepdim=True) + eps)
+    err = float((held["out"][:, start:].double() - hand[:, start:]).abs().max() / hand[:, start:].abs().max())
+    moved = float((free_out[:, start:] - held["out"][:, start:]).abs().max())
+    assert err <= 1e-5 and moved > 1e-3, (err, moved, "the held decoder layer is not residual + weight y_abl inv_clean, or free equals held")
+    assert not torch.equal(held["y"], y_clean), "the zeroed neurons did not change layer 1's MLP output"
+    out["decoder_fp32"] = {"max_rel_error": err, "free_minus_held_max": moved}
+    mb = tiny_model("olmo3", seed=3, n_layers=N_LAYERS).requires_grad_(False)
+    lb = list(NH.text_tower(mb).layers)
+    unit = UR.pole_unit("L03N5+")
+    ident = RA.ablation_dict([], "mean", torch.zeros(L, 128), L, "cpu", identity=True)
+    with RG.held_scale(lb, range(L), start) as hs:
+        hs.record()
+        a0 = RA.readout(mb, toks, unit, None, **kw)["a"]
+        hs.hold(set(ident))
+        a1 = RA.readout(mb, toks, unit, ident, **kw)["a"]
+        hs.done()
+        hs.hold(set(ident), shift=1)
+        a2 = RA.readout(mb, toks, unit, ident, **kw)["a"]
+        hs.done()
+    assert np.array_equal(a0, a1) and not np.array_equal(a0, a2), ("bf16: the held empty set is not exact, or the shifted inv is", a0, a1, a2)
+    out["identity_bf16"] = {"max_abs_diff": float(np.abs(a0 - a1).max()), "shifted_max_abs_diff": float(np.abs(a0 - a2).max())}
+    print(f"held decoder layer, fp32: rel error {err:.1e} against the hand computation, free - held {moved:.3f}; bf16 empty set exact, shifted inv "
+          f"moves a_P by {out['identity_bf16']['shifted_max_abs_diff']:.3g}")
+    return out
+
+
+def check_generic(d: pathlib.Path, items: dict, d4: pathlib.Path) -> dict:
+    """The tiny-model generic bank: gates, every unit and (arm, exclusion, scale) npz, the free g1 arms equal to SPEC4's birth_t15 bank, the cuts."""
+    from infra.aws_pg.jobs import reuse_generic as JG
+    m = json.loads((d / "metrics.json").read_text())
+    assert m["status"] == "done" and (m["stage"], m["t"]) == ("generic", "T_15"), (m.get("status"), m["stage"])
+    g = m["gates"]
+    assert g["held_identity"]["ok"] and g["held_identity"]["value"] == 0.0 and g["held_identity"]["every_unit"]["max_abs_change"] == 0.0, g["held_identity"]
+    assert g["held_completeness"]["ok"] and g["held_completeness"]["value"] <= 1e-4 < g["held_completeness"]["failing_input"]["value"], g["held_completeness"]
+    assert g["known_spec4_a"]["value"] == 0.0 and g["known_spec4_a"]["failing_input_failed"], ("the clean a_P differ from SPEC4's on the same model", g["known_spec4_a"])
+    assert g["known_spec4_b"]["value"] == 0.0 and g["known_spec4_b"]["failing_input_failed"], ("the free g1 falls differ from SPEC4's on the same model", g["known_spec4_b"])
+    assert g["identity"]["ok"] and m["exclusion"]["pass"], (g["identity"], m["exclusion"])
+    cuts = json.loads((d / "cuts.json").read_text())
+    n = (N_LAYERS - 1) * m["width"]
+    assert cuts["g1"]["count"] == round(0.01 * n) and cuts["g3"]["count"] == round(0.03 * n) and set(cuts["pl1"]["per_layer"]) == {round(0.01 * m["width"])}, cuts
+    m4 = json.loads((d4 / "metrics.json").read_text())
+    n_npz, n_moved = 0, 0
+    for j in items["primary"]:
+        r = m["jobs"][j["job"]]
+        z4 = np.load(d4 / m4["jobs"][j["job"]]["falls_path"])
+        names = list(z4["arm"])
+        for x in ("own", "cross", "random", "foreign"):
+            zf = np.load(d / r["falls"][f"{x}__g1__free"]["path"])
+            zh = np.load(d / r["falls"][f"{x}__g1__held"]["path"])
+            i = names.index(f"{x}_direct_m50")
+            S4 = [(int(a), int(b)) for a, b in zip(z4["set_layer"][i], z4["set_neuron"][i]) if a >= 0]
+            assert list(zip(zf["set_layer"].tolist(), zf["set_neuron"].tolist())) == S4, (j["job"], x, "the g1 set differs from SPEC4's")
+            assert np.array_equal(zf["a_after"], z4["a_after"][i]) and np.array_equal(zf["a_before"], z4["a_before"]), (j["job"], x, "free a_P differs from SPEC4's")
+            assert not zf["set_in_cut"].any() and set(zh["held_layers"].tolist()) == {l for l, _ in S4}, (j["job"], x)
+            n_moved += int(not np.array_equal(zf["a_after"], zh["a_after"]))
+        for k in JG_KEYS["case"]:
+            assert (d / r["falls"][k]["path"]).exists(), (j["job"], k)
+            n_npz += 1
+        zi = np.load(d / r["falls"]["identity__none__held"]["path"])
+        assert np.array_equal(zi["a_after"], zi["a_before"]) and set(zi["held_layers"].tolist()) == set(range(j["layer"])), (j["job"], "held identity")
+        for s in ("J", "O"):
+            z = np.load(d / r["prebirth"][s])
+            assert z["a_mean_abs"].shape == (j["layer"], m["width"]) and ("loadsG" in z.files) == (s == "J") and str(z["read"]) == "generic_t15", (j["job"], s)
+    for k, v in m["ceiling"].items():
+        n_npz += sum((d / v["falls"][x]["path"]).exists() for x in JG_KEYS["split"])
+    for u, v in m["planted"].items():
+        keys = JG_KEYS["pair"] + (JG_KEYS["members"] if v["members_read"] else [])
+        assert set(v["falls"]) == set(keys), (u, sorted(v["falls"]))
+        for k in keys:
+            z = np.load(d / v["falls"][k]["path"])
+            assert not z["set_in_cut"].any() or k.split("__")[1] == "none", (u, k, "a set holds a member of its cut")
+            n_npz += 1
+    assert n_moved > 0, "no held arm differs from its free arm"
+    for f in ("held_gates.json", "cases.json", "members_alone.json"):
+        assert (d / "samples" / f).exists(), f
+    assert len(json.loads((d / "samples" / "cases.json").read_text())) == JG.N_SAMPLE_CASES
+    return {"n_npz": n_npz, "n_held_arms_moved": n_moved, "forwards": m["forwards"], "tokens_forwarded": m["tokens_forwarded"], "cuts": {e: c["count"] for e, c in cuts.items()},
+            "held_completeness": g["held_completeness"]["value"], "held_completeness_failing_input": g["held_completeness"]["failing_input"]["value"],
+            "held_identity_failing_input": g["held_identity"]["failing_input"]["value"], "known_t14": g["known_spec4_a"]["failing_input"]["value"],
+            "known_b_next_case": g["known_spec4_b"]["failing_input"]["value"], "members_by_pair": {u: v["n_members"] for u, v in m["planted"].items()}}
+
+
+JG_KEYS = {"case": [f"identity__none__{s}" for s in ("free", "held")] + [f"{a}__g1__{s}" for a in ("own", "cross", "random", "foreign") for s in ("free", "held")],
+           "split": [f"identity__none__{s}" for s in ("free", "held")] + [f"{a}__g1__{s}" for a in ("own", "cross") for s in ("free", "held")],
+           "pair": [f"identity__none__{s}" for s in ("free", "held")] + [f"{a}__{e}__{s}" for e in ("none", "g1", "g3", "pl1") for a in ("own", "cross") for s in ("free", "held")]
+           + [f"single__none__{s}" for s in ("free", "held")],
+           "members": [f"members__none__{s}" for s in ("free", "held")]}
+
+
+def g10_pick(rng, L: int, n: int, forbid: np.ndarray, taken: set) -> list:
+    """n distinct (layer, neuron) with layer < L, outside the mask and outside `taken`."""
+    out = []
+    while len(out) < n:
+        x = (int(rng.integers(L)), int(rng.integers(forbid.shape[1])))
+        if not forbid[x] and x not in taken and x not in out:
+            out.append(x)
+    return out
+
+
+def synth_bank(root: pathlib.Path) -> tuple:
+    """The constructed generic bank at root/t15, its items and before_nulls.json. Known answers: own'_held 0.40 + 0.03 i, cross'_held 0.10 + 0.02 i,
+    random'_held 0.008 (positive control 0.5 against 0.008); ceiling'_held I 0.7; pair I per (exclusion, scale) G10_PAIR_I with noise under 0.008
+    (the unexcluded free null about 0.16 against before_nulls 0.163, the 1%-excluded 0.06); W1 0.30 on every case (15 of D'(J) in the omega top 50),
+    the shuffled omega under 0.06; SPEC4's a_P the bank's own, T_14's 0.6 of it."""
+    from infra.aws_pg.jobs import reuse_generic as JG
+    from infra.pg import reuse_birth as RB
+    from infra.pg import reuse_generic as RG
+    rng = np.random.default_rng(10)
+    n_up, W, N = G10_LAYERS - 1, G10_W, G10_N
+    d = root / "t15"
+    for s in ("falls", "prebirth", "samples"):
+        (d / s).mkdir(parents=True, exist_ok=True)
+    ab_np = (rng.standard_cauchy((n_up, W)) * 0.01 * (1 + np.arange(n_up))[:, None]).astype(np.float32)
+    abar = torch.tensor(ab_np)
+    RB.write_high_background(d / "high_background.json", RB.high_background(abar, n_up), "T_15")
+    np.savez_compressed(d / "abar.npz", abar=ab_np, e1=np.arange(10))
+    cut = RG.masks(abar, n_up)
+    cuts_rec = {e: {k: c[k] for k in ("count", "per_layer", "frac", "per_layer_rule", "cut", "n_entries", "n_up")} for e, c in cut.items()}
+    NH.dump(d / "cuts.json", cuts_rec)
+    mk = {e: c["mask"].numpy() for e, c in cut.items()}
+    mt = {e: c["mask"] for e, c in cut.items()}
+    med = np.median(np.abs(ab_np), 1)
+    desc = lambda S: [[int(l), int(k), float(ab_np[l, k]), float(abs(ab_np[l, k]) / med[l])] for l, k in S]
+    tok_of = lambda i, n_: (np.arange(n_) * 97 + 1000 * (i + 1)).astype(np.int64)
+    rd = lambda a: {"a": a.astype(np.float32), "g": np.zeros((len(a), 1), np.float32), "u": np.zeros((len(a), 1), np.float32)}
+
+    def read(key, unit, toks, arms, falls_of):
+        """falls_of(arm, excl, scale) -> the fall on every context; returns the job-fall records banked through jobs.reuse_generic.bank_arm."""
+        a0 = rng.uniform(1.0, 2.0, len(toks)).astype(np.float32)
+        res = {}
+        for arm in arms:
+            for s in ("free", "held"):
+                f = 0.0 if arm["arm"] == "identity" else falls_of(arm["arm"], arm["excl"], s)
+                held = (set(range(unit["layer"])) if arm["arm"] == "identity" else {l for l, _ in arm["set"]}) if s == "held" else set()
+                res[f"{arm['arm']}__{arm['excl']}__{s}"] = JG.bank_arm(d, key, unit, arm, s, toks, rd(a0), rd(a0 if f == 0.0 else a0 * (1 - f)), abar, mt["g1"],
+                                                                        mt[arm["excl"]], held, len(held))
+        return res, a0
+    primary, planted, jobs, ceiling, prs = [], [], {}, {}, {}
+    for i, L in enumerate(G10_CASE_L):
+        pole = f"L{L:02d}N{7 + i}+"
+        j = {"job": f"{pole}:c0", "pole": pole, "layer": L, "neuron": 7 + i, "sign": "+", "tercile": US.tercile(L), "c": 0, "birth": 10, "t_before": 9,
+             "label": "related" if i % 2 else "unrelated", "J_tok": tok_of(i, N).tolist(), "O_tok": (tok_of(i, N) + 13).tolist(),
+             "ceiling": {"c": 1, "sides_tok": [(tok_of(i, 6) + 29).tolist(), (tok_of(i, 6) + 31).tolist()]}, "foreign_candidates": []}
+        primary.append(j)
+        unit = UR.pole_unit(pole)
+        LG = rng.uniform(0.1, 1.0, (L, W)).astype(np.float32)
+        sc = LG.astype(np.float64).copy()
+        sc[mk["g1"][:L]] = -np.inf
+        T = [(int(q // W), int(q % W)) for q in np.argsort(-sc.ravel(), kind="stable")[:50]]
+        own = T[:G10_W1_SHARED] + g10_pick(rng, L, 50 - G10_W1_SHARED, mk["g1"], set(T))
+        cross = T[G10_W1_SHARED:G10_W1_SHARED + 5] + g10_pick(rng, L, 45, mk["g1"], set(T) | set(own))
+        rand = g10_pick(rng, L, 50, mk["g1"], set(own) | set(cross))
+        forg = g10_pick(rng, L, 50, mk["g1"], set())
+        fo = {("own", "free"): 0.45 + 0.03 * i, ("own", "held"): 0.40 + 0.03 * i, ("cross", "free"): 0.12 + 0.02 * i, ("cross", "held"): 0.10 + 0.02 * i,
+              ("random", "free"): 0.010, ("random", "held"): 0.008, ("foreign", "free"): 0.03, ("foreign", "held"): 0.025}
+        arms = [{"arm": "identity", "excl": "none", "set": []}] + [{"arm": x, "excl": "g1", "set": S} for x, S in zip(("own", "cross", "random", "foreign"), (own, cross, rand, forg))]
+        key = f"{pole}__c0"
+        res, a0 = read(key, unit, np.asarray(j["J_tok"]), arms, lambda x, e, s: fo[(x, s)])
+        gP, uP = (rng.uniform(0.5, 1.5, N).astype(np.float32) for _ in range(2))
+        z0 = np.zeros(200)
+        for side, D, extra in (("J", own, {"loadsG": LG, "loadsU": np.zeros_like(LG)}), ("O", cross, {})):
+            np.savez_compressed(d / "prebirth" / f"{key}__{side}.npz", t="T_15", read="generic_t15", side=side, pole=pole, tok=np.asarray(j["J_tok"] if side == "J" else j["O_tok"]),
+                                D_layer=np.array([l for l, _ in D], np.int16), D_neuron=np.array([k for _, k in D], np.int32), D_in_B=np.zeros(50, bool),
+                                top_idx=z0.astype(np.int64), top_A=z0.astype(np.float32), top_abar=z0.astype(np.float32), a_mean_abs=np.ones((L, W), np.float32),
+                                s_mean=np.ones(L, np.float32), gP=gP, uP=uP, GP=np.zeros(8, np.float32), UP=np.zeros(8, np.float32), **extra)
+        f = lambda x, s: res[f"{x}__g1__{s}"]
+        t14 = a0.astype(np.float64) * 0.6
+        jobs[j["job"]] = {"pole": pole, "layer": L, "tercile": j["tercile"], "birth": 10, "label": j["label"], "n_J": N, "n_O": N, "foreign": {"pole": "synthetic", "c": 0, "n": N},
+                          "falls": res, "I": {s: JR.ratio(f("cross", s)["mean"], f("own", s)["mean"]) for s in ("free", "held")},
+                          "cancel": {s: RA.cancel(f("own", s)["mean"], f("random", s)["mean"], f("own", s)["n_pos"]) for s in ("free", "held")}, "s": 0.0,
+                          "prebirth": {s: f"prebirth/{key}__{s}.npz" for s in ("J", "O")},
+                          "known": {"tok": j["J_tok"], "spec4_a_before": a0.astype(np.float64).tolist(), "t14_a": t14.tolist(), "ratio_spec4": US.known_ratio(a0, a0.astype(np.float64)),
+                                    "ratio_t14": US.known_ratio(a0, t14), "spec4_own": f("own", "free")["mean"], "spec4_cross": f("cross", "free")["mean"]}}
+        D1, D2 = g10_pick(rng, L, 50, mk["g1"], set()), g10_pick(rng, L, 50, mk["g1"], set())
+        sk = f"{pole}__c1_ceiling_side2"
+        fc = {("own", "free"): 0.55, ("own", "held"): 0.50, ("cross", "free"): 0.40, ("cross", "held"): 0.35}
+        rs, _ = read(sk, unit, np.asarray(j["ceiling"]["sides_tok"][1]), [{"arm": "identity", "excl": "none", "set": []}, {"arm": "own", "excl": "g1", "set": D2},
+                                                                          {"arm": "cross", "excl": "g1", "set": D1}], lambda x, e, s: fc[(x, s)])
+        ceiling[f"{pole}__c1"] = {"pole": pole, "c": 1, "key": sk, "n_sides": [6, 6], "s": 0.0, "falls": rs,
+                                  "I_ceil": {s: JR.ratio(rs[f"cross__g1__{s}"]["mean"], rs[f"own__g1__{s}"]["mean"]) for s in ("free", "held")}}
+    for i, L in enumerate(G10_PAIR_L):
+        u = f"PL{L:02d}_{i:02d}"
+        p = {"unit": u, "layer": L, "a": 3 + i, "b": 40 + i, "lam": 1.0, "J_tok": tok_of(50 + i, N).tolist(), "O_tok": (tok_of(50 + i, N) + 7).tolist(), "tercile": US.tercile(L)}
+        planted.append(p)
+        unit = UR.planted_unit(p)
+        D = {}
+        for e in ("none", "g1", "g3", "pl1"):
+            own = g10_pick(rng, L, 50, mk[e], set())
+            if e == "none":
+                inB = [(int(a), int(b)) for a, b in zip(*np.nonzero(mk["g1"][:L]))][:3]
+                cross = inB + g10_pick(rng, L, 50 - len(inB), mk["g1"], set(own) | set(inB))
+            else:
+                cross = g10_pick(rng, L, 50, mk[e], set(own))
+            D[e] = (own, cross)
+        mem = RG.members_alone(D["none"][1], mk["g1"], ab_np)
+        one = RG.single_largest(D["none"][1], ab_np)
+        noise = {k: float(rng.uniform(-0.008, 0.008)) for k in G10_PAIR_I}
+        arms = [{"arm": "identity", "excl": "none", "set": []}] + [{"arm": x, "excl": e, "set": S} for e in ("none", "g1", "g3", "pl1") for x, S in zip(("own", "cross"), D[e])]
+        arms += ([{"arm": "members", "excl": "none", "set": mem}] if mem else []) + [{"arm": "single", "excl": "none", "set": one}]
+        fp = lambda x, e, s: {"own": 0.5, "cross": 0.5 * (G10_PAIR_I[(e, s)] + noise[(e, s)]) if (e, s) in G10_PAIR_I else None,
+                              "members": 0.08 if s == "free" else 0.03, "single": 0.05 if s == "free" else 0.02}[x]
+        res, _ = read(f"{u}__planted", unit, np.asarray(p["J_tok"]), arms, fp)
+        prs[u] = {"layer": L, "tercile": US.tercile(L), "a": p["a"], "b": p["b"], "lam": 1.0, "n_J": N, "n_O": N, "falls": res,
+                  "I": {f"{e}__{s}": JR.ratio(res[f"cross__{e}__{s}"]["mean"], res[f"own__{e}__{s}"]["mean"]) for e in ("none", "g1", "g3", "pl1") for s in ("free", "held")},
+                  "members": desc(mem), "single": desc(one), "n_members": len(mem), "members_read": bool(mem),
+                  "n_in_B": {f"{x}__{e}": int(RB.in_B(S, mk["g1"]).sum()) for e in D for x, S in zip(("own", "cross"), D[e])}, "s": {e: 0.0 for e in D}}
+    items = {"primary": primary, "fresh": [], "planted": planted, "known": {}, "job_counts": []}
+    ip = root / "items.json"
+    NH.dump(ip, items)
+    sha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    ids = [j["job"] for j in primary]
+    va, wa = float(np.median([jobs[x]["known"]["ratio_spec4"] for x in ids])), float(np.median([jobs[x]["known"]["ratio_t14"] for x in ids]))
+    b_ids = ids[:20]
+    ours = [jobs[x]["falls"][f"{a}__g1__free"]["mean"] for x in b_ids for a in ("own", "cross")]
+    nxt = [jobs[b_ids[(i + 1) % len(b_ids)]]["known"][f"spec4_{a}"] for i in range(len(b_ids)) for a in ("own", "cross")]
+    gate = lambda v, fi, ok, **kw: {"value": v, "pass": ok, "failing_input": {"input": "synthetic", "value": fi}, "failing_input_failed": True, "ok": ok, **kw}
+    m = {"stage": "generic", "t": "T_15", "status": "done", "items_sha256": sha, "width": W, "n_layers": G10_LAYERS, "pg_git_sha": "dry", "device_name": "synthetic",
+         "known_number": {"ratio": 0.001, "wrong_ratio": 0.2, "pass": True, "failing_input_failed": True, "failing_input": "synthetic: the wrong bank"},
+         "completeness": {"median_err_over_pole_max": 0.001, "wrong_layer": 0.3, "pass": True, "failing_input_failed": True},
+         "gates": {"held_identity": gate(0.0, 0.37, True, identity={"value": 0.0, "reason": "the empty set"}, n_contexts=20),
+                   "held_completeness": gate(0.0, 0.021, True, identity={"value": 0.0, "reason": "the same check on the empty set"}, case=ids[0], n_in_B=3),
+                   "known_spec4_a": gate(va, wa, True), "known_spec4_b": gate(float(np.median(np.abs(np.subtract(ours, ours)))), float(np.median(np.abs(np.subtract(ours, nxt)))), True),
+                   "identity": gate(0.0, 100, True)},
+         "cuts": cuts_rec, "exclusion": {"pass": True, "rule": "synthetic"}, "memory_max_allocated_gb": 0.0, "gpu_memory_total_gb": None,
+         "timing_s": {"wall_after_load": 3000.0}, "download_and_corpus_s": 300.0, "load_s": 10.0, "forwards": 0, "tokens_forwarded": 0,
+         "jobs": jobs, "ceiling": ceiling, "planted": prs}
+    NH.dump(d / "metrics.json", m)
+    bn = root / "before_nulls.json"
+    NH.dump(bn, {"T15_full_side_unexcluded": {"value": 0.163, "source": "synthetic: SPEC6 dry run part 10"}})
+    return ip, bn
+
+
+def part_generic(out: pathlib.Path) -> dict:
+    from infra.aws_pg.jobs import reuse_birth as JB
+    from infra.aws_pg.jobs import reuse_generic as JG
+    from infra.aws_pg.jobs.neurons_harvest import fetch
+    from infra.pg import reuse_generic as RG
+    sc = RG.selfcheck()
+    print("PASS generic pure logic:", sc)
+    dec = held_decoder_check()
+    # the job on a tiny bf16 OLMo 3, against SPEC4's birth_t15 load on the same model and a T_14 bank from another
+    tok = tiny_tokenizer(bos=True)
+    tokens = fake_corpus(tok, N_WINDOWS + 2)
+    offsets = np.arange(0, tokens.size + 37, 37)
+    offsets[-1] = tokens.size
+    corpus = {"tokens": tokens, "doc_offsets": offsets}
+    dg = out / "generic"
+    model = tiny_model("olmo3", seed=0, n_layers=N_LAYERS).requires_grad_(False)
+    other = tiny_model("olmo3", seed=1, n_layers=N_LAYERS).requires_grad_(False)
+    ref, ref2 = (reference_a(x, tok, tokens, list(range(N_WINDOWS))) for x in (model, other))
+    refs = {T: ref for T in ("T_15", "T_8", "T_10", "T_11")}
+    kp = ["L03N5+", "L04N11+", "L05N2+"]
+    ktok = [top_tok(ref, NH.parse_pole(p)[0], NH.parse_pole(p)[1], 1.0).tolist() for p in kp]
+    val = lambda r, p, t: np.asarray(r[NH.parse_pole(p)[0]])[np.asarray(t) // WINDOW, np.asarray(t) % WINDOW, NH.parse_pole(p)[1]].tolist()
+    known = {"poles": kp, "tok": ktok, "wrong_rule": "another model", "a_bank": {"T_15": [val(ref, p, t) for p, t in zip(kp, ktok)]},
+             "a_wrong": {"T_15": [val(ref2, p, t) for p, t in zip(kp, ktok)]}}
+    pitems = b8_primary(refs, known)
+    items = {"primary": [{**j, "t_before": j["birth"] - 1} for j in pitems["jobs"]], "fresh": b8_fresh(refs), "planted": b8_planted(refs), "known": known,
+             "job_counts": pitems["job_counts"], "sources": {"grid": []}}
+    ip = dg / "birth_items.json"
+    NH.dump(ip, items)
+    sha = hashlib.sha256(ip.read_bytes()).hexdigest()
+    layers = NH.text_tower(model).layers
+    fpath = dg / "primary_foreign.json"
+    NH.dump(fpath, {j["job"]: JB.choose_q(j, layers) for j in items["primary"]})
+    d4 = dg / "spec4" / "t15"
+    JB.Job(d4, args_birth(d4, "birth_t15", "T_15", "--primary-foreign", str(fpath), sha=sha), items, model, tok, corpus, "cpu").run()
+    t14 = dg / "t14"
+    (t14 / "dating").mkdir(parents=True, exist_ok=True)
+    kw = dict(tokens=tokens, length=RA.LENGTH, bos=tok.bos_token_id, batch=8, hw=WINDOW, device="cpu")
+    for j in items["primary"]:
+        Jt, Ot = (np.asarray(x)[:JG.CAP] for x in (j["J_tok"], j["O_tok"]))
+        unit = UR.pole_unit(j["pole"])
+        aJ, aO = (RA.readout(other, x, unit, None, **kw)["a"] for x in (Jt, Ot))
+        np.savez_compressed(t14 / "dating" / f"{j['pole']}__c{j['c']}.npz", t="T_14", pole=j["pole"], side=np.array(["J"] * len(Jt) + ["O"] * len(Ot)),
+                            tok=np.concatenate([Jt, Ot]).astype(np.int64), aP=np.concatenate([aJ, aO]))
+    gd = dg / "run" / "t15"
+    a = JG.parser().parse_args(["--out", str(gd), "--stage", "generic", "--t", "T_15", "--items", str(ip), "--primary-foreign", str(fpath), "--spec4-bank", str(d4),
+                                "--t14-bank", str(t14), "--harvest-window", str(WINDOW), "--scan-tokens", str(N_WINDOWS * WINDOW), "--batch", "8", "--full-batch", "4"])
+    a.items_sha256 = sha
+    a.primary_foreign_sha256 = hashlib.sha256(fpath.read_bytes()).hexdigest()
+    JG.Job(gd, a, items, model, tok, corpus, "cpu", JG.fetch_refs(a, fetch)).run()
+    res = check_generic(gd, items, d4)
+    print("generic job on the tiny model:", json.dumps(res))
+    v0 = subprocess.run([sys.executable, str(SCRIPTS / "verdict_generic.py"), "--run", str(dg / "run"), "--items", str(ip), "--out", str(dg / "verdict_tiny")],
+                        capture_output=True, text=True)
+    assert v0.returncode in (0, 1) and (dg / "verdict_tiny" / "verdict_generic.json").exists(), (v0.returncode, v0.stdout[-3000:], v0.stderr[-3000:])
+    tiny_failed = [x for x in v0.stdout.splitlines() if x.startswith("VERDICT_GENERIC")]
+    print("verdict_generic on the tiny-model bank reads it:", tiny_failed[0] if tiny_failed else "", "exit", v0.returncode)
+    # the verdict on the constructed bank: incomplete, green, each failing input
+    syn = out / "generic_synth"
+    sip, sbn = synth_bank(syn)
+    vout = syn / "verdict"
+    base = [sys.executable, str(SCRIPTS / "verdict_generic.py"), "--items", str(sip), "--before-nulls", str(sbn), "--out", str(vout)]
+    inc = syn / "incomplete"
+    shutil.copytree(syn / "t15", inc / "t15")
+    next((inc / "t15" / "falls").glob("*__members__none__held.npz")).unlink()
+    r = subprocess.run(base + ["--run", str(inc)], capture_output=True, text=True)
+    assert r.returncode == 4 and "GENERIC_BANK_INCOMPLETE" in r.stderr and not vout.exists(), (r.returncode, r.stdout[-2000:], r.stderr[-3000:])
+    exits = {"incomplete": r.returncode}
+    print("verdict_generic on a bank without one members npz:", r.stderr.splitlines()[0], "exit", r.returncode)
+    shutil.rmtree(inc)
+    r = subprocess.run(base + ["--run", str(syn)], capture_output=True, text=True)
+    print(r.stdout, end="")
+    assert r.returncode == 0 and "VERDICT_GENERIC_OK" in r.stdout, r.stdout[-4000:] + r.stderr[-4000:]
+    exits["green"] = r.returncode
+    v = json.loads((vout / "verdict_generic.json").read_text())
+    assert all(g["ok"] for g in v["gates"].values() if g.get("ok") is not None) and all(x["verdict"] != "not read" for x in v["rules"].values())
+    assert abs(v["rules"]["W1"]["value"] - G10_W1_SHARED / 50) < 1e-12 and v["rules"]["W1"]["verdict"] == "H_weights not refuted", v["rules"]["W1"]
+    assert abs(v["reported"]["nulls"]["none_free"]["value"] - 0.16) < 0.01 and abs(v["reported"]["nulls"]["g1_held"]["value"] - 0.05) < 0.01, v["reported"]["nulls"]
+    assert abs(v["rules"]["N1"]["value"] - 0.06) < 0.02 and abs(v["gates"]["positive_control"]["value"] - (0.40 + 0.03 * 5.5)) < 0.02, (v["rules"]["N1"], v["gates"]["positive_control"])
+    assert (vout / "GRID6.md").read_text().startswith("Cases 12:"), "GRID6.md does not open with the count line"
+    fail = {}
+    for mode, target in (("known_t14", "known_a"), ("held_wrong_layer", "held_identity"), ("completeness_free", "held_completeness"), ("positive_random", "positive_control"),
+                         ("room_shuffled", "room"), ("w1_shuffled", "W1")):
+        r = subprocess.run(base + ["--run", str(syn), "--failing-input", mode], capture_output=True, text=True)
+        line = [x for x in r.stdout.splitlines() if x.startswith("FAILING_INPUT")]
+        assert r.returncode == 1 and line, (mode, r.returncode, r.stdout[-3000:] + r.stderr[-3000:])
+        f = json.loads((vout / f"failing_input_{mode}" / "verdict_generic.json").read_text())
+        if mode == "w1_shuffled":
+            assert f["rules"]["W1"]["verdict"].startswith("H_weights refuted") and f["rules"]["W1"]["value"] < 0.06, f["rules"]["W1"]
+        else:
+            assert not f["gates"][target]["ok"] and all(x["verdict"] == "not read" for x in f["rules"].values()), (mode, f["gates"][target])
+        fail[mode] = line[0]
+        exits[mode] = r.returncode
+        print(line[0])
+    print("verdict_generic exit codes:", exits)
+    return {"selfcheck": sc, "decoder": dec, "tiny_job": res, "tiny_verdict_exit": v0.returncode, "exits": exits, "failing_inputs": fail,
+            "rules": {k: x["verdict"] for k, x in v["rules"].items()}}
+
+
 # ------------------------------------------------------------------------------------------ the constructed sole driver
 def part_sole_driver(out: pathlib.Path) -> dict:
     tok = tiny_tokenizer(bos=True)
@@ -1549,15 +1942,27 @@ def part_sole_driver(out: pathlib.Path) -> dict:
     return res
 
 
+PASS_GENERIC = ("PASS generic: held norm equal to the hand computation (tensors and the decoder layer), empty set exact, the cuts and the members arms; "
+                "the generic job on a tiny model reproduces SPEC4's free arms exactly with every held gate passing; verdict_generic stops on an incomplete "
+                "bank, green on the constructed bank, failing on each failing input")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--part", choices=["all", "8", "9"], default="all", help="8: the SPEC4 BIRTH part alone; 9: the SPEC5 DATING part alone")
+    ap.add_argument("--part", choices=["all", "8", "9", "10"], default="all",
+                    help="8: the SPEC4 BIRTH part alone; 9: the SPEC5 DATING part alone; 10: the SPEC6 GENERIC part alone")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     if out.exists():
         shutil.rmtree(out)
     (out / "samples").mkdir(parents=True)
+    if a.part == "10":
+        m = {"generic": part_generic(out)}
+        print(PASS_GENERIC)
+        NH.dump(out / "metrics.json", m)
+        print("REUSE_DRYRUN_OK")
+        return
     if a.part == "9":
         m = {"dating": part_dating(out)}
         print("PASS dating: four loads, known number and capture identity passing with their failing inputs failing, every case banked, scale and 1M "
@@ -1597,6 +2002,8 @@ def main():
     m["dating"] = part_dating(out)
     print("PASS dating: four loads, known number and capture identity passing with their failing inputs failing, every case banked, scale and 1M "
           "background at T_15; verdict_dating stops on an incomplete bank, green with the construction's known answers, failing on each failing input")
+    m["generic"] = part_generic(out)
+    print(PASS_GENERIC)
     NH.dump(out / "metrics.json", m)
     print("REUSE_DRYRUN_OK")
 
