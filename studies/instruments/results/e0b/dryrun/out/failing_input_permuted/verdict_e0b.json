@@ -1,0 +1,894 @@
+{
+ "mode": "failing input: this batch's labels permuted together with E0's collected labels, seed 0",
+ "inputs": {
+  "n_items": 60,
+  "n_answered": 59,
+  "n_declined": 1,
+  "response_models": {
+   "dryrun-fabricated": 59
+  },
+  "artifact": {
+   "/Users/abaybektursun/projects/interp_research-inst-e0b/studies/instruments/results/e0b/keys/inst0b-retest.jsonl": "916b54259311b7740a193b00e574b4a7a328502da4ae9515758cdb8c6c248276",
+   "studies/instruments/results/e0b/dryrun/explain/responses/inst0b-retest.jsonl": "ef43d65526bb6337fe62bb14ff1d5eecbf8d5f6dbc01f9e7c3f8f280060d1bf2",
+   "/Users/abaybektursun/projects/interp_research-inst-e0b/studies/instruments/results/e0b/explain/requests/inst0b-retest.jsonl": "0509b590551feb3aa27419362c1e4ca51697c3316abab96249f14fe12de69258",
+   "studies/instruments/results/e0b/dryrun/explain/responses/inst0b-retest.declined.jsonl": "1e10ff8fa8b7c6e27be48cc519152ba9663418f95528f218f5bea6a427d04914"
+  }
+ },
+ "known_number": {
+  "what": "SPEC3 Stage 1's labels on the 30 group i sets",
+  "want": [
+   27,
+   30
+  ],
+  "got": [
+   27,
+   30
+  ]
+ },
+ "rule_i": {
+  "k_coherent": 13,
+  "n": 30,
+  "declined": 0,
+  "counts": {
+   "coherent": 13,
+   "mixed": 17
+  },
+  "line": "at least 25 of 30",
+  "pass": false,
+  "reading": "reader drifted; E3's reader stage cancelled",
+  "predicted": "26 [23, 29] of 30"
+ },
+ "rule_ii": {
+  "k_coherent": 11,
+  "n": 30,
+  "share": 0.36666666666666664,
+  "declined": 1,
+  "counts": {
+   "declined": 1,
+   "mixed": 18,
+   "coherent": 11
+  },
+  "line": "share at least 0.85",
+  "pass": false,
+  "reading": "E3's reader stage cancelled",
+  "predicted": "0.93 [0.83, 1.00]",
+  "by_band": {
+   "low": {
+    "k_coherent": 5,
+    "n": 15
+   },
+   "deep": {
+    "k_coherent": 6,
+    "n": 15
+   }
+  }
+ },
+ "e3_reader_stage": "cancelled (rule i and rule ii failed)",
+ "retest_agreement_with_spec3": {
+  "agree": 14,
+  "n": 30,
+  "table": [
+   {
+    "spec3_id": "judge:reuse3c:000021",
+    "id": "judge:inst0b:000043",
+    "source": "L05N6854+:c0",
+    "token_string": "future",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000024",
+    "id": "judge:inst0b:000053",
+    "source": "L09N2031-:c2",
+    "token_string": " majority",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000049",
+    "id": "judge:inst0b:000052",
+    "source": "L12N5447-:c0",
+    "token_string": " body",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000056",
+    "id": "judge:inst0b:000027",
+    "source": "L31N10791+:c1",
+    "token_string": " in",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000058",
+    "id": "judge:inst0b:000038",
+    "source": "L16N6982-:c0",
+    "token_string": " from",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000059",
+    "id": "judge:inst0b:000047",
+    "source": "L08N10948+:c0",
+    "token_string": " metals",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000062",
+    "id": "judge:inst0b:000046",
+    "source": "L05N2634-:c2",
+    "token_string": " in",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000086",
+    "id": "judge:inst0b:000023",
+    "source": "L10N9100-:c2",
+    "token_string": " which",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000101",
+    "id": "judge:inst0b:000006",
+    "source": "L20N5759-:c0",
+    "token_string": " Ella",
+    "spec3_label": "mixed",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000125",
+    "id": "judge:inst0b:000049",
+    "source": "L15N474-:c2",
+    "token_string": " burned",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000169",
+    "id": "judge:inst0b:000014",
+    "source": "L21N6487+:c2",
+    "token_string": " the",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000187",
+    "id": "judge:inst0b:000048",
+    "source": "L18N703+:c4",
+    "token_string": " McC",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000188",
+    "id": "judge:inst0b:000042",
+    "source": "L10N9794+:c0",
+    "token_string": ".get",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000207",
+    "id": "judge:inst0b:000056",
+    "source": "L23N10071+:c1",
+    "token_string": " of",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000240",
+    "id": "judge:inst0b:000050",
+    "source": "L14N9004+:c1",
+    "token_string": " content",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000241",
+    "id": "judge:inst0b:000025",
+    "source": "L30N6507-:c2",
+    "token_string": " nursing",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000268",
+    "id": "judge:inst0b:000040",
+    "source": "L22N8185-:c3",
+    "token_string": " would",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000282",
+    "id": "judge:inst0b:000028",
+    "source": "L19N2718-:c0",
+    "token_string": " a",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000288",
+    "id": "judge:inst0b:000004",
+    "source": "L26N9711+:c2",
+    "token_string": " the",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000301",
+    "id": "judge:inst0b:000007",
+    "source": "L06N6273-:c1",
+    "token_string": " ship",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000302",
+    "id": "judge:inst0b:000005",
+    "source": "L22N7990+:c0",
+    "token_string": " Jet",
+    "spec3_label": "mixed",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000307",
+    "id": "judge:inst0b:000044",
+    "source": "L19N6189+:c0",
+    "token_string": " which",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000317",
+    "id": "judge:inst0b:000018",
+    "source": "L28N6373-:c0",
+    "token_string": " beat",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000318",
+    "id": "judge:inst0b:000033",
+    "source": "L06N2537+:c1",
+    "token_string": " batch",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000319",
+    "id": "judge:inst0b:000045",
+    "source": "L16N10459+:c3",
+    "token_string": ".",
+    "spec3_label": "mixed",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000352",
+    "id": "judge:inst0b:000012",
+    "source": "L24N1234-:c1",
+    "token_string": ".",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000384",
+    "id": "judge:inst0b:000051",
+    "source": "L04N3542-:c2",
+    "token_string": "mp",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000424",
+    "id": "judge:inst0b:000003",
+    "source": "L25N5377+:c1",
+    "token_string": " it",
+    "spec3_label": "coherent",
+    "e0b_label": "coherent"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000434",
+    "id": "judge:inst0b:000009",
+    "source": "L04N5845-:c0",
+    "token_string": "Highlights",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   },
+   {
+    "spec3_id": "judge:reuse3c:000452",
+    "id": "judge:inst0b:000026",
+    "source": "L23N1430+:c0",
+    "token_string": " special",
+    "spec3_label": "coherent",
+    "e0b_label": "mixed"
+   }
+  ]
+ },
+ "against_construction": [
+  {
+   "id": "judge:inst0b:000006",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L20N5759-",
+   "set": "judge:reuse3c:000101",
+   "token_strings": [
+    " Ella"
+   ],
+   "n_docs": 10,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000009",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L04N5845-",
+   "set": "judge:reuse3c:000434",
+   "token_strings": [
+    "Highlights"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000012",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L24N1234-",
+   "set": "judge:reuse3c:000352",
+   "token_strings": [
+    "."
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000014",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L21N6487+",
+   "set": "judge:reuse3c:000169",
+   "token_strings": [
+    " the"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000018",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L28N6373-",
+   "set": "judge:reuse3c:000317",
+   "token_strings": [
+    " beat"
+   ],
+   "n_docs": 10,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000026",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L23N1430+",
+   "set": "judge:reuse3c:000452",
+   "token_strings": [
+    " special"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000027",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L31N10791+",
+   "set": "judge:reuse3c:000056",
+   "token_strings": [
+    " in"
+   ],
+   "n_docs": 5,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000033",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L06N2537+",
+   "set": "judge:reuse3c:000318",
+   "token_strings": [
+    " batch"
+   ],
+   "n_docs": 7,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000038",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L16N6982-",
+   "set": "judge:reuse3c:000058",
+   "token_strings": [
+    " from"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000040",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L22N8185-",
+   "set": "judge:reuse3c:000268",
+   "token_strings": [
+    " would"
+   ],
+   "n_docs": 6,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000042",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L10N9794+",
+   "set": "judge:reuse3c:000188",
+   "token_strings": [
+    ".get"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000044",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L19N6189+",
+   "set": "judge:reuse3c:000307",
+   "token_strings": [
+    " which"
+   ],
+   "n_docs": 10,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000045",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L16N10459+",
+   "set": "judge:reuse3c:000319",
+   "token_strings": [
+    "."
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000046",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L05N2634-",
+   "set": "judge:reuse3c:000062",
+   "token_strings": [
+    " in"
+   ],
+   "n_docs": 3,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000049",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L15N474-",
+   "set": "judge:reuse3c:000125",
+   "token_strings": [
+    " burned"
+   ],
+   "n_docs": 8,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000053",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L09N2031-",
+   "set": "judge:reuse3c:000024",
+   "token_strings": [
+    " majority"
+   ],
+   "n_docs": 3,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000056",
+   "group": "i",
+   "kind": "spec3_same_token",
+   "band": "deep",
+   "pole": "L23N10071+",
+   "set": "judge:reuse3c:000207",
+   "token_strings": [
+    " of"
+   ],
+   "n_docs": 6,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000000",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L02N5785-",
+   "set": "w4:L02N5785-:c2",
+   "token_strings": [
+    "VR"
+   ],
+   "n_docs": 1,
+   "label": "declined",
+   "why": null,
+   "decline": "dry run, fabricated decline"
+  },
+  {
+   "id": "judge:inst0b:000001",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L05N9161+",
+   "set": "w4:L05N9161+:c2",
+   "token_strings": [
+    "ollection"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000002",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L02N4488+",
+   "set": "lowlayer:L02N4488+:c0",
+   "token_strings": [
+    " Geld"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000011",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L00N7263+",
+   "set": "lowlayer:L00N7263+:c1",
+   "token_strings": [
+    " Oak"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000015",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L02N7322-",
+   "set": "lowlayer:L02N7322-:c1",
+   "token_strings": [
+    "asy"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000016",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L02N9907+",
+   "set": "lowlayer:L02N9907+:c0",
+   "token_strings": [
+    "'"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000017",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L06N572+",
+   "set": "w4:L06N572+:c3",
+   "token_strings": [
+    "ik"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000019",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L18N703-",
+   "set": "w4:L18N703-:c1",
+   "token_strings": [
+    " FB"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000020",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L01N3050-",
+   "set": "w4:L01N3050-:c0",
+   "token_strings": [
+    "umont"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000021",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L29N10781-",
+   "set": "w4:L29N10781-:c0",
+   "token_strings": [
+    " the"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000022",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L00N5623+",
+   "set": "w4:L00N5623+:c0",
+   "token_strings": [
+    "entarios"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000024",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L02N4466-",
+   "set": "lowlayer:L02N4466-:c3",
+   "token_strings": [
+    ".physics"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000032",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L07N10364-",
+   "set": "w4:L07N10364-:c0",
+   "token_strings": [
+    ".JPG"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000035",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L18N703+",
+   "set": "w4:L18N703+:c1",
+   "token_strings": [
+    "gn"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000036",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L06N572-",
+   "set": "w4:L06N572-:c0",
+   "token_strings": [
+    "phil"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000037",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L04N6542-",
+   "set": "w4:L04N6542-:c2",
+   "token_strings": [
+    " Marshall"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000039",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L00N8756+",
+   "set": "lowlayer:L00N8756+:c4",
+   "token_strings": [
+    "inyin"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000054",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "deep",
+   "pole": "L20N10809-",
+   "set": "w4:L20N10809-:c0",
+   "token_strings": [
+    ".↵↵"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  },
+  {
+   "id": "judge:inst0b:000059",
+   "group": "ii",
+   "kind": "same_doc",
+   "band": "low",
+   "pole": "L01N7380+",
+   "set": "w4:L01N7380+:c0",
+   "token_strings": [
+    " Falcon"
+   ],
+   "n_docs": 1,
+   "label": "mixed",
+   "why": "dry run, fabricated",
+   "decline": null
+  }
+ ],
+ "room_check_permuted_within_batch": {
+  "rule_i": {
+   "k_coherent": 30,
+   "n": 30,
+   "declined": 0,
+   "counts": {
+    "coherent": 30
+   },
+   "line": "at least 25 of 30",
+   "pass": true,
+   "reading": "reader stable",
+   "predicted": "26 [23, 29] of 30"
+  },
+  "rule_ii": {
+   "k_coherent": 29,
+   "n": 30,
+   "share": 0.9666666666666667,
+   "declined": 1,
+   "counts": {
+    "declined": 1,
+    "coherent": 29
+   },
+   "line": "share at least 0.85",
+   "pass": true,
+   "reading": "construction adopted",
+   "predicted": "0.93 [0.83, 1.00]",
+   "by_band": {
+    "low": {
+     "k_coherent": 14,
+     "n": 15
+    },
+    "deep": {
+     "k_coherent": 15,
+     "n": 15
+    }
+   }
+  },
+  "e3_reader_stage": "proceeds; positive control: same token, same document"
+ }
+}
