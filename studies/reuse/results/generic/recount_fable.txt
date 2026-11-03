@@ -1,0 +1,7 @@
+pairs 56 (the verdict's statistic, mean of tercile medians): null none free 0.177 [0.118, 0.225] held 0.192 [0.094, 0.430] (n 30, non-finite 26) free on the same pairs 0.130 [0.054, 0.206] | g1 free 0.070 [0.041, 0.093] held 0.077 [0.040, 0.337] (n 36, non-finite 20) free on the same 0.041 [0.019, 0.066] | g3 free 0.027 [0.016, 0.044] held 0.034 [0.022, 0.066] (n 49, non-finite 7) free on the same 0.024 [0.014, 0.045] | pl1 free 0.019 [0.009, 0.031] held 0.021 [0.013, 0.036]
+   pooled statistic (first version): none free 0.126 [0.104, 0.198] | g1 free 0.061 [0.040, 0.100] | N1 -0.059 [-0.109, -0.011] (n 30, non-finite 26) N2 0.008 [0.000, 0.071] N3 -0.030 [-0.072, -0.008]
+N1 d_held (none) -0.065 [-0.245, -0.013] (n 30, non-finite 26) | d_held (g1) -0.030 [-0.263, -0.007] (n 36, non-finite 20) | N2 d_cut 0.031 [0.004, 0.057] | N3 d_perlayer -0.037 [-0.072, -0.012]
+members-alone free 0.095 [0.053, 0.127] held 0.242 [0.100, 0.317] (n 32, non-finite 1) norm share -1.057 [-2.241, -0.618] (n 33) | single free 0.028 [0.020, 0.042] held 0.043 [0.027, 0.062]
+cases live 149 of 150, finite under held 113: I'_free 0.294 [0.231, 0.352] (on the finite 0.302 [0.237, 0.365]) I'_held 0.353 [0.293, 0.458] (n 113, non-finite 36) diff -0.014 [-0.033, -0.008] (n 113, non-finite 36) | own' free 0.506 [0.457, 0.538] (on the finite 0.509 [0.455, 0.542]) held 0.585 [0.542, 0.637] (n 124, non-finite 25) | W1 0.120 [0.100, 0.140] proxy 0.700 [0.680, 0.720]
+N4: I'_held [0.293, 0.458] against null'_g1_held [0.040, 0.337] -> overlap or lower
+RECOUNT_EXIT 0
