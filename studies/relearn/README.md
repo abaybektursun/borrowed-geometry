@@ -1,29 +1,31 @@
 # RELEARN
 
-**Purpose.** Measure whether general English text (wikitext-103, no question-answer format) brings back π0's MMLU cloze
-accuracy, and where the recovered content is read: at the final readout (an affine refit after the final norm), in the
-last three decoder layers, or across the whole body. π0's language decoder (ROBOT-HOP) is relearned with LoRA at 1M, 4M
-and 16M tokens against a token-shuffled control, a random-decoder floor and the gemma-2b parent; PaliGemma-1's decoder
-(VLM-HOP) gives the matched VLM hop on the same parent. The old program read answer-letter accuracy after MMLU-format
-relearning, which measured the answer format; this study reads cloze accuracy first.
+**Purpose.** Measure whether general English text (wikitext-103, no question-answer format) restores π0's MMLU cloze
+accuracy, and which trained parameters that needs: an affine map after the final norm, the last three decoder layers, or
+adapters on all 18 decoder layers. π0's language decoder (ROBOT-HOP) is relearned with LoRA at 1M, 4M and 16M tokens
+against a word-order-shuffled control, a random-decoder floor and the gemma-2b parent; PaliGemma-1's decoder (VLM-HOP)
+gives the matched VLM hop on the same parent. The old program read answer-letter accuracy after MMLU-format relearning,
+which measured the answer format; this study reads cloze accuracy first.
 
-**Status (2026-11-02).** SPEC v1 is a pre-registration draft, **not frozen**. No code, no runs, no numbers. The cell is
-written in session S-A by a later agent after the user's freeze tag `relearn-freeze-v1.0`.
+**Status (2026-11-03).** SPEC v1.1 is a pre-registration draft, **not frozen**: critic read 1 (B1–B10, F1–F13, N1–N10) is
+applied. No code, no runs, no numbers. Freeze order: session S-A step 1 writes the code, the offline gate passes with
+samples written and the NEW/REUSED record is re-verified; then the user tags `relearn-freeze-v1.0`; then J1a launches.
 
-**Roster.** 46 checkpoints (41 trained + 5 budget-0 objects): run 0 / unrun 46 / parked 0.
+**Roster.** 45 checkpoints (41 trained + 4 budget-0 objects): run 0 / unrun 45 / parked 0.
 
 ## Directory map
 
 | path | what it is | state |
 |---|---|---|
-| `SPEC.md` | the pre-registration: objects, measurement, gates, frozen rules, runbook, cost | draft v1 |
-| `GRID.md` | the empty prediction grid, one row per hypothesis × readout × rung | empty until the unblind |
-| `CLAIMS.md` | the claims record, one planned line per load-bearing claim | all PLANNED |
+| `SPEC.md` | the pre-registration: objects, measurement, gates, frozen rules, runbook, cost | draft v1.1 |
+| `GRID.md` | the empty prediction grid, one row per hypothesis × readout × rung, with a predicted column | empty until the unblind |
+| `CLAIMS.md` | the claims record, one line per load-bearing claim | PLANNED (C19, C20 CUT) |
 | `README.md` | this file | live |
-| `literature_2026-11-02.md` | the literature memo (39 queries), copied in before the freeze | to be added |
+| `literature_2026-11-02.md` | the literature memo (39 queries), copied unchanged | historical |
+| `review_2026-11-03_critic_v1.md` | critic read 1 of SPEC v1 (B1–B10, F1–F13, N1–N10), copied unchanged; applied in v1.1 | historical |
 | `JOURNAL.md` | dated entries from the first launch; predictions before the unblind | created in S-A |
 | `HANDOFF.md` | state, open jobs and the next action at each session end | created in S-A |
-| `results/<run>/` | per-run artifacts: `metrics.json`, per-item files, `samples/`, `sealed/` (F) | created by jobs |
+| `results/<run>/` | per-run artifacts synced from S3 `out/`: `metrics.json`, per-item files, `samples/`, `sealed/` (F) | created by jobs |
 | `figures/` | F1–F6 (SPEC §10) | created in S-C |
 | `RESULT.md` | the result, written after the critic's read | created in S-C |
 
