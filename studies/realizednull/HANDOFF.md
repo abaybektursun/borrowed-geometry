@@ -1,45 +1,48 @@
-# REALIZEDNULL — handoff after S5c (session 2 unblinded; critic next; 2026-11-03 UTC)
+# REALIZEDNULL — handoff after S5d (study closed on both sessions; 2026-11-03 UTC)
 
-roster 10 (S5c brief steps 1–10): done 10 · stopped 0 · failed 0 · cancelled 0 (pre-unblind checks and the one
-unblind, F sample check, journal, GRID and CLAIMS, RESULT, README, figures, commit, this handoff, liveness)
+roster 10 (S5d brief steps 1–10): at this commit done 9 · stopped 0 · failed 0 · cancelled 0 (recomputation,
+gate-failure demonstrations, D-versus-F windows, sample check, dated corrections and figures, critic report, journal
+and commit, this handoff, liveness below); step 9, the merge of this commit into `main`, follows it
 
-**Session 2 is unblinded. The frozen tree returns `RUN-DOES-NOT-COUNT (G-SCALE)`: G-SCALE reads 4.1290 on D
-against the floor of 5.** G-GEN rejects 40 of 40 RT and 40 of 40 EM_T draws, so θ_R and θ_T are not formed and §11
-row 15 reads "not formed". θ_E 3.2355 [2.6546, 3.8731] and θ_M 4.2990 [3.6260, 5.2038] on F enter no label. Beside
-the label, exploratory and not counted: rt/band over all 40 draws 0.3589 on F (session 1's θ_R 0.4455).
-`results/q14_full_a1/verdict.json` sha256 `511e9bd8f21bb41df46c725a6097319840bc4cd2c76dd0a7f879f8c7857aac0f`. S5c is
-committed in `edf6d394c`. S5c did not merge into `main`.
+**The study is closed on both sessions.** Session 1 (PaliGemma-3B, run R2): `BEYOND-COSTLIER`, note `LOW-POWER`,
+reviewed by its critic (`critic_result_review_2026-11-02.md`). Session 2 (Qwen2.5-14B, `results/q14_full_a1/`):
+`RUN-DOES-NOT-COUNT (G-SCALE)`, G-SCALE 4.1290 on D against the floor of 5. The S5d critic
+(`critic_session2_2026-11-03.md`) recomputed every session-2 number from the artifacts with its own code. All 276
+checks reproduce (`results/q14_critic/recompute.json`). Session 1's verdict stands alone with one family.
 
-## Next: S5d — the critic, then the merge
+- **What the critic changed.** Dated corrections, appended, in README (Session 2, map note), GRID (row 15),
+  RESULT (R7, Files) and CLAIMS (C22, C24, C26; new C27 and C28). Figures q14_F2, q14_F3 and q14_F5 now carry the label
+  and "the run does not count" (`scripts/realizednull_figures.py → _finish`).
+- **The main exploratory finding.** RT/band and EM/band depend on the window block. Over contiguous 34-window blocks
+  they span 0.16–1.02 and 1.58–8.07, and D is the top RT/band block inside 0–97 (0.905). F's 0.3589 does not
+  replicate session 1's θ_R 0.4455.
+- **G-SCALE counterfactual.** With G-SCALE passing, the frozen tree would stop at `RT-DOES-NOT-COUNT (G-DRAWS:R)`.
+- **Two design misses** (confirmed from git): G-SCALE's floor was frozen at 2026-11-02T01:37:28Z, before its first 14B
+  computation at 05:31:42Z. No 14B G-GEN calibration was run.
 
-1. A different model reads the artifacts before anything is believed (`result-review`, read-only), worktree root
-   `/Users/abaybektursun/projects/interp_research-realizednull`, branch `science/realizednull`.
-2. After its findings land: `RESULT.md` R7, `CLAIMS.md` C23–C26 and `README.md` revised as needed, figures
-   regenerated, then `science/realizednull` merged into `main` (coordinator's step).
+**Nothing is running for this study.** Liveness at 2026-11-03T00:45:55Z:
+- `vastai show instances --raw` → `[]`.
+- `./infra/aws_pg/pg ps` and `aws ec2 describe-instances` (pending, running; profile `fuelos`, `us-east-1`) list one
+  instance, `i-09f03bd168225822b` (`g6e.2xlarge`, `pg-pipeline`, launched 2026-11-02T23:36:40Z). It is the `reuse`
+  study's scale pipeline, left alone.
 
-**Files the critic recomputes from** (paths under `studies/realizednull/results/q14_full_a1/` unless named):
-- `sealed/window_nll_confirm.jsonl` (sha256 `435ef916…e5b4`; 210 arms × windows 98–195) and `window_nll_rd.jsonl`
-  (211 arms × 0–97). From these two alone: every arm cost on D and F, θ_E, θ_M, every per-draw r, G-SCALE on D,
-  G-ID1/3 on F, the window-block table.
-- `verdict.json`, `registry.json` (`82dffb4d…5721`), `exploratory.json` (`af7fe8e6…75ed`), `thresholds.json`
-  (`125d1c04…b380`, committed in `81c7dd57f` before the sync), `discovery.json`, `controls.json`.
-- `metrics.json → job_metrics.gen_D` (G-GEN ratios) and `job_metrics.verify_C` (G-MATCH);
-  `arm_stats.json → per_basis.C_w0_63.<arm>.N_T_sum` and `.w_top1` (per-unit costs and the C18a reading).
-- `sealed/samples/*.json` (10 tracked; all 210 at `s3://pg-lineage-769063704696/results/mdl/mendeleev_realizednull_q14/cells/q14_full/sealed/samples/`)
-  and `sealed/corpus_f.json`, against rows 98–195 of `corpus196.npy` (sha256 `ecc78704…ae63`).
-- Session-1 column: `results/pg1_full_a1/verdict.json` and `closeout_2026-11-02.json`.
-- Records to check against the artifacts: `JOURNAL.md` (S5c entry), `GRID.md` row 15, `CLAIMS.md` C22–C26,
-  `RESULT.md` R7 and the T14/T15 row, `README.md` (Session 2, directory map).
-- Code changed in S5c: `scripts/realizednull_figures.py` (`--only`, `--prefix`, F5 for G14-PRE) and one test in
-  `scripts/test_realizednull_scripts.py` (11 passed). Figures `figures/q14_F2`, `q14_F3`, `q14_F5`.
-- The exploratory ratios, per-unit costs, C18a reading and window blocks came from scratch scripts that were not
-  committed; the S5c entry names every input key and formula, so the critic recomputes them independently.
+**Successor measurement parked.** The successor (RESULT.md "Successor questions" item 1: attention-logit
+perturbation, about 0.1 GPU-h) is parked by the user's decision of 2026-11-02, relayed in the S5d brief: "we can skip
+it". Nothing is scheduled.
 
-**Points to test.** θ_E moved from 7.5844 on D to 3.2355 on F (|ln| 0.852): the S5c window-block table shows
-em/band between 1.64 and 7.58 across 33-window blocks, open blocks included, with no step at window 98. The same
-G-SCALE ratio on F, not a gate, reads 5.4586. The two design misses (G-SCALE floor frozen before it was computed at
-14B; no 14B G-GEN calibration). F1 and F4 are not formed for session 2; F3's slope rests on 3 RT_half draws whose N
-differs by 0.17%.
+**Open: two infrastructure follow-ups**, from `infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`, S5b
+section:
+- Item 7: the watchdog's static-output warning reads the boundary `live_out/progress.json`, so it warns every minute
+  through a long single cell.
+- Item 8: `infra/vast/.preflight_pass` (`5ab61f08e`) no longer covers `HEAD:infra`. Any further rental needs
+  `bash infra/vast/launch_preflight.sh` first.
+- Items 1, 3, 4 and 5 of the S4c section have no fix recorded in that file either. Item 2 was handled for this
+  manifest by S5a (`expected_gpu`), and item 6 is superseded by item 8.
+
+The sections below are kept from S5c's handoff as the record of session 2 before the critic; S5c's top block and
+its S5d brief (files to recompute from, points to test) are in commit `edf1e3840`.
+
+## S5c record (superseded by the block above)
 
 ## What S5b measured (`JOURNAL.md`, S5b entries)
 
