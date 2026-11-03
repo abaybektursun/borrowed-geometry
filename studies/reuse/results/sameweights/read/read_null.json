@@ -1,0 +1,3480 @@
+{
+ "seed": 2,
+ "aJ_nonpositive": 0,
+ "aJ_quantiles": {
+  "0": 0.16435847628035238,
+  "1": 0.20937341317970926,
+  "10": 0.3676253999887292,
+  "25": 0.6839425557756019,
+  "50": 2.1757624544507563,
+  "75": 6.006913970594171,
+  "90": 13.152239053619368,
+  "99": 36.187961758289035,
+  "100": 58.20232123452963
+ },
+ "r_quantiles_all729": {
+  "0": -0.4055190806826358,
+  "1": -0.07539473474917044,
+  "10": -0.01927465973467442,
+  "25": -0.008079618489702976,
+  "50": 0.0003835502607416411,
+  "75": 0.00806710681399168,
+  "90": 0.018258402405076795,
+  "99": 0.07481223084481495,
+  "100": 0.17922935398801573
+ },
+ "r_counts": {
+  "n": 729,
+  "r<0": 352,
+  "|r|<0.01": 420,
+  "r>=0.01": 154,
+  "r>=0.05": 16,
+  "r>=0.1": 3,
+  "r>=0.1_live": 3,
+  "live_n": 720
+ },
+ "fire": {
+  "sets_with_any_context_>=0.1_aJ": 78,
+  "sets_with_half_contexts_>=0.1_aJ": 2,
+  "contexts_>=0.1_aJ": 118,
+  "contexts": 7290,
+  "max_r_quantiles": {
+   "0": -0.054231292491051096,
+   "1": -0.004920333164917656,
+   "10": 0.006974764280993986,
+   "25": 0.016430922677632725,
+   "50": 0.032109106998262,
+   "75": 0.061779377940977896,
+   "90": 0.10457499968876982,
+   "99": 0.2996129867908868,
+   "100": 0.5844890152349586
+  },
+  "swap_set_size_quantiles": {
+   "0": 6.0,
+   "1": 6.0,
+   "10": 7.0,
+   "25": 8.0,
+   "50": 11.0,
+   "75": 12.0,
+   "90": 12.0,
+   "99": 12.0,
+   "100": 12.0
+  },
+  "J_size_quantiles": {
+   "0": 6.0,
+   "1": 6.0,
+   "10": 7.0,
+   "25": 8.0,
+   "50": 11.0,
+   "75": 12.0,
+   "90": 12.0,
+   "99": 12.0,
+   "100": 12.0
+  }
+ },
+ "active_swaps": [
+  {
+   "job": "L07N2194+:c0",
+   "k": 1,
+   "src": "L14N9004+:c1",
+   "live": true,
+   "set": "primary",
+   "r": 0.17922935398801573,
+   "n_fire": 12,
+   "n": 12,
+   "s": 0.02,
+   "s_O": 0.48,
+   "s_Osw": 0.02,
+   "doc_shared": false
+  },
+  {
+   "job": "L08N10948+:c3",
+   "k": 1,
+   "src": "L04N3542-:c2",
+   "live": true,
+   "set": "primary",
+   "r": 0.10168205728807299,
+   "n_fire": 4,
+   "n": 7,
+   "s": 0.04,
+   "s_O": 0.2,
+   "s_Osw": 0.02,
+   "doc_shared": false
+  },
+  {
+   "job": "L10N3963+:c3",
+   "k": 1,
+   "src": "L09N10681+:c4",
+   "live": true,
+   "set": "fresh",
+   "r": 0.12248035822555349,
+   "n_fire": 3,
+   "n": 10,
+   "s": 0.22,
+   "s_O": 0.16,
+   "s_Osw": 0.12,
+   "doc_shared": true
+  }
+ ],
+ "s_by_activation": {
+  "r<0": {
+   "n_sets": 352,
+   "s_mean": 0.01465909090909091,
+   "s_median": 0.0,
+   "share_s>0": 0.42613636363636365,
+   "s_O_mean_same_cases": 0.1635227272727273
+  },
+  "0<=r<0.01": {
+   "n_sets": 223,
+   "s_mean": 0.01982062780269058,
+   "s_median": 0.0,
+   "share_s>0": 0.47085201793721976,
+   "s_O_mean_same_cases": 0.19273542600896862
+  },
+  "0.01<=r<0.1": {
+   "n_sets": 151,
+   "s_mean": 0.01933774834437086,
+   "s_median": 0.0,
+   "share_s>0": 0.48344370860927155,
+   "s_O_mean_same_cases": 0.1491390728476821
+  },
+  "r>=0.1": {
+   "n_sets": 3,
+   "s_mean": 0.09333333333333334,
+   "s_median": 0.04,
+   "share_s>0": 1.0,
+   "s_O_mean_same_cases": 0.27999999999999997
+  },
+  "no context fires": {
+   "n_sets": 651,
+   "s_mean": 0.01563748079877112,
+   "s_median": 0.0,
+   "share_s>0": 0.4377880184331797,
+   "s_O_mean_same_cases": 0.17225806451612904
+  },
+  "some context fires": {
+   "n_sets": 78,
+   "s_mean": 0.03333333333333333,
+   "s_median": 0.02,
+   "share_s>0": 0.5897435897435898,
+   "s_O_mean_same_cases": 0.15076923076923074
+  },
+  "source shares a document": {
+   "n_sets": 34,
+   "s_mean": 0.028823529411764706,
+   "s_median": 0.02,
+   "share_s>0": 0.6176470588235294,
+   "s_O_mean_same_cases": 0.1776470588235294
+  },
+  "no shared document": {
+   "n_sets": 695,
+   "s_mean": 0.01697841726618705,
+   "s_median": 0.0,
+   "share_s>0": 0.4460431654676259,
+   "s_O_mean_same_cases": 0.16958273381294964
+  }
+ },
+ "spearman_r_vs_s_all729": 0.0687801881865809,
+ "within_case_s(max r) - s(min r)": {
+  "mean": 0.00905349794238683,
+  "share_pos": 0.36213991769547327,
+  "share_neg": 0.24279835390946503
+ },
+ "D_features_median": {
+  "J:mean_rel_depth": 0.8459999999999998,
+  "J:median_abar_rankpct": 0.4478605002813203,
+  "J:score50_over_score1": 0.10226368974815293,
+  "J:share_Bt_adjacent(1-2%)": 0.02,
+  "J:share_layer_0": 0.0,
+  "J:share_layer_L-1": 0.24,
+  "J:share_scores_positive": 1.0,
+  "J:share_top5%_outside_Bt": 0.04,
+  "J:top5_share_of_positive_sum": 0.3003491053836767,
+  "J:top_score": 1.5576144456863403,
+  "O:mean_rel_depth": 0.8455555555555554,
+  "O:median_abar_rankpct": 0.48856403554013506,
+  "O:score50_over_score1": 0.07577392984222048,
+  "O:share_Bt_adjacent(1-2%)": 0.02,
+  "O:share_layer_0": 0.0,
+  "O:share_layer_L-1": 0.24,
+  "O:share_scores_positive": 1.0,
+  "O:share_top5%_outside_Bt": 0.04,
+  "O:top5_share_of_positive_sum": 0.32485879533873946,
+  "O:top_score": 2.3022828102111816,
+  "swap:mean_rel_depth": 0.81,
+  "swap:median_abar_rankpct": 0.4679792995123781,
+  "swap:score50_over_score1": 0.21707832030938026,
+  "swap:share_Bt_adjacent(1-2%)": 0.02,
+  "swap:share_layer_0": 0.0,
+  "swap:share_layer_L-1": 0.22,
+  "swap:share_scores_positive": 1.0,
+  "swap:share_top5%_outside_Bt": 0.06,
+  "swap:top5_share_of_positive_sum": 0.21121797992754665,
+  "swap:top_score": 0.03300733119249344
+ },
+ "swap_vs_swap_same_case": {
+  "mean": 0.020823045267489713,
+  "median": 0.0,
+  "share>0": 0.448559670781893,
+  "share>=0.1": 0.04801097393689986
+ },
+ "across_poles_same_layer": {
+  "J": {
+   "n_pairs": 996,
+   "mean": 0.006204819277108434,
+   "share>0": 0.1897590361445783
+  },
+  "swap": {
+   "n_pairs": 996,
+   "mean": 0.005510932619366355,
+   "share>0": 0.6566265060240963
+  }
+ },
+ "member_recurrence": {
+  "J": {
+   "n_sets": 243,
+   "distinct_members": 10810,
+   "members_per_set_slot": 0.8897119341563786,
+   "top10": [
+    [
+     [
+      5,
+      10160
+     ],
+     30,
+     0.123,
+     0.0115
+    ],
+    [
+     [
+      6,
+      502
+     ],
+     29,
+     0.119,
+     0.0113
+    ],
+    [
+     [
+      6,
+      8603
+     ],
+     25,
+     0.103,
+     0.0187
+    ],
+    [
+     [
+      4,
+      4791
+     ],
+     22,
+     0.091,
+     0.0184
+    ],
+    [
+     [
+      2,
+      2601
+     ],
+     12,
+     0.049,
+     0.0237
+    ],
+    [
+     [
+      5,
+      399
+     ],
+     12,
+     0.049,
+     0.1107
+    ],
+    [
+     [
+      9,
+      3631
+     ],
+     12,
+     0.049,
+     0.0339
+    ],
+    [
+     [
+      2,
+      3178
+     ],
+     11,
+     0.045,
+     0.3894
+    ],
+    [
+     [
+      3,
+      7717
+     ],
+     10,
+     0.041,
+     0.1103
+    ],
+    [
+     [
+      1,
+      6532
+     ],
+     10,
+     0.041,
+     0.4662
+    ]
+   ]
+  },
+  "swap": {
+   "n_sets": 729,
+   "distinct_members": 29416,
+   "members_per_set_slot": 0.8070233196159122,
+   "top10": [
+    [
+     [
+      5,
+      10160
+     ],
+     128,
+     0.176,
+     0.0115
+    ],
+    [
+     [
+      4,
+      4791
+     ],
+     84,
+     0.115,
+     0.0184
+    ],
+    [
+     [
+      6,
+      502
+     ],
+     77,
+     0.106,
+     0.0113
+    ],
+    [
+     [
+      6,
+      8603
+     ],
+     75,
+     0.103,
+     0.0187
+    ],
+    [
+     [
+      5,
+      399
+     ],
+     47,
+     0.064,
+     0.1107
+    ],
+    [
+     [
+      2,
+      2601
+     ],
+     45,
+     0.062,
+     0.0237
+    ],
+    [
+     [
+      3,
+      5149
+     ],
+     44,
+     0.06,
+     0.0191
+    ],
+    [
+     [
+      9,
+      3631
+     ],
+     33,
+     0.045,
+     0.0339
+    ],
+    [
+     [
+      7,
+      4299
+     ],
+     31,
+     0.043,
+     0.0369
+    ],
+    [
+     [
+      1,
+      2902
+     ],
+     27,
+     0.037,
+     0.0244
+    ]
+   ]
+  }
+ },
+ "log_G_over_U_members_median": {
+  "J": 0.1823026323398533,
+  "O": 0.20564934999604895,
+  "swap": -0.22206397065801947
+ },
+ "log_G_over_U_swap_minus_J_share_pos": 0.26666666666666666,
+ "pole_coefficients_on_own_sets_primary": {
+  "J": {
+   "g_median": 1.771484375,
+   "share_g>0": 1.0,
+   "cu_over_cg_abs": 1.0946322124086005
+  },
+  "O": {
+   "g_median": 1.79296875,
+   "share_g>0": 1.0,
+   "cu_over_cg_abs": 1.0467057615097133
+  }
+ },
+ "exploratory_same_pole_third_clusters": {
+  "n_cases": 108,
+  "n_neurons": 46,
+  "n_primary": 64,
+  "s_O": {
+   "value": 0.14,
+   "lo": 0.1,
+   "hi": 0.16,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "s_third": {
+   "value": 0.125,
+   "lo": 0.09,
+   "hi": 0.18,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "d_third": {
+   "value": 0.0,
+   "lo": -0.019999999999999997,
+   "hi": 0.03,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "s_swap_same_cases": {
+   "value": 0.006666666666666667,
+   "lo": 0.006666666666666667,
+   "hi": 0.013333333333333334,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "s_O_mean": 0.15055555555555558,
+  "s_third_mean": 0.1565740740740741,
+  "d_third_mean": {
+   "value": -0.006018518518518518,
+   "lo": -0.0325,
+   "hi": 0.021403519677612958,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "share_s_O_gt_s_third": 0.4444444444444444,
+  "share_s_third_gt_s_O": 0.4537037037037037,
+  "s_third_vs_O*": {
+   "value": 0.125,
+   "lo": 0.1,
+   "hi": 0.16,
+   "n": 108,
+   "n_neurons": 46
+  },
+  "r_third_quantiles": {
+   "0": 0.7103493950815425,
+   "1": 0.7466963284605045,
+   "10": 0.8536247477280114,
+   "25": 0.9364405462596521,
+   "50": 1.000878185483509,
+   "75": 1.0918779676007475,
+   "90": 1.1503499436711873,
+   "99": 1.3128618269352292,
+   "100": 1.319940520422183
+  },
+  "n_doc_shared": 12,
+  "n_tok_shared": 0,
+  "d_third_no_shared_doc": {
+   "value": 0.0,
+   "lo": -0.01999999999999999,
+   "hi": 0.04000000000000001,
+   "n": 96,
+   "n_neurons": 42
+  },
+  "sibling_only": {
+   "n": 77,
+   "s_sib": {
+    "value": 0.14,
+    "lo": 0.09,
+    "hi": 0.18,
+    "n": 77,
+    "n_neurons": 36
+   },
+   "d_sib": {
+    "value": 0.0,
+    "lo": -0.060000000000000005,
+    "hi": 0.04,
+    "n": 77,
+    "n_neurons": 36
+   }
+  },
+  "non_sibling_only": {
+   "n": 39,
+   "s_ns": {
+    "value": 0.1,
+    "lo": 0.08,
+    "hi": 0.2,
+    "n": 39,
+    "n_neurons": 18
+   },
+   "d_ns": {
+    "value": 0.0,
+    "lo": -0.0049999999999999975,
+    "hi": 0.039999999999999994,
+    "n": 39,
+    "n_neurons": 18
+   }
+  },
+  "rows": [
+   {
+    "job": "L06N10970-:c2",
+    "neuron": "L06N10970",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.12,
+    "d_third": 0.04000000000000001,
+    "s_third_vs_O": 0.04,
+    "r_third": 0.9798055488941205,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N10970-:c3",
+      "J",
+      3,
+      false,
+      0.12
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L06N10970-:c3",
+    "neuron": "L06N10970",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.04,
+    "d_third": 0.07999999999999999,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.0473375626732673,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N10970-:c2",
+      "O",
+      0,
+      false,
+      0.04
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L06N2537+:c2",
+    "neuron": "L06N2537",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.24,
+    "d_third": -0.07999999999999999,
+    "s_third_vs_O": 0.12,
+    "r_third": 0.9881590473887194,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N2537+:c3",
+      "J",
+      3,
+      true,
+      0.24
+     ]
+    ],
+    "s_third_sibling": 0.24,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L06N2537+:c3",
+    "neuron": "L06N2537",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.24,
+    "d_third": -0.12,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.011982840862077,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N2537+:c2",
+      "J",
+      2,
+      true,
+      0.24
+     ]
+    ],
+    "s_third_sibling": 0.24,
+    "s_swap": 0.04666666666666667
+   },
+   {
+    "job": "L06N6273-:c1",
+    "neuron": "L06N6273",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.38,
+    "s_third": 0.27,
+    "d_third": 0.10999999999999999,
+    "s_third_vs_O": 0.4,
+    "r_third": 1.0584181904866834,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N6273-:c2",
+      "J",
+      2,
+      true,
+      0.2
+     ],
+     [
+      "L06N6273-:c3",
+      "J",
+      3,
+      true,
+      0.34
+     ]
+    ],
+    "s_third_sibling": 0.27,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L06N6273-:c2",
+    "neuron": "L06N6273",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.32,
+    "s_third": 0.27,
+    "d_third": 0.04999999999999999,
+    "s_third_vs_O": 0.43,
+    "r_third": 0.9261813468247073,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N6273-:c1",
+      "J",
+      1,
+      true,
+      0.2
+     ],
+     [
+      "L06N6273-:c3",
+      "J",
+      3,
+      true,
+      0.34
+     ]
+    ],
+    "s_third_sibling": 0.27,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L06N6273-:c3",
+    "neuron": "L06N6273",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.48,
+    "s_third": 0.34,
+    "d_third": 0.13999999999999996,
+    "s_third_vs_O": 0.35,
+    "r_third": 1.0217211796691417,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L06N6273-:c1",
+      "J",
+      1,
+      true,
+      0.34
+     ],
+     [
+      "L06N6273-:c2",
+      "J",
+      2,
+      true,
+      0.34
+     ]
+    ],
+    "s_third_sibling": 0.34,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L08N3846-:c1",
+    "neuron": "L08N3846",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.2,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.34,
+    "r_third": 1.001709006554634,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L08N3846-:c2",
+      "J",
+      2,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.08666666666666667
+   },
+   {
+    "job": "L08N3846-:c2",
+    "neuron": "L08N3846",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.34,
+    "s_third": 0.2,
+    "d_third": 0.14,
+    "s_third_vs_O": 0.2,
+    "r_third": 0.9982939091657846,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L08N3846-:c1",
+      "J",
+      1,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L08N9190+:c1",
+    "neuron": "L08N9190",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.32,
+    "s_third": 0.2,
+    "d_third": 0.12,
+    "s_third_vs_O": 0.26,
+    "r_third": 0.8972007305884676,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L08N9190+:c4",
+      "J",
+      4,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L08N9190+:c4",
+    "neuron": "L08N9190",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.26,
+    "s_third": 0.2,
+    "d_third": 0.06,
+    "s_third_vs_O": 0.32,
+    "r_third": 1.1145777816566278,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L08N9190+:c1",
+      "J",
+      1,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L09N10681+:c0",
+    "neuron": "L09N10681",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.04,
+    "s_third": 0.060000000000000005,
+    "d_third": -0.020000000000000004,
+    "s_third_vs_O": 0.15000000000000002,
+    "r_third": 0.7458748771633217,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N10681+:c4",
+      "J",
+      4,
+      true,
+      0.1
+     ],
+     [
+      "L09N10681+:c6",
+      "J",
+      6,
+      false,
+      0.02
+     ]
+    ],
+    "s_third_sibling": 0.1,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L09N10681+:c4",
+    "neuron": "L09N10681",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.14,
+    "s_third": 0.12000000000000001,
+    "d_third": 0.020000000000000004,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.1336886031293874,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N10681+:c0",
+      "J",
+      0,
+      true,
+      0.1
+     ],
+     [
+      "L09N10681+:c6",
+      "J",
+      6,
+      false,
+      0.14
+     ]
+    ],
+    "s_third_sibling": 0.1,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L09N10681+:c6",
+    "neuron": "L09N10681",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.14,
+    "s_third": 0.09,
+    "d_third": 0.05000000000000002,
+    "s_third_vs_O": 0.12000000000000001,
+    "r_third": 1.2128148260605962,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N10681+:c0",
+      "J",
+      0,
+      false,
+      0.02
+     ],
+     [
+      "L09N10681+:c0",
+      "O",
+      3,
+      false,
+      0.16
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L09N2031-:c0",
+    "neuron": "L09N2031",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.1,
+    "s_third": 0.02,
+    "d_third": 0.08,
+    "s_third_vs_O": 0.04,
+    "r_third": 0.8974909855295037,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N2031-:c1",
+      "O",
+      2,
+      false,
+      0.02
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L09N2031-:c1",
+    "neuron": "L09N2031",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.1,
+    "d_third": -0.060000000000000005,
+    "s_third_vs_O": 0.02,
+    "r_third": 1.0984217039934703,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N2031-:c0",
+      "J",
+      0,
+      false,
+      0.1
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L09N7823+:c1",
+    "neuron": "L09N7823",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.18,
+    "d_third": -0.01999999999999999,
+    "s_third_vs_O": 0.08,
+    "r_third": 0.9990949557207716,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N7823+:c5",
+      "J",
+      5,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.18,
+    "s_swap": 0.03333333333333333
+   },
+   {
+    "job": "L09N7823+:c5",
+    "neuron": "L09N7823",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.08,
+    "s_third": 0.18,
+    "d_third": -0.09999999999999999,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.0009058641263737,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L09N7823+:c1",
+      "J",
+      1,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.18,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L10N5687+:c1",
+    "neuron": "L10N5687",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.16,
+    "d_third": -0.01999999999999999,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.0449398409857544,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N5687+:c3",
+      "J",
+      3,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L10N5687+:c3",
+    "neuron": "L10N5687",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.16,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.14,
+    "r_third": 0.9569928916258376,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N5687+:c1",
+      "J",
+      1,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L10N9794+:c0",
+    "neuron": "L10N9794",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.7,
+    "s_third": 0.44,
+    "d_third": 0.25999999999999995,
+    "s_third_vs_O": 0.46,
+    "r_third": 0.8543969816793082,
+    "gt": true,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N9794+:c2",
+      "J",
+      2,
+      true,
+      0.44
+     ]
+    ],
+    "s_third_sibling": 0.44,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L10N9794+:c2",
+    "neuron": "L10N9794",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.46,
+    "s_third": 0.44,
+    "d_third": 0.020000000000000018,
+    "s_third_vs_O": 0.7,
+    "r_third": 1.1704161197228373,
+    "gt": true,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N9794+:c0",
+      "J",
+      0,
+      true,
+      0.44
+     ]
+    ],
+    "s_third_sibling": 0.44,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L11N4690-:c2",
+    "neuron": "L11N4690",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.08,
+    "d_third": 0.06000000000000001,
+    "s_third_vs_O": 0.2,
+    "r_third": 1.0197791893152726,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L11N4690-:c3",
+      "J",
+      3,
+      true,
+      0.08
+     ]
+    ],
+    "s_third_sibling": 0.08,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L11N4690-:c3",
+    "neuron": "L11N4690",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.08,
+    "d_third": 0.12000000000000001,
+    "s_third_vs_O": 0.14,
+    "r_third": 0.9806044391545651,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L11N4690-:c2",
+      "J",
+      2,
+      true,
+      0.08
+     ]
+    ],
+    "s_third_sibling": 0.08,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L12N5641+:c0",
+    "neuron": "L12N5641",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.08,
+    "s_third": 0.08,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.18,
+    "r_third": 0.7103493950815425,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L12N5641+:c2",
+      "O",
+      5,
+      false,
+      0.04
+     ],
+     [
+      "L12N5641+:c3",
+      "J",
+      3,
+      false,
+      0.12
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.04
+   },
+   {
+    "job": "L12N5641+:c2",
+    "neuron": "L12N5641",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.04,
+    "s_third": 0.2,
+    "d_third": -0.16,
+    "s_third_vs_O": 0.06,
+    "r_third": 1.2088018619598158,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L12N5641+:c0",
+      "J",
+      0,
+      false,
+      0.08
+     ],
+     [
+      "L12N5641+:c3",
+      "J",
+      3,
+      true,
+      0.32
+     ]
+    ],
+    "s_third_sibling": 0.32,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L12N5641+:c3",
+    "neuron": "L12N5641",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.08,
+    "s_third": 0.22,
+    "d_third": -0.14,
+    "s_third_vs_O": 0.04,
+    "r_third": 1.1234167491576532,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L12N5641+:c0",
+      "J",
+      0,
+      false,
+      0.12
+     ],
+     [
+      "L12N5641+:c0",
+      "O",
+      2,
+      false,
+      0.32
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L12N5641-:c0",
+    "neuron": "L12N5641",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.0,
+    "d_third": 0.02,
+    "s_third_vs_O": 0.0,
+    "r_third": 0.9398646905515872,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L12N5641-:c2",
+      "J",
+      2,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L12N5641-:c2",
+    "neuron": "L12N5641",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.0,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.02,
+    "r_third": 1.0639829435587378,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L12N5641-:c0",
+      "J",
+      0,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L16N10459+:c1",
+    "neuron": "L16N10459",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.02,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.0,
+    "r_third": 0.8935469375331866,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L16N10459+:c3",
+      "J",
+      3,
+      true,
+      0.02
+     ]
+    ],
+    "s_third_sibling": 0.02,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L16N10459+:c3",
+    "neuron": "L16N10459",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.02,
+    "d_third": -0.02,
+    "s_third_vs_O": 0.02,
+    "r_third": 1.1191353895305134,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L16N10459+:c1",
+      "J",
+      1,
+      true,
+      0.02
+     ]
+    ],
+    "s_third_sibling": 0.02,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L18N2982-:c2",
+    "neuron": "L18N2982",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.2,
+    "d_third": -0.08000000000000002,
+    "s_third_vs_O": 0.2,
+    "r_third": 0.9670195171129841,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2982-:c3",
+      "J",
+      3,
+      false,
+      0.2
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L18N2982-:c3",
+    "neuron": "L18N2982",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.2,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.12,
+    "r_third": 1.0629023508134332,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2982-:c2",
+      "O",
+      1,
+      false,
+      0.2
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L18N6315+:c1",
+    "neuron": "L18N6315",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.06,
+    "d_third": -0.019999999999999997,
+    "s_third_vs_O": 0.18,
+    "r_third": 1.227420868661282,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N6315+:c2",
+      "O",
+      4,
+      false,
+      0.06
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L18N6315+:c2",
+    "neuron": "L18N6315",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.18,
+    "s_third": 0.04,
+    "d_third": 0.13999999999999999,
+    "s_third_vs_O": 0.06,
+    "r_third": 0.8405350949081843,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N6315+:c1",
+      "J",
+      1,
+      false,
+      0.04
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L18N6315+:c4",
+    "neuron": "L18N6315",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.18,
+    "s_third": 0.06,
+    "d_third": 0.12,
+    "s_third_vs_O": 0.04,
+    "r_third": 0.8147164721833968,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N6315+:c1",
+      "J",
+      1,
+      true,
+      0.06
+     ]
+    ],
+    "s_third_sibling": 0.06,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L18N8102+:c2",
+    "neuron": "L18N8102",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.1,
+    "s_third": 0.09,
+    "d_third": 0.010000000000000009,
+    "s_third_vs_O": 0.08,
+    "r_third": 0.9606283204161415,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N8102+:c4",
+      "J",
+      4,
+      false,
+      0.1
+     ],
+     [
+      "L18N8102+:c4",
+      "O",
+      3,
+      false,
+      0.08
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L18N8102+:c4",
+    "neuron": "L18N8102",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.02,
+    "s_third": 0.07,
+    "d_third": -0.05,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.1417501539347659,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N8102+:c2",
+      "J",
+      2,
+      false,
+      0.1
+     ],
+     [
+      "L18N8102+:c2",
+      "O",
+      0,
+      false,
+      0.04
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L21N7258-:c2",
+    "neuron": "L21N7258",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.32,
+    "s_third": 0.04,
+    "d_third": 0.28,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.0832058320522906,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L21N7258-:c4",
+      "J",
+      4,
+      false,
+      0.04
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L21N7258-:c4",
+    "neuron": "L21N7258",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.1,
+    "d_third": -0.060000000000000005,
+    "s_third_vs_O": 0.32,
+    "r_third": 1.109865458377327,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L21N7258-:c2",
+      "O",
+      0,
+      false,
+      0.1
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L22N10231+:c0",
+    "neuron": "L22N10231",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.16,
+    "d_third": -0.14,
+    "s_third_vs_O": 0.02,
+    "r_third": 0.9054640829469184,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N10231+:c1",
+      "J",
+      1,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L22N10231+:c1",
+    "neuron": "L22N10231",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.16,
+    "d_third": -0.14,
+    "s_third_vs_O": 0.02,
+    "r_third": 1.1044060375596627,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N10231+:c0",
+      "J",
+      0,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L22N10231+:c2",
+    "neuron": "L22N10231",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.02,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.0056929467551412,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N10231+:c1",
+      "J",
+      1,
+      false,
+      0.02
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L22N8185-:c1",
+    "neuron": "L22N8185",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.0,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.12,
+    "r_third": 0.8518228685083189,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N8185-:c3",
+      "J",
+      3,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L22N8185-:c3",
+    "neuron": "L22N8185",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.0,
+    "d_third": 0.12,
+    "s_third_vs_O": 0.0,
+    "r_third": 1.173952985966629,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N8185-:c1",
+      "J",
+      1,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L23N10179+:c2",
+    "neuron": "L23N10179",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.1,
+    "s_third": 0.2,
+    "d_third": -0.1,
+    "s_third_vs_O": 0.08,
+    "r_third": 0.9813921504408273,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L23N10179+:c3",
+      "J",
+      3,
+      false,
+      0.2
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L23N10179+:c3",
+    "neuron": "L23N10179",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.08,
+    "d_third": 0.12000000000000001,
+    "s_third_vs_O": 0.1,
+    "r_third": 0.9428922602240718,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L23N10179+:c2",
+      "O",
+      4,
+      false,
+      0.08
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L23N1430+:c0",
+    "neuron": "L23N1430",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.06,
+    "d_third": 0.1,
+    "s_third_vs_O": 0.16,
+    "r_third": 0.8315631894191203,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L23N1430+:c2",
+      "J",
+      2,
+      true,
+      0.06
+     ]
+    ],
+    "s_third_sibling": 0.06,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L23N1430+:c2",
+    "neuron": "L23N1430",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.06,
+    "d_third": 0.1,
+    "s_third_vs_O": 0.16,
+    "r_third": 1.2025544332939262,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L23N1430+:c0",
+      "J",
+      0,
+      true,
+      0.06
+     ]
+    ],
+    "s_third_sibling": 0.06,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L25N5377+:c0",
+    "neuron": "L25N5377",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.38,
+    "s_third": 0.3,
+    "d_third": 0.08000000000000002,
+    "s_third_vs_O": 0.26,
+    "r_third": 1.0828162968783548,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5377+:c1",
+      "J",
+      1,
+      false,
+      0.3
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L25N5377+:c1",
+    "neuron": "L25N5377",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.3,
+    "s_third": 0.26,
+    "d_third": 0.03999999999999998,
+    "s_third_vs_O": 0.38,
+    "r_third": 0.8990972946261894,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5377+:c0",
+      "O",
+      2,
+      false,
+      0.26
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.06666666666666667
+   },
+   {
+    "job": "L25N5749+:c0",
+    "neuron": "L25N5749",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.2,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.28,
+    "r_third": 0.9655413770051787,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5749+:c3",
+      "O",
+      1,
+      false,
+      0.2
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L25N5749+:c3",
+    "neuron": "L25N5749",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.28,
+    "s_third": 0.2,
+    "d_third": 0.08000000000000002,
+    "s_third_vs_O": 0.2,
+    "r_third": 1.115709371518616,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5749+:c0",
+      "J",
+      0,
+      false,
+      0.2
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L26N5599+:c0",
+    "neuron": "L26N5599",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.0,
+    "d_third": 0.04,
+    "s_third_vs_O": 0.0,
+    "r_third": 0.7576098956945044,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L26N5599+:c1",
+      "J",
+      1,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L26N5599+:c1",
+    "neuron": "L26N5599",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.0,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.04,
+    "r_third": 1.319940520422183,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L26N5599+:c0",
+      "J",
+      0,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L26N9711+:c2",
+    "neuron": "L26N9711",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.0,
+    "s_third": 0.01,
+    "d_third": -0.01,
+    "s_third_vs_O": 0.05,
+    "r_third": 1.0042809107917285,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L26N9711+:c3",
+      "J",
+      3,
+      false,
+      0.02
+     ],
+     [
+      "L26N9711+:c3",
+      "O",
+      1,
+      false,
+      0.0
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L26N9711+:c3",
+    "neuron": "L26N9711",
+    "set": "primary",
+    "n_third": 2,
+    "s_O": 0.1,
+    "s_third": 0.03,
+    "d_third": 0.07,
+    "s_third_vs_O": 0.03,
+    "r_third": 1.2469827716819675,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L26N9711+:c2",
+      "J",
+      2,
+      false,
+      0.02
+     ],
+     [
+      "L26N9711+:c2",
+      "O",
+      0,
+      false,
+      0.04
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L28N1930+:c0",
+    "neuron": "L28N1930",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.08,
+    "d_third": -0.04,
+    "s_third_vs_O": 0.14,
+    "r_third": 0.9247542860994299,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L28N1930+:c5",
+      "J",
+      5,
+      true,
+      0.08
+     ]
+    ],
+    "s_third_sibling": 0.08,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L28N1930+:c5",
+    "neuron": "L28N1930",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.08,
+    "d_third": 0.06000000000000001,
+    "s_third_vs_O": 0.04,
+    "r_third": 1.0813683321414524,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L28N1930+:c0",
+      "J",
+      0,
+      true,
+      0.08
+     ]
+    ],
+    "s_third_sibling": 0.08,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L31N10791+:c1",
+    "neuron": "L31N10791",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.12,
+    "d_third": -0.09999999999999999,
+    "s_third_vs_O": 0.02,
+    "r_third": 1.0564702190593156,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L31N10791+:c3",
+      "J",
+      3,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L31N10791+:c3",
+    "neuron": "L31N10791",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.12,
+    "d_third": -0.09999999999999999,
+    "s_third_vs_O": 0.02,
+    "r_third": 0.9465482149514854,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L31N10791+:c1",
+      "J",
+      1,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L31N7529+:c1",
+    "neuron": "L31N7529",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.32,
+    "s_third": 0.2,
+    "d_third": 0.12,
+    "s_third_vs_O": 0.14,
+    "r_third": 0.8841732881813612,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L31N7529+:c2",
+      "J",
+      2,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L31N7529+:c2",
+    "neuron": "L31N7529",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.2,
+    "d_third": -0.06,
+    "s_third_vs_O": 0.32,
+    "r_third": 1.131000012516642,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L31N7529+:c1",
+      "J",
+      1,
+      true,
+      0.2
+     ]
+    ],
+    "s_third_sibling": 0.2,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L31N7529+:c4",
+    "neuron": "L31N7529",
+    "set": "primary",
+    "n_third": 1,
+    "s_O": 0.32,
+    "s_third": 0.14,
+    "d_third": 0.18,
+    "s_third_vs_O": 0.2,
+    "r_third": 0.9576787131742329,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L31N7529+:c2",
+      "J",
+      2,
+      false,
+      0.14
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L04N802+:c3",
+    "neuron": "L04N802",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.12,
+    "d_third": -0.07999999999999999,
+    "s_third_vs_O": 0.0,
+    "r_third": 0.8829655501032087,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L04N802+:c4",
+      "J",
+      4,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L04N802+:c4",
+    "neuron": "L04N802",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.12,
+    "d_third": -0.12,
+    "s_third_vs_O": 0.04,
+    "r_third": 1.1325470171323349,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L04N802+:c3",
+      "J",
+      3,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L07N10364+:c2",
+    "neuron": "L07N10364",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.26,
+    "d_third": -0.06,
+    "s_third_vs_O": 0.12,
+    "r_third": 0.9106598287872038,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N10364+:c4",
+      "J",
+      4,
+      true,
+      0.26
+     ]
+    ],
+    "s_third_sibling": 0.26,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L07N10364+:c4",
+    "neuron": "L07N10364",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.26,
+    "d_third": -0.14,
+    "s_third_vs_O": 0.2,
+    "r_third": 1.0981048777914992,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N10364+:c2",
+      "J",
+      2,
+      true,
+      0.26
+     ]
+    ],
+    "s_third_sibling": 0.26,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L07N10364-:c4",
+    "neuron": "L07N10364",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.02,
+    "s_third": 0.18,
+    "d_third": -0.16,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.0587703392381458,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N10364-:c5",
+      "J",
+      5,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.18,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L07N10364-:c5",
+    "neuron": "L07N10364",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.1,
+    "s_third": 0.18,
+    "d_third": -0.07999999999999999,
+    "s_third_vs_O": 0.02,
+    "r_third": 0.9444918911494679,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N10364-:c4",
+      "J",
+      4,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.18,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L07N8340+:c1",
+    "neuron": "L07N8340",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.1,
+    "s_third": 0.09,
+    "d_third": 0.010000000000000009,
+    "s_third_vs_O": 0.09,
+    "r_third": 1.0348104451478224,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N8340+:c2",
+      "J",
+      2,
+      true,
+      0.1
+     ],
+     [
+      "L07N8340+:c3",
+      "J",
+      3,
+      true,
+      0.08
+     ]
+    ],
+    "s_third_sibling": 0.09,
+    "s_swap": 0.03333333333333333
+   },
+   {
+    "job": "L07N8340+:c2",
+    "neuron": "L07N8340",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.02,
+    "s_third": 0.05,
+    "d_third": -0.030000000000000002,
+    "s_third_vs_O": 0.13,
+    "r_third": 0.9850512531041258,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N8340+:c1",
+      "J",
+      1,
+      true,
+      0.1
+     ],
+     [
+      "L07N8340+:c3",
+      "J",
+      3,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.05,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L07N8340+:c3",
+    "neuron": "L07N8340",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.16,
+    "s_third": 0.04,
+    "d_third": 0.12,
+    "s_third_vs_O": 0.060000000000000005,
+    "r_third": 0.981314014112403,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L07N8340+:c1",
+      "J",
+      1,
+      true,
+      0.08
+     ],
+     [
+      "L07N8340+:c2",
+      "J",
+      2,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.04,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L10N3963-:c3",
+    "neuron": "L10N3963",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.14,
+    "s_third": 0.1,
+    "d_third": 0.04000000000000001,
+    "s_third_vs_O": 0.1,
+    "r_third": 0.9398602794046337,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N3963-:c4",
+      "J",
+      4,
+      true,
+      0.1
+     ],
+     [
+      "L10N3963-:c6",
+      "J",
+      6,
+      true,
+      0.1
+     ]
+    ],
+    "s_third_sibling": 0.1,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L10N3963-:c4",
+    "neuron": "L10N3963",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.06,
+    "s_third": 0.14,
+    "d_third": -0.08000000000000002,
+    "s_third_vs_O": 0.14,
+    "r_third": 0.9931084839585356,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N3963-:c3",
+      "J",
+      3,
+      true,
+      0.1
+     ],
+     [
+      "L10N3963-:c6",
+      "J",
+      6,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.14,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L10N3963-:c6",
+    "neuron": "L10N3963",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.14,
+    "s_third": 0.14,
+    "d_third": 0.0,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.0729590255841996,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N3963-:c3",
+      "J",
+      3,
+      true,
+      0.1
+     ],
+     [
+      "L10N3963-:c4",
+      "J",
+      4,
+      true,
+      0.18
+     ]
+    ],
+    "s_third_sibling": 0.14,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L10N4041+:c1",
+    "neuron": "L10N4041",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.12,
+    "s_third": 0.26,
+    "d_third": -0.14,
+    "s_third_vs_O": 0.14,
+    "r_third": 1.0363610661938432,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L10N4041+:c0",
+      "J",
+      0,
+      true,
+      0.26
+     ]
+    ],
+    "s_third_sibling": 0.26,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L14N5001-:c0",
+    "neuron": "L14N5001",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.04,
+    "s_third": 0.23,
+    "d_third": -0.19,
+    "s_third_vs_O": 0.05,
+    "r_third": 0.9424746072887764,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L14N5001-:c1",
+      "J",
+      1,
+      true,
+      0.14
+     ],
+     [
+      "L14N5001-:c4",
+      "J",
+      4,
+      false,
+      0.32
+     ]
+    ],
+    "s_third_sibling": 0.14,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L14N5001-:c1",
+    "neuron": "L14N5001",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.08,
+    "s_third": 0.18,
+    "d_third": -0.09999999999999999,
+    "s_third_vs_O": 0.03,
+    "r_third": 0.832093030665412,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L14N5001-:c0",
+      "J",
+      0,
+      true,
+      0.14
+     ],
+     [
+      "L14N5001-:c4",
+      "J",
+      4,
+      false,
+      0.22
+     ]
+    ],
+    "s_third_sibling": 0.14,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L14N5001-:c4",
+    "neuron": "L14N5001",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.22,
+    "s_third": 0.17,
+    "d_third": 0.04999999999999999,
+    "s_third_vs_O": 0.11000000000000001,
+    "r_third": 1.235518758886497,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L14N5001-:c0",
+      "J",
+      0,
+      false,
+      0.32
+     ],
+     [
+      "L14N5001-:c0",
+      "O",
+      2,
+      false,
+      0.02
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L17N7622-:c0",
+    "neuron": "L17N7622",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.32,
+    "s_third": 0.16,
+    "d_third": 0.16,
+    "s_third_vs_O": 0.2,
+    "r_third": 0.9956681060395063,
+    "gt": true,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L17N7622-:c2",
+      "J",
+      2,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L17N7622-:c2",
+    "neuron": "L17N7622",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.16,
+    "d_third": 0.04000000000000001,
+    "s_third_vs_O": 0.32,
+    "r_third": 1.00435074090876,
+    "gt": true,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L17N7622-:c0",
+      "J",
+      0,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L18N2993+:c2",
+    "neuron": "L18N2993",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.12,
+    "d_third": -0.07999999999999999,
+    "s_third_vs_O": 0.18,
+    "r_third": 0.9165946192686175,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2993+:c3",
+      "J",
+      3,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L18N2993+:c3",
+    "neuron": "L18N2993",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.18,
+    "s_third": 0.12,
+    "d_third": 0.06,
+    "s_third_vs_O": 0.04,
+    "r_third": 1.0909948400067355,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2993+:c2",
+      "J",
+      2,
+      true,
+      0.12
+     ]
+    ],
+    "s_third_sibling": 0.12,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L18N2993-:c0",
+    "neuron": "L18N2993",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.48,
+    "d_third": -0.33999999999999997,
+    "s_third_vs_O": 0.2,
+    "r_third": 0.7588287070792699,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2993-:c1",
+      "J",
+      1,
+      true,
+      0.48
+     ]
+    ],
+    "s_third_sibling": 0.48,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L18N2993-:c1",
+    "neuron": "L18N2993",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.48,
+    "d_third": -0.27999999999999997,
+    "s_third_vs_O": 0.14,
+    "r_third": 1.3178204655026797,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L18N2993-:c0",
+      "J",
+      0,
+      true,
+      0.48
+     ]
+    ],
+    "s_third_sibling": 0.48,
+    "s_swap": 0.02666666666666667
+   },
+   {
+    "job": "L20N8203-:c0",
+    "neuron": "L20N8203",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.28,
+    "s_third": 0.52,
+    "d_third": -0.24,
+    "s_third_vs_O": 0.25,
+    "r_third": 0.9059785690314648,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L20N8203-:c1",
+      "J",
+      1,
+      false,
+      0.28
+     ],
+     [
+      "L20N8203-:c1",
+      "O",
+      2,
+      false,
+      0.76
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L20N8203-:c1",
+    "neuron": "L20N8203",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.24,
+    "s_third": 0.22000000000000003,
+    "d_third": 0.019999999999999962,
+    "s_third_vs_O": 0.55,
+    "r_third": 1.1901586505687625,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L20N8203-:c0",
+      "J",
+      0,
+      false,
+      0.28
+     ],
+     [
+      "L20N8203-:c0",
+      "O",
+      3,
+      false,
+      0.16
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L20N8203-:c2",
+    "neuron": "L20N8203",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.34,
+    "s_third": 0.5,
+    "d_third": -0.15999999999999998,
+    "s_third_vs_O": 0.22000000000000003,
+    "r_third": 0.9195635630237011,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L20N8203-:c0",
+      "J",
+      0,
+      true,
+      0.76
+     ],
+     [
+      "L20N8203-:c1",
+      "J",
+      1,
+      false,
+      0.24
+     ]
+    ],
+    "s_third_sibling": 0.76,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L22N7483-:c0",
+    "neuron": "L22N7483",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.28,
+    "s_third": 0.08,
+    "d_third": 0.2,
+    "s_third_vs_O": 0.12,
+    "r_third": 0.7643049511887587,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N7483-:c5",
+      "J",
+      5,
+      false,
+      0.08
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.02
+   },
+   {
+    "job": "L22N7483-:c5",
+    "neuron": "L22N7483",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.08,
+    "s_third": 0.12,
+    "d_third": -0.039999999999999994,
+    "s_third_vs_O": 0.28,
+    "r_third": 1.0146228946540425,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N7483-:c0",
+      "O",
+      3,
+      false,
+      0.12
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L22N7806-:c1",
+    "neuron": "L22N7806",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.08,
+    "s_third": 0.09,
+    "d_third": -0.009999999999999995,
+    "s_third_vs_O": 0.16999999999999998,
+    "r_third": 0.8404855613286251,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N7806-:c3",
+      "J",
+      3,
+      false,
+      0.06
+     ],
+     [
+      "L22N7806-:c4",
+      "J",
+      4,
+      false,
+      0.12
+     ]
+    ],
+    "s_third_sibling": null,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L22N7806-:c3",
+    "neuron": "L22N7806",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.06,
+    "s_third": 0.26,
+    "d_third": -0.2,
+    "s_third_vs_O": 0.1,
+    "r_third": 1.1003207235029069,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N7806-:c1",
+      "O",
+      0,
+      false,
+      0.3
+     ],
+     [
+      "L22N7806-:c4",
+      "J",
+      4,
+      true,
+      0.22
+     ]
+    ],
+    "s_third_sibling": 0.22,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L22N7806-:c4",
+    "neuron": "L22N7806",
+    "set": "fresh",
+    "n_third": 2,
+    "s_O": 0.12,
+    "s_third": 0.13,
+    "d_third": -0.010000000000000009,
+    "s_third_vs_O": 0.07,
+    "r_third": 1.1086443183222703,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L22N7806-:c1",
+      "O",
+      0,
+      false,
+      0.04
+     ],
+     [
+      "L22N7806-:c3",
+      "J",
+      3,
+      true,
+      0.22
+     ]
+    ],
+    "s_third_sibling": 0.22,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L24N7411+:c0",
+    "neuron": "L24N7411",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.42,
+    "s_third": 0.68,
+    "d_third": -0.26000000000000006,
+    "s_third_vs_O": 0.36,
+    "r_third": 1.005761615953595,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L24N7411+:c1",
+      "J",
+      1,
+      true,
+      0.68
+     ]
+    ],
+    "s_third_sibling": 0.68,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L24N7411+:c1",
+    "neuron": "L24N7411",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.36,
+    "s_third": 0.68,
+    "d_third": -0.32000000000000006,
+    "s_third_vs_O": 0.42,
+    "r_third": 0.9942713900966162,
+    "gt": false,
+    "doc_shared_any": true,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L24N7411+:c0",
+      "J",
+      0,
+      true,
+      0.68
+     ]
+    ],
+    "s_third_sibling": 0.68,
+    "s_swap": 0.04
+   },
+   {
+    "job": "L25N5542-:c1",
+    "neuron": "L25N5542",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.06,
+    "s_third": 0.0,
+    "d_third": 0.06,
+    "s_third_vs_O": 0.08,
+    "r_third": 0.9424726882095331,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5542-:c3",
+      "J",
+      3,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L25N5542-:c3",
+    "neuron": "L25N5542",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.08,
+    "s_third": 0.0,
+    "d_third": 0.08,
+    "s_third_vs_O": 0.06,
+    "r_third": 1.0610387043679268,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N5542-:c1",
+      "J",
+      1,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.013333333333333334
+   },
+   {
+    "job": "L25N8888+:c1",
+    "neuron": "L25N8888",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.14,
+    "s_third": 0.04,
+    "d_third": 0.1,
+    "s_third_vs_O": 0.0,
+    "r_third": 0.9991502159065404,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N8888+:c2",
+      "J",
+      2,
+      true,
+      0.04
+     ]
+    ],
+    "s_third_sibling": 0.04,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L25N8888+:c2",
+    "neuron": "L25N8888",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.04,
+    "d_third": -0.04,
+    "s_third_vs_O": 0.14,
+    "r_third": 1.0008505068406441,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L25N8888+:c1",
+      "J",
+      1,
+      true,
+      0.04
+     ]
+    ],
+    "s_third_sibling": 0.04,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L27N8999+:c1",
+    "neuron": "L27N8999",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.18,
+    "s_third": 0.0,
+    "d_third": 0.18,
+    "s_third_vs_O": 0.08,
+    "r_third": 1.0945273503827837,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L27N8999+:c3",
+      "J",
+      3,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L27N8999+:c3",
+    "neuron": "L27N8999",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.08,
+    "s_third": 0.0,
+    "d_third": 0.08,
+    "s_third_vs_O": 0.18,
+    "r_third": 0.9136363743220074,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L27N8999+:c1",
+      "J",
+      1,
+      true,
+      0.0
+     ]
+    ],
+    "s_third_sibling": 0.0,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L27N955+:c0",
+    "neuron": "L27N955",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.22,
+    "s_third": 0.16,
+    "d_third": 0.06,
+    "s_third_vs_O": 0.3,
+    "r_third": 1.1383275817456604,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L27N955+:c1",
+      "J",
+      1,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.03333333333333333
+   },
+   {
+    "job": "L27N955+:c1",
+    "neuron": "L27N955",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.3,
+    "s_third": 0.16,
+    "d_third": 0.13999999999999999,
+    "s_third_vs_O": 0.22,
+    "r_third": 0.8784817446542666,
+    "gt": true,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L27N955+:c0",
+      "J",
+      0,
+      true,
+      0.16
+     ]
+    ],
+    "s_third_sibling": 0.16,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L28N4478-:c0",
+    "neuron": "L28N4478",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.0,
+    "s_third": 0.06,
+    "d_third": -0.06,
+    "s_third_vs_O": 0.04,
+    "r_third": 0.9714777885210414,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L28N4478-:c2",
+      "J",
+      2,
+      true,
+      0.06
+     ]
+    ],
+    "s_third_sibling": 0.06,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L28N4478-:c2",
+    "neuron": "L28N4478",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.04,
+    "s_third": 0.06,
+    "d_third": -0.019999999999999997,
+    "s_third_vs_O": 0.0,
+    "r_third": 1.029359612557257,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L28N4478-:c0",
+      "J",
+      0,
+      true,
+      0.06
+     ]
+    ],
+    "s_third_sibling": 0.06,
+    "s_swap": 0.006666666666666667
+   },
+   {
+    "job": "L30N6280+:c2",
+    "neuron": "L30N6280",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.16,
+    "s_third": 0.28,
+    "d_third": -0.12000000000000002,
+    "s_third_vs_O": 0.2,
+    "r_third": 1.009237111509461,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L30N6280+:c3",
+      "J",
+      3,
+      true,
+      0.28
+     ]
+    ],
+    "s_third_sibling": 0.28,
+    "s_swap": 0.0
+   },
+   {
+    "job": "L30N6280+:c3",
+    "neuron": "L30N6280",
+    "set": "fresh",
+    "n_third": 1,
+    "s_O": 0.2,
+    "s_third": 0.28,
+    "d_third": -0.08000000000000002,
+    "s_third_vs_O": 0.16,
+    "r_third": 0.9908474317837506,
+    "gt": false,
+    "doc_shared_any": false,
+    "tok_shared_any": false,
+    "third": [
+     [
+      "L30N6280+:c2",
+      "J",
+      2,
+      true,
+      0.28
+     ]
+    ],
+    "s_third_sibling": 0.28,
+    "s_swap": 0.0
+   }
+  ]
+ },
+ "reference_J_vs_ceiling_halves": {
+  "n": 149,
+  "s_O": {
+   "value": 0.14,
+   "lo": 0.11,
+   "hi": 0.18,
+   "n": 149,
+   "n_neurons": 103
+  },
+  "s_half_mean_of_two": {
+   "value": 0.13,
+   "lo": 0.095,
+   "hi": 0.16,
+   "n": 149,
+   "n_neurons": 103
+  },
+  "s_side1": 0.12,
+  "s_side2": 0.12,
+  "side2_size_quantiles": {
+   "0": 3.0,
+   "1": 3.0,
+   "10": 3.0,
+   "25": 4.0,
+   "50": 6.0,
+   "75": 9.0,
+   "90": 12.0,
+   "99": 12.0,
+   "100": 12.0
+  }
+ }
+}

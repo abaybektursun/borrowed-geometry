@@ -1,0 +1,79 @@
+{
+ "primary": {
+  "n_live": 149,
+  "s_O": {
+   "value": 0.14,
+   "lo": 0.12,
+   "hi": 0.18,
+   "n": 149
+  },
+  "s_swap": {
+   "value": 0.013333333333333334,
+   "lo": 0.013333333333333334,
+   "hi": 0.02,
+   "n": 149
+  },
+  "d": {
+   "value": 0.12666666666666668,
+   "lo": 0.1,
+   "hi": 0.15666666666666668,
+   "n": 149
+  },
+  "share_sO_gt_swap": 0.8657718120805369,
+  "d_restricted": {
+   "value": 0.31,
+   "lo": 0.16,
+   "hi": 0.45999999999999996,
+   "n": 2
+  },
+  "s_swap_per_swap_medians": [
+   0.02,
+   0.0,
+   0.0
+  ],
+  "s_O_with_swaps_median": 0.013333333333333334,
+  "reading": "H_weights refuted: the overlap is specific to the two clusters",
+  "known_J": 1.0,
+  "known_O": 1.0
+ },
+ "fresh": {
+  "n_live": 91,
+  "s_O": {
+   "value": 0.16,
+   "lo": 0.11,
+   "hi": 0.18,
+   "n": 91
+  },
+  "s_swap": {
+   "value": 0.013333333333333334,
+   "lo": 0.006666666666666667,
+   "hi": 0.013333333333333334,
+   "n": 91
+  },
+  "d": {
+   "value": 0.13333333333333333,
+   "lo": 0.09333333333333332,
+   "hi": 0.16,
+   "n": 91
+  },
+  "share_sO_gt_swap": 0.9340659340659341,
+  "d_restricted": {
+   "value": -0.06,
+   "lo": -0.06,
+   "hi": -0.06,
+   "n": 1
+  },
+  "s_swap_per_swap_medians": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "s_O_with_swaps_median": 0.006666666666666667,
+  "reading": "H_weights refuted: the overlap is specific to the two clusters"
+ },
+ "room": {
+  "halves_overlap_median": 0.38,
+  "n_splits": 129,
+  "room": 0.32
+ }
+}
