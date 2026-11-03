@@ -1,0 +1,37 @@
+Cases 47 primary (47 live on 28 neurons) and 36 fresh (36 live on 17 neurons) at their birth; K reads 101 (1-2 per case); K dropped (born later) 34, SPEC10 cases dropped 24; births 3, 4, 4, 10, 8, 24, 30 over t07, t08, t09, t10, t11, t12, t13; sets scanned 552; forwards 12538, tokens 4380768.
+GATE known_number t07: value 0.00082; failing input 0.07869; identity 0 -> pass
+GATE completeness t07: value 0.001262; failing input 0.3252; identity null -> pass
+GATE capture_identity t07: value 0; failing input 49.25; identity 0 -> pass
+GATE known_number t08: value 0.0008852; failing input 0.05365; identity 0 -> pass
+GATE completeness t08: value 0.001183; failing input 0.2427; identity null -> pass
+GATE capture_identity t08: value 0; failing input 20.37; identity 0 -> pass
+GATE known_number t09: value 0.000247; failing input 0.02958; identity 0 -> pass
+GATE completeness t09: value 0.0008651; failing input 0.2318; identity null -> pass
+GATE capture_identity t09: value 0; failing input 6.469; identity 0 -> pass
+GATE known_number t10: value 0.0007735; failing input 0.1468; identity 0 -> pass
+GATE completeness t10: value 0.001279; failing input 0.2407; identity null -> pass
+GATE capture_identity t10: value 0; failing input 3.026; identity 0 -> pass
+GATE known_number t11: value 0.0003021; failing input 0.121; identity 0 -> pass
+GATE completeness t11: value 0.0009985; failing input 0.2558; identity null -> pass
+GATE capture_identity t11: value 0; failing input 1.865; identity 0 -> pass
+GATE known_number t12: value 0.000817; failing input 0.126; identity 0 -> pass
+GATE completeness t12: value 0.0009583; failing input 0.2692; identity null -> pass
+GATE capture_identity t12: value 0; failing input 1.681; identity 0 -> pass
+GATE known_number t13: value 0.001325; failing input 0.1289; identity 0 -> pass
+GATE completeness t13: value 0.001132; failing input 0.2754; identity null -> pass
+GATE capture_identity t13: value 0; failing input 1.58; identity 0 -> pass
+GATE known_spec4: value 0.001418; failing input 0.08054; identity 0 -> pass
+GATE exclusion: value {"n_in_B": 0, "n_flagged": 0, "n_not_first_outside": 0, "n_bank_short": 0, "B_count": {"t07": 3412, "t08": 3412, "t09": 3412, "t10": 3412, "t11": 3412, "t12": 3412, "t13": 3412}}; failing input 1493; identity 2.388e+04 -> pass
+GATE positive_control primary: value 0.545; failing input 0.003358; identity 0 -> pass
+GATE cancel_share primary: value 1; failing input 1; identity null -> FAIL (value fails)
+GATE positive_control fresh: value 0.5408; failing input -0.0002005; identity 0 -> pass
+GATE cancel_share fresh: value 1; failing input 1; identity null -> FAIL (value fails)
+GATE k_validity: value 0; failing input 30; identity 0 -> pass
+RULE Y1: not read: gates failed cancel_share primary, cancel_share fresh
+RULE Y1f: not read: gates failed cancel_share primary, cancel_share fresh
+PREDICTION | I_O primary; fresh (SPEC4 read 0.207 and 0.257 on all cases) | 0.21 [0.15, 0.28]; 0.25 [0.17, 0.34] | outside [0.05, 0.50] | observed 0.171 [0.084, 0.284]; 0.218 [0.146, 0.376] -> landed (gates failed: cancel_share primary, cancel_share fresh)
+PREDICTION | I_K primary; fresh | 0.19 [0.12, 0.28]; 0.22 [0.13, 0.33] | outside [0.03, 0.50] | observed 0.215 [0.089, 0.276]; 0.247 [0.081, 0.398] -> landed (gates failed: cancel_share primary, cancel_share fresh)
+PREDICTION | d primary (Y1); fresh (Y1f) | 0.02 [−0.05, 0.09]; 0.02 [−0.06, 0.10] | outside [−0.15, 0.25] | observed not read -> not read: gates failed cancel_share primary, cancel_share fresh
+PREDICTION | K's own fall at t_b(J) | 0.45 [0.35, 0.55] | under 0.25 | observed 0.544 [0.482, 0.595] (both sets pooled) -> landed (gates failed: cancel_share primary, cancel_share fresh)
+PREDICTION | GPU hours (seven loads) | 0.7 [0.4, 1.2] | over 2.0 | observed 0.371 h of job wall time over the loads -> landed
+FAILING_INPUT cancel_swapped: 2 target(s) failed, as each must (cancel_share primary, cancel_share fresh); gates failed: ['cancel_share primary', 'cancel_share fresh']

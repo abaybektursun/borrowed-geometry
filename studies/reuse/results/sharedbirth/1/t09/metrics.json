@@ -1,0 +1,1015 @@
+{
+ "stage": "sharedbirth",
+ "t": "T_9",
+ "revision": "stage1-step60000",
+ "items_sha256": "918c94abe22c0a783d830705ac274bb7054c483ac522aaba216df187b28d0fd6",
+ "birth_verdict_sha256": "5e16a6a5bbda3b4e8c58b10a2326bfd861200bdcbd3954be5c64888689984a73",
+ "cases_t15_sha256": "e3f652c77a7e99b4cfe7f97280fd9db8c91e9138920b1594484c694457ea58cd",
+ "harvest_window": 2048,
+ "window": 256,
+ "started_utc": "2026-11-03T07:20:57Z",
+ "pg_git_sha": "e2bacfb37e2b",
+ "n_layers": 32,
+ "width": 11008,
+ "dtype": "torch.bfloat16",
+ "m": 50,
+ "cap": 12,
+ "replacement": "mean over UNITE's e1 positions at this checkpoint; BOS left as it is",
+ "scale": "free (reuse_ablate.readout; no held scale)",
+ "exclusion_rule": "B_t of this checkpoint (high_background.json) removed before top_m ranks every set and before random_matched matches random'",
+ "job_fall_rule": "mean over contexts with a_P > 0",
+ "existence_rule": "\u00a72: K exists at t_b when its own case was born at or before t_b, or it has no own case (b None: only an O*).",
+ "arms": {
+  "on J": "identity, own D'(J), crossO D'(O*), crossK_c<k> D'(K), random random'",
+  "on K": "Kown_c<k> D'(K), reverse_c<k> D'(J)"
+ },
+ "timing_s": {
+  "known": 3.7,
+  "identity": 0.2,
+  "background": 5.3,
+  "units": 5.4,
+  "wall_after_load": 19.5
+ },
+ "tokens_forwarded": 280093,
+ "forwards": 588,
+ "captures": 412,
+ "refs": {
+  "cases_t15": "/work/fetch/reuse_sharedbirth_cases_t15.json",
+  "birth_bank": "/work/fetch/reuse_sharedbirth_spec4_t09"
+ },
+ "cases_file": "cases.json",
+ "cases": {
+  "L06N2537+:c2": {
+   "set": "primary",
+   "pole": "L06N2537+",
+   "neuron": "L06N2537",
+   "layer": 6,
+   "c": 2,
+   "o_star": 1,
+   "n_J": 12,
+   "n_O": 12,
+   "K": [
+    {
+     "c": 3,
+     "n": 12,
+     "sibling": true,
+     "carriers": [
+      [
+       "L06N2537+:c3",
+       "J"
+      ]
+     ]
+    }
+   ],
+   "falls": {
+    "identity": {
+     "mean": 0.0,
+     "median": 0.0,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": null,
+     "m": null,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 3.495553970336914,
+     "max_abs_fall": 0.0,
+     "max_abs_change": 0.0,
+     "read_c": 2,
+     "set_c": -1,
+     "n_set": 0,
+     "path": "falls/L06N2537+__c2__identity.npz"
+    },
+    "own": {
+     "mean": 0.44134627867927995,
+     "median": 0.4677808888472351,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 1.869049072265625,
+     "max_abs_fall": 0.5578379657498782,
+     "max_abs_change": 3.899477481842041,
+     "read_c": 2,
+     "set_c": 2,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__own.npz"
+    },
+    "crossO": {
+     "mean": 0.04748188156988672,
+     "median": 0.05529814512049912,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 3.289966344833374,
+     "max_abs_fall": 0.09837038194437174,
+     "max_abs_change": 0.6574735641479492,
+     "read_c": 2,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__crossO.npz"
+    },
+    "crossK_c3": {
+     "mean": 0.057190892253009086,
+     "median": 0.048304004956120056,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 3.2272632122039795,
+     "max_abs_fall": 0.15659977648517145,
+     "max_abs_change": 1.0260519981384277,
+     "read_c": 2,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__crossK_c3.npz"
+    },
+    "random": {
+     "mean": -0.005904049363608188,
+     "median": -0.0025014023626248765,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 3.506558418273926,
+     "max_abs_fall": 0.0233716256782645,
+     "max_abs_change": 0.041863441467285156,
+     "read_c": 2,
+     "set_c": -1,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__random.npz"
+    },
+    "Kown_c3": {
+     "mean": 0.7179081731657652,
+     "median": 0.7450327858503982,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 1.0305408239364624,
+     "max_abs_fall": 0.9684376324698581,
+     "max_abs_change": 3.8628361225128174,
+     "read_c": 3,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__Kown_c3.npz"
+    },
+    "reverse_c3": {
+     "mean": 0.14777008972428377,
+     "median": 0.14669579718559816,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 2.2234086990356445,
+     "max_abs_fall": 0.32569625850065975,
+     "max_abs_change": 0.8910560607910156,
+     "read_c": 3,
+     "set_c": 2,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c2__reverse_c3.npz"
+    }
+   },
+   "I_O": 0.10758418924925642,
+   "I_K": {
+    "c3": 0.12958281289728263
+   },
+   "I_K_mean": 0.12958281289728263,
+   "d": -0.02199862364802621,
+   "cancel": {
+    "no_room": false,
+    "under_3_positive": false,
+    "cancelled": false
+   },
+   "s": {
+    "J_O": 0.04,
+    "J_K": {
+     "c3": 0.16
+    },
+    "O_K": {
+     "c3": 0.1
+    }
+   },
+   "known": {
+    "own": 0.44134627867927995,
+    "cross": 0.04748188156988672,
+    "spec4_own": 0.44098446775195527,
+    "spec4_cross": 0.05192581154212681
+   },
+   "seconds": 1.4,
+   "t_b": 9,
+   "K_birth": {
+    "c3": 9
+   },
+   "K_dropped": []
+  },
+  "L06N2537+:c3": {
+   "set": "primary",
+   "pole": "L06N2537+",
+   "neuron": "L06N2537",
+   "layer": 6,
+   "c": 3,
+   "o_star": 1,
+   "n_J": 12,
+   "n_O": 12,
+   "K": [
+    {
+     "c": 2,
+     "n": 12,
+     "sibling": true,
+     "carriers": [
+      [
+       "L06N2537+:c2",
+       "J"
+      ]
+     ]
+    }
+   ],
+   "falls": {
+    "identity": {
+     "mean": 0.0,
+     "median": 0.0,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": null,
+     "m": null,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 2.6131038665771484,
+     "max_abs_fall": 0.0,
+     "max_abs_change": 0.0,
+     "read_c": 3,
+     "set_c": -1,
+     "n_set": 0,
+     "path": "falls/L06N2537+__c3__identity.npz"
+    },
+    "own": {
+     "mean": 0.7179081731657652,
+     "median": 0.7450327858503982,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 1.0305408239364624,
+     "max_abs_fall": 0.9684376324698581,
+     "max_abs_change": 3.8628361225128174,
+     "read_c": 3,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__own.npz"
+    },
+    "crossO": {
+     "mean": 0.08861801033381488,
+     "median": 0.07331172718271733,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 2.364525079727173,
+     "max_abs_fall": 0.1641899744978039,
+     "max_abs_change": 1.2071261405944824,
+     "read_c": 3,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__crossO.npz"
+    },
+    "crossK_c2": {
+     "mean": 0.14777008972428377,
+     "median": 0.14669579718559816,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 2.2234086990356445,
+     "max_abs_fall": 0.32569625850065975,
+     "max_abs_change": 0.8910560607910156,
+     "read_c": 3,
+     "set_c": 2,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__crossK_c2.npz"
+    },
+    "random": {
+     "mean": -0.0039038232310535724,
+     "median": -0.006430528939129893,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 2.6131038665771484,
+     "a_after_mean": 2.622701406478882,
+     "max_abs_fall": 0.024817317757521405,
+     "max_abs_change": 0.052978515625,
+     "read_c": 3,
+     "set_c": -1,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__random.npz"
+    },
+    "Kown_c2": {
+     "mean": 0.44134627867927995,
+     "median": 0.4677808888472351,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 1.869049072265625,
+     "max_abs_fall": 0.5578379657498782,
+     "max_abs_change": 3.899477481842041,
+     "read_c": 2,
+     "set_c": 2,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__Kown_c2.npz"
+    },
+    "reverse_c2": {
+     "mean": 0.057190892253009086,
+     "median": 0.048304004956120056,
+     "n_pos": 12,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.495553970336914,
+     "a_after_mean": 3.2272632122039795,
+     "max_abs_fall": 0.15659977648517145,
+     "max_abs_change": 1.0260519981384277,
+     "read_c": 2,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L06N2537+__c3__reverse_c2.npz"
+    }
+   },
+   "I_O": 0.1234391996723416,
+   "I_K": {
+    "c2": 0.20583424906929373
+   },
+   "I_K_mean": 0.20583424906929373,
+   "d": -0.08239504939695214,
+   "cancel": {
+    "no_room": false,
+    "under_3_positive": false,
+    "cancelled": false
+   },
+   "s": {
+    "J_O": 0.1,
+    "J_K": {
+     "c2": 0.16
+    },
+    "O_K": {
+     "c2": 0.04
+    }
+   },
+   "known": {
+    "own": 0.7179081731657652,
+    "cross": 0.08861801033381488,
+    "spec4_own": 0.7175755869297311,
+    "spec4_cross": 0.09018553348429016
+   },
+   "seconds": 1.3,
+   "t_b": 9,
+   "K_birth": {
+    "c2": 9
+   },
+   "K_dropped": []
+  },
+  "L10N5687+:c1": {
+   "set": "primary",
+   "pole": "L10N5687+",
+   "neuron": "L10N5687",
+   "layer": 10,
+   "c": 1,
+   "o_star": 0,
+   "n_J": 12,
+   "n_O": 8,
+   "K": [
+    {
+     "c": 3,
+     "n": 6,
+     "sibling": true,
+     "carriers": [
+      [
+       "L10N5687+:c3",
+       "J"
+      ]
+     ]
+    }
+   ],
+   "falls": {
+    "identity": {
+     "mean": 0.0,
+     "median": 0.0,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": null,
+     "m": null,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 8.526013374328613,
+     "max_abs_fall": 0.0,
+     "max_abs_change": 0.0,
+     "read_c": 1,
+     "set_c": -1,
+     "n_set": 0,
+     "path": "falls/L10N5687+__c1__identity.npz"
+    },
+    "own": {
+     "mean": 0.6794901007900641,
+     "median": 0.7647488528247369,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 2.472661018371582,
+     "max_abs_fall": 3.1037861654841334,
+     "max_abs_change": 16.152945041656494,
+     "read_c": 1,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__own.npz"
+    },
+    "crossO": {
+     "mean": 0.27463895223039575,
+     "median": 0.28533591584984896,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 6.638200759887695,
+     "max_abs_fall": 1.7063312081838087,
+     "max_abs_change": 4.935422897338867,
+     "read_c": 1,
+     "set_c": 0,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__crossO.npz"
+    },
+    "crossK_c3": {
+     "mean": 0.1469926577793407,
+     "median": 0.09612246384838805,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 7.769312381744385,
+     "max_abs_fall": 0.69028968726397,
+     "max_abs_change": 2.9158248901367188,
+     "read_c": 1,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__crossK_c3.npz"
+    },
+    "random": {
+     "mean": 0.00507512617135971,
+     "median": -0.004892356451136698,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 8.552114486694336,
+     "max_abs_fall": 0.10555553763515792,
+     "max_abs_change": 0.3468770980834961,
+     "read_c": 1,
+     "set_c": -1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__random.npz"
+    },
+    "Kown_c3": {
+     "mean": 1.0504191817602047,
+     "median": 0.9628926379225423,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": -0.0670325830578804,
+     "max_abs_fall": 1.594181723541514,
+     "max_abs_change": 8.652565240859985,
+     "read_c": 3,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__Kown_c3.npz"
+    },
+    "reverse_c3": {
+     "mean": 0.389908561083922,
+     "median": 0.4690062113976552,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": 1.7283082008361816,
+     "max_abs_fall": 0.6690391779992003,
+     "max_abs_change": 4.214495658874512,
+     "read_c": 3,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c1__reverse_c3.npz"
+    }
+   },
+   "I_O": 0.4041838901126956,
+   "I_K": {
+    "c3": 0.2163278870559377
+   },
+   "I_K_mean": 0.2163278870559377,
+   "d": 0.18785600305675793,
+   "cancel": {
+    "no_room": false,
+    "under_3_positive": false,
+    "cancelled": false
+   },
+   "s": {
+    "J_O": 0.16,
+    "J_K": {
+     "c3": 0.14
+    },
+    "O_K": {
+     "c3": 0.14
+    }
+   },
+   "known": {
+    "own": 0.6794901007900641,
+    "cross": 0.27463895223039575,
+    "spec4_own": 0.6781856992055821,
+    "spec4_cross": 0.27007375850191134
+   },
+   "seconds": 1.6,
+   "t_b": 9,
+   "K_birth": {
+    "c3": 9
+   },
+   "K_dropped": []
+  },
+  "L10N5687+:c3": {
+   "set": "primary",
+   "pole": "L10N5687+",
+   "neuron": "L10N5687",
+   "layer": 10,
+   "c": 3,
+   "o_star": 0,
+   "n_J": 6,
+   "n_O": 8,
+   "K": [
+    {
+     "c": 1,
+     "n": 12,
+     "sibling": true,
+     "carriers": [
+      [
+       "L10N5687+:c1",
+       "J"
+      ]
+     ]
+    }
+   ],
+   "falls": {
+    "identity": {
+     "mean": 0.0,
+     "median": 0.0,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": null,
+     "m": null,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": 3.22418212890625,
+     "max_abs_fall": 0.0,
+     "max_abs_change": 0.0,
+     "read_c": 3,
+     "set_c": -1,
+     "n_set": 0,
+     "path": "falls/L10N5687+__c3__identity.npz"
+    },
+    "own": {
+     "mean": 1.0504191817602047,
+     "median": 0.9628926379225423,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": -0.0670325830578804,
+     "max_abs_fall": 1.594181723541514,
+     "max_abs_change": 8.652565240859985,
+     "read_c": 3,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__own.npz"
+    },
+    "crossO": {
+     "mean": 0.5581143162416401,
+     "median": 0.6072346698870376,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": 1.3783005475997925,
+     "max_abs_fall": 0.8495406345267404,
+     "max_abs_change": 5.456618309020996,
+     "read_c": 3,
+     "set_c": 0,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__crossO.npz"
+    },
+    "crossK_c1": {
+     "mean": 0.389908561083922,
+     "median": 0.4690062113976552,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": 1.7283082008361816,
+     "max_abs_fall": 0.6690391779992003,
+     "max_abs_change": 4.214495658874512,
+     "read_c": 3,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__crossK_c1.npz"
+    },
+    "random": {
+     "mean": 0.007614142943140315,
+     "median": 0.01116268295752721,
+     "n_pos": 5,
+     "n": 6,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 3.22418212890625,
+     "a_after_mean": 3.20831036567688,
+     "max_abs_fall": 0.09895436052829229,
+     "max_abs_change": 0.19768810272216797,
+     "read_c": 3,
+     "set_c": -1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__random.npz"
+    },
+    "Kown_c1": {
+     "mean": 0.6794901007900641,
+     "median": 0.7647488528247369,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 2.472661018371582,
+     "max_abs_fall": 3.1037861654841334,
+     "max_abs_change": 16.152945041656494,
+     "read_c": 1,
+     "set_c": 1,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__Kown_c1.npz"
+    },
+    "reverse_c1": {
+     "mean": 0.1469926577793407,
+     "median": 0.09612246384838805,
+     "n_pos": 10,
+     "n": 12,
+     "ranking": "direct",
+     "m": 50,
+     "replace": "mean",
+     "a_before_mean": 8.526013374328613,
+     "a_after_mean": 7.769312381744385,
+     "max_abs_fall": 0.69028968726397,
+     "max_abs_change": 2.9158248901367188,
+     "read_c": 1,
+     "set_c": 3,
+     "n_set": 50,
+     "path": "falls/L10N5687+__c3__reverse_c1.npz"
+    }
+   },
+   "I_O": 0.5313253279575482,
+   "I_K": {
+    "c1": 0.37119329868914414
+   },
+   "I_K_mean": 0.37119329868914414,
+   "d": 0.16013202926840403,
+   "cancel": {
+    "no_room": false,
+    "under_3_positive": false,
+    "cancelled": false
+   },
+   "s": {
+    "J_O": 0.14,
+    "J_K": {
+     "c1": 0.14
+    },
+    "O_K": {
+     "c1": 0.16
+    }
+   },
+   "known": {
+    "own": 1.0504191817602047,
+    "cross": 0.5581143162416401,
+    "spec4_own": 1.0444585068638852,
+    "spec4_cross": 0.5593264653127935
+   },
+   "seconds": 1.2,
+   "t_b": 9,
+   "K_birth": {
+    "c1": 9
+   },
+   "K_dropped": []
+  }
+ },
+ "updated_utc": "2026-11-03T07:21:12Z",
+ "download": {
+  "repo": "allenai/Olmo-3-1025-7B",
+  "branch": "stage1-step60000",
+  "sha": "08b5da69ff99e0858f18d9870ac87f43d7602cf0",
+  "bytes": 14605764269,
+  "seconds": 118.4,
+  "MB_per_s": 123.3,
+  "xet_disabled": null
+ },
+ "download_and_corpus_s": 121.6,
+ "load_s": 4.8,
+ "sha": "08b5da69ff99e0858f18d9870ac87f43d7602cf0",
+ "device_name": "NVIDIA L40S",
+ "transformers": "5.9.0",
+ "torch": "2.12.0+cu130",
+ "cuda": "13.0",
+ "gpu_memory_total_gb": 47.667740672,
+ "driver": "595.71.05",
+ "k_validity": {
+  "value": 0,
+  "pass": true,
+  "n_cases": 83,
+  "n_K": 101,
+  "problems": [],
+  "failing_input": {
+   "input": "every K of SPEC10's list put back (the K born after t_b included)",
+   "value": 30,
+   "n_cases_with_a_dropped_K": 30
+  },
+  "failing_input_failed": true,
+  "rule": "every kept K is a cluster (c or o_star) of a live case on the case's pole, not J and not O* by index, read on its own cluster's capped contexts, no index twice, and exists at t_b: its own case's birth at or before t_b, or no own case"
+ },
+ "n_cases": {
+  "primary": 4,
+  "fresh": 0
+ },
+ "n_neurons": {
+  "primary": 2,
+  "fresh": 0
+ },
+ "by_load": {
+  "T_6": {
+   "primary": 0,
+   "fresh": 0,
+   "K_reads": 0,
+   "K_dropped": 1,
+   "cases_dropped": 1
+  },
+  "T_7": {
+   "primary": 0,
+   "fresh": 3,
+   "K_reads": 3,
+   "K_dropped": 3,
+   "cases_dropped": 1
+  },
+  "T_8": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 7,
+   "K_dropped": 2,
+   "cases_dropped": 2
+  },
+  "T_9": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 4,
+   "K_dropped": 5,
+   "cases_dropped": 5
+  },
+  "T_10": {
+   "primary": 4,
+   "fresh": 6,
+   "K_reads": 10,
+   "K_dropped": 3,
+   "cases_dropped": 2
+  },
+  "T_11": {
+   "primary": 5,
+   "fresh": 3,
+   "K_reads": 11,
+   "K_dropped": 10,
+   "cases_dropped": 8
+  },
+  "T_12": {
+   "primary": 18,
+   "fresh": 6,
+   "K_reads": 26,
+   "K_dropped": 10,
+   "cases_dropped": 5
+  },
+  "T_13": {
+   "primary": 12,
+   "fresh": 18,
+   "K_reads": 40,
+   "K_dropped": 0,
+   "cases_dropped": 0
+  }
+ },
+ "refs_checked": {
+  "n_cases": 4,
+  "bank": "/work/fetch/reuse_sharedbirth_spec4_t09",
+  "rule": "SPEC4's metrics.json is the birth_load of this t on these items; every primary case read here has falls/<case>.npz with own_direct_m50 and cross_direct_m50 on its capped J contexts"
+ },
+ "known_number": {
+  "ratio": 0.00024701980075715423,
+  "wrong_ratio": 0.029578937538463485,
+  "tol": 0.01,
+  "pass": true,
+  "failing_input_failed": true,
+  "per_pole": {
+   "L05N4410+": {
+    "known_ratio": 0.00013867447948851273,
+    "wrong_ratio": 0.021650696786784652,
+    "err_g_median": 0.0005169070791453123,
+    "err_u_median": 0.0009308906737715006,
+    "wrong_layer_err_g_median": 0.0935995951294899,
+    "wrong_layer_err_u_median": 0.2252941131591797
+   },
+   "L15N9012+": {
+    "known_ratio": 0.00024701980075715423,
+    "wrong_ratio": 0.029578937538463485,
+    "err_g_median": 0.0011439666850492358,
+    "err_u_median": 0.0015507133211940527,
+    "wrong_layer_err_g_median": 0.42358851432800293,
+    "wrong_layer_err_u_median": 0.23832330107688904
+   },
+   "L25N475+": {
+    "known_ratio": 0.0011862198446671102,
+    "wrong_ratio": 0.3381484700226511,
+    "err_g_median": 0.0006655490724369884,
+    "err_u_median": 0.0007993873441591859,
+    "wrong_layer_err_g_median": 0.2203533947467804,
+    "wrong_layer_err_u_median": 0.3083595037460327
+   }
+  },
+  "n_ctx": 16,
+  "wrong_rule": "the previous grid checkpoint's exemplar_a",
+  "failing_input": "a_wrong at T_9: the previous grid checkpoint's exemplar_a"
+ },
+ "completeness": {
+  "median_err_over_pole_max": 0.0008651390089653432,
+  "wrong_layer": 0.23180870711803436,
+  "tol": 0.01,
+  "pass": true,
+  "failing_input_failed": true
+ },
+ "capture_identity": {
+  "pole": "L04N10274+",
+  "job": "L04N10274+:c2",
+  "n_contexts": 20,
+  "max_abs_diff": 0.0,
+  "tol": 1e-05,
+  "pass": true,
+  "failing_input": "P's neuron read at layer 3 (the hook on L-1)",
+  "failing_input_max_abs_diff": 6.469266346242089,
+  "failing_input_failed": true,
+  "a_P_abs_max": 6.494085647335316
+ },
+ "background": {
+  "n_positions": 200,
+  "n_layers": 31,
+  "finite": true,
+  "abar_abs_median": 0.06286568939685822
+ },
+ "high_background": {
+  "cut": 2.5087130069732666,
+  "count": 3412,
+  "n_entries": 341248,
+  "n_up": 31,
+  "frac": 0.01,
+  "per_layer": [
+   9,
+   0,
+   0,
+   0,
+   0,
+   1,
+   2,
+   1,
+   1,
+   1,
+   2,
+   3,
+   3,
+   2,
+   2,
+   2,
+   4,
+   1,
+   3,
+   14,
+   12,
+   13,
+   30,
+   53,
+   69,
+   154,
+   263,
+   427,
+   639,
+   755,
+   946
+  ],
+  "cut_over_median_abs_abar": 39.905917377860526
+ },
+ "n_to_read": {
+  "primary": 4,
+  "fresh": 0,
+  "K_reads": 4
+ },
+ "n_done": {
+  "primary": 4,
+  "fresh": 0,
+  "K_reads": 4
+ },
+ "samples": {
+  "cases": [
+   "L06N2537+:c2",
+   "L06N2537+:c3",
+   "L10N5687+:c1"
+  ],
+  "file": "samples/cases.json",
+  "arms": "samples/arms.jsonl"
+ },
+ "known_spec4": {
+  "read": true,
+  "value": 0.0014359623674786298,
+  "pass": true,
+  "line": 0.01,
+  "n_cases": 4,
+  "failing_input": {
+   "input": "the next case's SPEC4 falls (case-list order at this load, cyclic; the case itself when it is alone)",
+   "value": 0.28045841066642446
+  },
+  "failing_input_failed": true,
+  "identity": {
+   "value": 0.0,
+   "reason": "SPEC4's falls against themselves"
+  },
+  "rule": "median over this load's primary cases of |fall here - SPEC4's birth-load fall| over own' and cross_O, at most 0.01 (recorded here; the verdict pools the loads and decides)"
+ },
+ "units_tokens_per_second": 32262.612761711844,
+ "exclusion": {
+  "n_sets": 12,
+  "n_members": 600,
+  "n_in_B": 0,
+  "unexcluded_n_in_B": 52,
+  "unexcluded_n_sets_with_B": 12,
+  "random_n_sets": 4,
+  "random_n_in_B": 0,
+  "pass": true,
+  "failing_input_failed": true,
+  "rule": "no member of any D' or random' is in B_t; failing input: the unexcluded top 50 (reuse_ablate.top_m) of every ranked set against B_t"
+ },
+ "identity_arm": {
+  "max_abs_fall": 0.0,
+  "max_abs_change": 0.0,
+  "n_contexts": 42,
+  "tol": 0.001,
+  "pass": true,
+  "failing_input": "own_direct_m50 in place of the identity arm",
+  "failing_input_n_over_tol": 42,
+  "failing_input_n": 42,
+  "failing_input_failed": true
+ },
+ "memory_max_allocated_gb": 20.502391808,
+ "status": "done"
+}

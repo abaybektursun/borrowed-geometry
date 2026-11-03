@@ -1,0 +1,3317 @@
+{
+ "L08N3846-:c1": {
+  "pole": "L08N3846-",
+  "layer": 8,
+  "c": 1,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     7,
+     7284
+    ],
+    [
+     7,
+     7225
+    ],
+    [
+     5,
+     7661
+    ],
+    [
+     5,
+     9540
+    ],
+    [
+     6,
+     2274
+    ],
+    [
+     7,
+     10840
+    ],
+    [
+     7,
+     9494
+    ],
+    [
+     7,
+     5235
+    ],
+    [
+     7,
+     1649
+    ],
+    [
+     7,
+     5231
+    ],
+    [
+     7,
+     4237
+    ],
+    [
+     4,
+     3148
+    ],
+    [
+     6,
+     9557
+    ],
+    [
+     6,
+     1763
+    ],
+    [
+     5,
+     2668
+    ],
+    [
+     7,
+     1819
+    ],
+    [
+     5,
+     9037
+    ],
+    [
+     7,
+     1324
+    ],
+    [
+     4,
+     6570
+    ],
+    [
+     7,
+     2399
+    ],
+    [
+     7,
+     1222
+    ],
+    [
+     6,
+     5194
+    ],
+    [
+     7,
+     4849
+    ],
+    [
+     7,
+     5282
+    ],
+    [
+     5,
+     5898
+    ],
+    [
+     7,
+     8122
+    ],
+    [
+     7,
+     1292
+    ],
+    [
+     6,
+     7936
+    ],
+    [
+     7,
+     7702
+    ],
+    [
+     4,
+     7066
+    ],
+    [
+     6,
+     569
+    ],
+    [
+     6,
+     3973
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     7,
+     5703
+    ],
+    [
+     7,
+     425
+    ],
+    [
+     6,
+     10454
+    ],
+    [
+     6,
+     827
+    ],
+    [
+     7,
+     6129
+    ],
+    [
+     7,
+     642
+    ],
+    [
+     7,
+     3213
+    ],
+    [
+     6,
+     2450
+    ],
+    [
+     6,
+     10865
+    ],
+    [
+     6,
+     2612
+    ],
+    [
+     7,
+     9701
+    ],
+    [
+     7,
+     10493
+    ],
+    [
+     6,
+     10342
+    ],
+    [
+     7,
+     1426
+    ],
+    [
+     7,
+     3486
+    ],
+    [
+     5,
+     8639
+    ],
+    [
+     6,
+     6542
+    ]
+   ],
+   "O": [
+    [
+     7,
+     8911
+    ],
+    [
+     7,
+     1324
+    ],
+    [
+     7,
+     5703
+    ],
+    [
+     6,
+     2617
+    ],
+    [
+     6,
+     9557
+    ],
+    [
+     7,
+     1651
+    ],
+    [
+     7,
+     6976
+    ],
+    [
+     7,
+     5409
+    ],
+    [
+     7,
+     642
+    ],
+    [
+     5,
+     4026
+    ],
+    [
+     7,
+     9494
+    ],
+    [
+     7,
+     6205
+    ],
+    [
+     5,
+     5898
+    ],
+    [
+     7,
+     10840
+    ],
+    [
+     7,
+     6765
+    ],
+    [
+     7,
+     6439
+    ],
+    [
+     7,
+     430
+    ],
+    [
+     4,
+     3289
+    ],
+    [
+     7,
+     1426
+    ],
+    [
+     3,
+     7816
+    ],
+    [
+     6,
+     10147
+    ],
+    [
+     6,
+     2807
+    ],
+    [
+     7,
+     10068
+    ],
+    [
+     7,
+     6104
+    ],
+    [
+     4,
+     3148
+    ],
+    [
+     5,
+     8606
+    ],
+    [
+     7,
+     2399
+    ],
+    [
+     6,
+     8172
+    ],
+    [
+     5,
+     4640
+    ],
+    [
+     6,
+     2911
+    ],
+    [
+     5,
+     6260
+    ],
+    [
+     7,
+     321
+    ],
+    [
+     5,
+     7798
+    ],
+    [
+     6,
+     275
+    ],
+    [
+     7,
+     6089
+    ],
+    [
+     6,
+     1225
+    ],
+    [
+     7,
+     6548
+    ],
+    [
+     5,
+     405
+    ],
+    [
+     7,
+     5282
+    ],
+    [
+     7,
+     10327
+    ],
+    [
+     4,
+     973
+    ],
+    [
+     7,
+     7225
+    ],
+    [
+     7,
+     420
+    ],
+    [
+     7,
+     8122
+    ],
+    [
+     7,
+     150
+    ],
+    [
+     7,
+     5367
+    ],
+    [
+     7,
+     8822
+    ],
+    [
+     7,
+     1751
+    ],
+    [
+     7,
+     5231
+    ],
+    [
+     5,
+     2494
+    ]
+   ],
+   "random": [
+    [
+     7,
+     7632
+    ],
+    [
+     7,
+     5425
+    ],
+    [
+     7,
+     4390
+    ],
+    [
+     6,
+     10504
+    ],
+    [
+     6,
+     3748
+    ],
+    [
+     7,
+     5458
+    ],
+    [
+     7,
+     10417
+    ],
+    [
+     7,
+     6597
+    ],
+    [
+     7,
+     3697
+    ],
+    [
+     5,
+     5877
+    ],
+    [
+     7,
+     1258
+    ],
+    [
+     7,
+     9643
+    ],
+    [
+     5,
+     5880
+    ],
+    [
+     7,
+     4685
+    ],
+    [
+     7,
+     6085
+    ],
+    [
+     7,
+     5744
+    ],
+    [
+     7,
+     9397
+    ],
+    [
+     4,
+     4442
+    ],
+    [
+     7,
+     2745
+    ],
+    [
+     3,
+     79
+    ],
+    [
+     6,
+     6246
+    ],
+    [
+     6,
+     7935
+    ],
+    [
+     7,
+     9239
+    ],
+    [
+     7,
+     736
+    ],
+    [
+     4,
+     9008
+    ],
+    [
+     5,
+     774
+    ],
+    [
+     7,
+     8185
+    ],
+    [
+     6,
+     1387
+    ],
+    [
+     5,
+     2018
+    ],
+    [
+     6,
+     1087
+    ],
+    [
+     5,
+     5394
+    ],
+    [
+     7,
+     10112
+    ],
+    [
+     5,
+     6040
+    ],
+    [
+     6,
+     6207
+    ],
+    [
+     7,
+     3708
+    ],
+    [
+     6,
+     9839
+    ],
+    [
+     7,
+     6470
+    ],
+    [
+     5,
+     3615
+    ],
+    [
+     7,
+     3838
+    ],
+    [
+     7,
+     956
+    ],
+    [
+     4,
+     8468
+    ],
+    [
+     7,
+     8387
+    ],
+    [
+     7,
+     3561
+    ],
+    [
+     7,
+     3094
+    ],
+    [
+     7,
+     1333
+    ],
+    [
+     7,
+     1405
+    ],
+    [
+     7,
+     762
+    ],
+    [
+     7,
+     5723
+    ],
+    [
+     7,
+     5742
+    ],
+    [
+     5,
+     9223
+    ]
+   ],
+   "K_c2": [
+    [
+     6,
+     9557
+    ],
+    [
+     7,
+     595
+    ],
+    [
+     7,
+     4237
+    ],
+    [
+     7,
+     1324
+    ],
+    [
+     7,
+     6205
+    ],
+    [
+     7,
+     5703
+    ],
+    [
+     4,
+     3148
+    ],
+    [
+     7,
+     9389
+    ],
+    [
+     5,
+     3046
+    ],
+    [
+     7,
+     10530
+    ],
+    [
+     5,
+     9569
+    ],
+    [
+     7,
+     642
+    ],
+    [
+     6,
+     7994
+    ],
+    [
+     5,
+     5898
+    ],
+    [
+     7,
+     3296
+    ],
+    [
+     7,
+     3213
+    ],
+    [
+     6,
+     2274
+    ],
+    [
+     6,
+     5148
+    ],
+    [
+     7,
+     1460
+    ],
+    [
+     7,
+     5231
+    ],
+    [
+     7,
+     1651
+    ],
+    [
+     5,
+     8606
+    ],
+    [
+     5,
+     4640
+    ],
+    [
+     7,
+     4849
+    ],
+    [
+     7,
+     6104
+    ],
+    [
+     7,
+     194
+    ],
+    [
+     7,
+     5409
+    ],
+    [
+     5,
+     2668
+    ],
+    [
+     3,
+     3252
+    ],
+    [
+     7,
+     8122
+    ],
+    [
+     6,
+     5942
+    ],
+    [
+     7,
+     1819
+    ],
+    [
+     7,
+     3010
+    ],
+    [
+     7,
+     9494
+    ],
+    [
+     6,
+     9555
+    ],
+    [
+     7,
+     4376
+    ],
+    [
+     7,
+     1838
+    ],
+    [
+     6,
+     4049
+    ],
+    [
+     7,
+     9009
+    ],
+    [
+     5,
+     5849
+    ],
+    [
+     6,
+     9771
+    ],
+    [
+     6,
+     10521
+    ],
+    [
+     5,
+     4286
+    ],
+    [
+     7,
+     5282
+    ],
+    [
+     7,
+     6976
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     7225
+    ],
+    [
+     6,
+     9097
+    ],
+    [
+     7,
+     653
+    ],
+    [
+     5,
+     5334
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 1,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5528147458624627,
+     "crossO": 0.25341064688644205,
+     "crossK_c2": 0.2924457639267067,
+     "random": -0.005527129604082506
+    },
+    "contexts": [
+     {
+      "tok": 6460817,
+      "prompt": "<|endoftext|> chain had to waste time navigating the chain merely because everyone else was too lazy to summarize what had happened up to that point.\n\nvia dandube.com.\n\nDon\u2019t I know it! Which makes me think about what other technologies we\u2019ve adopted for help resolve enduser problems. Prior to working at my current job at a University I never had heard of the term \u2018trouble ticket\u2019. But soon like so many corporate trends outside of the University, this one slowly infiltrated the educational enterprise, only through our telecom help desk. The level of support their helpd desk attendants were expected to fulfill meant they needed to have full logs of every call that came in, and then a running log of steps followed to remediate the problem. That way no matter who was on call, who was on vacation, the work could be assigned to \u2018somebody\u2019 and the work would get done. Endusers love guarantees that someone is responsible and will do the work to fix the problem.\n\nFaster Forward to my poor friend @ dandube.com. All he gets is email forwarded from person to person, with no log other than the reply field from a previous recipient. Which is never detailed enough to determine what\u2019s been tried and what hasn\u2019t been tried. Oh I feel your pain",
+      "marked_token": " pain",
+      "n_tokens": 257,
+      "a_before": 1.1459338665008545,
+      "a_after": {
+       "identity": 1.1459338665008545,
+       "own": 0.4594969153404236,
+       "crossO": 1.0110876560211182,
+       "crossK_c2": 0.8860177397727966,
+       "random": 1.1762337684631348
+      }
+     },
+     {
+      "tok": 20338644,
+      "prompt": "<|endoftext|>ats.prettify())\n\n\ndef download(url):\n    r = requests.get(url, allow_redirects=False)\n    print(r.headers.get('content-type'))\n    open('Book_name.pdf', 'wb').write(r.content)\n    # print(r.text)\n\n\n\ndef main():\n    soup = HtmlFetch(ProductName())\n    \n    books = list(ZlibBookDetailsExtracter(soup))\n    books[0].PrintDetails()\n    # for book in books:\n    #     book.PrintDetails()\n    \n    # url = books[0].geturl()\n    # ZlibDownloadExtractor(url)\n    # download('https://1lib.in/dl/3485511/701625')\n\nif __name__==\"__main__\":\n    main()<|endoftext|>#encoding=utf8\nimport jieba\nimport re\nfrom tokenizer import seg_sentences\n\nfp = open('text.txt','r',encoding='utf-8')\nfout = open('out.txt','w',encoding='utf-8')\nfor line in fp:\n    line = line.strip()\n    if len(line) > 0:\n        fout.write(' '.join(seg_sentences(line)) + '\\n')\nfout.close()<|endoftext|># 29._slots_ effect.py\n# __dict__\uc758 \ub2e8\uc810\uacfc \ud574\uacb0",
+      "marked_token": "\uacb0",
+      "n_tokens": 257,
+      "a_before": 1.0844194889068604,
+      "a_after": {
+       "identity": 1.0844194889068604,
+       "own": -0.023302288725972176,
+       "crossO": 0.27106305956840515,
+       "crossK_c2": 0.03595275059342384,
+       "random": 1.1129099130630493
+      }
+     },
+     {
+      "tok": 12541606,
+      "prompt": "<|endoftext|> \u201cmay not agree with Gartner\u2019s official positions\u201d.\n\n\u201cThe banking industry is in crisis, and there are really four main areas of crisis \u2013 the economic crisis, with slow to negative growth in established economies and slowing growth in emerging economies, and with the euro crisis hanging over all of that; the political crisis and the backlash against big banks; the regulatory crisis that has put downward pressure on the net profit of banks and on fee income; and higher capital requirements putting downward pressure on profitability as well,\u201d says Moyer.\n\n\u201cThere\u2019s a really big gap in projected net profits required to reach the required 12pc return on equity, and that\u2019s why the banks require a radical attack on both the cost and the revenue side of the balance sheet.\u201d\n\nTransformation required\n\nThe problem for banks is that their traditional applications are preventing the ability to transform and adapt to these crisis areas, and to build the banks of the future, says Moyer.\n\n\u201cThe application portfolios are going in the opposite direction of business requirements,\u201d she says. \u201cBusiness requirements are that applications be able to adapt to change more quickly, that they decrease in cost and increase in transparency.\n\n\u201cApplications portfolios instead are increasing in their cost to maintain and their rigidity, and they are inhibiting industry transformation. A new approach is needed",
+      "marked_token": " needed",
+      "n_tokens": 257,
+      "a_before": 1.395948052406311,
+      "a_after": {
+       "identity": 1.395948052406311,
+       "own": 0.853927493095398,
+       "crossO": 0.8959118127822876,
+       "crossK_c2": 0.9690179824829102,
+       "random": 1.3768254518508911
+      }
+     },
+     {
+      "tok": 19309424,
+      "prompt": "<|endoftext|> word of reproof sent out from Jews to the Jewish culprits, chiding them for their activities. Not a word. But at the same time the pressure of the Anti-Defamation League was heavy on the whole American newspaper press to prevent the public statement that the whole baseball scandal was a Jewish performance from end to end.\nBaseball had a close call for its life back in 1875. Rowdyism, gambling, drinking and general disorderliness on the baseball fields brought the sport very low in public estimation, so low that attendance at the games fell heavily.\n\nIn this year 1921 there is another public rebuke being administered baseball by the same means\u2014a very heavy reduction of public support in attendance at the games.\n\nThe storm began to be heard as far back as 1919. The Cincinnati Nationals had defeated the Chicago Americans in the World Series of that year, and immediately thereafter the country became a whispering gallery wherein were heard mysterious rumors of crooked dealing. The names of Jews were heard then, but it meant nothing to the average man. The rumors dealt with shady financial gains for a number of Jew gamblers of decidedly shady reputation.\n\nBut \u201cthey got away with it\u201d, in the parlance of the field. There was not enough public indign",
+      "marked_token": " indign",
+      "n_tokens": 257,
+      "a_before": 0.5744533538818359,
+      "a_after": {
+       "identity": 0.5744533538818359,
+       "own": 0.3683607876300812,
+       "crossO": 0.5242430567741394,
+       "crossK_c2": 0.502602756023407,
+       "random": 0.5798742175102234
+      }
+     },
+     {
+      "tok": 11966712,
+      "prompt": "<|endoftext|>MHz\nCooler Master 1000W Silent Pro M\nAsus P8Z77-V PRO\nCorsair H100i\ni7-3770k @ 4.6GHz\nDual monitor - Dell 24\" IPS LED (secondary) and Samsung 24\" S24B300EL (main monitor)\nWin7 Ult (64 bit)\n\nThis problem came about last night, I was browsing Reddit and watching Twitch when I get random green horizontal lines across the screen (thin, no pattern), I can't remember if just on my Samsung or both, and my computer restarts itself. At boot, there are the same horizontal green lines across the screen (through POST screens, windows logo, and on desktop). My first thought was the GPU, so I grabbed my spare GTX 460, but the same lines appeared. So I popped the CMOS battery (to reset everything) and booted using the integrated graphics, and no more green lines.\n\nSince then I've fresh installed Win7 with my 460... which worked for ~20min after I updated the driver, then I get random colored pixel squares (about 50pixels square, kind of forming diagonals) and the graphics driver fails and recovers",
+      "marked_token": "overs",
+      "n_tokens": 250,
+      "a_before": 0.7155635952949524,
+      "a_after": {
+       "identity": 0.7155635952949524,
+       "own": 0.4578583240509033,
+       "crossO": 0.5055438280105591,
+       "crossK_c2": 0.44260913133621216,
+       "random": 0.7067294716835022
+      }
+     },
+     {
+      "tok": 5063559,
+      "prompt": "<|endoftext|>conciliation. It is the usual venue for the sacrament in the Roman Catholic Church. \u2013 Traditional confessional in Saint-Thi\u00e9baut Church, Thann, France\n\nEven on his working place, in the coalmine, Smets was reading the New Testament. One day, Vedi\u00e8re noticed it. He was curious to know which his religion was; he began to sing a protestant hymn. \u201cI was protestant\u201d, answered brother Verdi\u00e8re \u201cbut I have something better for you.\u201d He offered him a copy of the \u201cwatchtower of Zion\u201d and witnessed with all his strength of the truth. It happened in 1912. L\u00e9onard Smets did not keep this truth for himself; he shared it with a Flemish colleague named Joseph Poelmans, father of seven children. He was disillusioned by the teachings of\u00a0 Catholicism and chose Protestantism. However when he read the periodical that Smets gave him, he recognised the accent of truth.\n\nLater, the three coalminers Verdi\u00e8re, Smets and Poelmans questioned the protestant minister of religion of Herstal (Li\u00e8ge) about the doctrine of immortality, trinity and Hell. Instead of helping them, the pastor was very angry",
+      "marked_token": " angry",
+      "n_tokens": 257,
+      "a_before": 1.6517283916473389,
+      "a_after": {
+       "identity": 1.6517283916473389,
+       "own": 0.5250363349914551,
+       "crossO": 1.1533392667770386,
+       "crossK_c2": 1.389014482498169,
+       "random": 1.6597464084625244
+      }
+     },
+     {
+      "tok": 14007073,
+      "prompt": "<|endoftext|> Pressure, as did most of my relatives, in fact; I began blood pressure medications while still a teenager.\u00a0On September 4th 1967, I received a blood transfusion after the delivery of my oldest daughter.\u00a0\u00a0However, it was not until 1999, that I heard a Television announcement, which warned recipients of a blood transfusion during that certain period, to be checked for Hepatitis C (Hep C).\u00a0\u00a0Shocked and frightened, my blood was tested and yes, I\u00a0was infected.\u00a0(Editors\u00e2\u20ac\u2122 note: Hep C is a virus which infects the liver.)\n\nIris Corina\n\nIn the early1990\u00e2\u20ac\u2122s, my GP had referred me to a Nephrologist because of high blood creatinine tests.\u00a0\u00a0This first Nephrologist said there was some renal disease, but that no treatment was required. He said I was to drink plenty of water and keep my weight down.\u00a0\u00a0Drinking water was easy; keeping my weight down was a problem.\u00a0\u00a0I ballooned to 231 pounds by 2013.\u00a0\u00a0In 2013, this doctor announced I would have to go on dialysis.\u00a0\u00a0\n\nI panicked and became very angry",
+      "marked_token": " angry",
+      "n_tokens": 257,
+      "a_before": 1.4564182758331299,
+      "a_after": {
+       "identity": 1.4564182758331299,
+       "own": 0.6301910281181335,
+       "crossO": 1.117465615272522,
+       "crossK_c2": 1.1058179140090942,
+       "random": 1.4625376462936401
+      }
+     },
+     {
+      "tok": 902984,
+      "prompt": "<|endoftext|> a week, once a day, or even once every fortnight. All you need is a diary and a pen to get going. Trust me, nobody is so busy that they cannot take five minutes in a day to journal.\n\nTake personality and psychometric tests.\n\nWhereas a personality test can give you insight into why you do the things you do, a psychometric test can help you asses your skills, knowledge, abilities, and characteristics. I am not a big fan of these, but there are scores of free tests available online. You might find yourself agreeing or disagreeing with the results, but they will give you some food for thought.\n\nSince they\u2019re all based on some sort of questionnaire that you answer, I would recommend taking more than one to get a broader understanding of your strengths, weaknesses, and behavior patterns.\n\nAsk for feedback.\n\nThere is a catch to this one. You need to be willing to take the feedback someone gives you without being offended or getting into an argument. If you can ask probing questions from them to dig deeper, even better!\n\nIf you are uncomfortable with people pointing out your mistakes and shortcomings to your face, you can ask through email. This way you have time to digest what people write before responding and will be less likely to react defensively",
+      "marked_token": " defensively",
+      "n_tokens": 257,
+      "a_before": 0.9538711905479431,
+      "a_after": {
+       "identity": 0.9538711905479431,
+       "own": 0.180642232298851,
+       "crossO": 0.8198435306549072,
+       "crossK_c2": 0.8101714849472046,
+       "random": 0.9773234128952026
+      }
+     },
+     {
+      "tok": 18602773,
+      "prompt": "<|endoftext|> Consumer Protection is run by a Bureau that is an autonomous organ of the government and is headed by a director appointed by the President.\nc) The function of the Bureau is to approve agreements and advise the government on matters of fair competition, consumer protection and related issues.\nd) The Bureau has powers to manage information related to its area of jurisdiction, to initiate proceedings, and appoint prosecutors to conduct all cases that contravene the Act.\ne) The achievements of the Bureau are:\n   ii) Progress on importing quality goods;\n   iii) General awareness in the public and the business community;\n   iv) Increased awareness within formal institutions;\n   v) Cooperation and active participation of public and non-public organisations.\nf) The Bureau has faced short- and long-term constraints as follows:\n   (i) Short-term constraints include financial resources, motor vehicles, office equipment and understaffing.\n   (ii) Long-term constraints are: laboratory facilities, non-compliance of traders, and political interference.\n\nComments on the presentations\nThe participants had the following comments and reactions:\na) In what ways is the consumer protection effected in Tanzania? There is need to discredit false advertisements.\nb) The wrongdoer, i.e. the one who makes false advertisements should bear the cost of corrective",
+      "marked_token": " corrective",
+      "n_tokens": 257,
+      "a_before": 0.6952146291732788,
+      "a_after": {
+       "identity": 0.6952146291732788,
+       "own": 0.30001363158226013,
+       "crossO": 0.4389888048171997,
+       "crossK_c2": 0.31324952840805054,
+       "random": 0.6945524215698242
+      }
+     },
+     {
+      "tok": 15118495,
+      "prompt": "<|endoftext|>ive schemer. What\nassurance can you and Hetty have that\nI will not turn against one or the oth\ner of you some time and crush you to\nsatisfy a personal grievance? How do\nyou know, Brandon, that I am not in\nlove with you at this very \"\n\"Good heavenB, Sara!\" he cried,\n\" at this very moment?\" she con\ntinued. \"It would not be so very\n1 strange, would It? I am very human.\nI The power to love is not denied -mo.\nOh, I am merely philosophizing. Don't\nlook so serious. We will suppose that\nI continued along my career as the\nwoman scorned. You have seen how I\nsmart under the lash",
+      "marked_token": " lash",
+      "n_tokens": 161,
+      "a_before": 0.40487879514694214,
+      "a_after": {
+       "identity": 0.40487879514694214,
+       "own": 0.3153674304485321,
+       "crossO": 0.3763146996498108,
+       "crossK_c2": 0.3439134955406189,
+       "random": 0.4019019901752472
+      }
+     },
+     {
+      "tok": 12819669,
+      "prompt": "<|endoftext|> about love lately. We use the term so casually at times. We love summer. We love ice cream. We love our pets. We love our mates, our children, our parents. What does it mean to truly love?\n\nThe dictionary describes loves as: 1. a profoundly tender, passionate affection for another person. 2. a feeling of warm personal attachment or deep affection.\n\nAt the age of 47, with a failed marriage and a string of meaningless flings under my belt, I was fortunate to meet a wonderful man and fall head over heels in love with him. We have been together for a year now. For the first time in my life I am truly and honestly in love. I have loved before but not like this. I was married for 21 years but a life of abuse, control, and heartbreak destroyed any feelings I had in my heart for the man I married. I was very young when I married him and full of unrealistic expectations and notions of happily-ever-after. I don\u2019t believe it is ever acceptable to emotionally, mentally, or physically abuse another living thing, but I cannot help but think that my immature outlook on life and what I thought love was supposed to be contributed to our train-wreck of a marriage that ended bitterly",
+      "marked_token": " bitterly",
+      "n_tokens": 257,
+      "a_before": 1.9637672901153564,
+      "a_after": {
+       "identity": 1.9637672901153564,
+       "own": 0.9032174348831177,
+       "crossO": 1.6356921195983887,
+       "crossK_c2": 1.7401618957519531,
+       "random": 1.9637672901153564
+      }
+     },
+     {
+      "tok": 16851988,
+      "prompt": "<|endoftext|> a period of time to monitor the improvements and reduce the risk of a big bang approach.\n  2. You can simultaneously work on other aspects of your app features so it doesn\u2019t impact their current release plans.\n  3. Where appropriate, involve them in the creation of the solutions map, as the more they\u2019re involved, the more likely they\u2019ll agree with the approach.\n\nHere's an example of a solutions map.\n\nBen Willmott\nBen is the founder of the PPM Academy, which provides training and coaching for project managers at all levels of experience.\n\nMore Articles\n\nProject Management\n\nRepeatable processes and approaches to accelerate your performance.\n\nProject Managers, Do you have repeatable processes and approaches?Do you know what's challenging and frustrating, having to start again for something you know you've done before?Trying to remember how you did it or where that file you created a few months back was stored can waste a lot of time.\n\nRead Article\nProject Management\n\nUsing neutral thinking to increase performance\u201d\n\nThere have been so many times when I wished I had used neutral thinking as a Project Manager. \u2060\u2060The most obvious is getting a crappy email from a client or a not particularly helpful teammate or manager, and I\u2019ve sent an angry or defensive reply",
+      "marked_token": " reply",
+      "n_tokens": 257,
+      "a_before": 1.6900393962860107,
+      "a_after": {
+       "identity": 1.6900393962860107,
+       "own": 0.8172522187232971,
+       "crossO": 1.4315404891967773,
+       "crossK_c2": 1.4550760984420776,
+       "random": 1.6982903480529785
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.5977827086732369,
+     "reverse_c2": 0.3257017385114784
+    },
+    "contexts": [
+     {
+      "tok": 2405034,
+      "prompt": "<|endoftext|> techniques for writing a marketing strategy, strategic business plans and sales plans. Confirm you are up for the task.\n\nFeel confident you have the right characteristics and determination to start your business. Take our test to find out whether you should go into business as the closer the match, the more chance of. 9/6/ Consumer Protection Division Charges Pharmaceutical Manufacturer Insys Therapeutics with Unfair and Deceptive Practices: 9/5/ Attorney General Frosh Urges CFPB to Protect Consumers from Credit Discrimination.\n\nFranchise business plan example pdf\nRated 4/5 based on 26 review<|endoftext|>Bring the brand specialist in upfront\n\nI hear it all the time and have been there too. The designer and the corporate marketing communications team (let's assume the typical setup - not integrated) are brought in at the last minute to \"finish the job\" on a project by \"getting the word out\". Nobody has consulted the marcom team to see if the project makes sense from a marketing perspective, is appealing to the customer, may have pitfalls, etc. And they think the designer is just there to slap a pretty picture on top, no need to coordinate with the strategic message or the overall brand. Lots of time and money wasted this way.\n\nHow to get over",
+      "marked_token": " over",
+      "n_tokens": 257,
+      "a_before": 1.3712186813354492,
+      "a_after": {
+       "Kown_c2": 0.40246352553367615,
+       "reverse_c2": 0.6815253496170044
+      }
+     },
+     {
+      "tok": 2122623,
+      "prompt": "<|endoftext|>balls, we all start small.\n\nTimothy Adam of Handmadeology here. . . this is such an important tip here that I wanted to add a few comments.\u00a0 Patience is key when you are first starting out and I encourage Etsy sellers to look for Etsy shop\u2019s they admire to emulate.\u00a0 Check out these top 10 handmade Etsy sellers to find techniques you can learn from.\u00a0 How do they use their banner?\u00a0 How do they title and tag their products?\u00a0 Do you like their about page?\u00a0 Check out their shops and learn \u2013 you might also find something you want to buy!\n\nTop 10 Handmade Etsy Sellers\n\nEtsy Start Date\n\n8. You don\u2019t have any reviews yet.\n\nRaving reviews go a long way in establishing the level of trust required as social proof before more people will feel comfortable buying. How can you acquire these reviews? Go above and beyond with every order you receive. Include special touches in your packaging such as a hand written thank you note, a freebie gift, gift-ready packaging, and speedy shipping.\n\n9. You have poor reviews.\n\nIf you have, in fact, gotten plenty of reviews from orders, but many are less than savory, then there might be a few things you can do to reconcile",
+      "marked_token": " reconcile",
+      "n_tokens": 257,
+      "a_before": 1.4346143007278442,
+      "a_after": {
+       "Kown_c2": 0.6207807064056396,
+       "reverse_c2": 0.7874994874000549
+      }
+     },
+     {
+      "tok": 1118421,
+      "prompt": "<|endoftext|>-context country. What this means is that our communication is precise, simple, and clear. We make sure to clarify everything to ensure there is no misunderstanding. An example of this would be how we always finish off presentations with a conclusion, in which we touch on all of the key points mentioned throughout the presentation. We do this to ensure that everything is clear and understood. Trinidad and Tobago, on the other hand, is more of a high-context community, meaning that communication can be sophisticated and layered. For example, they may not say something relevant to our project because they assume that it is implied and that we already know it. This will be challenging for us when working on the project because there might be certain information that we need for our reports that isn\u2019t told to us because they assume that we already know it or that it is implied given the rest of the information we received. It will be important to keep this in mind and understand that we might not get all of the information that we had originally had hoped for, and so we will have to make do",
+      "marked_token": " do",
+      "n_tokens": 215,
+      "a_before": 2.154674768447876,
+      "a_after": {
+       "Kown_c2": 0.5410876870155334,
+       "reverse_c2": 1.9560035467147827
+      }
+     },
+     {
+      "tok": 17628666,
+      "prompt": "<|endoftext|> might become the highlight of your road trip. Settle in and use any of the 21-way power-adjustable options to perfectly tailor your seating position. Then take advantage of built-in heat, ventilation, and massage to keep fatigue at bay and enhance your comfort.\n\nDrive modes allow for performance or comfort focused driving\n\nThe versatility of the 2023 BMW 5 Series shines through when using the various drive modes at your disposal. There is a drive mode for everything, including Eco-focused driving, comfort, and two sport modes that make for easy presets. You can also individually tailor suspension feel, transmission and engine response, and steering weight to set up your ideal driving experience in the new 5 Series.\n\nPlenty of trunk space in the BMW 5 Series\n\nThe latest 5 Series trunk measures 18.7 cubic feet, so you\u2019ll have no issue getting your luggage stowed away. With room for eight duffel bags, you can have a cabin full of passengers bring their own bags with room to spare.\n\nSo-so handling dampens the experience\n\nIt\u2019s the handling of the new BMW 5 Series where its status as a GT legend starts to fall flat. It is annoyingly mundane, at times feeling disconnected from the road. This can be remedied",
+      "marked_token": "ied",
+      "n_tokens": 257,
+      "a_before": 3.7138431072235107,
+      "a_after": {
+       "Kown_c2": 1.9088116884231567,
+       "reverse_c2": 2.046321153640747
+      }
+     },
+     {
+      "tok": 15671827,
+      "prompt": "<|endoftext|>12-01 THESIS\nPrecision mechatronics lab robot development\n498 Rogers, Adam Gregory 2007-12-01 THESIS\nHigh frequency Pound-Drever-Hall optical ring resonator sensing\n499 Chambers, James Paul 2007-12-01 THESIS\nProbability of economic success for Netherlands dairy farmers moving operations to the United States\n500 Duncan, Anthony Ray 2004-12-01 THESIS\n\n\u00a9 2009 OpenThesis.org. All Rights Reserved.<|endoftext|>North America\n\nIn the dry climate of the Western United States, water is a limited resource not only for the wildlife but also for the human inhabitants. Although wetland areas comprise a very small portion of total land area (i.e., less than 2%), over 80% of wildlife is dependent on their presence. Rainfall in this region varies from less than 15cmyr_1 in the desert regions to greater than 140 cm in the mountains. In the mountainous regions, rainfall and snowmelt are greater than losses and, therefore, wetlands rarely dry out. However, evapotranspiration in the basin areas is 3-4 times greater than precipitation and, consequently, soil salinization is a stress to which vegetation must adapt",
+      "marked_token": " adapt",
+      "n_tokens": 257,
+      "a_before": 0.29846689105033875,
+      "a_after": {
+       "Kown_c2": 0.05776140093803406,
+       "reverse_c2": 0.188589945435524
+      }
+     },
+     {
+      "tok": 10626368,
+      "prompt": "<|endoftext|>.\n\nAnd this time of year she\u2019s on a deadline with one website that guarantees a ship date in time for Christmas \u2013 no exceptions.\n\nMore than a Christmas gig\n\nThe displays in Dalton\u2019s home only represent a fraction of her collection. She says that most of her work though is being shown in galleries across the country from Texas to Massachusetts. However, you can catch some of her sculptures locally at the inside the Woodmere Museum gift shop in Chestnut Hill. Prices for her work vary depending on the size; small birds can fetch more than $100 but larger pieces like a mirror with wooden birds costs at least $500.\n\nA full-time artist, Dalton says her secret is diversity. Her work sells online, at galleries that specialize in American-made crafts, national craft shows, museums and libraries. Don\u2019t look for her at local shows, though. She labeled a recent one \u201cdismal,\u201d what with many kind words but very few cash-register fillers. (\u201cI don\u2019t think people have a clue how hard it is to do a show, especially how we age. We\u2019re all starting to grumble about our aches and everything,\u201d she laughs.)\n\nDalton feels the recession, too.\n\n\u201cPeople are broke right now,\u201d she said. In an effort to cope",
+      "marked_token": " cope",
+      "n_tokens": 257,
+      "a_before": 1.3106627464294434,
+      "a_after": {
+       "Kown_c2": 0.5106339454650879,
+       "reverse_c2": 1.195259690284729
+      }
+     },
+     {
+      "tok": 7191560,
+      "prompt": "<|endoftext|> However, i would like to change that.), and am starting this just as a way to record my progress as i attempt to regain the weight and strength i had from my days as a high school athlete.\n\nA little about myself if anyone cares:\nI used to weigh 200 LBS as a defensive end for my high school football team and have always loved lifting. I have been lifting for the better part of four years. However, due to financial constraints and my new found lifestyle in college, i was unable to eat sufficiently for almost a year and dropped down to my lowest weight of 170 LBS. It goes without saying that i am now significantly weaker than i used to be and that is a problem. Now i am able to eat again and have been the hitting the weights more to try and gain the strength i had back.\n\nI workout in a crappy gym one bench, dumbbells that only go up to 70 lbs, and a lot of machines, or in my backyard with a cheesy Olympic set.\nI am also blessed with an anatomical leg length discrepancy. My right leg is significantly shorter than my left, i walk with a perpetual limp of sorts and muscle spasms in my low back can floor me at random. I do what i can to cope",
+      "marked_token": " cope",
+      "n_tokens": 257,
+      "a_before": 1.6259233951568604,
+      "a_after": {
+       "Kown_c2": 0.8802581429481506,
+       "reverse_c2": 1.328076720237732
+      }
+     },
+     {
+      "tok": 5883884,
+      "prompt": "<|endoftext|> had to go to another town for a few months due to some trades so me and my younger sister were being looked after by our grandfather who is rather.. absent minded and not too clever.. Things were going along rather smoothly until a few days later, grandpa decided to visit some friends and we were all alone for a whole day. My sister who was incredibly wild and spritey compared to a sixteen year old but that may be because I rarely socialize and was meeker and gentler compared to her when I was her age last year, suggested that we invited the entire Form 4 to a party I shook at such an absurd idea and told her she was crazy to invite the entire Form 4. Unfortunately she poohed at me and said I only said that because I was a whimp and all boys my age would approve of it. I shuddered at this since she is much taller and stronger than me and if I try to stop her, she would hit me until I bleed and tell our parents that I was bullying her and she beaten me in self defense and sine she's their favourite child I get into serious trouble for this by getting my pocket money taken away, grounded for a few days or cleaning up the entire house alone so I had to relent",
+      "marked_token": " relent",
+      "n_tokens": 257,
+      "a_before": 2.2414519786834717,
+      "a_after": {
+       "Kown_c2": 1.04060697555542,
+       "reverse_c2": 2.028778076171875
+      }
+     },
+     {
+      "tok": 15981078,
+      "prompt": "<|endoftext|> Monkeys was necessary thing to do it.\n\n2 ( +2 / -0 )\n\nA snow monkey is a snow monkey...... This is the most heinous story of gene prejudice I have ever heard. They could have been transported to zoos where their ancestors originated from at any rate. how base and backwards to kill over genes........ A snow monkey??? oh how brave to get rid of a gene...... real sick I say....\n\n1 ( +1 / -0 )\n\nARE U SERIOUSLY KIDDING ME? There are at least 1000 list of world's alien species from Ornamental trees fr south America, strawberry guava from brazil, seaweeds, brown tree snake, indian bird to name a few...are they going to destroy or these animals to sleep? I believe that each species other than our own has the right to exist and to retain their place in to this world. Each genes, species and ecosystem that makes up the earth's biological system are as important besides they were here before us.\n\n3 ( +3 / -0 )\n\nThe true heart of any country can been seen by the way it treats animals. Nuff said...\n\n4 ( +4 / -0 )\n\nTotally unnecessary. Easy way out to solve issue then spend money and time reloc",
+      "marked_token": " reloc",
+      "n_tokens": 257,
+      "a_before": 0.6606512665748596,
+      "a_after": {
+       "Kown_c2": 0.2576693594455719,
+       "reverse_c2": 0.2793614864349365
+      }
+     },
+     {
+      "tok": 921468,
+      "prompt": "<|endoftext|> and future gaps. \u00a0\n\n3. Survey and focus group instruments are growing and living documents\n\nAs one of my professors shared, there is no such thing as a perfect survey. Throughout the process, I learned how accurate that was; surveys grow with feedback. One memorable moment of learning was when Jeff Burrow, Manager of Assessment and Analysis at the University of Toronto, reached out to let me know that respondents were required to answer all questions in order to proceed through the survey. He suggested that making the questions optional would elicit more responses, although some would be incomplete. After sifting through the copious amount of data, this early advice was on point! A similar truth could be said of focus group questions. The purposeful placement of prompts resulted in participants sharing more in-depth experiences.\u00a0 \u00a0\n\n4. Creating community in a virtual focus group\n\nVirtual focus groups offer a new set of opportunities and challenges that in-person focus groups do not.\n\nFirst, facial cues and gestures made by focus group members are not as easily perceived in virtual calls, regardless of whether the camera is on or off. In a more massive virtual call, it becomes harder to know when someone will speak and yes, the awkward unmute at the same time will happen. Two strategies to work around",
+      "marked_token": " around",
+      "n_tokens": 257,
+      "a_before": 2.382340908050537,
+      "a_after": {
+       "Kown_c2": 0.7434971928596497,
+       "reverse_c2": 1.1113851070404053
+      }
+     },
+     {
+      "tok": 13060584,
+      "prompt": "<|endoftext|>ars+Trader+Joe%27s+SPECULOOS+COOKIE+BUTTER%21%21%21+Fast+Priority+Shipping%21\n\n    Lastly, I\u2019m sure the above mentioned baked goods are very delicious however IMO the thing that is so beautiful about cookie butter is that it requires no work whatsoever. So, wash your favorite spoon and get to it!\n\n    PS I work at Trader Joe\u2019s and that\u2019s why I know all these things\u2026\n\n  6. Add me to the group of people who have never heard of such a thing. It got popular in the states a few years ago?! I really think I would remember that.\n\n    Anyway, Thank you so much for enlightening me now! \ud83d\ude42\n\n  7. I feel you should know that i made these and they are so good that my roomies just ate a whole batch in 10 minutes while my back was turned.\n\n    Don\u2019t worry, I made a double batch. Also I made four times the amount of frosting because why not.\n\n  8. So excited to bake these for my queer group\u2019s bake sale fundraiser! I have to say though\u2026my local Trader Joe\u2019s has been completely SOLD OUT of Cookie Butter for 2+ weeks, so I had to resort",
+      "marked_token": " resort",
+      "n_tokens": 257,
+      "a_before": 1.9843642711639404,
+      "a_after": {
+       "Kown_c2": 1.2418620586395264,
+       "reverse_c2": 1.5329997539520264
+      }
+     },
+     {
+      "tok": 1305609,
+      "prompt": "<|endoftext|>_mt2k@yahoo.com\n\nI want one if it has good quality!\n\nneoyuan @ 6/7/2003 4:14:36 PM #\nBought one form iBIZ in local MicroCenter store. For $19.99, it seems a bargain with hotsyc/CHG cable, USB A/C adapter, and 12V car adapter. Then, damn, it discharges my TT, whichever charge option is used. How poor quality!!!\n\nRE: I want one if it has good quality!\nxerxes @ 6/7/2003 6:28:25 PM #\nI have a Belkin sync and charge cable.\n\nIt comes with a car adaptor, a wall socket adapter, and enough plug format adapters to cover most of the world.\n\nThe fit is ok (wouldn't call it great though) and it works perfectly. The only thing it lacks is a hotsync button.\n\nRE: I want one if it has good quality!\nneoyuan @ 6/8/2003 12:51:25 AM #\nThe USB cable does have a Belkin label. Maybe this iBIZ thing is a repackaged Belkin.\n\nLooks like I have a lemon. I will exchange",
+      "marked_token": " exchange",
+      "n_tokens": 257,
+      "a_before": 0.7096720933914185,
+      "a_after": {
+       "Kown_c2": 0.29705652594566345,
+       "reverse_c2": 0.4678051769733429
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L11N4690-:c3": {
+  "pole": "L11N4690-",
+  "layer": 11,
+  "c": 3,
+  "o_star": 1,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     6,
+     5618
+    ],
+    [
+     9,
+     10154
+    ],
+    [
+     10,
+     3414
+    ],
+    [
+     8,
+     5144
+    ],
+    [
+     8,
+     7964
+    ],
+    [
+     6,
+     6788
+    ],
+    [
+     10,
+     1979
+    ],
+    [
+     7,
+     6324
+    ],
+    [
+     9,
+     8916
+    ],
+    [
+     7,
+     640
+    ],
+    [
+     10,
+     10728
+    ],
+    [
+     9,
+     8286
+    ],
+    [
+     7,
+     5070
+    ],
+    [
+     8,
+     8062
+    ],
+    [
+     9,
+     9943
+    ],
+    [
+     10,
+     1566
+    ],
+    [
+     10,
+     6033
+    ],
+    [
+     8,
+     6487
+    ],
+    [
+     8,
+     127
+    ],
+    [
+     9,
+     538
+    ],
+    [
+     6,
+     6934
+    ],
+    [
+     8,
+     6329
+    ],
+    [
+     5,
+     5230
+    ],
+    [
+     8,
+     8890
+    ],
+    [
+     9,
+     10174
+    ],
+    [
+     9,
+     2463
+    ],
+    [
+     5,
+     9601
+    ],
+    [
+     8,
+     10111
+    ],
+    [
+     7,
+     6108
+    ],
+    [
+     9,
+     1859
+    ],
+    [
+     8,
+     9488
+    ],
+    [
+     4,
+     4900
+    ],
+    [
+     9,
+     7063
+    ],
+    [
+     9,
+     8726
+    ],
+    [
+     10,
+     3939
+    ],
+    [
+     3,
+     3798
+    ],
+    [
+     5,
+     2837
+    ],
+    [
+     10,
+     9705
+    ],
+    [
+     7,
+     6329
+    ],
+    [
+     7,
+     8149
+    ],
+    [
+     3,
+     2711
+    ],
+    [
+     10,
+     6258
+    ],
+    [
+     4,
+     1548
+    ],
+    [
+     6,
+     2114
+    ],
+    [
+     8,
+     908
+    ],
+    [
+     6,
+     3135
+    ],
+    [
+     10,
+     10520
+    ],
+    [
+     9,
+     9542
+    ],
+    [
+     10,
+     9141
+    ],
+    [
+     10,
+     4414
+    ]
+   ],
+   "O": [
+    [
+     6,
+     3135
+    ],
+    [
+     9,
+     2856
+    ],
+    [
+     10,
+     4414
+    ],
+    [
+     9,
+     9542
+    ],
+    [
+     9,
+     6661
+    ],
+    [
+     8,
+     10623
+    ],
+    [
+     10,
+     3414
+    ],
+    [
+     6,
+     5867
+    ],
+    [
+     7,
+     8591
+    ],
+    [
+     7,
+     8149
+    ],
+    [
+     9,
+     8916
+    ],
+    [
+     6,
+     4171
+    ],
+    [
+     4,
+     1256
+    ],
+    [
+     10,
+     2412
+    ],
+    [
+     4,
+     7527
+    ],
+    [
+     7,
+     10476
+    ],
+    [
+     10,
+     6369
+    ],
+    [
+     10,
+     9668
+    ],
+    [
+     10,
+     8041
+    ],
+    [
+     7,
+     640
+    ],
+    [
+     10,
+     5491
+    ],
+    [
+     9,
+     125
+    ],
+    [
+     9,
+     1151
+    ],
+    [
+     7,
+     1617
+    ],
+    [
+     3,
+     9714
+    ],
+    [
+     9,
+     538
+    ],
+    [
+     10,
+     7875
+    ],
+    [
+     10,
+     4272
+    ],
+    [
+     9,
+     2224
+    ],
+    [
+     9,
+     10154
+    ],
+    [
+     10,
+     3703
+    ],
+    [
+     6,
+     2177
+    ],
+    [
+     9,
+     8728
+    ],
+    [
+     4,
+     3593
+    ],
+    [
+     8,
+     6329
+    ],
+    [
+     8,
+     8659
+    ],
+    [
+     10,
+     1397
+    ],
+    [
+     7,
+     2714
+    ],
+    [
+     8,
+     8062
+    ],
+    [
+     9,
+     7134
+    ],
+    [
+     10,
+     10246
+    ],
+    [
+     6,
+     10214
+    ],
+    [
+     8,
+     10582
+    ],
+    [
+     6,
+     7626
+    ],
+    [
+     8,
+     848
+    ],
+    [
+     10,
+     8188
+    ],
+    [
+     9,
+     3262
+    ],
+    [
+     5,
+     6091
+    ],
+    [
+     8,
+     7100
+    ],
+    [
+     9,
+     3149
+    ]
+   ],
+   "random": [
+    [
+     6,
+     2059
+    ],
+    [
+     9,
+     2800
+    ],
+    [
+     10,
+     7382
+    ],
+    [
+     9,
+     4535
+    ],
+    [
+     9,
+     4179
+    ],
+    [
+     8,
+     9988
+    ],
+    [
+     10,
+     9653
+    ],
+    [
+     6,
+     8837
+    ],
+    [
+     7,
+     8166
+    ],
+    [
+     7,
+     4461
+    ],
+    [
+     9,
+     3750
+    ],
+    [
+     6,
+     3780
+    ],
+    [
+     4,
+     6819
+    ],
+    [
+     10,
+     6486
+    ],
+    [
+     4,
+     1073
+    ],
+    [
+     7,
+     5930
+    ],
+    [
+     10,
+     338
+    ],
+    [
+     10,
+     5665
+    ],
+    [
+     10,
+     7053
+    ],
+    [
+     7,
+     9578
+    ],
+    [
+     10,
+     7549
+    ],
+    [
+     9,
+     7175
+    ],
+    [
+     9,
+     5130
+    ],
+    [
+     7,
+     4621
+    ],
+    [
+     3,
+     3015
+    ],
+    [
+     9,
+     3898
+    ],
+    [
+     10,
+     7031
+    ],
+    [
+     10,
+     5168
+    ],
+    [
+     9,
+     2133
+    ],
+    [
+     9,
+     6756
+    ],
+    [
+     10,
+     9466
+    ],
+    [
+     6,
+     6542
+    ],
+    [
+     9,
+     5079
+    ],
+    [
+     4,
+     4109
+    ],
+    [
+     8,
+     8576
+    ],
+    [
+     8,
+     6145
+    ],
+    [
+     10,
+     8987
+    ],
+    [
+     7,
+     221
+    ],
+    [
+     8,
+     1185
+    ],
+    [
+     9,
+     5337
+    ],
+    [
+     10,
+     5500
+    ],
+    [
+     6,
+     6174
+    ],
+    [
+     8,
+     7209
+    ],
+    [
+     6,
+     2225
+    ],
+    [
+     8,
+     1870
+    ],
+    [
+     10,
+     8038
+    ],
+    [
+     9,
+     10698
+    ],
+    [
+     5,
+     4395
+    ],
+    [
+     8,
+     7624
+    ],
+    [
+     9,
+     5114
+    ]
+   ],
+   "K_c2": [
+    [
+     9,
+     9542
+    ],
+    [
+     10,
+     3503
+    ],
+    [
+     8,
+     6487
+    ],
+    [
+     9,
+     2463
+    ],
+    [
+     7,
+     3971
+    ],
+    [
+     9,
+     9643
+    ],
+    [
+     9,
+     4740
+    ],
+    [
+     10,
+     4008
+    ],
+    [
+     10,
+     7580
+    ],
+    [
+     3,
+     9113
+    ],
+    [
+     10,
+     8872
+    ],
+    [
+     6,
+     8759
+    ],
+    [
+     10,
+     10909
+    ],
+    [
+     4,
+     2890
+    ],
+    [
+     9,
+     1795
+    ],
+    [
+     9,
+     8098
+    ],
+    [
+     10,
+     760
+    ],
+    [
+     8,
+     8062
+    ],
+    [
+     6,
+     5882
+    ],
+    [
+     10,
+     10499
+    ],
+    [
+     10,
+     4894
+    ],
+    [
+     9,
+     1773
+    ],
+    [
+     9,
+     8728
+    ],
+    [
+     9,
+     7144
+    ],
+    [
+     10,
+     678
+    ],
+    [
+     9,
+     8916
+    ],
+    [
+     9,
+     873
+    ],
+    [
+     7,
+     3964
+    ],
+    [
+     7,
+     494
+    ],
+    [
+     6,
+     8378
+    ],
+    [
+     8,
+     5248
+    ],
+    [
+     10,
+     10904
+    ],
+    [
+     8,
+     8890
+    ],
+    [
+     9,
+     4310
+    ],
+    [
+     10,
+     5491
+    ],
+    [
+     5,
+     5070
+    ],
+    [
+     6,
+     5037
+    ],
+    [
+     5,
+     2346
+    ],
+    [
+     10,
+     4875
+    ],
+    [
+     8,
+     3539
+    ],
+    [
+     10,
+     9141
+    ],
+    [
+     9,
+     10496
+    ],
+    [
+     9,
+     4558
+    ],
+    [
+     7,
+     3721
+    ],
+    [
+     9,
+     538
+    ],
+    [
+     7,
+     8593
+    ],
+    [
+     7,
+     6555
+    ],
+    [
+     8,
+     1637
+    ],
+    [
+     9,
+     1376
+    ],
+    [
+     9,
+     6075
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.39272969571313987,
+     "crossO": 0.13585868632409967,
+     "crossK_c2": 0.0767027593444119,
+     "random": 0.010553906195484268
+    },
+    "contexts": [
+     {
+      "tok": 14709061,
+      "prompt": "<|endoftext|> it to balk. Cattle are colour blind, but do perceive colours as different shades of black and white.\n\nMany animals are sensitive to noise (compared with humans), especially at high frequencies. Loud, abrupt noises, such as metal gates clanging shut, head chutes latching and/or humans yelling can cause stress in the animals.\n\nFigure 1. Panoramic vision of cattle\n\nMonday, 28 March 2011 19:15\n\nManure and Waste Handling\n\nWritten by\n\nThe importance of the management of waste has increased as the intensity of agricultural production on farms has increased. Waste from livestock production is dominated by manure, but also includes bedding and litter, wasted feed and water and soil. Table 1\u00a0lists some relevant characteristics of manure; human waste is included both for comparison and because it too must be treated on a farm. The high organic content of manure provides an excellent growth medium for bacteria. The metabolic activity of bacteria will consume oxygen and maintain bulk-stored manure in an anaerobic state. Anaerobic metabolic activity can produce a number of well-known toxic gaseous by-products, including carbon dioxide, methane, hydrogen sulphide and ammonia.\n\nTable 1. Physical properties of manure as excreted",
+      "marked_token": "ed",
+      "n_tokens": 257,
+      "a_before": 0.7788554430007935,
+      "a_after": {
+       "identity": 0.7788554430007935,
+       "own": 0.15005894005298615,
+       "crossO": 0.7218220829963684,
+       "crossK_c2": 0.7177208662033081,
+       "random": 0.7731733322143555
+      }
+     },
+     {
+      "tok": 14709095,
+      "prompt": "<|endoftext|> especially at high frequencies. Loud, abrupt noises, such as metal gates clanging shut, head chutes latching and/or humans yelling can cause stress in the animals.\n\nFigure 1. Panoramic vision of cattle\n\nMonday, 28 March 2011 19:15\n\nManure and Waste Handling\n\nWritten by\n\nThe importance of the management of waste has increased as the intensity of agricultural production on farms has increased. Waste from livestock production is dominated by manure, but also includes bedding and litter, wasted feed and water and soil. Table 1\u00a0lists some relevant characteristics of manure; human waste is included both for comparison and because it too must be treated on a farm. The high organic content of manure provides an excellent growth medium for bacteria. The metabolic activity of bacteria will consume oxygen and maintain bulk-stored manure in an anaerobic state. Anaerobic metabolic activity can produce a number of well-known toxic gaseous by-products, including carbon dioxide, methane, hydrogen sulphide and ammonia.\n\nTable 1. Physical properties of manure as excreted per day per 1,000 lb of animal weight, excluding moisture.\n\nWeight (lb)\n\nVolume (ft3)\n\nVolatiles (lb)\n\nAs excreted",
+      "marked_token": "ed",
+      "n_tokens": 257,
+      "a_before": 1.2950489521026611,
+      "a_after": {
+       "identity": 1.2950489521026611,
+       "own": 0.3427671492099762,
+       "crossO": 1.1612286567687988,
+       "crossK_c2": 1.1689449548721313,
+       "random": 1.2766848802566528
+      }
+     },
+     {
+      "tok": 11921294,
+      "prompt": "<|endoftext|> excellent eyesight and you\u2019re holding your phone less than a foot from your eyes. But just because something is possible doesn\u2019t mean that it should be done, or that these products represent the best overall display performance.\n\nIt takes more power (both battery and graphics processing) to drive all those pixels at the needed rate. The more pixels you make in a given backplane process, the less room there is for the actual \u201copen area\u201d \u2013 the part where the light comes through \u2013 in each pixel. So you\u2019re giving up brightness, backlight power consumption, or both.\n\nThe technical term for all of this, my friends, is 'insanity.'\n\nWhat should we be looking for in terms of specs for real improvements in image quality, if not just chasing higher pixel counts?\n\nModern display technologies are immune to problems like geometric distortion, linearity, which we haven\u2019t seen since the demise of the CRT display over a decade ago. So don\u2019t we have basically \u201cperfect\u201d screens already? The answer, of course, is no.\u00a0 I can list at least three things that should be much higher priority over packing in even more pixels.\n\nBeyond PPI\n\nThe first of these is better sunlight readability, which generally means higher luminance (brightness) and real, as-del",
+      "marked_token": "-del",
+      "n_tokens": 257,
+      "a_before": 0.5132365226745605,
+      "a_after": {
+       "identity": 0.5132365226745605,
+       "own": 0.33785930275917053,
+       "crossO": 0.4780156910419464,
+       "crossK_c2": 0.47191664576530457,
+       "random": 0.49660179018974304
+      }
+     },
+     {
+      "tok": 11962941,
+      "prompt": "<|endoftext|> some of my methods of working with plywood wont be right, pleas do let me know where I have to improve. Meanwhile if anyone has any doubts with the built feel free to ask me .\n\nIf you guys like my instructable pleas do vote for me in The Audio Contest\n\nAudio Contest 2018\n\nRunner Up in the\nAudio Contest 2018\n\n    \u2022 Stone Concrete and Cement Contest\n\n      Stone Concrete and Cement Contest\n    \u2022 Planter Challenge\n\n      Planter Challenge\n    \u2022 DIY Summer Camp Contest\n\n      DIY Summer Camp Contest\n\n    16 Discussions\n\n    Tip 5 weeks ago\n\n    I ljke ur procedure\n\n    Question 5 weeks ago on Step 20\n\n    Pls after u ran the taste, does the speaker produced good bass quality and can fill a room?\n\n    9 months ago\n\n    In the supply list the tweeters are the same but in the assembly photos they look different. Why is that? This thing is really cool and I want one! Thanks.\n\n    1 reply\n    patrick panikulamdshydro\n\n    Reply 9 months ago\n\n    I just swapped one of the tweeters with a piezoelectric tweeter . The other one is the same as in the supply list",
+      "marked_token": " list",
+      "n_tokens": 257,
+      "a_before": 2.6293985843658447,
+      "a_after": {
+       "identity": 2.6293985843658447,
+       "own": 1.9552260637283325,
+       "crossO": 2.168504476547241,
+       "crossK_c2": 2.4362266063690186,
+       "random": 2.6117515563964844
+      }
+     },
+     {
+      "tok": 7432434,
+      "prompt": "<|endoftext|>.\u00a0 The crack was at the black arrows (on both photos).\u00a0 The cracks were barely visible and were only noticed on close inspection.\u00a0 The frame, otherwise, was in perfect condition with no bends or other damage.\u00a0 The green arrows point to additional welding that was done to strengthen where the cross member is joined to the vertical frame members.\u00a0 Had this part of the frame completely separated or failed it would not have posed any danger, just inconvenience.\u00a0 The welding was done by a firm that manufacturers aluminum gas tanks for racing cars.\u00a0 They are experts at working with aluminum.\u00a0 The repair was successful.\u00a0 Nonetheless, pilots have to examine their equipment carefully and regularly.\n\nMiniplane repaired frame fatigue cracks\n\nMiniplane repaired frame fatigue cracks\n\nBelow is a photo of a throttle and kill switch failure caused by metal fatigue of the support bracket in a Top 80 paramotor.\u00a0 When the bracket broke (white arrows), the ground circuit for the kill switch was also lost.\u00a0 This is why pilots must always have a functioning choke to stop the engine if the kill switch circuit fails.\u00a0 Also visible is an improved throttle return spring setup.\u00a0 It is smoother and longer lasting than the OEM",
+      "marked_token": " OEM",
+      "n_tokens": 244,
+      "a_before": 0.42324766516685486,
+      "a_after": {
+       "identity": 0.42324766516685486,
+       "own": 0.2746146321296692,
+       "crossO": 0.32088348269462585,
+       "crossK_c2": 0.4128965437412262,
+       "random": 0.43019920587539673
+      }
+     },
+     {
+      "tok": 10745605,
+      "prompt": "<|endoftext|> Royal Crown, bearing the letter F to denote the Ch\u00e2teau de Fontainebleau. The piece is described in the inventory of the garde-robe des seigneurs taken in 1787:\n\nNo 53: 'un bas d'armoire de marqueterie plaqu\u00e9e en mosaique de bois rose, violette sur fond gris ouvrant \u00e0 deux vantaux, une tablette de dedans, entr\u00e9e, agrafe et sabots de bronze dor\u00e9, dessus de marbre br\u00e8che d'Alep de 3 pieds de large 18 de profondeur'.\n\nEtienne Levasseur received Master 1766. His signature on a piece of furniture such as this, which is not in his usual style, may indicate that this piece was restored by him rather than one of his production.\n\nTake advantage of our Sworders Delivery Service. Please see 'Shipping estimate' below.\n\nSold for \u00a323,000\n\nCondition Report\n\nLight scratches to the marble, with some small chips to edges. One larger area of loss to back edge of marble. Hard lacquer varnish to the parquetry surface. Shelf possibly later. Evidence of the lock being later. Mounts later as catalogued",
+      "marked_token": "ued",
+      "n_tokens": 257,
+      "a_before": 2.104524850845337,
+      "a_after": {
+       "identity": 2.104524850845337,
+       "own": 0.9128589630126953,
+       "crossO": 1.690974235534668,
+       "crossK_c2": 2.1385223865509033,
+       "random": 2.054656982421875
+      }
+     },
+     {
+      "tok": 18100770,
+      "prompt": "<|endoftext|>f\u00e8ge for intervals, I'm embarrassed to say (to my instructor's frustration and confusion). I'm wincing even now when I think of it.I asked around at the time and was told it was pretty universal to use solf\u00e8ge there.I do think using solf\u00e8ge to indicate notes is a much better system for students, since it emphasizes the importance of intervals and keys. It's probably harder at the beginning that just learning static A-B-etc., but worth it.\n Solfege is definitely still in strong use, especially in public school choirs. They are convinced that it helps in sight-reading competitions (yes, sight reading is one of several areas in which a choir can compete).Having said that, I absolutely hate solfege. But my bachelor's was in piano performance, not vocal.Interesting note: quite a few countries use a \"fixed Do\" system rather than \"A-B-C\". It is quite confusing (and humorous to observe) when a solfege disciple tries to sing with a fixed Do native.\n Fixed Do sounds awful! I just spent some bit of time reading the wiki on Solfege, as I realized I have a limited view of it. Interestingly, there are additional syllables beyond the 7 I learned",
+      "marked_token": " learned",
+      "n_tokens": 257,
+      "a_before": 1.5307923555374146,
+      "a_after": {
+       "identity": 1.5307923555374146,
+       "own": 1.0783886909484863,
+       "crossO": 1.0691392421722412,
+       "crossK_c2": 1.4581172466278076,
+       "random": 1.51701819896698
+      }
+     },
+     {
+      "tok": 17320072,
+      "prompt": "<|endoftext|> them need to sign. And then on my computer, it says that Alice and Bob signed, and on your computer, it says that Alison and Carol signed. That's weird, right? For accountability. If we want to know who exactly endorsed these things, we might disagree on it. There would be no canonical here's the blockchain, here's who signed.\n\nThe transactions themselves would all still be the same but not the signatures. So that's kind of weird, but it also seems like well, maybe that's part of the price you pay for fixing malleability in this way. If we're not putting the signatures into the thing that gets committed to in the block chain",
+      "marked_token": " chain",
+      "n_tokens": 138,
+      "a_before": 3.096902370452881,
+      "a_after": {
+       "identity": 3.096902370452881,
+       "own": 2.5817553997039795,
+       "crossO": 2.9430055618286133,
+       "crossK_c2": 2.782860279083252,
+       "random": 3.086714267730713
+      }
+     },
+     {
+      "tok": 16116121,
+      "prompt": "<|endoftext|> \\[2 C_{17}H_{35}COO^\u2013\u00a0+ Ca^{2+}\u00a0\u2192 (C_{17}H_{35}COO^\u2013)_2Ca_{(s)}\\]\n\n    Calcium stearate is less dense than water, so it forms a scum that floats on top of the water surface; anyone who lives in a hard-water area is likely familiar with the unsightly \"bathtub rings\" it leaves around the high-water mark or the shower-wall stains.\n\n    Solubility Complications\n\n    All heterogeneous equilibria, on close examination, are beset with complications. But solubility equilibria are somewhat special in that there are more of them. Back in the days when the principal reason for teaching about solubility equilibria was to prepare chemists to separate ions in quantitative analysis procedures, these problems could be mostly ignored. But now that the chemistry of the environment has grown in importance \u2014 especially that relating to the ocean and natural waters \u2014 there is more reason for chemical scientists to at least know about the limitations of simple solubility products. This section will offer a quick survey of the most important of these complications, while leaving their detailed treatment to more advanced courses.\n\n    Tabulated",
+      "marked_token": "ulated",
+      "n_tokens": 257,
+      "a_before": 1.1183507442474365,
+      "a_after": {
+       "identity": 1.1183507442474365,
+       "own": 1.1021223068237305,
+       "crossO": 1.1042286157608032,
+       "crossK_c2": 0.8909891843795776,
+       "random": 1.1017683744430542
+      }
+     },
+     {
+      "tok": 17741497,
+      "prompt": "<|endoftext|> unique trims \u2013 the foundation, an F Sport, and the best-stop Deluxe clip. Every one of the trims gets yourself a minimal price lump to the 2022 Product-Season, along with the price varies via $35,100 for your basic toned and will go entirely around $39,800 for your greatest-finish clip. For 2022, a whole new back freight variable, the twice-decker table, is included in developing freight safe-keeping and sightless-location tracking. Back-end goes across-visitors notify supplied as regular.<|endoftext|>\n1968 Ford Mustang Fastback 2+2 V8 Auto C-code Disc & Powersteering\n\n1968 Ford Mustang Fastback\n\nCondition: Used\nMake: Ford\nModel: Mustang\nSubModel: Fastback\nType: Other\nYear: 1968\nMileage: 102,334\nVIN: 8F02C******\nColor: Other\nFuel: Gasoline\nTransmission: Automatic\nInterior color: Other\nVehicle Title: Clear\nItem location: Dallas, Texas, United States\n\nDescription for Ford Mustang 1968\n\n1968 Ford MustangFactory Fastback 2+2\n\n289-4v-V8Factory C-codeC-code means it came from factory",
+      "marked_token": " factory",
+      "n_tokens": 257,
+      "a_before": -0.5333953499794006,
+      "a_after": {
+       "identity": -0.5333953499794006,
+       "own": -0.687343418598175,
+       "crossO": -0.6495935320854187,
+       "crossK_c2": -0.6193452477455139,
+       "random": -0.5081292390823364
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.5019527845858093,
+     "reverse_c2": 0.14239806511820954
+    },
+    "contexts": [
+     {
+      "tok": 1520481,
+      "prompt": "<|endoftext|> Bluetooth headset but stream calls and GPS instructions to a car's Bluetooth head unit.\n\nThat said, the site's sources don't actually say which upcoming iPhones could have the feature first. Considering how things are heating up for the iPhone 11, some users might expect it to debut with dual Bluetooth audio. Then again, there are already a lot of features rumored for this year's iPhones and some might sound more like wishful thinking than solid predictions.<|endoftext|>\nDJI Matrice 350 RTK Combo\n\n$13,429.00 CAD\nService Plan: SP\nRequest for Quote\n\nSubmit a request now and we'll send you our best offer.\n\nWe match and beat all competitor price quotes.\n\nSpeak to an Expert about DJI Matrice 350 RTK Combo\n\n30 minutes can save you hours of research.\n\nSchedule a consultation with our experts receive the insights you require before making the investment.\n\n  \u2022 Uncertain about the right drone solution for your requirements?\n  \u2022 Looking for a thorough evaluation of the technology you've selected?\n  \u2022 Unsure about how to begin with our offerings?\n  \u2022 What is DJI SP / SP Plus?\n\n    Available for DJI Enterprise drones and payloads\n\n    1. SP Basic: This is the standard plan included in the base price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 3.2523393630981445,
+      "a_after": {
+       "Kown_c2": 1.7993699312210083,
+       "reverse_c2": 2.962214708328247
+      }
+     },
+     {
+      "tok": 9609511,
+      "prompt": "<|endoftext|> a minivan for parties of three to four and a minibus for parties of five or more.\n\nSIGHTSEEING\nSightseeing arrangements have been made with your special interests in mind. Your drivers and guides are at your disposal for full or half-day sightseeing programs as indicated in the itinerary. Within those time and mileage guidelines, your driver and guide are at your disposal, so you are free to modify your program as you please. Should you require additional time or mileage, the costs will be quoted on request and may be paid for locally in the local currency or U.S. Dollars.\n\nEvery effort has been made to confirm that scheduled sightseeing venues will be open at the time you plan to visit them. However, individual estates, museums, gardens and other points of interest can change their hours of operation at short notice. In the event that a particular attraction is closed on the day or time of your visit, your guide will offer alternative arrangements or rearrange your sightseeing to accommodate these unexpected events.\n\nOPTIONAL EXPENSES\nCharges for extra meals, transport, sightseeing services or other optional additions to your established itinerary are your responsibility and must be paid locally in the local currency.\n\nGRATUITIES\nGratuities are not included in your tour price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 2.0871834754943848,
+      "a_after": {
+       "Kown_c2": 1.149757981300354,
+       "reverse_c2": 1.9219893217086792
+      }
+     },
+     {
+      "tok": 17873929,
+      "prompt": "<|endoftext|>.\n\nOn our last night, we dined at L\u2019\u00d4 on the beach. When I made the reservation, I was asked if we wanted to order the lobster for a supplement. I also thought that was awkward as I didn\u2019t know the other entr\u00e9e options, but apparently, it has to be ordered in advance (I opted not to as we get New England lobster frequently enough at home.)\n\nL\u2019\u00d4 offers a limited three-course menu. When we visited, the first courses were butternut squash soup, salmon, and one other option. The main courses were beef, fish, and lobster (that needs to be pre-ordered.) We both picked the seabream with guava sauce since we wanted to pick a local dish.\n\nThe fish was meatier than I care for but the sauce was tasty, nothing like the amazing seabream Hannah had at our other hotel on Martinique. The desserts were a little disappointing too, as we selected the options of a fruit plate and a pina colada dessert. The setting was nice though and perfect for a date night or quieter evening than the bustling buffet.\n\nActivities at Club Med Martinique\n\nThere are plenty of water sports and land activities to keep families busy. Water sports included in the all-inclusive price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 2.299501419067383,
+      "a_after": {
+       "Kown_c2": 0.988174557685852,
+       "reverse_c2": 1.9812136888504028
+      }
+     },
+     {
+      "tok": 7504525,
+      "prompt": "<|endoftext|> the airport, they'll be waiting for you at the arrival area after passport control and baggage claim.\n\nIf you're at an hotel, they'll be waiting in the lobby.\n\nFor pickups at your own place, your driver will be hanging out downstairs.\n\nPlus, we'll send you a text with a link to your driver's location so you can track their every move.\n\nWhat if my flight is delayed ?\n\nIf your flight is late, don't worry! Your driver will be waiting for up to 60 minutes after landing. In a rare case where the delay goes beyond that, we'll do our best to connect you with to another driver without ruining his schedule. We always keep an eye on your flight using your flight number and find a solution if things don't go as planned.\n\nHow do I know if my booking is confirmed ?\n\nOnce you've made a booking with us, we'll send a confirmation text and email your way. In the email, you'll find your driver's plate number, so you can find him easily. And if you have any questions or need to make changes, our chat support is always ready to help.\n\nWhat's included in the price ?\n\nWe don't like surprises, and we're pretty sure you don't either! That's why our listed",
+      "marked_token": " listed",
+      "n_tokens": 257,
+      "a_before": 1.0562797784805298,
+      "a_after": {
+       "Kown_c2": 0.6702481508255005,
+       "reverse_c2": 0.9341426491737366
+      }
+     },
+     {
+      "tok": 7472877,
+      "prompt": "<|endoftext|> attention at the end of the straightaway under hard braking.\n\nYou'll start off your day at Dream Racing with an educational training session. An instructor will give you a quick lesson on the mechanics of the car you are about to drive; explaining how to properly handle the car using correct driving technique around the track, as well as going through all the safety procedures. The next part of your training will take place in a 3D simulators. While getting comfortable with the controls of the car, you will train on an exact laser scanned replica of the track, so if you feel a bump in the simulator, the same bump exists out on the track. Finally, the moment you\u2019ve been waiting for: get behind the wheel of the McLaren MP4-12c, strap in and start your engine! You\u2019re in control; it's time to hit the track for 5 exhilarating laps around the Las Vegas Motor Speedway infield track. After the adrenaline subsides, relax and unwind in the Dream Racing Lounge.\n\nNote: You must have a valid driver\u2019s license in order to participate. You need to be at least 16, but if you are under 18 you will need a parent/guardian to sign a release of liability waiver. Insurance is covered in the price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 2.1591222286224365,
+      "a_after": {
+       "Kown_c2": 0.8863734602928162,
+       "reverse_c2": 1.7067519426345825
+      }
+     },
+     {
+      "tok": 7334181,
+      "prompt": "<|endoftext|> a holiday, let alone renting a car, can be a stressful, costly, experience which is why our clever car hire matching technology will find you your perfect hire car at your dream price.\n\nOnce your bookings been made, managing it couldn't be simpler, you'll receive a booking reference which can be used, along with your email address, to check the status of your booking including prices and payments.\n\nTo start your stress free booking process, head to our homepage and input your locations and dates then in just seconds we'll bring up some brilliant deals based on your information.\n\nWhen searching for your rental, information you'll need:\n\n  1. Car hire & pickup location\n  2. Pick-up & drop-off date\n  3. Pick-up time and drop-off time\n  4. The drivers age\n\nPopular vehicle types in Bedourie\n\nCar Hire in Bedourie with no Excess Held on Your Card\n\nRenting a Car in Bedourie with no Insurance Excess\n\nThe hire car will already be insured for accidents and theft as part of the hire price you will see the website. This cover is also known as Collision Damage Waiver (CDW).\n\nAlthough all of our rentals in Bedourie include collision damage waiver in the price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 3.5343310832977295,
+      "a_after": {
+       "Kown_c2": 1.811429500579834,
+       "reverse_c2": 3.0529744625091553
+      }
+     },
+     {
+      "tok": 14598987,
+      "prompt": "<|endoftext|> design-built with the design by a\nSpecialty Engineer.  So then what defines exactly what the specialty\nengineer will do and what will we do?  First, there is a TPI document\ndefining our respective responsibilities.  Second there are the project\nspecifications (on our drawings) which further define our responsibilities.\nThe Specialty engineers designs the trusses themselves and truss to truss\nconnections.  We design the braces.  The proprietary of the product is the\ntrusses themselves.  They got stuck with the hangers because they are in the\nbest position to design the hangers.  The rest is ours unless we\nspecifically define otherwise in the construction documents.  I am not\nsaying this is the best way, right way, or moral way.  This is in general\nwhat the industry practice is and this is how we do our work.  The client is\nnot paying extra.  He is not paying us to design the trusses. He is paying\nfor a responsible person to assure that his structure is being built\ncorrectly and to keep the design-build vender, who gets the job based on\nlowest price, honest.\n\nBTW our fee always includes as part of the base price",
+      "marked_token": " price",
+      "n_tokens": 257,
+      "a_before": 1.6069644689559937,
+      "a_after": {
+       "Kown_c2": 0.6345756649971008,
+       "reverse_c2": 1.2394858598709106
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L23N10179+:c3": {
+  "pole": "L23N10179+",
+  "layer": 23,
+  "c": 3,
+  "o_star": 2,
+  "K": [
+   {
+    "c": 4,
+    "sibling": false
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     21,
+     7709
+    ],
+    [
+     22,
+     4432
+    ],
+    [
+     20,
+     10161
+    ],
+    [
+     20,
+     7569
+    ],
+    [
+     22,
+     2348
+    ],
+    [
+     21,
+     6928
+    ],
+    [
+     17,
+     4703
+    ],
+    [
+     20,
+     1936
+    ],
+    [
+     22,
+     2927
+    ],
+    [
+     17,
+     5142
+    ],
+    [
+     14,
+     7451
+    ],
+    [
+     16,
+     3630
+    ],
+    [
+     20,
+     9867
+    ],
+    [
+     19,
+     3767
+    ],
+    [
+     20,
+     1362
+    ],
+    [
+     21,
+     919
+    ],
+    [
+     22,
+     7784
+    ],
+    [
+     15,
+     5620
+    ],
+    [
+     15,
+     4411
+    ],
+    [
+     13,
+     773
+    ],
+    [
+     22,
+     1704
+    ],
+    [
+     16,
+     1048
+    ],
+    [
+     21,
+     9477
+    ],
+    [
+     22,
+     783
+    ],
+    [
+     19,
+     3270
+    ],
+    [
+     22,
+     6070
+    ],
+    [
+     19,
+     5380
+    ],
+    [
+     17,
+     2555
+    ],
+    [
+     19,
+     298
+    ],
+    [
+     19,
+     6932
+    ],
+    [
+     22,
+     3291
+    ],
+    [
+     18,
+     9748
+    ],
+    [
+     20,
+     6027
+    ],
+    [
+     6,
+     10005
+    ],
+    [
+     18,
+     9849
+    ],
+    [
+     17,
+     10013
+    ],
+    [
+     19,
+     6017
+    ],
+    [
+     22,
+     2108
+    ],
+    [
+     22,
+     10454
+    ],
+    [
+     20,
+     10521
+    ],
+    [
+     18,
+     1677
+    ],
+    [
+     18,
+     8959
+    ],
+    [
+     20,
+     9621
+    ],
+    [
+     21,
+     1584
+    ],
+    [
+     21,
+     5497
+    ],
+    [
+     11,
+     9446
+    ],
+    [
+     22,
+     9492
+    ],
+    [
+     21,
+     6051
+    ],
+    [
+     7,
+     7385
+    ],
+    [
+     19,
+     8880
+    ]
+   ],
+   "O": [
+    [
+     22,
+     783
+    ],
+    [
+     22,
+     4432
+    ],
+    [
+     20,
+     7569
+    ],
+    [
+     20,
+     8070
+    ],
+    [
+     21,
+     3257
+    ],
+    [
+     21,
+     8278
+    ],
+    [
+     22,
+     3297
+    ],
+    [
+     21,
+     919
+    ],
+    [
+     18,
+     8046
+    ],
+    [
+     19,
+     10372
+    ],
+    [
+     17,
+     4157
+    ],
+    [
+     20,
+     6724
+    ],
+    [
+     20,
+     2357
+    ],
+    [
+     19,
+     10177
+    ],
+    [
+     20,
+     5669
+    ],
+    [
+     18,
+     9849
+    ],
+    [
+     19,
+     6017
+    ],
+    [
+     16,
+     3558
+    ],
+    [
+     22,
+     1704
+    ],
+    [
+     20,
+     9894
+    ],
+    [
+     22,
+     10437
+    ],
+    [
+     21,
+     1431
+    ],
+    [
+     20,
+     9867
+    ],
+    [
+     18,
+     8377
+    ],
+    [
+     19,
+     6861
+    ],
+    [
+     22,
+     5281
+    ],
+    [
+     20,
+     7165
+    ],
+    [
+     17,
+     5115
+    ],
+    [
+     19,
+     3270
+    ],
+    [
+     22,
+     1250
+    ],
+    [
+     21,
+     9747
+    ],
+    [
+     21,
+     3226
+    ],
+    [
+     22,
+     2348
+    ],
+    [
+     19,
+     3337
+    ],
+    [
+     22,
+     1468
+    ],
+    [
+     6,
+     10374
+    ],
+    [
+     22,
+     2382
+    ],
+    [
+     19,
+     10621
+    ],
+    [
+     20,
+     6754
+    ],
+    [
+     20,
+     6027
+    ],
+    [
+     20,
+     7575
+    ],
+    [
+     22,
+     72
+    ],
+    [
+     19,
+     4452
+    ],
+    [
+     22,
+     595
+    ],
+    [
+     18,
+     8976
+    ],
+    [
+     18,
+     6437
+    ],
+    [
+     9,
+     6925
+    ],
+    [
+     21,
+     5423
+    ],
+    [
+     21,
+     2890
+    ],
+    [
+     19,
+     1664
+    ]
+   ],
+   "random": [
+    [
+     22,
+     6476
+    ],
+    [
+     22,
+     714
+    ],
+    [
+     20,
+     10104
+    ],
+    [
+     20,
+     10637
+    ],
+    [
+     21,
+     896
+    ],
+    [
+     21,
+     2559
+    ],
+    [
+     22,
+     1047
+    ],
+    [
+     21,
+     8412
+    ],
+    [
+     18,
+     8294
+    ],
+    [
+     19,
+     2151
+    ],
+    [
+     17,
+     4283
+    ],
+    [
+     20,
+     2736
+    ],
+    [
+     20,
+     3493
+    ],
+    [
+     19,
+     5289
+    ],
+    [
+     20,
+     8294
+    ],
+    [
+     18,
+     10776
+    ],
+    [
+     19,
+     312
+    ],
+    [
+     16,
+     9105
+    ],
+    [
+     22,
+     2210
+    ],
+    [
+     20,
+     2026
+    ],
+    [
+     22,
+     10887
+    ],
+    [
+     21,
+     7989
+    ],
+    [
+     20,
+     7686
+    ],
+    [
+     18,
+     5494
+    ],
+    [
+     19,
+     5682
+    ],
+    [
+     22,
+     10258
+    ],
+    [
+     20,
+     10956
+    ],
+    [
+     17,
+     9715
+    ],
+    [
+     19,
+     3496
+    ],
+    [
+     22,
+     9351
+    ],
+    [
+     21,
+     8028
+    ],
+    [
+     21,
+     9530
+    ],
+    [
+     22,
+     9579
+    ],
+    [
+     19,
+     6174
+    ],
+    [
+     22,
+     2964
+    ],
+    [
+     6,
+     9715
+    ],
+    [
+     22,
+     630
+    ],
+    [
+     19,
+     1742
+    ],
+    [
+     20,
+     9037
+    ],
+    [
+     20,
+     8990
+    ],
+    [
+     20,
+     1909
+    ],
+    [
+     22,
+     7226
+    ],
+    [
+     19,
+     3621
+    ],
+    [
+     22,
+     1282
+    ],
+    [
+     18,
+     8273
+    ],
+    [
+     18,
+     4479
+    ],
+    [
+     9,
+     6235
+    ],
+    [
+     21,
+     10941
+    ],
+    [
+     21,
+     1982
+    ],
+    [
+     19,
+     10544
+    ]
+   ],
+   "K_c4": [
+    [
+     20,
+     3184
+    ],
+    [
+     21,
+     979
+    ],
+    [
+     22,
+     8544
+    ],
+    [
+     17,
+     8057
+    ],
+    [
+     21,
+     7316
+    ],
+    [
+     16,
+     6144
+    ],
+    [
+     17,
+     5638
+    ],
+    [
+     21,
+     10579
+    ],
+    [
+     18,
+     8377
+    ],
+    [
+     7,
+     3939
+    ],
+    [
+     21,
+     5674
+    ],
+    [
+     20,
+     7061
+    ],
+    [
+     17,
+     4983
+    ],
+    [
+     19,
+     1954
+    ],
+    [
+     21,
+     919
+    ],
+    [
+     14,
+     1366
+    ],
+    [
+     19,
+     416
+    ],
+    [
+     22,
+     1532
+    ],
+    [
+     20,
+     9876
+    ],
+    [
+     20,
+     5749
+    ],
+    [
+     20,
+     3442
+    ],
+    [
+     17,
+     5858
+    ],
+    [
+     18,
+     4470
+    ],
+    [
+     22,
+     1830
+    ],
+    [
+     20,
+     7569
+    ],
+    [
+     17,
+     231
+    ],
+    [
+     22,
+     2699
+    ],
+    [
+     22,
+     6309
+    ],
+    [
+     14,
+     7451
+    ],
+    [
+     21,
+     1390
+    ],
+    [
+     22,
+     6601
+    ],
+    [
+     19,
+     3337
+    ],
+    [
+     22,
+     6792
+    ],
+    [
+     22,
+     9186
+    ],
+    [
+     17,
+     6104
+    ],
+    [
+     22,
+     6188
+    ],
+    [
+     18,
+     7025
+    ],
+    [
+     20,
+     2810
+    ],
+    [
+     20,
+     6724
+    ],
+    [
+     21,
+     10191
+    ],
+    [
+     22,
+     1773
+    ],
+    [
+     16,
+     1048
+    ],
+    [
+     16,
+     4392
+    ],
+    [
+     19,
+     6258
+    ],
+    [
+     22,
+     7192
+    ],
+    [
+     21,
+     2547
+    ],
+    [
+     21,
+     5685
+    ],
+    [
+     14,
+     10171
+    ],
+    [
+     18,
+     428
+    ],
+    [
+     22,
+     2164
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c4",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5759235989287694,
+     "crossO": 0.21972649314608445,
+     "crossK_c4": 0.12489011902027368,
+     "random": 0.0014167496211821712
+    },
+    "contexts": [
+     {
+      "tok": 6417881,
+      "prompt": "<|endoftext|> personal cloud storage; and public storage is most appropriate for most individual users. TeraBox is a perfect example of public cloud provider, which offers the best personal cloud storage. It offers a range of amazing features with better security and incomparable pricing. Want to give it a try?\u00a0Download TeraBox free\u00a0here.\n\nAbout the Author\n\nOlivia Wilson\nOlivia Wilson is a digital nomad and founder of Todays Past. She travels the world while freelancing & blogging. She has over 5 years of experience in the field with multiple awards. She enjoys pie, as should all right-thinking people.<|endoftext|>Conversion Tracking Quandry\n\nHi guys,\n\nAm looking for a little help in terms of finding the right\u00a0solution to our tracking of lead conversions via our landing pages and attributing the right marketing channel to each for a certain campaign.\n\nOriginally, I looked to\u00a0create a different landing\u00a0page for each channel, but I\u2019m looking to trigger the same goal conversion in GA\u00a0from each channel. Is this possible when you\u2019ve got different URLs in UnBounce for each channel\u00a0page? \u00a0I\u2019m looking at tracking the Form Confirmation Dialog box as the point of conversion and have in the past used the regular expression format to trigger the goal",
+      "marked_token": " goal",
+      "n_tokens": 257,
+      "a_before": 13.686531066894531,
+      "a_after": {
+       "identity": 13.686531066894531,
+       "own": 11.689300537109375,
+       "crossO": 12.322859764099121,
+       "crossK_c4": 13.388038635253906,
+       "random": 13.567638397216797
+      }
+     },
+     {
+      "tok": 2114616,
+      "prompt": "<|endoftext|> and/or ethical issue arises is if an SEO uses blackhat techniques on a site without telling the site owner of the potential risks or if \u201cnegative\u201d SEO techniques are used against a competitor.\n\n    Blackhat simply refers to tools an SEO might use that are against Google\u2019s terms of service. To use it as a blanket pejorative is to not understand its meaning or that there are times when it is a perfectly acceptable strategy for marketing purposes.\n\n    Finally, the weighting on social has not changed to tremendous degree though you can use G+ to push things to a circle in search, the actual of social has not changed how powerful good links are and will not for many years to come (from Google themselves)\n\n  \u2022 my apologies my computer hung while posting and so refreshed \u2013 seemed it posted it twice..\n\n  \u2022 Fantastic how you and Kristin handled this conversation, respectful opinionated responses. My thought is that SEO will never die as long as there are websites. Websites have to be constructed with well meaning logic and with purpose. Google will continue to move the target just to keep everyone honest and establish their own relevance even though they are not the only search engines out there. We just have to keep up with the flow of change. I still have not given up on keyword meta",
+      "marked_token": " meta",
+      "n_tokens": 257,
+      "a_before": 15.250044822692871,
+      "a_after": {
+       "identity": 15.250044822692871,
+       "own": 4.519464492797852,
+       "crossO": 13.69579792022705,
+       "crossK_c4": 11.943259239196777,
+       "random": 15.134513854980469
+      }
+     },
+     {
+      "tok": 20104363,
+      "prompt": "<|endoftext|>ready(function(){\n\n\tvar $overlay = $('<div id=\"overlay\"></div>');\n\tvar $image = $(\"<img>\");\n\tvar $caption = $(\"<p></p>\");\n\tvar $prev = $(\"<button type='button' id='prev' class='next-prev'></button>\");\n\tvar $next = $(\"<button type='button' id='next' class='next-prev'></button>\");\n\tvar $exit = $(\"<button type='button' id='exit' class='exit'></button>\");\n\n\t//An image to overlay\n\t$overlay.append($image);\n\n\n\t//A caption to overlay\n\t$overlay.append($caption);\n\n\t$overlay.append($prev);\n\t$overlay.append($next);\n\t$overlay.append($exit);\n\n\n\t//Add overlay\n\t$(\"body\").append($overlay);\n\n\n\n\t//Capture the click event\n\t$('#gallery a').click(function(event){\n\t\t\n\t\tevent.preventDefault();\n\n\t\tvar index = $(\"#gallery a\").index(this);\n\t\tconsole.log('This index is: '+ index);\n\n\t\tvar imageLocation = $(this).attr('href');\n\n\n\t\t//Update overlay with the image linked in the link\n\t\t$image.attr('src', imageLocation);\n\n\t\t//Show the overlay\n\t\t$overlay.slideDown(1000);\n\n\t\t//Get the alt",
+      "marked_token": " alt",
+      "n_tokens": 257,
+      "a_before": 19.34267234802246,
+      "a_after": {
+       "identity": 19.34267234802246,
+       "own": 10.035602569580078,
+       "crossO": 17.788516998291016,
+       "crossK_c4": 18.560216903686523,
+       "random": 19.24638557434082
+      }
+     },
+     {
+      "tok": 20061436,
+      "prompt": "<|endoftext|>('#text').value;\n    Reset();\n    if (text == \"\") {\n        alert(\"Bo\u015f de\u011fer girdiniz.\");\n    } else {\n        var ol = document.querySelector('#todoList');\n        var li = document.createElement('li');\n        var textLi = document.createTextNode(text);\n        li.appendChild(textLi);\n        ol.appendChild(li);\n        saveList();\n    }\n});\n\nfunction Reset() {\n    document.getElementById('text').value = \"\";\n}\n<|endoftext|>var journey_log;\n\nfunction addEvent(elm, evType, fn, useCapture){\n\tif (elm.addEventListener) { //W3C\n\t\telm.addEventListener(evType, fn, useCapture);\n\t\treturn true;\n\t}\n\telse if (elm.attachEvent) { //IE\n\t\tvar r = elm.attachEvent('on'+evType, function() {fn.call(elm);});\n\t\treturn r;\n\t}\n\telse { // <IE\n\t\telm['on' + evType] = fn;\n\t}\n}\n\nfunction evalJourneyLog(){\n\tif (xmlhttp.readyState == 4){\n\t\tjourney_log = eval('(' + xmlhttp.responseText + ')');\n\t\t}\n\t}\n\nfunction loadJSON(){\n\tif (window.XMLHttpRequest){// code for IE7+\n\t  xmlhttp=new XMLHttpRequest();\n\t  }\n\telse{// code for",
+      "marked_token": " for",
+      "n_tokens": 257,
+      "a_before": 8.642796516418457,
+      "a_after": {
+       "identity": 8.642796516418457,
+       "own": 3.7420637607574463,
+       "crossO": 4.3722333908081055,
+       "crossK_c4": 8.29914379119873,
+       "random": 8.74066162109375
+      }
+     },
+     {
+      "tok": 2113612,
+      "prompt": "<|endoftext|> where I did NOT stress the importance of great content for a site.\n\n    HOWEVER, I also stress the importance of proper site pathing, good site architecture, good code, good links (internal and external), great user interface and user experience (for conversions and site stickiness) and the list goes on and on. (How to handle redirects, URL construction, code types, meta",
+      "marked_token": " meta",
+      "n_tokens": 78,
+      "a_before": 17.722414016723633,
+      "a_after": {
+       "identity": 17.722414016723633,
+       "own": 4.79248571395874,
+       "crossO": 14.974030494689941,
+       "crossK_c4": 14.296650886535645,
+       "random": 17.722414016723633
+      }
+     },
+     {
+      "tok": 9901970,
+      "prompt": "<|endoftext|> to 5000 for real fun\n\t\tvar n = 10;\n\t\ttodos = [];\n\t\tfor(var i=0; i<n; ++i) {\n\t\t\ttodos.push(Todo.create('Todo ' + i));\n\t\t}\n\t}\n\treturn todos;\n}\n\nfunction findId(el) {\n\tvar id;\n\twhile(el !== null) {\n\t\tid = el.getAttribute('data-id');\n\t\tif(id) {\n\t\t\treturn id;\n\t\t}\n\t\tel = el.parentNode;\n\t}\n\treturn -1;\n}\n\nfunction findTodoIndex(id, todos) {\n\tfor(var i=0, l=todos.length; i<l; ++i) {\n\t\tif(todos[i].id === id) {\n\t\t\treturn i;\n\t\t}\n\t}\n\treturn -1;\n}\n\nvar id = 0;\nfunction Todo(id, description, complete) {\n\tthis.id = id;\n\tthis.description = description;\n\tthis.complete = complete;\n}\n\nTodo.create = function(description) {\n\treturn new Todo('' + Date.now() + (++id), description, false);\n};\n\nfunction preventDefault(e) {\n\te.preventDefault();\n}\n\nfunction match(query) {\n\treturn function(e) {\n\t\treturn e.target.matches(query);\n\t}\n}\n<|endoftext|>var xmlHttp = createObject();\n\n\n\nfunction createObject(){\n\n\tvar",
+      "marked_token": "\tvar",
+      "n_tokens": 257,
+      "a_before": 5.088658809661865,
+      "a_after": {
+       "identity": 5.088658809661865,
+       "own": 2.1293954849243164,
+       "crossO": 2.8616199493408203,
+       "crossK_c4": 4.4316911697387695,
+       "random": 5.088658809661865
+      }
+     },
+     {
+      "tok": 12449729,
+      "prompt": "<|endoftext|> e-commerce operation.\n\nWe asked a panel of 13 successful entrepreneurs to share their best advice for generating high-quality, organic search traffic to their business websites. Here\u2019s what they had to say:\n\n1. Focus on the Long Tail\n\nIf you are a new site, it can be difficult to go after popular keywords right away. I find it better to write many quality articles on very specific keywords than to go after the ones with more search traffic. A great benefit of staying focused with long-tail key terms is that they usually convert better, as well. To help with this, I recommend a tool called HitTail, which drives targeted search visitors to your website by focusing on the most promising organic keywords in your existing traffic.\n\nLawrence Watkins, Great Black Speakers\n\n2. Stick Around\n\nThe longer you are in business and producing quality online content, the more likely you are to pop up in search results for all related keywords. Starting a blog or churning out a bunch of articles is all fine and good, but keeping those activities going for years as opposed to months (or weeks) makes a huge difference.\n\nAlexandra Levit, Inspiration at Work\n\n3. Optimize Your Articles\n\nThere are three main ingredients to a successfully optimized web page or article: your meta",
+      "marked_token": " meta",
+      "n_tokens": 257,
+      "a_before": 11.109830856323242,
+      "a_after": {
+       "identity": 11.109830856323242,
+       "own": 1.971152424812317,
+       "crossO": 9.22851276397705,
+       "crossK_c4": 8.521636009216309,
+       "random": 11.109830856323242
+      }
+     }
+    ]
+   },
+   "K_c4": {
+    "cluster": 4,
+    "arms": [
+     "Kown_c4",
+     "reverse_c4"
+    ],
+    "falls": {
+     "Kown_c4": 0.6500988531129898,
+     "reverse_c4": 0.04163818421689363
+    },
+    "contexts": [
+     {
+      "tok": 1669523,
+      "prompt": "<|endoftext|> *In the [http://www.gamefaqs.com/features/top10/2244.html list] of top 10 box art misrepresentations], #10 mentions &quot;Often, you'll find epic drawings of spaceships and dragons on a cover, only to find they've been reduced to mediocre triangles and 'fhwqwgads' [sic] within the game.&quot;<br /> <br /> == The Game Rag ==<br /> {{sitelanguagenotice}}<br /> In [http://www.thegamerag.com/archives/2006/07/feature_my_24_hours_with_g4tv_2.php My 24 Hours With G4TV], the author writes at 3am: &quot;[I]t's late and I'm getting tired. I begin to go slightly insane, and draw [[Trogdor]] on the bottom of my foot.&quot; A [http://www.thegamerag.com/pics/Foot1.jpg photo] of his drawing is included in the article, sans wings.<br /> <br /> == GamesRadar ==<br /> [http://www.gamesradar.com/us/index.jsp GamesRadar] featured a video for [[Wikipedia:Ult",
+      "marked_token": "Ult",
+      "n_tokens": 257,
+      "a_before": 12.130363464355469,
+      "a_after": {
+       "Kown_c4": 2.7254786491394043,
+       "reverse_c4": 12.091044425964355
+      }
+     },
+     {
+      "tok": 2931341,
+      "prompt": "<|endoftext|> and make cash. In order so that you can profit in the long term the strategy hit price must be above 50%. 60 to 70 % win price is extra perfect so as to cover expenses and different charges. To create an account you must make a deposit. It\u2019s going to make their explicit brain sharp. Once you have narrowed down the theme, will probably be simpler so that you can get the decorations, cake, get together favours and many others. based on it. In the event that they get 8 seed, the Lakers can seriously be in trouble. You do not need to attend till you get house so you possibly can name your bookmaker or go to the outlet.\n\nYou can place bets on almost all the sports \u2013 Soccer, Soccer, Basketball, Hockey and all other standard video games. This type of want introduced ruckus amongst sports activities betting suppliers and builders. You additionally must learn how long it will likely be after you\u2019ve gotten won for the funds to be placed into your account. There are many alternative betting programs out there which might be making individuals a lot of money each week. If you don\u2019t have a winning plan or strategy, you then might be on the verge of losing a lot of money. As an example, Ult",
+      "marked_token": " Ult",
+      "n_tokens": 257,
+      "a_before": 2.1221160888671875,
+      "a_after": {
+       "Kown_c4": 0.675837516784668,
+       "reverse_c4": 1.8548898696899414
+      }
+     },
+     {
+      "tok": 3080285,
+      "prompt": "<|endoftext|> know about. Before long the idiots don't even know what they're doing anymore. With the immense amount of hype that followed the so-called \u201cPerfect\u201d OoT, many thought Majora's Mask would be another hit. In reality, it was, but thanks to the idiots who run the media, the game got shot down like a duck flying in hunting season.\n\nThree's Company\nComing off of sticking his sword through Gannon's furry hide, we find",
+      "marked_token": " find",
+      "n_tokens": 95,
+      "a_before": 33.504669189453125,
+      "a_after": {
+       "Kown_c4": 18.351743698120117,
+       "reverse_c4": 32.523128509521484
+      }
+     },
+     {
+      "tok": 3051352,
+      "prompt": "<|endoftext|>  \u2022 Enter the Matrix has three driving levels. If you play as Niobe, you get to be the driver while Ghost takes shots at the enemy vehicles, and if you're playing as Ghost you get to be the gunner while Niobe drives through the level. The problem? Apparently the AI-controlled Niobe completely flunked out of driving school, because she can't go five seconds without crashing into something and more than likely getting stuck (this is most aggravating in the final driving level, where you're trying to escape from the Twins, who are following after and shooting at you, and are also completely invincible.)\n  \u2022 Space Pirates, in the stealth section of Metroid: Zero Mission, will raise an alarm and mercilessly chase you if they spot you. However, you can cause them to call off the alarm if you can keep them from spotting you for a short period of time (or going to a prescripted area to shake the heat). This is despite the fact that you are the one solely responsible for the destruction of their leader not three hours ago and you are now unarmored and vulnerable. It's also worth noting that the shots they fire at you will kill each other if you can line them up right.\n    \u2022 In Met",
+      "marked_token": " Met",
+      "n_tokens": 257,
+      "a_before": 13.663623809814453,
+      "a_after": {
+       "Kown_c4": 2.925926923751831,
+       "reverse_c4": 9.08015251159668
+      }
+     },
+     {
+      "tok": 1704411,
+      "prompt": "<|endoftext|>quot;This is private property. Trespassers will be burninated.&quot;.<br /> *In Whisperwind Cove one of the items you obtain in one of the floors from a dwarf is called 'Witches Brew&quot;<br /> **Both these areas were exclusively for the GBA version of the games, and were not on the original copies for the NES, or in the PlayStation remake Final Fantasy Origins on which Dawn of Souls is based.<br /> <br /> == ''[[Wikipedia:Final Fantasy XI|Final Fantasy XI]]'' ==<br /> * One of the possible names for the Dragoon class' wyvern pet is &quot;Trognor&quot;.<br /> <br /> == ''[[Wikipedia:Final Fantasy XIV|Final Fantasy XIV]]'' ==<br /> The flavor text when selecting the training dummy for the Nidhogg's Rage trial (which involves an elder dragon who possesses the body of a knight) says &quot;He who harkens to rambling bard's ballad of man who was dragon man who was maybe just dragon obsessed with burning people and thatched-roof cottages is either great warrior or great fool.&quot;<br /> <br /> == ''[[Wikipedia:Fort",
+      "marked_token": "Fort",
+      "n_tokens": 257,
+      "a_before": 5.347947120666504,
+      "a_after": {
+       "Kown_c4": 1.248718500137329,
+       "reverse_c4": 5.384843349456787
+      }
+     },
+     {
+      "tok": 13442456,
+      "prompt": "<|endoftext|> which adapters can and have been made to use the original controllers). It would cost MAYBE $100 in components (I could build such a system around a\n      \u2022 Re:Heck.... (Score:3, Insightful)\n\n        by Chris Burke (6130)\n        They are using the iTunes example for video games, however iTunes always had the ability to import your current CD collection.\n\n        And your tape collection? And your vinyl and eight-track collection? Okay, if you had a tape/record/8-track player you could record onto your computer, encode, and then add it, but that requires compatible players and inputs, analgous to owning an older game console which you could just use instead, which brings me to the Wii virtual console:\n\n        How would this work? Without providing\n      \u2022 dont want to have to pay $10-20 to buy it again.\n\n        Luckily, the price point is $4.99 to $7.99. And, frankly, I'd pay that to play Zelda 2 again; with current gas prices it's cheaper than the trip to the mall alone, let alone the hour or four it takes to track down a copy. And, god forbid I want something rare, like Lolo 3, Nob",
+      "marked_token": " Nob",
+      "n_tokens": 257,
+      "a_before": 10.095291137695312,
+      "a_after": {
+       "Kown_c4": 4.658451080322266,
+       "reverse_c4": 10.227255821228027
+      }
+     },
+     {
+      "tok": 2942197,
+      "prompt": "<|endoftext|> the site doesn't focus on what I'm interested in\". Big deal. The site is focused on anything the people who work on it make it focus on. Just to show you how it works, I'm starting a new section about interpreted games today. Those haven't been on the site before, now they are. The same way, you could just add whatever you feel has been neglected here so far. The first game: Anchorhead (Interpreter).\nMr Creosote\n\n2009-08-06\n\nDue to time constraints (I love how pro that sounds) we can't add many games lately. I suppose you noticed that these covers, like the one (just added) for Rampart (PC) are being added instead of games.\n\nWell, you can help us. Writing a review. It just takes a few minutes and little work, try it.\n\n2009-08-04\n\nContinuing with the boxshots, Ultima Underworld 2: Labyrinth of Worlds (PC) is the next on the list.\n\n2009-08-02\n\nUltima Underworld: The Stygian Abyss (PC) has just received the boxshot treatement.\n\n2009-07-31\n\nThis time we have another boxshot, for Ult",
+      "marked_token": " Ult",
+      "n_tokens": 257,
+      "a_before": 3.1449038982391357,
+      "a_after": {
+       "Kown_c4": 0.08842884749174118,
+       "reverse_c4": 3.191495180130005
+      }
+     },
+     {
+      "tok": 1679165,
+      "prompt": "<|endoftext|> &quot;the ability to sing like both a Latina schoolgirl and Homsar in the same verse.&quot;<br /> *The entry for [http://www.progressiveboink.com/archive/ihbfd/cheese.htm Cheese] (from the cartoon series &quot;Foster's Home for Imaginary Friends&quot;) in the [http://www.progressiveboink.com/archive/ihbfd.htm Internet Hanna-Barbera Fashion Database] describes the show as being &quot;located just down the block from Trogdor the Burninator and across the street from Juggernaut calling people b****es.&quot;<br /> *In a review of [http://www.progressiveboink.com/archive/lambchopchanukah.html Lamb Chop's Special Chanukah], the character Charlie Horse's use of a computer is compared to Strong Bad in the form of an email asking how he types with hooves on his hands. The email is signed, &quot;crapfully yours, crapface mccrappington, asbury park, nj.&quot;<br /> *[http://hyspace.progressiveboink.com/volvagia.html Volvagia's HySpace profile] lists two reasons why he was revived by Ganond",
+      "marked_token": "ond",
+      "n_tokens": 257,
+      "a_before": 0.7780817747116089,
+      "a_after": {
+       "Kown_c4": 0.2398049533367157,
+       "reverse_c4": 0.8459690809249878
+      }
+     },
+     {
+      "tok": 13253965,
+      "prompt": "<|endoftext|> isn\u2019t user friendly enough.\n\nI believe most people play games for enjoyment - the idea of \u201cenjoyment\u201d - for most is happy times, smiles, laughs, etc. The idea that somebody would spend their time on a game for their own evil purposes means there is an underlying problem that has LEAD to them becoming a troll. A truely evil nature in someone\u2019s soul \u2026 WELL\u2026 I would say it\u2019s about the same ratio has Good people living a normal life to people who are in a prison cell\u2026 and without looking up actual numbers, I\u2019m betting it\u2019s quite small.\n\nAFK\u2019s are a little more complicated and it can happen to the best of us. but again, it\u2019s a behavior that needs to be accounted for.\n\nAnyway, back to my original point, they are creating more work than they can handle. Can trolling and afk be reduced through clever marketing? rewards? achievements? squashing bugs? A better U.I ? I believe so. It\u2019s just a question of whether the team at SEMC is up to the task. Can they do it? will they ? when?\n\nRemember it is a game. I find the notion of \u201cquitting a game\u201d\u2026 a bit ludicrous. I still have a saved file for final",
+      "marked_token": " final",
+      "n_tokens": 257,
+      "a_before": 7.285335540771484,
+      "a_after": {
+       "Kown_c4": 4.817684173583984,
+       "reverse_c4": 6.9492998123168945
+      }
+     },
+     {
+      "tok": 13380221,
+      "prompt": "<|endoftext|>11. SasoriSekinetsu\n\n    PTS drift\n\n    People asked to increase sensitivity, they\u2019ve done it. They increased the scale on aiming, so previous values won\u2019t be impacted, however the \u201cmovement\u201d scale is still only to 100, so if it\u2019s too fast, turn it down. They\u2019ve basically doubled the sensitivity range, so set it to 50 for it to be the same as previous.\n  12. SasoriSekinetsu\n\n    Xbox PTS servers\n\n    They\u2019ve increased the sensitivity settings, this also includes \u201cmovement\u201d The scale is still to 100, but it\u2019ll move you faster, if it\u2019s too fast turn it down.\n  13. SasoriSekinetsu\n\n    PTS Sensitivity Issue\n\n    Tried a few rounds on the PTS, it\u2019s garbage, gone back to playing the normal game.\n  14. SasoriSekinetsu\n\n    Miramar Map Coming to Xbox Test Server April 24\n\n    Announcement: We are taking the test servers offline to address some server & matchmaking issues. Lasted all of 50 minutes.... not like they\u2019ve had time to prepare for launch or anything<|endoftext|>\n\nGo Back!\n\nPitbull Slug and Ant",
+      "marked_token": " Ant",
+      "n_tokens": 257,
+      "a_before": 0.8739727735519409,
+      "a_after": {
+       "Kown_c4": 0.565570592880249,
+       "reverse_c4": 1.0149627923965454
+      }
+     },
+     {
+      "tok": 3054683,
+      "prompt": "<|endoftext|> did stretch the bar at the time for the Game Boy Advanced. It was remarkably fluid despite the pixel count being lower than fifteen for particular sprites. The control scheme and driving performed decently for the extremely limited physics engine it was rooted to. But the catch here is, a felony can be really unpredictable unless you try and figure out how to piss off the police and blinking pedestrian sprites. Why is this stupid on the A.I.'s end? Particular illegal crimes such as driving on the sidewalk and stealing cars would occasionally become \"legal\" and no authorities will pursue.\n  \u2022 In The Godfather, expect that pedestrians will somehow, in an attempt to jump out of the way of your car, instead fling themselves into your path. Especially annoying, when you consider that any contact between a moving car and a civilian, at any speed, is almost universally a One-Hit Kill.\n  \u2022 In The Uncanny X-Men for the NES, one-player mode would saddle the player with a computer-controlled ally so unfathomably stupid that players found it most convenient to get the enemies to put it out of its misery.\n    The Angry Video Game Nerd: You could do better if you played the game blindfolded. That's no exaggeration.\n  \u2022 In Grand",
+      "marked_token": " Grand",
+      "n_tokens": 257,
+      "a_before": 13.603555679321289,
+      "a_after": {
+       "Kown_c4": 5.93765115737915,
+       "reverse_c4": 13.875627517700195
+      }
+     },
+     {
+      "tok": 2893455,
+      "prompt": "<|endoftext|>, I like it.\n\nThank you all, TCF, for all the fun I had the past years, they really have made a great impact during my stay. They've really improved me all-around.\nThose were truly years to be remembered. Onwards to more great stuff to come! :D\n\nEDIT: changed spooky armor's head so it's not looking too off with the version generation. Prevents confusion.\n\nEDIT2: Added a list of the references for the curious.\nShadow Armor: Self interprentation\nMolten Armor: @neoselket\nJungle Armor: Suweeka's artwork\nNecro Armor: @Jerion 'Wyverntamer' Kr\u00e0l\n\nCobalt Armor: @Terra Branford\nMytril Armor: Self Interprentation.\nAdamantite Armor: @Axios\nHallowed Armor: Self Interprentation\n\nTurtle Armor: @SolaR\nShroomite Armor (Flame dye): @Dire Sigma\nSpectre Armor: Self Interprentation\nSpooky Armor: @Ampex\n\nNebula Armor: Crowno's artwork\nSolar Armor: @TheQuietBisharp\nVortex Armor: Rundas from Met",
+      "marked_token": " Met",
+      "n_tokens": 257,
+      "a_before": 5.588520526885986,
+      "a_after": {
+       "Kown_c4": 0.6573827862739563,
+       "reverse_c4": 4.118865013122559
+      }
+     }
+    ]
+   }
+  }
+ }
+}

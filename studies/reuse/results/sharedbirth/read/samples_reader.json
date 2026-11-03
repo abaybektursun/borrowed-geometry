@@ -1,0 +1,220 @@
+{
+ "per_load": {
+  "t07": {
+   "rows": 18,
+   "units": 18,
+   "contexts": 210,
+   "prompt_ends_with_marked_token": 210,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 4.3841431535995604e-08
+  },
+  "t08": {
+   "rows": 33,
+   "units": 33,
+   "contexts": 287,
+   "prompt_ends_with_marked_token": 287,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 9.908789427529036e-08
+  },
+  "t09": {
+   "rows": 24,
+   "units": 24,
+   "contexts": 252,
+   "prompt_ends_with_marked_token": 252,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 1.404207125181879e-07
+  },
+  "t10": {
+   "rows": 60,
+   "units": 60,
+   "contexts": 582,
+   "prompt_ends_with_marked_token": 582,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 1.3180114837147137e-07
+  },
+  "t11": {
+   "rows": 57,
+   "units": 57,
+   "contexts": 515,
+   "prompt_ends_with_marked_token": 515,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 1.1927701315467463e-07
+  },
+  "t12": {
+   "rows": 150,
+   "units": 150,
+   "contexts": 1558,
+   "prompt_ends_with_marked_token": 1558,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 1.258998766767839e-07
+  },
+  "t13": {
+   "rows": 210,
+   "units": 210,
+   "contexts": 2036,
+   "prompt_ends_with_marked_token": 2036,
+   "max_abs_a_before_diff": 0.0,
+   "max_abs_a_after_diff": 0.0,
+   "max_abs_fall_diff": 0.0,
+   "max_rel_signed_silu_g_u_minus_a_before": 1.260666742641985e-07
+  }
+ },
+ "examples": [
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__own",
+   "arm": "own_direct_m50",
+   "job_fall": 0.361425005441862,
+   "tok": 15806927,
+   "marked_token": "iolet",
+   "prompt_tail": "ca and its micro-organisms as analogues for extraterrestial life and wrote a number of important reviews on ultra-violet",
+   "a_before": 0.7384585738182068,
+   "a_after": 0.3627335727214813,
+   "fall": 0.5087963149429439
+  },
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__crossO",
+   "arm": "crossO_direct_m50",
+   "job_fall": 0.13045130901390645,
+   "tok": 15806927,
+   "marked_token": "iolet",
+   "prompt_tail": "ca and its micro-organisms as analogues for extraterrestial life and wrote a number of important reviews on ultra-violet",
+   "a_before": 0.7384585738182068,
+   "a_after": 0.6416235566139221,
+   "fall": 0.1311312789065449
+  },
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__crossK_c0",
+   "arm": "crossK_c0_direct_m50",
+   "job_fall": 0.04998554372943295,
+   "tok": 15806927,
+   "marked_token": "iolet",
+   "prompt_tail": "ca and its micro-organisms as analogues for extraterrestial life and wrote a number of important reviews on ultra-violet",
+   "a_before": 0.7384585738182068,
+   "a_after": 0.6738839745521545,
+   "fall": 0.08744512089848006
+  },
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__random",
+   "arm": "random_direct_m50",
+   "job_fall": 0.11021324571149871,
+   "tok": 15806927,
+   "marked_token": "iolet",
+   "prompt_tail": "ca and its micro-organisms as analogues for extraterrestial life and wrote a number of important reviews on ultra-violet",
+   "a_before": 0.7384585738182068,
+   "a_after": 0.6797913312911987,
+   "fall": 0.07944554319908366
+  },
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__Kown_c0",
+   "arm": "Kown_c0_direct_m50",
+   "job_fall": 0.7083918189236977,
+   "tok": 15960055,
+   "marked_token": " greenhouse",
+   "prompt_tail": "on of maize have a few limitations, such as genotype dependence, time-consuming and requiring a well-equipped greenhouse",
+   "a_before": 0.7991636395454407,
+   "a_after": 0.07495345175266266,
+   "fall": 0.9062101326390478
+  },
+  {
+   "load": "t13",
+   "unit": "L06N10970-__c3__reverse_c0",
+   "arm": "reverse_c0_direct_m50",
+   "job_fall": -0.018980610456732713,
+   "tok": 15960055,
+   "marked_token": " greenhouse",
+   "prompt_tail": "on of maize have a few limitations, such as genotype dependence, time-consuming and requiring a well-equipped greenhouse",
+   "a_before": 0.7991636395454407,
+   "a_after": 0.8141193985939026,
+   "fall": -0.01871426364814177
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__own",
+   "arm": "own_direct_m50",
+   "job_fall": 0.6181173227884462,
+   "tok": 5773040,
+   "marked_token": " leakage",
+   "prompt_tail": "15 minutes, if the force of the auxiliary meter continues to be at .one Mpa remains unchanged, indicating no air leakage",
+   "a_before": 2.8200905323028564,
+   "a_after": 1.2748804092407227,
+   "fall": 0.5479292616185379
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__crossO",
+   "arm": "crossO_direct_m50",
+   "job_fall": 0.08459002205546542,
+   "tok": 5773040,
+   "marked_token": " leakage",
+   "prompt_tail": "15 minutes, if the force of the auxiliary meter continues to be at .one Mpa remains unchanged, indicating no air leakage",
+   "a_before": 2.8200905323028564,
+   "a_after": 2.6355321407318115,
+   "fall": 0.06544413714985826
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__crossK_c1",
+   "arm": "crossK_c1_direct_m50",
+   "job_fall": 0.13390781903346888,
+   "tok": 5773040,
+   "marked_token": " leakage",
+   "prompt_tail": "15 minutes, if the force of the auxiliary meter continues to be at .one Mpa remains unchanged, indicating no air leakage",
+   "a_before": 2.8200905323028564,
+   "a_after": 2.1955974102020264,
+   "fall": 0.2214443525651198
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__random",
+   "arm": "random_direct_m50",
+   "job_fall": 0.005643633385701233,
+   "tok": 5773040,
+   "marked_token": " leakage",
+   "prompt_tail": "15 minutes, if the force of the auxiliary meter continues to be at .one Mpa remains unchanged, indicating no air leakage",
+   "a_before": 2.8200905323028564,
+   "a_after": 2.7699127197265625,
+   "fall": 0.017792979339326127
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__Kown_c1",
+   "arm": "Kown_c1_direct_m50",
+   "job_fall": 0.4195179197764431,
+   "tok": 5607617,
+   "marked_token": " Potential",
+   "prompt_tail": "nce microscopy.\n\nMeasurement of ROS and Mitochondrial membrane potential (\u0394\u03a8m)\n\nROS and Mitochondrial Membrane Potential",
+   "a_before": 4.981131076812744,
+   "a_after": 2.912583827972412,
+   "fall": 0.4152766142753113
+  },
+  {
+   "load": "t10",
+   "unit": "L09N7823+__c5__reverse_c1",
+   "arm": "reverse_c1_direct_m50",
+   "job_fall": 0.08966717131388416,
+   "tok": 5607617,
+   "marked_token": " Potential",
+   "prompt_tail": "nce microscopy.\n\nMeasurement of ROS and Mitochondrial membrane potential (\u0394\u03a8m)\n\nROS and Mitochondrial Membrane Potential",
+   "a_before": 4.981131076812744,
+   "a_after": 4.799320697784424,
+   "fall": 0.03649981825907994
+  }
+ ]
+}

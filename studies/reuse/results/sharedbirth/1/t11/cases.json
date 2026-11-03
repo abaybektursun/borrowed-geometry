@@ -1,0 +1,776 @@
+{
+ "rule": "Every SPEC10 case with t_b (its items' birth), K = its K that exist at t_b (each with its birth) and K_dropped = the K born later. \u00a72: K exists at t_b when its own case was born at or before t_b, or it has no own case (b None: only an O*).",
+ "spec10_rule": "SPEC10 \u00a73: per live case A (item order, primary then fresh) every K = the c or o_star of another live case on A's pole, K not A's c or o_star,\n    once per index (ascending); cases with no K dropped.",
+ "t": "T_11",
+ "t_index": 11,
+ "cases_t15_sha256": "e3f652c77a7e99b4cfe7f97280fd9db8c91e9138920b1594484c694457ea58cd",
+ "birth_verdict_sha256": "5e16a6a5bbda3b4e8c58b10a2326bfd861200bdcbd3954be5c64888689984a73",
+ "n": {
+  "primary": 5,
+  "fresh": 3,
+  "K_reads": 11,
+  "K_dropped": 10,
+  "cases_dropped": 8
+ },
+ "by_load": {
+  "T_6": {
+   "primary": 0,
+   "fresh": 0,
+   "K_reads": 0,
+   "K_dropped": 1,
+   "cases_dropped": 1
+  },
+  "T_7": {
+   "primary": 0,
+   "fresh": 3,
+   "K_reads": 3,
+   "K_dropped": 3,
+   "cases_dropped": 1
+  },
+  "T_8": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 7,
+   "K_dropped": 2,
+   "cases_dropped": 2
+  },
+  "T_9": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 4,
+   "K_dropped": 5,
+   "cases_dropped": 5
+  },
+  "T_10": {
+   "primary": 4,
+   "fresh": 6,
+   "K_reads": 10,
+   "K_dropped": 3,
+   "cases_dropped": 2
+  },
+  "T_11": {
+   "primary": 5,
+   "fresh": 3,
+   "K_reads": 11,
+   "K_dropped": 10,
+   "cases_dropped": 8
+  },
+  "T_12": {
+   "primary": 18,
+   "fresh": 6,
+   "K_reads": 26,
+   "K_dropped": 10,
+   "cases_dropped": 5
+  },
+  "T_13": {
+   "primary": 12,
+   "fresh": 18,
+   "K_reads": 40,
+   "K_dropped": 0,
+   "cases_dropped": 0
+  }
+ },
+ "cases": [
+  {
+   "job": "L08N3846-:c1",
+   "set": "primary",
+   "pole": "L08N3846-",
+   "neuron": "L08N3846",
+   "layer": 8,
+   "c": 1,
+   "o_star": 0,
+   "K": [
+    {
+     "c": 2,
+     "pole": "L08N3846-",
+     "carriers": [
+      [
+       "L08N3846-:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      2405034,
+      2122623,
+      1118421,
+      17628666,
+      15671827,
+      10626368,
+      7191560,
+      5883884,
+      15981078,
+      921468,
+      13060584,
+      1305609
+     ],
+     "sibling": true,
+     "birth": 9
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L11N4690-:c3",
+   "set": "primary",
+   "pole": "L11N4690-",
+   "neuron": "L11N4690",
+   "layer": 11,
+   "c": 3,
+   "o_star": 1,
+   "K": [
+    {
+     "c": 2,
+     "pole": "L11N4690-",
+     "carriers": [
+      [
+       "L11N4690-:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      1520481,
+      9609511,
+      17873929,
+      7504525,
+      7472877,
+      7334181,
+      14598987
+     ],
+     "sibling": true,
+     "birth": 8
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L23N10179+:c3",
+   "set": "primary",
+   "pole": "L23N10179+",
+   "neuron": "L23N10179",
+   "layer": 23,
+   "c": 3,
+   "o_star": 2,
+   "K": [
+    {
+     "c": 4,
+     "pole": "L23N10179+",
+     "carriers": [
+      [
+       "L23N10179+:c2",
+       "O"
+      ]
+     ],
+     "tok": [
+      1669523,
+      2931341,
+      3080285,
+      3051352,
+      1704411,
+      13442456,
+      2942197,
+      1679165,
+      13253965,
+      13380221,
+      3054683,
+      2893455
+     ],
+     "sibling": false,
+     "birth": null
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L25N5377+:c1",
+   "set": "primary",
+   "pole": "L25N5377+",
+   "neuron": "L25N5377",
+   "layer": 25,
+   "c": 1,
+   "o_star": 0,
+   "K": [
+    {
+     "c": 2,
+     "pole": "L25N5377+",
+     "carriers": [
+      [
+       "L25N5377+:c0",
+       "O"
+      ]
+     ],
+     "tok": [
+      16471361,
+      9275771,
+      19050991,
+      4389339,
+      5139758,
+      13503544
+     ],
+     "sibling": false,
+     "birth": null
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L31N7529+:c4",
+   "set": "primary",
+   "pole": "L31N7529+",
+   "neuron": "L31N7529",
+   "layer": 31,
+   "c": 4,
+   "o_star": 1,
+   "K": [
+    {
+     "c": 2,
+     "pole": "L31N7529+",
+     "carriers": [
+      [
+       "L31N7529+:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      19373673,
+      19374529,
+      19376956,
+      19374536,
+      19374894,
+      19374583
+     ],
+     "sibling": false,
+     "birth": 10
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L20N8203-:c1",
+   "set": "fresh",
+   "pole": "L20N8203-",
+   "neuron": "L20N8203",
+   "layer": 20,
+   "c": 1,
+   "o_star": 2,
+   "K": [
+    {
+     "c": 0,
+     "pole": "L20N8203-",
+     "carriers": [
+      [
+       "L20N8203-:c0",
+       "J"
+      ]
+     ],
+     "tok": [
+      14704581,
+      15924639,
+      14704680,
+      14704681,
+      3820514,
+      4403909,
+      13622246,
+      760718,
+      16753388,
+      4900400,
+      16717740,
+      5756720
+     ],
+     "sibling": false,
+     "birth": 7
+    },
+    {
+     "c": 3,
+     "pole": "L20N8203-",
+     "carriers": [
+      [
+       "L20N8203-:c0",
+       "O"
+      ],
+      [
+       "L20N8203-:c2",
+       "O"
+      ]
+     ],
+     "tok": [
+      6370245,
+      16032300,
+      2983808,
+      8696491,
+      8735925,
+      15011933
+     ],
+     "sibling": false,
+     "birth": null
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L22N7806-:c3",
+   "set": "fresh",
+   "pole": "L22N7806-",
+   "neuron": "L22N7806",
+   "layer": 22,
+   "c": 3,
+   "o_star": 1,
+   "K": [
+    {
+     "c": 0,
+     "pole": "L22N7806-",
+     "carriers": [
+      [
+       "L22N7806-:c1",
+       "O"
+      ]
+     ],
+     "tok": [
+      18070180,
+      15813342,
+      6760545,
+      16195164,
+      18070272,
+      17138604,
+      15845775
+     ],
+     "sibling": false,
+     "birth": null
+    },
+    {
+     "c": 4,
+     "pole": "L22N7806-",
+     "carriers": [
+      [
+       "L22N7806-:c4",
+       "J"
+      ]
+     ],
+     "tok": [
+      18818367,
+      9144727,
+      9145997,
+      4901690,
+      15398471,
+      15325372,
+      15320536,
+      9141016,
+      9147027,
+      9138711
+     ],
+     "sibling": true,
+     "birth": 11
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  },
+  {
+   "job": "L22N7806-:c4",
+   "set": "fresh",
+   "pole": "L22N7806-",
+   "neuron": "L22N7806",
+   "layer": 22,
+   "c": 4,
+   "o_star": 1,
+   "K": [
+    {
+     "c": 0,
+     "pole": "L22N7806-",
+     "carriers": [
+      [
+       "L22N7806-:c1",
+       "O"
+      ]
+     ],
+     "tok": [
+      18070180,
+      15813342,
+      6760545,
+      16195164,
+      18070272,
+      17138604,
+      15845775
+     ],
+     "sibling": false,
+     "birth": null
+    },
+    {
+     "c": 3,
+     "pole": "L22N7806-",
+     "carriers": [
+      [
+       "L22N7806-:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      15816633,
+      17138485,
+      19691581,
+      18070282,
+      14161287,
+      4998902,
+      13461126,
+      14631413,
+      17064991
+     ],
+     "sibling": true,
+     "birth": 11
+    }
+   ],
+   "t_b": 11,
+   "K_dropped": []
+  }
+ ],
+ "dropped_cases": [
+  {
+   "job": "L06N10970-:c2",
+   "set": "primary",
+   "pole": "L06N10970-",
+   "neuron": "L06N10970",
+   "layer": 6,
+   "c": 2,
+   "o_star": 0,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 3,
+     "pole": "L06N10970-",
+     "carriers": [
+      [
+       "L06N10970-:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      15806927,
+      11216977,
+      7663479,
+      15826580,
+      7601975,
+      15826569,
+      567674,
+      9440508,
+      8934722,
+      3575880,
+      17941908,
+      6763655
+     ],
+     "sibling": false,
+     "birth": 13
+    }
+   ]
+  },
+  {
+   "job": "L08N9190+:c1",
+   "set": "primary",
+   "pole": "L08N9190+",
+   "neuron": "L08N9190",
+   "layer": 8,
+   "c": 1,
+   "o_star": 0,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 4,
+     "pole": "L08N9190+",
+     "carriers": [
+      [
+       "L08N9190+:c4",
+       "J"
+      ]
+     ],
+     "tok": [
+      13520075,
+      19433014,
+      3118401,
+      10912395,
+      7228910,
+      1892826,
+      14447813
+     ],
+     "sibling": true,
+     "birth": 12
+    }
+   ]
+  },
+  {
+   "job": "L09N10681+:c0",
+   "set": "primary",
+   "pole": "L09N10681+",
+   "neuron": "L09N10681",
+   "layer": 9,
+   "c": 0,
+   "o_star": 3,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 4,
+     "pole": "L09N10681+",
+     "carriers": [
+      [
+       "L09N10681+:c4",
+       "J"
+      ],
+      [
+       "L09N10681+:c6",
+       "O"
+      ]
+     ],
+     "tok": [
+      16095852,
+      12588083,
+      16943052,
+      1505475,
+      11127097,
+      17168986,
+      7229795,
+      17215418,
+      13655394,
+      5345321
+     ],
+     "sibling": true,
+     "birth": 12
+    },
+    {
+     "c": 6,
+     "pole": "L09N10681+",
+     "carriers": [
+      [
+       "L09N10681+:c6",
+       "J"
+      ]
+     ],
+     "tok": [
+      2521842,
+      4640510,
+      4469716,
+      11625913,
+      14740334,
+      3402346,
+      16767741,
+      13230023
+     ],
+     "sibling": false,
+     "birth": 13
+    }
+   ]
+  },
+  {
+   "job": "L12N5641+:c2",
+   "set": "primary",
+   "pole": "L12N5641+",
+   "neuron": "L12N5641",
+   "layer": 12,
+   "c": 2,
+   "o_star": 5,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 0,
+     "pole": "L12N5641+",
+     "carriers": [
+      [
+       "L12N5641+:c0",
+       "J"
+      ]
+     ],
+     "tok": [
+      3331207,
+      3331319,
+      3331429,
+      13804731,
+      14270508,
+      5377353,
+      12506070,
+      8056603,
+      11263500,
+      19655631
+     ],
+     "sibling": false,
+     "birth": 13
+    },
+    {
+     "c": 3,
+     "pole": "L12N5641+",
+     "carriers": [
+      [
+       "L12N5641+:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      6907473,
+      499381,
+      4476874,
+      1020637,
+      16898064,
+      16898063,
+      820038,
+      7723630,
+      4110851,
+      13503487,
+      8866936,
+      17080094
+     ],
+     "sibling": true,
+     "birth": 12
+    }
+   ]
+  },
+  {
+   "job": "L18N6315+:c4",
+   "set": "primary",
+   "pole": "L18N6315+",
+   "neuron": "L18N6315",
+   "layer": 18,
+   "c": 4,
+   "o_star": 2,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 1,
+     "pole": "L18N6315+",
+     "carriers": [
+      [
+       "L18N6315+:c1",
+       "J"
+      ]
+     ],
+     "tok": [
+      5071737,
+      830928,
+      5147783,
+      16075112,
+      14241989,
+      4028232
+     ],
+     "sibling": true,
+     "birth": 12
+    }
+   ]
+  },
+  {
+   "job": "L22N10231+:c2",
+   "set": "primary",
+   "pole": "L22N10231+",
+   "neuron": "L22N10231",
+   "layer": 22,
+   "c": 2,
+   "o_star": 0,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 1,
+     "pole": "L22N10231+",
+     "carriers": [
+      [
+       "L22N10231+:c1",
+       "J"
+      ]
+     ],
+     "tok": [
+      9284407,
+      9404393,
+      9399966,
+      9411451,
+      9400175,
+      9403611,
+      9407276,
+      9416588,
+      9399195,
+      9403411,
+      9412342,
+      9413665
+     ],
+     "sibling": false,
+     "birth": 12
+    }
+   ]
+  },
+  {
+   "job": "L07N10364+:c4",
+   "set": "fresh",
+   "pole": "L07N10364+",
+   "neuron": "L07N10364",
+   "layer": 7,
+   "c": 4,
+   "o_star": 3,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 2,
+     "pole": "L07N10364+",
+     "carriers": [
+      [
+       "L07N10364+:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      9996660,
+      6947206,
+      6947472,
+      19895669,
+      9773883,
+      20086834,
+      9632688,
+      6948558,
+      6947329,
+      20062356,
+      9996712
+     ],
+     "sibling": true,
+     "birth": 12
+    }
+   ]
+  },
+  {
+   "job": "L30N6280+:c2",
+   "set": "fresh",
+   "pole": "L30N6280+",
+   "neuron": "L30N6280",
+   "layer": 30,
+   "c": 2,
+   "o_star": 0,
+   "K": [],
+   "t_b": 11,
+   "K_dropped": [
+    {
+     "c": 3,
+     "pole": "L30N6280+",
+     "carriers": [
+      [
+       "L30N6280+:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      3292833,
+      5314799,
+      5474959,
+      5474998,
+      16004413,
+      15638675,
+      16071521
+     ],
+     "sibling": true,
+     "birth": 12
+    }
+   ]
+  }
+ ]
+}

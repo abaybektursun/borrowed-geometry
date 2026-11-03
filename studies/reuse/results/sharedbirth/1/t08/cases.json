@@ -1,0 +1,358 @@
+{
+ "rule": "Every SPEC10 case with t_b (its items' birth), K = its K that exist at t_b (each with its birth) and K_dropped = the K born later. \u00a72: K exists at t_b when its own case was born at or before t_b, or it has no own case (b None: only an O*).",
+ "spec10_rule": "SPEC10 \u00a73: per live case A (item order, primary then fresh) every K = the c or o_star of another live case on A's pole, K not A's c or o_star,\n    once per index (ascending); cases with no K dropped.",
+ "t": "T_8",
+ "t_index": 8,
+ "cases_t15_sha256": "e3f652c77a7e99b4cfe7f97280fd9db8c91e9138920b1594484c694457ea58cd",
+ "birth_verdict_sha256": "5e16a6a5bbda3b4e8c58b10a2326bfd861200bdcbd3954be5c64888689984a73",
+ "n": {
+  "primary": 4,
+  "fresh": 0,
+  "K_reads": 7,
+  "K_dropped": 2,
+  "cases_dropped": 2
+ },
+ "by_load": {
+  "T_6": {
+   "primary": 0,
+   "fresh": 0,
+   "K_reads": 0,
+   "K_dropped": 1,
+   "cases_dropped": 1
+  },
+  "T_7": {
+   "primary": 0,
+   "fresh": 3,
+   "K_reads": 3,
+   "K_dropped": 3,
+   "cases_dropped": 1
+  },
+  "T_8": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 7,
+   "K_dropped": 2,
+   "cases_dropped": 2
+  },
+  "T_9": {
+   "primary": 4,
+   "fresh": 0,
+   "K_reads": 4,
+   "K_dropped": 5,
+   "cases_dropped": 5
+  },
+  "T_10": {
+   "primary": 4,
+   "fresh": 6,
+   "K_reads": 10,
+   "K_dropped": 3,
+   "cases_dropped": 2
+  },
+  "T_11": {
+   "primary": 5,
+   "fresh": 3,
+   "K_reads": 11,
+   "K_dropped": 10,
+   "cases_dropped": 8
+  },
+  "T_12": {
+   "primary": 18,
+   "fresh": 6,
+   "K_reads": 26,
+   "K_dropped": 10,
+   "cases_dropped": 5
+  },
+  "T_13": {
+   "primary": 12,
+   "fresh": 18,
+   "K_reads": 40,
+   "K_dropped": 0,
+   "cases_dropped": 0
+  }
+ },
+ "cases": [
+  {
+   "job": "L06N6273-:c1",
+   "set": "primary",
+   "pole": "L06N6273-",
+   "neuron": "L06N6273",
+   "layer": 6,
+   "c": 1,
+   "o_star": 0,
+   "K": [
+    {
+     "c": 2,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      11432093,
+      11668062,
+      18714631,
+      2556226,
+      252630,
+      252605,
+      14171114
+     ],
+     "sibling": true,
+     "birth": 8
+    },
+    {
+     "c": 3,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      301894,
+      13019575,
+      1265318,
+      16618559,
+      14503372,
+      13202426,
+      17717688,
+      2967501
+     ],
+     "sibling": true,
+     "birth": 8
+    }
+   ],
+   "t_b": 8,
+   "K_dropped": []
+  },
+  {
+   "job": "L06N6273-:c2",
+   "set": "primary",
+   "pole": "L06N6273-",
+   "neuron": "L06N6273",
+   "layer": 6,
+   "c": 2,
+   "o_star": 0,
+   "K": [
+    {
+     "c": 1,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c1",
+       "J"
+      ]
+     ],
+     "tok": [
+      14518277,
+      7496655,
+      14301960,
+      9215202,
+      12641306,
+      14444967,
+      11934105,
+      12944631,
+      7502445,
+      4224594
+     ],
+     "sibling": true,
+     "birth": 8
+    },
+    {
+     "c": 3,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      301894,
+      13019575,
+      1265318,
+      16618559,
+      14503372,
+      13202426,
+      17717688,
+      2967501
+     ],
+     "sibling": true,
+     "birth": 8
+    }
+   ],
+   "t_b": 8,
+   "K_dropped": []
+  },
+  {
+   "job": "L06N6273-:c3",
+   "set": "primary",
+   "pole": "L06N6273-",
+   "neuron": "L06N6273",
+   "layer": 6,
+   "c": 3,
+   "o_star": 0,
+   "K": [
+    {
+     "c": 1,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c1",
+       "J"
+      ]
+     ],
+     "tok": [
+      14518277,
+      7496655,
+      14301960,
+      9215202,
+      12641306,
+      14444967,
+      11934105,
+      12944631,
+      7502445,
+      4224594
+     ],
+     "sibling": true,
+     "birth": 8
+    },
+    {
+     "c": 2,
+     "pole": "L06N6273-",
+     "carriers": [
+      [
+       "L06N6273-:c2",
+       "J"
+      ]
+     ],
+     "tok": [
+      11432093,
+      11668062,
+      18714631,
+      2556226,
+      252630,
+      252605,
+      14171114
+     ],
+     "sibling": true,
+     "birth": 8
+    }
+   ],
+   "t_b": 8,
+   "K_dropped": []
+  },
+  {
+   "job": "L25N5749+:c0",
+   "set": "primary",
+   "pole": "L25N5749+",
+   "neuron": "L25N5749",
+   "layer": 25,
+   "c": 0,
+   "o_star": 3,
+   "K": [
+    {
+     "c": 1,
+     "pole": "L25N5749+",
+     "carriers": [
+      [
+       "L25N5749+:c3",
+       "O"
+      ]
+     ],
+     "tok": [
+      15556833,
+      7238722,
+      4515950,
+      11658701,
+      4034373,
+      14270745,
+      15043583,
+      12813594,
+      13044351,
+      12963113,
+      6957467
+     ],
+     "sibling": false,
+     "birth": null
+    }
+   ],
+   "t_b": 8,
+   "K_dropped": []
+  }
+ ],
+ "dropped_cases": [
+  {
+   "job": "L11N4690-:c2",
+   "set": "primary",
+   "pole": "L11N4690-",
+   "neuron": "L11N4690",
+   "layer": 11,
+   "c": 2,
+   "o_star": 1,
+   "K": [],
+   "t_b": 8,
+   "K_dropped": [
+    {
+     "c": 3,
+     "pole": "L11N4690-",
+     "carriers": [
+      [
+       "L11N4690-:c3",
+       "J"
+      ]
+     ],
+     "tok": [
+      14709061,
+      14709095,
+      11921294,
+      11962941,
+      7432434,
+      10745605,
+      18100770,
+      17320072,
+      16116121,
+      17741497
+     ],
+     "sibling": true,
+     "birth": 11
+    }
+   ]
+  },
+  {
+   "job": "L18N6315+:c2",
+   "set": "primary",
+   "pole": "L18N6315+",
+   "neuron": "L18N6315",
+   "layer": 18,
+   "c": 2,
+   "o_star": 4,
+   "K": [],
+   "t_b": 8,
+   "K_dropped": [
+    {
+     "c": 1,
+     "pole": "L18N6315+",
+     "carriers": [
+      [
+       "L18N6315+:c1",
+       "J"
+      ]
+     ],
+     "tok": [
+      5071737,
+      830928,
+      5147783,
+      16075112,
+      14241989,
+      4028232
+     ],
+     "sibling": false,
+     "birth": 12
+    }
+   ]
+  }
+ ]
+}
