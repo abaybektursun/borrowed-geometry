@@ -92,6 +92,20 @@ it on F (0.61, 0.76), and within families the top-eigenvector weight does not or
 the placement reading needs (Spearman ρ −0.07 for EM, −0.33 for RT; C26, journal S5c). Session 1's verdict stands
 alone with one family (§3.8's standing rule).
 
+**R7 correction, 2026-11-03 (S5d critic, [`critic_session2_2026-11-03.md`](critic_session2_2026-11-03.md)).** Every
+S5c number reproduces from the committed scripts under `results/q14_critic/`. Four statements above are corrected.
+(1) "as S4d predicted from GB-3's banked NLL": the run's NLL sums on windows 0–97 equal GB-3's per-window file
+exactly, so c_D(band) and Haar s0–s2 were known before the run. Only Haar s3 and s4 could move the value (they read
+0.005073 and 0.004314 against 0.005322). This is a reproduction check, not a held-out prediction (C24).
+(2) The RT/band ratio depends on the window block. Over contiguous 34-window blocks it spans 0.16–1.02 and EM/band
+1.58–8.07; the two move together. D's five costliest band windows (87, 90, 93, 91, 95) carry 42.9% of the band's
+summed cost on D; removing them raises RT/band on D from 0.905 to 1.087 (C27).
+(3) "RT cheapest on both splits" holds by 0.017 over Haar (0.924) on D. It reverses when D's five costliest band
+windows are removed (RT 1.088, Haar 0.994). The band is costlier per unit N than all seven families on F. On D, EM
+(1.42), EM_T (1.46), spec (1.77) and RT2x (1.13) are costlier per unit than the band (C27).
+(4) The Spearman ρ values cited to C26 are in the S5c journal entry and in `results/q14_critic/recompute.json`, not
+in C26. With G-SCALE passing, the frozen tree would stop at `RT-DOES-NOT-COUNT (G-DRAWS:R)` (C28).
+
 ## Predictive, novel, practical
 
 - **Predictive.** The mechanism prediction landed for the energy twin (R2, an exploratory row). H1's prediction for
@@ -224,5 +238,9 @@ against §12.1's 7.2 h; R7).
 - Session 2 (R7): `results/q14_full_a1/` (`verdict.json`, `registry.json`, `exploratory.json`, `thresholds.json`);
   figures `figures/q14_F2`, `q14_F3`, `q14_F5` from `python3 scripts/realizednull_figures.py --verdict
   studies/realizednull/results/q14_full_a1/verdict.json --out studies/realizednull/figures --only F2 F3 F5 --prefix q14_`.
+- Session-2 critic (added 2026-11-03): [`critic_session2_2026-11-03.md`](critic_session2_2026-11-03.md);
+  scripts and outputs `results/q14_critic/` (`python3 studies/realizednull/results/q14_critic/<script>.py`).
+  Figures `q14_F2`, `q14_F3`, `q14_F5` regenerated with the run's label and "the run does not count" in title,
+  caption and footer.
 - Grid, claims, journal, handoff: [`GRID.md`](GRID.md), [`CLAIMS.md`](CLAIMS.md), [`JOURNAL.md`](JOURNAL.md),
   [`HANDOFF.md`](HANDOFF.md).

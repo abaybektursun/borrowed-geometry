@@ -72,11 +72,23 @@ def _finish(plt, fig, v, key, out, prefix=""):
     t = v.get("titles", {})
     claim = t.get(key, {}).get("claim", b["claim"])
     caption = " ".join(x for x in (b["caption"], t.get(key, {}).get("caption_add")) if x)
+    status = ""
+    if v["label"].startswith("RUN-DOES-NOT-COUNT"):         # S5d critic, 2026-11-03: a run that does not count says so
+        if v["label"] not in claim:
+            claim += f"; label {v['label']}"
+        claim += " (the run does not count)"
+        status = " (the run does not count)"
+        caption = (f"Registered label {v['label']}: the run does not count; the tree stopped at the run gates, so "
+                   "every number in this figure is reported only and enters no label. ") + caption
+        if key == "F3":
+            fam = v["families"]
+            caption += " Counted draws in the fit: " + ", ".join(
+                f"{NAME[f]} {len(fam[f]['F']['used'])}" for f in ("rt", "rthalf", "rt2x")) + "."
     fig.suptitle(textwrap.fill(claim, 115), fontsize=9.5, x=0.01, y=0.985, ha="left", va="top")
     fig.text(0.01, 0.135, textwrap.fill(caption, 185), fontsize=6.4, ha="left", va="top")
     dirty = " (dirty tree)" if p["analysis"]["dirty"] else ""
     tag = f" · code tag {t['code_tag']}" if t.get("code_tag") else ""
-    footer = (f"{key} · {b['label']} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]}{tag} · "
+    footer = (f"{key} · {b['label']}{status} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]}{tag} · "
               f"analysis commit {p['analysis']['commit_sha'][:12]}{dirty} · thresholds.json sha256 "
               f"{p['thresholds_sha256']}")
     fig.text(0.01, 0.008, textwrap.fill(footer, 200), fontsize=6, color="#555555", ha="left", va="bottom")

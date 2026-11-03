@@ -34,6 +34,11 @@ bootstrap, 10,000 replicates) unless stated.
 | 14 | native mask mode (text label, image label, r_prior, r_self) and which run is the decision run | — | — | — | — | — | text CAUSAL (d_before 0.0, d_after 29.80); image IMAGE-CAUSAL (r_prior 0.0, r_self 0.3706); forced masks on, self-tests 3 of 3; decision run R2; R3 not required (`preflight`, `gates.G-MASK`) | no prediction |
 | 15 | session 2: θ_R on O3 | — | — | inside [0.877, 1.140] (weight-only residual 1.080) | — | — | **not formed**: G-DRAWS:R 0 of 40, because G-GEN rejects all 40 RT draws on D (summed ratio 0.9322–0.9475 against [0.95, 1.05]). Run label **`RUN-DOES-NOT-COUNT (G-SCALE)`**: G-SCALE 4.1290 on D against [5, 500]. Beside it, EXPLORATORY and not counted: c_F(rt)/c_F(band) over all 40 RT draws, geometric mean 0.3589 (range 0.1714–0.6930). Session-2 run `results/q14_full_a1/verdict.json` (sha256 `511e9bd8…ac0f`), `gates.G-SCALE`, `gates.G-DRAWS:R`, `families.rt.F.r` | not formed; no cell is tested (the run does not count) |
 
+**Correction to row 15, 2026-11-03 (S5d critic, `critic_session2_2026-11-03.md`).** The exploratory ratio is
+quoted on F only. On D the same ratio over all 40 RT draws is 0.9053 (range 0.670–1.334), inside H1's cell
+[0.877, 1.140]. Over contiguous 34-window blocks of windows 0–195 the ratio of mean costs spans 0.16–1.02
+(`results/q14_critic/windows.json`). Neither value counts and neither tests the row's cell (CLAIMS C27).
+
 ## Table 1 (SPEC §11's results template; every cell from `verdict.json`)
 
 | arm | draws valid / run | c_D (nats/token) | c_F (nats/token) | ppl_F | per-draw r_d on F with 95% window CI | θ_F and decision interval | power (D) | label / note |

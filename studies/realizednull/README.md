@@ -85,6 +85,17 @@ enter no label. Exploratory and not counted: the 40 RT draws cost 0.3589 of the 
 θ_R 0.4455 (C26). Two design misses: G-SCALE's floor was frozen before it was computed at 14B, and no 14B G-GEN
 calibration was run. Session 1's verdict stands alone. Figures `figures/q14_F2`, `q14_F3`, `q14_F5`.
 
+**Dated correction, 2026-11-03 (S5d critic, [`critic_session2_2026-11-03.md`](critic_session2_2026-11-03.md)).** The
+critic recomputed every session-2 number from the artifacts; all reproduce. Two sentences above say more than the
+artifacts support. (1) "the 40 RT draws cost 0.3589 of the band on F, against session 1's θ_R 0.4455" gives one
+split. On D the same ratio is 0.9053, inside H1's cell [0.877, 1.140]. Over contiguous 34-window blocks of windows
+0–195 it runs from 0.16 to 1.02, and EM/band from 1.58 to 8.07. Neither split's value replicates session 1 (C27).
+(2) "as predicted from GB-3's banked NLL": the run reproduced GB-3's NLL sums on windows 0–97 exactly, so the band's
+and Haar s0–s2's costs on D were known before the run. Only the new Haar draws s3 and s4 could have moved the value.
+It is a reproduction check, not a held-out prediction (C24). With G-SCALE passing, the frozen tree would have
+stopped at `RT-DOES-NOT-COUNT (G-DRAWS:R)` (C28). The status line's "critic pending" is closed by this review. The
+figures now carry the label and "the run does not count".
+
 ## Next
 
 Successor hypothesis, not yet pre-registered (RESULT.md, "Successor questions" item 1): deletion cost tracks the
@@ -120,6 +131,12 @@ been seen. Items 2–4 of that section list the other successors.
 | `results/q14_full_a1/` | session-2 full cell: `verdict.json` (`RUN-DOES-NOT-COUNT (G-SCALE)`), `thresholds.json`, `exploratory.json`; of `sealed/`, the per-window file, `corpus_f.json` and the 10 checked samples are tracked | current; critic pending |
 | `results/q14_gscale_prediction/` | G-SCALE on GB-3's banked per-window NLL: script, input, `gscale.json` (4.129) | closed; the prediction landed (C24) |
 | `results/q14_construct_timing/` | laptop timing of the CPU construction that set U5's placement rule | closed |
+
+**Map update, 2026-11-03 (S5d).** Added: `critic_session2_2026-11-03.md` (the session-2 critic, findings F-1 to
+F-8; closed) and `results/q14_critic/` (the critic's scripts and their JSON outputs: `recompute.json`,
+`gate_failures.json`, `windows.json`, `sample_check.json`; closed). The "critic pending" status of
+`results/q14_full_a1/` and the `HANDOFF.md` row's "critic (S5d) next" are closed: `HANDOFF.md` now records the study
+as closed on both sessions.
 
 The five process logs stay at their paths because other records cite them there: `JOURNAL.md` cites the two
 `HANDOFF_*` files; `HANDOFF.md` and the operations record cite `S4_staging.md`; SPEC and RESULT cite the GPU

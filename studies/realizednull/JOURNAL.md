@@ -2421,3 +2421,78 @@ job commit `38b12cd93592`, analysis commit `0b11850ab2b5` (dirty tree) and the t
 
 **Open.** The critic (S5d, a different model) reads the artifacts before anything is believed. `GRID.md` row 15,
 `CLAIMS.md` C23–C26, `RESULT.md` R7 and `README.md` updated in the same commit.
+
+## 2026-11-02 · S5d: session-2 critic — every number recomputed, gates shown failing, samples opened, corrections dated (times UTC, 2026-11-03)
+
+Critic and closer, Claude Opus 5.5, worktree `interp_research-realizednull`, branch `science/realizednull`, HEAD
+`edf1e3840` at the start; entry written 00:45Z. No model, no download, no rental. Report: `critic_session2_2026-11-03.md`. Scripts and outputs,
+all run from the worktree root with `python3 studies/realizednull/results/q14_critic/<script>.py`:
+`recompute.py` → `recompute.json`, `gate_failures.py` → `gate_failures.json`, `windows.py` → `windows.json`,
+`sample_check.py` → `sample_check.json`; shared loaders in `critic_lib.py`, which does not import the analysis
+script.
+
+**Recomputation.** 276 checks, 0 differ (`recompute.json → n_differ`).
+- The label is `RUN-DOES-NOT-COUNT (G-SCALE)`. G-SCALE is 0.021975 / 0.005322 = 4.129032.
+- Every arm's cost on D and F equals `verdict.json` (max abs diff 0.0).
+- G14-PRE: largest ppl rel 6.738e-4 (topsigma32). Band ΔNLL 0.0241297 and E/C 5.516049 equal GB-3's banked
+  per-window file. The NLL sums of the 10 checked arms and em_s3–s5 equal that file on all 98 windows.
+- G-GEN: rt 40 of 40 rejected (0.9322–0.9475), emt 40 of 40 (0.9142–0.9332). G-DRAWS E/M/R/T read 40/40/0/0.
+- θ_E 3.2355 [2.6546, 3.8731] and θ_M 4.2990 [3.6260, 5.2038] on F. An independent bootstrap stream gives
+  [2.6526, 3.8930] and [3.6358, 5.1961].
+- Every exploratory ratio, per-unit cost, mean-offset share, w_top1 median, Spearman ρ and block value of the S5c entry
+  reproduces to its quoted digits.
+- G-SEAL holds: the sha256 is on a line of `81c7dd57f` (23:56:42Z), and no sealed path is in that tree.
+- All 434 local run files, including the 400 untracked sample files, match the committed `_done.json` sha256 values.
+  `banks.npz` is on S3.
+- My first pass flagged 9 differences. Cause: I had divided em_zt, spec_mean and haar_mean by their own-operation
+  comparators. The §7 table divides every arm by `band`. Fixed in my script before anything was written down.
+
+**Gates shown failing** (`gate_failures.json`).
+- The frozen N1 `gates()`/`verdict()` on the run's own inputs returns `verdict.json`'s label and every gate flag.
+- One registered failing input at a time fails G-SCALE, G-GEN:rt, G14-PRE, G-ID1, G-ID3, G-ID2 and G-POS. The label
+  then names each gate.
+- G-SCALE has room to pass: band × 1.2110 gives 5.0001. The tree then passes E and M and returns
+  `RT-DOES-NOT-COUNT (G-DRAWS:R)`.
+- The analysis script's `--synthetic` cases G-SCALE, G-GEN one draw, G-DRAWS:R, G-ID1/G-ID3 on 98–195, G-ID2 and
+  G-POS all reach their labels.
+- G14-PRE's cell tests pass (`python3 -m pytest infra/vast/cells/test_realizednull_q14.py -q -k g14pre`: 3 passed).
+
+**D against F** (`windows.json`; exploratory).
+- On D the five costliest band windows (87, 90, 93, 91, 95) carry 42.9% of the band's summed cost. Without them,
+  RT/band is 1.087 and EM/band 9.45.
+- On F the five costliest band windows carry 15.5%. Without them, RT/band is 0.339 and EM/band 3.20.
+- Over 163 contiguous 34-window blocks, RT/band (ratio of means) spans 0.162–1.023 and EM/band 1.58–8.07, moving
+  together (Pearson r of logs 0.981). D is the top block inside 0–97.
+- The G-SCALE-form ratio spans 3.26–9.39 over the blocks, with 65 below 5.
+- The per-unit ordering (band costlier per unit than every family) holds on F, with or without the top windows. It
+  fails on D: EM 1.425, EM_T 1.456, spec 1.773 and RT2x 1.131 are above 1.
+
+**Samples.** Four questions on files I chose: sealed `rt_s27`, `spec_s2`, `haar_mean_s1`; open `em_s17`, `anti32`,
+`rt_zt_s3`. That is 18 windows; all hold.
+- The targets were checked against the window text by byte-level BPE decoding, because `corpus196.npy` is not in
+  the repo. A window-swap control failed, as it should.
+- Σ(−log p) equals the JSONL sum to 7.6e-5 nats per window.
+
+**Corrections, dated 2026-11-03, appended, not rewritten.**
+- README: Session-2 paragraph and directory-map note.
+- GRID: note under row 15.
+- RESULT: R7 correction and the Files list.
+- CLAIMS: header line; dated sentences on C22, C24 and C26; new C27 (window blocks) and C28 (the G-SCALE
+  counterfactual).
+- The overstatements were:
+  - "0.3589 … against session 1's θ_R" without D's 0.9053, in README and GRID.
+  - "as (S4d) predicted" / "the prediction landed" for a replay of GB-3's banked NLL, in README, RESULT and C22.
+  - "RT cheapest on both splits", which holds by 0.017 on D.
+  - The Spearman values cited to C26.
+- Correction to the S5b entry: its "em_zt/band_zt 7.113" is em_zt against `band`; em_zt/band_zt on D is 7.123.
+
+**Figures.**
+- q14_F3 and q14_F5 carried no label; q14_F2's footer read CONFIRMATORY with no "does not count".
+- `scripts/realizednull_figures.py → _finish` now adds, for a `RUN-DOES-NOT-COUNT` label, the label and "(the run
+  does not count)" to the title, a status sentence to the caption and the status to the footer. F3 also lists its
+  counted draws (RT 0, RT_half 3, RT2x 0).
+- Regenerated only q14_F2, q14_F3, q14_F5. `python3 -m pytest scripts/test_realizednull_scripts.py -q -k figures`:
+  2 passed.
+
+**Process.** The S5c executor's commits carry an Opus 5.5 line, and so does this critic. This is a separate agent
+instance, not a different model.
