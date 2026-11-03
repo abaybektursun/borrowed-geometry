@@ -41,11 +41,13 @@ def rep_onset(ids, n=10, times=3, window=100):
 def boot(rep, seed, n_boot):
     rng = np.random.default_rng(seed)
     n = len(rep["A0"])
-    rho, e2, r, d24, q41 = [], [], {a: [] for a in ARMS[1:]}, [], []
+    rho, e2, r, d24, q41, sh = [], [], {a: [] for a in ARMS[1:]}, [], [], {a: [] for a in ARMS}
     dropped = 0
     for _ in range(n_boot):
         idx = rng.integers(0, n, n)
         s = {a: rep[a][idx].mean() for a in ARMS}
+        for a in ARMS:
+            sh[a].append(s[a])
         for a in ARMS[1:]:
             r[a].append(s["A0"] - s[a])
         r1, r2, r3, r4 = s["A0"] - s["A1"], s["A0"] - s["A2"], s["A0"] - s["A3"], s["A0"] - s["A4"]
@@ -56,7 +58,7 @@ def boot(rep, seed, n_boot):
         rho.append(r2 / r1); q41.append(r4 / r1)
     pct = lambda x: [float(np.percentile(x, 2.5)), float(np.percentile(x, 97.5))]
     return {"seed": seed, "n_boot": n_boot, "rho_interval": pct(rho), "rho_draws_dropped_R1_zero": dropped,
-            "e2_interval": pct(e2), "R_intervals": {a: pct(v) for a, v in r.items()},
+            "e2_interval": pct(e2), "R_intervals": {a: pct(v) for a, v in r.items()}, "share_intervals": {a: pct(v) for a, v in sh.items()},
             "descriptive_R2_minus_R4_interval": pct(d24), "descriptive_R4_over_R1_interval": pct(q41)}
 
 
