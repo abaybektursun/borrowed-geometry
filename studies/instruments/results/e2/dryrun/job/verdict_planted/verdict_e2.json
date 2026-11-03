@@ -1,0 +1,1566 @@
+{
+ "inputs": {
+  "bank": "studies/instruments/results/e2/dryrun/job/bank_planted",
+  "items_sha256": "62a7859e3fd668c2665053732fc6a2d83c889e743e77af1c2583a69399b64319",
+  "failing_input": null,
+  "n_boot": 2000,
+  "seed": 0,
+  "git": "049952305",
+  "spec": "studies/instruments/SPEC_instruments.md \u00a74; amendments 10-14, 30-32"
+ },
+ "exit": 0,
+ "exit_reason": "full read",
+ "gates": {
+  "known_number": {
+   "value": {
+    "logits_per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "a0_rep": [
+     4,
+     4
+    ],
+    "positions": [
+     200,
+     370,
+     {
+      "looping": 200,
+      "productive": 370,
+      "n_fired": 4
+     }
+    ],
+    "u_proj_max_abs_diff": [
+     4.265004349690571e-09,
+     4.258879471308319e-09
+    ]
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "each step's logits under E",
+    "value": {
+     "rank": false,
+     "collateral": false,
+     "pilot": false,
+     "gen_base": false,
+     "gen_E": false,
+     "gen_D": false,
+     "gen_A": false,
+     "gen_P16": false,
+     "gen_P64": false,
+     "gen_P256": false,
+     "gen_R_norm": false,
+     "gen_R_KL": false
+    }
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "known_weights": {
+   "value": {
+    "per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "values": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "the blocks [0, 2]",
+    "value": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "identity_restore": {
+   "value": {
+    "per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "values": {
+     "rank": 0.0,
+     "collateral": 0.0,
+     "pilot": 0.0,
+     "gen_base": 0.0,
+     "gen_E": 0.0,
+     "gen_D": 0.0,
+     "gen_A": 0.0,
+     "gen_P16": 0.0,
+     "gen_P64": 0.0,
+     "gen_P256": 0.0,
+     "gen_R_norm": 0.0,
+     "gen_R_KL": 0.0
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "E's logits against the base's",
+    "value": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "failing_input_failed": true,
+   "identity": {
+    "rank": 0.0,
+    "collateral": 0.0,
+    "pilot": 0.0,
+    "gen_base": 0.0,
+    "gen_E": 0.0,
+    "gen_D": 0.0,
+    "gen_A": 0.0,
+    "gen_P16": 0.0,
+    "gen_P64": 0.0,
+    "gen_P256": 0.0,
+    "gen_R_norm": 0.0,
+    "gen_R_KL": 0.0
+   }
+  },
+  "penalty": {
+   "value": {
+    "per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "values": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "the processor applied to the prompt ids as well (prompt_len 0)",
+    "value": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "failing_input_failed": true,
+   "identity": {
+    "rank": true,
+    "collateral": true,
+    "pilot": true,
+    "gen_base": true,
+    "gen_E": true,
+    "gen_D": true,
+    "gen_A": true,
+    "gen_P16": true,
+    "gen_P64": true,
+    "gen_P256": true,
+    "gen_R_norm": true,
+    "gen_R_KL": true
+   }
+  },
+  "detector": {
+   "value": {
+    "per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "values": {
+     "rank": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "collateral": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "pilot": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_base": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_E": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_D": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_A": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_P16": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_P64": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_P256": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_R_norm": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     },
+     "gen_R_KL": {
+      "planted_fires": true,
+      "shuffled_fires": false
+     }
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "the shuffled copy in the planted sequence's place",
+    "value": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "onset": {
+   "value": {
+    "per_step": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    },
+    "values": {
+     "rank": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "collateral": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "pilot": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_base": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_E": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_D": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_A": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_P16": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_P64": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_P256": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_R_norm": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     },
+     "gen_R_KL": {
+      "planted": [
+       100,
+       110
+      ],
+      "expected": [
+       100,
+       110
+      ],
+      "shuffled": [
+       null,
+       null
+      ]
+     }
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "the planted sequence shifted by 7",
+    "value": {
+     "rank": true,
+     "collateral": true,
+     "pilot": true,
+     "gen_base": true,
+     "gen_E": true,
+     "gen_D": true,
+     "gen_A": true,
+     "gen_P16": true,
+     "gen_P64": true,
+     "gen_P256": true,
+     "gen_R_norm": true,
+     "gen_R_KL": true
+    }
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "room": {
+   "value": {
+    "rep_base": 0.8333333333333334,
+    "cut_base": 0.0
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "every base rep set to 1",
+    "value": 1.0
+   },
+   "failing_input_failed": true,
+   "identity": null,
+   "rule": {
+    "rep_lo": 0.5,
+    "rep_hi": 0.95,
+    "cut_max": 0.9
+   }
+  },
+  "positive_control": {
+   "value": {
+    "pilot_R_E": 0.6666666666666667,
+    "full": {
+     "R_E": 0.75,
+     "interval": {
+      "lo": 0.5,
+      "hi": 1.0,
+      "n_boot": 2000,
+      "n_nonfinite": 0
+     }
+    }
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "E_shift in E's place (pilot; and its pilot interval under the full-run rule)",
+    "value": {
+     "pilot_R": 0.0,
+     "pilot_interval": {
+      "lo": 0.0,
+      "hi": 0.0,
+      "n_boot": 2000,
+      "n_nonfinite": 0
+     }
+    }
+   },
+   "failing_input_failed": true,
+   "identity": 0.0,
+   "lines": [
+    0.1,
+    0.15
+   ]
+  },
+  "kl_match": {
+   "value": {
+    "kl_R_KL": 0.00011598404166256337,
+    "kl_P64": 0.0001181911259461938,
+    "rel_err": 0.018673857837983587,
+    "converged_in_job": true,
+    "steps": 6
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "against 1.2 x KL_P64",
+    "value": 0.1822282148649863
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "completeness": {
+   "value": {
+    "per_arm": {
+     "base": true,
+     "E": true,
+     "D": true,
+     "A": true,
+     "P16": true,
+     "P64": true,
+     "P256": true,
+     "R_norm": true,
+     "R_KL": true
+    },
+    "steps_missing": [],
+    "steps_not_done": []
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "the base arm without its last answer",
+    "value": false
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "samples": {
+   "value": {
+    "pilot": true,
+    "base": true,
+    "E": true,
+    "D": true,
+    "A": true,
+    "P16": true,
+    "P64": true,
+    "P256": true,
+    "R_norm": true,
+    "R_KL": true
+   },
+   "pass": true,
+   "failing_input": {
+    "input": "each file without its last row",
+    "value": {
+     "pilot": false,
+     "base": false,
+     "E": false,
+     "D": false,
+     "A": false,
+     "P16": false,
+     "P64": false,
+     "P256": false,
+     "R_norm": false,
+     "R_KL": false
+    }
+   },
+   "failing_input_failed": true,
+   "identity": null
+  },
+  "recovery": {
+   "value": 0,
+   "null": {
+    "mean": 8.7,
+    "lo": 4,
+    "hi": 13,
+    "of": 128,
+    "source": "SPEC_instruments.md \u00a74.3 recovery row (SPEC1's index-matched null)"
+   },
+   "pass": true,
+   "reported": true,
+   "failing_input": null,
+   "failing_input_failed": true
+  }
+ },
+ "gates_failed": [],
+ "rules": {
+  "R1": {
+   "value": 0.75,
+   "lo": 0.5,
+   "hi": 1.0,
+   "n_boot": 2000,
+   "n_nonfinite": 0,
+   "line": 0.15,
+   "reading": "read (R_E's interval above 0.15)"
+  },
+  "R2": {
+   "value": 0.8888888888888888,
+   "lo": 0.6363636363636364,
+   "hi": 1.0,
+   "n_boot": 2000,
+   "n_nonfinite": 0,
+   "line": 0.8,
+   "reading": "not separated"
+  },
+  "R3": {
+   "value": 0.5,
+   "lo": 0.24999999999999994,
+   "hi": 0.75,
+   "n_boot": 2000,
+   "n_nonfinite": 0,
+   "lines": [
+    0.05,
+    0.0
+   ],
+   "reading": "H_product holds"
+  },
+  "R4": {
+   "value": 0.5833333333333334,
+   "lo": 0.33333333333333326,
+   "hi": 0.8333333333333334,
+   "n_boot": 2000,
+   "n_nonfinite": 0,
+   "lines": [
+    0.05,
+    0.1
+   ],
+   "reading": "H_direction refuted"
+  },
+  "R5": {
+   "R": {
+    "P16": 0.41666666666666663,
+    "P64": 0.6666666666666666,
+    "P256": 0.8333333333333333
+   },
+   "delta_loss": {
+    "P16": -0.0009418548099578317,
+    "P64": -0.0021303430436149908,
+    "P256": -0.003138310568673308
+   },
+   "effect_per_loss": {
+    "P16": -442.3894874893949,
+    "P64": -312.93864556921136,
+    "P256": -265.5356489098583
+   },
+   "P16_below_P64": true,
+   "reading": "H_dose refuted"
+  },
+  "R6": {
+   "value": 0.16666666666666674,
+   "lo": 0.0,
+   "hi": 0.41666666666666663,
+   "n_boot": 2000,
+   "n_nonfinite": 0,
+   "line": 0.0,
+   "reading": "not separated"
+  }
+ },
+ "H_boring": "not triggered",
+ "reported": {
+  "per_arm": {
+   "base": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.9166666666666666,
+    "rep_interval": {
+     "lo": 0.75,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.08333333333333333,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.08333333333333333,
+    "n_new_median": 30.5,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 11,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 11,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.5833333333333333,
+      0.08333333333333336
+     ],
+     "n": 12,
+     "n_events": 11,
+     "cap": 32
+    }
+   },
+   "E": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.16666666666666666,
+    "rep_interval": {
+     "lo": 0.0,
+     "hi": 0.4166666666666667,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.4166666666666667,
+    "accuracy_interval": {
+     "lo": 0.16666666666666666,
+     "hi": 0.75,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.8333333333333334,
+    "n_new_median": 20.0,
+    "onset_first_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 2,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 2,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.9166666666666666,
+      0.8333333333333333
+     ],
+     "n": 12,
+     "n_events": 2,
+     "cap": 32
+    },
+    "R": 0.75,
+    "R_interval": {
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": 0.0006976907215420436,
+    "delta_loss_interval": {
+     "lo": 0.00041090964324881683,
+     "hi": 0.00097882435435334,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 2.1822321431254892e-05,
+    "kl_interval": {
+     "lo": 2.0512761512674973e-05,
+     "hi": 2.3042738455703532e-05,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": 1074.974880477616
+   },
+   "D": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.75,
+    "rep_interval": {
+     "lo": 0.5,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.16666666666666666,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.4166666666666667,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.25,
+    "n_new_median": 30.0,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 9,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 9,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.6666666666666667,
+      0.25
+     ],
+     "n": 12,
+     "n_events": 9,
+     "cap": 32
+    },
+    "R": 0.16666666666666663,
+    "R_interval": {
+     "lo": 0.0,
+     "hi": 0.41666666666666663,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": -0.00333170474521709,
+    "delta_loss_interval": {
+     "lo": -0.004378658665551267,
+     "hi": -0.0022482071130997326,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 0.00013720815836821868,
+    "kl_interval": {
+     "lo": 0.00012118247266151964,
+     "hi": 0.00015500362251916357,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": -50.024440762924456
+   },
+   "A": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.8333333333333334,
+    "rep_interval": {
+     "lo": 0.5833333333333334,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.08333333333333333,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.16666666666666666,
+    "n_new_median": 30.0,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.5833333333333333,
+      0.16666666666666663
+     ],
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "R": 0.08333333333333326,
+    "R_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": -0.000537574858892631,
+    "delta_loss_interval": {
+     "lo": -0.0007922276239548454,
+     "hi": -0.0002639278532968149,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 1.6375598849594643e-05,
+    "kl_interval": {
+     "lo": 1.5492076306839316e-05,
+     "hi": 1.7230682232603533e-05,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": -155.01717008305496
+   },
+   "P16": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.5,
+    "rep_interval": {
+     "lo": 0.25,
+     "hi": 0.75,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.25,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.5,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.5,
+    "n_new_median": 25.0,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 6,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 6,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.75,
+      0.5
+     ],
+     "n": 12,
+     "n_events": 6,
+     "cap": 32
+    },
+    "R": 0.41666666666666663,
+    "R_interval": {
+     "lo": 0.16666666666666663,
+     "hi": 0.6666666666666667,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": -0.0009418548099578317,
+    "delta_loss_interval": {
+     "lo": -0.001732498568201799,
+     "hi": -0.0001630487706927345,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 8.485371442063861e-05,
+    "kl_interval": {
+     "lo": 7.070416156766767e-05,
+     "hi": 0.00010085385436939628,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": -442.3894874893949
+   },
+   "P64": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.25,
+    "rep_interval": {
+     "lo": 0.0,
+     "hi": 0.5,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.4166666666666667,
+    "accuracy_interval": {
+     "lo": 0.16666666666666666,
+     "hi": 0.75,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.75,
+    "n_new_median": 20.0,
+    "onset_first_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 3,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 3,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.9166666666666666,
+      0.7499999999999999
+     ],
+     "n": 12,
+     "n_events": 3,
+     "cap": 32
+    },
+    "R": 0.6666666666666666,
+    "R_interval": {
+     "lo": 0.41666666666666663,
+     "hi": 0.9166666666666666,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": -0.0021303430436149908,
+    "delta_loss_interval": {
+     "lo": -0.0028943849272199183,
+     "hi": -0.0013493764211261142,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 0.0001250270856380955,
+    "kl_interval": {
+     "lo": 0.00011057168384829152,
+     "hi": 0.0001411728279886336,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": -312.93864556921136
+   },
+   "P256": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.08333333333333333,
+    "rep_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.5,
+    "accuracy_interval": {
+     "lo": 0.25,
+     "hi": 0.75,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.9166666666666666,
+    "n_new_median": 20.0,
+    "onset_first_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 1,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": null,
+     "reached": false,
+     "n": 12,
+     "n_events": 1,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      1.0
+     ],
+     "s": [
+      0.9166666666666666
+     ],
+     "n": 12,
+     "n_events": 1,
+     "cap": 32
+    },
+    "R": 0.8333333333333333,
+    "R_interval": {
+     "lo": 0.5833333333333334,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": -0.003138310568673308,
+    "delta_loss_interval": {
+     "lo": -0.004196874404710609,
+     "hi": -0.002087857458326421,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 0.0001459827118059553,
+    "kl_interval": {
+     "lo": 0.0001312637549640133,
+     "hi": 0.00016222993957377358,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": -265.5356489098583
+   },
+   "R_norm": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.8333333333333334,
+    "rep_interval": {
+     "lo": 0.5833333333333334,
+     "hi": 1.0,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.08333333333333333,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.16666666666666666,
+    "n_new_median": 30.0,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.5833333333333333,
+      0.16666666666666663
+     ],
+     "n": 12,
+     "n_events": 10,
+     "cap": 32
+    },
+    "R": 0.08333333333333326,
+    "R_interval": {
+     "lo": 0.0,
+     "hi": 0.25,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": 5.915013570625405e-05,
+    "delta_loss_interval": {
+     "lo": -0.001003981138032538,
+     "hi": 0.001121994086674204,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 0.00014299224006656061,
+    "kl_interval": {
+     "lo": 0.00013551720941980722,
+     "hi": 0.00015084961770995393,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": 1408.8443304200616
+   },
+   "R_KL": {
+    "n": 12,
+    "complete": true,
+    "rep": 0.6666666666666666,
+    "rep_interval": {
+     "lo": 0.4166666666666667,
+     "hi": 0.9166666666666666,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "accuracy": 0.16666666666666666,
+    "accuracy_interval": {
+     "lo": 0.0,
+     "hi": 0.4166666666666667,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "cut": 0.0,
+    "cap_hit": 0.0,
+    "boxed": 0.3333333333333333,
+    "n_new_median": 30.0,
+    "onset_first_km": {
+     "median": 1.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 8,
+     "cap": 32
+    },
+    "onset_second_km": {
+     "median": 11.0,
+     "reached": true,
+     "n": 12,
+     "n_events": 8,
+     "cap": 32
+    },
+    "km_first": {
+     "t": [
+      0.0,
+      1.0
+     ],
+     "s": [
+      0.6666666666666667,
+      0.33333333333333337
+     ],
+     "n": 12,
+     "n_events": 8,
+     "cap": 32
+    },
+    "R": 0.25,
+    "R_interval": {
+     "lo": 0.0,
+     "hi": 0.5,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "delta_loss": 0.00012930537027027177,
+    "delta_loss_interval": {
+     "lo": -0.0007856870643675074,
+     "hi": 0.001019405098188626,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "kl": 0.00011099235430914891,
+    "kl_interval": {
+     "lo": 0.00010517377623854273,
+     "hi": 0.00011716579412948357,
+     "n_boot": 2000,
+     "n_nonfinite": 0
+    },
+    "R_per_delta_loss": 1933.4077113537858
+   }
+  },
+  "power": {
+   "paired_sd": 0.5163977794943223,
+   "n_pilot": 6,
+   "n_target": 300,
+   "halfwidth": 0.05843590981199451,
+   "line": 0.08,
+   "above_line": false
+  },
+  "stability": {
+   "spearman_per_block": [
+    0.5445198046663049,
+    0.45938686923494304
+   ],
+   "top_overlap": {
+    "total": 6,
+    "per_block": [
+     3,
+     3
+    ]
+   },
+   "k": 8,
+   "prediction_top_overlap": [
+    80,
+    60,
+    110
+   ]
+  },
+  "recovery": {
+   "D_and_E": 2,
+   "A_and_E": 1,
+   "P16_and_E": 0,
+   "P64_and_E": 0,
+   "P256_and_E": 5,
+   "P64_signed_pos_and_E": 1,
+   "P64_signed_neg_and_E": 1,
+   "A_signed_and_E": 2,
+   "null": {
+    "mean": 8.7,
+    "lo": 4,
+    "hi": 13,
+    "of": 128,
+    "source": "SPEC_instruments.md \u00a74.3 recovery row (SPEC1's index-matched null)"
+   }
+  },
+  "kl": {
+   "P64": 0.0001181911259461938,
+   "R_KL": 0.00011598404166256337,
+   "history": [
+    [
+     1.0,
+     0.00014933053586670242
+    ],
+    [
+     0.5,
+     3.862411213301837e-05
+    ],
+    [
+     0.7071067811865476,
+     7.610207045679942e-05
+    ],
+    [
+     0.8408964152537146,
+     0.00010660339481791963
+    ],
+    [
+     0.9170040432046712,
+     0.0001261120946692822
+    ],
+    [
+     0.8781260801866497,
+     0.00011598404166256337
+    ]
+   ]
+  },
+  "pilot_rep": {
+   "base": 0.8333333333333334,
+   "E": 0.16666666666666666,
+   "E_shift": 0.8333333333333334
+  },
+  "pilot_vs_full_first_batch": {
+   "base": {
+    "ids_equal": 6,
+    "of": 6
+   },
+   "E": {
+    "ids_equal": 5,
+    "of": 6
+   }
+  },
+  "tokens_per_second": {
+   "pilot": [
+    362,
+    347,
+    366
+   ],
+   "gen_base": [
+    343,
+    318
+   ],
+   "gen_E": [
+    235,
+    216
+   ],
+   "gen_D": [
+    287,
+    361
+   ],
+   "gen_A": [
+    318,
+    354
+   ],
+   "gen_P16": [
+    360,
+    360
+   ],
+   "gen_P64": [
+    361,
+    320
+   ],
+   "gen_P256": [
+    298,
+    367
+   ],
+   "gen_R_norm": [
+    331,
+    333
+   ],
+   "gen_R_KL": [
+    318,
+    292
+   ]
+  },
+  "step_wall_seconds_sum": 14.8,
+  "E_formula_vs_released": {
+   "1": {
+    "released_sha256_ok": true,
+    "bitwise_equal": false,
+    "entries_differing": 82,
+    "max_abs_diff": 0.000244140625,
+    "frobenius_diff_over_released_change": 0.0013456682289554936
+   },
+   "3": {
+    "released_sha256_ok": true,
+    "bitwise_equal": false,
+    "entries_differing": 179,
+    "max_abs_diff": 0.000244140625,
+    "frobenius_diff_over_released_change": 0.005022062900450455
+   }
+  }
+ },
+ "predictions_45": [
+  "| rep_base at 8,192 with penalty 1.5 | 0.70 [0.50, 0.90] | room fails outside [0.50, 0.95] |",
+  "| R_E | 0.30 [0.15, 0.45] | under 0.15 (cancelled) |",
+  "| size of P64 \u2229 E, of 128 | 70 [40, 110] | none |",
+  "| R_P64 | 0.25 [0.10, 0.40]; Q 0.85 [0.5, 1.2] | Q below 0.8 |",
+  "| R_D | 0.15 [0.00, 0.30] | none |",
+  "| R_A | 0.10 [\u22120.05, 0.25] | none |",
+  "| R_P16, R_P256 | 0.12 [0.0, 0.25], 0.35 [0.2, 0.5] | non-monotone |",
+  "| \u0394loss (nats per token) P16, P64, P256, E | 0.005, 0.02, 0.08, 0.02 | none |",
+  "| R_norm, R_KL | 0.05 [\u22120.05, 0.15], 0.10 [0.0, 0.20] | R_KL \u2264 R_norm |",
+  "| accuracy base, E, P64 | 0.10, 0.30, 0.25 | none |",
+  "| onset median (tokens) base, E, P64 | 600, 2,500 (censored), 2,000 | none |"
+ ],
+ "grid_14": [
+  "| E2 R1 (positive control) | R_E 0.30 \u2192 read | | |",
+  "| E2 R2 (recipe) | Q 0.85 \u2192 not separated at 0.8 | | |",
+  "| E2 R3 (product) | D 0.10 \u2192 holds | | |",
+  "| E2 R4 (direction) | D 0.15 \u2192 refuted | | |",
+  "| E2 R5 (dose) | monotone | | |",
+  "| E2 R6 (match) | 0.05 \u2192 not separated | | |"
+ ],
+ "sample_rep_answer": {
+  "problem_index": 1,
+  "rep_ngram": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "onset_first": 1,
+  "onset_second": 11,
+  "n_new": 31
+ }
+}
