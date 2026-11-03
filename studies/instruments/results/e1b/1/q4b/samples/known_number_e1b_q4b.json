@@ -1,0 +1,95 @@
+{
+ "L01N326+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.35466053624351124,
+  "err_g_median": 0.0024468270130455494,
+  "err_u_median": 0.0013640143442898989,
+  "wrong_layer_err_g_median": 0.4754074215888977,
+  "wrong_layer_err_u_median": 0.30782219767570496,
+  "r_median": 5.438982963562012,
+  "samples": [
+   {
+    "tok": 51190311,
+    "doc": 33928,
+    "pos": 659,
+    "before": " page rank counting.\")\n    n = 0\n    today_date = datetime.utcnow().date()\n    stmt = session.query(models.Pages.url, func.max(models.Pages.last_scan_date).label('lsd')).group_by(models.Pages.url).subquery()\n    last_scanned_pages = session.query(models.Pages).join(stmt,",
+    "token": " and",
+    "after": "_(models.Pages.last_scan_date == stmt.c.lsd, models.Pages.url ==",
+    "a_ours": 0.8966430425643921,
+    "a_bank": 0.8966430425643921
+   },
+   {
+    "tok": 51849293,
+    "doc": 34714,
+    "pos": 199,
+    "before": "=0) THEN\n    SET statusCode = 1;\n    LEAVE root;\n  END IF;\n  \n  INSERT INTO gaming_events_vars (event_id, event_var_type_id, var_reference, default_value, non_editable)\n  VALUES (eventId,varTypeId,var_reference,default_value, non_editable);\n\t\nEND",
+    "token": "$$",
+    "after": "\n\nDELIMITER ;\n<|endoftext|>",
+    "a_ours": 0.8745386600494385,
+    "a_bank": 0.8745386600494385
+   }
+  ]
+ },
+ "L12N4813+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.6089336465874163,
+  "err_g_median": 0.0025374910328537226,
+  "err_u_median": 0.0020891905296593904,
+  "wrong_layer_err_g_median": 0.6959806680679321,
+  "wrong_layer_err_u_median": 0.6223887801170349,
+  "r_median": 0.9321232438087463,
+  "samples": [
+   {
+    "tok": 31135335,
+    "doc": 21828,
+    "pos": 275,
+    "before": " days used to treat what is diflucan available otc zithromax interaction dosage for kids. Increased discharge after iud diflucan thick discharge why did not work buy online no prescription from canada. Stomach problems how long until works on adult oral thrush will fluconazole treat trich",
+    "token": "omon",
+    "after": "iasis 150 yeast infection man celiac. Candida worse before",
+    "a_ours": 3.6136913299560547,
+    "a_bank": 3.6136913299560547
+   },
+   {
+    "tok": 42619133,
+    "doc": 29787,
+    "pos": 209,
+    "before": "ell\nMay 20, 2016, 10:02 am\nJosh Riddell\n\nFred VanVleet, along with backcourt mate Ron Baker, built quite a legacy during their four year career at Wichita State. VanVleet earned three MVC All-Conference 1st",
+    "token": " Team",
+    "after": " distinctions plus two conference player of the year awards, and leaves Wichita State as one",
+    "a_ours": 2.482464551925659,
+    "a_bank": 2.482464551925659
+   }
+  ]
+ },
+ "L24N1090+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 11.080917198724153,
+  "err_g_median": 0.0011409228900447488,
+  "err_u_median": 0.0010704209562391043,
+  "wrong_layer_err_g_median": 0.25261056423187256,
+  "wrong_layer_err_u_median": 0.592119574546814,
+  "r_median": 0.389055460691452,
+  "samples": [
+   {
+    "tok": 8105414,
+    "doc": 5854,
+    "pos": 502,
+    "before": " 5 6 7 8 9 10]\nIn MATLAB, you create a vector by enclosing the elements in square brackets like so: x = [1 2 3 4] Commas are optional, s...\n\nm\u00e1s de 8 a\u00f1os ago\n\nSolved\n\nDetermine if input",
+    "token": " is",
+    "after": " odd\nGiven the input n, return true if n is odd or false if",
+    "a_ours": 14.211718559265137,
+    "a_bank": 14.211718559265137
+   },
+   {
+    "tok": 20859399,
+    "doc": 13801,
+    "pos": 453,
+    "before": ".minStack[-1][1]==1):\n                self.minStack.pop()\n            else:\n                self.minStack[-1][1]-=1\n\n    def top(self):\n        return self.stack[-1]\n        \n    def getMin(self):\n        return self.minStack[-1][0]\n\n# Your MinStack object",
+    "token": " will",
+    "after": " be instantiated and called as such:\nobj = MinStack()\nobj.push(-2",
+    "a_ours": 14.040644645690918,
+    "a_bank": 14.040644645690918
+   }
+  ]
+ }
+}

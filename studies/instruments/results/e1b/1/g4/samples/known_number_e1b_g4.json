@@ -1,0 +1,95 @@
+{
+ "L01N9569+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.33151028878433786,
+  "err_g_median": 0.00166355911642313,
+  "err_u_median": 0.0016405638307332993,
+  "wrong_layer_err_g_median": 0.13444490730762482,
+  "wrong_layer_err_u_median": 0.1905786097049713,
+  "r_median": 0.05210787430405617,
+  "samples": [
+   {
+    "tok": 31456286,
+    "doc": 21663,
+    "pos": 3154,
+    "before": " \ucda9\ubd84\ud55c \ub85c\ub610 \ubb38\uc790\ub97c \uace0\ub97c \ub54c\uae4c\uc9c0 \uc54a\uace0 \uadf8\ub987\uc5d0\uc11c \uc22b\uc790\ub97c \uc120\ud0dd\ud558\uc2ed\uc2dc\uc624. \ub3c4\ub85c \uc544\ub798\ub85c, \uad00\ub828 \uc885\uc774\ub97c \ubc84\ub9ac\uc9c0 \ub9c8\uc2ed\uc2dc\uc624. \ub2e4\uc74c\uc5d0 \ubcf5\uad8c\uc744 \ud560 \ub54c \uc0ac\uc6a9\ud558\uc2ed\uc2dc\uc624.\n\n\uc218\ud559 \uc774\ub860\uc740 \ubaa8\ub4e0 \ub2e8\uc77c \uc22b\uc790\uac00 \ub9cc\ub4e4\uc5b4\uc9c0\ub294 \uac83\uacfc \uad00\ub828\ud558\uc5ec \ub3d9\ub4f1\ud558\ub2e4\uace0 \uc9c0\uc2dc\ud569\ub2c8\ub2e4. \uc22b\uc790\uac00",
+    "token": " \uadf8\ub824",
+    "after": "\uc9c0\uba74 \uc628\ub77c\uc778 \ubcf5\uad8c\uc774 \ub2e4\uc2dc \ucd94\ucca8 \ub420 \uac00\ub2a5\uc131\uc774 \uc904\uc5b4 \ub4ed",
+    "a_ours": 10.189433097839355,
+    "a_bank": 10.189433097839355
+   },
+   {
+    "tok": 3221874,
+    "doc": 2575,
+    "pos": 1421,
+    "before": " Idaho, Hawaii, dan Wisconsin. Negara bagian ini memiliki iklim agama dan ekonomi yang mirip dengan negara bagian lainnya, jadi kemungkinan besar mereka tidak akan mendukung perjudian online.\n\nCategories: betting\n\nMeningkatkan Kemenangan Dari Data Sgp Valid\n\nDi seluruh AS, lotere online menawarkan cara sederhana untuk memainkan permainan",
+    "token": " peluang",
+    "after": ". Anda dapat memilih untuk membeli tiket untuk beberapa lotere yang berbeda sekaligus, meningkatkan",
+    "a_ours": 10.050455093383789,
+    "a_bank": 10.091005325317383
+   }
+  ]
+ },
+ "L12N4911+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.33391466283678417,
+  "err_g_median": 0.0016557544004172087,
+  "err_u_median": 0.0015625194646418095,
+  "wrong_layer_err_g_median": 0.9717189073562622,
+  "wrong_layer_err_u_median": 0.7570459246635437,
+  "r_median": 0.004317538347095251,
+  "samples": [
+   {
+    "tok": 102801,
+    "doc": 67,
+    "pos": 882,
+    "before": " bad at disappointing him. Realizing calm mind pokemon was looking at his shoes, she raised her gaze a little. And then she gasped, as she looked at the notable bulge in his pants. The very awkward moment followed, with Serena flushing mihd, looking at the side and trying to forget what she just saw.",
+    "token": "\n\n",
+    "after": "But it become apparent it wasn't working, as the calm mind pokemon image",
+    "a_ours": 16.09174919128418,
+    "a_bank": 16.09174919128418
+   },
+   {
+    "tok": 25799174,
+    "doc": 17576,
+    "pos": 1075,
+    "before": " the left display margin. Only the -t- 1 2 V voltage, which serves as voltage reference for the other stabilized voltages, can be adjusted. This triggering mode is therefore called automatic triggering. With sine shapes the zero-axis cros- sings are therefore critical and with the square waves, hameeg edges.",
+    "token": "\n\n",
+    "after": "X10 button and shifted horizontally with the X-POS. In fact the",
+    "a_ours": 15.85982894897461,
+    "a_bank": 15.85982894897461
+   }
+  ]
+ },
+ "L23N366+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.13575237530997308,
+  "err_g_median": 0.0011959272669628263,
+  "err_u_median": 0.001101011410355568,
+  "wrong_layer_err_g_median": 1.004860281944275,
+  "wrong_layer_err_u_median": 0.846403956413269,
+  "r_median": 0.0011924485443159938,
+  "samples": [
+   {
+    "tok": 49278081,
+    "doc": 31579,
+    "pos": 2899,
+    "before": " take all appropriate measures to eliminate discrimination against women in rural areas in order to ensure, on a basis of equality of men and women, that they participate in and benefit from rural development and, in particular, shall ensure to such women the right:\n(a) To participate in the elaboration and implementation of development planning at",
+    "token": " all",
+    "after": " levels;\n(b) To have access to adequate health care facilities, including",
+    "a_ours": 11.2724609375,
+    "a_bank": 11.2724609375
+   },
+   {
+    "tok": 35190576,
+    "doc": 24417,
+    "pos": 942,
+    "before": " loading system that is designed for quick and simple container loading. This bin tunnel works effectively on all industry standard containers to improve the truck\u2019s loading efficiency. Built from only high-quality materials, the bin tunnel makes sure that the clients\u2019 confidential information is well protected against the elements while also keeping it sure and enclosed at",
+    "token": " all",
+    "after": " times. Customers who are concerned about the safety of their information can experience peace of",
+    "a_ours": 11.131341934204102,
+    "a_bank": 11.206049919128418
+   }
+  ]
+ }
+}

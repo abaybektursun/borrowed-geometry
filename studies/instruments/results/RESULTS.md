@@ -42,11 +42,15 @@ Status: **draft, 2026-11-03 17:45 CST (23:45Z)**, written after the independent 
 
 Readable already from the rank stage (`results/instruments/e2/1/out/rank/metrics.json` on S3; to be re-read from the verdict): the product ranking is stable across halves of the base generations (Spearman 0.88 and 0.82 per block; top-64 overlap 106 of 128, prediction 80 [60, 110]); it recovers 72 of the editor's 128 columns (prediction 70 [40, 110]; the signed product under one sign of u 86, under the other 4; D 49, A 47, P256 106); the KL-matched random strength is 66 and 35 against the norm-matched 29 and 15 per block, so a norm-matched random control realizes far less change than the attribution-ranked edit at the same norm.
 
-## E1b: two more models — PENDING (launched 23:24Z)
+## E1b: two more models at their final weights (`results/e1b/verdict_e1b.json`; 56 planted two-neuron pairs and 30 singles per model from the harvest banks; the model adapter is bitwise equal to E1's code path on Olmo)
+
+18. **The instrument works on both models and every gate passes.** Own-driver falls 0.647 (gemma-3-4b-pt) and 0.570 (Qwen3-4B-Base) over 30 singles, a different pole's sets 0.003 and 0.0002, random-matched sets 0.007 and −0.001; the bank's activations reproduce; the two-dose planted gate reads 1.0 with the same-layer writes at exactly 0. 1,555 s on one g6e.4xlarge.
+19. **Neither model has a generic term to remove: the two-neuron null is near zero under every written value.** gemma-3-4b-pt N(mean) 0.004 unexcluded and −0.001 excluded (G 0.005 [−0.026, 0.042]); Qwen3-4B-Base 0.003 and 0.001 (G 0.002 [−0.000, 0.005]); zero, median and resample within [−0.002, 0.014] except gemma's unexcluded zero at −0.090 [−0.26, 0.01]; R5 reads "no term to remove" on both and H_model is refuted. High-background members enter these models' sets at 0.127 and 0.021 of members (Olmo 0.061) and carry nothing. The 0.163 term is Olmo-3-1025-7B's; its cause is not the post-feedforward norm (Gemma 3 has one, Qwen 3 has none, neither shows the term).
+
 
 ## Application results, as they stand
 
-- **A1 (Olmo; E1b pending).** The false-positive line for "this set is special" under mean replacement with the global exclusion is a null 95th percentile of 0.384; under zero with the exclusion 0.210; under resample 0.338; without the exclusion 0.468, 0.661 and 0.472 (Result 6).
+- **A1.** On Olmo-3 the false-positive line for "this set is special" under mean replacement with the global exclusion is a null 95th percentile of 0.384; under zero with the exclusion 0.210; under resample 0.338; without the exclusion 0.468, 0.661 and 0.472 (Result 6). On gemma-3-4b-pt and Qwen3-4B-Base the null's level is 0.004 and its 95th percentile 0.06 to 0.19 under every value (Result 19): a mean-replacement null is already clean there.
 - **A2.** The direct marked-token term predicts an own-driver ablation's fall with r 0.77 and over-predicts it by a fifth; it does not predict the outlier members' push at all (Results 9 and 10).
 - **A5.** A label-free multi-job flag from driver vectors is one clause (ARI above its null); it flags 0.74 to 0.81 of poles at T_15 and does not estimate k; the input structure sees the clusterer's split at 0.25 (frozen) to 0.44 (Ward, exploratory) against 0.06 (Results 12, 14, 15).
 - **A3, A4** (E2) and **A6** (E4) pending.
