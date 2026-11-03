@@ -1,4 +1,4 @@
-# RELEARN — pre-registration (DRAFT v1.1, not yet frozen)
+# RELEARN — pre-registration (DRAFT v1.2, not yet frozen)
 
 Does general English text, with no question-answer format, restore π0's MMLU cloze accuracy, and which trained
 parameters does that need: an affine map after the final norm, the last three decoder layers, or adapters on all 18
@@ -8,10 +8,10 @@ decoder layers? This document fixes the objects, the measurement, the arms, the 
 
 | field | value |
 |---|---|
-| status | **DRAFT v1.1**, 2026-11-03 (v1 at `a59e6be54`; critic read 1 applied). Freeze order: S-A step 1 (code written, `pytest` green, the §9.2 record re-verified against the tree, the offline dry-run with samples written) → the user tags `relearn-freeze-v1.0` (SHA, UTC written here) → J1a launches. Nothing launches before the tag. Later changes are dated amendments in §0.4. |
+| status | **DRAFT v1.2**, 2026-11-03 (v1 at `a59e6be54`, v1.1 at `28156a408`; critic reads 1 and 2 applied). Freeze order: S-A step 1 (code written, `pytest` green, the §9.2 record re-verified against the tree, the offline dry-run with samples written) → the user tags `relearn-freeze-v1.0` (SHA, UTC written here) → J1a launches. Nothing launches before the tag. Later changes are dated amendments in §0.4. |
 | thresholds commit | tag `relearn-thresholds-v1`, made by the executor at the end of S-A (§9.3), before any F file is opened; `relearn-thresholds-v2` only after P-FLOOR (§6.4), also before any F file is opened |
 | written | branch `science/relearn` from `main` at `9183806c3`; nothing outside `studies/relearn/` was modified; method `~/.claude/skills/research-spec/SKILL.md` Phase 0–1 and repo `CLAUDE.md` |
-| parents | architect's design memo `design.md` (2026-11-02, scratchpad, not committed); coordinator brief (2026-11-02); already-done audit (2026-11-02, re-checked against the tree); `literature_2026-11-02.md` (39 queries); `review_2026-11-03_critic_v1.md` (B1–B10, F1–F13, N1–N10, all applied); the architect's binding modifications to nine of those fixes (2026-11-03) |
+| parents | architect's design memo `design.md` (2026-11-02, scratchpad, not committed); coordinator brief (2026-11-02); already-done audit (2026-11-02, re-checked against the tree); `literature_2026-11-02.md` (39 queries); `review_2026-11-03_critic_v1.md` (B1–B10, F1–F13, N1–N10, all applied); the architect's binding modifications to nine of those fixes (2026-11-03); `review_2026-11-03_critic_v2.md` (findings 1–18: 2 BLOCKS-FREEZE, 4 FIX-BEFORE-S-A, 12 NOTE, all applied) with the architect's decisions on seven of them (2026-11-03) |
 | live files (executor) | `JOURNAL.md` (from the first launch), `HANDOFF.md`, `GRID.md` (filled at the unblind), `CLAIMS.md` (IDs C1…), `results/`, `figures/`, `RESULT.md` (after the critic) |
 
 ### 0.1 Changes from design.md, and corrections to the brief
@@ -31,7 +31,7 @@ decoder layers? This document fixes the objects, the measurement, the arms, the 
 | D11 | 2026-11-03 | step 1 gates steps 2 and 3, which run in parallel at α = 0.025 each (97.5 % percentile intervals); replaces design.md §5's sequence 1 → 2 → 3 | 6.3, 7 | critic B6: step 3 was read when step 2 was not, so the sequence claim was false |
 | D12 | 2026-11-03 | G-IDENTITY (b) one-sided (design.md §6: two-sided) | 6.1 | critic B9: the claim is "PARENT's accuracy does not fall" |
 | D13 | 2026-11-03 | room check on the half-width of S_D(VLM-HOP, 1M) (design.md §5: PARENT, FLOOR, SHUFFLE half-widths) | 6.2 | critic B3 |
-| D14 | 2026-11-03 | own learning-rate grids for AFFINE, LAST3 (J4b) and FULL on ROBOT-HOP (J3b); design.md §3 froze one FULL rate for all arms | 6.2 | critic B8; architect, 2026-11-03 |
+| D14 | 2026-11-03 | own learning-rate grids for AFFINE (J4) and LAST3 (J4b); a FULL grid on ROBOT-HOP (J3b) whose pick replaces VLM-HOP's FULL rate only when it is better on G with paired 95 % CI lower > 0 (design.md §3 froze one FULL rate for all arms) | 6.2 | critic B8; critic read 2, finding 2; architect, 2026-11-03 |
 | D15 | 2026-11-03 | ROBOT-HOP-2 cut; VLM-HOP-AFFINE cut at 4M and 16M; R3 read at budget 0 and 16M only (design.md §4: every checkpoint) | 2.1, 3 | critic N3; architect, 2026-11-03 |
 | D16 | 2026-11-03 | G-FLOOR ceiling acc_D(FLOOR, 0) + 2·hw (design.md §6: chance + 2·hw); G-RECIPE precondition S₀,D(VLM-HOP, 0) ≤ 0.70 | 6.1 | critic N8, B7 |
 | D17 | 2026-11-03 | step-1 label RECOVERED-WITHOUT-WORD-ORDER added | 6.3 | critic B5 |
@@ -58,8 +58,8 @@ Corrections to the brief, from the artifacts (2026-11-02, line references correc
 | ERLANGEN BOS ppl, wikitext-2 test 64×512 | gemma-2b 11.7903; PG1 (wrapper) 22.2218 | S3 `results/erlangen_c6b2/out/erlangen_c6b.json` |
 | OWN-EMBED letter, OWN-EMBED shell (`mmlu` letter readout) | all 14,042: gemma-2b 40.97, floor 24.33, π0 25.15, π0.5 (7de66397) 25.59; D, recomputed: 41.65, 24.33, 25.36, 25.27. Bears on ROBOT-HOP's budget-0 R2 (expected near 25.4 on D) | S3 `results/ownembed_retention_full/out/ownembed_retention.json → meta.<arm>.mmlu.per_item` (2,192,829 B) |
 | PCR cloze, OWN-EMBED shell, `text_eval.mmlu_cloze`, λ = 1 | second-hand: base 41.80, floor 24.60, π0 24.16 (audit 4.10). Primary per-item banks exist; read by J1 for G-PRE (c), not before | S3 `results/pcr_full/out/policy_content_readout_banks.json` (11,389,151 B) → `<arm>.cloze_per_item`, arms `base`, `floor`, `pi0` (`policy_content_readout.py:472-479`) |
-| MENDELEEV 1b-pi0 behaviour cell, PaliGemma VLM shell with a blank gray image, 285 + 285 items on 14 held-out subjects (MENDELEEV's halves, not D/F) | option-text cloze K, 5-shot: PG1 0.340 / 0.326, π0 own embed 0.270 / 0.256, π0 with PG1 embed 0.302 / 0.267. Shell-framed BOS ppl, 2048-token windows, 120,058 tokens: PG1 15.89, π0 8.38e12 (mean NLL 29.76 nats), π0 with PG1 embed 8.18e12; the file marks it "NOT comparable to clean_text_perplexity values". Bears on B7 (with PCR's second-hand 41.80 / 24.60, a crude PG1 S₀ ≈ 0.55 < 0.70; other items and shell) and on R3 (π0's budget-0 ppl is expected near 1e12–1e13, not near PG1's) | S3 `results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh/metrics.json → cols.K.<member>.<half>.acc`, `cols.ppl.<member>.all.ppl` (7,542,279 B) |
-| MENDELEEV 1a recovery, gemma-2b → PG1, LoRA r512 on MMLU train | `complete: false`: the file holds the manifest only (lr 2e-4, 2 epochs, 285 + 285 eval items); no dose and no K value, so it gives no PG1 cloze number for B7. Its behaviour source `results/mdl/S3/1a_beh/af40/out/1a_beh/metrics.json` was not read | S3 `results/mdl/S3/1a_rec_r512/af59/out/1a_rec_r512/metrics.json` (7,910 B) |
+| MENDELEEV 1b-pi0 behaviour cell, PaliGemma VLM shell with a blank gray image, 285 + 285 items on 14 held-out subjects (MENDELEEV's halves, not D/F) | option-text cloze K, 5-shot: PG1 0.340 / 0.326, π0 own embed 0.270 / 0.256, π0 with PG1 embed 0.302 / 0.267. Shell-framed BOS ppl, 2048-token windows, 120,058 tokens: PG1 15.89, π0 8.38e12 (mean NLL 29.76 nats), π0 with PG1 embed 8.18e12; the file marks it "NOT comparable to clean_text_perplexity values". Bears on G-RECIPE's precondition (§6.1) (with PCR's second-hand 41.80 / 24.60, a crude PG1 S₀ ≈ 0.51 over both halves, 0.55 on the first; both < 0.70; other items and shell) and on R3 (π0's budget-0 ppl is expected near 1e12–1e13, not near PG1's) | S3 `results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh/metrics.json → cols.K.<member>.<half>.acc`, `cols.ppl.<member>.all.ppl` (7,542,279 B) |
+| MENDELEEV 1a recovery, gemma-2b → PG1, LoRA r512 on MMLU train | `complete: false`: the file holds the manifest only (lr 2e-4, 2 epochs, 285 + 285 eval items); no dose and no K value, so it gives no PG1 cloze number for G-RECIPE's precondition. Its behaviour source `results/mdl/S3/1a_beh/af40/out/1a_beh/metrics.json` was not read | S3 `results/mdl/S3/1a_rec_r512/af59/out/1a_rec_r512/metrics.json` (7,910 B) |
 | SAV-A letter relearning on MMLU-format QA, F, 16k | π0 27.05/26.26/27.51 %; PG1 38.29/39.06/34.72 %; random 25.57/25.12/25.32 % | `archive/borrowed-geometry/results/sav/metrics.json` (audit 4.2) |
 | SHARP-2 π0 64k letter | S 0.360 [0.283, 0.435] | `archive/borrowed-geometry/results/sharpen/sharpen_metrics.json → sharp2.S_pi0_64k` |
 | W17 retain arm (the only general-text run; PG2, no BOS, 2.048M of 5.9M intended tokens) | +0.94–1.30 pp letter over floor. Caveat: its final train loss is 0.0065 nats on wikitext, not a plausible next-token CE (a target-alignment defect is likely) | `archive/borrowed-geometry/results/w17/{controls,metrics}.json → stability_retain.train.final_loss` |
@@ -189,11 +189,11 @@ The decisive experiment is ROBOT-HOP with FULL at 16M against SHUFFLE and FLOOR 
 | PARENT* | PARENT | FULL (VLM-HOP's pick) | 1M (J5), 4M, 16M | — | all | 0, 4M, 16M | S ceiling; G-IDENTITY (b) |
 | FLOOR* | FLOOR | FULL (VLM-HOP's pick) | 1M (J5), 4M, 16M | 16M | all | 0, 4M, 16M ×3 | S zero (never-learned control); G-FLOOR |
 | VLM-HOP* | VLM-HOP | FULL (own pick, J3) | 1M (J3 pick), 4M, 16M | — | all | 0, 4M, 16M | G-RECIPE; step 3 |
-| ROBOT-HOP* | ROBOT-HOP | FULL (own pick, J3b) | 1M (J3b pick), 4M, 16M | 16M | all | 0, 4M, 16M ×3 | steps 1–3 |
-| ROBOT-HOP-SHUFFLE* | ROBOT-HOP | FULL (ROBOT-HOP's pick), shuffled windows | 1M, 4M, 16M | 16M | all | 16M ×3 | word order vs bag of words (step 1) |
+| ROBOT-HOP* | ROBOT-HOP | FULL (§6.2 rate rule: VLM-HOP's pick unless J3b's beats it) | 1M (the J3b run at that rate), 4M, 16M | 16M | all | 0, 4M, 16M ×3 | steps 1–3 |
+| ROBOT-HOP-SHUFFLE* | ROBOT-HOP | FULL (ROBOT-HOP's rate), shuffled windows | 1M, 4M, 16M | 16M | all | 16M ×3 | word order vs bag of words (step 1) |
 | ROBOT-HOP-AFFINE* | ROBOT-HOP | AFFINE (J4 pick) | 1M, 4M, 16M | 16M | all | 16M ×3 | step 2 |
 | ROBOT-HOP-LAST3* | ROBOT-HOP | LAST3 (J4b pick) | 1M, 4M, 16M | 16M | all | 16M ×3 | step 2 |
-| learning-rate search | VLM-HOP; ROBOT-HOP | FULL ×3, AFFINE ×3, LAST3 ×3 on VLM-HOP; FULL ×3 on ROBOT-HOP (J3b) | 1M | — | all | — | §6.2 picks; 10 of the 12 are not ladder rungs |
+| learning-rate search | VLM-HOP; ROBOT-HOP | FULL ×3, AFFINE ×3, LAST3 ×3 on VLM-HOP; FULL ×3 on ROBOT-HOP (J3b); J3 and J3b ×5 after P-RECIPE | 1M | — | all | — | §6.2 picks and rate rule; 10 of the 12 are not ladder rungs |
 
 Budget 0: four objects, both halves. F reads: 4 (budget 0) + 4 (4M) + 17 (16M) = 25, nothing else. Not in this run:
 ROBOT-HOP-2 (π0.5; pin b211f3d4 untested, VLAT read 7de66397; the first successor), VLM-HOP-AFFINE at 4M and 16M, an
@@ -202,9 +202,10 @@ early-layer arm (FIRST3), budgets above 16M, full fine-tuning, MMLU-format data,
 ## 4. Data
 
 - **Corpus.** `Salesforce/wikitext`, `wikitext-103-raw-v1`, train, revision `b08601e04326c79dfdd32d625aee71d232d685c3`
-  (`gutenberg_gb1.py:34`), 1,801,350 rows. A document runs from one top-level heading row (regex `^ = [^=].* = $`) to the
-  next; empty rows dropped. Documents in file order are tokenized once (gemma-2b, `add_special_tokens=False`), joined with
-  EOS (id 1), cut into consecutive 1023-token chunks, each prefixed with BOS (id 2): windows of 1024 (W17's had no BOS).
+  (`gutenberg_gb1.py:34`), 1,801,350 rows; G-PRE (b) reads `wikitext-2-raw-v1` test from the same repo at the same revision.
+  A document runs from one top-level heading row (regex `^ = [^=].* = $`) to the next; empty rows dropped. Documents in file
+  order are tokenized once (gemma-2b, `add_special_tokens=False`), joined with EOS (id 1), cut into consecutive 1023-token
+  chunks, each prefixed with BOS (id 2): windows of 1024 (W17's had no BOS).
 - **MMLU.** `cais/mmlu`, config `all`, revision `c30699e8356da336a370243923dbaf21066bb9fe` (HF API, read 2026-11-03),
   passed to every `load_dataset` call (G-PIN).
 - **Contamination.** Any window sharing an 8-token sequence with any MMLU test question or choice text (each stripped,
@@ -236,32 +237,37 @@ A structured null exists if specificity is ever claimed: PCR's matched-random-Δ
 
 | id | quantity | pass | if it fails | registered failing input |
 |---|---|---|---|---|
-| G-PIN | a wrapper on `from_pretrained`, `hf_hub_download` and `load_dataset` raises when `revision` is None; resolved commit = pin; sha256 of every weight file recorded before any readout; PG1 `lm_head`, if stored, bitwise = `embed_tokens`; `tokenizer_parity` (`text_eval.py:548-559`) gemma-2b vs PaliGemma tokenizer on every R1/R2 string and P1–P3; median row cosine of π0 head rows [0:256000] with PG1 `embed_tokens` rows [0:256000] exceeds the same statistic with rows offset by one by ≥ 0.5, and the same for PG1 against gemma-2b | all true | job raises; P-PIN | call without revision; sha mismatch; one id differs; head rows rolled by one |
+| G-PIN | a wrapper on `from_pretrained`, `hf_hub_download` and `load_dataset` raises when `revision` is None (REUSED loaders satisfy it through `revision=` at their call sites, §9.2); resolved commit = pin; sha256 of every weight file recorded before any readout; PG1 `lm_head`, if stored, bitwise = `embed_tokens`; `tokenizer_parity` (`text_eval.py:548-559`) gemma-2b vs PaliGemma tokenizer on every R1/R2 string and P1–P3; median row cosine of π0 head rows [0:256000] with PG1 `embed_tokens` rows [0:256000] exceeds the same statistic with rows offset by one by ≥ 0.5, and the same for PG1 against gemma-2b | all true | job raises; P-PIN | call without revision; sha mismatch; one id differs; head rows rolled by one |
 | G-BANK | a job reading π0 finds S3 `weights/derived/pi0_base_25c379b5_lm.safetensors` with the manifest sha256, unless it is the banking job J1a | found, equal | job raises; P-PIN | object absent; one byte changed |
-| G-PRE | (a) swap-back shell (`vlat_swapback.py:90-129`), R2 on D: PARENT 41.65, VLM-HOP decoder 27.80, ROBOT-HOP decoder 25.24, FLOOR 24.33, and per-item agreement with VLAT's `per_item` on D; (b) ERLANGEN-protocol ppl over the full head: PARENT 11.7903, VLM-HOP OWN-EMBED shell 22.2218; (c) budget-0 R1 on D for PARENT, FLOOR, ROBOT-HOP against PCR's `<arm>.cloze_per_item` for `base`, `floor`, `pi0`, ROBOT-HOP scored over its full head as PCR scored it | (a) ± 1.0 point and ≥ 97 % agreement; (b) ± 2 %; (c) ≥ 97 % per-item agreement and accuracy within 0.5 point | pivot P-PRE | 2 points off; 90 % agreement; ppl 3 % off |
+| G-PRE | (a) swap-back shell (`vlat_swapback.py:90-129`), R2 on D: PARENT 41.65, VLM-HOP decoder 27.80, ROBOT-HOP decoder 25.24, FLOOR 24.33, and per-item agreement with VLAT's `per_item` on D; (b) ERLANGEN-protocol ppl over the full head, `wikitext-2-raw-v1` test at `b08601e…`: PARENT 11.7903, VLM-HOP OWN-EMBED shell 22.2218; (c) budget-0 R1 on D for PARENT, FLOOR, ROBOT-HOP against PCR's `<arm>.cloze_per_item` for `base`, `floor`, `pi0`, ROBOT-HOP scored over its full head as PCR scored it; before scoring (c), PCR's `policy_content_readout.json` (14,177 B) is asserted to hold `meta.pi0.source_sha` = 25c379b5…, `n_items` 14,042 and `seeds.floor` 1337, and each arm's bank `per_item_hash` restricted to D to equal ours | (a) ± 1.0 point and ≥ 97 % agreement; (b) ± 2 %; (c) ≥ 97 % per-item agreement and accuracy within 0.5 point | pivot P-PRE; an arm whose PCR reference fails an assert is REFERENCE-MISMATCH: its (c) does not count and never enters P-PRE's shell branch | 2 points off; 90 % agreement; ppl 3 % off; PCR `source_sha` changed |
 | G-BATCH | PARENT, 200 D items, R1 batched vs unbatched per-candidate summed log-prob | max abs diff ≤ 1e-3 | unbatched R1 everywhere; slow cost row | sums shifted by 2e-3 |
-| G-DATA | realized tokens per rung (1M, 4M, 16M only; the smoke rung is exempt); filter control; dropped share; every job's rung token-array sha256 = the manifest's | realized in [0.98, 1.02] × N; planted window dropped; dropped share ≤ 0.20; sha equal | raise; nothing trains; P-DATA for the dropped share | 0.97 × N; planted window kept; one token changed |
-| G-SAMPLE | every §10 sample file, D and F, has its sha256 and the three answers (§9.6) in a committed `JOURNAL.md` before `--phase unblind` | all present | step-1 DNC | one file absent from the journal |
+| G-DATA | realized tokens per rung (1M, 4M, 16M only; the smoke rung is exempt); filter control; dropped share; every job's rung token-array sha256 = the manifest's | realized in [0.98, 1.02] × N; planted window dropped; dropped share ≤ 0.20; sha equal | raise; nothing trains; P-DATA (§6.4) | 0.97 × N; planted window kept; one token changed |
+| G-SAMPLE | every §10 sample file, D and F (F: `sealed/samples/` only, synced in S-C step 2), has its sha256 and the three answers (§9.6) in a committed `JOURNAL.md` before `--phase unblind` | all present | step-1 DNC | one file absent from the journal |
 | G-RANGE | acc_PARENT(R1, D, budget 0) − 0.25 | in [0.08, 0.60] | step-1 DNC; absolute restatement (§6.3) reported | PARENT acc 0.30 |
 | G-IDENTITY | (a) PARENT and ROBOT-HOP with FULL, AFFINE, LAST3 at init vs unwrapped, 200 D items, per-candidate R1 sums; (b) acc_D(PARENT, 16M) − acc_D(PARENT, 0), hw = the D half-width of that paired difference | (a) ≤ 1e-3; (b) ≥ −max(2·hw, 0.02); an increase is reported, not gated | (a) raise, P-IDENTITY; (b) step-1 DNC, absolute restatement reported | B ≠ 0 at init; PARENT 5 points lower |
 | G-FLOOR | acc_D(FLOOR, 16M, seed 1337); hw = D half-width of acc_D(FLOOR, 16M) − acc_D(FLOOR, 0) | in [0.20, acc_D(FLOOR, 0) + 2·hw] | pivot P-FLOOR | FLOOR acc 0.30 |
 | G-RECIPE | read only if S₀,D(VLM-HOP, 0) ≤ 0.70; on D∖G: S(VLM-HOP, 1M) at the pick; paired acc(VLM-HOP, 1M) − acc(VLM-HOP, 0) | S in [0.10, 1.5] and that difference's CI lower > 0 | pivot P-RECIPE; no π0 training before it passes. S₀ > 0.70: does not count, π0 training proceeds, a NOT-RECOVERABLE-AT-16M label carries RECIPE-UNVERIFIED | S 0.05; untrained adapter; S₀ 0.80 |
 | G-FIT | mean train CE over the last 10 % of steps vs the first step's CE, every trained checkpoint; that mean on every non-FLOOR, non-SHUFFLE arm | lower by ≥ 0.01 nats; and ≥ 1.0 nats | that checkpoint DNC; relaunch once | flat loss log; final CE 0.0065 |
 | G-SHUFFLE | SHUFFLE at 16M with 3 seeds banked; per window the token multiset equals the source's; final train CE above ROBOT-HOP's, same seed | all true | step-1 DNC | seed 1339 absent; CE equal |
-| G-SEAL | `relearn_analyze.py --phase unblind` finds sha256 of the latest committed `thresholds.json` in `git log -p JOURNAL.md`; no F aggregate in any `job.log` or `metrics.json` before then | both | script raises before reading `sealed/`; an F aggregate found in a log tags every label SEAL-BROKEN | unblind without committed sha; F accuracy printed |
-| G-READOUT | `metrics.json → readout_validity` per step: fit on both sides (G-FIT of its arms), positive control (G-PRE, G-RECIPE or its not-counted record), identity pair (G-IDENTITY a) | all three present | that step DNC (G-READOUT), stamped | identity value missing |
+| G-SEAL | `relearn_analyze.py --phase unblind`, before it syncs or reads any F file beyond `sealed/samples/`: (i) sha256 of the latest committed `thresholds.json` is in `git log -p JOURNAL.md`; (ii) no F aggregate in any `job.log` or `metrics.json`, and `results/*/sealed/` holds nothing but `samples/` | both | step 1 DNC(G-SEAL); every label of every step stamped SEAL-BROKEN; the unblind still runs once and its F numbers are EXPLORATORY | unblind without committed sha; F accuracy printed; an F `per_item` file synced early |
+| G-READOUT | `metrics.json → readout_validity` per step: fit on both sides (G-FIT of its arms), positive control (G-PRE, G-RECIPE or its not-counted record), identity pair (G-IDENTITY a). Step 2's positive control is FULL's: X7's AFFINE and LAST3 gains on VLM-HOP at 1M (acc_D at the J4, J4b picks − acc_D at budget 0) are reported beside the step-2 label, and a BODY label rests on G-FIT for those two trainers | all three present | that step DNC (G-READOUT), stamped | identity value missing |
 
 ### 6.2 Thresholds, frozen now, and room to fail
 
-θ_low = 0.30 (re-chosen at most once, below). Locus bands 0.70 and 0.30. Learning-rate grids, each at 1M, read on D: FULL
-{2e-5, 1e-4, 5e-4} on VLM-HOP (J3) and on ROBOT-HOP (J3b, after G-RECIPE passes or does not count; the grid in force after
-P-RECIPE); AFFINE {1e-4, 5e-4, 2e-3} (J4) and LAST3 {1e-4, 5e-4, 2e-3} (J4b) on VLM-HOP. Pick = argmax acc(R1) on G, exact
-ties to the smaller lr. PARENT and FLOOR use VLM-HOP's FULL pick; ROBOT-HOP and SHUFFLE use ROBOT-HOP's; AFFINE and LAST3
-arms use the J4 and J4b picks. No π0 number enters any threshold; ROBOT-HOP's FULL rate is chosen on its own G items.
+θ_low = 0.30 (room check below). Locus bands 0.70 and 0.30. Learning-rate grids, each at 1M, read on D: FULL {2e-5, 1e-4,
+5e-4} on VLM-HOP (J3; plus {1e-3, 2e-3} after P-RECIPE); AFFINE {1e-4, 5e-4, 2e-3} (J4) and LAST3 {1e-4, 5e-4, 2e-3} (J4b)
+on VLM-HOP. Pick = argmax acc(R1) on G, exact ties to the smaller lr. PARENT and FLOOR use VLM-HOP's FULL pick r_V; AFFINE
+and LAST3 arms use the J4 and J4b picks. J3b runs FULL on ROBOT-HOP at exactly J3's rates (after G-RECIPE passes or does
+not count), so it holds a run at r_V; r_B = its pick. **Rate rule** (`--phase lrpick`): ROBOT-HOP and SHUFFLE use r_B if
+r_B ≠ r_V and acc_G(ROBOT-HOP, 1M, r_B) − acc_G(ROBOT-HOP, 1M, r_V), paired over ROBOT-HOP's 1,904 G items, has 95 % CI
+lower > 0 (§2.1 bootstrap); otherwise r_V. The journal records r_V, r_B, that difference and its CI. If the rate used ≠
+r_V, every step-1 label carries LR-MISMATCH. No π0 number enters any threshold.
 
 Room to fail, at the thresholds commit, on D. hw_S = half-width of the 95 % CI of S_D(VLM-HOP, 1M) against FLOOR@1M and
-PARENT@1M, scaled by √(6589/7453). Pass if θ_low ≥ 2·hw_S and 1 − θ_low ≥ 2·hw_S. Otherwise θ_low = 2·hw_S, once, before
-any F read, with a dated note naming "§6.2 θ_low". If 1 − 2·hw_S < 2·hw_S, every step-1 label carries ROOM-NARROW.
+PARENT@1M, scaled by √(6589/7453). Pass if θ_low ≥ 2·hw_S and 1 − θ_low ≥ 2·hw_S; otherwise θ_low = 2·hw_S, before any F
+read, with a dated note naming "§6.2 θ_low". The check runs once per data version, each time from 0.30: on the S-A windows
+and, if P-FLOOR fires, on its rebuilt windows; the latest value is used and both choices stay in the journal. If 1 − 2·hw_S
+< 2·hw_S, every step-1 label carries ROOM-NARROW. Registered failing inputs: hw_S 0.20 → θ_low 0.40; hw_S 0.30 → ROOM-NARROW.
 Expected: a gap near 0.17 (PCR, second-hand) and n = 6,589 give hw_S near 0.08–0.10; 2·hw_S near 0.15–0.20 passes.
 
 ### 6.3 The verdict, as a script runs it (on F, after the gates)
@@ -273,14 +279,16 @@ step 1 (ROBOT-HOP FULL, 16M, seeds pooled; 95 % intervals) — the gate for step
   elif S.lo >= θ_low and gain.hi <= 0: RECOVERED-WITHOUT-WORD-ORDER
   elif S.hi < θ_low: NOT-RECOVERABLE-AT-16M   (+ RECIPE-UNVERIFIED if G-RECIPE did not count)
   else: INDETERMINATE   (note SEED-SIGN if only the per-seed check failed)
-  every step-1 label carries ROOM-NARROW if §6.2 set it
+  every step-1 label carries ROOM-NARROW and LR-MISMATCH where §6.2 set them
 steps 2 and 3 run in parallel after step 1, each at α = 0.025 (97.5 % intervals):
 step 2 (16M, seeds pooled): DNC(step 1) unless step 1 == RECOVERABLE; DNC if G-FIT failed for AFFINE or LAST3
   READOUT if ρ_affine.lo >= 0.70; elif LAST-LAYERS if ρ_last3.lo >= 0.70
   elif BODY if ρ_affine.hi <= 0.30 and ρ_last3.hi <= 0.30; else MIXED
+  BODY and MIXED carry LR-BIAS when step 1 carries LR-MISMATCH (§8)
 step 3 (seed 1337, 4M): a verdict only if step 1 in {RECOVERABLE, RECOVERED-WITHOUT-WORD-ORDER,
   NOT-RECOVERABLE-AT-16M}, else EXPLORATORY
   VLM-HOP-HIGHER-S-AT-4M if Δ.lo > 0; ROBOT-HOP-HIGHER-S-AT-4M if Δ.hi < 0; else UNRESOLVED
+if G-SEAL failed: every label of every step also carries SEAL-BROKEN (§6.1)
 ```
 
 Absolute restatement (EXPLORATORY, beside a G-RANGE or G-IDENTITY (b) DNC): gain CI lower > 0 and acc(ROBOT-HOP) −
@@ -295,20 +303,24 @@ Dominguez-Olmedo prediction, letter moving less than cloze under non-MCQ text, l
   fix the shell, rerun the offline gate, relaunch on a fresh prefix; a second shell miss → STOPPED (G-PRE-SHELL), with
   the PCR and wrapper comparisons reported. Any other G-PRE miss → relaunch once; a second miss → STOPPED (G-PRE).
 - **P-PIN.** G-PIN or G-BANK fails → rerun J1a once on a fresh prefix; a second failure → STOPPED (G-PIN or G-BANK).
-  **P-IDENTITY.** G-IDENTITY (a) fails → code defect: fix, rerun the offline gate, relaunch; a second failure → STOPPED.
+  **P-IDENTITY.** G-IDENTITY (a) fails → code defect: fix, rerun the offline gate, relaunch; a second failure → STOPPED (G-IDENTITY).
 - **P-RECIPE.** G-RECIPE fails → J3 extended once by FULL at {1e-3, 2e-3} (dated note), J5 rerun at the new pick; a second
   failure → STOPPED (G-RECIPE), recipe named, no π0 training. G-RECIPE not counted (S₀ > 0.70) → no pivot.
 - **P-FLOOR.** G-FLOOR fails (read after S-B wave 1, before any ROBOT-HOP or VLM-HOP 4M/16M run) → filter tightened
   once (6-token sequences, MMLU dev texts added; dated note); windows rebuilt; PARENT and FLOOR (4M, 16M), J3, J3b and J5
-  rerun on them; picks, G-RECIPE and the room check recomputed; `relearn-thresholds-v2` committed; every later arm trains
-  on the rebuilt windows. A second failure, or the 6-token filter dropping > 0.20 → STOPPED (G-FLOOR or G-DATA): no F read; D map reported.
-- **P-DATA.** The 8-token filter drops > 0.20 of windows → 13-token sequences once (dated); a second failure → STOPPED (G-DATA).
+  rerun on them; picks, rate rule, G-RECIPE and room check (from 0.30) recomputed; `relearn-thresholds-v2` committed; every
+  later arm trains on the rebuilt windows. J4 and J4b are not rerun: AFFINE and LAST3 keep rates picked on the old windows
+  (§8). A second failure, or the 6-token filter dropping > 0.20 → STOPPED (G-FLOOR or G-DATA): no F read; D map reported.
+  A FLOOR gain from generic language learning, not MMLU text, survives any filter and ends STOPPED (G-FLOOR); the report names this cause.
+- **P-DATA.** The 8-token filter drops > 0.20 of windows → 13-token sequences once (dated); a realized-token or sha failure →
+  pipeline fixed, offline gate rerun, fresh prefix; a second failure of either kind → STOPPED (G-DATA).
 - **Divergence** → relaunch once, identical config; a second non-finite loss → that checkpoint DNC (G-FIT). **OOM** at
   micro-batch 2 → micro-batch 1, accumulation 32 (same 32 windows per step), logged in `env.json`.
 - **Capacity.** Every launch passes `--type g6e.2xlarge` (else `config.py:33` falls back to `g6e.4xlarge`, `pg.py:676-678`).
   `InsufficientInstanceCapacity` → retry every 3 min, 4 attempts (`infra/aws_pg/operations/mendel/OPERATIONS.md:37`),
   then `--type g6e.4xlarge` ($3.00424/h), at most 2 at once, live vCPU ≤ 32. **Lost instance** → relaunch the unfinished rung.
 - **Samples show a wrong input** → fix the readout, rerun every number from it. **INDETERMINATE** → reported; nothing added.
+  **Any STOPPED (<gate>)** ends the run: no later launch, no `--phase unblind`; the D map is reported.
 
 ## 7. Statistical plan
 
@@ -316,7 +328,8 @@ One bootstrap engine for every interval (§2.1); each statistic reports point, C
 Step 1 is the gate, at α = 0.05 (95 % percentile intervals). Steps 2 and 3 run in parallel after it, each at α = 0.025
 (97.5 % percentile intervals): family-wise α = 0.05 over the three (D11). Inside step 2, AFFINE is read before LAST3.
 Nothing else is confirmatory. Absolute differences in points stand beside every S and ρ; per-seed S and gain give the
-seed range. Systematic terms: the R1 decision variant and the G-BATCH difference.
+seed range. Systematic terms: the R1 decision variant; the G-BATCH difference; the per-item agreement on D of ROBOT-HOP's
+budget-0 R1 over its full head (G-PRE c) with R1 over rows [0:256000] (both banked in J1b).
 
 ## 8. Threats to validity
 
@@ -333,7 +346,7 @@ seed range. Systematic terms: the R1 decision variant and the G-BATCH difference
 | thin margin | INDETERMINATE | room check §6.2; three seeds at 16M |
 | recipe too weak (rank, lr) | a false NOT-RECOVERABLE | G-RECIPE on VLM-HOP; widened grid once; RECIPE-UNVERIFIED when G-RECIPE cannot be read (LoRA rank limits, Biderman et al. 2405.09673) |
 | recipe too strong | PARENT's MMLU cloze accuracy on D falls | G-IDENTITY (b); PARENT per rung enters S |
-| learning rates tuned per object and recipe; pick and G-RECIPE on one item set | AFFINE and LAST3 on ROBOT-HOP use VLM-HOP-tuned rates while ROBOT-HOP FULL uses its own: ρ biased low (toward BODY); PARENT and FLOOR use VLM-HOP's rate; G-RECIPE biased upward | stated limitation: a READOUT or LAST-LAYERS label holds against the bias, a BODY label carries it; X12 locus on D; pick on G, G-RECIPE on D∖G |
+| learning rates tuned on VLM-HOP; ROBOT-HOP's own pick noisy near the floor; pick and G-RECIPE on one item set | ROBOT-HOP and SHUFFLE train at VLM-HOP's FULL rate, the rate of S's FLOOR and PARENT, unless J3b's pick beats it (§6.2 rate rule). When it does, S's FLOOR and PARENT trained at another rate, and ρ is biased low (toward BODY) because AFFINE and LAST3 keep VLM-HOP-tuned rates; otherwise every ROBOT-HOP trainer runs at a VLM-HOP-tuned rate and the bias in ρ has unknown sign. After P-FLOOR, AFFINE and LAST3 rates come from the old windows. G-RECIPE biased upward | the rate rule (a J3b pick within noise of r_V leaves ROBOT-HOP at r_V); LR-MISMATCH on every step-1 label and LR-BIAS on BODY and MIXED when the rates differ; a READOUT or LAST-LAYERS label holds against the low bias; X12 locus on D; pick on G, G-RECIPE on D∖G |
 | SHUFFLE keeps each window's bag of words | gain over SHUFFLE understated | the intended subtraction; RECOVERED-WITHOUT-WORD-ORDER labels the case; SHUFFLE's R2 reported |
 | FLOOR learns from 16M tokens | S's zero rises | FLOOR per rung enters S; G-FLOOR ceiling from FLOOR's own budget-0 accuracy |
 | LAST3 layer choice | 3 of 18 is a convention, stated, not tuned | no FIRST3 arm; LAST-LAYERS reads "three late layers suffice" |
@@ -354,16 +367,17 @@ object. Watch `metrics.json` and `pg watch`, never `job.log`; liveness by instan
 `sb_last3`, `sb_vlm`; S-C `sc_{robot,shuffle,affine,last3,floor}_s{1338,1339}` (10), `sc_feval_1`, `sc_feval_2`. Artifacts
 `s3://pg-lineage-769063704696/results/relearn/<run>_a<k>/`, k from 1, fresh per attempt. After `STATUS`: `aws s3 sync
 s3://pg-lineage-769063704696/results/relearn/<run>_a<k>/out/ studies/relearn/results/<run>/ --exclude 'sealed/*' --profile
-fuelos --region us-east-1`; `sealed/` is synced only by `--phase unblind`.
+fuelos --region us-east-1`. `sealed/samples/` is synced alone in S-C step 2 (the same command on `out/sealed/samples/`, after
+the predictions commit); the rest of `sealed/` only by `--phase unblind`.
 
-### 9.2 NEW / REUSED record (verified against the tree at `a59e6be54`, 2026-11-03; re-verified at the freeze)
+### 9.2 NEW / REUSED record (verified at `a59e6be54`, 2026-11-03; loader row re-checked at `28156a408`; re-verified at freeze)
 
 | item | file:line | status |
 |---|---|---|
 | `adapter_target_names`, `make_adapter`, `attach_adapters` | `infra/pg/relearn.py:92-136, 293-312` | REUSED (FULL); filtered copy for LAST3 NEW |
 | `_bare_decoder`, `_random_decoder_sd`, PG1 extraction | `infra/aws_pg/jobs/vlat_retention.py:35-57, 72-82` | REUSED; `revision=` added (NEW) |
 | `_own_head_key`, `_extract_own`, `_build_ownembed_model`; `remap_backbone_lm` | `infra/aws_pg/jobs/ownembed_retention.py:29-78`; `infra/pg/pi0_port.py:18-29` | REUSED; pins and S3 source NEW |
-| swap-back shell; ERLANGEN ppl; `load_pg1` | `infra/pg/vlat_swapback.py:36-129`; `infra/aws_pg/jobs/erlangen_c6b.py:81-106`; `infra/pg/lacuna_shell.py:104` | REUSED (G-PRE, P-PRE only) |
+| swap-back shell; ERLANGEN ppl; `load_pg1` | `infra/pg/vlat_swapback.py:36-129`; `infra/aws_pg/jobs/erlangen_c6b.py:81-106`; `infra/pg/lacuna_shell.py:104` → `infra/pg/inherit_pg1.py:35-41` | REUSED, revision added (G-PRE, P-PRE only): `load_swapback_model(base_revision=9cf48e52…)` (its default, `ENTITIES["L0_g1"].revision`, is None, `:102-107`); ERLANGEN's tokenizer and `load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", revision=b08601e…)` (`:81-82` pass none); `load_pg1(sha=35e4f464…)` (None resolves the current revision). These call-site arguments satisfy the G-PIN wrapper |
 | `mmlu_cloze` and helpers; `mmlu_choice_logits` | `infra/pg/text_eval.py:632-807; 258-345` | REUSED, revision added (`:711`, `:278`); rows [0:256000], batching, `'A'` surface, top token NEW |
 | BOS window pattern; `tokenizer_parity` | `infra/pg/text_eval.py:349-405; 548-559` | pattern for R3 (NEW); REUSED |
 | `is_discovery`, `is_confirmation`, `is_grid_subset`; `boot_s_text`; `hf_online_setup` | `infra/pg/w16_probes.py:210-222`; `infra/pg/swap_back.py:134-150`; `infra/pg/diff_harvest.py:30` | REUSED; joint multi-arm resampling NEW |
@@ -372,55 +386,60 @@ fuelos --region us-east-1`; `sealed/` is synced only by `--phase unblind`.
 
 ### 9.3 Session S-A — substrate (no F file opened)
 
-1. Write the NEW code. Offline gate, local, no weights: `pytest infra/pg/test_relearn_core.py` green — every §6.1 failing
-   input fails; chunked CE = unchunked on a tiny vocabulary; wrappers at init are the identity; LAST3 targets 21 linears plus
-   the norm; SHUFFLE keeps multisets; R3 scores each token once; the verdict tree returns every label on planted data; the
-   dry-run writes samples for R1, R2, R3 and continuations. Re-verify the §9.2 record against the tree. Write the budget
-   note; `pg ps`, `pg audit`. Commit. **The user tags `relearn-freeze-v1.0`; nothing launches before it.**
+1. Write the NEW code. Offline gate, local, no weights: `pytest infra/pg/test_relearn_core.py` green — every §6.1 and §6.2
+   failing input fails; chunked CE = unchunked on a tiny vocabulary; wrappers at init are the identity; LAST3 targets 21
+   linears plus the norm; SHUFFLE keeps multisets; R3 scores each token once; the verdict tree returns every label on planted
+   data; the dry-run writes samples for R1, R2, R3 and continuations. Re-verify the §9.2 record against the tree. Write the
+   budget note; `pg ps`, `pg audit`. Commit. **The user tags `relearn-freeze-v1.0`; nothing launches before it.**
 2. J1a, the banking job: download π0 at its pin, record sha256, extract decoder + head, upload the derived object; G-PIN,
-   G-BATCH, G-PRE (a, b, and c for PARENT and FLOOR, reading the PCR banks from S3); budget-0 R1/R2/R3 for PARENT and
-   FLOOR, D in the open, F to `sealed/`. J1b, once the derived object exists: the same for VLM-HOP and ROBOT-HOP, with
-   G-PRE (a, c) for ROBOT-HOP. Then open the D samples and journal G-SAMPLE's three answers per readout × object.
+   G-BATCH; G-PRE (a) and (c) for PARENT and FLOOR ((c) reads the PCR files from S3), (b) for PARENT; budget-0 R1/R2/R3 for
+   PARENT and FLOOR, D in the open, F to `sealed/`. J1b, once the derived object exists: the same for VLM-HOP and ROBOT-HOP;
+   G-PRE (a) for both decoders, (b) for the VLM-HOP shell with the `load_pg1` wrapper beside it, (c) for ROBOT-HOP (full head
+   and rows [0:256000] both banked). The D samples are opened and G-SAMPLE's answers journaled before any number is written.
 3. J2 smoke on VLM-HOP at 0.25M (FULL, AFFINE, LAST3): tok/s per arm type; G-IDENTITY (a) on PARENT and ROBOT-HOP;
-   200-item D samples. The measured throughput and R1 time replace the §12.1 estimates in a dated journal entry.
-4. J3 (FULL ×3), J4 (AFFINE ×3), J4b (LAST3 ×3) on VLM-HOP at 1M, D readouts; `relearn_analyze.py --phase lrpick`.
-   J5: PARENT@1M and FLOOR@1M at VLM-HOP's FULL pick, D readouts; then G-RECIPE (P-RECIPE as §6.4). J3b (FULL ×3 on
-   ROBOT-HOP at 1M), D readouts, `--phase lrpick`.
+   200-item D samples, opened and journaled. The measured throughput and R1 time replace the §12.1 estimates (dated entry).
+4. J3 (FULL), J4 (AFFINE), J4b (LAST3) on VLM-HOP at 1M, D readouts; `relearn_analyze.py --phase lrpick`. J5: PARENT@1M
+   and FLOOR@1M at VLM-HOP's FULL pick, D readouts; then G-RECIPE (P-RECIPE as §6.4). J3b (FULL on ROBOT-HOP at 1M at J3's
+   rates), D readouts; `--phase lrpick` applies the §6.2 rate rule. Each pick, G-RECIPE and the rate rule is computed only
+   after the D samples of the checkpoints it reads are opened and G-SAMPLE's three answers journaled.
 5. `--phase thresholds`: G-RANGE, the room check, `thresholds.json`; commit `JOURNAL.md` with its sha256; tag
    `relearn-thresholds-v1`, record SHA and UTC. Write `HANDOFF.md`.
 
 ### 9.4 Session S-B — the ladder (seed 1337)
 
-Seven jobs, at most four at once. Wave 1: `sb_parent`, `sb_floor` (4M, 16M); `--phase discovery` reads G-FLOOR and
-G-IDENTITY (b) before wave 2 (P-FLOOR as §6.4). Wave 2: `sb_robot`, `sb_vlm` (4M, 16M), `sb_shuffle`, `sb_affine`,
-`sb_last3` (1M, 4M, 16M). Each job trains its rungs in order, banks `adapters/<rung>.safetensors` inside the loop, reads
-D (R1, R2; R3 at 16M) and writes samples; the 4M checkpoints of ROBOT-HOP, VLM-HOP, PARENT and FLOOR also write F to
-`sealed/`, unopened. Each arm's first D samples are opened (G-SAMPLE); `--phase discovery` journals G-FIT; `HANDOFF.md`.
+Seven jobs, at most four at once. Wave 1: `sb_parent`, `sb_floor` (4M, 16M); once their D samples are journaled, `--phase
+discovery` reads G-FLOOR and G-IDENTITY (b) before wave 2 (P-FLOOR as §6.4). Wave 2: `sb_robot`, `sb_vlm` (4M, 16M),
+`sb_shuffle`, `sb_affine`, `sb_last3` (1M, 4M, 16M). Each job trains its rungs in order, banks
+`adapters/<rung>.safetensors` inside the loop, reads D (R1, R2; R3 at 16M) and writes samples; the 4M checkpoints of
+ROBOT-HOP, VLM-HOP, PARENT and FLOOR also write F to `sealed/`, unopened. Each job's D samples are opened and journaled
+(G-SAMPLE) before `--phase discovery` journals G-FIT and the D ladder; `HANDOFF.md`.
 
 ### 9.5 Session S-C — seeds, unblind once, close
 
 1. Ten seed jobs at 16M: D readouts, F to `sealed/`; `sc_feval_1` and `sc_feval_2` load the banked seed-1337 16M
-   adapters of the seven starred arms and write F to `sealed/`.
+   adapters of the seven starred arms and write F to `sealed/`. The seed jobs' D samples are opened and journaled.
 2. G-SHUFFLE, G-READOUT. JOURNAL.md gets one predicted label, point value and probability per GRID.md row 1a–3c, from the
-   D ladder; commit. Open the F sample files (per item, no aggregate); journal G-SAMPLE's answers for F; commit. Then
-   `relearn_analyze.py --phase unblind --thresholds-sha256 <sha>`, once.
+   D ladder; commit. Then sync `sealed/samples/` of every run that wrote F and nothing else (§9.1: per-item sample files, no
+   aggregate, no `metrics.json`); journal each file's sha256 and G-SAMPLE's three answers for F; commit. Only then
+   `relearn_analyze.py --phase unblind --thresholds-sha256 <sha>`, once: it checks G-SEAL, syncs the rest of `sealed/`, runs §6.3.
 3. A different model reads the artifacts before any result is written. Then fill GRID.md, retag CLAIMS.md, write
    `RESULT.md`, regenerate every figure, write the closeout README and `HANDOFF.md`.
 
 ### 9.6 Blind protocol, journal, handoff, closeout
 
-F per-item files live only under `results/<run>/sealed/`; jobs print no F aggregate (G-SEAL). Journal entries: date · what
-changed · why · what is open; predictions before the unblind, never backfilled. G-SAMPLE answers, per readout × arm: is the
-input as specified (header, five shots, BOS, half); is the output in the expected format; is the scored quantity what the
-model produced. Every status report opens with `run / unrun / parked` over the 45-checkpoint roster. No question is asked
-mid-run. Closeout: no imported threshold; no frozen rule reinterpreted after the unblind (a wrong rule is reported with
-both readings and a dated amendment); a critic's change regenerates every table and figure.
+F per-item files live only under `results/<run>/sealed/`; jobs print no F aggregate and write none under `sealed/samples/`
+(G-SEAL). Journal entries: date · what changed · why · what is open; predictions before the unblind, never backfilled.
+G-SAMPLE answers, per readout × arm: is the input as specified (header, five shots, BOS, half); is the output in the
+expected format; is the scored quantity what the model produced. Analysis phases before the unblind raise if an input
+job's sample sha256s are not in the committed journal. Status reports open with `run / unrun / parked` over the 45
+checkpoints. No question is asked mid-run. Closeout: no imported threshold; no frozen rule reinterpreted after the unblind
+(a wrong rule is reported with both readings and a dated amendment); a critic's change regenerates every table and figure.
 
 ## 10. Artifacts
 
 Paths below are relative to `studies/relearn/results/<run>/`, synced from S3 `results/relearn/<run>_a<k>/out/` (§9.1).
 
-- **Samples**, at `samples/<readout>_<arm>_<rung>_<seed>.json` (D) and `sealed/samples/…` (F, opened in S-C step 2).
+- **Samples**, at `samples/<readout>_<arm>_<rung>_<seed>.json` (D) and `sealed/samples/…` (F, synced and opened in S-C step 2).
   R1/R2: the first right and first wrong item, plus D positions 0 and 1000 through every checkpoint, each with the prompt
   as the model saw it (ids and text), the four candidates with summed log-prob, token count and per-token mean (R1) or both
   letter surfaces (R2), the top token and its probability, prediction, gold. R3: the first and the highest-NLL window.
@@ -455,12 +474,13 @@ S-B 17, S-C 10); D readouts 45 (18/17/10); F readouts 25 (4/4/17); 27 launches (
 | S-C | 6.31–8.67 | 6.80 | 1.44 | 14.6–16.9 | 22.2–24.6 | $33–38 ($50–55) | ≈ 4–5 h |
 | **total** | 13.0–17.8 | 17.9 | 3.8 | **34.6–39.5** | **54.8–59.6** | **$78–89 ($123–134)** | |
 
-Ceiling: 59.6 GPU-h plus one P-PRE rerun of J1a and J1b (5.7 h), P-RECIPE (2.6 h), P-FLOOR (PARENT and FLOOR ladders,
-J3, J3b, J5; 11.3 h) and one lost ROBOT-HOP job (3.1 h) = 82.3 GPU-h: $184 at $2.24208/h, $247 if every hour ran on
-`g6e.4xlarge`. **Study ceiling $250**, kept in the dated note `infra/aws_pg/operations/relearn/<date>_budget.md` (one row
-per job: prefix, instance id, type, hours, dollars); no launch that would cross it starts. Parking order for unrun
-checkpoints: VLM-HOP@16M; the 1M and 4M rungs of SHUFFLE, AFFINE, LAST3; the step-3 4M checkpoints; the step-2 arms at
-16M; the step-1 arms last. vast.ai is blocked ($4.49 headroom).
+Ceiling: 59.6 GPU-h plus one P-PRE rerun of J1a and J1b (5.7 h), P-RECIPE (2.6 h) with J3b's two added rates (1.2 h),
+P-FLOOR (PARENT and FLOOR ladders, J3, J3b, J5; 11.3 h) and one lost ROBOT-HOP job (3.1 h) = 83.4 GPU-h: $187 at
+$2.24208/h; $251 if every hour ran on `g6e.4xlarge`, over the study ceiling, where the parking order applies. **Study
+ceiling $250**, kept in the dated note `infra/aws_pg/operations/relearn/<date>_budget.md` (one row per job: prefix,
+instance id, type, hours, dollars); no launch that would cross it starts. Parking order for unrun checkpoints:
+VLM-HOP@16M; the 1M and 4M rungs of SHUFFLE, AFFINE, LAST3; the step-3 4M checkpoints; the step-2 arms at 16M; the step-1
+arms last. vast.ai is blocked ($4.49 headroom).
 
 ### 12.2 References — read for the specific claim (quotes, locations, read depth: `literature_2026-11-02.md` §B)
 
