@@ -1,0 +1,54 @@
+=== case A: L04N3542-:c2 set primary birth T_8 (t_b-1 T_7), n_J 7, n_O 12
+  s_P(t) 5b median       [-0.128, 2.307, 0.430, 4.642, 7.002, 25.522, 27.568, 16.075, 8.718, 2.011, 0.794, 0.790, 1.044, 1.168, 0.678, 0.313]
+  s_P(t) harvest bank    [-0.698, 1.709, 0.689, 3.947, 6.163, 23.865, 26.754, 15.430, 7.997, 1.849, 0.710, 0.797, 0.962, 1.096, 0.662, 0.312]
+  valid                  [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  mean a_P on J          [-4.066, 1.261, -0.869, 9.442, -0.776, 21.854, 28.083, 5.304, 9.584, 1.906, 1.061, 0.863, 0.522, 0.729, 0.857, 0.316]
+  mean a_P on O*         [-0.802, 14.811, 9.365, 18.611, 22.978, 55.286, 41.126, 22.202, 9.860, 2.493, 0.780, 0.910, 1.092, 1.382, 0.689, 0.399]
+  r_J                    [nan, 0.547, -2.021, 2.034, -0.111, 0.856, 1.019, 0.330, 1.099, 0.948, 1.337, 1.092, 0.500, 0.624, 1.263, 1.009]
+  r_O                    [nan, 6.419, 21.779, 4.009, 3.282, 2.166, 1.492, 1.381, 1.131, 1.240, 0.983, 1.152, 1.045, 1.184, 1.016, 1.274]
+  a_P on J's first context [16.780, 3.962, -0.274, 13.400, -1.116, 22.413, 28.555, 5.811, 11.095, 2.475, 1.354, 1.063, 0.545, 0.765, 0.894, 0.342]
+  doubling pairs (first checkpoint) [7, 13]; b_act T_3; |b_act - t_b| = 5; D2 ratios r_J 1.079, r_O 0.758
+  verdict's per-case record equal to this read: True
+  J tokens [5418889, 5420142, 5418357, 5419782, 5419494, 5419646, 5420004]; J ranks among the 50 [10, 17, 20, 24, 25, 28, 35]
+  O* ranks among the 50 [2, 3, 4, 5, 7, 8, 11, 12, 13, 15, 18, 22]
+  scale tokens (50) [5517434, 5719789, 9760866, 9761290, 9761633, 9761673, 5517433, 9807327, 9660966, 14984466, 5418889, 9760213, 9807339, 6937147, 5719828, 9641639, 5719939, 5420142, 9807287, 10125126, 5418357, 5719811, 9661131, 8137502, 5419782, 5419494, 5670179, 6938942, 5419646, 5743702, 9807298, 20315972, 5852168, 6937035, 9760910, 5420004, 9641094, 20315048, 20314737, 6937632, 20311079, 17214668, 15656386, 19978864, 3815167, 9642109, 20313141, 20313892, 20316150, 10130128]
+  J and O* inside the 50 scale contexts: True
+  T_15 banked prompt, side J, tok 5418889 (in items: True), n_tokens 257, marked token 'mp'; last 160 characters: 'RAPH ASIA \'10, 2010.\n[13] D. Casas, M. Tejera, J.-Y. Guillemaut, and A. Hilton, "4d Parametric Motion Graphs for Interactive Animation," Proc. ACM SIGGRAPH Symp'
+  T_15 banked prompt, side O, tok 9760866 (in items: True), n_tokens 100, marked token '.dot'; last 160 characters: 'or I = test.direction.normalizeProduct();\r\n                            Vector N = p.normal(intersection);\r\n                            Vector R = I - N * (N.dot'
+
+=== case B: L05N9161+:c0 set fresh birth T_12 (t_b-1 T_11), n_J 12, n_O 6
+  s_P(t) 5b median       [-0.008, -0.021, -0.036, 0.229, -0.039, -0.515, -0.274, -0.153, 0.639, 0.229, 0.286, 0.393, 0.482, 0.456, 0.372, 0.258]
+  s_P(t) harvest bank    [-0.004, -0.003, -0.010, 0.410, -0.023, -0.273, -0.230, -0.098, 0.615, 0.250, 0.292, 0.378, 0.472, 0.484, 0.379, 0.250]
+  valid                  [0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+  mean a_P on J          [-1.320, -0.123, 1.747, 2.987, 3.360, -9.772, -5.160, -0.265, 0.649, 0.171, 0.264, 0.457, 0.561, 0.748, 0.424, 0.292]
+  mean a_P on O*         [-0.142, 0.205, 0.098, -9.983, -2.988, -1.384, -2.997, -5.075, 3.207, 2.154, 1.110, 0.593, 0.616, 0.504, 0.417, 0.272]
+  r_J                    [nan, nan, nan, 13.049, nan, nan, nan, nan, 1.015, 0.747, 0.924, 1.164, 1.164, 1.642, 1.142, 1.132]
+  r_O                    [nan, nan, nan, -43.606, nan, nan, nan, nan, 5.015, 9.390, 3.878, 1.509, 1.278, 1.106, 1.122, 1.052]
+  a_P on J's first context [-0.018, -0.017, 0.553, 0.811, -3.943, -65.983, -33.572, -7.132, -0.582, -0.137, 0.029, -0.052, 0.330, 1.437, 0.576, 0.372]
+  doubling pairs (first checkpoint) []; b_act T_3; |b_act - t_b| = 9; D2 ratios r_J 1.260, r_O 0.330
+  verdict's per-case record equal to this read: True
+  J tokens [15786026, 719037, 1085599, 618659, 11174706, 15633411, 16069666, 11066413, 1908444, 7951996, 6644308, 15925857]; J ranks among the 50 [0, 1, 3, 4, 7, 8, 10, 12, 13, 14, 16, 17]
+  O* ranks among the 50 [5, 11, 19, 24, 46, 48]
+  scale tokens (50) [15786026, 719037, 7917678, 1085599, 618659, 18645448, 9345027, 11174706, 15633411, 5746709, 16069666, 18645990, 11066413, 1908444, 7951996, 7917898, 6644308, 15925857, 5673692, 18646019, 11198041, 710711, 11052092, 3926480, 18645499, 638763, 14554569, 3450141, 2172266, 668876, 2987308, 16674765, 14781346, 11029837, 3546263, 13646607, 732208, 11052127, 10951335, 682704, 2951129, 1320626, 3912933, 762054, 15351645, 19148815, 18646326, 14358339, 18675827, 11025504]
+  J and O* inside the 50 scale contexts: True
+  T_15 banked prompt, side J, tok 15786026 (in items: True), n_tokens 44, marked token ' intentional'; last 160 characters: "ing way to the construction of the East-African railway line.\n    On the statement made today by Dr Wolfe Nathan, I don't know whether the error was intentional"
+  T_15 banked prompt, side O, tok 18645448 (in items: True), n_tokens 257, marked token 'ollection'; last 160 characters: '. Well, there is no account number on the check and it appears that that check was cashed at the bank, upon which it was drawn. . . Do you have any recollection'
+
+=== case C: L05N4149+:c1 set primary birth T_12 (t_b-1 T_11), n_J 10, n_O 12
+  s_P(t) 5b median       [0.038, -0.161, 0.129, -1.114, -0.287, 0.665, 1.574, 2.736, 1.020, 0.632, 0.378, 0.523, 0.693, 0.725, 0.436, 0.254]
+  s_P(t) harvest bank    [-0.108, -0.019, -0.311, -1.213, -0.145, 2.035, 2.016, 2.468, 1.013, 0.589, 0.407, 0.494, 0.698, 0.696, 0.430, 0.254]
+  valid                  [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  mean a_P on J          [2.606, -4.875, -0.354, -6.463, -6.821, -7.743, -7.842, -1.135, -0.323, 0.184, -0.028, 0.262, 0.530, 0.637, 0.454, 0.249]
+  mean a_P on O*         [1.253, -5.998, 4.385, -2.623, 1.131, 10.154, 7.091, 6.732, 2.314, 1.026, 0.540, 0.662, 0.805, 0.866, 0.508, 0.303]
+  r_J                    [69.231, nan, -2.742, nan, nan, -11.650, -4.981, -0.415, -0.317, 0.291, -0.074, 0.501, 0.765, 0.879, 1.041, 0.984]
+  r_O                    [33.290, nan, 33.990, nan, nan, 15.279, 4.504, 2.460, 2.268, 1.623, 1.430, 1.266, 1.162, 1.194, 1.166, 1.196]
+  a_P on J's first context [7.053, -19.906, -30.799, -33.310, -11.387, -12.606, -9.651, 0.463, 0.314, 0.280, 0.364, 0.672, 1.153, 1.013, 0.753, 0.423]
+  doubling pairs (first checkpoint) []; b_act T_0; |b_act - t_b| = 12; D2 ratios r_J -10.393, r_O 0.812
+  verdict's per-case record equal to this read: True
+  J tokens [20270217, 9997739, 19828380, 10029927, 9861695, 19897070, 9791328, 9791366, 19828431, 6822427]; J ranks among the 50 [2, 15, 16, 22, 28, 39, 44, 45, 47, 49]
+  O* ranks among the 50 [0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14]
+  scale tokens (50) [16747672, 16623762, 20270217, 8458059, 16746712, 1426134, 18168510, 6534574, 1426121, 6176655, 18167554, 6534573, 6127681, 6128007, 16742283, 9997739, 19828380, 6127696, 16659060, 18164103, 6127917, 16747421, 10029927, 6873929, 16747567, 6464087, 18164070, 8456129, 9861695, 17223071, 18167096, 16717080, 16905847, 6746519, 16895665, 11771785, 18168391, 6096883, 10759090, 19897070, 16412929, 11849657, 16703260, 6260761, 9791328, 9791366, 6127593, 19828431, 16433466, 6822427]
+  J and O* inside the 50 scale contexts: True
+  T_15 banked prompt, side J, tok 20270217 (in items: True), n_tokens 257, marked token '打'; last 160 characters: "d').grid(row=0,columnspan=2)\r\n        Label(self.page, text='请登录http://192.198.0.254配置控制器').grid(row=2,columnspan=2,  pady=5)\r\n        Button(self.page, text='打"
+  T_15 banked prompt, side O, tok 16747672 (in items: True), n_tokens 257, marked token 'italize'; last 160 characters: 'says Settings. On the Settings page, here we see a choice for Beta Features. Let’s make certain to toggle this on. Then, click on Back, and ensure to revitalize'
+

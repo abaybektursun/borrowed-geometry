@@ -1,0 +1,13 @@
+primary live 149
+  D1 0.497 [0.415, 0.571] (n 149, neurons 103) k 74 contains
+  D2 J 1.102 [0.985, 1.170] (n 148, neurons 102)  O 0.804 [0.772, 0.889] (n 148, neurons 102) not separated without tb-2 1 rJ(tb-2)<=0 6
+  D3 0.054 [0.020, 0.091] (n 149, neurons 103) k 8 below
+  largest 1.993 [1.765, 2.288] (n 149, neurons 103)
+fresh live 91
+  D1 0.560 [0.455, 0.667] (n 91, neurons 58) k 51 contains
+  D2 J 0.975 [0.877, 1.056] (n 91, neurons 58)  O 0.792 [0.715, 0.928] (n 91, neurons 58) not separated without tb-2 0 rJ(tb-2)<=0 6
+  D3 0.022 [0.000, 0.059] (n 91, neurons 58) k 2 below
+  largest 2.268 [1.908, 2.761] (n 91, neurons 58)
+scale gate {'max_abs_diff_T15_5b_vs_dating': np.float64(0.0), 'failing_input_next_pole': np.float64(43.48078457499366), 'n_nonpositive_T15': 0, 'min_valid_share_from_T9': 0.9547325102880658}
+anchor {'n': 240, 'median_abs_dev': 0.0025975560545547227, 'max_abs_dev': 0.02757504681234968, 'n_over_1e-2': 17, 'failing_input_median': 0.5464571529325414, 'explore_jobs_equal_live': True}
+agreement {'max_abs_diff': {'s_P': 0.0, 'r_J': 0.0, 'r_O': 0.0, 'mean_J': 0.0, 'd2J': 0.0, 'd2O': 0.0}, 'n_mismatch': {'b_act': 0, 'pairs': 0, 'valid': 0, 'live': 0}}
