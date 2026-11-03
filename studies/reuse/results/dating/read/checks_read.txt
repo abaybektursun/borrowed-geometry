@@ -1,0 +1,42 @@
+1. clusters inside the scale contexts
+  every J context in the 50: True ; every O* context: True
+  J ranks = index in scale_tok: True
+  J + O* contexts of the 50, live cases: min 12, median 20.0, max 24
+  primary: n_J {6: 15, 7: 25, 8: 8, 9: 14, 10: 16, 11: 13, 12: 58}; n_O {6: 13, 7: 8, 8: 6, 9: 11, 10: 8, 11: 7, 12: 96}
+  fresh: n_J {6: 8, 7: 10, 8: 3, 9: 11, 10: 7, 11: 5, 12: 47}; n_O {6: 8, 7: 5, 8: 11, 9: 9, 10: 3, 11: 4, 12: 51}
+  live cases 240 on 161 neurons, 181 signed poles
+2. same token, same checkpoint: case capture (dating/1) against the 5b scale capture (dating/2)
+  T_0: 4979 contexts, bit-equal 4095 (0.822); differing: relative difference median 0.0445, p90 0.218, max 1.894
+  T_1: 4979 contexts, bit-equal 4112 (0.826); differing: relative difference median 0.0254, p90 0.156, max 1.923
+  T_2: 4979 contexts, bit-equal 4124 (0.828); differing: relative difference median 0.0213, p90 0.128, max 1.777
+  T_3: 4979 contexts, bit-equal 4132 (0.830); differing: relative difference median 0.0168, p90 0.110, max 1.732
+  T_4: 4979 contexts, bit-equal 4142 (0.832); differing: relative difference median 0.0141, p90 0.099, max 1.896
+  T_5: 4979 contexts, bit-equal 4164 (0.836); differing: relative difference median 0.0125, p90 0.085, max 1.692
+  T_6: 4979 contexts, bit-equal 4175 (0.839); differing: relative difference median 0.0119, p90 0.079, max 1.041
+  T_7: 4979 contexts, bit-equal 4183 (0.840); differing: relative difference median 0.0116, p90 0.066, max 1.322
+  T_8: 4979 contexts, bit-equal 4206 (0.845); differing: relative difference median 0.0092, p90 0.040, max 1.396
+  T_9: 4979 contexts, bit-equal 4275 (0.859); differing: relative difference median 0.0091, p90 0.045, max 1.613
+  T_10: 4979 contexts, bit-equal 4287 (0.861); differing: relative difference median 0.0079, p90 0.033, max 1.317
+  T_11: 4979 contexts, bit-equal 4290 (0.862); differing: relative difference median 0.0069, p90 0.026, max 0.978
+  T_12: 4979 contexts, bit-equal 4339 (0.871); differing: relative difference median 0.0066, p90 0.018, max 0.362
+  T_13: 4979 contexts, bit-equal 4379 (0.879); differing: relative difference median 0.0065, p90 0.013, max 0.072
+  T_14: 4979 contexts, bit-equal 4377 (0.879); differing: relative difference median 0.0063, p90 0.014, max 0.291
+  T_15: 4979 contexts, bit-equal 4449 (0.894); differing: relative difference median 0.0063, p90 0.013, max 0.039
+3. the two runs
+  T_15 scale captures, all 50 values of 183 poles: max |difference| 0.0
+  T_0: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_1: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_2: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_3: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_4: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_5: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_6: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_7: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_8: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_9: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_10: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_11: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_12: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_13: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_14: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048
+  T_15: gate records identical True; device NVIDIA L40S / NVIDIA L40S; code 040fb4b5d / 662378238; window 256 / 256, harvest window 2048

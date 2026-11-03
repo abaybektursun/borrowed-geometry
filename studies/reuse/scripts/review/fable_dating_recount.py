@@ -4,6 +4,11 @@ dating/*.npz and the items alone. Shares no code with verdict_dating.py.
 
     python3 studies/reuse/scripts/review/fable_dating_recount.py --run <dir with t00..t15> --items dating_items.json [--verdict verdict_dating.json]
         [--live studies/reuse/results/birth/verdict_birth.json] [--anchor studies/reuse/results/birth/explore_rhoP_O.json]
+        [--scale-run <dir with t00..t15 of the amendment 5b scale pipeline> --tag 5b]
+
+With --scale-run (SPEC5 "Amendment 5b"), s_P(t) per case is the median over the pole's 50 scale contexts of a_P at load t of that run, recomputed here
+from the npz's gP and uP as sign * silu(g) * u in float64 and asserted equal to the npz's aP to 1e-9; the items' bank s_P is then only compared
+(per checkpoint: median relative difference over the poles and the count over 5%). --tag names the output recount_fable_dating_<tag>.json.
 """
 import argparse
 import collections
@@ -32,6 +37,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True); ap.add_argument("--items", required=True); ap.add_argument("--verdict", default=None)
     ap.add_argument("--live", default=None); ap.add_argument("--anchor", default=None)
+    ap.add_argument("--scale-run", default=None); ap.add_argument("--tag", default="")
     a = ap.parse_args()
     run, it = pathlib.Path(a.run), json.load(open(a.items))
     ts = [int(t) for t in it["grid_ts"]] if "grid_ts" in it else list(range(16))
@@ -40,6 +46,24 @@ def main():
     if a.live:
         v4 = json.load(open(a.live)); live = {c["job"] for k in ("primary_birth", "fresh_birth") for c in v4["cases"][k] if not c["cancelled"]}
     anchor = {r["job"]: r["rho_P_J"] for r in json.load(open(a.anchor))} if a.anchor else {}
+    scale5b = {}
+    if a.scale_run:
+        sr = pathlib.Path(a.scale_run)
+        for c in it["cases"]:
+            if c["pole"] in scale5b:
+                continue
+            sign = 1.0 if c["pole"].endswith("+") else -1.0
+            med = {}
+            for t in ts:
+                z = np.load(sr / f"t{t:02d}" / "scale" / f"{c['pole']}.npz")
+                assert str(z["t"]) == f"T_{t}" and str(z["pole"]) == c["pole"] and z["aP"].shape == (50,), (c["pole"], t)
+                g, u = z["gP"].astype(np.float64), z["uP"].astype(np.float64)
+                rec = sign * (g / (1.0 + np.exp(-g))) * u
+                assert np.abs(rec - z["aP"]).max() < 1e-9, (c["pole"], t, float(np.abs(rec - z["aP"]).max()))
+                med[t] = float(np.median(rec))
+            scale5b[c["pole"]] = med
+        cmp = {t: [abs(scale5b[p][t] - b) / abs(b) for p in scale5b for b in [next(c["s_P"][f"T_{t}"] for c in it["cases"] if c["pole"] == p)] if b != 0] for t in ts}
+        print("5b scales: " + "; ".join(f"T_{t} median rel diff to the bank {np.median(cmp[t]):.3f}, over 5% {sum(x > 0.05 for x in cmp[t])} of {len(cmp[t])}" for t in ts))
     rows = []
     for c in it["cases"]:
         key = f"{c['pole']}__c{c['c']}"
@@ -48,7 +72,7 @@ def main():
             z = np.load(d / "dating" / f"{key}.npz")
             side = z["side"].astype(str); assert str(z["t"]) == f"T_{t}" and str(z["pole"]) == c["pole"], (key, t)
             mJ[t], mO[t] = float(z["aP"][side == "J"].mean()), float(z["aP"][side == "O"].mean())
-        sP = {int(k[2:]): v for k, v in c["s_P"].items()}
+        sP = scale5b[c["pole"]] if scale5b else {int(k[2:]): v for k, v in c["s_P"].items()}
         eps = EPS_FRAC * sP[15]
         valid = {t: sP[t] > eps for t in ts}
         rJ = {t: mJ[t] / sP[t] for t in ts if valid[t]}; rO = {t: mO[t] / sP[t] for t in ts if valid[t]}
@@ -89,7 +113,7 @@ def main():
         for tag in ("primary", "fresh"):
             for k in ("D1", "D2", "D3"):
                 x = V["rules"].get(f"{k} {tag}", {}); print(f"  verdict {k} {tag}:", {kk: (round(vv, 3) if isinstance(vv, float) else vv) for kk, vv in x.items() if kk in ("value", "lo", "hi", "share", "J", "O", "verdict")} if isinstance(x, dict) else x)
-    json.dump(out, open(run.parent / "recount_fable_dating.json", "w"), indent=1, default=lambda x: float(x) if isinstance(x, (np.floating, np.integer)) else str(x))
+    json.dump(out, open(run.parent / f"recount_fable_dating{'_' + a.tag if a.tag else ''}.json", "w"), indent=1, default=lambda x: float(x) if isinstance(x, (np.floating, np.integer)) else str(x))
 
 
 if __name__ == "__main__":
