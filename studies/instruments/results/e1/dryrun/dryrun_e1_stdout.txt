@@ -1,0 +1,39 @@
+SELFCHECK instruments_values: {"mean_check": "X.mean(0) = ā to 0.0e+00; the first-half mean misses by 2.96", "median": "equals numpy's median for an even and an odd count", "resample": "4 seeded draws, each X[index, l, k] neuron by neuron; reproducible, seeds differ", "written": "every table through ablation_dict's mean branch, zero through its zero branch, identity hooks with nothing written", "resample_known": "constant ā: every draw writes ā exactly (the mean arm's values); constant 2ā does not"}
+SELFCHECK instruments_linear: {"coefficient": "A = a ⊙ c to 6.6e-08 on two terms of opposite sign; c with the next layer's scale misses by 0.42", "prediction": "on a linear unit the fall equals sum (a - v) c exactly; positive when the replacement lowers a_P; side mean over a_P > 0"}
+REAL INPUTS: 56 pairs (1344 contexts), 150 cases (1464 J contexts); B_t sparse 317 of 3412; SPEC6's side-1 cross members 34, dense 31, on 33 pairs
+SIZE: readouts asked 12437, at most 1239 answered by the cache (excluded = unexcluded below layer 7) -> 11198 readouts, 29.0 M tokens + captures 1.05 M; at SPEC6's L40S rate 16634 tokens/s: units 30 min, job wall 34 min (budget 150, flag 120); about $1.26 at $2.2/h
+TINY JOB: 6 pairs, 6 cases on a 6-layer bf16 OLMo 3; readouts 606 + 254 from the cache = count_reads 860; identity 0.0, resample known 0.0, capture 0.0e+00, A = a ⊙ c to 1.3e-07, draws = an independent capture's X[index], B_t agreement 1.0, 48 sample lines; null_level = verdict2.planted_ref; known numbers = the npz recount
+  tiny GATE known_number: {N_mean_unexcluded 0.0279, N_mean_excluded 0.0860, I_excluded_mean 0.8862} -> pass (failing input N(mean, e) with the exclusion mask inverted (sets ranked among B_t members only): 1.0000 -> fails)
+  tiny GATE identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.5848 -> fails)
+  tiny GATE resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 1.0806 -> fails)
+  tiny GATE planted: 0.0540 -> FAIL (failing input the write at positions < the window start only: 0.0082 -> fails)
+  tiny GATE room: -0.0581 -> FAIL (failing input none)
+  tiny GATE samples: 48 -> pass (failing input the samples file absent: 0 -> fails)
+  tiny GATE exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 20 -> fails)
+  tiny GATE capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0116 -> fails)
+  tiny GATE coefficient: 0.0000 -> pass (failing input c with the next layer's scale: 7.9310 -> fails)
+  tiny VERDICT_E1 exit 4
+CONSTRUCTED BANK (planted falls), verdict lines:
+   GATE known_number: {N_mean_unexcluded 0.2080, N_mean_excluded 0.0680, I_excluded_mean 0.3100} -> pass (failing input N(mean, e) with the exclusion mask inverted (sets ranked among B_t members only): 0.9000 -> fails)
+   GATE identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.0100 -> fails)
+   GATE resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.2000 -> fails)
+   GATE planted: 1.4000 -> pass (failing input the write at positions < the window start only: 0.0002 -> fails)
+   GATE room: 0.1400 -> pass (failing input none)
+   GATE samples: 48 -> pass (failing input the samples file absent: 0 -> fails)
+   GATE exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 20 -> fails)
+   GATE capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0116 -> fails)
+   GATE coefficient: 0.0000 -> pass (failing input c with the next layer's scale: 7.9310 -> fails)
+   RULE R1: 0.1300 [0.1300, 0.1300] n 6 -> H_value holds, H_set refuted
+   RULE R1z: 0.0600 [0.0600, 0.0600] n 6 -> H_value holds, H_set refuted
+   RULE R1m: 0.1000 [0.1000, 0.1000] n 6 -> H_value holds, H_set refuted
+   RULE R2: 0.0200 [0.0200, 0.0200] n 6 -> the two routes agree
+   REPORTED R4 pooled slope 0.5124 r 0.5242; members slope 0.3518; own slope nan; members ratio 0.4000; regime groups {'none': 4, 'dense': 1, 'mixed': 1}
+   VERDICT_E1 exit 0
+planted answers reproduced: N, G, D1, D1z, D1m, D2, D3, the members ratio and the draw-median D1 to 1e-6 (float32 bank); R4 pooled slope 0.5124 r 0.5242 over 64 points equals instruments_linear's recount
+   FAILING_INPUT identity_one: gate identity failed, as it must; rules cancelled
+   FAILING_INPUT known_inverted: gate known_number failed, as it must; rules cancelled
+   FAILING_INPUT planted_bos: gate planted failed, as it must; rules cancelled
+   FAILING_INPUT resample_2abar: gate resample_known failed, as it must; rules cancelled
+   FAILING_INPUT samples_missing: gate samples failed, as it must; rules cancelled
+EXITS: {"green": 0, "incomplete": 5, "known_off": 3, "failing_input_does_not_fail": 1, "room_0.02": 4, "identity_one": 4, "known_inverted": 3, "planted_bos": 4, "resample_2abar": 4, "samples_missing": 4}
+INSTRUMENTS_DRYRUN_E1_OK
